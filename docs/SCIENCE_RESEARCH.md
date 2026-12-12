@@ -170,3 +170,31 @@ Every completed measurement produces a `*_RESULTS.md` containing:
   ```bash
   python3 scripts/failure_baseline.py verify
   ```
+
+## Proposed development checks before measurement
+
+Follow [the engineering plan](features/DEVELOPMENT_PLAN.md) for the affected
+subsystems. Keep a deterministic development fixture separate from a registered
+experiment, and retain protocol failures even when a later diagnostic explains
+them. These checks do not grant access to held-out inputs.
+
+1. Record the loaded native path, binary digest, source manifest, profile and
+   dataset positive control. Verify the engine in the measuring process.
+   Record the actual interpreter and Ozagia revision for cross-repo tooling.
+2. Resolve the selector to test IDs. Run a focused regression and its negative
+   control. Missing tests, collection errors and missing dependencies require
+   explicit dispositions. Preserve strict expected failures and distinguish
+   unexpected passes from confirmed fixes.
+3. For the cognition gate, use [the file list](../scripts/cognition_gate_suite.txt)
+   with isolated per-file execution and compare exact IDs and conditions with
+   [the baseline](../results/cognition_gate_baseline.json). Record files that
+   exceed their budget as incomplete. A single shared interpreter can aid
+   diagnosis but does not reproduce the baseline isolation.
+4. Measure cost by phase and retain revision, resource limits, elapsed time,
+   peak memory, selected work and every terminal status. Separate setup,
+   discovery, search and actual scoring. Never compare a timed-out arm with
+   a completed arm as if they had equal coverage.
+5. Before a new freeze, review scope against newly added tests and renamed
+   selectors, including direct consumers of versioned seeds. Tie each claim
+   to a protocol, measured effect and explicit limit. Keep proposed acceptance
+   criteria outside immutable preregistrations and results.

@@ -409,3 +409,38 @@ teach(agent, "TaughtHint", {
    pytest tests/test_<feature>_migrated.py
    ```
    *(Never invoke `pytest -n auto` on the full `-k migrated` suite; see [`CLAUDE.md`](../CLAUDE.md) for memory bounds.)*
+
+## Manifest identity and installation checks
+
+At `b7fda1c9`, the 921 top-level JSON files occupied 191,407,426 bytes.
+A local read and JSON decode of those files took 0.85–1.32 seconds across
+three passes. This measures catalog parsing only. It excludes installation,
+execution and graph construction. Compare like-for-like profiles before
+attributing any boot improvement to parsing.
+
+- Two byte-identical paths, `llvm_ir.json` and `llvm_ir_vocabulary.json`,
+  declare `llvm_ir_vocabulary`. Preserve compatibility for path consumers.
+  Distinguish exact aliases from conflicting content and explicit generated
+  overrides. Record both the chosen provider and shadowed paths.
+- Five dependency names lack a matching declared ID in the top-level scan
+  (`code_authoring`, `comprehension`, `core`, `phonology`,
+  `speech_development`). Resolve each in its actual profile before assigning
+  a defect. The [bulk loader](../substrate/boot_all.py) also reads
+  `seeds/generated/*.json`, filters self-load-only data and skips missing
+  entries during ordering. The developer index deliberately has a different
+  scope. A stub, an optional dependency and an installed provider need
+  distinct labels.
+- In the [native loader](../runners/dsl/src/seed_manifest.rs), malformed
+  rules and reflexes have skip lists. Production parsing adds successful
+  entries but lacks equivalent error reporting at that site. Propose a
+  validation mode that reconciles declared and installed counts, identifies
+  every rejected item and reports malformed files omitted by discovery.
+  Test an invalid production beside a valid rule to expose partial loading.
+
+For an affected profile, compare cold discovery, existing cached discovery,
+single-file edits, deletion and generated overrides. Key reusable summaries
+by content, normalizer version and profile inputs. Recompute reverse
+dependents and compare selection, provider identity, installation order,
+loaded rule names and initial graph state against a clean boot. Record parse
+bytes and memory alongside elapsed time. Preserve sealed-profile cache
+release and keep cache entries free of mutable agent state.

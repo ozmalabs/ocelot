@@ -61,3 +61,38 @@ use `.ozagia/research`, with read-and-first-write migration for old sessions.
 
 The design docs, plans and results (`DEV_MEMORY_MCP.md`, `DEV_TOOLING_V2_PLAN.md`,
 `GRAPH_CODING_LANDSCAPE.md`, `AGENT_E2E_EVAL.md`, ...) are in ozagia's `docs/`.
+
+## Upgrade and index acceptance
+
+Use the [development requirement](../../requirements-dev.txt) as the supported
+dependency input. Compare an explicitly checked-out successor in a separate
+environment. Record the imported path and commit in both runs. An adapter suite
+skipped because Ozagia is missing supplies no integration evidence.
+
+At Ocelot `b7fda1c9`, 136 checks passed against Ozagia `e0f4df4`. At `df23eff`,
+134 passed and two failed. Run the following from the Ocelot root in Bash,
+selecting each Ozagia checkout in turn.
+
+```bash
+export PYTHONPATH="$OZAGIA_CHECKOUT/src:$PWD/runners/dsl/python:$PWD:$PWD/scripts"
+python3 -m pytest -q tests/test_ozagia_adapter_migrated.py \
+  tests/test_research_{checks,graph,provenance,sources,trace,finite_formula,formula,model,membership}_migrated.py
+```
+
+| Failing test at the candidate revision | Compatibility work before moving the pin |
+| --- | --- |
+| `test_shipped_retrieval_tasks_v2_meet_leakage_and_design_counts` | The test checks `scripts/ocelot_repo_map.py` against a module constant. The candidate uses per-root `map_dirs`. Assert actual task-file eligibility under the Ocelot configuration and keep leakage and area checks. Include an excluded path as a negative control. |
+| `test_create_record_link_and_reload_are_json_serializable` | The test expects graph schema 1 and the candidate emits 7. Retain a version-1 read fixture and verify a current write/read round trip. Check IDs, opposing evidence, provenance and unknown-version refusal. |
+
+The [adapter](../../tools/ozagia_ocelot_adapter.py) declares manifest and
+mention inputs. When triggered, its hook enumerates all top-level manifests.
+Measure a clean build, an unrelated edit, one changed manifest and one removed
+mention. Compare incremental and clean graphs, including stubs, reverse
+dependencies, deleted rules and documentation links. Count hook calls,
+manifests decoded and peak memory. Test the compatibility fallback for older
+indexers independently.
+
+Keep catalog and runtime views explicit. The bulk loader also sees generated
+overrides. A developer looking up a rule should be able to identify whether
+the displayed source was actually installed. See the
+[manifest audit](../SEED_DEVELOPMENT.md#manifest-identity-and-installation-checks).

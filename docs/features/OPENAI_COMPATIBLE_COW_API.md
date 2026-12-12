@@ -153,3 +153,11 @@ chat completions through the official OpenAI Python SDK when it is installed.
 A process-level test launches the documented module command, serves a real
 conversation, restarts against the same state directory, and verifies that
 the recovered session continues at the next revision.
+
+## Development recovery limitation
+
+At review revision `b7fda1c9`, local process acceptance failed on the first
+persistent chat turn. The server could list models but runtime checkpoint
+encoding encountered a function. Treat the restart sequence as an open
+acceptance requirement. See the [diagnosis and retest
+plan](OPENAI_COMPATIBLE_COW_API_PLAN.md#measure-contention-before-changing-isolation).

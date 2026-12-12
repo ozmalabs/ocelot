@@ -109,3 +109,16 @@ where it had to") and `docs/research/vision/VISION_DEVELOPMENT_ARC.md`.
 `docs/research/vision/` with the rest; see `docs/CODE_MAP.md` for why) is
 the binding-rules + burned-seed-ledger document every other vision document
 cites. The 360-document index is `docs/research/vision/INDEX.md`.
+
+## Transfer under changed viewing conditions
+
+Use independently generated shapes with a known transformation and a withheld
+development combination of scale, viewpoint and background. Keep image IDs and
+generation metadata outside agent inputs. Compare a fresh learner with matched
+and unrelated prior experience on the same observation stream.
+
+Record the first predicted transformation, its verification by a subsequent
+view, abstentions and the cost of further observations. Repeat with a
+discontinuous stream or missing frame. Separate perception errors from failures
+to retain or apply a learned relation. Compare cache reuse only after matching
+decisions and consumed evidence.

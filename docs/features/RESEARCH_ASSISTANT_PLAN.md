@@ -204,3 +204,22 @@ recorded document cannot retroactively become a preregistration for a run.
   ablation and checking execution provenance. Keep any LLM proposer distinct
   from the substrate evaluator and independent external oracles; finite native
   checks do not establish universal mathematical results.
+
+## Portable research and Ocelot provenance
+
+The portable implementation moved to Ozagia. Retain this plan as the design
+history and use [the integration checks](OZAGIA.md#upgrade-and-index-acceptance)
+before changing the supported pin. Ocelot owns substrate-specific source, seed
+and engine provenance. Keep search, graph persistence and generic paper
+processing in Ozagia.
+
+Use a disposable investigation with a claim, supporting and opposing passages
+and a native result tied to a specific engine. Compare legacy and current entry
+points. Test read-only opening, first-write migration, interrupted migration and
+unsupported newer schemas. Verify that imported citations preserve source hash,
+locator, relation and limitations.
+
+For the held-out comparison, split by work and source family. Measure locator
+accuracy, ungrounded claims, missing contrary evidence and review effort
+independently. Keep historical pilot results separate from the new
+qualification.

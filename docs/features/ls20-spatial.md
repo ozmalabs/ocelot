@@ -76,3 +76,15 @@ rather than needing a separate transform-detection mechanism.
 own "quanta navigation LANDED" and "Transformation = quantum change..."
 sections carry the fullest technical description of the mechanism and its
 gates. See `docs/research/ls20/INDEX.md`.
+
+## Separate mapping from navigation
+
+Preserve a station transformation while permuting layout and visual labels in
+separate development fixtures. Then keep the layout fixed and change the
+transformation. Track the graph prediction before the first confirming
+observation, discovery cost and time until a contradicted belief is revised.
+
+Measure path length separately from causal identification. Test a blocked route
+and a missing landmark after restart. Require explicit uncertainty while
+evidence is absent and compare replanned work against a fresh map. Keep ground
+truth in the external scorer.

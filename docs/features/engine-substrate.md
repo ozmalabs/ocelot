@@ -104,3 +104,23 @@ engine).
 `docs/research/engine_substrate/` holds the migration maps, the
 engine-correctness prereg/results pairs, and the self-improvement design
 documents listed above. See that folder's `INDEX.md`.
+
+## Execution cost and equivalence
+
+Start with a real rule family from the existing [rewrite
+engine](../../runners/dsl/src/rewrite.rs). Count candidate bindings, predicate
+evaluations, pushes into indexes, rule firings and changes to graph attributes.
+Allocate counters outside the decision path and verify that enabling observation
+leaves the native trace unchanged.
+
+Compare current execution with a conservative dirty-set experiment using the
+existing access summaries. Cover a changed attribute reached through a node set,
+edge removal, newly eligible negative conditions and a changed Term. Fall back
+to full reevaluation when dependencies are unknown. Compare ordered effects,
+residuals, refusals, budget debits and final graph against an independent full
+pass.
+
+Keep the Python boundary mechanical. Split the large world adapter by I/O
+responsibility only behind byte-level and graph-level replay fixtures. Add new
+reusable primitives in Rust and keep PyO3 entry points thin. Require a graph
+consumer and an independently observable effect before crediting a capability.

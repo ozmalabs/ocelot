@@ -1,6 +1,9 @@
 # engine_substrate — index
 
-83 documents.
+This historical listing is selective. Start with the [execution plan](COGNITION_BUILD_PLAN_20261010.md),
+[P28 decision](COGNITION_OUSIOMETRIC_DECISION.md) and [block 372000 record](SD_LOOP_GEN_REARM_AND_TIE_PARITY_RESULTS.md).
+The [engineering plan](../../features/DEVELOPMENT_PLAN.md) links current
+development checks and open integration issues.
 
 ## Documents
 

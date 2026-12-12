@@ -6,6 +6,10 @@ This is the **sole execution order** for the cognition build and former Track I.
 
 The [archived overarching roadmap](COGNITION_BUILD_PLAN_20261010_ARCHIVE.md), [former Phase 6 plan](COGNITION_BUILD_P6_NEW_FACULTIES_PLAN.md) and [former Track I specification](COGNITION_BUILD_TRACK_I_PROCESS_INVENTION.md) are historical design references. Their ordering and completion assumptions are superseded here. P0–P5 detailed plans and all preregistrations/results remain historical evidence; do not rewrite a failed or invalidated result to fit this schedule.
 
+**Current disposition (2026-12-12).** The P28 decision and its limits are
+recorded in [section 7](#7-next-executable-action). Earlier dated checkpoints
+describe evidence available at the time.
+
 ## 1. Ground rules
 
 1. Read `CLAUDE.md`. Decisions, inference, process selection, adoption and mutable agent state belong in graph rules running in Rust. Python supplies world events, mechanical I/O, bounded ticking and external scoring. No Python solver, strategy, answer-conditioned hint or corrective action is allowed in the agent path.
@@ -3070,7 +3074,28 @@ P3 rung-1 cache speedup remains failed. P4 C5's incremental-resolution test rema
 
 ## 7. Next executable action
 
-For the new representation investigation, start **P28.01** and proceed in the task order in [Phase 28's detailed tract](COGNITION_OUSIOMETRIC_REPRESENTATION_INVESTIGATION_20261025.md). Its first gate is a written information-matched comparison and full-reference rotation-invariance check, not installation of fixed PDS axes. P23–P27 already have reporting-cycle ledgers; their failed/limited capability outcomes remain in force.
+**Navigation correction, 2026-12-12.** The [Phase 28 record](COGNITION_OUSIOMETRIC_REPRESENTATION_INVESTIGATION_20261025.md)
+covers the investigation through its P28.16 closeout. Keep the default representation.
+The [decision](COGNITION_OUSIOMETRIC_DECISION.md) reports zero primary AUC
+difference in both simulator families across the 2,400-row panel. The
+registered efficacy criterion failed. No lexical calibration or L1–L7
+promotion follows.
+
+**Resume P22.03 at its recorded prerequisite.** Check the terminal status
+and receipts for the D4 g2 training-only search identified in the P28.16
+closeout. Reconcile any later transitions before repeating work. For a novel
+qualified candidate, prepare the exact one-transition packet and obtain its
+separate approval. Preserve the lineage, resource preflight and isolated
+timing requirements before any standalone freeze or held-out access.
+
+Before proposing another representation comparison, identify a supported
+calibration or a development task in which the verifier can distinguish the
+representation-dependent decision. Document the consumer and a discriminating
+control, match information and computational costs, and require a separate
+freeze before measurement. If neither prerequisite exists, retain the null
+and stop this branch. The [engineering backlog](../../features/DEVELOPMENT_PLAN.md)
+provides independent development checks without creating a new scientific
+phase or changing the archived order. P23–P27 already have reporting-cycle ledgers; their failed/limited capability outcomes remain in force.
 
 **Separate open obligation:** P22 still requires the lineage, resource-preflight, exact approval, attestation and standalone-freeze/held-out gates described in its current draft and completion audit. Phase 28 neither closes nor changes those obligations. Work on its representation specifications can begin from supported existing native evidence without waiting for another P22 candidate. No new candidate-specific approval is granted by this planning update.
 

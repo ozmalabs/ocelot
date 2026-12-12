@@ -3,8 +3,10 @@
 A directory-by-directory map of the source tree, for a reader who knows
 `CLAUDE.md`'s architecture rule (**the agent is a graph, running in Rust; Python
 is only the world adapter**) and wants to know where each piece actually lives.
-Line/file counts below were measured against the tree, not estimated — re-run
-the obvious `find`/`wc -l` if they've drifted.
+The source counts refreshed on 2026-12-12 use tracked files at `b7fda1c9`.
+Use `git ls-files` with the relevant suffix and directory for source counts.
+Local corpora and generated caches vary by installation. See the
+[development plan](features/DEVELOPMENT_PLAN.md) for proposed work.
 
 For narrative summaries of what each subsystem *does*, see `docs/features/`.
 For the full historical record behind any of it, see `docs/research/`.
@@ -18,7 +20,7 @@ every primitive (audio/cochlea/FFT, video/codec, shape-decode/dynamic
 quantization, space-quantize navigation, stroke/handwriting quantization,
 JIT compile path) the graph can invoke.
 
-- `src/` — 84 `.rs` files, ~106k lines. Notable modules: `graph.rs` /
+- `src/` — 129 tracked Rust files, 173,460 lines. Notable modules: `graph.rs` /
   `graph_rules.rs` (G, Γ, the rule engine), `term.rs` (the DSL's Term
   variants), `rewrite.rs` (`run_rules` fixpoint), `shape_decode.rs` (the sd
   loop: decode / recognize / mint / transform / dim-infer — see
@@ -31,7 +33,7 @@ JIT compile path) the graph can invoke.
   and a small x86_64 JIT (`gpu_me.rs`/`gpu_me.wgsl` for the optional GPU
   motion-estimation path).
 - `python/substrate_rs/` — the PyO3-generated Python package: `_native.abi3.so`
-  (gitignored build artifact) plus thin Python wrappers (`audio.py`,
+  (tracked here with `_native.build.json`) plus thin Python wrappers (`audio.py`,
   `video.py`, `vision.py`, `speech.py`, `bitstream.py`, `communication.py`,
   `ext.py`) that mirror `substrate/dsl.py`'s Term-factory surface so callers
   can swap `from substrate import ...` for `from substrate_rs import ...`.
@@ -40,12 +42,14 @@ JIT compile path) the graph can invoke.
   (benchmark fidelity); `.cargo/config.toml` caps `jobs = 4` because this box
   runs swap-heavy and a full-parallelism release build OOMs mid-compile
   (exit 137) — see that file's comment before "fixing" the job count back up.
-- Build: `cd runners/dsl && maturin develop --release` (installs the
-  extension module into the active Python environment).
+- Use [the engine build script](../scripts/engine_build.sh) for native builds
+  and [the Cargo test wrapper](../scripts/engine_cargo_test.sh) for Rust tests.
+  Verify the binary loaded by the measuring process even when a tracked
+  artifact exists. See [provenance](SCIENCE_RESEARCH.md).
 
 ## `domains/` — world adapters, seed-emitter scripts, capability classes
 
-720 Python files, ~281k lines. Per CLAUDE.md this directory must stay
+825 tracked Python files. Per CLAUDE.md this directory must stay
 mechanical I/O — translating external events into substrate mutations and
 back, never making an agent decision itself. In practice it holds three
 kinds of file:
@@ -82,14 +86,11 @@ API directly rather than through `substrate/world_adapter.py`.
 
 ## `worlds/` — newer world adapters (Bigville, ARC/LS20, affordance)
 
-129 files. Architecturally identical role to `domains/`'s world-adapter files
-(thin I/O translation — see `worlds/arc.py`'s own docstring, which states the
-rule explicitly and says it supersedes `domains/arc3_thin`), but this is
-where the Bigville town-simulation family (`bigville_*_world.py`, well over
-80 files — actions, affect, bonds, building, church, commodities, council,
-courts, drama, economy, ...) and the ARC-AGI/LS20 spatial-task family
-(`arc_ls20_*.py`) live. New world adapters have been landing here rather
-than in `domains/`.
+42 tracked Python files. World adapters translate simulator events into
+graph mutations and graph outputs into world effects. The LS20 family lives
+here. Bigville owns the town simulation and client in a separate repository.
+The two remaining Bigville modules are `bigville_can_beliefs.py` and
+`bigville_ocelot_adapter.py`. See the [integration boundary](features/bigville.md).
 
 ## `substrate/` — the Python boot layer
 
@@ -97,18 +98,17 @@ The world-adapter-layer glue that turns seeds + the Rust engine into a
 running agent. NOT the agent's reasoning (that's `runners/dsl/`'s job) — this
 is assembly and I/O:
 
-- `boot_core.py` (156 lines) — creates a bare `substrate_rs` substrate, adds
+- `boot_core.py` (168 lines) — creates a bare `substrate_rs` substrate, adds
   the agent root, and loads the migrated core seeds (`decision_core`,
   `learning_core`, `perception_core`, `epistemics_core`, `motor_core`, ...)
   through the Rust seed loader. No `CuriousAgent` class; the agent is the
   loaded graph data.
-- `boot_all.py` (816 lines) — the fuller seed-set boot path (adds
+- `boot_all.py` (2,425 lines) — the fuller seed-set boot path (adds
   conversation/perception/domain seeds on top of core).
-- `seed_loader.py` (247 lines) — reads seed manifest JSON
-  (`seeds/<id>.json`), resolves `depends_on` closures topologically,
-  installs Concept/Rule/Reflex/Frame/Microtheory nodes.
-- `world_adapter.py` — **10,142 lines**, by far the largest file in the
-  tree. This is *the* world adapter CLAUDE.md's "what still exists in
+- `seed_loader.py` (252 lines) — reads and normalizes individual manifests.
+  `boot_all.py` owns bulk discovery, selection and dependency ordering.
+  `runners/dsl/src/seed_manifest.rs` installs declarations in the native graph.
+- `world_adapter.py` — **19,582 lines** at the review revision. This is *the* world adapter CLAUDE.md's "what still exists in
   Python" section names explicitly: big, but (per that section's audit)
   every method is mechanical I/O or fires a seeded Term/Rule — perception,
   intent, conversation render, teaching, goals, planning, spatial routing
@@ -125,7 +125,7 @@ is assembly and I/O:
 
 ## `seeds/` — graph-data manifests
 
-888 top-level `*.json` manifests (`seeds/<id>.json`), each a
+921 top-level `*.json` manifests (`seeds/<id>.json`), each a
 `{Seed{id,version}, depends_on: [...], contains: [Concept/Rule/Reflex/...]}`
 unit per CLAUDE.md's "seeds are modular with dependencies" section. A few
 that map directly onto sections of CLAUDE.md: `conversation.json`,
@@ -152,7 +152,7 @@ thing that runs.
 
 ## `scripts/` — one-off measurement / build / report scripts
 
-2,437 files. The dominant convention across this whole research program: a
+4,175 tracked Python files. The dominant convention across this whole research program: a
 `*_PREREG.md` is committed *before* a change or measurement, a `scripts/*.py`
 performs the build/measurement, and a `*_RESULTS.md` reports what happened —
 "PREREG then measure," never edited after the fact. Also home to the
@@ -170,14 +170,14 @@ the lossless text; ozagia reaches it through the Ocelot adapter.
 
 ## `tools/` — seed-authoring / emitter scripts
 
-64 files. Narrower than `scripts/`: these specifically *build* seed JSON
+68 tracked Python files. Narrower than `scripts/`: these specifically *build* seed JSON
 (`build_*_seed.py`, `author_*.py`) or audit seed authorship
 (`term_ast_audit.py`, `guard_coalesce_lint.py`). Legal Python per CLAUDE.md
 because the output is graph data, not runtime reasoning.
 
 ## `tests/` — the migrated gate suite
 
-1,088 `test_*.py` files, of which 768 are `test_*_migrated.py` — the
+1,438 top-level `test_*.py` files, of which 779 are `test_*_migrated.py` — the
 convention `pytest tests/ -k migrated` selects. These are the tests that
 gate the graph-native behaviour (as opposed to older, now-superseded
 Python-vs-graph parity tests). `conftest.py` at the repo root pins the Rust

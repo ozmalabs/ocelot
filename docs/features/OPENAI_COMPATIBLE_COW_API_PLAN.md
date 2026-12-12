@@ -225,3 +225,33 @@ Create/update documentation for:
 Do not claim the feature ready until the whole-adapter isolation and cross-user
 noninterference acceptance checks pass. The graph-level CoW primitives alone
 are insufficient evidence.
+
+## Measure contention before changing isolation
+
+First restore process recovery. At `b7fda1c9` the [process
+test](../../tests/test_ocelot_api_process.py) listed the model, then received
+HTTP 500 on the first chat. Replaying the same input with a disposable
+persistent manager raised TypeError while packing a function under
+`_master_state`. The test never reached the restart assertions. A successful
+in-process branch test cannot close that gap.
+
+Classify the [master state](../../substrate/world_adapter.py) field by field.
+Persist durable counters and graph references. Reconstruct host callback
+registrations from approved local code using stable identifiers and the matching
+profile. Reject missing or incompatible bindings explicitly. Never serialize
+executable callbacks or silently discard the entire master state. Test revision
+rollback after a failed write, process restart, the next turn and a branch from
+the recovered session.
+
+Then instrument lock wait and hold time. In
+[CowSessionManager](../../domains/cow_sessions.py), creation and fork persist a
+new session while holding the manager lock. Stall one namespace in checkpoint
+I/O and time a lookup in another. Compare a short reservation, per-namespace
+persistence and checked publication with the current implementation. Require one
+default per owner, no partial visibility, clear/fork ordering and exact recovery
+of graph and runtime sidecar revisions.
+
+Measure physical memory growth per fork before and after divergent writes,
+sidecar size, checkpoint latency and recovery time. Retain whole-adapter
+isolation until every field has an ownership and reconstruction rule. Qualify
+streaming and tools independently after the durable turn path works.

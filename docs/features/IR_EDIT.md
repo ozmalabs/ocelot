@@ -228,3 +228,15 @@ editor: IR is for authored replacements, CST is the general fallback.
 The MCP/dev-memory layer only needs to record the returned transaction
 (`base_sha256`/`new_sha256`/`backup`/`diff_view`) as it already does for the
 other adapters.
+
+## Edit and reindex consistency
+
+Preview an authored Term replacement against a disposable source with comments,
+mixed line endings and an adjacent function. Compare rendered structure,
+preserved untouched bytes and the reported base hash. Change the source before
+apply and require refusal without losing the external change.
+
+After a successful transaction, verify backup identity, changed symbol links and
+the same Ozagia seed mentions as a clean rebuild. Exercise unsupported IR and
+unavailable renderer explicitly. Reuse the existing renderer and transaction
+boundary. Keep all generated work in the fixture.

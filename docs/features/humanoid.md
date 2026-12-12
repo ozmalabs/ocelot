@@ -2,8 +2,7 @@
 
 Embodied motor control — balance, walking, manipulation, damage adaptation —
 for a simulated humanoid body, built on a body-agnostic sensorimotor layer
-shared with the ground-vehicle and aerial control work
-(`docs/features/flight-control.md`).
+shared across simulated bodies.
 
 ## The shared sensorimotor architecture
 
@@ -73,3 +72,15 @@ shared core through `embodied_motor_priors` rather than duplicating it.
 finer-grained engineering arc (adaptation pilots, damage-navigation
 versions, nonholonomic control versions, Pareto profiles). See that folder's
 `INDEX.md`.
+
+## Embodiment transfer in simulation
+
+Use a simulated stationary reaching task with two body configurations. Vary
+observation delay, sensor availability and actuator ordering independently. Keep
+the adapter limited to opaque measurements and effects. Compare matched
+experience with a fresh learner at equal interaction and compute budgets.
+
+Record predicted versus observed displacement, correction latency, energy
+accounting and time to reacquire a target after perturbation. Test an
+interrupted episode with delayed feedback and verify that receipts bind to the
+original action. Keep findings specific to the simulator and measured task.

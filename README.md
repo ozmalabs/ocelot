@@ -127,8 +127,7 @@ bash scripts/engine_build.sh
 bash scripts/engine_build.sh --lib-only
 ```
 
-Under the hood, `cd runners/dsl && maturin develop --release` builds the
-`substrate_rs` Rust extension, and `scripts/engine_build.sh` safely installs
+The build script runs Cargo for the `substrate_rs` Rust extension and installs
 `runners/dsl/python/substrate_rs/_native.abi3.so` using `cp --remove-destination`
 (critical in git worktrees so a build never writes through a symlink into the
 canonical tree's binary) and refreshes `_native.build.json` for content-based
@@ -152,12 +151,12 @@ Two things worth knowing before you run a `--release` build:
 # Everyday development: run the scoped slice for the seed/module you touched
 pytest tests/test_<feature>_migrated.py
 
-# Full migrated gate (~8,300+ tests across 756 files; takes 60–90 min)
+# Full migrated gate (allow a dedicated test window)
 pytest tests/ -k migrated
 ```
 
 `-k migrated` is this tree's standing convention: `tests/test_*_migrated.py`
-(756 files out of 1,304 total test modules as of this writing) are the gate
+(779 of 1,438 top-level test modules at `b7fda1c9`) are the gate
 for graph-native behaviour — the suite that replaced the old Python-vs-graph
 parity tests once the `CuriousAgent` migration completed. The root
 `conftest.py` pins the Rust engine this tree's tests must run against
@@ -181,6 +180,11 @@ an unconditioned count.
 
 ## Finding your way around
 
+- **[Engineering and evidence plan](docs/features/DEVELOPMENT_PLAN.md)** —
+  current development priorities, subsystem experiments, resource accounting
+  and integration checks. Follow the [cognition build](docs/research/engine_substrate/COGNITION_BUILD_PLAN_20261010.md)
+  for scientific sequencing.
+
 - **[`CLAUDE.md`](CLAUDE.md)** — the architecture rule, authoritative, with a full
   chronological account of major landings (the CuriousAgent deletion, the
   composer/driver migration, the dynamic-quantization growth ladder, quanta
@@ -202,14 +206,13 @@ an unconditioned count.
   measured file/line counts, not estimates.
 - **[`docs/features/`](docs/features/)** — synthesized, current-state summaries
   of each major subsystem (program synthesis, dynamic quantization, vision,
-  Bigville, flight/vehicle control, humanoid embodiment, audio/speech, LS20
-  spatial reasoning, psychology/affect, engine/substrate mechanics). Each ends
-  with a pointer into the detailed historical record. Start here if you want
+  Bigville integration, humanoid embodiment, audio/speech, LS20
+  spatial reasoning, psychology/affect, engine/substrate mechanics).
+  Start here if you want
   the five-minute version of a subsystem before diving into its research
   archive.
-- **[`docs/research/`](docs/research/INDEX.md)** — the full historical
-  `PREREG → RESULTS` record, one subfolder per topic, each with its own
-  `INDEX.md` (`docs/research/INDEX.md` is the top-level map). This is where
+- **[`docs/research/`](docs/research/INDEX.md)** — the historical
+  `PREREG → RESULTS` record, organized by topic with links to available indexes. This is where
   the primary sources live: every claim in `docs/features/` and `CLAUDE.md`
   is backed by a document somewhere in here.
 - **[`docs/meta/`](docs/meta/)** — `SPEC.md` (the project's original

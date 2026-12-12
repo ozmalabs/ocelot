@@ -100,3 +100,16 @@ synthesized progress note this section draws from. The full corpus
 Parakeet teardown-as-data studies, the cipher-recovery credibility ladder
 that shares this arc's structure-recovery machinery) is indexed at
 `docs/research/audio_speech/INDEX.md`.
+
+## Streaming and transfer checks
+
+Use a fixed development recording with several chunk boundaries, silent gaps and
+an explicit discontinuity. Compare the continuous baseline with chunked input
+after aligning sample times. Preserve observed timing and record
+boundary-specific residuals before changing buffering.
+
+Hold the lexical task fixed while changing speaker and channel separately.
+Compare learned reuse, a fresh codebook and unrelated exposure. Track onset
+delay, dropped samples, working memory, grounded choices and abstentions. Keep
+transcripts and optional pretrained scorers outside the decision path. Require a
+subsequent grounded response before claiming word acquisition.

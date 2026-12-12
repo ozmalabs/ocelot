@@ -71,3 +71,16 @@ mechanism.
 `MODULATORS_*`, `GROUNDING_*`, `HARLOW_*`, `MARSHMALLOW_*`, `AROUSAL_*`,
 `WINDOW_KNOB_*`, `SNAP_*`, `PSYCHOSIS_*`, `DEVELOPMENTAL_*`, and
 `EMOTION_FRAMEWORK_LITERATURE.md` documents. See that folder's `INDEX.md`.
+
+## Distinguish signal from behavior
+
+Use one synthetic sequence with an independently observable choice. Hold
+evidence and available actions constant while varying the relevant contextual
+history. Compare the full mechanism with a disabled or shuffled input under a
+separately specified comparison.
+
+Trace observation, appraisal, retained state and the downstream rule consuming
+it. Record unchanged actions, abstention and reversals as well as successful
+changes. Check delayed recovery and interference across tasks. Keep descriptions
+specific to graph behavior and avoid extrapolating simulator results to human
+diagnosis.

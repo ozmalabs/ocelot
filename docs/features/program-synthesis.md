@@ -99,3 +99,16 @@ ledger, every registered deviation). The individual phase PREREG/RESULTS/
 notes documents (P0 through P7-D, plus the separately-numbered ARC2–ARC6
 sub-arcs) live alongside it in `docs/research/program_synthesis/` — see that
 folder's `INDEX.md`.
+
+## Measure reuse and repair
+
+Choose two small tasks sharing a composition pattern but using independent
+identifiers and examples. Retain a fresh learner, a matched prior library and an
+unrelated library. Score the first executable proposal, unseen behavior checks,
+number of repairs and total acquisition plus search cost.
+
+Insert an ambiguous example and a conflicting prior construction. Verify that
+rejected candidates leave the parent graph unchanged and that a successful
+repair survives a checkpoint. Exclude task solutions and grader feedback from
+the authoring path. Track exact example replay separately from structural
+transfer.

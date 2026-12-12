@@ -108,3 +108,22 @@ threshold comparison, once-only offer, and inspectable terminal provenance.
 `shape_decode_loop` still exclusively decides decode/recognition/deduplication
 and whether the offered residual mints a `CapabilityAxis`; the Python adapter
 neither schedules an offer nor creates an axis.
+
+## Rearm and selector coverage
+
+The [block 372000
+report](../research/engine_substrate/SD_LOOP_GEN_REARM_AND_TIE_PARITY_RESULTS.md)
+retains H-1 and H-2 as failures. The reset removed stale flags in the
+diagnostic. Earlier rungs resolved the tested views, so those observations
+cannot establish a changed generative decision.
+
+For a separate prospective fixture, construct one residual that reaches GenInfer
+after a codebook change and another resolved by an earlier rung. Compare fresh,
+rearmed and reset-disabled paths. Declare absent versus zero guard semantics,
+receipt-edge identity and terminal status before scoring. Check tied selectors
+using stable operation identity alongside both historical site keys. Retain the
+original strict expected failures.
+
+Measure rechecked observations, candidate comparisons, cache invalidations and
+graph growth per epoch. Require an unchanged epoch to avoid redundant work and a
+changed relevant signature to trigger all necessary consumers.
