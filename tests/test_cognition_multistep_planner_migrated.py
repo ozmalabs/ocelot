@@ -8634,14 +8634,16 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
 
 
 @pytest.mark.parametrize(
-    "allow_fallback,side_effect_status,duplicate_parent_bindings,expect_fallback",
-    [(True, "verified_none", False, True),
-     (True, "unknown", False, False),
-     (False, "verified_none", False, False),
-     (True, "verified_none", True, False)],
+    "allow_fallback,side_effect_status,duplicate_parent_bindings,mismatched_parent_model,expect_fallback",
+    [(True, "verified_none", False, False, True),
+     (True, "unknown", False, False, False),
+     (False, "verified_none", False, False, False),
+     (True, "verified_none", True, False, False),
+     (True, "verified_none", False, True, False)],
 )
 def test_simplified_first_step_falls_back_to_unique_parent_only_after_verified_no_change(
-        allow_fallback, side_effect_status, duplicate_parent_bindings, expect_fallback):
+        allow_fallback, side_effect_status, duplicate_parent_bindings,
+        mismatched_parent_model, expect_fallback):
     from scripts.gen_process_lifting_seed import build as build_process_lifting_seed
     from scripts.gen_process_schema_seed import build as build_process_schema_seed
     from scripts.gen_response_inhibition_seed import build_seed as build_response_inhibition_seed
@@ -8690,13 +8692,13 @@ def test_simplified_first_step_falls_back_to_unique_parent_only_after_verified_n
     adapter.inner.add_edge_unchecked(adapter.agent, "has_procedure_definition", simplified)
     adapter.inner.add_edge_unchecked(simplified, "revises_procedure", parent)
 
-    def add_binding(binding_id, procedure):
+    def add_binding(binding_id, procedure, target_model_id="fallback-model"):
         procedure_id = adapter.s.node(procedure)["attrs"]["procedure_id"]
         binding = adapter.s.add_node("ProcedureProgramBinding", {
             "binding_id": binding_id, "status": "target_qualified",
             "binding_status": "independently_qualified_local_procedure",
             "target_procedure_id": procedure_id,
-            "target_model_id": "fallback-model",
+            "target_model_id": target_model_id,
             "execution_eligible": True, "executable": True,
         })
         adapter.inner.add_edge_unchecked(
@@ -8713,7 +8715,9 @@ def test_simplified_first_step_falls_back_to_unique_parent_only_after_verified_n
         return binding
 
     simplified_binding = add_binding("fallback-simplified-binding", simplified)
-    parent_binding = add_binding("fallback-parent-binding", parent)
+    parent_binding = add_binding(
+        "fallback-parent-binding", parent,
+        "other-model" if mismatched_parent_model else "fallback-model")
     if duplicate_parent_bindings:
         add_binding("fallback-parent-binding-duplicate", parent)
 
@@ -8773,8 +8777,9 @@ def test_simplified_first_step_falls_back_to_unique_parent_only_after_verified_n
                       if adapter.s.node(node)["attrs"].get(
                           "parent_fallback_from_call_id") == "fallback-shortcut-call"]
     assert bool(fallback_calls) is expect_fallback
-    expected_binding_status = "target_qualified" if expect_fallback else \
-        "revoked_verified_failure"
+    expected_binding_status = (
+        "target_qualified" if expect_fallback or mismatched_parent_model else
+        "revoked_verified_failure")
     assert adapter.s.node(simplified_binding)["attrs"]["status"] == \
         expected_binding_status
     # The contextual counterexample remains recorded even when a uniquely

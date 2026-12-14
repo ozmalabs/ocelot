@@ -2852,6 +2852,8 @@ def halt_failed_bound_procedure_rule():
         N("agent", "has_procedure_program_binding"), "fallback_parent_binding",
         And(Eq(A("fallback_parent_binding", "target_procedure_id"),
                A("parent", "procedure_id")),
+            Eq(A("fallback_parent_binding", "target_model_id"),
+               A("binding", "target_model_id")),
             Eq(A("fallback_parent_binding", "status"), L("target_qualified")),
             Eq(A("fallback_parent_binding", "execution_eligible"), L(True)),
             Eq(A("fallback_parent_binding", "executable"), L(True))))
@@ -3114,6 +3116,8 @@ def retry_parent_after_verified_no_change_revision_failure_rule():
             Eq(A("parent_binding", "status"), L("target_qualified")),
             Eq(A("parent_binding", "execution_eligible"), L(True)),
             Eq(A("parent_binding", "executable"), L(True)),
+            Eq(A("parent_binding", "target_model_id"),
+               A("binding", "target_model_id")),
             Eq(A("parent", "evidence_status"), L("whole_path_receipt_verified")),
             Eq(A("parent", "feedback_chain_status"), L("verified")),
             Eq(A("parent", "entry_state_key"), A("call", "entry_state_key")),

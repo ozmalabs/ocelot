@@ -3527,3 +3527,26 @@ pair compression of relational consequences with the acquired procedure
 revision, nor does it count the full cost of later learning and teacher replay.
 Keep these as baseline evidence and carry those outcomes into the next matched
 acquired comparison rather than treating the gate as closed.
+
+#### Parent fallback target lineage guard, 2026-12-14
+
+The verified-no-change fallback rule now requires the unique qualified parent
+binding to name the same target model as the simplified revision binding. The
+counterexample test supplies a parent binding from another target model and
+confirms that it does not authorize fallback; the contextual failure report
+remains recorded. This avoids treating an unrelated target qualification as
+evidence that the immutable parent is executable in the caller's domain.
+
+Validation: `PYTHONPATH=runners/dsl/python python -m pytest
+tests/test_cognition_multistep_planner_migrated.py::test_simplified_first_step_falls_back_to_unique_parent_only_after_verified_no_change
+-q` -> `5 passed in 1.38s`.
+
+Regression check: `PYTHONPATH=runners/dsl/python python -m pytest
+tests/test_process_lifting.py
+tests/test_cognition_multistep_planner_migrated.py::test_simplified_first_step_falls_back_to_unique_parent_only_after_verified_no_change
+-q` -> `44 passed in 23.11s`.
+
+This is a lineage guard for the fallback runtime. It does not qualify the
+acquired simplification candidate, establish its fallback on the frozen 16
+contexts, or show that a parent remains executable after its own binding is
+revoked. Those remain open in the next acquired comparison.
