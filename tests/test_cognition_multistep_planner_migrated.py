@@ -10374,6 +10374,86 @@ def test_multi_step_branch_family_transfers_each_receipt_verified_position():
                    action, "has_procedure_action_observation")[0])["attrs"].get("status") ==
                "verified" for action in invocation_actions)
 
+    all_action_requests = [adapter.s.node(node)["attrs"]
+                           for node in adapter.s.nodes("ActionRequest")]
+    source_training_actions = [attrs for attrs in all_action_requests
+                               if any(attrs.get("request_id", "").startswith(
+                                   f"{source}:parent-acquisition:") or
+                                   attrs.get("request_id", "").startswith(
+                                       f"{source}:planner-expansion:")
+                                   for source in ("source-a", "source-b")) and
+                               attrs.get("candidate_provenance") in {
+                                   "cognition_planner_path_acquisition",
+                                   "planned_recovery_branch_fixture"}]
+    assert len(source_training_actions) == 12
+    assert all(attrs.get("sink_receipt_id") for attrs in source_training_actions)
+    source_training_receipts = [attrs["sink_receipt_id"]
+                                for attrs in source_training_actions]
+    assert len(source_training_receipts) == len(set(source_training_receipts))
+    requalification_evidence = [
+        evidence for step in adapter.inner.neighbours(
+            source_a_revision, "has_recovery_branch_step")
+        for evidence in adapter.inner.neighbours(step, "has_revision_step_evidence")
+        if adapter.s.node(evidence)["attrs"].get("task_context_id") in {
+            "source-a-fresh-1", "source-a-fresh-2"}]
+    target_adaptation_evidence = [
+        evidence for step in adapter.inner.neighbours(target, "has_recovery_branch_step")
+        for evidence in adapter.inner.neighbours(step, "has_revision_step_evidence")
+        if adapter.s.node(evidence)["attrs"].get("task_context_id") == "target-c-blocked"]
+    assert len(requalification_evidence) == 4
+    assert len(target_adaptation_evidence) == 2
+    independent_execution_actions = [attrs for attrs in all_action_requests
+                                     if attrs.get("candidate_provenance") ==
+                                     "independent_cognition_planner_path"]
+    assert len(independent_execution_actions) == 8
+    planner_request_ids = {
+        "source-a:parent-planner", "source-a:planner-expansion:planner-search",
+        "source-b:parent-planner", "source-b:planner-expansion:planner-search",
+        "target-c:independent-planner-search",
+    }
+    planner_requests = [node for node in adapter.s.nodes("CognitionPlanRequest")
+                        if adapter.s.node(node)["attrs"].get("request_id")
+                        in planner_request_ids]
+    assert len(planner_requests) == len(planner_request_ids)
+    planner_expansions = {adapter.s.node(node)["attrs"]["request_id"]:
+                          adapter.s.node(node)["attrs"].get("expanded_count", 0.0)
+                          for node in planner_requests}
+    cost_record = adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "multi-step-requalified-transfer-work-accounting",
+        "comparison_kind": "partial_same_target_context_work_ledger",
+        "source_training_native_action_count": len(source_training_actions),
+        "source_training_planner_expansions": sum(
+            planner_expansions[request_id] for request_id in planner_request_ids
+            if request_id.startswith(("source-a:", "source-b:"))),
+        "fresh_requalification_receipt_evidence_records": len(requalification_evidence),
+        "fresh_requalification_live_sink_executions": 0,
+        "target_adaptation_receipt_evidence_records": len(target_adaptation_evidence),
+        "target_transfer_invocation_native_action_count": len(invocation_actions),
+        "independent_target_execution_native_action_count": len(
+            independent_execution_actions),
+        "independent_target_planner_expansions": planner_expansions[
+            "target-c:independent-planner-search"],
+        "transfer_native_actions_including_source_training": (
+            len(source_training_actions) + len(invocation_actions)),
+        "independent_arm_native_actions_observed": len(independent_execution_actions),
+        "work_comparison_status": "incomplete_unmatched_training_and_graph_work",
+        "break_even_status": "not_established",
+        "receipt_evidence_origin": "mixed_native_training_and_graph_constructed_adaptation",
+    })
+    cost_attrs = adapter.s.node(cost_record)["attrs"]
+    assert cost_attrs["source_training_native_action_count"] == 12
+    assert cost_attrs["fresh_requalification_live_sink_executions"] == 0
+    assert cost_attrs["target_adaptation_receipt_evidence_records"] == 2
+    assert cost_attrs["target_transfer_invocation_native_action_count"] == 8
+    assert cost_attrs["independent_target_execution_native_action_count"] == 8
+    assert cost_attrs["transfer_native_actions_including_source_training"] == 20
+    assert cost_attrs["independent_arm_native_actions_observed"] == 8
+    assert cost_attrs["source_training_planner_expansions"] > 0
+    assert cost_attrs["independent_target_planner_expansions"] > 0
+    assert cost_attrs["work_comparison_status"] == \
+        "incomplete_unmatched_training_and_graph_work"
+    assert cost_attrs["break_even_status"] == "not_established"
+
     # A target whose local receipts split across contexts cannot assemble a
     # sequence-level qualification from individually valid step bindings.
     split_target = add_revision("target-c-split", "domain-c-split", "task-c-split",

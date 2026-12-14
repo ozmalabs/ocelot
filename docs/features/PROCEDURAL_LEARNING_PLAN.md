@@ -2566,9 +2566,9 @@ requalification fixture withholds one fresh step/context evidence link and
 confirms the revision remains target-only; after the missing receipt-linked
 evidence is connected, both branch steps are requalified and their stored
 receipt anchors point into the fresh pair. This proves the graph gate covers
-each position in this fixture; it does not yet prove onward execution of that
-specific requalified multi-step revision. The focused acquired lifecycle test
-also passes. The regenerated process-lifting seed SHA-256 is
+each position in this fixture. The separate multi-step family integration now
+uses that kind of requalified source for onward target binding and execution.
+The focused acquired lifecycle test also passes. The regenerated process-lifting seed SHA-256 is
 `a7c89e798d8639a7d43761382e32c0b72eb880c1c65be3fcaa02ee612ff6b749`, and
 `git diff --check` is clean for the procedural-learning files.
 
@@ -2584,15 +2584,21 @@ source, and transfer-disabled target. Fresh requalification evidence in this
 fixture is graph-constructed receipt evidence; the sequence is not yet an
 end-to-end live teaching run. This does not establish receipt-ID coordination
 for concurrent or imported graph lineages that reuse an epoch. The comparison
-does not charge all fresh witness, source acquisition and graph work, so it
-cannot establish a reuse break-even point or broad procedure coverage. Nor
-does it establish that acquired procedures improve later
+now records 12 native source-acquisition actions, four graph-constructed fresh
+witness records, two graph-constructed target-adaptation records, eight native
+target invocation actions, eight independent target execution actions, and
+planner expansions for the selected requests. The cost record explicitly marks
+the comparison incomplete because source acquisition, fresh-witness creation,
+adaptation and graph work are not matched across arms; break-even remains
+unestablished. This also does not establish broad procedure coverage or that
+acquired procedures improve later
 learning, preserve independent judgement under contradictory evidence, or
 retain relational consequences independently of decision weights through
 compression. Next, connect this multi-step requalification to onward family
-binding and execution in the teaching stream; improve the matched controls and
+binding and execution in the teaching stream; complete matched controls and
 full work accounting; then connect the acquired simplification plus verified
-parent fallback to the same frozen caller set. Continue the teaching-stream later-learning,
+parent fallback to the same frozen caller set. Continue the teaching-stream
+later-learning,
 independent-judgement and paired relational-information tests in this same
 reuse/revision order. Keep all revisions opt-in until those comparisons
 support wider qualification.
