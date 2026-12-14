@@ -4577,5 +4577,33 @@ revisions. Keep all promotion and family-transfer evidence receipt-gated.
 Validation: rebuilt native extension, then
 `PYTHONPATH=runners/dsl/python python -m pytest -q
 tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
--> `1 passed in 473.00s`. Python compilation and `git diff --check` passed. The
+-> `1 passed in 480.62s`. Python compilation and `git diff --check` passed. The
 tracked native extension and build record were restored after the run.
+
+#### Promote an acquired source expansion through held-out receipts, 2026-12-15
+
+The record-domain source definition is now created by
+`pl_promote_guarded_expansion_after_heldout_receipt_evaluation`, using two
+distinct receipt-linked recovery-branch traces from native sink execution.
+`pl_ground_expansion_branch_from_two_heldout_receipts` then creates the source
+branch `ProcedureStep`; the test asserts the promoted version, proposal and
+planned candidate remain linked. This replaces the manually authored final
+record-domain expansion metadata with the same promotion and grounding rules
+used by other revisions. The planner-acquired parent path and its two
+counterexample calls remain linked to this revision lineage.
+
+The evaluation summary is still assembled in the test. Coverage, regression,
+and guard-preservation fields are computed from the recorded per-context
+observations, but the source-witness arm has no separate unmatched-guard
+control. Its branch training contexts and sink outcomes are test-defined, and
+there is not yet a matched comparison among this acquired revision, its
+immutable parent, an independent revision, and an unrelated-source revision
+on identical frozen contexts. The broader test retains the existing
+unverified-source, orphan-lineage, unrelated-invariant, and target-side
+negative controls; they do not fill those missing source-revision comparisons.
+
+Validation: rebuilt native extension, then
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
+-> `1 passed in 480.62s`. Python compilation and `git diff --check` passed; the
+tracked native extension and build record were restored afterward.

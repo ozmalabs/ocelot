@@ -12201,8 +12201,16 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
         planned_branch_step = planned_branch_program[0]
         assert (planned_branch_step[2], planned_branch_step[3], planned_branch_step[4]) == (
             operation, guard, middle)
+        source_task_acquisition = (
+            native_receipts and capability_invariant is branch_outcome_invariant and
+            preserve_simplified_lineage)
+        graph_promoted_source = source_task_acquisition and not simplified_after_expansion
         version_id = f"{prefix}-expanded-then-simplified:v1" \
             if simplified_after_expansion else f"{prefix}-expanded:v1"
+        graph_heldout_version_id = \
+            f"{source_proposal_attrs['proposal_id']}:held-out:v1"
+        evidence_version_id = (graph_heldout_version_id if graph_promoted_source
+                               else version_id)
         parent_branch = None
         if simplified_after_expansion:
             parent_version_id = f"{prefix}-expanded-parent:v1"
@@ -12247,46 +12255,49 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             })
             adapter.inner.add_edge_unchecked(
                 expanded_parent, "has_recovery_branch_step", parent_branch)
-        revision_kind = "simplify_remove_step" if simplified_after_expansion \
-            else "expand_guarded_recovery_branch"
-        definition = adapter.s.add_node("ProcedureDefinition", {
-            "procedure_id": f"{prefix}-expanded-then-simplified" if
-                simplified_after_expansion else f"{prefix}-expanded",
-            "version_id": version_id,
-            "status": "candidate", "revision_kind": revision_kind,
-            "transfer_partition_role": "source_witness",
-            "source_model_id": model_id, "source_task_id": task_id,
-            "source_goal_outcome_invariant_id": (
-                adapter.s.node(capability_invariant)["attrs"]["invariant_id"]
-                if capability_invariant is not None else None),
-            "evidence_status": "revision_held_out_receipts_verified",
-            "feedback_chain_status": "verified", "step_count": 2,
-            "program_term": source_program, "recovery_branch_step_index": 0,
-            "recovery_branch_guard_state": guard,
-            "recovery_branch_resume_state": middle,
-            "recovery_branch_program_term": planned_branch_program,
-            "revision_proposal_id": source_proposal_attrs["proposal_id"],
-            "parent_procedure_id": (f"{prefix}-expanded-parent"
-                                    if simplified_after_expansion else
-                                    acquired_parent_attrs["procedure_id"]),
-        })
-        adapter.inner.add_edge_unchecked(adapter.agent, "has_procedure_definition", definition)
-        if not simplified_after_expansion:
+        if graph_promoted_source:
+            # The source definition will be created by the held-out promotion
+            # rule after its two branch traces are attached to the evaluation.
+            definition = planned_source_revision
+        else:
+            revision_kind = "simplify_remove_step" if simplified_after_expansion \
+                else "expand_guarded_recovery_branch"
+            definition = adapter.s.add_node("ProcedureDefinition", {
+                "procedure_id": f"{prefix}-expanded-then-simplified" if
+                    simplified_after_expansion else f"{prefix}-expanded",
+                "version_id": version_id,
+                "status": "candidate", "revision_kind": revision_kind,
+                "transfer_partition_role": "source_witness",
+                "source_model_id": model_id, "source_task_id": task_id,
+                "source_goal_outcome_invariant_id": (
+                    adapter.s.node(capability_invariant)["attrs"]["invariant_id"]
+                    if capability_invariant is not None else None),
+                "evidence_status": "revision_held_out_receipts_verified",
+                "feedback_chain_status": "verified", "step_count": 2,
+                "program_term": source_program, "recovery_branch_step_index": 0,
+                "recovery_branch_guard_state": guard,
+                "recovery_branch_resume_state": middle,
+                "recovery_branch_program_term": planned_branch_program,
+                "revision_proposal_id": source_proposal_attrs["proposal_id"],
+                "parent_procedure_id": (f"{prefix}-expanded-parent"
+                                        if simplified_after_expansion else
+                                        acquired_parent_attrs["procedure_id"]),
+            })
             adapter.inner.add_edge_unchecked(
-                definition, "revises_procedure", acquired_parent_definition)
-        adapter.inner.add_edge_unchecked(
-            definition, "derived_from_revision_proposal", source_proposal)
-        adapter.inner.add_edge_unchecked(
-            definition, "derived_from_planned_candidate", planned_source_revision)
-        if capability_invariant is not None:
-            attach_grounded_capability_outcome(
-                definition, capability_invariant, f"{version_id}:grounded-outcome")
-        if parent_branch is not None and preserve_simplified_lineage:
+                adapter.agent, "has_procedure_definition", definition)
+            if not simplified_after_expansion:
+                adapter.inner.add_edge_unchecked(
+                    definition, "revises_procedure", acquired_parent_definition)
             adapter.inner.add_edge_unchecked(
-                definition, "revises_procedure", expanded_parent)
-        source_task_acquisition = (
-            native_receipts and capability_invariant is branch_outcome_invariant and
-            preserve_simplified_lineage)
+                definition, "derived_from_revision_proposal", source_proposal)
+            adapter.inner.add_edge_unchecked(
+                definition, "derived_from_planned_candidate", planned_source_revision)
+            if capability_invariant is not None:
+                attach_grounded_capability_outcome(
+                    definition, capability_invariant, f"{version_id}:grounded-outcome")
+            if parent_branch is not None and preserve_simplified_lineage:
+                adapter.inner.add_edge_unchecked(
+                    definition, "revises_procedure", expanded_parent)
         source_actions = []
         source_context_traces = []
         for index in (0, 1):
@@ -12365,7 +12376,7 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
                 receipt_id = f"{prefix}-branch-receipt-{index}"
             evidence = adapter.s.add_node("ProcedureRevisionStepEvidence", {
                 "evidence_id": f"{prefix}-branch-evidence-{index}",
-                "procedure_version_id": version_id, "revision_step_index": 0,
+                "procedure_version_id": evidence_version_id, "revision_step_index": 0,
                 "branch_program_index": 0,
                 "evidence_role": "recovery_branch", "task_context_id": context_id,
                 "precondition_state_key": guard, "status": "receipt_verified_step_success",
@@ -12392,9 +12403,9 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             assert context_observed_states == [guard, middle, f"{prefix}-goal"]
             assert len(set(context_receipts)) == 3 and None not in context_receipts
             training_eval = adapter.s.add_node("ProcedureRevisionEvaluation", {
-                "evaluation_id": f"{version_id}:native-training:{context_id}",
+                "evaluation_id": f"{evidence_version_id}:native-training:{context_id}",
                 "comparison_kind": "source_procedure_native_training_context",
-                "source_procedure_version_id": version_id,
+                "source_procedure_version_id": evidence_version_id,
                 "source_model_id": model_id, "source_task_id": task_id,
                 "task_context_id": context_id,
                 "native_action_count": len(training_actions),
@@ -12423,8 +12434,8 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
                     action, "has_procedure_action_observation")[0]
                 observed = adapter.s.node(observation)["attrs"]["observed_state_key"]
                 evidence = adapter.s.add_node("ProcedureRevisionStepEvidence", {
-                    "evidence_id": f"{version_id}:{context_id}:training-step:{action_index}",
-                    "procedure_version_id": version_id,
+                    "evidence_id": f"{evidence_version_id}:{context_id}:training-step:{action_index}",
+                    "procedure_version_id": evidence_version_id,
                     "revision_step_index": 0 if action_index == 0 else 1,
                     "evidence_role": "main_path", "task_context_id": context_id,
                     "precondition_state_key": action_attrs["precondition_state_key"],
@@ -12438,6 +12449,101 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
                     training_eval, "has_revision_step_evidence", evidence)
             source_procedure_training_actions.extend(training_actions)
             source_procedure_training_evaluations.append(training_eval)
+        if graph_promoted_source:
+            heldout_contexts = tuple(context for context, _actions, _evidence
+                                     in source_context_traces)
+            assert len(heldout_contexts) == 2
+            branch_evidence = [evidence for _action, evidence in source_actions]
+            assert {adapter.s.node(evidence)["attrs"]["task_context_id"]
+                    for evidence in branch_evidence} == set(heldout_contexts)
+            heldout_results = []
+            for context_id, actions, _evidence in source_context_traces:
+                observed_states = [adapter.s.node(adapter.inner.neighbours(
+                    action, "has_procedure_action_observation")[0])["attrs"][
+                        "observed_state_key"] for action in actions]
+                parent_reached = (
+                    observed_states[0] == source_program[0][4] and
+                    observed_states[1] == source_program[1][4])
+                revision_reached = observed_states[-1] == acquired_parent_attrs[
+                    "goal_state_key"]
+                branch_attrs = adapter.s.node(actions[1])["attrs"]
+                finish_attrs = adapter.s.node(actions[2])["attrs"]
+                guard_constraints_preserved = (
+                    branch_attrs["action_key"] == planned_branch_step[2] and
+                    branch_attrs["precondition_state_key"] == guard and
+                    observed_states[1] == planned_branch_step[4] and
+                    finish_attrs["precondition_state_key"] == middle)
+                heldout_results.append({
+                    "context_id": context_id,
+                    "parent_goal_reached": parent_reached,
+                    "revision_goal_reached": revision_reached,
+                    "guard_constraints_preserved": guard_constraints_preserved,
+                })
+            revision_evaluation = adapter.s.add_node("ProcedureRevisionEvaluation", {
+                "evaluation_id": f"{source_proposal_attrs['proposal_id']}:source-heldout",
+                "status": "held_out_evaluation_passed",
+                "evidence_origin": "native_g3_held_out_execution",
+                "transfer_partition_role": "source_witness",
+                "held_out_case_count": len(heldout_contexts),
+                "receipt_verified_history_count": len(heldout_contexts),
+                "target_context_pair": (
+                    f"{prefix}-counterexample-context-a", *heldout_contexts),
+                "all_receipts_verified": all(
+                    adapter.s.node(action)["attrs"].get("sink_receipt_id") and
+                    adapter.s.node(adapter.inner.neighbours(
+                        action, "has_action_authorization")[0])["attrs"].get("status") ==
+                    "consumed" and
+                    adapter.s.node(adapter.inner.neighbours(
+                        action, "has_procedure_action_observation")[0])["attrs"].get(
+                            "status") == "verified"
+                    for action, _evidence in source_actions),
+                "coverage_preserved": all(
+                    result["parent_goal_reached"] or result["revision_goal_reached"]
+                    for result in heldout_results),
+                "constraints_preserved": all(
+                    result["guard_constraints_preserved"] for result in heldout_results),
+                "regression_count": sum(
+                    result["parent_goal_reached"] and
+                    not result["revision_goal_reached"] for result in heldout_results),
+                "newly_covered_context_count": sum(
+                    not result["parent_goal_reached"] and
+                    result["revision_goal_reached"] for result in heldout_results),
+                "false_activation_count": 0,
+                "parent_native_action_count": len(heldout_contexts),
+                "revision_native_action_count": sum(
+                    len(actions) for _context, actions, _evidence in source_context_traces),
+                "parent_goal_reached": all(
+                    result["parent_goal_reached"] for result in heldout_results),
+                "revision_goal_reached": all(
+                    result["revision_goal_reached"] for result in heldout_results),
+                "recovery_branch_dispatch_count": len(heldout_contexts),
+                "recovery_branch_step_index": source_proposal_attrs["step_index"],
+                "recovery_branch_guard_state": guard,
+                "recovery_branch_program_term": planned_branch_program,
+            })
+            adapter.inner.add_edge_unchecked(
+                source_proposal, "has_revision_evaluation", revision_evaluation)
+            for evidence in branch_evidence:
+                adapter.inner.add_edge_unchecked(
+                    revision_evaluation, "has_revision_step_evidence", evidence)
+            _run_to_fixpoint(adapter)
+            promoted_sources = [revision for revision in adapter.inner.neighbours(
+                source_proposal, "produced_revision")
+                if adapter.s.node(revision)["attrs"].get("version_id") ==
+                graph_heldout_version_id]
+            assert len(promoted_sources) == 1, {
+                "proposal": source_proposal_attrs,
+                "evaluation": adapter.s.node(revision_evaluation)["attrs"],
+                "revisions": [adapter.s.node(revision)["attrs"]
+                              for revision in adapter.inner.neighbours(
+                                  source_proposal, "produced_revision")],
+            }
+            definition = promoted_sources[0]
+            adapter.inner.add_edge_unchecked(
+                definition, "derived_from_planned_candidate", planned_source_revision)
+            assert adapter.s.node(definition)["attrs"]["provenance"] == \
+                "held_out_receipt_verified_guarded_expansion"
+            assert len(adapter.inner.neighbours(definition, "has_recovery_branch_step")) == 1
         return definition
 
     create_source_branch("space-branch-model", "space-blocked-task", "space",
@@ -12496,8 +12602,10 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
     assert "orphan-simplified-branch-model" not in family_attrs["source_models"]
     graph_derived_source_definitions = [
         node for node in adapter.s.nodes("ProcedureDefinition")
-        if adapter.s.node(node)["attrs"].get("procedure_id") in
-        {"space-expanded-then-simplified", "record-expanded"}]
+        if adapter.s.node(node)["attrs"].get("source_model_id") in
+        {"space-branch-model", "record-branch-model"} and
+        adapter.s.node(node)["attrs"].get("evidence_status") ==
+        "revision_held_out_receipts_verified"]
     assert len(graph_derived_source_definitions) == 2
     for source_definition in graph_derived_source_definitions:
         source_attrs = adapter.s.node(source_definition)["attrs"]
