@@ -4048,3 +4048,17 @@ has not been integrated into the acquired multi-domain revision lifecycle.
 Continue with the latter developmental integration while preserving source
 reuse, independent-learning, teacher-withdrawal, unrelated-source and
 relational-consequence arms.
+
+#### Native revision regression check, 2026-12-15
+
+After the target-example role-binding changes, reran the acquired cross-domain
+source/revision/target lifecycle together with the frozen expansion versus
+simplification comparison:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
+tests/test_cognition_multistep_planner_migrated.py::test_expansion_and_simplification_compete_on_one_frozen_native_context_set`
+-> `2 passed in 363.60s`. This confirms both native revision paths still pass
+on the current code. It does not integrate later-skill learning, teacher
+judgment or relational consequences into the same acquired lifecycle, and it
+does not close the remaining target authority evidence-production or total
+work accounting gates.
