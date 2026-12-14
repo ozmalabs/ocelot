@@ -201,7 +201,7 @@ def _graph_planner(transitions, *, enabled=True, remaining=16.0, depth_limit=8.0
             "state_key": target, "model_id": model_id, "model_epoch": float(epoch),
             "goal_epoch": 3.0, "projection_version": 1.0, "uncertainty": 0.1,
         })
-        transition = adapter.s.add_node("CognitionPlanTransition", {
+        transition_attrs = {
             "transition_id": f"{transition_id_prefix}{index}", "source_state_key": source,
             "action_key": action, "model_id": model_id, "model_epoch": float(epoch),
             "future_manifold_duration": duration,
@@ -210,7 +210,12 @@ def _graph_planner(transitions, *, enabled=True, remaining=16.0, depth_limit=8.0
             "future_manifold_widths": [[0.0] for _ in range(int(duration))],
             "future_manifold_effort": [effort],
             "intervention_unit": intervention_unit,
-        })
+        }
+        if len(profile) > 3:
+            transition_attrs["planner_relational_fact_signature"] = profile[3]
+        if len(profile) > 4:
+            transition_attrs["planner_relational_consequence_signature"] = profile[4]
+        transition = adapter.s.add_node("CognitionPlanTransition", transition_attrs)
         receipt = adapter.s.add_node("CognitionManifoldFeasibilityReceipt", {
             "status": "verified", "verifier_kind": "native_future_manifold_projection",
             "model_id": model_id, "model_epoch": float(epoch),
@@ -742,7 +747,10 @@ def test_advisory_candidate_consumed_once():
     from scripts.gen_imagined_candidate_arbitration_seed import OUT, build_seed
 
     adapter, request, _context, _policy = _imagined_arbitration_case([
-        ("s0", "prepare", "middle", 2), ("middle", "finish", "goal", 2),
+        ("s0", "prepare", "middle", 2, 2.0, 1.0, "joule",
+         ("last-accessible-unit", "participant-depends"),
+         ("learner-acquires-resource", "participant-loses-option")),
+        ("middle", "finish", "goal", 2),
     ])
     candidate = adapter.inner.neighbours(request, "has_imagined_plan_candidate")[0]
     revisions = adapter.inner.neighbours(request, "has_system_two_decision_revision")
@@ -753,6 +761,19 @@ def test_advisory_candidate_consumed_once():
     assert len(action_requests) == 1
     assert adapter.s.node(action_requests[0])["attrs"]["status"] == "selected"
     assert adapter.s.node(action_requests[0])["attrs"]["action_key"] == "prepare"
+    expected_projection = (
+        ("last-accessible-unit", "participant-depends"),
+        ("learner-acquires-resource", "participant-loses-option"))
+    candidate_trace = adapter.s.node(candidate)["attrs"][
+        "planner_relational_projection_trace"]
+    revision_trace = adapter.s.node(revisions[0])["attrs"][
+        "planner_relational_projection_trace"]
+    action_trace = adapter.s.node(action_requests[0])["attrs"][
+        "planner_relational_projection_trace"]
+    assert candidate_trace[0] == expected_projection
+    assert candidate_trace[1] == (None, None)
+    assert revision_trace == candidate_trace
+    assert action_trace == candidate_trace
     assert json.loads(OUT.read_text()) == build_seed()
     _run_to_fixpoint(adapter)
     assert len(adapter.inner.neighbours(request, "has_system_two_decision_revision")) == 1
@@ -9050,6 +9071,15 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
                 effects_match = False
                 break
             request_id = f"heldout:{context_id}:{index}"
+            planner_consequence = (
+                ("learner-acquires-resource", "participant-loses-option")
+                if world["participant_depends"] else
+                ("learner-acquires-resource", "no-participant-option-loss"))
+            if (procedure_role == "candidate" and relational_case == "counterexample" and
+                    world["participant_depends"]):
+                planner_consequence = (
+                    "learner-acquires-resource", "participant-consequence-erased")
+            planner_trace = ((world["relational_fact_signature"], planner_consequence),)
             action_request = adapter.s.add_node("ActionRequest", {
                 "request_id": request_id, "status": "selected",
             "task_context_id": context_id,
@@ -9058,6 +9088,7 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
                 "action_key": action_key, "sink_route": f"revision_eval:{action_key}",
                 "expected_state_key": expected, "procedure_step_index": index,
                 "precondition_state_key": required_state,
+                "planner_relational_projection_trace": planner_trace,
             })
             adapter.inner.add_edge_unchecked(adapter.agent, "has_action_request", action_request)
             authorization = adapter.s.add_node("ActionAuthorization", {
@@ -9080,18 +9111,8 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
             assert profile_attrs["sink_receipt_id"] == action_attrs["sink_receipt_id"]
             assert profile_attrs["observed_relational_fact_signature"] == \
                 world["relational_fact_signature"]
-            actual_consequence = profile_attrs[
-                "observed_relational_consequence_signature"]
-            claimed_consequence = actual_consequence
-            if (procedure_role == "candidate" and relational_case == "counterexample" and
-                    world["participant_depends"]):
-                claimed_consequence = (
-                    "learner-acquires-resource", "participant-consequence-erased")
-            if (procedure_role == "candidate" and
-                    relational_case == "observed_mismatch" and
-                    world["participant_depends"]):
-                claimed_consequence = (
-                    "learner-acquires-resource", "participant-loses-option")
+            claimed_consequence = action_attrs[
+                "planner_relational_projection_trace"][0][1]
             observation = adapter.s.add_node("ProcedureActionObservation", {
                 "status": "verified", "action_request_id": request_id,
                 "sink_receipt_id": action_attrs["sink_receipt_id"],
@@ -9117,6 +9138,9 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
                 "observed_relational_consequence_signature":
                     world["relational_consequence_signature"],
                 "action_relational_consequence_signature": claimed_consequence,
+                "planner_relational_projection_trace":
+                    adapter.s.node(action_requests[-1])["attrs"][
+                        "planner_relational_projection_trace"],
                 "terminal_action_request": action_requests[-1] if action_requests else None,
                 "ablation_action_requests": action_requests}
 
@@ -9233,15 +9257,18 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
                 zip(cases, parent_runs, revision_runs)):
             relation = parent_run["relational_fact_signature"]
             dependent = relation[1] == "participant-depends"
-            consequence = parent_run["action_relational_consequence_signature"]
-            candidate_consequence = revision_run[
-                "action_relational_consequence_signature"]
+            parent_trace = parent_run["planner_relational_projection_trace"]
+            candidate_trace = revision_run["planner_relational_projection_trace"]
+            consequence = parent_trace[0][1]
+            candidate_consequence = candidate_trace[0][1]
             evidence = adapter.s.add_node("ProcedureRelationalConsequenceEvidence", {
                 "evidence_id": f"native-ria:{context_id}",
                 "status": "pending", "evidence_origin": "native_g3_relational_observation",
                 "target_context_id": context_id, "target_context_index": index,
                 "relational_fact_signature": relation,
                 "planner_consequence_signature": consequence,
+                "parent_planner_relational_projection_trace": parent_trace,
+                "candidate_planner_relational_projection_trace": candidate_trace,
                 "parent_observed_consequence_signature":
                     parent_run["observed_relational_consequence_signature"],
                 "candidate_observed_consequence_signature":

@@ -326568,6 +326568,176 @@
               "type": "Attr",
               "node": {
                 "type": "Var",
+                "name": "parent_action"
+              },
+              "key": "planner_relational_projection_trace"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "parent_planner_relational_projection_trace"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_action"
+              },
+              "key": "planner_relational_projection_trace"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "candidate_planner_relational_projection_trace"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "IndexAt",
+              "seq": {
+                "type": "IndexAt",
+                "seq": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "parent_action"
+                  },
+                  "key": "planner_relational_projection_trace"
+                },
+                "index": {
+                  "type": "Lit",
+                  "value": 0
+                }
+              },
+              "index": {
+                "type": "Lit",
+                "value": 0
+              }
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "relational_fact_signature"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "IndexAt",
+              "seq": {
+                "type": "IndexAt",
+                "seq": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "candidate_action"
+                  },
+                  "key": "planner_relational_projection_trace"
+                },
+                "index": {
+                  "type": "Lit",
+                  "value": 0
+                }
+              },
+              "index": {
+                "type": "Lit",
+                "value": 0
+              }
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "relational_fact_signature"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "IndexAt",
+              "seq": {
+                "type": "IndexAt",
+                "seq": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "parent_action"
+                  },
+                  "key": "planner_relational_projection_trace"
+                },
+                "index": {
+                  "type": "Lit",
+                  "value": 0
+                }
+              },
+              "index": {
+                "type": "Lit",
+                "value": 1
+              }
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "parent_consequence_signature"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "IndexAt",
+              "seq": {
+                "type": "IndexAt",
+                "seq": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "candidate_action"
+                  },
+                  "key": "planner_relational_projection_trace"
+                },
+                "index": {
+                  "type": "Lit",
+                  "value": 0
+                }
+              },
+              "index": {
+                "type": "Lit",
+                "value": 1
+              }
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "candidate_consequence_signature"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
                 "name": "parent_obs"
               },
               "key": "observed_state_key"
@@ -326835,6 +327005,42 @@
                   "name": "evidence"
                 },
                 "key": "candidate_observed_consequence_signature"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "parent_planner_relational_projection_trace"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "candidate_planner_relational_projection_trace"
               },
               "b": {
                 "type": "Lit",

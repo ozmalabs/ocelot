@@ -189,15 +189,20 @@ across its paired worlds with weights fixed. Its counterexample stays auditable
 but blocks promotion. Separate controls show an evaluator-injected consequence
 is rejected when it conflicts with the sink observation, and a `preserved`
 label cannot hide a candidate whose measured consequence differs. These are
-receipt-bound simulated sink observations. The planner consequence claim is
-still supplied by the test's procedure trace; this does not yet capture a live
-planner trace or demonstrate its consequence representation passing through a
-decision point. The pair is also not integrated into the acquired 16-context
-comparison. A separate sink-channel fixture holds the relational fact constant
-while recording two different action choices and decision-weight signatures;
-it confirms the measured consequence remains separate on both. It does not
-show a live planner changing its choice when its decision weights change, so
-that decision-level comparison remains open.
+receipt-bound simulated sink observations. The cognition planner now retains
+optional relation projections on each `CognitionPlanTransition`, accumulates
+them in path order, and carries the trace through the candidate, decision
+revision, and released action request. A focused graph fixture verifies that
+handoff. These projections currently originate as attributes on the modeled
+transitions; no evidence yet shows they were inferred from the participant
+relation or affected the planner's choice. The relational promotion fixture
+still uses its simulated procedure trace rather than the generated planner
+trace, and the pair is not integrated into the acquired 16-context comparison.
+A separate sink-channel fixture holds the relational fact constant while
+recording two different action choices and decision-weight signatures; it
+confirms the measured consequence remains separate on both. It does not show a
+live planner changing its choice when its decision weights change, so that
+decision-level comparison remains open.
 
 The checkboxes below are implementation and evidence tasks under this order.
 Completed synthetic fixtures are intermediate evidence, not grounds to claim
@@ -3849,10 +3854,37 @@ tests/test_action_profile_observation.py tests/test_process_lifting.py
 tests/test_cognition_multistep_planner_migrated.py::test_simplification_promotion_requires_native_heldout_sink_runs`
 -> `49 passed in 26.68s`.
 
-The sink observations come from simulated worlds. The planner claim is still
-provided by the fixture's procedure trace, so this does not yet demonstrate a
-live planner carrying relational consequences through a decision point. The
-paired case also remains separate from the acquired 16-context comparison. A
-separate sink-channel fixture varies action and decision-weight signatures
-while holding relational facts fixed, but decision-level weight variation in
-the revision comparison remains open.
+The sink observations come from simulated worlds. The relational promotion
+fixture's claim is still provided by its simulated procedure trace; it has not
+yet consumed the planner-generated path trace end to end. The paired case also
+remains separate from the acquired 16-context comparison. A separate
+sink-channel fixture varies action and decision-weight signatures while
+holding relational facts fixed, but decision-level weight variation in the
+revision comparison remains open.
+
+#### Planner relational projection handoff, 2026-12-15
+
+The cognition planner copies optional relational fact and consequence
+projections from modeled transitions onto `CognitionPlanTransition` nodes,
+accumulates an ordered projection trace on path arrivals, and retains it on the
+imagined candidate. The arbitration seed carries that trace onto the
+`SystemTwoDecisionRevision` and initial `ActionRequest`; successor requests
+inherit the revision trace. The relational evidence verifier binds its
+recorded planner trace to each parent and candidate action request.
+
+The focused graph fixture supplies a relational projection on the first
+modeled transition and verifies that the projected pair survives path arrival,
+candidate construction, decision revision and first action request. A second
+path step with no relational projection remains explicitly `(None, None)` in
+the ordered trace. Validation:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_action_profile_observation.py tests/test_process_lifting.py
+tests/test_cognition_multistep_planner_migrated.py -k 'planner_seed_reproduces or advisory_candidate_consumed_once or tied_minimum_candidates or candidate_is_blocked_without_exactly_one_first_reflex or simplification_promotion_requires_native_heldout_sink_runs'`
+-> `10 passed, 95 deselected in 2.24s`.
+The separate action-profile and process-lifting regressions pass (`44 passed in
+24.26s`).
+
+This proves transport of a modeled projection through the planner's action
+handoff, not that Jabberwock inferred the relation from experience or used it
+to select an action. The acquired revision comparison still needs to consume
+the generated trace and pair it with the sink-observed consequences.

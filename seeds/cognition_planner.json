@@ -2793,6 +2793,7 @@
             "depth": 0.0,
             "path_identity": "",
             "path_program": [],
+            "planner_relational_projection_trace": [],
             "candidate_emitted": 0.0,
             "model_epoch": {
               "__term__": {
@@ -4169,6 +4170,26 @@
                   "name": "model_transition"
                 },
                 "key": "intervention_unit"
+              }
+            },
+            "planner_relational_fact_signature": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "model_transition"
+                },
+                "key": "planner_relational_fact_signature"
+              }
+            },
+            "planner_relational_consequence_signature": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "model_transition"
+                },
+                "key": "planner_relational_consequence_signature"
               }
             }
           }
@@ -6242,6 +6263,40 @@
                 }
               }
             },
+            "planner_relational_projection_trace": {
+              "__term__": {
+                "type": "Append",
+                "seq": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "parent_arrival"
+                  },
+                  "key": "planner_relational_projection_trace"
+                },
+                "item": {
+                  "type": "Vec",
+                  "items": [
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "transition"
+                      },
+                      "key": "planner_relational_fact_signature"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "transition"
+                      },
+                      "key": "planner_relational_consequence_signature"
+                    }
+                  ]
+                }
+              }
+            },
             "action_key": {
               "__term__": {
                 "type": "Attr",
@@ -7328,6 +7383,16 @@
                   "name": "terminal_arrival"
                 },
                 "key": "path_identity"
+              }
+            },
+            "planner_relational_projection_trace": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "terminal_arrival"
+                },
+                "key": "planner_relational_projection_trace"
               }
             }
           }

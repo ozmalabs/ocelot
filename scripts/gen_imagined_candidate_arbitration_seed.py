@@ -163,6 +163,8 @@ def reopen_rule():
                 "manifold_epoch": T(A("planner_request", "manifold_epoch")),
                 "action_key": T(A("candidate", "first_action_key")),
                 "path_identity": T(A("candidate", "path_identity")),
+                "planner_relational_projection_trace": T(
+                    A("candidate", "planner_relational_projection_trace")),
                 "provenance_kind": "imagined", "grounding_status": "ungrounded",
             }],
             ["add_edge", "planner_request", "has_system_two_decision_revision", "revision", {}],
@@ -175,6 +177,8 @@ def reopen_rule():
                 "sink_route": T(A("reflex", "response")),
                 "task_context_id": T(A("planner_request", "request_id")),
                 "expected_state_key": T(A("candidate", "first_successor_state_key")),
+                "planner_relational_projection_trace": T(
+                    A("candidate", "planner_relational_projection_trace")),
                 "candidate_provenance": "imagined", "observation_status": "not_observed",
             }],
             ["add_edge", "agent", "has_action_request", "action_request", {}],
@@ -505,6 +509,8 @@ def advance_procedure_invocation_rule():
                 "task_context_id": T(A("revision", "request_id")),
                 "expected_state_key": T(A("next_frontier", "state_key")),
                 "procedure_step_index": T({"type": "Plus", "items": [A("invocation", "current_step_index"), L(1.0)]}),
+                "planner_relational_projection_trace": T(
+                    A("revision", "planner_relational_projection_trace")),
             }],
             ["add_edge", "agent", "has_action_request", "next_action", {}],
             ["add_edge", "revision", "has_action_request", "next_action", {}],

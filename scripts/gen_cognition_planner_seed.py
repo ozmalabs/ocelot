@@ -319,6 +319,10 @@ def adapt_native_model_transition_rule():
                 "future_manifold_widths": T(A("model_transition", "future_manifold_widths")),
                 "future_manifold_effort": T(A("model_transition", "future_manifold_effort")),
                 "intervention_unit": T(A("model_transition", "intervention_unit")),
+                "planner_relational_fact_signature": T(
+                    A("model_transition", "planner_relational_fact_signature")),
+                "planner_relational_consequence_signature": T(
+                    A("model_transition", "planner_relational_consequence_signature")),
             }],
             ["add_edge", "agent", "has_cognition_plan_transition", "planner_transition", {}],
             ["add_edge", "planner_transition", "has_feasibility_receipt", "receipt", {}],
@@ -441,6 +445,7 @@ def root_rule():
                 "status": "current", "path_kind": "origin", "depth": 0.0,
                 "path_identity": "",
                 "path_program": [],
+                "planner_relational_projection_trace": [],
                 "candidate_emitted": 0.0,
                 "model_epoch": T(A("request", "model_epoch")),
                 "source_epoch": T(A("request", "source_epoch")),
@@ -658,6 +663,12 @@ def materialize_path_arrival_rule():
                         A("transition", "future_manifold_widths"),
                         A("transition", "intervention_unit"),
                     ]}}),
+                "planner_relational_projection_trace": T({"type": "Append",
+                    "seq": A("parent_arrival", "planner_relational_projection_trace"),
+                    "item": {"type": "Vec", "items": [
+                        A("transition", "planner_relational_fact_signature"),
+                        A("transition", "planner_relational_consequence_signature"),
+                    ]}}),
                 "action_key": T(A("transition", "action_key")),
                 "root_action_key": T(A("transition", "action_key")),
                 "root_successor_state_key": T(A("destination", "state_key")),
@@ -752,6 +763,8 @@ def solve_rule():
                 "first_action_key": T(A("terminal_arrival", "root_action_key")),
                 "first_successor_state_key": T(A("terminal_arrival", "root_successor_state_key")),
                 "path_identity": T(A("terminal_arrival", "path_identity")),
+                "planner_relational_projection_trace": T(
+                    A("terminal_arrival", "planner_relational_projection_trace")),
             }],
             ["add_edge", "request", "has_imagined_plan_candidate", "candidate", {}],
             ["add_edge", "candidate", "derived_from_frontier", "frontier", {}],
@@ -805,6 +818,10 @@ def emit_duplicate_goal_path_rule():
                 "goal_epoch": T(A("request", "goal_epoch")),
                 "manifold_epoch": T(A("request", "manifold_epoch")),
                 "path_kind": "alternate_goal_arrival",
+                "planner_relational_projection_trace": T({"type": "Vec", "items": [
+                    A("transition", "planner_relational_fact_signature"),
+                    A("transition", "planner_relational_consequence_signature"),
+                ]}),
             }],
             ["add_edge", "request", "has_imagined_plan_candidate", "candidate", {}],
             ["add_edge", "candidate", "derived_from_frontier", "frontier", {}],
