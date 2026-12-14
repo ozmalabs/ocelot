@@ -9,6 +9,7 @@ the learner during the run.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -867,6 +868,32 @@ def evaluate(checkpoint: Path, output: Path | None = None) -> dict:
     shutil.copy2(checkpoint, pinned_checkpoint)
     checkpoint_digest = _digest(pinned_checkpoint)
     checkpoint = pinned_checkpoint
+    # Independent scenarios only. Each still owns a fresh HTTP daemon, its
+    # own trace list and ordered turns. Drain both groups before unpinning.
+    portfolio_traces = []
+    def portfolio_dialogue(label, turns):
+        return _dialogue(checkpoint, turns, label=label, trace_output=portfolio_traces)
+
+    seed = f"{checkpoint_digest}:{time.time_ns()}"
+    started = time.monotonic()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        parallel = os.environ.get('OCELOT_PANEL_WORKERS') == '2'
+        future = pool.submit(_portfolio_rows, portfolio_dialogue, seed) if parallel else None
+        def portfolio():
+            rows = future.result() if future else _portfolio_rows(portfolio_dialogue, seed)
+            return rows, portfolio_traces
+        result = _evaluate_pinned(checkpoint, source_checkpoint, checkpoint_digest, portfolio)
+    result['elapsed_seconds'] = time.monotonic() - started
+    result['scenario_workers'] = 2 if parallel else 1
+    if output is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        temporary = output.with_suffix(output.suffix + ".tmp")
+        temporary.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n",
+                             encoding="utf-8")
+        temporary.replace(output)
+    return result
+
+def _evaluate_pinned(checkpoint, source_checkpoint, checkpoint_digest, portfolio):
     first_prompt = 'In "Tariq cooked after Mei shopped", which event happened first?'
     diagnostic_traces = []
 
@@ -1293,8 +1320,8 @@ def evaluate(checkpoint: Path, output: Path | None = None) -> dict:
     # routing traces too. Execute them before building the trace index so their
     # failures reach Jabberwock with the actual consumer/intent evidence, not
     # only a prompt and surface reply.
-    portfolio_rows = _portfolio_rows(
-        dialogue, f"{checkpoint_digest}:{time.time_ns()}")
+    portfolio_rows, portfolio_traces = portfolio()
+    diagnostic_traces.extend(portfolio_traces)
     mixed_conversation_rows = _mixed_conversation_rows(
         dialogue, f"{checkpoint_digest}:{time.time_ns()}")
 
@@ -1456,12 +1483,6 @@ def evaluate(checkpoint: Path, output: Path | None = None) -> dict:
         "diagnostic_traces": diagnostic_traces,
         "cases": rows,
     }
-    if output is not None:
-        output.parent.mkdir(parents=True, exist_ok=True)
-        temporary = output.with_suffix(output.suffix + ".tmp")
-        temporary.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n",
-                              encoding="utf-8")
-        temporary.replace(output)
     return result
 
 

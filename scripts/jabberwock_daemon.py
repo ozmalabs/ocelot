@@ -1105,7 +1105,21 @@ def _ensure_supervisory_scheduler(adapter: WorldAdapter) -> int:
     loading the scheduler's optional native-worker fixtures into a chat graph.
     """
     manifest = manifest_for("cognitive_scheduler")
-    live = {str(r.get("name")) for r in adapter.inner.export_rules() if r.get("name")}
+    installed = adapter.inner.export_rules()
+    live = {str(r.get("name")) for r in installed if r.get("name")}
+    # Migrate only the known pre-index body from 13adbb53. Never overwrite a
+    # learner revision or resurrect an ablated rule. Install before retiring.
+    import hashlib
+    target = 'supervise_release_after_host_receipt_v2'
+    old_digest = 'e530627ea08c39ab637ce6810eb8370bb8c3ca954ba8150945085b5030ff62e2'
+    replacement = next((r for r in manifest['rules'] if r.get('name') == target), None)
+    for idx, rule in enumerate(installed):
+        if (replacement and replacement.get('index_hints') and rule.get('active')
+                and rule.get('name') == target
+                and hashlib.sha256(_canon_rule_body(rule).encode()).hexdigest() == old_digest):
+            adapter.inner.add_rule(replacement)
+            adapter.inner.remove_rule(idx)
+            log('supervisor: migrated receipt release to indexed request checks')
     missing = [r for r in manifest.get("rules", []) if r.get("name") not in live]
     if not missing:
         return 0
@@ -1436,6 +1450,39 @@ def _debug_json_safe(value):
         return _debug_json_safe(value.value)
     return {"__repr__": repr(value), "type": type(value).__name__}
 
+
+def curriculum_progress(adapter: WorldAdapter, batch: int) -> dict:
+    """One locked read of graph facts, without transcripts or answer keys."""
+    def rows(kind):
+        for node in adapter.s.nodes(kind):
+            if adapter.inner.has_node(node):
+                yield node, adapter.s.node(node)['attrs']
+
+    active = 0
+    requests = []
+    for node, attrs in rows('TeacherRequest'):
+        status = attrs.get('status')
+        if status in {'requested', 'running', 'io_pending', 'dispatched'}:
+            active += 1
+        if (attrs.get('evaluation_batch_id') == batch and
+                attrs.get('origin') == 'jabberwock_selected_conversation_curriculum'):
+            requests.append({'id': int(node.value), 'status': status})
+    selections = [{'id': int(node.value), 'status': attrs.get('status'),
+                   'requests': [int(r.value) for r in adapter.inner.neighbours(
+                       node, 'seeks_teacher') if adapter.inner.has_node(r)],
+                   'concerns': [int(c.value) for c in adapter.inner.neighbours(
+                       node, 'selected_concern') if adapter.inner.has_node(c)]}
+                  for node, attrs in rows('SelfCurriculumSelection')
+                  if attrs.get('selected_evaluation_batch_id') == batch]
+    gaps = [{'id': int(node.value), 'checkpoint': attrs.get('evaluation_checkpoint_sha256')}
+            for node, attrs in rows('SelfConcern')
+            if attrs.get('latest_evaluation_batch_id') == batch
+            and attrs.get('source') == 'independent_evaluation'
+            and attrs.get('kind') in {'reply_fix', 'unanswered', 'code_write', 'reply_quality'}
+            and str(attrs.get('content') or '').strip()
+            and attrs.get('status') in {'noted', 'promoted'}]
+    return {'batch': batch, 'active': active, 'requests': requests,
+            'selections': selections, 'gaps': gaps}
 
 def debug_graph_summary(adapter: WorldAdapter) -> dict:
     types: dict[str, int] = {}
@@ -4822,20 +4869,21 @@ def _release_due_teacher_retries(adapter: WorldAdapter) -> int:
     sub, native = adapter.s, adapter.inner
     now = time.time()
     released = 0
-    hosts = list(sub.nodes("HostActionRequest"))
+    # Preserve last-match semantics without scanning every historical host
+    # request for every teacher request on every tick.
+    failed = {}
+    for host in sub.nodes('HostActionRequest'):
+        if native.has_node(host):
+            attrs = sub.node(host)['attrs']
+            if attrs.get('action') == 'teacher' and attrs.get('status') == 'failed':
+                source = attrs.get('source')
+                if hasattr(source, 'value'):
+                    failed[int(source.value)] = host
     for teacher_request in list(sub.nodes("TeacherRequest")):
         if not native.has_node(teacher_request):
             continue
         attrs = sub.node(teacher_request)["attrs"]
-        retry_host = None
-        for host in hosts:
-            if not native.has_node(host):
-                continue
-            host_attrs = sub.node(host)["attrs"]
-            if (host_attrs.get("action") == "teacher"
-                    and host_attrs.get("source") == teacher_request
-                    and host_attrs.get("status") == "failed"):
-                retry_host = host
+        retry_host = failed.get(int(teacher_request.value))
         # One-time migration for the live reply-fix request that failed before
         # attempt metadata existed. Keep this limited to that graph-selected
         # curriculum kind; historical code-writing pilot failures stay intact.
@@ -5375,6 +5423,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(_runtime_status_dict(state))
         if path == "/api/status":
             return self._json(_status_dict(state))
+        if path == '/api/learning/curriculum-progress':
+            try:
+                batch = int(query.get('batch', [''])[0])
+            except ValueError:
+                return self._json({'error': 'invalid batch'}, 400, cors=False)
+            with AGENT_LOCK:
+                result = curriculum_progress(state.adapter, batch)
+            return self._json(result, cors=False)
         if path == "/api/debug/graph":
             with AGENT_LOCK:
                 result = debug_graph_summary(state.adapter)

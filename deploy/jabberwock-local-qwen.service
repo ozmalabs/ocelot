@@ -20,8 +20,10 @@ KillSignal=SIGTERM
 TimeoutStopSec=30
 Restart=on-failure
 RestartSec=5
-MemoryMax=1G
-CPUWeight=40
+Environment=OCELOT_PARALLEL_REPLAY=1
+MemoryHigh=3G
+MemoryMax=4G
+CPUWeight=100
 
 [Install]
 WantedBy=default.target

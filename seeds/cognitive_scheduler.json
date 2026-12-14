@@ -11740,140 +11740,137 @@
       "type": "Gt"
      },
      {
-      "arg": {
-       "predicate": {
-        "items": [
-         {
-          "a": {
-           "key": "status",
-           "node": {
-            "name": "active",
-            "type": "Var"
-           },
-           "type": "Attr"
-          },
-          "b": {
-           "type": "Lit",
-           "value": "requested"
-          },
-          "type": "Eq"
-         },
-         {
-          "a": {
-           "key": "status",
-           "node": {
-            "name": "active",
-            "type": "Var"
-           },
-           "type": "Attr"
-          },
-          "b": {
-           "type": "Lit",
-           "value": "running"
-          },
-          "type": "Eq"
-         }
-        ],
-        "type": "Or"
-       },
+      "type": "Eq",
+      "a": {
+       "type": "Count",
        "source": {
+        "type": "NodesWhere",
         "node_type": "HostActionRequest",
-        "type": "NodesOfType"
-       },
-       "type": "Exists",
-       "var_name": "active"
+        "attr_key": "status",
+        "value": {
+         "type": "Lit",
+         "value": "requested"
+        }
+       }
       },
-      "type": "Not"
+      "b": {
+       "type": "Lit",
+       "value": 0
+      }
      },
      {
+      "type": "Eq",
+      "a": {
+       "type": "Count",
+       "source": {
+        "type": "NodesWhere",
+        "node_type": "HostActionRequest",
+        "attr_key": "status",
+        "value": {
+         "type": "Lit",
+         "value": "running"
+        }
+       }
+      },
+      "b": {
+       "type": "Lit",
+       "value": 0
+      }
+     },
+     {
+      "type": "Not",
       "arg": {
+       "type": "Exists",
+       "source": {
+        "type": "NodesWhere",
+        "node_type": "HostActionRequest",
+        "attr_key": "status",
+        "value": {
+         "type": "Lit",
+         "value": "pending"
+        }
+       },
+       "var_name": "other",
        "predicate": {
+        "type": "And",
         "items": [
          {
+          "type": "Eq",
           "a": {
-           "key": "status",
+           "type": "Attr",
            "node": {
-            "name": "other",
-            "type": "Var"
+            "type": "Var",
+            "name": "other"
            },
-           "type": "Attr"
+           "key": "status"
           },
           "b": {
            "type": "Lit",
            "value": "pending"
-          },
-          "type": "Eq"
+          }
          },
          {
+          "type": "Or",
           "items": [
            {
+            "type": "Gt",
             "a": {
-             "key": "priority",
+             "type": "Attr",
              "node": {
-              "name": "other",
-              "type": "Var"
+              "type": "Var",
+              "name": "other"
              },
-             "type": "Attr"
+             "key": "priority"
             },
             "b": {
-             "key": "priority",
+             "type": "Attr",
              "node": {
-              "name": "request",
-              "type": "Var"
+              "type": "Var",
+              "name": "request"
              },
-             "type": "Attr"
-            },
-            "type": "Gt"
+             "key": "priority"
+            }
            },
            {
+            "type": "And",
             "items": [
              {
+              "type": "Eq",
               "a": {
-               "key": "priority",
+               "type": "Attr",
                "node": {
-                "name": "other",
-                "type": "Var"
+                "type": "Var",
+                "name": "other"
                },
-               "type": "Attr"
+               "key": "priority"
               },
               "b": {
-               "key": "priority",
+               "type": "Attr",
                "node": {
-                "name": "request",
-                "type": "Var"
+                "type": "Var",
+                "name": "request"
                },
-               "type": "Attr"
-              },
-              "type": "Eq"
+               "key": "priority"
+              }
              },
              {
+              "type": "Lt",
               "a": {
-               "name": "other",
-               "type": "Var"
+               "type": "Var",
+               "name": "other"
               },
               "b": {
-               "name": "request",
-               "type": "Var"
-              },
-              "type": "Lt"
+               "type": "Var",
+               "name": "request"
+              }
              }
-            ],
-            "type": "And"
+            ]
            }
-          ],
-          "type": "Or"
+          ]
          }
-        ],
-        "type": "And"
-       },
-       "source": {
-        "node_type": "HostActionRequest",
-        "type": "NodesOfType"
-       },
-       "type": "Exists",
-       "var_name": "other"
-      },
-      "type": "Not"
+        ]
+       }
+      }
      }
     ],
     "type": "And"
@@ -11891,6 +11888,14 @@
      "status",
      "host_requested"
     ]
+   ],
+   "index_hints": [
+    {
+     "for_var": "request",
+     "node_type": "HostActionRequest",
+     "this_key": "status",
+     "probe_value": "pending"
+    }
    ]
   },
   {

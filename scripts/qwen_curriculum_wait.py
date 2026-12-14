@@ -507,21 +507,6 @@ def _profile_learning_evidence() -> dict:
         return {"status": "unavailable", "note": "Conversation-profile graph could not be read."}
 
 
-def _active_teacher_request_count() -> int | None:
-    """Read a small live graph slice so a selection marker cannot hide a wait."""
-    query = urlencode({"type": "TeacherRequest", "offset": 0, "limit": 1000})
-    try:
-        with urlopen(f"{JABBERWOCK_API}/api/debug/graph/nodes?{query}",
-                     timeout=10) as response:
-            payload = json.load(response)
-        if not payload.get("ok"):
-            return None
-        return sum(node.get("attrs", {}).get("status") in {
-            "requested", "running", "io_pending", "dispatched",
-        } for node in payload.get("nodes", []))
-    except (OSError, ValueError, URLError):
-        return None
-
 
 def _ensure_retained_code_coverage(summary: str, snapshot: dict) -> str:
     """Keep every independently replayed retained code shape in the plain-text report."""
@@ -1006,75 +991,54 @@ def _maybe_open_conversation_curriculum(state: Path) -> dict:
 
     marker = state / "conversation-curriculum-evaluation-batch.txt"
     pending_path = state / "conversation-curriculum-pending.json"
-    profile = _profile_learning_evidence()
-    if profile.get("status") != "available":
-        return {"state": "conversation_curriculum_profile_unavailable"}
-    selections = profile.get("recent_conversation_curriculum_selections", [])
-    requests = profile.get("recent_teacher_requests", [])
-    selected_for_batch = any(
-        isinstance(item, dict) and item.get("evaluation_batch_id") == batch_id
-        for item in selections)
-    request_for_batch = any(
-        isinstance(item, dict) and item.get("evaluation_batch_id") == batch_id
-        and item.get("origin") == "jabberwock_selected_conversation_curriculum"
-        for item in requests)
-    if selected_for_batch or request_for_batch:
-        _publish(marker, str(batch_id))
-        try:
-            pending_path.unlink()
-        except FileNotFoundError:
-            pass
-        active_requests = _active_teacher_request_count()
-        if active_requests is None:
-            return {"state": "conversation_curriculum_teacher_state_unavailable",
-                    "checkpoint_sha256": checkpoint_hash,
-                    "evaluation_batch_id": batch_id}
-        if active_requests:
-            return {"state": "conversation_curriculum_waiting_for_teacher",
-                    "active_requests": active_requests,
-                    "checkpoint_sha256": checkpoint_hash,
-                    "evaluation_batch_id": batch_id}
-        return {"state": "conversation_curriculum_already_selected",
-                "checkpoint_sha256": checkpoint_hash,
-                "evaluation_batch_id": batch_id}
+    # One coherent locked read. Do not infer readiness from truncated history,
+    # an accepted HTTP request, or the current age of the broad audit panel.
+    context = {'evaluation_batch_id': batch_id, 'checkpoint_sha256': checkpoint_hash}
     try:
-        if marker.read_text(encoding="ascii").strip() == str(batch_id):
-            # Old workers recorded API acceptance as if it were a graph
-            # selection. Keep no such marker unless Jabberwock's graph proves it.
-            marker.unlink()
-    except OSError:
-        pass
+        with urlopen(f'{JABBERWOCK_API}/api/learning/curriculum-progress?batch={batch_id}',
+                     timeout=10) as response:
+            progress = json.load(response)
+        if progress['batch'] != batch_id or not isinstance(progress['active'], int):
+            raise ValueError('invalid curriculum readback')
+        if progress['active']:
+            return {**context, 'state': 'conversation_curriculum_waiting_for_teacher',
+                    'active_requests': progress['active']}
+        selections = progress['selections']
+        terminal = {req['id'] for req in progress['requests']
+                    if req['status'] in {'completed', 'unavailable', 'cancelled', 'failed'}}
+        if ((progress['requests'] and not selections) or any(
+                not sel['requests'] or not set(sel['requests']).issubset(terminal)
+                for sel in selections)):
+            return {**context, 'state': 'conversation_curriculum_waiting_for_teacher'}
+        seen = {cid for sel in selections for cid in sel['concerns']}
+        gaps = [g for g in progress['gaps'] if g['checkpoint'] == checkpoint_hash
+                and g['id'] not in seen]
+        frontier = sorted(seen)
+    except (KeyError, OSError, TypeError, ValueError, URLError):
+        return {**context, 'state': 'conversation_curriculum_teacher_state_unavailable'}
+    if selections:
+        if not marker.exists() or marker.read_text().strip() != str(batch_id):
+            _publish(marker, str(batch_id))
+    if not gaps:
+        return {**context, 'state': 'conversation_curriculum_no_open_gap'}
     try:
         pending = json.loads(pending_path.read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError):
         pending = None
-    if isinstance(pending, dict) and pending.get("evaluation_batch_id") == batch_id:
+    attempts = 0
+    if (isinstance(pending, dict) and pending.get("evaluation_batch_id") == batch_id
+            and pending.get('frontier', []) == frontier):
+        attempts = int(pending.get('attempts', 1))
         sent_at = float(pending.get("sent_at") or 0)
         age = max(0.0, time.time() - sent_at)
+        if attempts >= 2 and age >= CONVERSATION_SELECTION_RETRY_SECONDS:
+            return {**context, 'state': 'conversation_curriculum_no_progress',
+                    'turn_id': pending.get('turn_id')}
         if age < CONVERSATION_SELECTION_RETRY_SECONDS:
             return {"state": "conversation_curriculum_waiting_for_graph_selection",
                     "turn_id": pending.get("turn_id"), "age_seconds": int(age),
                     "checkpoint_sha256": checkpoint_hash,
                     "evaluation_batch_id": batch_id}
-        try:
-            pending_path.unlink()
-        except FileNotFoundError:
-            pass
-    counts = profile.get("teacher_requests") or {}
-    if counts.get("requested", 0) or counts.get("running", 0):
-        return {"state": "conversation_curriculum_waiting_for_teacher",
-                "active_requests": (counts.get("requested", 0)
-                                    + counts.get("running", 0))}
-    gaps = [item for item in profile.get("recent_conversation_evaluation_gaps", [])
-            if isinstance(item, dict)
-            and item.get("status") in {"noted", "promoted"}
-            and item.get("checkpoint_sha256") == checkpoint_hash
-            and item.get("evaluation_batch_id") == batch_id]
-    if not gaps:
-        _publish(marker, str(batch_id))
-        return {"state": "conversation_curriculum_no_open_gap",
-                "checkpoint_sha256": checkpoint_hash,
-                "evaluation_batch_id": batch_id}
 
     # The worker supplies only a wake-up imperative. Jabberwock's own graph
     # selector ranks the open dimensions, chooses one, and creates the
@@ -1092,6 +1056,10 @@ def _maybe_open_conversation_curriculum(state: Path) -> dict:
         f"{JABBERWOCK_API}/api/chat",
         data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json"}, method="POST")
+    # Journal before dispatch: a lost POST response must not cause a storm.
+    attempt = {**context, 'frontier': frontier, 'attempts': attempts + 1,
+               'sent_at': time.time()}
+    _publish(pending_path, json.dumps(attempt))
     try:
         with urlopen(request, timeout=10) as response:
             accepted = json.load(response)
@@ -1100,12 +1068,7 @@ def _maybe_open_conversation_curriculum(state: Path) -> dict:
     turn_id = accepted.get("turn_id")
     if not accepted.get("ok") or not isinstance(turn_id, int):
         return {"state": "conversation_curriculum_trigger_rejected"}
-    temporary = pending_path.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps({
-        "evaluation_batch_id": batch_id, "turn_id": turn_id,
-        "sent_at": time.time(),
-    }) + "\n", encoding="utf-8")
-    temporary.replace(pending_path)
+    _publish(pending_path, json.dumps({**attempt, 'turn_id': turn_id}))
     return {"state": "conversation_curriculum_selection_requested",
             "turn_id": turn_id, "checkpoint_sha256": checkpoint_hash,
             "evaluation_batch_id": batch_id,
@@ -1181,6 +1144,7 @@ def wait_for_offer(state: Path, *, interval: float = 30.0, once: bool = False) -
             stream.flush()
             os.fsync(stream.fileno())
     next_summary = 0.0
+    idle_checkpoint = None
     next_panel_attempt = 0.0
     next_experiment_retention = 0.0
     while True:
@@ -1224,10 +1188,19 @@ def wait_for_offer(state: Path, *, interval: float = 30.0, once: bool = False) -
             next_panel_attempt = (time.monotonic()
                                   + CONVERSATION_PANEL_RETRY_SECONDS)
         checkpoint = state / "learner.graph"
-        offer = learner_offer(checkpoint if checkpoint.is_file() else None)
-        if offer.get("needs"):
-            _publish(status_path, "Jabberwock has an open graph-authored curriculum request; preparing Qwen negotiation.")
-            return True
+        # The fixed pilot checkpoint is atomically promoted. Avoid parsing
+        # the same 66 MB graph on every conversation readiness check.
+        try:
+            st = checkpoint.stat()
+            identity = (st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+        except FileNotFoundError:
+            identity = None
+        if identity != idle_checkpoint:
+            offer = learner_offer(checkpoint if identity else None)
+            if offer.get("needs"):
+                _publish(status_path, "Jabberwock has an open graph-authored curriculum request; preparing Qwen negotiation.")
+                return True
+            idle_checkpoint = identity
         conversation_offer = _maybe_open_conversation_curriculum(state)
         _record_panel_status(log_path, conversation_offer)
         now = datetime.now(timezone.utc).isoformat()
@@ -1251,10 +1224,9 @@ def wait_for_offer(state: Path, *, interval: float = 30.0, once: bool = False) -
                        "the worker cannot currently verify whether its TeacherRequest "
                        "has completed. It will check again before selecting more work.")
         elif conversation_offer.get("state") == \
-                "conversation_curriculum_already_selected":
-            message = ("Jabberwock has already made its graph-owned conversation "
-                       "capability selection for the current evaluation checkpoint; it will "
-                       "wait for fresh evidence before selecting another.")
+                "conversation_curriculum_no_progress":
+            message = ("No new graph selection after two prompts. Waiting for a "
+                       "changed selection or fresh evaluation rather than repeating it.")
         elif conversation_offer.get("state") == \
                 "conversation_curriculum_no_open_gap":
             message = ("The current independent conversation panel has no open "
@@ -1291,7 +1263,11 @@ def wait_for_offer(state: Path, *, interval: float = 30.0, once: bool = False) -
             next_summary = time.monotonic() + SUMMARY_INTERVAL_SECONDS
         if once:
             return False
-        time.sleep(max(1.0, interval))
+        waiting = conversation_offer.get('state') in {
+            'conversation_curriculum_waiting_for_teacher',
+            'conversation_curriculum_waiting_for_graph_selection',
+            'conversation_curriculum_selection_requested'}
+        time.sleep(max(1.0, min(interval, 5.0) if waiting else interval))
 
 
 def main() -> None:

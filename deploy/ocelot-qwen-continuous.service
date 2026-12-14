@@ -12,7 +12,9 @@ Restart=on-failure
 RestartSec=60s
 TimeoutStopSec=360s
 KillMode=control-group
-MemoryMax=2G
+Environment=OCELOT_PANEL_WORKERS=2
+MemoryHigh=2500M
+MemoryMax=3G
 UMask=0077
 
 [Install]

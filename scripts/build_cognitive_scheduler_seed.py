@@ -406,7 +406,11 @@ RULES.append({
 PENDING_HOST_ACTIONS = Filter(
     NodesOfType("HostActionRequest"), "candidate",
     Eq(A("candidate", "status"), L("pending")))
-def request_is_selected(request_var):
+def requests_with_status(status):
+    return {"type": "NodesWhere", "node_type": "HostActionRequest",
+            "attr_key": "status", "value": L(status)}
+
+def request_is_selected(request_var, *, indexed=False):
     """Maximum priority, with graph identity as the symmetry breaker.
 
     Identity is insertion order, not a policy score: it only decides between
@@ -414,7 +418,9 @@ def request_is_selected(request_var):
     dominance avoids comparing an Argmax's restored scalar NodeID encoding to
     a bound NodeID after checkpoint reload.
     """
-    return Not(node_has("HostActionRequest", "other", And(
+    candidates = (requests_with_status("pending") if indexed
+                  else NodesOfType("HostActionRequest"))
+    return Not(Exists(candidates, "other", And(
         Eq(A("other", "status"), L("pending")),
         Or(
             Gt(A("other", "priority"), A(request_var, "priority")),
@@ -485,8 +491,12 @@ RULES.append({
     "area": "supervision",
     "order": 1,
     "latency_class": "hard_realtime",
-    "match": [["previous", "has_receipt", "receipt"],
-              ["request", "scheduled_as", "task"]],
+    # Keep the receipt as a wake-up binding. Restrict the join and the
+    # arbitration reads to live requests, regardless of history length.
+    "match": [["request", "scheduled_as", "task"],
+              ["previous", "has_receipt", "receipt"]],
+    "index_hints": [{"for_var": "request", "node_type": "HostActionRequest",
+                     "this_key": "status", "probe_value": "pending"}],
     "where": And(
         Or(Eq(A("receipt", "status"), L("done")),
            Eq(A("receipt", "status"), L("failed")),
@@ -494,10 +504,9 @@ RULES.append({
         Eq(A("request", "status"), L("pending")),
         Eq(A("task", "status"), L("pending")),
         Gt(A("request", "priority"), L(0)),
-        Not(node_has("HostActionRequest", "active",
-                     Or(Eq(A("active", "status"), L("requested")),
-                        Eq(A("active", "status"), L("running"))))),
-        request_is_selected("request"),
+        Eq(Count(requests_with_status("requested")), L(0)),
+        Eq(Count(requests_with_status("running")), L(0)),
+        request_is_selected("request", indexed=True),
     ),
     "effects": [
         set_if("request", "status", "requested"),
@@ -597,7 +606,6 @@ PRESERVED_RUNTIME_RULES = {
     "ct_shed_below_max_salience_when_queue_exceeds_capacity",
     "supervise_ready_experiment_close",
     "supervise_ready_experiment_close_rearm",
-    "supervise_release_after_host_receipt_v2",
     "supervise_requested_retry",
     "supervise_requested_retry_rearm",
 }

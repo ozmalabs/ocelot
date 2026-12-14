@@ -123,6 +123,13 @@ def _open_graph_offer(nodes):
                     "input_names", "boundary"}
         if not required.issubset(task) or task.get("base_stage") != stage["stage"]:
             continue
+        # Native checkpoint JSON tags lists. Decode only the two declared
+        # list fields, then validate them exactly as plain JSON offers.
+        task = dict(task)
+        for field in ("input_names", "boundary"):
+            value = task[field]
+            if isinstance(value, dict) and set(value) == {"__list__"}:
+                task[field] = value["__list__"]
         if (not isinstance(task.get("input_names"), list)
                 or len(task["input_names"]) != 2
                 or not all(isinstance(name, str) and name for name in task["input_names"])

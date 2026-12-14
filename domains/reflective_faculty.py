@@ -37,6 +37,7 @@ Emission renders. A meta-target with no held faculty wired returns an honest
 from __future__ import annotations
 
 import os
+import re
 from typing import Any, Optional
 
 from domains import elevator as _elev
@@ -5592,7 +5593,11 @@ def _compose_experiment_rule(agent, keys, rels) -> dict[str, Any]:
             game_term = Attr(V("wi"), "name")
         delta_attrs = {"add_rules": "[]", "remove_rules": "[]"}
         add_rules_list = []            # accumulates ANY embedded variants (judge and/or acting)
-        if "vary" in rp:
+        # A conversation replay is a concern-specific reply intervention. Even
+        # if broad wording (for example "reply variant") also grounds `vary`,
+        # adding a seed skip would confound the reply ablation with a second
+        # intervention. Keep this family single-delta by construction.
+        if "vary" in rp and not conversation:
             # Precompute the structural fallback's own aggregate attr BEFORE the Term
             # below is built -- mirrors _pick_acting_rule's own precall discipline
             # (_ensure_acting_rule_provenance + rule_signature.ensure_where_signature
@@ -5676,7 +5681,7 @@ def _compose_experiment_rule(agent, keys, rels) -> dict[str, Any]:
             delta_attrs["varied"] = 1.0     # flag: this delta is INTENTIONALLY varied
         else:
             delta_attrs["skip_seeds"] = "[]"
-        if "vary" in rp and "judge" in rp and "embed" in rp:
+        if "vary" in rp and "judge" in rp and "embed" in rp and not conversation:
             # A VARIANT of the judge rule is embedded ONLY when 'embed' also grounds (a
             # DISTINCT concern from 'vary' — 'vary' alone only FLAGS the delta as
             # intentional and picks WHICH seed to ablate; 'embed' is the further decision

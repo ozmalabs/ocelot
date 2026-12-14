@@ -163,6 +163,8 @@ import argparse
 import gc
 import json
 import os
+import subprocess
+import tempfile
 import sys
 import time
 import traceback
@@ -702,11 +704,25 @@ def score_probes(probes, control, stats, q_control, q_variant, trace_fp=None) ->
     return out
 
 
+def _isolated_control(snapshot, delta, parent_pid, destination):
+    # Dispatch cancels only the experiment PID. Never orphan a control on
+    # cancellation, including a parent exit while this interpreter started.
+    import ctypes
+    import signal
+    if ctypes.CDLL(None).prctl(1, signal.SIGKILL, 0, 0, 0) or os.getppid() != parent_pid:
+        raise RuntimeError("control parent no longer available")
+    control_agent = _load_snapshot_agent(snapshot)
+    probes = read_corpus(control_agent, _flag_override(delta))
+    _arm_parent_fidelity(control_agent, delta)
+    result = _replay_pass(control_agent, probes)
+    destination.write_text(json.dumps([probes, result]), encoding="utf-8")
+
 def main() -> int:
     ap = argparse.ArgumentParser(
         description="conversation child runner — replays one dispatched Experiment's corpus")
     ap.add_argument("--snapshot", required=True, help="WorldAdapter.save() path to boot/read from")
     ap.add_argument("--delta", default=None, help="SeedDelta JSON: {skip_seeds, add_rules, remove_rules}")
+    ap.add_argument("--control-parent", type=int, help=argparse.SUPPRESS)
     ap.add_argument("--game", default="conversation", help="informational; always the conversation world")
     ap.add_argument("--out", required=True, help="run_dir to write trace.jsonl / final_graph.json / result.json")
     args = ap.parse_args()
@@ -718,6 +734,11 @@ def main() -> int:
     graph_path = out_dir / "final_graph.json"
 
     delta = _load_delta(args.delta)
+    if args.control_parent:
+        _isolated_control(args.snapshot, delta, args.control_parent, out_dir / 'control.json')
+        return 0
+    worker = scratch = None
+    started = time.monotonic()
     result: dict = {"status": "failed", "frames": 0, "score": 0}
     agent = None            # the VARIANT agent — final_graph.json is ITS graph (the adoption candidate)
     trace_fp = None
@@ -747,7 +768,19 @@ def main() -> int:
         # replayed twice in sequence. boot_mode is mechanical (keyed only by
         # whether the delta withholds seeds), and is the SAME for both boots
         # ("both boots identical except the delta").
-        if delta["skip_seeds"]:
+        parallel = (os.environ.get('OCELOT_PARALLEL_REPLAY') == '1'
+                    and sys.platform == 'linux' and args.delta
+                    and delta.get('parent_turn_path') == 'production'
+                    and not delta.get('parent_shadow_read') and not delta['skip_seeds']
+                    and not any((rule_literal_probe, datum_feedback_probe, shape_mint_probe,
+                                 knob_probe, witness_kind)) and delta.get('remove_rules'))
+        if parallel:
+            boot_mode = 'snapshot'
+            scratch = tempfile.TemporaryDirectory(dir=out_dir, prefix='.control-')
+            worker = subprocess.Popen([sys.executable, str(Path(__file__).resolve()),
+                '--snapshot', args.snapshot, '--delta', args.delta, '--out', scratch.name,
+                '--control-parent', str(os.getpid())])
+        elif delta["skip_seeds"]:
             boot_mode = "fresh+skip"
             # The corpus only exists in the actual parent snapshot; a fresh
             # boot has none of it, so read it off a throwaway snapshot load,
@@ -771,17 +804,17 @@ def main() -> int:
             probes = read_corpus(control_agent, _flag_override(delta))
         result["boot_mode"] = boot_mode
         _warm_reading_path(delta)
-        _arm_parent_fidelity(control_agent, delta)
-
         control_belief = None
-        if datum_feedback_probe:
-            belief_attr = str(delta.get("datum_feedback_belief_attr") or "self_report_reliability")
-            control_belief = _active_interlocutor_belief(control_agent, belief_attr, 0.5)
-        control = _replay_pass(control_agent, probes, witness=witness)
-        if shape_mint_probe:
-            control_belief = _classified_party_count(control_agent)
-        del control_agent
-        gc.collect()
+        if worker is None:
+            _arm_parent_fidelity(control_agent, delta)
+            if datum_feedback_probe:
+                belief_attr = str(delta.get("datum_feedback_belief_attr") or "self_report_reliability")
+                control_belief = _active_interlocutor_belief(control_agent, belief_attr, 0.5)
+            control = _replay_pass(control_agent, probes, witness=witness)
+            if shape_mint_probe:
+                control_belief = _classified_party_count(control_agent)
+            del control_agent
+            gc.collect()
 
         # VARIANT = a SECOND independent boot, the delta applied IN FULL
         # before its one replay (no more deferral — there is no shared
@@ -791,12 +824,20 @@ def main() -> int:
             load_all_seeds(agent, skip=delta["skip_seeds"])
         else:
             agent = _load_snapshot_agent(args.snapshot)
+            if worker is not None:
+                probes = read_corpus(agent, _flag_override(delta))
         _arm_parent_fidelity(agent, delta)
         removed_rules = apply_delta(agent, delta)
         if node_attr_delta:
             apply_node_attr_delta(agent, delta)
 
         stats = _replay_pass(agent, probes, witness=witness)
+        if worker is not None:
+            if worker.wait() != 0:
+                raise RuntimeError('independent control replay failed')
+            reference, control = json.loads((Path(scratch.name) / 'control.json').read_text())
+            if reference != probes:
+                raise RuntimeError('control and variant probe sequences differ')
         variant_belief = None
         if datum_feedback_probe:
             belief_attr = str(delta.get("datum_feedback_belief_attr") or "self_report_reliability")
@@ -830,6 +871,10 @@ def main() -> int:
 
 
         result = {"status": "done", "frames": len(probes), "score": score,
+                  "parallel_replay": worker is not None,
+                  "elapsed_seconds": time.monotonic() - started,
+                  "control_turn_ms": sum(control['turn_ms']),
+                  "variant_turn_ms": sum(stats['turn_ms']),
                   "won": score > 0, "over": True, "boot_mode": boot_mode,
                   "removed_rules": removed_rules,
                   "flagged": flagged_n, "flagged_changed": flagged_changed,
@@ -870,6 +915,11 @@ def main() -> int:
         print(f"convo_child_run FAILED: {result['error']}", file=sys.stderr, flush=True)
         print(result["traceback"], file=sys.stderr, flush=True)
     finally:
+        if worker is not None and worker.poll() is None:
+            worker.kill()
+            worker.wait()
+        if scratch is not None:
+            scratch.cleanup()
         if trace_fp is not None:
             try:
                 trace_fp.close()

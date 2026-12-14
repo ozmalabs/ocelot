@@ -26,8 +26,28 @@ def proposal_for(offer, *, corrupt_boundary=False):
     }
 
 
-def test_ocelot_counters_wrong_qwen_example_then_accepts_correction():
+def _offer_checkpoint(path, previous, index):
+    # The fixed pilot is idle without an explicit graph-authored need.
+    from substrate.world_adapter import WorldAdapter
+    agent = WorldAdapter.load(previous) if previous else WorldAdapter(seeds=())
+    for node in agent.s.nodes('SelfConcern'):
+        if agent.s.node(node)['attrs'].get('qwen_curriculum_offer'):
+            agent.inner.set_attr(node, 'status', 'resolved')
+    task = qwen_curriculum.stage_for_ordinal(index)
+    agent.s.add_node('SelfConcern', {'status': 'noted', 'qwen_curriculum_offer': {
+        'task': task, 'skill': task['skill'], 'evaluator': task['evaluator'],
+        'reason': 'Check boundary transfer on an unseen argument pair.'}})
+    agent.save(path)
+    return path
+
+
+def test_no_graph_offer_does_not_start_teaching():
     offer = qwen_curriculum.learner_offer(None)
+    assert qwen_curriculum.negotiate(offer)['status'] == 'curriculum_complete'
+
+
+def test_ocelot_counters_wrong_qwen_example_then_accepts_correction(tmp_path):
+    offer = qwen_curriculum.learner_offer(_offer_checkpoint(tmp_path / 'start', None, 0))
 
     class RevisingTeacher:
         calls = 0
@@ -51,11 +71,12 @@ def test_successive_lessons_build_on_checkpoint_across_name_transfer(tmp_path, m
 
     monkeypatch.setattr(
         qwen_curriculum_episode, "negotiate",
-        lambda offer, _teacher: qwen_curriculum.negotiate(offer, LocalTeacher()),
+        lambda offer: qwen_curriculum.negotiate(offer, LocalTeacher()),
     )
     parent = None
     for index in range(4):
         directory = tmp_path / f"lesson-{index}"
+        parent = _offer_checkpoint(tmp_path / f'offer-{index}', parent, index)
         receipt = qwen_curriculum_episode.episode(directory, parent)
         assert receipt["status"] == "verified_learning"
         assert receipt["independent_evaluation"]["score"] == {"passed": 5, "total": 5}

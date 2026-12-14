@@ -24,6 +24,7 @@ _GROUNDED_DIALOGUE_CONTEXT_EVALUATOR_ID = "qwen_grounded_dialogue_context.v1"
 _GROUNDED_DIALOGUE_CONTEXT_OPERATION = "grounded_dialogue_context_and_correction"
 _CONTEXT_FACT_LOOKUP_EVALUATOR_ID = "qwen_conversation_context_fact_lookup.v1"
 _CONTEXT_FACT_LOOKUP_OPERATION = "grounded_dialogue_context_fact_lookup"
+_MULTIASK_CODE_EVALUATOR_ID = "qwen_multiask_code_shape_coverage.v1"
 SELF_CURRICULUM_OPERATION = "generalize_conversation_skill_across_batch"
 BULK_CONVERSATION_OPERATION = "bulk_conversational_intent_preservation"
 RETRY_DELAY_SECONDS = 60.0
@@ -393,6 +394,163 @@ def _compile_context_fact_lookup_candidate(attrs: dict) -> bool:
         and any(term in pattern for term in
                 ("entity attribute", "fact", "time", "date", "place"))
     )
+
+
+def _compile_multiask_code_candidate(attrs: dict) -> bool:
+    """Recognize Qwen's selected multi-request code-construction proposal."""
+    name = " ".join(str(attrs.get("name") or "").casefold().split())
+    pattern = " ".join(str(attrs.get("pattern") or "").casefold().split())
+    exact_target = name == "multi-ask code request: double_value"
+    tuple_contract = (
+        "code-generation sub-requests" in pattern
+        and "function_name" in pattern
+        and "parameter" in pattern
+        and "verify count" in pattern
+        and ("every tuple" in pattern
+             or "every enumerated code sub-task" in pattern)
+    )
+    consumer_contract = (
+        "per_subask_faculty_composer" in pattern
+        and "_release_bulk_compound_response" in pattern
+        and "iterates all n concerns" in pattern
+        and any(phrase in pattern for phrase in (
+            "every requested function", "all requested functions",
+            "all n completed function bodies"))
+        and "return specification" in pattern
+    )
+    return exact_target and (tuple_contract or consumer_contract)
+
+
+def _evaluate_multiask_code_cases(adapter: Any) -> list[dict[str, Any]]:
+    """Replay code-request enumeration and held-shape execution independently.
+
+    This evaluates the selected proposal's actual contract. Enumeration and
+    shape execution are reported separately so a missing code shape cannot be
+    misdiagnosed as a dropped sub-request. The evaluator never asks Qwen to
+    write code and never installs a construction.
+    """
+    from domains.code_writing import (
+        _requested_function_signature, compose_function_from_request,
+        write_function,
+    )
+    cases = [
+        {
+            "prompt": (
+                "Write a Python identity(x) function that returns x unchanged. "
+                "Also write a Python double_value(y) function that returns twice y."),
+            "expected": [
+                {"name": "identity", "argument": "x",
+                 "checks": [("sample", 7, 7), ("text", "kept", "kept")]},
+                {"name": "double_value", "argument": "y",
+                 "checks": [("positive", 3, 6), ("negative", -4, -8)]},
+            ],
+        },
+        {
+            "prompt": (
+                "Write a Python function double_value(count) returning two times "
+                "count. Then write a Python identity(item) function that returns "
+                "item unchanged."),
+            "expected": [
+                {"name": "double_value", "argument": "count",
+                 "checks": [("positive", 5, 10), ("zero", 0, 0)]},
+                {"name": "identity", "argument": "item",
+                 "checks": [("sample", -2, -2), ("text", "held", "held")]},
+            ],
+        },
+        {
+            "prompt": (
+                "Write identity(value) in Python to return value unchanged. "
+                "Finally, write double_value(number) in Python to return number "
+                "multiplied by two."),
+            "expected": [
+                {"name": "identity", "argument": "value",
+                 "checks": [("sample", 11, 11)]},
+                {"name": "double_value", "argument": "number",
+                 "checks": [("positive", 8, 16), ("negative", -3, -6)]},
+            ],
+        },
+    ]
+    results: list[dict[str, Any]] = []
+    for case in cases:
+        clauses = _code_request_clauses(case["prompt"], adapter)
+        expected = case["expected"]
+        actual_signatures = [
+            _requested_function_signature(clause) for clause in clauses]
+        expected_signatures = [
+            (item["name"], [item["argument"]]) for item in expected]
+        enumeration_passed = actual_signatures == expected_signatures
+        function_results = []
+        for index, spec in enumerate(expected):
+            clause = clauses[index] if index < len(clauses) else ""
+            signature = (_requested_function_signature(clause)
+                         if clause else None)
+            row: dict[str, Any] = {
+                "name": spec["name"],
+                "request_present": bool(clause),
+                "signature_matches": signature == (
+                    spec["name"], [spec["argument"]]),
+                "shape_available": False,
+                "source_signature_matches": False,
+                "checks": [],
+            }
+            if clause and signature == (spec["name"], [spec["argument"]]):
+                try:
+                    composed = compose_function_from_request(adapter, clause)
+                    if not composed.get("ok"):
+                        row["reason"] = str(composed.get("reason") or
+                                            "held code shape unavailable")[:180]
+                    else:
+                        row["shape_available"] = True
+                        source = write_function(
+                            adapter, spec["name"], composed["args"],
+                            composed["term"],
+                            docstring=str(composed.get("desc") or ""))
+                        tree = ast.parse(source)
+                        functions = [node for node in tree.body
+                                     if isinstance(node, ast.FunctionDef)]
+                        row["source_signature_matches"] = (
+                            len(tree.body) == 1 and len(functions) == 1
+                            and functions[0].name == spec["name"]
+                            and [arg.arg for arg in functions[0].args.args]
+                            == [spec["argument"]])
+                        from domains.qwen_program_replay import _run_candidate
+                        execution_cases = [
+                            {"id": label,
+                             "inputs": {spec["argument"]: value},
+                             "expected": expected_value}
+                            for label, value, expected_value in spec["checks"]]
+                        execution, output_digest = _run_candidate(
+                            source, {"function_name": spec["name"]},
+                            execution_cases)
+                        row["sandbox_output_sha256"] = output_digest
+                        row["checks"] = [
+                            {"id": label, "input": value,
+                             "expected": expected_value,
+                             "actual_matches_expected": bool(result.get("passed")),
+                             "passed": bool(result.get("passed"))}
+                            for (label, value, expected_value), result
+                            in zip(spec["checks"], execution)]
+                except Exception as exc:
+                    row["reason"] = f"{type(exc).__name__}: {str(exc)[:180]}"
+            row["passed"] = (
+                row["request_present"] and row["signature_matches"]
+                and row["shape_available"]
+                and row["source_signature_matches"]
+                and bool(row["checks"])
+                and all(check["passed"] for check in row["checks"]))
+            function_results.append(row)
+        case_passed = (
+            enumeration_passed and len(clauses) == len(expected)
+            and all(row["passed"] for row in function_results))
+        results.append({
+            "prompt": case["prompt"],
+            "expected_signatures": expected_signatures,
+            "actual_signatures": actual_signatures,
+            "enumeration_passed": enumeration_passed,
+            "function_results": function_results,
+            "passed": case_passed,
+        })
+    return results
 
 
 def _evaluate_context_fact_lookup_cases() -> list[dict[str, Any]]:
@@ -906,6 +1064,11 @@ def evaluate_pending(adapter: Any) -> int:
                 evaluator = _evaluate_subtask_enumeration_cases
                 connective = "ordered_mixed_subtask_enumeration"
                 operation = "enumerate_and_route_conversation_subtasks"
+            elif _compile_multiask_code_candidate(pa):
+                evaluator_id = _MULTIASK_CODE_EVALUATOR_ID
+                evaluator = lambda: _evaluate_multiask_code_cases(adapter)
+                connective = "multi_ask_code_generation"
+                operation = "enumerate_and_replay_all_code_subtasks"
             elif _compile_temporal_followup_candidate(pa):
                 evaluator_id = _TEMPORAL_FOLLOWUP_EVALUATOR_ID
                 evaluator = _evaluate_temporal_followup_cases
