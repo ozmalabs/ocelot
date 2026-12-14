@@ -4305,8 +4305,37 @@ This closes the missing request-to-scope graph association when the action
 producer already supplies a required scope token and a graph-owned scope node.
 The token and node are still supplied by the caller/authority model; this work
 does not make the planner infer or originate authority. The acquired
-cross-domain lifecycle has not yet run with
-`require_authority_scope_for_transfer` enabled end to end. Next, feed
-caller-owned scope nodes through its actual acquisition, target alignment,
-invocation, revision and fallback arms, and compare that treatment with the
-same lifecycle under the default-off policy before widening qualification.
+cross-domain lifecycle had not yet run with
+`require_authority_scope_for_transfer` enabled end to end.
+
+#### Acquired scope-gated reuse with matched default-off control, 2026-12-15
+
+The acquired lifecycle now includes three separately acquired two-step
+histories from space, records and archive models, each dispatched through G3
+with a caller-owned `ControlAuthorityScope`. The runtime links each request to
+the unique scope node, and the receipt-backed procedure-step rule retains that
+same node on the acquired steps. The two source histories form a family. With
+`require_authority_scope_for_transfer` enabled, the independently acquired
+archive history aligns and qualifies; a matched archive copy missing one
+step's scope is not qualified.
+
+The source-family binding then runs in the same two frozen archive contexts
+under both the enabled policy and the default-off policy. Both arms complete
+two operations in each context with distinct native receipts. The scoped arm
+asserts that every dispatched action's graph scope and consumed authorization
+match the target step token. This compares acquired target binding and reuse
+with the authority gate enabled and disabled in one native lifecycle.
+
+Validation: the acquired native lifecycle, including this comparison and the
+existing expansion, simplification and fallback controls, passed:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
+-> `1 passed in 373.03s` using the release-built extension.
+
+This closes scope-gated acquired reuse from native acquisition through target
+alignment and invocation. The existing expansion, simplification and parent
+fallback arms in the same test still run with the policy off; scope-gated
+revision qualification and rollback are not established. Next, carry the
+same acquired scope provenance through those revision/fallback arms, then
+repeat the frozen multi-domain qualification and regression comparison before
+considering wider activation.

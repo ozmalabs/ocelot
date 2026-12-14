@@ -1035,7 +1035,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
 
     def acquire(model_id, goal_id, request_id, operations, ground_outcome=True,
                 outcome_invariant_id="shared-locate-result", source_epoch=4.0,
-                required_horizon=None):
+                required_horizon=None, scope_authority=False):
         intervention_unit = operations[0][5] if len(operations[0]) > 5 else "joule"
         assert all((operation[5] if len(operation) > 5 else "joule") == intervention_unit
                    for operation in operations)
@@ -1069,6 +1069,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             build_response_inhibition_seed(), adapter.agent)
         assert inhibition["rules_skipped"] == [], inhibition
         adapter.inner.set_attr(adapter.s.nodes("ResponseInhibitionPolicy")[0], "enabled", 1.0)
+        if scope_authority:
+            lifting = adapter.inner.load_seed_manifest(
+                build_process_lifting_seed(), adapter.agent)
+            assert lifting["rules_skipped"] == [], lifting
         world = {"state": "s0"}
         effects = {(operation[1], operation[0]): operation[2] for operation in operations}
         profiles = {
@@ -1115,10 +1119,24 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             assert len(pending) == 1
             action = pending[0]
             attrs = adapter.s.node(action)["attrs"]
+            scope_attrs = None
+            if scope_authority:
+                scope_token = f"authority:{model_id}:{request_id}:{attrs['procedure_step_index']}"
+                adapter.inner.set_attr(action, "authority_scope_required", True)
+                adapter.inner.set_attr(action, "authority_scope_token", scope_token)
+                scope_attrs = {
+                    "scope_id": scope_token,
+                    "scope_token": scope_token,
+                    "owner_model_id": model_id,
+                    "task_id": request_id,
+                }
+                adapter.s.add_node("ControlAuthorityScope", scope_attrs)
             authorization = adapter.s.add_node("ActionAuthorization", {
                 "status": "pending", "request_id": attrs["request_id"],
                 "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
                 "source_epoch": attrs["source_epoch"],
+                **({"authority_scope_token": scope_attrs["scope_token"]}
+                   if scope_attrs is not None else {}),
             })
             adapter.inner.add_edge_unchecked(action, "has_action_authorization", authorization)
             assert adapter.fire_reflexes() == [attrs["action_key"]]
@@ -1187,12 +1205,20 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             observation = adapter.inner.neighbours(source_action, "has_action_observation")[0]
             profile_observation = adapter.inner.neighbours(
                 source_action, "has_action_profile_observation")[0]
+            scope_nodes = adapter.inner.neighbours(step, "has_authority_scope")
+            if scope_authority:
+                assert len(scope_nodes) == 1
+                step_scope_attrs = dict(adapter.s.node(scope_nodes[0])["attrs"])
+                assert step_scope_attrs["scope_token"] == step_attrs["authority_scope_token"]
+            else:
+                step_scope_attrs = None
             package["steps"].append({
                 "step": step_attrs, "action": source_action_attrs,
                 "authorization": dict(adapter.s.node(auth)["attrs"]),
                 "observation": dict(adapter.s.node(observation)["attrs"]),
                 "profile_observation": dict(
                     adapter.s.node(profile_observation)["attrs"]),
+                "authority_scope": step_scope_attrs,
             })
         for seed in (build_cognition_signature_seed(),
                      build_experience_signature_seed(),
@@ -1346,6 +1372,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             action = adapter.s.add_node("ActionRequest", source_package["action"])
             imported_actions[source_package["action"]["request_id"]] = action
             adapter.inner.add_edge_unchecked(step, "derived_from_action_request", action)
+            scope_attrs = source_package.get("authority_scope")
+            if scope_attrs is not None:
+                scope = next((node for node in adapter.s.nodes("ControlAuthorityScope")
+                              if adapter.s.node(node)["attrs"].get("scope_token") ==
+                              scope_attrs["scope_token"]), None)
+                if scope is None:
+                    scope = adapter.s.add_node("ControlAuthorityScope", scope_attrs)
+                adapter.inner.add_edge_unchecked(step, "has_authority_scope", scope)
+                adapter.inner.add_edge_unchecked(action, "has_authority_scope", scope)
             authorization = adapter.s.add_node(
                 "ActionAuthorization", source_package["authorization"])
             observation = adapter.s.add_node(
@@ -1386,7 +1421,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
 
     def assemble(packages, require_induced_evidence=False,
                  source_assisted_target_qualification=True,
-                 require_measured_profiles=False):
+                 require_measured_profiles=False,
+                 require_authority_scope_for_transfer=False):
         adapter = WorldAdapter(seeds=())
         from scripts.gen_thinking_budget_seed import build as build_thinking_budget_seed
         seeds = [build_process_schema_seed(), build_process_lifting_seed(),
@@ -1415,6 +1451,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             adapter.s.nodes("ProcessLiftingPolicy")[0],
             "require_measured_action_profiles_for_transfer",
             1.0 if require_measured_profiles else 0.0)
+        adapter.inner.set_attr(
+            adapter.s.nodes("ProcessLiftingPolicy")[0],
+            "require_authority_scope_for_transfer",
+            1.0 if require_authority_scope_for_transfer else 0.0)
         if require_induced_evidence:
             adapter.inner.set_attr(
                 adapter.s.nodes("ModelLearningPolicy")[0], "enabled", 1.0)
@@ -3631,6 +3671,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                         "status": "pending", "request_id": attrs["request_id"],
                         "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
                         "source_epoch": epoch,
+                        **({"authority_scope_token": attrs["authority_scope_token"]}
+                           if attrs.get("authority_scope_required") else {}),
                     })
                 simplified_transfer_assembly.inner.add_edge_unchecked(
                     action, "has_action_authorization", authorization)
@@ -3638,6 +3680,14 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 emitted = simplified_transfer_assembly.s.node(action)["attrs"]
                 assert simplified_transfer_assembly.s.node(authorization)["attrs"][
                     "status"] == "consumed"
+                if attrs.get("authority_scope_required"):
+                    assert simplified_transfer_assembly.s.node(authorization)["attrs"][
+                        "authority_scope_token"] == attrs["authority_scope_token"]
+                    scoped_nodes = simplified_transfer_assembly.inner.neighbours(
+                        action, "has_authority_scope")
+                    assert len(scoped_nodes) == 1
+                    assert simplified_transfer_assembly.s.node(scoped_nodes[0])["attrs"][
+                        "scope_token"] == attrs["authority_scope_token"]
                 observation = simplified_transfer_assembly.s.add_node(
                     "ProcedureActionObservation", {
                         "status": "verified", "action_request_id": emitted["request_id"],
@@ -3667,6 +3717,106 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 "graph_edge_delta": graph_size_after[1] - graph_size_before[1],
             })
         return runs
+
+    # Exercise the acquired target binding with the authority gate enabled,
+    # against the same acquired source and target histories under a matched
+    # default-off control. Scope objects originate in G3 acquisition receipts.
+    scoped_reuse_packages = [
+        acquire("scoped-space-model", "scoped-space-goal", "scoped-space-task",
+                [("prepare_space", "s0", "space-entry", 1.0, 1.0),
+                 ("probe_space", "space-entry", "goal", 3.0, 1.0)],
+                required_horizon=4.0, scope_authority=True),
+        acquire("scoped-records-model", "scoped-records-goal", "scoped-records-task",
+                [("open_records", "s0", "records-entry", 1.0, 1.0),
+                 ("read_record", "records-entry", "goal", 3.0, 1.0)],
+                required_horizon=4.0, scope_authority=True),
+        acquire("scoped-archive-model", "scoped-archive-goal", "scoped-archive-task",
+                [("prepare_archive", "s0", "archive-entry", 1.0, 1.0),
+                 ("inspect_archive", "archive-entry", "goal", 3.0, 1.0)],
+                required_horizon=4.0, scope_authority=True),
+    ]
+    scoped_on_adapter, scoped_on_definitions = assemble(
+        scoped_reuse_packages, require_authority_scope_for_transfer=True)
+    scoped_target_id = scoped_on_adapter.s.node(scoped_on_definitions[2])["attrs"][
+        "procedure_id"]
+    scoped_family = next(family for family in scoped_on_adapter.s.nodes(
+        "ProcedureProgramFamily")
+        if set(scoped_on_adapter.s.node(family)["attrs"].get("source_models", ())) == {
+            "scoped-space-model", "scoped-records-model"})
+    scoped_on_bindings = [binding for binding in scoped_on_adapter.s.nodes(
+        "ProcedureProgramBinding")
+        if scoped_on_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        scoped_target_id and scoped_on_adapter.s.node(binding)["attrs"].get(
+            "family_id") == scoped_on_adapter.s.node(scoped_family)["attrs"].get(
+                "family_id") and scoped_on_adapter.s.node(binding)["attrs"].get(
+                    "status") == "target_qualified"]
+    assert len(scoped_on_bindings) == 1
+    scoped_target_steps = scoped_on_adapter.inner.neighbours(
+        scoped_on_definitions[2], "has_procedure_step")
+    assert all(len(scoped_on_adapter.inner.neighbours(step, "has_authority_scope")) == 1
+               for step in scoped_target_steps)
+
+    incomplete_target_package = dict(scoped_reuse_packages[2])
+    incomplete_steps = [dict(step) for step in incomplete_target_package["steps"]]
+    incomplete_steps[-1]["authority_scope"] = None
+    incomplete_target_package["steps"] = incomplete_steps
+    incomplete_scope_adapter, incomplete_scope_definitions = assemble(
+        [*scoped_reuse_packages[:2], incomplete_target_package],
+        require_authority_scope_for_transfer=True)
+    incomplete_target_id = incomplete_scope_adapter.s.node(
+        incomplete_scope_definitions[2])["attrs"]["procedure_id"]
+    assert not [binding for binding in incomplete_scope_adapter.s.nodes(
+        "ProcedureProgramBinding")
+        if incomplete_scope_adapter.s.node(binding)["attrs"].get(
+            "target_procedure_id") == incomplete_target_id and
+        incomplete_scope_adapter.s.node(binding)["attrs"].get("status") ==
+            "target_qualified"]
+    incomplete_scope_adapter.close()
+
+    scoped_off_adapter, scoped_off_definitions = assemble(scoped_reuse_packages)
+    scoped_off_target_id = scoped_off_adapter.s.node(scoped_off_definitions[2])["attrs"][
+        "procedure_id"]
+    scoped_off_bindings = [binding for binding in scoped_off_adapter.s.nodes(
+        "ProcedureProgramBinding")
+        if scoped_off_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        scoped_off_target_id and scoped_off_adapter.s.node(binding)["attrs"].get(
+            "family_id") == scoped_on_adapter.s.node(scoped_family)["attrs"].get(
+                "family_id") and scoped_off_adapter.s.node(binding)["attrs"].get(
+                    "status") == "target_qualified"]
+    assert len(scoped_off_bindings) == 1
+
+    scoped_target_model = "scoped-archive-model"
+    effects_by_model[scoped_target_model] = {
+        ("s0", "prepare_archive"): "archive-entry",
+        ("archive-entry", "inspect_archive"): "goal",
+    }
+    scoped_contexts = ("scoped-reuse-frozen-a", "scoped-reuse-frozen-b")
+    for scoped_adapter in (scoped_on_adapter, scoped_off_adapter):
+        for operation in ("prepare_archive", "inspect_archive"):
+            route = f"acquired_simplification:{operation}"
+            scoped_adapter.install_reflex(operation, term_to_json(Lit(True)), route)
+            scoped_adapter.register_reflex_response(route, simplified_source_sink)
+    saved_assembly, saved_mode = simplified_transfer_assembly, simplified_transfer_mode
+    try:
+        simplified_transfer_assembly = scoped_on_adapter
+        simplified_transfer_mode = scoped_on_adapter.s.nodes("NetworkModeState")[0]
+        scoped_on_runs = invoke_domain_binding(
+            scoped_on_bindings[0], "scoped-on", 400.0, scoped_target_model,
+            scoped_contexts, ("prepare_archive", "inspect_archive"))
+        simplified_transfer_assembly = scoped_off_adapter
+        simplified_transfer_mode = scoped_off_adapter.s.nodes("NetworkModeState")[0]
+        scoped_off_runs = invoke_domain_binding(
+            scoped_off_bindings[0], "scoped-off", 410.0, scoped_target_model,
+            scoped_contexts, ("prepare_archive", "inspect_archive"))
+    finally:
+        simplified_transfer_assembly, simplified_transfer_mode = saved_assembly, saved_mode
+        scoped_on_adapter.close()
+        scoped_off_adapter.close()
+    assert [run["context_id"] for run in scoped_on_runs] == list(scoped_contexts)
+    assert [run["context_id"] for run in scoped_off_runs] == list(scoped_contexts)
+    assert all(run["native_actions"] == 2 for run in scoped_on_runs + scoped_off_runs)
+    assert all(len(run["receipts"]) == len(set(run["receipts"])) == 2
+               for run in scoped_on_runs + scoped_off_runs)
 
     cell_simplified_contexts = ("cell-simplified-frozen-a",
                                 "cell-simplified-frozen-b")
