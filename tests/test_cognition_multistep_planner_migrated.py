@@ -1021,7 +1021,8 @@ def _verify_procedure_action(adapter, action_request, receipt_id, observed_state
     return observation
 
 
-def test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain():
+def test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain(
+        tmp_path):
     from scripts.gen_imagined_candidate_arbitration_seed import build_seed as build_arbitration_seed
     from scripts.gen_process_lifting_seed import build as build_process_lifting_seed
     from scripts.gen_process_schema_seed import build as build_process_schema_seed
@@ -10536,6 +10537,97 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         developmental_transfer, "has_source_assisted_later_skill_call")) == 6
     assert len(adapter.inner.neighbours(
         developmental_transfer, "has_independent_later_skill_call")) == 6
+
+    # Reload the acquired source family, later target procedures, qualification
+    # decisions and their earlier calls. Then run a fresh source-assisted target
+    # invocation from the restored graph without a teacher or transcript.
+    developmental_checkpoint = tmp_path / "native-developmental-transfer.graph"
+    adapter.save(developmental_checkpoint)
+    resumed = WorldAdapter.load(developmental_checkpoint)
+    resumed_transfer = next(node for node in resumed.s.nodes(
+        "ProcedureLearningTransferEvaluation")
+        if resumed.s.node(node)["attrs"].get("evaluation_id") ==
+        "native-acquired-family-enables-later-target-skills")
+    assert len(resumed.inner.neighbours(
+        resumed_transfer, "has_source_assisted_target_capability")) == 3
+    resumed_binding = next(binding for binding in resumed.s.nodes(
+        "ProcedureProgramBinding")
+        if resumed.s.node(binding)["attrs"].get("target_model_id") == "archive-model" and
+        resumed.s.node(binding)["attrs"].get("status") == "target_qualified" and
+        resumed.inner.neighbours(binding, "binds_procedure_family") ==
+        resumed.inner.neighbours(
+            resumed_transfer, "uses_acquired_procedure_family"))
+    resumed_target = resumed.inner.neighbours(
+        resumed_binding, "has_target_procedure")[0]
+    resumed_target_attrs = resumed.s.node(resumed_target)["attrs"]
+    resumed_model = resumed_target_attrs["source_model_id"]
+    resumed_effects = effects_by_model[resumed_model]
+    resumed_actions = tuple(step[2] for step in resumed_target_attrs["program_term"])
+    resumed_world = {"state": resumed_target_attrs["entry_state_key"]}
+
+    def resumed_sink(current):
+        dispatching = [node for node in current.inner.neighbours(
+            current.agent, "has_action_request")
+                       if current.s.node(node)["attrs"].get("status") == "dispatching"]
+        assert len(dispatching) == 1
+        attrs = current.s.node(dispatching[0])["attrs"]
+        transition = (resumed_world["state"], attrs["action_key"])
+        assert transition in resumed_effects, transition
+        resumed_world["state"] = resumed_effects[transition]
+
+    for operation in resumed_actions:
+        route = f"acquired_simplification:{operation}"
+        resumed.register_reflex_response(route, resumed_sink)
+    resumed_mode = resumed.inner.neighbours(resumed.agent, "has_network_mode_state")[0]
+    resumed_epoch = 900.0
+    resumed.inner.set_attr(resumed_mode, "epoch", resumed_epoch)
+    resumed_call = resumed.s.add_node("ProcedureCallRequest", {
+        "call_id": "reloaded-source-assisted-later-skill",
+        "task_context_id": "reloaded-source-assisted-later-skill",
+        "status": "pending", "source_epoch": resumed_epoch,
+        "entry_state_key": resumed_target_attrs["entry_state_key"],
+        "goal_state_key": resumed_target_attrs["goal_state_key"],
+    })
+    resumed.inner.add_edge_unchecked(
+        resumed.agent, "has_procedure_call_request", resumed_call)
+    resumed.inner.add_edge_unchecked(
+        resumed_call, "calls_through_binding", resumed_binding)
+    _run_to_fixpoint(resumed)
+    resumed_receipts = []
+    while resumed.s.node(resumed_call)["attrs"]["status"] == "running":
+        selected = [action for action in resumed.inner.neighbours(
+            resumed_call, "has_action_request")
+                    if resumed.s.node(action)["attrs"].get("status") == "selected"]
+        assert len(selected) == 1
+        action = selected[0]
+        action_attrs = resumed.s.node(action)["attrs"]
+        assert action_attrs["action_key"] == resumed_actions[len(resumed_receipts)]
+        authorization = resumed.s.add_node("ActionAuthorization", {
+            "status": "pending", "request_id": action_attrs["request_id"],
+            "action_key": action_attrs["action_key"],
+            "sink_route": action_attrs["sink_route"],
+            "source_epoch": resumed_epoch,
+        })
+        resumed.inner.add_edge_unchecked(
+            action, "has_action_authorization", authorization)
+        assert resumed.fire_reflexes() == [action_attrs["action_key"]]
+        emitted = resumed.s.node(action)["attrs"]
+        assert emitted["status"] == "emitted"
+        assert resumed.s.node(authorization)["attrs"]["status"] == "consumed"
+        resumed_receipts.append(emitted["sink_receipt_id"])
+        observation = resumed.s.add_node("ProcedureActionObservation", {
+            "status": "verified", "action_request_id": emitted["request_id"],
+            "sink_receipt_id": emitted["sink_receipt_id"],
+            "source_epoch": resumed_epoch,
+            "observed_state_key": resumed_world["state"],
+        })
+        resumed.inner.add_edge_unchecked(
+            action, "has_procedure_action_observation", observation)
+        _run_to_fixpoint(resumed)
+    assert resumed.s.node(resumed_call)["attrs"]["status"] == "completed"
+    assert resumed_world["state"] == resumed_target_attrs["goal_state_key"]
+    assert len(resumed_receipts) == len(set(resumed_receipts)) == len(resumed_actions)
+    resumed.close()
 
     adapter.inner.set_attr(mode, "epoch", 24.0)
     world["state"] = "s0"

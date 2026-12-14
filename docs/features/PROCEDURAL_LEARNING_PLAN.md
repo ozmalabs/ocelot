@@ -4490,3 +4490,27 @@ than demonstrating a source procedure generating a new target trace. The
 Qwen teacher-off examples-only and fresh-learning comparison remains a
 separate programming-lesson control. Reloaded later-skill retention, cost
 break-even and planner choice under varied real decision weights remain open.
+
+#### Replay later target skill after checkpoint reload, 2026-12-15
+
+The acquired source-assisted versus independent target-qualification comparison
+now round-trips its graph through `WorldAdapter.save` and `WorldAdapter.load`.
+After reload, the test resolves the retained archive target procedure and its
+source-family binding from the restored graph, then executes a new call through
+G3 with a fresh single-use authorization and fresh sink receipts. The action
+sequence reaches the target goal without a teacher or transcript. The earlier
+qualification evidence, three target capabilities and comparison edges remain
+in the restored graph while the new call is added.
+
+Validation: rebuilt native extension, then
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
+-> `1 passed in 473.57s`. Python compilation and `git diff --check` passed; the
+tracked extension and build record were restored afterward.
+
+This establishes reload and teacher-free execution for one source-assisted
+target skill within the acquired multi-domain comparison. The target procedure
+still comes from a verified target-local history before family qualification;
+this does not show the source procedure generating or revising a new target
+trace. The Qwen examples-only/fresh learning comparison is not imported into
+this graph. Repeatable compounding and full cost break-even remain open.
