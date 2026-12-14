@@ -3328,3 +3328,36 @@ expansions. The matched lifecycle and process-lifting tests pass together
 outcome invariant; it does not establish broad unrelated-source precision or
 charge the complete source, revision, adaptation and control workload against
 the positive arm. The full-work and repeated break-even gates remain open.
+
+#### Acquired branch-family recovery in a second held-out target model, 2026-12-14
+
+The same freshly requalified source family now qualifies and runs a guarded
+branch on a separately acquired specimen procedure, after its transfer to the
+ledger target. The specimen parent is qualified from two receipt-backed local
+histories with a full-width four-step binding; the expanded revision retains
+that path and receives a source-family branch binding from the archive-derived
+family. In matched specimen contexts, the parent completes the ordinary route
+in four actions and the revision does the same. When the first effect is
+blocked, the parent fails after one action and the revision recovers in five.
+On an unfamiliar-entry context, both abstain without releasing an action. The
+parent's verified failure revokes its binding, while the old definition stays
+available for diagnosis.
+
+Across the three specimen contexts, this records one retained caller, one new
+recovery caller, one matched abstention, and no observed false activation or
+regression. The specimen target phase accounts for 26 distinct native action
+receipts and one planner expansion, including two native parent acquisitions,
+repeated failure actions, branch witness actions and matched calls. Its branch
+witness observation records are still assembled by the fixture, and the
+previous source-family acquisition and requalification cost is outside this
+target-phase total. This extends acquired branch transfer across two held-out
+target models; it does not establish a frozen multi-domain coverage margin,
+complete cumulative work, or break-even.
+
+Validation from the current checkout:
+`PYTHONPATH=runners/dsl/python python -m pytest
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
+tests/test_process_lifting.py -q` -> `40 passed in 61.37s`.
+The broader frozen coverage comparison, executable rollback after revocation,
+later-learning, trusted-teacher judgment and live relational-accounting gates
+remain open.

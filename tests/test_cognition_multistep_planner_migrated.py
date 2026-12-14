@@ -5840,6 +5840,270 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "all_request_receipt_pairs_unique": True,
         "evidence_origin": "native_g3_acquired_revision_onward_transfer",
     })
+
+    # Reuse the freshly witnessed branch family in a fifth, independently
+    # acquired target domain and compare it with that target's whole parent.
+    specimen_history = acquire(
+        "specimen-model", "specimen-goal", "specimen-task-onward-transfer",
+        [("prepare_specimen", "s0", "specimen-entry", 1.0, 1.0),
+         ("inspect_specimen", "specimen-entry", "specimen-mid", 3.0, 1.5),
+         ("process_specimen", "specimen-mid", "specimen-core-done", 9.0, 1.5),
+         ("finish_specimen", "specimen-core-done", "goal", 1.0, 1.0)],
+        source_epoch=6.0)
+    specimen_parent = import_package(branch_adapter, specimen_history)
+    specimen_failure_proposal = create_failure_driven_proposal(
+        specimen_parent, model_prefix="specimen-target", guard="specimen-stale")
+    specimen_proposal, specimen_version_id, specimen_plan, _specimen_budget = \
+        plan_source_expansion(
+            specimen_parent, specimen_failure_proposal, guard="specimen-stale",
+            resume="specimen-entry", operation="repair_specimen", duration=1.0,
+            reuse_manifold=False)
+    assert branch_adapter.s.node(specimen_plan)["attrs"]["status"] == "solved"
+    specimen_branch_evidence = []
+    specimen_branch_actions = []
+    for suffix, epoch in (("a", 160.0), ("b", 161.0)):
+        action, evidence = record_branch_history(
+            None, specimen_version_id, context_id=f"specimen-branch-{suffix}",
+            operation="repair_specimen", guard="specimen-stale",
+            resume="specimen-entry", epoch=epoch, duration=1.0)
+        specimen_branch_actions.append(action)
+        specimen_branch_evidence.append(evidence)
+    specimen_evaluation = branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": f"{specimen_version_id}:native-heldout-evaluation",
+        "status": "held_out_evaluation_passed", "held_out_case_count": 2,
+        "transfer_partition_role": "target_held_out",
+        "receipt_verified_history_count": 2,
+        "target_context_pair": ("specimen-target-control", "specimen-branch-a",
+                                "specimen-branch-b"),
+        "all_receipts_verified": True, "coverage_preserved": True,
+        "constraints_preserved": True, "regression_count": 0,
+        "false_activation_count": 0, "recovery_branch_step_index": 0,
+        "recovery_branch_guard_state": "specimen-stale",
+        "recovery_branch_program_term": [
+            ("step", 0, "repair_specimen", "specimen-stale", "specimen-entry",
+             1.0, [[0.0]], [1.0], [[0.0]], [1.0], "joule")],
+        "recovery_branch_dispatch_count": 2,
+        "evidence_origin": "native_g3_held_out_execution",
+    })
+    branch_adapter.inner.add_edge_unchecked(
+        specimen_proposal, "has_revision_evaluation", specimen_evaluation)
+    for evidence in specimen_branch_evidence:
+        branch_adapter.inner.add_edge_unchecked(
+            specimen_evaluation, "has_revision_step_evidence", evidence)
+    _run_to_fixpoint(branch_adapter)
+    specimen_revisions = [revision for revision in
+        branch_adapter.inner.neighbours(specimen_proposal, "produced_revision")
+        if branch_adapter.s.node(revision)["attrs"].get("version_id") ==
+        specimen_version_id]
+    assert len(specimen_revisions) == 1
+    specimen_revision = specimen_revisions[0]
+    specimen_revision_id = branch_adapter.s.node(specimen_revision)["attrs"]["procedure_id"]
+    specimen_family_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        specimen_revision_id and isinstance(branch_adapter.s.node(binding)["attrs"].get(
+            "family_id"), str) and branch_adapter.s.node(binding)["attrs"].get(
+            "family_id") in ledger_family_ids and
+        branch_adapter.s.node(binding)["attrs"].get("status") == "target_qualified"]
+    assert specimen_family_bindings, {
+        "families": [branch_adapter.s.node(family)["attrs"] for family in
+                     onward_source_families],
+        "bindings": [branch_adapter.s.node(binding)["attrs"] for binding in
+                     branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+                     if branch_adapter.s.node(binding)["attrs"].get(
+                         "target_procedure_id") == specimen_revision_id],
+    }
+    specimen_independent_history = acquire(
+        "specimen-model", "specimen-goal", "specimen-task-independent-replay",
+        [("prepare_specimen", "s0", "specimen-entry", 1.0, 1.0),
+         ("inspect_specimen", "specimen-entry", "specimen-mid", 3.0, 1.5),
+         ("process_specimen", "specimen-mid", "specimen-core-done", 9.0, 1.5),
+         ("finish_specimen", "specimen-core-done", "goal", 1.0, 1.0)],
+        source_epoch=7.0)
+    import_package(branch_adapter, specimen_independent_history)
+    _run_to_fixpoint(branch_adapter)
+    specimen_parent_id = branch_adapter.s.node(specimen_parent)["attrs"]["procedure_id"]
+    specimen_step_count = branch_adapter.s.node(specimen_parent)["attrs"]["step_count"]
+    specimen_parent_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        specimen_parent_id and branch_adapter.s.node(binding)["attrs"].get(
+            "binding_status") == "independently_qualified_local_procedure" and
+        branch_adapter.s.node(binding)["attrs"].get(
+            "matched_target_start_index") == 0 and
+        branch_adapter.s.node(binding)["attrs"].get(
+            "matched_target_step_count") == specimen_step_count]
+    assert len(specimen_parent_bindings) == 1
+    specimen_main_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get(
+            "target_procedure_id") == specimen_revision_id and
+        branch_adapter.s.node(binding)["attrs"].get("binding_status") ==
+        "expanded_parent_path_qualified" and
+        branch_adapter.s.node(binding)["attrs"].get("status") == "target_qualified"]
+    assert len(specimen_main_bindings) == 1
+    specimen_program = branch_adapter.s.node(specimen_revision)["attrs"]["program_term"]
+    specimen_worlds = {}
+
+    def specimen_sink(current):
+        dispatching = [action for action in current.inner.neighbours(
+            current.agent, "has_action_request")
+            if current.s.node(action)["attrs"].get("status") == "dispatching"]
+        assert len(dispatching) == 1
+        action = dispatching[0]
+        attrs = current.s.node(action)["attrs"]
+        _state, block_first = specimen_worlds[attrs["request_id"]]
+        if attrs.get("procedure_branch") is True:
+            effect = "specimen-entry"
+        elif block_first and attrs.get("procedure_step_index") == 0:
+            effect = "specimen-stale"
+        else:
+            effect = attrs["expected_state_key"]
+        specimen_worlds[attrs["request_id"]] = (effect, block_first)
+
+    for operation in [step[2] for step in specimen_program] + ["repair_specimen"]:
+        if not [node for node in branch_adapter.s.nodes("Reflex")
+                if branch_adapter.s.node(node)["attrs"].get("name") == operation]:
+            branch_adapter.install_reflex(
+                operation, term_to_json(Lit(True)), f"specimen-native:{operation}")
+        reflex = next(node for node in branch_adapter.s.nodes("Reflex")
+                      if branch_adapter.s.node(node)["attrs"].get("name") == operation)
+        branch_adapter.register_reflex_response(
+            branch_adapter.s.node(reflex)["attrs"]["response"], specimen_sink)
+
+    def invoke_specimen(call_id, epoch, block_first, *, binding, context_id,
+                        expected_status="completed", entry_state_override=None):
+        branch_adapter.inner.set_attr(branch_mode, "epoch", float(epoch))
+        selected_program = branch_adapter.s.node(branch_adapter.inner.neighbours(
+            binding, "has_target_procedure")[0])["attrs"]["program_term"]
+        binding_attrs = branch_adapter.s.node(binding)["attrs"]
+        program_start = int(binding_attrs.get("matched_target_start_index", 0))
+        program_count = int(binding_attrs.get("matched_target_step_count",
+                                             len(selected_program)))
+        call = branch_adapter.s.add_node("ProcedureCallRequest", {
+            "call_id": call_id, "status": "pending", "task_context_id": context_id,
+            "source_epoch": float(epoch),
+            "entry_state_key": (entry_state_override if entry_state_override is not None
+                                else selected_program[program_start][3]),
+            "goal_state_key": selected_program[program_start + program_count - 1][4],
+        })
+        branch_adapter.inner.add_edge_unchecked(
+            branch_adapter.agent, "has_procedure_call_request", call)
+        branch_adapter.inner.add_edge_unchecked(call, "calls_through_binding", binding)
+        for _ in range(25):
+            _run_to_fixpoint(branch_adapter)
+            if branch_adapter.s.node(call)["attrs"].get("status") in {
+                    "completed", "failed_verified_effect_mismatch",
+                    "abstained_state_binding_mismatch"}:
+                break
+            selected = [action for action in branch_adapter.inner.neighbours(
+                call, "has_action_request")
+                if branch_adapter.s.node(action)["attrs"].get("status") == "selected"]
+            if not selected:
+                continue
+            assert len(selected) == 1
+            action = selected[0]
+            attrs = branch_adapter.s.node(action)["attrs"]
+            specimen_worlds[attrs["request_id"]] = (
+                attrs.get("precondition_state_key", specimen_program[0][3]), block_first)
+            authorization = branch_adapter.s.add_node("ActionAuthorization", {
+                "status": "pending", "request_id": attrs["request_id"],
+                "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
+                "source_epoch": attrs["source_epoch"],
+            })
+            branch_adapter.inner.add_edge_unchecked(
+                action, "has_action_authorization", authorization)
+            assert branch_adapter.fire_reflexes() == [attrs["action_key"]]
+            emitted = branch_adapter.s.node(action)["attrs"]
+            assert emitted["status"] == "emitted"
+            assert branch_adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+            observation = branch_adapter.s.add_node("ProcedureActionObservation", {
+                "status": "verified", "action_request_id": attrs["request_id"],
+                "sink_receipt_id": emitted["sink_receipt_id"],
+                "source_epoch": attrs["source_epoch"],
+                "observed_state_key": specimen_worlds[attrs["request_id"]][0],
+            })
+            branch_adapter.inner.add_edge_unchecked(
+                action, "has_procedure_action_observation", observation)
+        assert branch_adapter.s.node(call)["attrs"]["status"] == expected_status, {
+            "call": branch_adapter.s.node(call)["attrs"],
+            "actions": [branch_adapter.s.node(action)["attrs"] for action in
+                        branch_adapter.inner.neighbours(call, "has_action_request")],
+        }
+        return branch_adapter.inner.neighbours(call, "has_action_request")
+
+    specimen_normal = invoke_specimen(
+        "specimen-revision-normal", 170.0, False, binding=specimen_main_bindings[0],
+        context_id="specimen-frozen-normal")
+    specimen_recovered = invoke_specimen(
+        "specimen-revision-recovered", 171.0, True, binding=specimen_main_bindings[0],
+        context_id="specimen-frozen-recovered")
+    specimen_parent_normal = invoke_specimen(
+        "specimen-parent-normal", 172.0, False, binding=specimen_parent_bindings[0],
+        context_id="specimen-frozen-normal")
+    specimen_parent_unknown = invoke_specimen(
+        "specimen-parent-unknown", 173.0, False, binding=specimen_parent_bindings[0],
+        context_id="specimen-frozen-unknown",
+        expected_status="abstained_state_binding_mismatch",
+        entry_state_override="specimen-unfamiliar")
+    specimen_revision_unknown = invoke_specimen(
+        "specimen-revision-unknown", 174.0, False, binding=specimen_main_bindings[0],
+        context_id="specimen-frozen-unknown",
+        expected_status="abstained_state_binding_mismatch",
+        entry_state_override="specimen-unfamiliar")
+    specimen_parent_blocked = invoke_specimen(
+        "specimen-parent-blocked", 175.0, True, binding=specimen_parent_bindings[0],
+        context_id="specimen-frozen-recovered",
+        expected_status="failed_verified_effect_mismatch")
+    assert branch_adapter.s.node(specimen_parent_bindings[0])["attrs"]["status"] == \
+        "revoked_verified_failure"
+    assert len(specimen_normal) == len(specimen_program)
+    assert len(specimen_recovered) == len(specimen_program) + 1
+    assert len(specimen_parent_normal) == specimen_step_count
+    assert len(specimen_parent_blocked) == 1
+    assert specimen_parent_unknown == specimen_revision_unknown == []
+    specimen_recovery_actions = [action for action in specimen_recovered
+        if branch_adapter.s.node(action)["attrs"].get("procedure_branch") is True]
+    assert len(specimen_recovery_actions) == 1
+    specimen_receipt_actions = [*specimen_history["steps"],
+        *specimen_independent_history["steps"], *specimen_branch_actions,
+        *branch_adapter.inner.neighbours(
+            specimen_failure_proposal, "motivated_by_action_receipt"),
+        *specimen_parent_normal, *specimen_parent_blocked, *specimen_parent_unknown,
+        *specimen_revision_unknown, *specimen_normal, *specimen_recovered]
+    specimen_receipt_ids = [
+        action["action"].get("sink_receipt_id") if isinstance(action, dict) else
+        branch_adapter.s.node(action)["attrs"].get("sink_receipt_id")
+        for action in specimen_receipt_actions]
+    assert None not in specimen_receipt_ids
+    assert len(specimen_receipt_ids) == len(set(specimen_receipt_ids))
+    assert len(specimen_receipt_ids) == 26
+    branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "archive-source-to-specimen-acquired-revision-coverage",
+        "comparison_kind": "acquired_revision_parent_coverage_by_target_domain",
+        "source_family_ids": tuple(sorted(ledger_family_ids)),
+        "target_model_id": "specimen-model",
+        "parent_success_contexts": ("specimen-frozen-normal",),
+        "revision_success_contexts": ("specimen-frozen-normal",
+                                      "specimen-frozen-recovered"),
+        "newly_covered_contexts": ("specimen-frozen-recovered",),
+        "retained_parent_contexts": ("specimen-frozen-normal",),
+        "regression_count": 0, "false_activation_count": 0,
+        "matched_unknown_entry_abstention_count": 1,
+        "parent_failure_revoked_qualification": True,
+        "target_acquisition_action_count": len(specimen_history["steps"]),
+        "independent_parent_history_action_count": len(
+            specimen_independent_history["steps"]),
+        "target_failure_action_count": len(branch_adapter.inner.neighbours(
+            specimen_failure_proposal, "motivated_by_action_receipt")),
+        "target_branch_witness_action_count": len(specimen_branch_actions),
+        "revision_normal_action_count": len(specimen_normal),
+        "revision_recovery_action_count": len(specimen_recovered),
+        "parent_normal_action_count": len(specimen_parent_normal),
+        "parent_blocked_action_count": len(specimen_parent_blocked),
+        "total_distinct_native_receipts": len(set(specimen_receipt_ids)),
+        "evidence_origin": "native_g3_acquired_revision_parent_comparison",
+    })
     branch_adapter.close()
     control.close()
     assembly.close()
