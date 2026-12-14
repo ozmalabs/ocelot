@@ -3559,3 +3559,11 @@ Updated validation: the focused fallback test passes all six cases, and the
 combined process-lifting plus fallback run passes `45 passed in 25.15s`.
 This tests refusal after revocation; it does not recover the parent binding or
 show that the parent remains executable after a separate parent failure.
+
+The complete acquired cross-domain lifecycle was rerun after the target-model
+lineage change:
+`PYTHONPATH=runners/dsl/python python -m pytest
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
+-q` -> `1 passed in 139.83s`. The acquired expansion contexts and receipt
+checks remain green. This regression run does not add an acquired
+simplification/fallback comparison to those contexts.
