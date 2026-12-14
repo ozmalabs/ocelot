@@ -108,8 +108,43 @@ def _rename_program_roles(value, role_bindings):
     return value
 
 
-def _complement_boolean_program(program):
-    """Return a candidate revision that complements a 0/1-valued result."""
+def _normalize_boolean_complements(value):
+    """Normalize boolean arithmetic negation and cancel double negation."""
+    if isinstance(value, list):
+        normalized = []
+        removed = 0
+        for item in value:
+            item, count = _normalize_boolean_complements(item)
+            normalized.append(item)
+            removed += count
+        return normalized, removed
+    if not isinstance(value, dict):
+        return value, 0
+    normalized = {}
+    removed = 0
+    for key, item in value.items():
+        item, count = _normalize_boolean_complements(item)
+        normalized[key] = item
+        removed += count
+    left = normalized.get("a")
+    right = normalized.get("b")
+    if normalized.get("type") == "Not":
+        argument = normalized.get("arg")
+        if isinstance(argument, dict) and argument.get("type") == "Not":
+            return argument.get("arg"), removed + 1
+    if (normalized.get("type") == "Minus"
+            and isinstance(left, dict) and left.get("type") == "Lit"
+            and left.get("value") == 1
+            and isinstance(right, dict)
+            and right.get("type") in {"Gt", "Lt", "Eq", "Not"}):
+        if right.get("type") == "Not":
+            return right.get("arg"), removed + 1
+        return {"type": "Not", "arg": right}, removed + 1
+    return normalized, removed
+
+
+def _complement_boolean_program(program, *, return_simplifications=False):
+    """Complement a boolean result using typed negation and normalization."""
     result = json.loads(json.dumps(program))
     returns = []
     pending = [result]
@@ -123,10 +158,14 @@ def _complement_boolean_program(program):
             pending.extend(term)
     if len(returns) != 1 or "value" not in returns[0]:
         raise ValueError("Boolean complement requires exactly one explicit return")
-    returns[0]["value"] = {
+    value, removed_before = _normalize_boolean_complements(returns[0]["value"])
+    complemented = {
         "type": "Minus", "a": {"type": "Lit", "value": 1},
-        "b": returns[0]["value"],
+        "b": value,
     }
+    returns[0]["value"], removed_after = _normalize_boolean_complements(complemented)
+    if return_simplifications:
+        return result, removed_before + removed_after
     return result
 
 
@@ -300,8 +339,10 @@ def _synthesize_from_retained_program(specification, rows, previous,
                                  "evidence": "target_role_binding"}],
         }, candidate
     candidate_ir = _rename_program_roles(source_ir, role_bindings)
+    revision_simplification_count = 0
     if revision_operator == "boolean_complement":
-        candidate_ir = _complement_boolean_program(candidate_ir)
+        candidate_ir, revision_simplification_count = _complement_boolean_program(
+            candidate_ir, return_simplifications=True)
     candidate = substrate.add_node("ProgramReuseCandidate", {
         "candidate_id": f"reuse:{source_stage_id}->{target_stage_id}",
         "status": "offered_to_native_evaluator",
@@ -316,6 +357,7 @@ def _synthesize_from_retained_program(specification, rows, previous,
         "role_binding_target_example_count": len(binding_rows),
         "role_binding_candidate_count": role_search_count,
         "revision_operator": revision_operator,
+        "revision_simplification_count": revision_simplification_count,
         "candidate_ir": json.dumps(candidate_ir, sort_keys=True),
         "selection_authority": "explicit_experimental_intervention",
         "verdict_authority": "native_program_synthesis_rules",
@@ -468,6 +510,12 @@ def episode(directory, previous=None, lineage_parent_sha256=None, *,
                            base.s.node(reuse_candidate)["attrs"].get(
                                "role_binding_candidate_count", 0.0)
                            if reuse_candidate is not None else 0.0),
+                       "revision_operator": base.s.node(reuse_candidate)["attrs"].get(
+                           "revision_operator") if reuse_candidate is not None else None,
+                       "revision_simplification_count": float(
+                           base.s.node(reuse_candidate)["attrs"].get(
+                               "revision_simplification_count", 0.0)
+                           if reuse_candidate is not None else 0.0),
                    }}
         write_json(directory / "receipt.json", receipt)
         return receipt
@@ -549,6 +597,12 @@ def episode(directory, previous=None, lineage_parent_sha256=None, *,
             "role_binding_candidates_tested": float(
                 adapter.s.node(reuse_candidate)["attrs"].get(
                     "role_binding_candidate_count", 0.0)
+                if reuse_candidate is not None else 0.0),
+            "revision_operator": adapter.s.node(reuse_candidate)["attrs"].get(
+                "revision_operator") if reuse_candidate is not None else None,
+            "revision_simplification_count": float(
+                adapter.s.node(reuse_candidate)["attrs"].get(
+                    "revision_simplification_count", 0.0)
                 if reuse_candidate is not None else 0.0),
         },
     }

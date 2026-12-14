@@ -4151,3 +4151,59 @@ claim and verify that its counterexample is retained without changing the
 learner's independent decision. Then add a planner-level decision-weight
 experiment only after a real weight input/choice path is available; keep the
 sink's fact and consequence records independent of that input.
+
+#### A retained expansion supports another acquisition, 2026-12-15
+
+Extended the local programming teaching episode through a third acquisition:
+an acquired inclusive comparator transfers and expands to a strict comparator;
+that retained strict procedure then transfers to an inclusive comparator with
+new argument names. Target examples uniquely identify the renamed roles and
+boolean-complement revision. The newly acquired target and both prior skills
+pass their five-case held-out evaluators after checkpoint reload, with teacher
+and transcript unavailable to evaluation.
+
+This exposed a procedure-widening defect. Boolean complement had been encoded
+as numeric `1 - expression`, and repeated revisions accumulated nested
+complements. The candidate could match target examples but the native
+program-synthesis acceptance path rejected the numeric result for a boolean
+target. The revision transducer now normalizes `1 - boolean` to logical
+negation, cancels double negation, and records the number of simplifications
+on the reuse candidate and lesson receipt. The acquired strict procedure now
+produces a native-accepted logical-negation candidate for the third task.
+
+On the matched later task, procedure reuse tested zero enumerator candidates
+after one explicitly selected source and four bounded role/operator
+candidates. Fresh learning reached the same `5/5` held-out score after 3,410
+enumerator candidates. The examples-only arm retained the same four source
+rows but no source program; because those rows express the strict relation
+while the target asks for the inclusive relation, native synthesis exhausted
+its 200,000-candidate budget and filed a gap. This supports reuse for one
+third-cycle acquisition; it is not a total-work break-even result. Source
+acquisition, first revision, explicit source selection and human/developer
+effort are not yet charged on a common scale, and this local teaching path is
+not the acquired native multi-domain revision lifecycle.
+
+Validation:
+`python -m pytest -q
+tests/test_qwen_curriculum_loop.py tests/test_teacher_construction_judgement.py`
+-> `11 passed in 5.73s`.
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_process_lifting.py::test_hidden_unrelated_source_family_does_not_predict_heldout_target_success
+tests/test_procedure_relational_accounting.py`
+-> `9 passed in 2.61s`.
+`python -m py_compile scripts/qwen_curriculum_episode.py
+tests/test_qwen_curriculum_loop.py` and `git diff --check` also passed.
+
+The unrelated-source and relational suites remain separate controls, and
+trusted-teacher replay remains separate from the three-cycle teaching episode.
+Carry those into the acquired multi-domain revision arms with teacher
+withdrawal, unrelated-source and source-disabled ablations before claiming
+compounding development. Keep the measured consequence record distinct from
+decision inputs; no planner-weight experiment was run here.
+
+The older 2026-12-14 and 2026-12-15 command records above preserve their
+original test selector. `test_native_learner_rejects_retained_procedure_when_relation_changes`
+is absent from the current checkout; the current extant comparator fixture
+tests supported boolean-complement transfer instead. Treat the older rejection
+result as historical and do not count it as current unrelated-relation
+abstention evidence.
