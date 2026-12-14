@@ -1941,6 +1941,29 @@ qualification delta applies fewer rule rewrites. The planner,
 process-lifting, process-transfer and engine-provenance suites pass
 (`102 passed, 1 skipped`).
 
+#### Revision and promotion graph-cost slice, 2026-12-14
+
+The acquired simplification fixture now measures graph changes and rule
+progress at each revision closure, separating source-procedure discovery and
+fresh-witness promotion from target archive revision and independent archive
+rediscovery. Across the two source domains, proposal, held-out promotion and
+fresh-witness closures together required 24 rule-progress steps and added 24
+nodes/83 edges in six fixpoint calls. The source-assisted target archive's
+proposal and held-out promotion required 9 steps and added 13 nodes/39 edges
+in two calls. The independent archive history's proposal, held-out promotion
+and follow-up qualification required 10 steps and added 15 nodes/44 edges in
+three calls; the follow-up qualification call made no changes.
+
+These are closure-local deltas in the shared fixture graph, not isolated
+substrate replays or a full cost comparison. Native actions that create the
+ablation and held-out evidence, planner/search work, family lookup, execution,
+recovery, memory/CPU and live teaching-stream effects are not all represented
+by these counts. In particular, the source discovery cost is paid before the
+target reuse and cannot be omitted from break-even accounting. Keep these
+results as instrumentation only; no efficiency or acquired-learning claim is
+promoted by them. The focused native acquired-procedure fixture passes with
+these counters (`1 passed`).
+
 The active next step is to remove fixture-authored main-path bindings and
 revision structures from the source-assisted lifecycle, then compare the
 result against independent rediscovery and unrelated-source controls on the

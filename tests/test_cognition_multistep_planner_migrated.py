@@ -1559,6 +1559,23 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             executed.append(request)
         return executed
 
+    revision_graph_costs = {}
+
+    def settle_revision_graph(phase):
+        before = (simplified_transfer_assembly.s.node_count(),
+                  simplified_transfer_assembly.s.edge_count())
+        progress = _run_to_fixpoint(simplified_transfer_assembly)
+        after = (simplified_transfer_assembly.s.node_count(),
+                 simplified_transfer_assembly.s.edge_count())
+        cost = revision_graph_costs.setdefault(phase, {
+            "rule_progress_steps": 0, "node_delta": 0, "edge_delta": 0,
+            "fixpoint_calls": 0,
+        })
+        cost["rule_progress_steps"] += progress
+        cost["node_delta"] += after[0] - before[0]
+        cost["edge_delta"] += after[1] - before[1]
+        cost["fixpoint_calls"] += 1
+
     simplified_source_proposals = {}
     for parent in (space_parent, records_parent):
         parent_attrs = simplified_transfer_assembly.s.node(parent)["attrs"]
@@ -1594,7 +1611,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 simplified_transfer_assembly.inner.add_edge_unchecked(
                     evidence, "has_ablation_action", action)
             ablation_evidence.append(evidence)
-        _run_to_fixpoint(simplified_transfer_assembly)
+        settle_revision_graph("source_revision_proposal")
         proposals = [node for node in simplified_transfer_assembly.s.nodes(
             "ProcedureRevisionProposal")
             if simplified_transfer_assembly.s.node(node)["attrs"].get(
@@ -1655,7 +1672,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                     evidence, "has_step_action_request", action)
         simplified_transfer_assembly.inner.add_edge_unchecked(
             proposal, "has_revision_evaluation", evaluation)
-        _run_to_fixpoint(simplified_transfer_assembly)
+        settle_revision_graph("source_heldout_promotion")
         revision_id = proposal_attrs["proposal_id"] + ":held-out:v1"
         revisions = [node for node in simplified_transfer_assembly.s.nodes(
             "ProcedureDefinition")
@@ -1704,7 +1721,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             proposal, "has_revision_evaluation", witness)
         simplified_transfer_assembly.inner.add_edge_unchecked(
             revision, "has_revision_evaluation", witness)
-        _run_to_fixpoint(simplified_transfer_assembly)
+        settle_revision_graph("source_fresh_witness_promotion")
         revision_attrs = simplified_transfer_assembly.s.node(revision)["attrs"]
         assert revision_attrs["transfer_partition_role"] == "source_witness"
         assert revision_attrs["source_witness_context_pair"] == fresh_context_pair
@@ -1744,7 +1761,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             simplified_transfer_assembly.inner.add_edge_unchecked(
                 evidence, "has_ablation_action", action)
         archive_ablation_evidence.append(evidence)
-    _run_to_fixpoint(simplified_transfer_assembly)
+    settle_revision_graph("target_archive_proposal")
     archive_proposal = next(proposal for proposal in
         simplified_transfer_assembly.s.nodes("ProcedureRevisionProposal")
         if simplified_transfer_assembly.s.node(proposal)["attrs"].get(
@@ -1795,7 +1812,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 evidence, "has_step_action_request", action)
     simplified_transfer_assembly.inner.add_edge_unchecked(
         archive_proposal, "has_revision_evaluation", archive_evaluation)
-    _run_to_fixpoint(simplified_transfer_assembly)
+    settle_revision_graph("target_archive_heldout_promotion")
     archive_revision_id = archive_proposal_attrs["proposal_id"] + ":held-out:v1"
     archive_target = next(revision for revision in simplified_transfer_assembly.s.nodes(
         "ProcedureDefinition") if simplified_transfer_assembly.s.node(revision)[
@@ -1837,7 +1854,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             simplified_transfer_assembly.inner.add_edge_unchecked(
                 evidence, "has_ablation_action", action)
         independent_ablation_evidence.append(evidence)
-    _run_to_fixpoint(simplified_transfer_assembly)
+    settle_revision_graph("independent_archive_proposal")
     independent_proposal = next(proposal for proposal in simplified_transfer_assembly.s.nodes(
         "ProcedureRevisionProposal")
         if simplified_transfer_assembly.s.node(proposal)["attrs"].get(
@@ -1889,13 +1906,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 evidence, "has_step_action_request", action)
     simplified_transfer_assembly.inner.add_edge_unchecked(
         independent_proposal, "has_revision_evaluation", independent_evaluation)
-    _run_to_fixpoint(simplified_transfer_assembly)
+    settle_revision_graph("independent_archive_heldout_promotion")
     independent_revision_id = independent_proposal_attrs["proposal_id"] + ":held-out:v1"
     independent_archive_revision = next(revision for revision in
         simplified_transfer_assembly.s.nodes("ProcedureDefinition")
         if simplified_transfer_assembly.s.node(revision)["attrs"].get(
             "version_id") == independent_revision_id)
-    _run_to_fixpoint(simplified_transfer_assembly)
+    settle_revision_graph("independent_archive_qualification")
     independent_local_binding = next(binding for binding in
         simplified_transfer_assembly.s.nodes("ProcedureProgramBinding")
         if simplified_transfer_assembly.s.node(binding)["attrs"].get(
@@ -1950,7 +1967,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             for action in trace:
                 simplified_transfer_assembly.inner.add_edge_unchecked(
                     evidence, "has_ablation_action", action)
-        _run_to_fixpoint(simplified_transfer_assembly)
+        settle_revision_graph("unrelated_source_proposal")
         proposal = next(proposal for proposal in simplified_transfer_assembly.s.nodes(
             "ProcedureRevisionProposal")
             if simplified_transfer_assembly.s.node(proposal)["attrs"].get(
@@ -1999,7 +2016,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                     evidence, "has_step_action_request", action)
         simplified_transfer_assembly.inner.add_edge_unchecked(
             proposal, "has_revision_evaluation", evaluation)
-        _run_to_fixpoint(simplified_transfer_assembly)
+        settle_revision_graph("unrelated_source_heldout_promotion")
         revision_id = proposal_attrs["proposal_id"] + ":held-out:v1"
         unrelated_revisions[model_id] = next(revision for revision in
             simplified_transfer_assembly.s.nodes("ProcedureDefinition")
@@ -2044,10 +2061,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             proposal, "has_revision_evaluation", witness)
         simplified_transfer_assembly.inner.add_edge_unchecked(
             revision, "has_revision_evaluation", witness)
-        _run_to_fixpoint(simplified_transfer_assembly)
+        settle_revision_graph("unrelated_source_fresh_witness_promotion")
         assert simplified_transfer_assembly.s.node(revision)["attrs"][
             "transfer_partition_role"] == "source_witness"
-    _run_to_fixpoint(simplified_transfer_assembly)
+    settle_revision_graph("unrelated_source_family_discovery")
     unrelated_family = next(family for family in simplified_transfer_assembly.s.nodes(
         "ProcedureProgramFamily")
         if set(simplified_transfer_assembly.s.node(family)["attrs"].get(
@@ -2077,7 +2094,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 if simplified_transfer_assembly.s.node(binding)["attrs"].get("status") ==
                 "target_qualified"]
 
-    _run_to_fixpoint(simplified_transfer_assembly)
+    settle_revision_graph("source_family_target_qualification")
     simplified_source_family = next(
         family for family in simplified_transfer_assembly.s.nodes(
             "ProcedureProgramFamily")
@@ -2508,8 +2525,39 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "unrelated_source_control_native_actions": unrelated_control_native_actions,
         "source_assisted_total_counted_native_actions":
             source_assisted_total_counted_native_actions,
+        "revision_graph_costs": revision_graph_costs,
         "full_work_accounting_complete": False,
     }
+    source_revision_graph = {
+        key: sum(revision_graph_costs[phase][key] for phase in (
+            "source_revision_proposal", "source_heldout_promotion",
+            "source_fresh_witness_promotion"))
+        for key in ("rule_progress_steps", "node_delta", "edge_delta", "fixpoint_calls")}
+    target_revision_graph = {
+        key: sum(revision_graph_costs[phase][key] for phase in (
+            "target_archive_proposal", "target_archive_heldout_promotion"))
+        for key in ("rule_progress_steps", "node_delta", "edge_delta", "fixpoint_calls")}
+    independent_revision_graph = {
+        key: sum(revision_graph_costs[phase][key] for phase in (
+            "independent_archive_proposal", "independent_archive_heldout_promotion",
+            "independent_archive_qualification"))
+        for key in ("rule_progress_steps", "node_delta", "edge_delta", "fixpoint_calls")}
+    assert source_revision_graph == {
+        "rule_progress_steps": 24, "node_delta": 24, "edge_delta": 83,
+        "fixpoint_calls": 6,
+    }
+    assert target_revision_graph == {
+        "rule_progress_steps": 9, "node_delta": 13, "edge_delta": 39,
+        "fixpoint_calls": 2,
+    }
+    assert independent_revision_graph == {
+        "rule_progress_steps": 10, "node_delta": 15, "edge_delta": 44,
+        "fixpoint_calls": 3,
+    }
+    partial_cost_comparison["source_revision_graph_cost"] = source_revision_graph
+    partial_cost_comparison["target_revision_graph_cost"] = target_revision_graph
+    partial_cost_comparison["independent_revision_graph_cost"] = (
+        independent_revision_graph)
     assert source_acquisition_actions == 9
     assert source_ablation_actions == 8
     assert source_heldout_actions == 20
