@@ -1,4 +1,6 @@
 """P10.02 witnessed process-family lifting and native instance checks."""
+import pytest
+
 from evaluation.process_mastery.harness import Agent
 
 
@@ -562,7 +564,9 @@ def test_simplified_revision_sources_respect_transfer_partition():
     assert "target-model" not in agent.attrs(family)["source_models"]
 
 
-def test_simplified_target_revision_needs_fresh_receipts_for_every_step_before_source_reuse():
+@pytest.mark.parametrize("linked_failure", [False, True])
+def test_simplified_target_revision_needs_fresh_receipts_for_every_step_before_source_reuse(
+        linked_failure):
     agent = _procedure_family_agent()
     policy = agent.nodes("ProcessLiftingPolicy")[0]
     agent.s.set_attr(policy, "branch_transfer_enabled", 1.0)
@@ -575,6 +579,7 @@ def test_simplified_target_revision_needs_fresh_receipts_for_every_step_before_s
         "revision_kind": "simplify_remove_step",
         "parent_procedure_id": "target-parent-v1",
         "revision_evaluation_id": "target-first-evaluation",
+        "revision_proposal_id": "simplified-target-v2:proposal",
         "transfer_partition_role": "target_held_out",
         "evidence_status": "revision_held_out_receipts_verified",
         "feedback_chain_status": "verified",
@@ -613,6 +618,23 @@ def test_simplified_target_revision_needs_fresh_receipts_for_every_step_before_s
     })
     agent.s.add_edge(revision, "has_revision_evaluation", prior, {})
     agent.s.add_edge(revision, "has_revision_evaluation", witness, {})
+    proposal = agent.s.add_node("ProcedureRevisionProposal", {
+        "proposal_id": "simplified-target-v2:proposal",
+        "revision_kind": "simplify_remove_step",
+        "status": "held_out_candidate_version_created",
+    })
+    agent.s.add_edge(agent.ag, "has_procedure_revision_proposal", proposal, {})
+    agent.s.add_edge(proposal, "produced_revision", revision, {})
+    agent.s.add_edge(proposal, "has_revision_evaluation", prior, {})
+    agent.s.add_edge(proposal, "has_revision_evaluation", witness, {})
+    if linked_failure:
+        failed = agent.s.add_node("ProcedureRevisionEvaluation", {
+            "evaluation_id": "target-known-regression",
+            "status": "held_out_evaluation_failed",
+            "transfer_partition_role": "target_held_out",
+            "regression_count": 1,
+        })
+        agent.s.add_edge(proposal, "has_revision_evaluation", failed, {})
 
     def add_step_witness(step, context, suffix):
         step_attrs = agent.attrs(step)
@@ -658,15 +680,23 @@ def test_simplified_target_revision_needs_fresh_receipts_for_every_step_before_s
         add_step_witness(step, fresh_contexts[1], "b")
     for _ in range(4):
         agent.s.tick(1000)
-    assert agent.attrs(revision)["transfer_partition_role"] == "source_witness", {
+    expected_role = "target_held_out" if linked_failure else "source_witness"
+    assert agent.attrs(revision)["transfer_partition_role"] == expected_role, {
         "rules": [(rule, agent.attrs(rule)) for rule in agent.s.nodes("Rule")
                   if "simplified_target_revision_from_fresh_step" in
                   str(agent.attrs(rule).get("name", ""))],
         "revision": agent.attrs(revision),
+        "proposal": agent.attrs(proposal),
+        "evals": [agent.attrs(node) for node in
+                  agent.s.neighbours(proposal, "has_revision_evaluation")],
+        "policy": agent.attrs(policy),
     }
-    assert agent.attrs(revision)["source_witness_evaluation_id"] == \
-        "target-fresh-evaluation"
-    assert agent.attrs(revision)["source_witness_context_pair"] == fresh_contexts
+    if linked_failure:
+        assert "source_witness_evaluation_id" not in agent.attrs(revision)
+    else:
+        assert agent.attrs(revision)["source_witness_evaluation_id"] == \
+            "target-fresh-evaluation"
+        assert agent.attrs(revision)["source_witness_context_pair"] == fresh_contexts
 
 
 def test_simplified_target_revision_stays_target_only_if_any_fresh_step_receipt_is_missing():
@@ -681,6 +711,7 @@ def test_simplified_target_revision_stays_target_only_if_any_fresh_step_receipt_
         "version_id": "incomplete-simplified-target-v2:held-out:v1",
         "revision_kind": "simplify_remove_step", "parent_procedure_id": "target-parent-v1",
         "revision_evaluation_id": "incomplete-first-evaluation",
+        "revision_proposal_id": "incomplete-simplified-target-v2:proposal",
         "transfer_partition_role": "target_held_out",
         "evidence_status": "revision_held_out_receipts_verified",
         "feedback_chain_status": "verified",
@@ -717,6 +748,15 @@ def test_simplified_target_revision_stays_target_only_if_any_fresh_step_receipt_
     })
     agent.s.add_edge(revision, "has_revision_evaluation", prior, {})
     agent.s.add_edge(revision, "has_revision_evaluation", witness, {})
+    proposal = agent.s.add_node("ProcedureRevisionProposal", {
+        "proposal_id": "incomplete-simplified-target-v2:proposal",
+        "revision_kind": "simplify_remove_step",
+        "status": "held_out_candidate_version_created",
+    })
+    agent.s.add_edge(agent.ag, "has_procedure_revision_proposal", proposal, {})
+    agent.s.add_edge(proposal, "produced_revision", revision, {})
+    agent.s.add_edge(proposal, "has_revision_evaluation", prior, {})
+    agent.s.add_edge(proposal, "has_revision_evaluation", witness, {})
     # Only the first procedure step is witnessed in both fresh contexts.
     for suffix, context in (("a", "target-fresh-a"), ("b", "target-fresh-b")):
         step = steps[0]

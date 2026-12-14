@@ -288746,6 +288746,13 @@
           {}
         ],
         [
+          "add_edge",
+          "version",
+          "has_revision_evaluation",
+          "evaluation",
+          {}
+        ],
+        [
           "set_attr",
           "proposal",
           "status",
@@ -300738,6 +300745,16 @@
         ],
         [
           "agent",
+          "has_procedure_revision_proposal",
+          "proposal"
+        ],
+        [
+          "proposal",
+          "produced_revision",
+          "revision"
+        ],
+        [
+          "agent",
           "has_procedure_definition",
           "revision"
         ],
@@ -300823,6 +300840,25 @@
             "b": {
               "type": "Lit",
               "value": "simplify_remove_step"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "revision"
+              },
+              "key": "revision_proposal_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "proposal"
+              },
+              "key": "proposal_id"
             }
           },
           {
@@ -301071,6 +301107,40 @@
             "b": {
               "type": "Lit",
               "value": 0
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "proposal"
+                },
+                "edge_type": "has_revision_evaluation",
+                "any_type": false
+              },
+              "var_name": "nonpassed_evaluation",
+              "predicate": {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "nonpassed_evaluation"
+                    },
+                    "key": "status"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": "held_out_evaluation_passed"
+                  }
+                }
+              }
             }
           },
           {

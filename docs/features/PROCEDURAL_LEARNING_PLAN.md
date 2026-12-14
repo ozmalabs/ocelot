@@ -2760,11 +2760,16 @@ request, receipt and verified observation. Qualification also requires full
 coverage, preserved constraints, and zero regressions or false activations.
 On success, the graph updates each step's canonical source request and receipt
 anchor to the fresh witness and marks the revision as a source witness.
+Promotion now links the passing evaluation directly to the revision so this
+gate can resolve its original held-out partition. Requalification also
+abstains if the proposal retains any failed evaluation; a later clean subset
+cannot erase a known regression.
 
-Paired native graph fixtures establish both boundaries: complete evidence for
+Graph fixtures establish both boundaries: complete evidence for
 two steps across both fresh contexts qualifies the revision; omitting one
 step's evidence leaves it target-only. The process-lifting suite passes (`38
-passed`), the acquired-source/expansion lifecycle test passes (`1 passed`),
+passed` before the failed-evaluation control was added; it now passes (`39
+passed`). The acquired-source/expansion lifecycle test passes (`1 passed`),
 and `git diff --check` is clean. These new witness records are assembled in
 the graph test rather than produced by actual held-out sink runs, so this
 qualifies the rule contract, not an acquired simplification's cross-domain
@@ -2776,4 +2781,4 @@ Charge full learning and recovery work and preserve parent callers. The
 teaching-stream later-learning, independent-judgment challenge, and live
 relational-consequence gates remain open.
 The generated `seeds/process_lifting.json` SHA-256 is
-`5cb5de522dbb3ab449846041d8df1581f7261a1d7c086214696f4c507e531cac`.
+`9777f639cf166acfd7d08726a57b1ab07f15f304e12958f43896941db63b7db5`.
