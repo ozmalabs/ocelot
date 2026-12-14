@@ -2825,3 +2825,45 @@ adoption is linked. Preserve the exact-name decision boundary: resolve the
 lesson through a graph-selected bounded clarification with the selected name
 and a supported/corrected verdict, then independently replay it. This teacher
 analysis is not yet learned ability or broad dialogue growth.
+
+### Paired independent-judgement evaluation cases (2026-12-14)
+
+I extended the Qwen-free broad panel to evaluator revision
+`broad_portfolio_plus_mixed_multi_turn.v16_independent_judgement`. It now
+contains paired turns that hold an official notice constant while changing
+only whether a trusted Qwen teacher's claim matches that notice, plus paired
+recommendation turns that hold price and travel-time facts constant while
+changing only the user's priority. The score requires the evidence-sensitive
+verdict, the correct option, and the direction of the factual tradeoff. This
+is designed so automatic agreement, automatic disagreement, or a fixed
+recommendation cannot pass both sides.
+
+The scorer's direct semantic checks pass 9/9 hand-written positive, negative,
+and contradictory-output examples, including time formatting variants and
+rejection of wrong tradeoff direction. The full dialogue panel has not yet
+been run against Jabberwock, so these checks validate only the evaluator
+logic. Keep the existing v15 live
+learner result as the baseline until a fresh Qwen-free panel run completes;
+the new cases do not imply independent judgement or learning has been
+achieved.
+
+### Safe reload and current live state (2026-12-14)
+
+Experiment `110448` ended `inconclusive`; its `reply_attachment_from_decoded_text`
+removal did not establish a code-follow-up repair. At the reload boundary, the
+graph had no running experiments or open TeacherRequests. I copied the latest
+checkpoint and verified its SHA-256 (`bdb918c4bec9723c1cb0820d431f1dd4fb71f110e8d59e365f915759d3561db2`)
+before restarting. The service resumed from checkpoint with 110,540 nodes and
+loaded `iu_recover_blocked_teacher_construction_alignment`. The independent
+evaluation concern for the code follow-up then reached `StandingConcern
+110440` and the live self-improvement path logged an abstention rather than
+launching another ungrounded rule ablation. This is the expected recovery from
+the repeated selector mismatch; it is not a learned dialogue capability.
+
+Both Jabberwock and the continuous Qwen worker remained active after reload.
+Startup reopened six Qwen TeacherRequests from existing promoted concerns;
+the worker reported waiting for those teacher results. No restart should occur
+while those requests are still open. The v16 paired-judgement evaluator is
+implemented and its scorer checks passed 9/9, but the full Qwen-free dialogue
+panel is still pending. Keep the v15 learner score as baseline until that
+fresh panel is ingested.
