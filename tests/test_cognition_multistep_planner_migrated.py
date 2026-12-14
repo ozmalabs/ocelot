@@ -12049,12 +12049,23 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
                              simplified_after_expansion=False,
                              preserve_simplified_lineage=True,
                              capability_invariant=branch_outcome_invariant):
-        source_program = [
-            ("step", 0, f"inspect_{prefix}", f"{prefix}-start", middle, 1.0,
-             [[0.0]], [1.0], [[0.0]], [1.0], "joule"),
-            ("step", 1, f"finish_{prefix}", middle, f"{prefix}-goal", 1.0,
-             [[0.0]], [1.0], [[0.0]], [1.0], "joule"),
-        ]
+        acquired_parent = acquire_source_procedure(
+            model_id, f"{prefix}-goal", f"{task_id}:planner-acquisition",
+            [(f"inspect_{prefix}", f"{prefix}-start", middle),
+             (f"finish_{prefix}", middle, f"{prefix}-goal")])
+        import_acquired_package(acquired_parent, adapter)
+        acquired_parent_definitions = [definition for definition in adapter.s.nodes(
+            "ProcedureDefinition")
+            if adapter.s.node(definition)["attrs"].get("procedure_id") ==
+            acquired_parent["definition"]["procedure_id"]]
+        assert len(acquired_parent_definitions) == 1
+        acquired_parent_definition = acquired_parent_definitions[0]
+        acquired_parent_attrs = adapter.s.node(acquired_parent_definition)["attrs"]
+        assert acquired_parent_attrs["provenance"] == "receipt_verified_planner_path"
+        source_program = acquired_parent_attrs["program_term"]
+        assert [step[2] for step in source_program] == [
+            f"inspect_{prefix}", f"finish_{prefix}"]
+        assert len(acquired_parent["steps"]) == len(source_program) == 2
         version_id = f"{prefix}-expanded-then-simplified:v1" \
             if simplified_after_expansion else f"{prefix}-expanded:v1"
         parent_branch = None
@@ -12083,6 +12094,8 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             })
             adapter.inner.add_edge_unchecked(
                 adapter.agent, "has_procedure_definition", expanded_parent)
+            adapter.inner.add_edge_unchecked(
+                expanded_parent, "revises_procedure", acquired_parent_definition)
             parent_branch = adapter.s.add_node("ProcedureStep", {
                 "step_id": f"{parent_version_id}:branch:0", "step_index": 2,
                 "branch_step_index": 0, "binding_status": "source_local_verified",
@@ -12111,10 +12124,14 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             "program_term": source_program, "recovery_branch_step_index": 0,
             "recovery_branch_guard_state": guard,
             "recovery_branch_resume_state": middle,
-            **({"parent_procedure_id": f"{prefix}-expanded-parent"}
-               if simplified_after_expansion else {}),
+            "parent_procedure_id": (f"{prefix}-expanded-parent"
+                                    if simplified_after_expansion else
+                                    acquired_parent_attrs["procedure_id"]),
         })
         adapter.inner.add_edge_unchecked(adapter.agent, "has_procedure_definition", definition)
+        if not simplified_after_expansion:
+            adapter.inner.add_edge_unchecked(
+                definition, "revises_procedure", acquired_parent_definition)
         if capability_invariant is not None:
             attach_grounded_capability_outcome(
                 definition, capability_invariant, f"{version_id}:grounded-outcome")
@@ -12335,6 +12352,29 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
     assert len(graph_derived_source_definitions) == 2
     for source_definition in graph_derived_source_definitions:
         source_attrs = adapter.s.node(source_definition)["attrs"]
+        source_lineage = []
+        pending_lineage = [source_definition]
+        visited_lineage = set()
+        while pending_lineage:
+            lineage_node = pending_lineage.pop()
+            if lineage_node in visited_lineage:
+                continue
+            visited_lineage.add(lineage_node)
+            lineage_attrs = adapter.s.node(lineage_node)["attrs"]
+            if lineage_attrs.get("provenance") == "receipt_verified_planner_path":
+                source_lineage.append(lineage_node)
+            pending_lineage.extend(adapter.inner.neighbours(
+                lineage_node, "revises_procedure"))
+        assert len(source_lineage) == 1, source_attrs
+        acquired_parent = source_lineage[0]
+        acquired_parent_attrs = adapter.s.node(acquired_parent)["attrs"]
+        assert acquired_parent_attrs["source_model_id"] == source_attrs["source_model_id"]
+        assert source_attrs["program_term"] == acquired_parent_attrs["program_term"]
+        acquired_parent_steps = adapter.inner.neighbours(
+            acquired_parent, "has_procedure_step")
+        assert len(acquired_parent_steps) == 2
+        assert all(adapter.s.node(step)["attrs"].get("source_receipt_id")
+                   for step in acquired_parent_steps)
         inferred_steps = adapter.inner.neighbours(
             source_definition, "has_recovery_branch_step")
         assert len(inferred_steps) == 1

@@ -4514,3 +4514,32 @@ still comes from a verified target-local history before family qualification;
 this does not show the source procedure generating or revising a new target
 trace. The Qwen examples-only/fresh learning comparison is not imported into
 this graph. Repeatable compounding and full cost break-even remain open.
+
+#### Planner-acquired parents for transferred branch sources, 2026-12-15
+
+The two source definitions in the native branch-family fixture now derive
+their parent programs from separate planner-acquired procedures. Their
+receipt-verified `ProcedureStep`s and source action/authorization/observation
+lineage are imported into the branch graph. The expanded branch revision
+points to its acquired parent; the expanded-then-simplified source retains the
+chain through its expanded parent to the acquired procedure. Assertions check
+that each transferred branch revision has exactly one planner-acquired
+ancestor in the same model and that its retained main-path program matches
+that ancestor's acquired program. The recovery branch itself still needs its
+two distinct context receipts before it is graph-derived and can witness the
+cross-domain family.
+
+Validation: rebuilt native extension, then
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
+-> `1 passed in 472.62s`. Python compilation and `git diff --check` passed;
+the tracked native extension and build record were restored.
+
+This connects cross-domain branch revisions to planner-acquired, receipt-backed
+parents. The revision proposal metadata and training worlds remain test-defined;
+the rule that proposes an expansion from repeated failed calls is not yet the
+producer for these source revisions. Continue by deriving those source
+expansions from the repeated receipt-verified counterexamples already required
+by the native proposal rule, then compare the acquired revision against its
+immutable parent and independent and unrelated-source revisions on the same
+frozen contexts.
