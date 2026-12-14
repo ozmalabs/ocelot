@@ -4416,3 +4416,22 @@ revision lineage through selective withdrawal, examples-only, fresh,
 unrelated-source, mistaken-teacher and relational-consequence controls. Keep
 decision weights outside consequence evidence; do not claim a planner-weight
 effect until a real weight input affects planner choice.
+
+#### Revalidate acquired scoped lifecycle against rebuilt engine, 2026-12-15
+
+The tracked native extension did not include the current `py.rs` G3
+scope-resolution change. Running the acquired scoped lifecycle against that
+artifact failed because emitted source actions had no `has_authority_scope`
+edge. Rebuilt with `scripts/engine_build.sh --lib-only`, which recorded engine
+SHA-256 `b29d93a4187884fe834a6d4a75b70c0c116aff48396881fd3c63d3330c60d06e`.
+Against that locally rebuilt extension, the acquired cross-domain
+expanded-revision lifecycle passed (`1 passed in 472.71s`). The tracked
+extension and build record were restored afterward; running this test with
+the restored artifact reproduces the initial scope-edge failure. Build the
+current engine before interpreting this lifecycle's result.
+
+This validates the scope-gated lifecycle only when paired with its matching
+native build. It does not close the open integration of later-skill learning,
+mistaken-trusted-teacher correction and relational consequences into the same
+acquired cross-domain revision arms. Those developmental controls and the
+decision-weight-to-planner-choice comparison remain explicit open gates.
