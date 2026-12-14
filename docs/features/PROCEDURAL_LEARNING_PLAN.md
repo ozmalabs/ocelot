@@ -3354,6 +3354,21 @@ target-phase total. This extends acquired branch transfer across two held-out
 target models; it does not establish a frozen multi-domain coverage margin,
 complete cumulative work, or break-even.
 
+The acquired lifecycle now records a paired frozen-scenario ledger across its
+ledger and specimen target models. Each model has the same normal,
+blocked-first and unfamiliar-entry scenarios with distinct context IDs. The
+immutable parents succeed on both normal callers; the revisions succeed on
+both normal callers and both blocked-first callers. Across the six domain-
+context pairs, that is two retained callers, two newly covered recovery
+callers, two matched abstentions, zero observed regressions and zero false
+activations. The compared parent invocations emit 10 actions; revision
+invocations emit 18. The ledger's additional local-branch qualification replay
+is excluded from these source-family coverage counts. This is the first
+acquired multi-target coverage record in this lifecycle, but it covers only
+two target models and three deliberately matched scenario types. It does not
+replace the frozen 16-context four-domain gate, establish broad context
+precision, or include complete source-family work and executable rollback.
+
 Validation from the current checkout:
 `PYTHONPATH=runners/dsl/python python -m pytest
 tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain

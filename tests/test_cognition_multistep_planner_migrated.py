@@ -6062,9 +6062,39 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert len(specimen_parent_normal) == specimen_step_count
     assert len(specimen_parent_blocked) == 1
     assert specimen_parent_unknown == specimen_revision_unknown == []
+    assert all(branch_adapter.s.node(action)["attrs"].get("procedure_branch") is not True
+               for action in (*normal_ledger_actions, *specimen_normal))
     specimen_recovery_actions = [action for action in specimen_recovered
         if branch_adapter.s.node(action)["attrs"].get("procedure_branch") is True]
     assert len(specimen_recovery_actions) == 1
+    assert all(any(branch_adapter.s.node(action)["attrs"].get("procedure_branch") is True
+                   for action in actions)
+               for actions in (recovered_ledger_source_actions, specimen_recovered))
+    acquired_multidomain_coverage = {
+        "target_models": ("ledger-model", "specimen-model"),
+        "frozen_scenarios": ("normal", "blocked-first", "unknown-entry"),
+        "caller_context_ids": {
+            "ledger-model": ("ledger-frozen-normal", "ledger-frozen-recovered",
+                             "ledger-frozen-unknown"),
+            "specimen-model": ("specimen-frozen-normal", "specimen-frozen-recovered",
+                               "specimen-frozen-unknown"),
+        },
+        "parent_success_count": 2,
+        "revision_success_count": 4,
+        "newly_covered_count": 2,
+        "retained_parent_count": 2,
+        "regression_count": 0,
+        "false_activation_count": 0,
+        "matched_abstention_count": 2,
+        "parent_invocation_action_count": (
+            len(parent_normal_actions) + len(parent_blocked_actions) +
+            len(specimen_parent_normal) + len(specimen_parent_blocked)),
+        "revision_invocation_action_count": (
+            len(normal_ledger_actions) + len(recovered_ledger_source_actions) +
+            len(specimen_normal) + len(specimen_recovered)),
+    }
+    assert acquired_multidomain_coverage["parent_invocation_action_count"] == 10
+    assert acquired_multidomain_coverage["revision_invocation_action_count"] == 18
     specimen_receipt_actions = [*specimen_history["steps"],
         *specimen_independent_history["steps"], *specimen_branch_actions,
         *branch_adapter.inner.neighbours(
@@ -6102,6 +6132,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "parent_normal_action_count": len(specimen_parent_normal),
         "parent_blocked_action_count": len(specimen_parent_blocked),
         "total_distinct_native_receipts": len(set(specimen_receipt_ids)),
+        "evidence_origin": "native_g3_acquired_revision_parent_comparison",
+    })
+    branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "acquired-branch-expansion-two-domain-frozen-coverage",
+        "comparison_kind": "acquired_revision_frozen_multidomain_coverage",
+        **acquired_multidomain_coverage,
         "evidence_origin": "native_g3_acquired_revision_parent_comparison",
     })
     branch_adapter.close()
