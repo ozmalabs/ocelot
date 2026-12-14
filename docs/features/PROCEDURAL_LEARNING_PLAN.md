@@ -3261,3 +3261,23 @@ tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_
 -> `1 passed`. Wider frozen-context regression margins, live procedure-enabled
 later learning, independent judgment and relational-consequence accounting
 remain open.
+
+#### Acquired branch transfer versus target-local qualification, 2026-12-14
+
+The acquired expansion lifecycle now enables the independent-local branch
+qualification rule for its held-out archive target. The same target revision
+has both a source-family branch binding, supported by distinct space and
+records source models and one recorded target context, and a local branch
+binding supported by the two target branch contexts. The test checks the
+binding provenance and context sets directly, then executes the recovered
+archive and onward ledger calls through native authorization and observation
+receipts. The process-lifting and acquired lifecycle tests pass together
+(`40 passed`).
+
+This establishes that the graph can represent both transfer qualification
+and local rediscovery for the same acquired target branch. The execution uses
+the same target branch structure after both bindings exist, so it does not
+isolate which qualification caused dispatch or show a source-assisted action
+or total-work advantage. The held-out revision and fresh source witness still
+have synthetic evidence assembly in parts of the lifecycle; broad regression,
+unrelated-branch-source and fully paired cumulative work remain open.

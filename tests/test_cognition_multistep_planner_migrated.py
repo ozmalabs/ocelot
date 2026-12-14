@@ -4815,6 +4815,11 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         assert len(branch_adapter.inner.neighbours(
             revision, "implements_capability_invariant")) == 1
     assert source_planner_expansions == 2.0
+    # Build an explicit same-target rediscovery control from the target's two
+    # native branch receipts. It shares the frozen archive held-out contexts
+    # with source-family qualification below.
+    branch_adapter.inner.set_attr(
+        branch_policy, "independent_branch_qualification_enabled", 1.0)
 
     target_parent = import_package(branch_adapter, archive_target_history)
     target_failure_proposal = create_failure_driven_proposal(
@@ -4888,7 +4893,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     branch_bindings = [
         node for node in branch_adapter.s.nodes("ProcedureBranchProgramBinding")
         if branch_adapter.s.node(node)["attrs"].get("target_procedure_id") ==
-        branch_adapter.s.node(target_revision)["attrs"].get("procedure_id")]
+        branch_adapter.s.node(target_revision)["attrs"].get("procedure_id") and
+        branch_adapter.s.node(node)["attrs"].get("family_id") ==
+        branch_adapter.s.node(branch_families[0])["attrs"].get("family_id")]
     assert len(branch_bindings) == 1, {
         "families": [branch_adapter.s.node(node)["attrs"]
                      for node in branch_adapter.s.nodes("ProcedureBranchProgramFamily")],
@@ -4904,6 +4911,21 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert target_branch_binding_attrs["status"] == "target_qualified"
     assert target_branch_binding_attrs["provenance"] == \
         "two_source_models_plus_one_target_branch_context"
+    assert target_branch_binding_attrs["target_context_id"] in {
+        "archive-branch-a", "archive-branch-b"}
+    local_branch_bindings = [
+        node for node in branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+        if branch_adapter.s.node(node)["attrs"].get("target_procedure_id") ==
+        branch_adapter.s.node(target_revision)["attrs"].get("procedure_id") and
+        branch_adapter.s.node(node)["attrs"].get(
+            "binding_status") == "independently_qualified_local_branch"]
+    assert len(local_branch_bindings) == 1
+    assert branch_adapter.s.node(local_branch_bindings[0])["attrs"][
+        "status"] == "target_qualified"
+    assert branch_adapter.s.node(local_branch_bindings[0])["attrs"][
+        "target_local_history_count"] == 2
+    assert tuple(branch_adapter.s.node(local_branch_bindings[0])["attrs"][
+        "target_context_pair"]) == ("archive-branch-a", "archive-branch-b")
     assert len(branch_adapter.inner.neighbours(
         target_branch_action, "has_action_authorization")) == 1
     assert not [node for node in branch_adapter.s.nodes("ProcedureProgramBinding")
