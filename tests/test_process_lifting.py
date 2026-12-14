@@ -3133,8 +3133,11 @@ def test_expanded_revision_retains_scoped_planner_steps_with_imagined_receipts()
     agent = _procedure_family_agent()
     policy = agent.nodes("ProcessLiftingPolicy")[0]
     agent.s.set_attr(policy, "require_authority_scope_for_transfer", 1.0)
+    # The planner program may encode effort across time while the measured
+    # ProcedureStep stores a normalized action-level effort. The receipt-linked
+    # native profile is the authority for the retained step's measured profile.
     program = [("step", 0, "inspect", "start", "goal", 1.0,
-                [[0.0]], [1.0], [[0.0]], [1.0], "unit")]
+                [[0.0]], [1, 2, 3], [[0.0]], [1.0], "unit")]
     scope = agent.s.add_node("ControlAuthorityScope", {
         "scope_id": "parent-step-scope", "scope_token": "scope:parent-step",
     })
@@ -3154,6 +3157,13 @@ def test_expanded_revision_retains_scoped_planner_steps_with_imagined_receipts()
         "sink_receipt_id": "parent-receipt", "source_epoch": 3.0,
         "observed_state_key": "goal",
     })
+    profile = agent.s.add_node("ProcedureActionProfileObservation", {
+        "status": "verified", "evidence_origin": "native_sink_measurement",
+        "action_request_id": "parent-request", "sink_receipt_id": "parent-receipt",
+        "source_epoch": 3.0, "observed_state_key": "goal",
+        "observed_duration": 1.0, "observed_effort": [1.0],
+        "observed_intervention_unit": "unit",
+    })
     parent = agent.s.add_node("ProcedureDefinition", {
         "procedure_id": "scoped-planner-parent", "version_id": "scoped-planner-parent:v1",
         "status": "candidate", "evidence_status": "whole_path_receipt_verified",
@@ -3161,7 +3171,7 @@ def test_expanded_revision_retains_scoped_planner_steps_with_imagined_receipts()
         "source_task_id": "task-a", "step_count": 1, "program_term": program,
     })
     step = agent.s.add_node("ProcedureStep", {
-        "step_id": "scoped-planner-parent:step:1", "step_index": 1,
+        "step_id": "scoped-planner-parent:step:1", "step_index": 1.0,
         "binding_status": "source_local_verified", "operation_key": "inspect",
         "precondition_state_key": "start", "expected_state_key": "goal",
         "effect_duration": 1.0, "effect_values": [[0.0]],
@@ -3186,6 +3196,7 @@ def test_expanded_revision_retains_scoped_planner_steps_with_imagined_receipts()
         (action, "has_authority_scope", scope),
         (action, "has_action_authorization", authorization),
         (action, "has_action_observation", observation),
+        (action, "has_action_profile_observation", profile),
     ):
         agent.s.add_edge(source, edge, target, {})
 

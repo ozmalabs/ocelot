@@ -1324,14 +1324,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         [("prepare_ledger", "s0", "ledger-entry", 1.0, 1.0),
          ("inspect_ledger", "ledger-entry", "ledger-mid", 3.0, 1.5),
          ("process_ledger", "ledger-mid", "ledger-core-done", 9.0, 1.5),
-         ("finish_ledger", "ledger-core-done", "goal", 1.0, 1.0)])
+         ("finish_ledger", "ledger-core-done", "goal", 1.0, 1.0)],
+        scope_authority=True)
     independent_ledger_history = acquire(
         "ledger-model", "ledger-goal", "ledger-task-independent-replay",
         [("prepare_ledger", "s0", "ledger-entry", 1.0, 1.0),
          ("inspect_ledger", "ledger-entry", "ledger-mid", 3.0, 1.5),
          ("process_ledger", "ledger-mid", "ledger-core-done", 9.0, 1.5),
          ("finish_ledger", "ledger-core-done", "goal", 1.0, 1.0)],
-        source_epoch=5.0)
+        source_epoch=5.0, scope_authority=True)
     independent_archive_histories = [
         acquire("archive-model", "archive-goal", f"archive-task-independent-{suffix}",
                 [("prepare_archive", "s0", "archive-entry", 1.0, 1.0),
@@ -6890,7 +6891,11 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         branch_adapter.s.node(node)["attrs"].get("status") == "target_qualified" and
         branch_adapter.s.node(node)["attrs"].get("binding_status") ==
         "expanded_parent_path_qualified"]
-    assert len(target_main_bindings) == 1
+    assert len(target_main_bindings) == 1, {
+        "bindings": [branch_adapter.s.node(node)["attrs"] for node in
+                     branch_adapter.s.nodes("ProcedureProgramBinding")],
+        "target": branch_adapter.s.node(target_revision)["attrs"],
+    }
     target_main_binding = target_main_bindings[0]
     archive_parent_id = branch_adapter.s.node(target_parent)["attrs"]["procedure_id"]
     archive_parent_steps = branch_adapter.s.node(target_parent)["attrs"]["step_count"]
@@ -7029,7 +7034,18 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 "source_epoch": attrs["source_epoch"],
             }
             if attrs.get("authority_scope_required"):
-                assert attrs.get("authority_scope_token")
+                assert attrs.get("authority_scope_token"), {
+                    "action": attrs,
+                    "binding": binding_attrs,
+                    "target": branch_adapter.s.node(
+                        branch_adapter.inner.neighbours(
+                            selected_binding, "has_target_procedure")[0])["attrs"],
+                    "target_steps": [branch_adapter.s.node(step)["attrs"] for step in
+                                     branch_adapter.inner.neighbours(
+                                         branch_adapter.inner.neighbours(
+                                             selected_binding, "has_target_procedure")[0],
+                                         "has_procedure_step")],
+                }
                 authorization_attrs["authority_scope_token"] = \
                     attrs["authority_scope_token"]
             authorization = branch_adapter.s.add_node(
@@ -7641,17 +7657,28 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 attrs.get("precondition_state_key", ledger_program[0][3]), block_first,
                 warmup_required,
                 ledger_warmup_state.get(attrs["task_context_id"], False))
-            authorization = branch_adapter.s.add_node("ActionAuthorization", {
+            authorization_attrs = {
                 "status": "pending", "request_id": attrs["request_id"],
                 "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
                 "source_epoch": attrs["source_epoch"],
-            })
+            }
+            if attrs.get("authority_scope_required"):
+                assert attrs.get("authority_scope_token")
+                authorization_attrs["authority_scope_token"] = \
+                    attrs["authority_scope_token"]
+            authorization = branch_adapter.s.add_node(
+                "ActionAuthorization", authorization_attrs)
             branch_adapter.inner.add_edge_unchecked(
                 action, "has_action_authorization", authorization)
             assert branch_adapter.fire_reflexes() == [attrs["action_key"]]
             emitted = branch_adapter.s.node(action)["attrs"]
             assert emitted["status"] == "emitted"
             assert branch_adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+            if attrs.get("authority_scope_required"):
+                action_scopes = branch_adapter.inner.neighbours(action, "has_authority_scope")
+                assert len(action_scopes) == 1
+                assert branch_adapter.s.node(action_scopes[0])["attrs"]["scope_token"] == \
+                    attrs["authority_scope_token"]
             observation = branch_adapter.s.add_node("ProcedureActionObservation", {
                 "status": "verified", "action_request_id": attrs["request_id"],
                 "sink_receipt_id": emitted["sink_receipt_id"],
@@ -7868,7 +7895,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
          ("inspect_specimen", "specimen-entry", "specimen-mid", 3.0, 1.5),
          ("process_specimen", "specimen-mid", "specimen-core-done", 9.0, 1.5),
          ("finish_specimen", "specimen-core-done", "goal", 1.0, 1.0)],
-        source_epoch=6.0)
+        source_epoch=6.0, scope_authority=True)
     specimen_parent = import_package(branch_adapter, specimen_history)
     specimen_failure_proposal = create_failure_driven_proposal(
         specimen_parent, model_prefix="specimen-target", guard="specimen-stale")
@@ -7956,7 +7983,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
          ("inspect_specimen", "specimen-entry", "specimen-mid", 3.0, 1.5),
          ("process_specimen", "specimen-mid", "specimen-core-done", 9.0, 1.5),
          ("finish_specimen", "specimen-core-done", "goal", 1.0, 1.0)],
-        source_epoch=7.0)
+        source_epoch=7.0, scope_authority=True)
     import_package(branch_adapter, specimen_independent_history)
     _run_to_fixpoint(branch_adapter)
     specimen_parent_id = branch_adapter.s.node(specimen_parent)["attrs"]["procedure_id"]
@@ -8056,17 +8083,28 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 attrs.get("precondition_state_key", specimen_program[0][3]), block_first,
                 warmup_required,
                 specimen_warmup_state.get(attrs["task_context_id"], False))
-            authorization = branch_adapter.s.add_node("ActionAuthorization", {
+            authorization_attrs = {
                 "status": "pending", "request_id": attrs["request_id"],
                 "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
                 "source_epoch": attrs["source_epoch"],
-            })
+            }
+            if attrs.get("authority_scope_required"):
+                assert attrs.get("authority_scope_token")
+                authorization_attrs["authority_scope_token"] = \
+                    attrs["authority_scope_token"]
+            authorization = branch_adapter.s.add_node(
+                "ActionAuthorization", authorization_attrs)
             branch_adapter.inner.add_edge_unchecked(
                 action, "has_action_authorization", authorization)
             assert branch_adapter.fire_reflexes() == [attrs["action_key"]]
             emitted = branch_adapter.s.node(action)["attrs"]
             assert emitted["status"] == "emitted"
             assert branch_adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+            if attrs.get("authority_scope_required"):
+                action_scopes = branch_adapter.inner.neighbours(action, "has_authority_scope")
+                assert len(action_scopes) == 1
+                assert branch_adapter.s.node(action_scopes[0])["attrs"]["scope_token"] == \
+                    attrs["authority_scope_token"]
             observation = branch_adapter.s.add_node("ProcedureActionObservation", {
                 "status": "verified", "action_request_id": attrs["request_id"],
                 "sink_receipt_id": emitted["sink_receipt_id"],
@@ -8155,7 +8193,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     # Add a fourth acquired target model to the held-out branch family. The
     # paired scenarios include warmup-sensitive and blocked-first calls so
     # the expanded path must retain the target's own preparation prefix.
-    cell_parent = import_package(branch_adapter, baseline_query)
+    cell_parent_history = acquire(
+        "cell-model", "cell-goal", "cell-task-acquired-coverage-parent",
+        [("prepare_cell", "s0", "cell-entry", 1.0, 1.0),
+         ("inspect_cell", "cell-entry", "cell-mid", 3.0, 1.5),
+         ("locate_cell", "cell-mid", "cell-core-done", 9.0, 1.5),
+         ("verify_cell", "cell-core-done", "cell-verified", 1.0, 1.0),
+         ("report_cell", "cell-verified", "goal", 1.0, 1.0)],
+        source_epoch=6.0, scope_authority=True)
+    cell_parent = import_package(branch_adapter, cell_parent_history)
     cell_independent_history = acquire(
         "cell-model", "cell-goal", "cell-task-acquired-coverage-independent",
         [("prepare_cell", "s0", "cell-entry", 1.0, 1.0),
@@ -8163,7 +8209,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
          ("locate_cell", "cell-mid", "cell-core-done", 9.0, 1.5),
          ("verify_cell", "cell-core-done", "cell-verified", 1.0, 1.0),
          ("report_cell", "cell-verified", "goal", 1.0, 1.0)],
-        source_epoch=7.0)
+        source_epoch=7.0, scope_authority=True)
     cell_failure_proposal = create_failure_driven_proposal(
         cell_parent, model_prefix="cell-target", guard="cell-stale")
     cell_proposal, cell_version_id, cell_plan, _cell_budget = plan_source_expansion(
@@ -8347,16 +8393,27 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 attrs.get("precondition_state_key", selected_program[start][3]),
                 block_first, warmup_required,
                 cell_warmup_state.get(context_id or call_id, False))
-            authorization = branch_adapter.s.add_node("ActionAuthorization", {
+            authorization_attrs = {
                 "status": "pending", "request_id": attrs["request_id"],
                 "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
                 "source_epoch": attrs["source_epoch"],
-            })
+            }
+            if attrs.get("authority_scope_required"):
+                assert attrs.get("authority_scope_token")
+                authorization_attrs["authority_scope_token"] = \
+                    attrs["authority_scope_token"]
+            authorization = branch_adapter.s.add_node(
+                "ActionAuthorization", authorization_attrs)
             branch_adapter.inner.add_edge_unchecked(
                 action, "has_action_authorization", authorization)
             assert branch_adapter.fire_reflexes() == [attrs["action_key"]]
             emitted = branch_adapter.s.node(action)["attrs"]
             assert branch_adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+            if attrs.get("authority_scope_required"):
+                action_scopes = branch_adapter.inner.neighbours(action, "has_authority_scope")
+                assert len(action_scopes) == 1
+                assert branch_adapter.s.node(action_scopes[0])["attrs"]["scope_token"] == \
+                    attrs["authority_scope_token"]
             observed_state = cell_worlds[attrs["request_id"]][0]
             observation = branch_adapter.s.add_node("ProcedureActionObservation", {
                 "status": "verified", "action_request_id": attrs["request_id"],

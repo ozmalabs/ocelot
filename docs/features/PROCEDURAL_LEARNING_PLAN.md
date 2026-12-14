@@ -4368,22 +4368,36 @@ claiming scope-gated revision transfer.
 
 #### Acquired scope-gated expansion retention check, 2026-12-15
 
-The acquisition fixture now also creates authority-scoped planner actions,
-and the guarded expansion inherits parent main-path receipts only when the
-revision window has complete matching authority scopes. A focused unit fixture
-checks retention from `ImaginedActionObservation` evidence and the
-process-lifting suite passes (`52 passed`).
+The acquisition fixture now also creates authority-scoped planner actions.
+The exact-parent expansion gate verifies complete scope coverage on the
+already-qualified parent path; once the expanded path and its recovery branch
+qualify, it attaches the parent's unchanged receipt-linked step nodes to the
+revision so invocation can resolve their scopes. A focused unit fixture checks
+retention from `ImaginedActionObservation` evidence with a temporally encoded
+planner effort profile and a normalized measured effort. The process-lifting
+suite passes (`52 passed`).
 
-The acquired cross-domain lifecycle does not yet pass with scope-gated
-expansion. Using a release-built native extension, it reaches the held-out
-archive revision after source-family and target qualification, but no
-`ProcedureStep` nodes are retained on that revision, so the expected
-`expanded_parent_path_qualified` binding is absent (`1 failed in 251.83s`).
-Parent steps are present with matching action, receipt, consumed authorization,
-scope, observation, and native profile evidence. The next step is to isolate
-which revision-to-parent retention predicate fails, then rerun the full
-acquired lifecycle through invocation, failed-revision rollback, and parent
-fallback. Keep scope-gated transfer opt-in until that lifecycle passes.
+The first acquired run exposed a circular precondition: exact-path inheritance
+asked for scopes on revision steps before those steps had been attached. The
+later stage now checks scope coverage on the independently qualified parent
+path and attaches those same parent step nodes only after the exact expansion
+binding and target-qualified recovery branch exist. The scoped invocation
+helper passes the action's scope token to its authorization and verifies the
+emitted action has the matching scope edge. Acquired source, ledger, fifth
+domain, and cell histories used by positive transfer comparisons carry scope;
+unscoped controls remain in the comparison.
+
+Validation with the release-built native extension:
+
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
+-> `1 passed in 471.84s`.
+
+This closes the acquired scope-gated expansion lifecycle through target
+qualification, invocation, revision failure/rollback, and parent fallback for
+the covered contexts. Keep transfer policy opt-in pending broader matched
+cross-domain and developmental evidence; the run does not establish wider
+applicability or production activation.
 
 The developmental checks from the linked teaching plan remain a separate
 required evidence arm: show that a reused acquired procedure improves later

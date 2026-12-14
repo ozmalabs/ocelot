@@ -325656,7 +325656,7 @@
                           "type": "Neighbours",
                           "node": {
                             "type": "Var",
-                            "name": "revision"
+                            "name": "parent"
                           },
                           "edge_type": "has_procedure_step",
                           "any_type": false
@@ -325701,7 +325701,7 @@
                                     "type": "Attr",
                                     "node": {
                                       "type": "Var",
-                                      "name": "revision"
+                                      "name": "parent"
                                     },
                                     "key": "step_count"
                                   }
@@ -325716,7 +325716,7 @@
                       "type": "Attr",
                       "node": {
                         "type": "Var",
-                        "name": "revision"
+                        "name": "parent"
                       },
                       "key": "step_count"
                     }
@@ -325733,7 +325733,7 @@
                             "type": "Neighbours",
                             "node": {
                               "type": "Var",
-                              "name": "revision"
+                              "name": "parent"
                             },
                             "edge_type": "has_procedure_step",
                             "any_type": false
@@ -325778,7 +325778,7 @@
                                       "type": "Attr",
                                       "node": {
                                         "type": "Var",
-                                        "name": "revision"
+                                        "name": "parent"
                                       },
                                       "key": "step_count"
                                     }
@@ -326138,7 +326138,7 @@
                           "type": "Neighbours",
                           "node": {
                             "type": "Var",
-                            "name": "revision"
+                            "name": "parent"
                           },
                           "edge_type": "has_procedure_step",
                           "any_type": false
@@ -326183,7 +326183,7 @@
                                     "type": "Attr",
                                     "node": {
                                       "type": "Var",
-                                      "name": "revision"
+                                      "name": "parent"
                                     },
                                     "key": "step_count"
                                   }
@@ -383994,6 +383994,708 @@
         [
           "add_edge",
           "version",
+          "has_procedure_step",
+          "step",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "pl_retain_parent_steps_after_qualified_expansion_path",
+      "area": "memory_consolidation",
+      "order": 58,
+      "latency_class": "background",
+      "comment": "After an exact expanded path has qualified through its independently qualified parent and target-qualified recovery branch, attach the parent's receipt-linked steps to the revision so invocation can resolve their authority scopes.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_procedure_definition",
+          "revision"
+        ],
+        [
+          "revision",
+          "revises_procedure",
+          "parent"
+        ],
+        [
+          "agent",
+          "has_procedure_program_binding",
+          "binding"
+        ],
+        [
+          "binding",
+          "has_target_procedure",
+          "revision"
+        ],
+        [
+          "binding",
+          "inherits_parent_path_binding",
+          "parent_binding"
+        ],
+        [
+          "parent_binding",
+          "has_target_procedure",
+          "parent"
+        ],
+        [
+          "parent_binding",
+          "has_binding_qualification",
+          "parent_qualification"
+        ],
+        [
+          "parent",
+          "has_procedure_step",
+          "step"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "revision"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "candidate"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "revision"
+              },
+              "key": "revision_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "expand_guarded_recovery_branch"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "revision"
+              },
+              "key": "evidence_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "revision_held_out_receipts_verified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "revision"
+              },
+              "key": "program_term"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent"
+              },
+              "key": "program_term"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "revision"
+              },
+              "key": "role_program_term"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent"
+              },
+              "key": "role_program_term"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "binding"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "target_qualified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "binding"
+              },
+              "key": "binding_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "expanded_parent_path_qualified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "binding"
+              },
+              "key": "execution_eligible"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "binding"
+              },
+              "key": "executable"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_binding"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "target_qualified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_binding"
+              },
+              "key": "execution_eligible"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_binding"
+              },
+              "key": "executable"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_qualification"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "qualified_from_independent_target_histories"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_binding"
+              },
+              "key": "matched_target_start_index"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_binding"
+              },
+              "key": "matched_target_step_count"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent"
+              },
+              "key": "step_count"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "step"
+              },
+              "key": "binding_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "source_local_verified"
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pol"
+                  },
+                  "key": "require_authority_scope_for_transfer"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 0.0
+                }
+              },
+              {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Count",
+                      "source": {
+                        "type": "Neighbours",
+                        "node": {
+                          "type": "Var",
+                          "name": "step"
+                        },
+                        "edge_type": "has_authority_scope",
+                        "any_type": false
+                      }
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": 1
+                    }
+                  },
+                  {
+                    "type": "Exists",
+                    "source": {
+                      "type": "Neighbours",
+                      "node": {
+                        "type": "Var",
+                        "name": "step"
+                      },
+                      "edge_type": "has_authority_scope",
+                      "any_type": false
+                    },
+                    "var_name": "authority_scope",
+                    "predicate": {
+                      "type": "And",
+                      "items": [
+                        {
+                          "type": "Not",
+                          "arg": {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "authority_scope"
+                              },
+                              "key": "scope_token"
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": null
+                            }
+                          }
+                        },
+                        {
+                          "type": "Not",
+                          "arg": {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "authority_scope"
+                              },
+                              "key": "scope_token"
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": ""
+                            }
+                          }
+                        },
+                        {
+                          "type": "Eq",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "step"
+                            },
+                            "key": "authority_scope_token"
+                          },
+                          "b": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "authority_scope"
+                            },
+                            "key": "scope_token"
+                          }
+                        },
+                        {
+                          "type": "Exists",
+                          "source": {
+                            "type": "Neighbours",
+                            "node": {
+                              "type": "Var",
+                              "name": "step"
+                            },
+                            "edge_type": "derived_from_action_request",
+                            "any_type": false
+                          },
+                          "var_name": "authority_scope_action",
+                          "predicate": {
+                            "type": "And",
+                            "items": [
+                              {
+                                "type": "Eq",
+                                "a": {
+                                  "type": "Attr",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "authority_scope_action"
+                                  },
+                                  "key": "request_id"
+                                },
+                                "b": {
+                                  "type": "Attr",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "step"
+                                  },
+                                  "key": "source_request_id"
+                                }
+                              },
+                              {
+                                "type": "Eq",
+                                "a": {
+                                  "type": "Attr",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "authority_scope_action"
+                                  },
+                                  "key": "sink_receipt_id"
+                                },
+                                "b": {
+                                  "type": "Attr",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "step"
+                                  },
+                                  "key": "source_receipt_id"
+                                }
+                              },
+                              {
+                                "type": "Eq",
+                                "a": {
+                                  "type": "Attr",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "authority_scope_action"
+                                  },
+                                  "key": "authority_scope_token"
+                                },
+                                "b": {
+                                  "type": "Attr",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "authority_scope"
+                                  },
+                                  "key": "scope_token"
+                                }
+                              },
+                              {
+                                "type": "Eq",
+                                "a": {
+                                  "type": "Count",
+                                  "source": {
+                                    "type": "Neighbours",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "authority_scope_action"
+                                    },
+                                    "edge_type": "has_action_authorization",
+                                    "any_type": false
+                                  }
+                                },
+                                "b": {
+                                  "type": "Lit",
+                                  "value": 1
+                                }
+                              },
+                              {
+                                "type": "Exists",
+                                "source": {
+                                  "type": "Neighbours",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "authority_scope_action"
+                                  },
+                                  "edge_type": "has_action_authorization",
+                                  "any_type": false
+                                },
+                                "var_name": "authority_scope_authorization",
+                                "predicate": {
+                                  "type": "And",
+                                  "items": [
+                                    {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "authority_scope_authorization"
+                                        },
+                                        "key": "status"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": "consumed"
+                                      }
+                                    },
+                                    {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "authority_scope_authorization"
+                                        },
+                                        "key": "request_id"
+                                      },
+                                      "b": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "authority_scope_action"
+                                        },
+                                        "key": "request_id"
+                                      }
+                                    },
+                                    {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "authority_scope_authorization"
+                                        },
+                                        "key": "action_key"
+                                      },
+                                      "b": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "authority_scope_action"
+                                        },
+                                        "key": "action_key"
+                                      }
+                                    },
+                                    {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "authority_scope_authorization"
+                                        },
+                                        "key": "sink_route"
+                                      },
+                                      "b": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "authority_scope_action"
+                                        },
+                                        "key": "sink_route"
+                                      }
+                                    },
+                                    {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "authority_scope_authorization"
+                                        },
+                                        "key": "source_epoch"
+                                      },
+                                      "b": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "authority_scope_action"
+                                        },
+                                        "key": "source_epoch"
+                                      }
+                                    },
+                                    {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "authority_scope_authorization"
+                                        },
+                                        "key": "authority_scope_token"
+                                      },
+                                      "b": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "authority_scope_action"
+                                        },
+                                        "key": "authority_scope_token"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "revision"
+                },
+                "edge_type": "has_procedure_step",
+                "any_type": false
+              },
+              "var_name": "existing_step",
+              "predicate": {
+                "type": "Eq",
+                "a": {
+                  "type": "Var",
+                  "name": "existing_step"
+                },
+                "b": {
+                  "type": "Var",
+                  "name": "step"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_edge",
+          "revision",
           "has_procedure_step",
           "step",
           {}

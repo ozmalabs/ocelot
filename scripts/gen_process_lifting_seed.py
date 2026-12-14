@@ -2601,8 +2601,13 @@ def inherit_qualified_parent_path_to_expansion_revision_rule():
             Eq(A("parent_binding", "matched_target_start_index"), L(0)),
             Eq(A("parent_binding", "matched_target_step_count"), A("parent", "step_count")),
             Eq(A("revision", "step_count"), A("parent", "step_count")),
+            # The candidate revision has no retained main-path steps yet.
+            # Its exact program match inherits the already qualified parent's
+            # path, so validate scope evidence on that parent path here. The
+            # later step-retention rule carries those same scoped receipts
+            # onto the revision.
             _authority_scope_window_coverage(
-                "pol", "revision", L(0), A("revision", "step_count")),
+                "pol", "parent", L(0), A("parent", "step_count")),
             Eq(A("revision", "program_term"), A("parent", "program_term")),
             Eq(A("revision", "role_program_term"), A("parent", "role_program_term")),
             Eq(A("revision", "entry_state_key"), A("parent", "entry_state_key")),
@@ -5253,6 +5258,49 @@ def retain_expanded_main_path_receipts_rule(imagined_observation=False):
         batch=False)
 
 
+def retain_steps_on_qualified_expansion_path_rule():
+    """Materialize path steps after the exact inherited binding qualifies."""
+    existing = Exists(
+        N("revision", "has_procedure_step"), "existing_step",
+        Eq(V("existing_step"), V("step")))
+    return rule(
+        "pl_retain_parent_steps_after_qualified_expansion_path",
+        OFFLINE_AREA, 58,
+        "After an exact expanded path has qualified through its independently qualified parent and target-qualified recovery branch, attach the parent's receipt-linked steps to the revision so invocation can resolve their authority scopes.",
+        [["agent", "has_process_lifting_policy", "pol"],
+         ["agent", "has_procedure_definition", "revision"],
+         ["revision", "revises_procedure", "parent"],
+         ["agent", "has_procedure_program_binding", "binding"],
+         ["binding", "has_target_procedure", "revision"],
+         ["binding", "inherits_parent_path_binding", "parent_binding"],
+         ["parent_binding", "has_target_procedure", "parent"],
+         ["parent_binding", "has_binding_qualification", "parent_qualification"],
+         ["parent", "has_procedure_step", "step"]],
+        And(policy_on(),
+            Eq(A("revision", "status"), L("candidate")),
+            Eq(A("revision", "revision_kind"), L("expand_guarded_recovery_branch")),
+            Eq(A("revision", "evidence_status"),
+               L("revision_held_out_receipts_verified")),
+            Eq(A("revision", "program_term"), A("parent", "program_term")),
+            Eq(A("revision", "role_program_term"), A("parent", "role_program_term")),
+            Eq(A("binding", "status"), L("target_qualified")),
+            Eq(A("binding", "binding_status"), L("expanded_parent_path_qualified")),
+            Eq(A("binding", "execution_eligible"), L(True)),
+            Eq(A("binding", "executable"), L(True)),
+            Eq(A("parent_binding", "status"), L("target_qualified")),
+            Eq(A("parent_binding", "execution_eligible"), L(True)),
+            Eq(A("parent_binding", "executable"), L(True)),
+            Eq(A("parent_qualification", "status"),
+               L("qualified_from_independent_target_histories")),
+            Eq(A("parent_binding", "matched_target_start_index"), L(0)),
+            Eq(A("parent_binding", "matched_target_step_count"), A("parent", "step_count")),
+            Eq(A("step", "binding_status"), L("source_local_verified")),
+            _authority_scope_step_gate("pol", "step"),
+            Not(existing)),
+        [["add_edge", "revision", "has_procedure_step", "step", {}]],
+        batch=False)
+
+
 def retain_unchanged_simplified_step_lineage_rule(imagined_observation=False):
     """Copy receipt lineage only for unchanged, non-rebased retained steps."""
     observation_edge = ("has_action_observation" if imagined_observation else
@@ -5597,6 +5645,7 @@ def build():
                   qualify_local_branch_from_independent_histories_rule(),
                   retain_expanded_main_path_receipts_rule(),
                   retain_expanded_main_path_receipts_rule(imagined_observation=True),
+                  retain_steps_on_qualified_expansion_path_rule(),
                   retain_unchanged_simplified_step_lineage_rule(),
                   retain_unchanged_simplified_step_lineage_rule(imagined_observation=True),
                   qualify_simplified_version_for_recall_rule(),
