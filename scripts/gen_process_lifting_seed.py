@@ -164,14 +164,14 @@ def _measured_profile_coverage(policy, procedure):
 
 def _authority_scope_step_gate(policy, step):
     """Require one receipt-linked target action with matching scoped authority."""
+    scope = "authority_scope"
     action = "authority_scope_action"
     authorization = "authority_scope_authorization"
     scoped_action = Exists(
         N(step, "derived_from_action_request"), action,
         And(Eq(A(action, "request_id"), A(step, "source_request_id")),
             Eq(A(action, "sink_receipt_id"), A(step, "source_receipt_id")),
-            Eq(A(action, "authority_scope_token"),
-               A(step, "authority_scope_token")),
+            Eq(A(action, "authority_scope_token"), A(scope, "scope_token")),
             Eq(Count(N(action, "has_action_authorization")), L(1)),
             Exists(N(action, "has_action_authorization"), authorization,
                    And(Eq(A(authorization, "status"), L("consumed")),
@@ -181,10 +181,15 @@ def _authority_scope_step_gate(policy, step):
                        Eq(A(authorization, "source_epoch"), A(action, "source_epoch")),
                        Eq(A(authorization, "authority_scope_token"),
                           A(action, "authority_scope_token"))))))
+    scope_evidence = Exists(
+        N(step, "has_authority_scope"), scope,
+        And(Not(Eq(A(scope, "scope_token"), L(None))),
+            Not(Eq(A(scope, "scope_token"), L(""))),
+            Eq(A(step, "authority_scope_token"), A(scope, "scope_token")),
+            scoped_action))
     return Or(Eq(A(policy, "require_authority_scope_for_transfer"), L(0.0)),
-              And(Not(Eq(A(step, "authority_scope_token"), L(None))),
-                  Not(Eq(A(step, "authority_scope_token"), L(""))),
-                  scoped_action))
+              And(Eq(Count(N(step, "has_authority_scope")), L(1)),
+                  scope_evidence))
 
 
 def _authority_scope_window_coverage(policy, procedure, start, length):
@@ -5311,6 +5316,7 @@ def build():
             ("ProcedureDefinition", "implements_capability_invariant", "CapabilityInvariant"),
             ("ProcedureDefinition", "derived_from_capability_outcome", "CapabilityOutcome"),
             ("ProcedureDefinition", "has_procedure_step", "ProcedureStep"),
+            ("ProcedureStep", "has_authority_scope", "ControlAuthorityScope"),
             ("CapabilityOutcome", "preserves_capability_invariant", "CapabilityInvariant"),
             ("Agent", "has_procedure_program_family", "ProcedureProgramFamily"),
             ("Agent", "has_procedure_segment_candidate", "ProcedureSegmentCandidate"),

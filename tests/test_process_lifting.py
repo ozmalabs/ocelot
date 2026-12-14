@@ -530,6 +530,19 @@ def test_transfer_can_require_sink_measured_profiles_for_source_and_target_roles
                     if not (authority_scope_mode == "missing" and step_index == 2):
                         agent.s.set_attr(step, "authority_scope_token", scope_token)
                         agent.s.set_attr(action, "authority_scope_token", scope_token)
+                        scope = agent.s.add_node("ControlAuthorityScope", {
+                            "scope_token": scope_token,
+                            "scope_id": f"target-scope:{step_index}",
+                        })
+                        if authority_scope_mode != "missing_scope_link":
+                            agent.s.add_edge(step, "has_authority_scope", scope, {})
+                        if authority_scope_mode == "duplicate_scope":
+                            duplicate_scope = agent.s.add_node("ControlAuthorityScope", {
+                                "scope_token": scope_token,
+                                "scope_id": f"target-scope-duplicate:{step_index}",
+                            })
+                            agent.s.add_edge(
+                                step, "has_authority_scope", duplicate_scope, {})
                         authorization = agent.s.neighbours(
                             action, "has_action_authorization")[0]
                         agent.s.set_attr(
@@ -615,8 +628,15 @@ def test_transfer_can_require_sink_measured_profiles_for_source_and_target_roles
     assert [scoped_agent.attrs(step)["authority_scope_token"] for step in scoped_steps] == [
         "target-local:prep_target", "target-local:read_target",
         "target-local:close_target"]
+    assert [len(scoped_agent.s.neighbours(step, "has_authority_scope"))
+            for step in scoped_steps] == [1, 1, 1]
+    assert [scoped_agent.attrs(scoped_agent.s.neighbours(
+        step, "has_authority_scope")[0])["scope_token"] for step in scoped_steps] == [
+            "target-local:prep_target", "target-local:read_target",
+            "target-local:close_target"]
 
-    for scope_mode in ("missing", "mismatch", "ambiguous"):
+    for scope_mode in ("missing", "missing_scope_link", "mismatch", "ambiguous",
+                       "duplicate_scope"):
         rejected_agent, _definitions, rejected_families, rejected_bindings = \
             run_target_profile(expected_profiles, authority_scope_mode=scope_mode)
         assert len(rejected_families) == 1
@@ -642,6 +662,10 @@ def test_scoped_procedure_call_carries_target_scope_into_native_request():
         "step_index": 1, "authority_scope_token": "scope:target-inspection",
     })
     agent.s.add_edge(target, "has_procedure_step", step, {})
+    authority_scope = agent.s.add_node("ControlAuthorityScope", {
+        "scope_id": "target-inspection", "scope_token": "scope:target-inspection",
+    })
+    agent.s.add_edge(step, "has_authority_scope", authority_scope, {})
     family = agent.s.add_node("ProcedureProgramFamily", {
         "family_id": "scoped-family", "status": "witnessed_candidate",
     })

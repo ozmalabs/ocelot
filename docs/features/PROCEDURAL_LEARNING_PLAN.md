@@ -4246,3 +4246,28 @@ cross-domain revision graph. The local teacher is a controlled test double and
 the oracle is the current curriculum evaluator; live Qwen trust calibration,
 teacher-withdrawal experiments in the native lifecycle, and full human/teacher
 work accounting remain open.
+
+#### Require linked authority-scope evidence for transfer, 2026-12-15
+
+The opt-in native cross-domain transfer gate now requires every target-bound
+step to link exactly one `ControlAuthorityScope`. Its non-empty scope token
+must agree with the step binding, receipt-linked action request and consumed
+authorization. Target profiles without the scope edge, with no scope token,
+with a mismatched scope, or with duplicate scope edges are rejected. The seed
+schema now declares the `ProcedureStep --has_authority_scope-->
+ControlAuthorityScope` relationship; the test fixture supplies target-local
+scope nodes and verifies their binding. This makes authority part of the
+target evidence rather than accepting a copied token attribute alone.
+
+Validation: `PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_process_lifting.py` -> `42 passed in 26.97s`; the acquired native
+cross-domain expanded-revision lifecycle -> `1 passed in 368.17s`. The focused
+scope-gate and scoped-call tests also passed (`2 passed in 2.96s`), and the
+generator and tests compiled with `py_compile`; `git diff --check` passed.
+
+This tightens target binding in the first execution unit while preserving the
+gate's default-off behavior. Scope nodes in the lifecycle are still supplied
+by the test graph, not derived from a live authority-scope model. The test
+does not close the required held-out third-domain comparisons or integrate
+the later-learning and teacher-withdrawal arms. Keep qualification opt-in and
+continue with those cross-domain reuse and revision comparisons in plan order.

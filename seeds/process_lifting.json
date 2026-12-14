@@ -157,6 +157,18 @@
       }
     },
     {
+      "provenance": "seed:process_lifting:has_authority_scope:ProcedureStep:ControlAuthorityScope",
+      "src": {
+        "type": "ProcedureStep",
+        "var": "src"
+      },
+      "edge_type": "has_authority_scope",
+      "tgt": {
+        "type": "ControlAuthorityScope",
+        "var": "tgt"
+      }
+    },
+    {
       "provenance": "seed:process_lifting:preserves_capability_invariant:CapabilityOutcome:CapabilityInvariant",
       "src": {
         "type": "CapabilityOutcome",
@@ -195401,39 +195413,22 @@
                               "type": "And",
                               "items": [
                                 {
-                                  "type": "Not",
-                                  "arg": {
-                                    "type": "Eq",
-                                    "a": {
-                                      "type": "Attr",
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Count",
+                                    "source": {
+                                      "type": "Neighbours",
                                       "node": {
                                         "type": "Var",
                                         "name": "authority_scoped_step"
                                       },
-                                      "key": "authority_scope_token"
-                                    },
-                                    "b": {
-                                      "type": "Lit",
-                                      "value": null
+                                      "edge_type": "has_authority_scope",
+                                      "any_type": false
                                     }
-                                  }
-                                },
-                                {
-                                  "type": "Not",
-                                  "arg": {
-                                    "type": "Eq",
-                                    "a": {
-                                      "type": "Attr",
-                                      "node": {
-                                        "type": "Var",
-                                        "name": "authority_scoped_step"
-                                      },
-                                      "key": "authority_scope_token"
-                                    },
-                                    "b": {
-                                      "type": "Lit",
-                                      "value": ""
-                                    }
+                                  },
+                                  "b": {
+                                    "type": "Lit",
+                                    "value": 1
                                   }
                                 },
                                 {
@@ -195444,87 +195439,66 @@
                                       "type": "Var",
                                       "name": "authority_scoped_step"
                                     },
-                                    "edge_type": "derived_from_action_request",
+                                    "edge_type": "has_authority_scope",
                                     "any_type": false
                                   },
-                                  "var_name": "authority_scope_action",
+                                  "var_name": "authority_scope",
                                   "predicate": {
                                     "type": "And",
                                     "items": [
                                       {
-                                        "type": "Eq",
-                                        "a": {
-                                          "type": "Attr",
-                                          "node": {
-                                            "type": "Var",
-                                            "name": "authority_scope_action"
-                                          },
-                                          "key": "request_id"
-                                        },
-                                        "b": {
-                                          "type": "Attr",
-                                          "node": {
-                                            "type": "Var",
-                                            "name": "authority_scoped_step"
-                                          },
-                                          "key": "source_request_id"
-                                        }
-                                      },
-                                      {
-                                        "type": "Eq",
-                                        "a": {
-                                          "type": "Attr",
-                                          "node": {
-                                            "type": "Var",
-                                            "name": "authority_scope_action"
-                                          },
-                                          "key": "sink_receipt_id"
-                                        },
-                                        "b": {
-                                          "type": "Attr",
-                                          "node": {
-                                            "type": "Var",
-                                            "name": "authority_scoped_step"
-                                          },
-                                          "key": "source_receipt_id"
-                                        }
-                                      },
-                                      {
-                                        "type": "Eq",
-                                        "a": {
-                                          "type": "Attr",
-                                          "node": {
-                                            "type": "Var",
-                                            "name": "authority_scope_action"
-                                          },
-                                          "key": "authority_scope_token"
-                                        },
-                                        "b": {
-                                          "type": "Attr",
-                                          "node": {
-                                            "type": "Var",
-                                            "name": "authority_scoped_step"
-                                          },
-                                          "key": "authority_scope_token"
-                                        }
-                                      },
-                                      {
-                                        "type": "Eq",
-                                        "a": {
-                                          "type": "Count",
-                                          "source": {
-                                            "type": "Neighbours",
+                                        "type": "Not",
+                                        "arg": {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
                                             "node": {
                                               "type": "Var",
-                                              "name": "authority_scope_action"
+                                              "name": "authority_scope"
                                             },
-                                            "edge_type": "has_action_authorization",
-                                            "any_type": false
+                                            "key": "scope_token"
+                                          },
+                                          "b": {
+                                            "type": "Lit",
+                                            "value": null
                                           }
+                                        }
+                                      },
+                                      {
+                                        "type": "Not",
+                                        "arg": {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "authority_scope"
+                                            },
+                                            "key": "scope_token"
+                                          },
+                                          "b": {
+                                            "type": "Lit",
+                                            "value": ""
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "type": "Eq",
+                                        "a": {
+                                          "type": "Attr",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "authority_scoped_step"
+                                          },
+                                          "key": "authority_scope_token"
                                         },
                                         "b": {
-                                          "type": "Lit",
-                                          "value": 1
+                                          "type": "Attr",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "authority_scope"
+                                          },
+                                          "key": "scope_token"
                                         }
                                       },
                                       {
@@ -195533,12 +195507,12 @@
                                           "type": "Neighbours",
                                           "node": {
                                             "type": "Var",
-                                            "name": "authority_scope_action"
+                                            "name": "authority_scoped_step"
                                           },
-                                          "edge_type": "has_action_authorization",
+                                          "edge_type": "derived_from_action_request",
                                           "any_type": false
                                         },
-                                        "var_name": "authority_scope_authorization",
+                                        "var_name": "authority_scope_action",
                                         "predicate": {
                                           "type": "And",
                                           "items": [
@@ -195548,108 +195522,202 @@
                                                 "type": "Attr",
                                                 "node": {
                                                   "type": "Var",
-                                                  "name": "authority_scope_authorization"
+                                                  "name": "authority_scope_action"
                                                 },
-                                                "key": "status"
+                                                "key": "request_id"
+                                              },
+                                              "b": {
+                                                "type": "Attr",
+                                                "node": {
+                                                  "type": "Var",
+                                                  "name": "authority_scoped_step"
+                                                },
+                                                "key": "source_request_id"
+                                              }
+                                            },
+                                            {
+                                              "type": "Eq",
+                                              "a": {
+                                                "type": "Attr",
+                                                "node": {
+                                                  "type": "Var",
+                                                  "name": "authority_scope_action"
+                                                },
+                                                "key": "sink_receipt_id"
+                                              },
+                                              "b": {
+                                                "type": "Attr",
+                                                "node": {
+                                                  "type": "Var",
+                                                  "name": "authority_scoped_step"
+                                                },
+                                                "key": "source_receipt_id"
+                                              }
+                                            },
+                                            {
+                                              "type": "Eq",
+                                              "a": {
+                                                "type": "Attr",
+                                                "node": {
+                                                  "type": "Var",
+                                                  "name": "authority_scope_action"
+                                                },
+                                                "key": "authority_scope_token"
+                                              },
+                                              "b": {
+                                                "type": "Attr",
+                                                "node": {
+                                                  "type": "Var",
+                                                  "name": "authority_scope"
+                                                },
+                                                "key": "scope_token"
+                                              }
+                                            },
+                                            {
+                                              "type": "Eq",
+                                              "a": {
+                                                "type": "Count",
+                                                "source": {
+                                                  "type": "Neighbours",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "authority_scope_action"
+                                                  },
+                                                  "edge_type": "has_action_authorization",
+                                                  "any_type": false
+                                                }
                                               },
                                               "b": {
                                                 "type": "Lit",
-                                                "value": "consumed"
+                                                "value": 1
                                               }
                                             },
                                             {
-                                              "type": "Eq",
-                                              "a": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_authorization"
-                                                },
-                                                "key": "request_id"
-                                              },
-                                              "b": {
-                                                "type": "Attr",
+                                              "type": "Exists",
+                                              "source": {
+                                                "type": "Neighbours",
                                                 "node": {
                                                   "type": "Var",
                                                   "name": "authority_scope_action"
                                                 },
-                                                "key": "request_id"
-                                              }
-                                            },
-                                            {
-                                              "type": "Eq",
-                                              "a": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_authorization"
-                                                },
-                                                "key": "action_key"
+                                                "edge_type": "has_action_authorization",
+                                                "any_type": false
                                               },
-                                              "b": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_action"
-                                                },
-                                                "key": "action_key"
-                                              }
-                                            },
-                                            {
-                                              "type": "Eq",
-                                              "a": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_authorization"
-                                                },
-                                                "key": "sink_route"
-                                              },
-                                              "b": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_action"
-                                                },
-                                                "key": "sink_route"
-                                              }
-                                            },
-                                            {
-                                              "type": "Eq",
-                                              "a": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_authorization"
-                                                },
-                                                "key": "source_epoch"
-                                              },
-                                              "b": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_action"
-                                                },
-                                                "key": "source_epoch"
-                                              }
-                                            },
-                                            {
-                                              "type": "Eq",
-                                              "a": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_authorization"
-                                                },
-                                                "key": "authority_scope_token"
-                                              },
-                                              "b": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_action"
-                                                },
-                                                "key": "authority_scope_token"
+                                              "var_name": "authority_scope_authorization",
+                                              "predicate": {
+                                                "type": "And",
+                                                "items": [
+                                                  {
+                                                    "type": "Eq",
+                                                    "a": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_authorization"
+                                                      },
+                                                      "key": "status"
+                                                    },
+                                                    "b": {
+                                                      "type": "Lit",
+                                                      "value": "consumed"
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "Eq",
+                                                    "a": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_authorization"
+                                                      },
+                                                      "key": "request_id"
+                                                    },
+                                                    "b": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_action"
+                                                      },
+                                                      "key": "request_id"
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "Eq",
+                                                    "a": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_authorization"
+                                                      },
+                                                      "key": "action_key"
+                                                    },
+                                                    "b": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_action"
+                                                      },
+                                                      "key": "action_key"
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "Eq",
+                                                    "a": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_authorization"
+                                                      },
+                                                      "key": "sink_route"
+                                                    },
+                                                    "b": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_action"
+                                                      },
+                                                      "key": "sink_route"
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "Eq",
+                                                    "a": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_authorization"
+                                                      },
+                                                      "key": "source_epoch"
+                                                    },
+                                                    "b": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_action"
+                                                      },
+                                                      "key": "source_epoch"
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "Eq",
+                                                    "a": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_authorization"
+                                                      },
+                                                      "key": "authority_scope_token"
+                                                    },
+                                                    "b": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_action"
+                                                      },
+                                                      "key": "authority_scope_token"
+                                                    }
+                                                  }
+                                                ]
                                               }
                                             }
                                           ]
@@ -318273,39 +318341,22 @@
                               "type": "And",
                               "items": [
                                 {
-                                  "type": "Not",
-                                  "arg": {
-                                    "type": "Eq",
-                                    "a": {
-                                      "type": "Attr",
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Count",
+                                    "source": {
+                                      "type": "Neighbours",
                                       "node": {
                                         "type": "Var",
                                         "name": "authority_scoped_step"
                                       },
-                                      "key": "authority_scope_token"
-                                    },
-                                    "b": {
-                                      "type": "Lit",
-                                      "value": null
+                                      "edge_type": "has_authority_scope",
+                                      "any_type": false
                                     }
-                                  }
-                                },
-                                {
-                                  "type": "Not",
-                                  "arg": {
-                                    "type": "Eq",
-                                    "a": {
-                                      "type": "Attr",
-                                      "node": {
-                                        "type": "Var",
-                                        "name": "authority_scoped_step"
-                                      },
-                                      "key": "authority_scope_token"
-                                    },
-                                    "b": {
-                                      "type": "Lit",
-                                      "value": ""
-                                    }
+                                  },
+                                  "b": {
+                                    "type": "Lit",
+                                    "value": 1
                                   }
                                 },
                                 {
@@ -318316,87 +318367,66 @@
                                       "type": "Var",
                                       "name": "authority_scoped_step"
                                     },
-                                    "edge_type": "derived_from_action_request",
+                                    "edge_type": "has_authority_scope",
                                     "any_type": false
                                   },
-                                  "var_name": "authority_scope_action",
+                                  "var_name": "authority_scope",
                                   "predicate": {
                                     "type": "And",
                                     "items": [
                                       {
-                                        "type": "Eq",
-                                        "a": {
-                                          "type": "Attr",
-                                          "node": {
-                                            "type": "Var",
-                                            "name": "authority_scope_action"
-                                          },
-                                          "key": "request_id"
-                                        },
-                                        "b": {
-                                          "type": "Attr",
-                                          "node": {
-                                            "type": "Var",
-                                            "name": "authority_scoped_step"
-                                          },
-                                          "key": "source_request_id"
-                                        }
-                                      },
-                                      {
-                                        "type": "Eq",
-                                        "a": {
-                                          "type": "Attr",
-                                          "node": {
-                                            "type": "Var",
-                                            "name": "authority_scope_action"
-                                          },
-                                          "key": "sink_receipt_id"
-                                        },
-                                        "b": {
-                                          "type": "Attr",
-                                          "node": {
-                                            "type": "Var",
-                                            "name": "authority_scoped_step"
-                                          },
-                                          "key": "source_receipt_id"
-                                        }
-                                      },
-                                      {
-                                        "type": "Eq",
-                                        "a": {
-                                          "type": "Attr",
-                                          "node": {
-                                            "type": "Var",
-                                            "name": "authority_scope_action"
-                                          },
-                                          "key": "authority_scope_token"
-                                        },
-                                        "b": {
-                                          "type": "Attr",
-                                          "node": {
-                                            "type": "Var",
-                                            "name": "authority_scoped_step"
-                                          },
-                                          "key": "authority_scope_token"
-                                        }
-                                      },
-                                      {
-                                        "type": "Eq",
-                                        "a": {
-                                          "type": "Count",
-                                          "source": {
-                                            "type": "Neighbours",
+                                        "type": "Not",
+                                        "arg": {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
                                             "node": {
                                               "type": "Var",
-                                              "name": "authority_scope_action"
+                                              "name": "authority_scope"
                                             },
-                                            "edge_type": "has_action_authorization",
-                                            "any_type": false
+                                            "key": "scope_token"
+                                          },
+                                          "b": {
+                                            "type": "Lit",
+                                            "value": null
                                           }
+                                        }
+                                      },
+                                      {
+                                        "type": "Not",
+                                        "arg": {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "authority_scope"
+                                            },
+                                            "key": "scope_token"
+                                          },
+                                          "b": {
+                                            "type": "Lit",
+                                            "value": ""
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "type": "Eq",
+                                        "a": {
+                                          "type": "Attr",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "authority_scoped_step"
+                                          },
+                                          "key": "authority_scope_token"
                                         },
                                         "b": {
-                                          "type": "Lit",
-                                          "value": 1
+                                          "type": "Attr",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "authority_scope"
+                                          },
+                                          "key": "scope_token"
                                         }
                                       },
                                       {
@@ -318405,12 +318435,12 @@
                                           "type": "Neighbours",
                                           "node": {
                                             "type": "Var",
-                                            "name": "authority_scope_action"
+                                            "name": "authority_scoped_step"
                                           },
-                                          "edge_type": "has_action_authorization",
+                                          "edge_type": "derived_from_action_request",
                                           "any_type": false
                                         },
-                                        "var_name": "authority_scope_authorization",
+                                        "var_name": "authority_scope_action",
                                         "predicate": {
                                           "type": "And",
                                           "items": [
@@ -318420,108 +318450,202 @@
                                                 "type": "Attr",
                                                 "node": {
                                                   "type": "Var",
-                                                  "name": "authority_scope_authorization"
+                                                  "name": "authority_scope_action"
                                                 },
-                                                "key": "status"
+                                                "key": "request_id"
+                                              },
+                                              "b": {
+                                                "type": "Attr",
+                                                "node": {
+                                                  "type": "Var",
+                                                  "name": "authority_scoped_step"
+                                                },
+                                                "key": "source_request_id"
+                                              }
+                                            },
+                                            {
+                                              "type": "Eq",
+                                              "a": {
+                                                "type": "Attr",
+                                                "node": {
+                                                  "type": "Var",
+                                                  "name": "authority_scope_action"
+                                                },
+                                                "key": "sink_receipt_id"
+                                              },
+                                              "b": {
+                                                "type": "Attr",
+                                                "node": {
+                                                  "type": "Var",
+                                                  "name": "authority_scoped_step"
+                                                },
+                                                "key": "source_receipt_id"
+                                              }
+                                            },
+                                            {
+                                              "type": "Eq",
+                                              "a": {
+                                                "type": "Attr",
+                                                "node": {
+                                                  "type": "Var",
+                                                  "name": "authority_scope_action"
+                                                },
+                                                "key": "authority_scope_token"
+                                              },
+                                              "b": {
+                                                "type": "Attr",
+                                                "node": {
+                                                  "type": "Var",
+                                                  "name": "authority_scope"
+                                                },
+                                                "key": "scope_token"
+                                              }
+                                            },
+                                            {
+                                              "type": "Eq",
+                                              "a": {
+                                                "type": "Count",
+                                                "source": {
+                                                  "type": "Neighbours",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "authority_scope_action"
+                                                  },
+                                                  "edge_type": "has_action_authorization",
+                                                  "any_type": false
+                                                }
                                               },
                                               "b": {
                                                 "type": "Lit",
-                                                "value": "consumed"
+                                                "value": 1
                                               }
                                             },
                                             {
-                                              "type": "Eq",
-                                              "a": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_authorization"
-                                                },
-                                                "key": "request_id"
-                                              },
-                                              "b": {
-                                                "type": "Attr",
+                                              "type": "Exists",
+                                              "source": {
+                                                "type": "Neighbours",
                                                 "node": {
                                                   "type": "Var",
                                                   "name": "authority_scope_action"
                                                 },
-                                                "key": "request_id"
-                                              }
-                                            },
-                                            {
-                                              "type": "Eq",
-                                              "a": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_authorization"
-                                                },
-                                                "key": "action_key"
+                                                "edge_type": "has_action_authorization",
+                                                "any_type": false
                                               },
-                                              "b": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_action"
-                                                },
-                                                "key": "action_key"
-                                              }
-                                            },
-                                            {
-                                              "type": "Eq",
-                                              "a": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_authorization"
-                                                },
-                                                "key": "sink_route"
-                                              },
-                                              "b": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_action"
-                                                },
-                                                "key": "sink_route"
-                                              }
-                                            },
-                                            {
-                                              "type": "Eq",
-                                              "a": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_authorization"
-                                                },
-                                                "key": "source_epoch"
-                                              },
-                                              "b": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_action"
-                                                },
-                                                "key": "source_epoch"
-                                              }
-                                            },
-                                            {
-                                              "type": "Eq",
-                                              "a": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_authorization"
-                                                },
-                                                "key": "authority_scope_token"
-                                              },
-                                              "b": {
-                                                "type": "Attr",
-                                                "node": {
-                                                  "type": "Var",
-                                                  "name": "authority_scope_action"
-                                                },
-                                                "key": "authority_scope_token"
+                                              "var_name": "authority_scope_authorization",
+                                              "predicate": {
+                                                "type": "And",
+                                                "items": [
+                                                  {
+                                                    "type": "Eq",
+                                                    "a": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_authorization"
+                                                      },
+                                                      "key": "status"
+                                                    },
+                                                    "b": {
+                                                      "type": "Lit",
+                                                      "value": "consumed"
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "Eq",
+                                                    "a": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_authorization"
+                                                      },
+                                                      "key": "request_id"
+                                                    },
+                                                    "b": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_action"
+                                                      },
+                                                      "key": "request_id"
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "Eq",
+                                                    "a": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_authorization"
+                                                      },
+                                                      "key": "action_key"
+                                                    },
+                                                    "b": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_action"
+                                                      },
+                                                      "key": "action_key"
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "Eq",
+                                                    "a": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_authorization"
+                                                      },
+                                                      "key": "sink_route"
+                                                    },
+                                                    "b": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_action"
+                                                      },
+                                                      "key": "sink_route"
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "Eq",
+                                                    "a": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_authorization"
+                                                      },
+                                                      "key": "source_epoch"
+                                                    },
+                                                    "b": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_action"
+                                                      },
+                                                      "key": "source_epoch"
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "Eq",
+                                                    "a": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_authorization"
+                                                      },
+                                                      "key": "authority_scope_token"
+                                                    },
+                                                    "b": {
+                                                      "type": "Attr",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "authority_scope_action"
+                                                      },
+                                                      "key": "authority_scope_token"
+                                                    }
+                                                  }
+                                                ]
                                               }
                                             }
                                           ]
