@@ -3600,3 +3600,33 @@ acquired simplifications to the frozen four-domain, 16-context set. It also
 does not provide matched parent-versus-shortcut-versus-fallback costs across
 that set, unrelated-source fallback execution, or rollback after a parent
 failure. Keep the broader revision gate open.
+
+#### Acquired simplification transfer to cell, 2026-12-14
+
+Extended the acquired simplified-family lifecycle to a fourth target domain,
+cell. The cell target and its independent-local control each have two verified
+acquisition histories. The acquired source family qualifies one cell binding;
+the independent histories separately qualify a local binding, while the
+unrelated red/blue family and the transfer-disabled assembly do not qualify the
+cell target. Both bindings run the same two frozen cell contexts through native
+sinks, with two actions per run, no planner expansions and four unique receipts
+per arm. The test records source/local acquisition action counts and the
+unrelated-family result. The full work comparison remains explicitly
+incomplete because it omits graph induction, lookup, teacher and developer
+work.
+
+Validation:
+`PYTHONPATH=runners/dsl/python python -m pytest
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
+-q` -> `1 passed in 143.49s`.
+
+Adding the acquired cell bindings changes measured fixture graph costs to 26
+source-revision progress steps / 91 nodes / 290 edges / 6 fixpoints, 9 target
+revision steps / 35 nodes / 105 edges / 2 fixpoints, and 10 independent-local
+steps / 37 nodes / 110 edges / 3 fixpoints. Assertions pin these observed
+costs. This establishes a fourth-domain acquired reuse comparison for the
+simplified family, not the paired acquired parent-fallback test on the full
+four-domain, 16-context suite. The wider coverage, regression, fallback and
+break-even gates remain open. The developmental checks for later learning,
+independent judgment and relational consequences also remain separate fixture
+evidence rather than outcomes integrated into this acquired lifecycle.

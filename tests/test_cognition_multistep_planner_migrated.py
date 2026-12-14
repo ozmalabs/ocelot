@@ -1420,6 +1420,16 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         [("inspect_specimen", "s0", "specimen-mid", 3.0, 1.5),
          ("report_specimen", "specimen-mid", "goal", 1.0, 1.0)],
         source_epoch=5.0, required_horizon=4.0)
+    cell_simplification_target = acquire(
+        "cell-model", "cell-goal", "cell-task-simplification-target",
+        [("inspect_cell", "s0", "cell-mid", 3.0, 1.5),
+         ("report_cell", "cell-mid", "goal", 1.0, 1.0)],
+        required_horizon=4.0)
+    independent_cell_simplification_target = acquire(
+        "cell-model", "cell-goal", "cell-task-independent-simplification",
+        [("inspect_cell", "s0", "cell-mid", 3.0, 1.5),
+         ("report_cell", "cell-mid", "goal", 1.0, 1.0)],
+        source_epoch=5.0, required_horizon=4.0)
     independent_archive_simplification_target = acquire(
         "archive-model", "archive-goal", "archive-task-independent-simplification",
         [("prepare_archive", "s0", "archive-entry", 1.0, 1.0),
@@ -1444,7 +1454,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     simplified_transfer_assembly, simplified_transfer_definitions = assemble(
         [space_repeat, records_simplification_source, archive_simplification_target,
          independent_archive_simplification_target, *unrelated_simplification_sources,
-         ledger_simplification_target, specimen_simplification_target])
+         ledger_simplification_target, specimen_simplification_target,
+         cell_simplification_target, independent_cell_simplification_target])
     simplified_transfer_policy = simplified_transfer_assembly.s.nodes(
         "ProcessLiftingPolicy")[0]
     simplified_transfer_assembly.inner.set_attr(
@@ -1454,7 +1465,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         0.0)
     (space_parent, records_parent, archive_target, independent_archive_parent,
      unrelated_red_parent, unrelated_blue_parent,
-     ledger_target, specimen_target) = simplified_transfer_definitions
+     ledger_target, specimen_target, cell_target,
+     independent_cell_target) = simplified_transfer_definitions
     simplified_transfer_mode = simplified_transfer_assembly.s.nodes(
         "NetworkModeState")[0]
     active_native_world = {"state": "s0", "effects": {},
@@ -1482,6 +1494,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "prepare_archive", "inspect_archive", "report_archive",
         "prepare_ledger", "inspect_ledger", "report_ledger",
         "inspect_specimen", "report_specimen",
+        "inspect_cell", "report_cell",
         "prepare_red", "inspect_red", "finish_red",
         "prepare_blue", "inspect_blue", "finish_blue")
     for action_key in simplified_sink_actions:
@@ -1522,6 +1535,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "specimen-model": {
             ("s0", "inspect_specimen"): "specimen-mid",
             ("specimen-mid", "report_specimen"): "goal",
+        },
+        "cell-model": {
+            ("s0", "inspect_cell"): "cell-mid",
+            ("cell-mid", "report_cell"): "goal",
         },
         "unrelated-red-model": {
             ("s0", "prepare_red"): "red-entry",
@@ -2325,6 +2342,16 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert not [binding for binding in unrelated_specimen_bindings
                 if simplified_transfer_assembly.s.node(binding)["attrs"].get("status") ==
                 "target_qualified"]
+    unrelated_cell_bindings = [binding for binding in
+        simplified_transfer_assembly.s.nodes("ProcedureProgramBinding")
+        if simplified_transfer_assembly.s.node(binding)["attrs"].get("family_id") ==
+        simplified_transfer_assembly.s.node(unrelated_family)["attrs"].get("family_id") and
+        simplified_transfer_assembly.s.node(binding)["attrs"].get(
+            "target_procedure_id") == simplified_transfer_assembly.s.node(
+                cell_target)["attrs"].get("procedure_id")]
+    assert not [binding for binding in unrelated_cell_bindings
+                if simplified_transfer_assembly.s.node(binding)["attrs"].get("status") ==
+                "target_qualified"]
 
     settle_revision_graph("source_family_target_qualification")
     simplified_source_family = next(
@@ -2337,6 +2364,45 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
              family, "has_source_procedure")} == {
                  simplified_transfer_assembly.s.node(revision)["attrs"]["version_id"]
                  for revision in promoted_simplified_sources.values()})
+
+    simplified_cell_bindings = [
+        binding for binding in simplified_transfer_assembly.s.nodes(
+            "ProcedureProgramBinding")
+        if simplified_transfer_assembly.s.node(binding)["attrs"].get("family_id") ==
+        simplified_transfer_assembly.s.node(simplified_source_family)["attrs"].get(
+            "family_id") and
+        simplified_transfer_assembly.s.node(binding)["attrs"].get(
+            "target_procedure_id") == simplified_transfer_assembly.s.node(
+                cell_target)["attrs"]["procedure_id"]]
+    assert len(simplified_cell_bindings) == 1, {
+        "cell_target": simplified_transfer_assembly.s.node(cell_target)["attrs"],
+        "family": simplified_transfer_assembly.s.node(simplified_source_family)[
+            "attrs"],
+        "bindings": [simplified_transfer_assembly.s.node(binding)["attrs"]
+                     for binding in simplified_transfer_assembly.s.nodes(
+                         "ProcedureProgramBinding")
+                     if simplified_transfer_assembly.s.node(binding)["attrs"].get(
+                         "target_procedure_id") == simplified_transfer_assembly.s.node(
+                             cell_target)["attrs"]["procedure_id"]],
+    }
+    assert simplified_transfer_assembly.s.node(simplified_cell_bindings[0])["attrs"][
+        "status"] == "target_qualified"
+    assert simplified_transfer_assembly.s.node(simplified_cell_bindings[0])["attrs"][
+        "target_model_id"] == "cell-model"
+    cell_local_bindings = [binding for binding in
+        simplified_transfer_assembly.s.nodes("ProcedureProgramBinding")
+        if simplified_transfer_assembly.s.node(binding)["attrs"].get(
+            "target_procedure_id") == simplified_transfer_assembly.s.node(
+                cell_target)["attrs"]["procedure_id"] and
+        simplified_transfer_assembly.s.node(binding)["attrs"].get(
+            "binding_status") == "independently_qualified_local_procedure" and
+        simplified_transfer_assembly.s.node(binding)["attrs"].get("status") ==
+        "target_qualified"]
+    assert len(cell_local_bindings) == 1
+    cell_local_qualification = simplified_transfer_assembly.inner.neighbours(
+        cell_local_bindings[0], "has_binding_qualification")[0]
+    assert simplified_transfer_assembly.s.node(cell_local_qualification)["attrs"][
+        "target_local_history_count"] == 2
 
     simplified_archive_bindings = [
         binding for binding in simplified_transfer_assembly.s.nodes(
@@ -2652,6 +2718,53 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 "graph_edge_delta": graph_size_after[1] - graph_size_before[1],
             })
         return runs
+
+    cell_simplified_contexts = ("cell-simplified-frozen-a",
+                                "cell-simplified-frozen-b")
+    cell_family_runs = invoke_domain_binding(
+        simplified_cell_bindings[0], "simplified-family-cell", 150.0,
+        "cell-model", cell_simplified_contexts, ("inspect_cell", "report_cell"))
+    cell_independent_runs = invoke_domain_binding(
+        cell_local_bindings[0], "simplified-local-cell", 152.0,
+        "cell-model", cell_simplified_contexts, ("inspect_cell", "report_cell"))
+    assert all(run["native_actions"] == 2 and run["planner_expansions"] == 0
+               for run in cell_family_runs + cell_independent_runs)
+    cell_simplification_transfer_evaluation = simplified_transfer_assembly.s.add_node(
+        "ProcedureRevisionEvaluation", {
+            "evaluation_id": "simplified-family-fourth-acquired-domain-cell",
+            "comparison_kind": "acquired_simplified_family_fourth_target_domain",
+            "target_model_id": "cell-model",
+            "target_procedure_id": simplified_transfer_assembly.s.node(
+                cell_target)["attrs"]["procedure_id"],
+            "source_family_id": simplified_transfer_assembly.s.node(
+                simplified_source_family)["attrs"]["family_id"],
+            "independent_local_binding_id": simplified_transfer_assembly.s.node(
+                cell_local_bindings[0])["attrs"]["binding_id"],
+            "frozen_context_ids": cell_simplified_contexts,
+            "source_family_success_count": len(cell_family_runs),
+            "independent_local_success_count": len(cell_independent_runs),
+            "source_family_invocation_native_actions": sum(
+                run["native_actions"] for run in cell_family_runs),
+            "independent_local_invocation_native_actions": sum(
+                run["native_actions"] for run in cell_independent_runs),
+            "source_family_receipts_unique": len({
+                receipt for run in cell_family_runs for receipt in run["receipts"]}) == 4,
+            "independent_local_receipts_unique": len({
+                receipt for run in cell_independent_runs
+                for receipt in run["receipts"]}) == 4,
+            "unrelated_family_qualified_binding_count": sum(
+                simplified_transfer_assembly.s.node(binding)["attrs"].get("status") ==
+                "target_qualified" for binding in unrelated_cell_bindings),
+            "source_target_acquisition_actions": len(cell_simplification_target[
+                "steps"]),
+            "independent_local_acquisition_actions": len(
+                independent_cell_simplification_target["steps"]),
+            "full_work_accounting_complete": False,
+            "evidence_origin": "native_acquired_simplified_family_and_local_replay",
+        })
+    assert simplified_transfer_assembly.s.node(
+        cell_simplification_transfer_evaluation)["attrs"][
+            "unrelated_family_qualified_binding_count"] == 0
 
     # Repeat the paired target comparison from the same qualified-family
     # checkpoint. Each target receives an isolated adapter fork so its
@@ -3166,15 +3279,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "independent_archive_qualification"))
         for key in ("rule_progress_steps", "node_delta", "edge_delta", "fixpoint_calls")}
     assert source_revision_graph == {
-        "rule_progress_steps": 25, "node_delta": 41, "edge_delta": 136,
+        "rule_progress_steps": 26, "node_delta": 91, "edge_delta": 290,
         "fixpoint_calls": 6,
     }
     assert target_revision_graph == {
-        "rule_progress_steps": 9, "node_delta": 19, "edge_delta": 57,
+        "rule_progress_steps": 9, "node_delta": 35, "edge_delta": 105,
         "fixpoint_calls": 2,
     }
     assert independent_revision_graph == {
-        "rule_progress_steps": 10, "node_delta": 21, "edge_delta": 62,
+        "rule_progress_steps": 10, "node_delta": 37, "edge_delta": 110,
         "fixpoint_calls": 3,
     }
     partial_cost_comparison["source_revision_graph_cost"] = source_revision_graph
@@ -3202,7 +3315,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     # history remains present but the two source domains cannot qualify it.
     disabled_simplification_assembly, disabled_simplification_definitions = assemble(
         [space_repeat, records_simplification_source, archive_simplification_target,
-         ledger_simplification_target, specimen_simplification_target],
+         ledger_simplification_target, specimen_simplification_target,
+         cell_simplification_target],
         source_assisted_target_qualification=False)
     _run_to_fixpoint(disabled_simplification_assembly)
     disabled_target_id = disabled_simplification_assembly.s.node(
@@ -3227,6 +3341,14 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "ProcedureProgramBinding")
         if disabled_simplification_assembly.s.node(binding)["attrs"].get(
             "target_procedure_id") == disabled_specimen_id and
+        disabled_simplification_assembly.s.node(binding)["attrs"].get("status") ==
+        "target_qualified"]
+    disabled_cell_id = disabled_simplification_assembly.s.node(
+        disabled_simplification_definitions[5])["attrs"]["procedure_id"]
+    assert not [binding for binding in disabled_simplification_assembly.s.nodes(
+        "ProcedureProgramBinding")
+        if disabled_simplification_assembly.s.node(binding)["attrs"].get(
+            "target_procedure_id") == disabled_cell_id and
         disabled_simplification_assembly.s.node(binding)["attrs"].get("status") ==
         "target_qualified"]
     additional_domain_cost = {
