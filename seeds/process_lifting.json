@@ -277211,6 +277211,1232 @@
       "batch": false
     },
     {
+      "name": "pl_preserve_contextual_simplification_failure_before_parent_fallback",
+      "area": "process_solving",
+      "order": 42,
+      "latency_class": "background",
+      "comment": "Record a verified no-change first-step counterexample and halt only this call when its opt-in shortened procedure has exactly one qualified parent recovery path.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_procedure_call_request",
+          "call"
+        ],
+        [
+          "call",
+          "has_procedure_execution",
+          "invocation"
+        ],
+        [
+          "invocation",
+          "executes_target_procedure",
+          "target"
+        ],
+        [
+          "target",
+          "revises_procedure",
+          "parent"
+        ],
+        [
+          "invocation",
+          "uses_procedure_binding",
+          "binding"
+        ],
+        [
+          "binding",
+          "has_binding_qualification",
+          "qualification"
+        ],
+        [
+          "call",
+          "has_action_request",
+          "action"
+        ],
+        [
+          "invocation",
+          "has_pending_action",
+          "action"
+        ],
+        [
+          "action",
+          "has_action_authorization",
+          "authorization"
+        ],
+        [
+          "action",
+          "has_procedure_action_observation",
+          "observation"
+        ],
+        [
+          "agent",
+          "has_procedure_program_binding",
+          "parent_binding"
+        ],
+        [
+          "parent_binding",
+          "has_target_procedure",
+          "parent"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "call"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "running"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "call"
+              },
+              "key": "allow_parent_fallback_on_no_change"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "invocation"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "active"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "binding"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "target_qualified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "target"
+              },
+              "key": "revision_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "simplify_remove_step"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "target"
+              },
+              "key": "entry_state_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "call"
+              },
+              "key": "entry_state_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "target"
+              },
+              "key": "goal_state_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "call"
+              },
+              "key": "goal_state_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "emitted"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "candidate_provenance"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "procedure_binding"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "procedure_branch"
+            },
+            "b": {
+              "type": "Lit",
+              "value": false
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "procedure_step_index"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "authorization"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "consumed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "authorization"
+              },
+              "key": "request_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "request_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "authorization"
+              },
+              "key": "action_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "action_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "authorization"
+              },
+              "key": "sink_route"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "sink_route"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "authorization"
+              },
+              "key": "source_epoch"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "source_epoch"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "observation"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "verified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "observation"
+              },
+              "key": "action_request_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "request_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "observation"
+              },
+              "key": "sink_receipt_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "sink_receipt_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "observation"
+              },
+              "key": "source_epoch"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "source_epoch"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "observation"
+              },
+              "key": "side_effect_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "verified_none"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "observation"
+              },
+              "key": "observed_state_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "precondition_state_key"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "observation"
+                },
+                "key": "observed_state_key"
+              },
+              "b": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "action"
+                },
+                "key": "expected_state_key"
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent"
+              },
+              "key": "evidence_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "whole_path_receipt_verified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent"
+              },
+              "key": "feedback_chain_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "verified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent"
+              },
+              "key": "entry_state_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "call"
+              },
+              "key": "entry_state_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent"
+              },
+              "key": "goal_state_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "call"
+              },
+              "key": "goal_state_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_binding"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "target_qualified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_binding"
+              },
+              "key": "execution_eligible"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_binding"
+              },
+              "key": "executable"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "FilterList",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_procedure_program_binding",
+                  "any_type": false
+                },
+                "var_name": "fallback_parent_binding",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "fallback_parent_binding"
+                        },
+                        "key": "target_procedure_id"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "parent"
+                        },
+                        "key": "procedure_id"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "fallback_parent_binding"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "target_qualified"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "fallback_parent_binding"
+                        },
+                        "key": "execution_eligible"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "fallback_parent_binding"
+                        },
+                        "key": "executable"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "action"
+                },
+                "edge_type": "has_action_authorization",
+                "any_type": false
+              },
+              "var_name": "other_authorization",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "other_authorization"
+                      },
+                      "key": "status"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "consumed"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "other_authorization"
+                      },
+                      "key": "request_id"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "action"
+                      },
+                      "key": "request_id"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "other_authorization"
+                      },
+                      "key": "action_key"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "action"
+                      },
+                      "key": "action_key"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "other_authorization"
+                      },
+                      "key": "sink_route"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "action"
+                      },
+                      "key": "sink_route"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "other_authorization"
+                      },
+                      "key": "source_epoch"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "action"
+                      },
+                      "key": "source_epoch"
+                    }
+                  },
+                  {
+                    "type": "Not",
+                    "arg": {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Var",
+                        "name": "other_authorization"
+                      },
+                      "b": {
+                        "type": "Var",
+                        "name": "authorization"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "action"
+                },
+                "edge_type": "has_procedure_action_observation",
+                "any_type": false
+              },
+              "var_name": "other_observation",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "other_observation"
+                      },
+                      "key": "status"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "verified"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "other_observation"
+                      },
+                      "key": "action_request_id"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "action"
+                      },
+                      "key": "request_id"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "other_observation"
+                      },
+                      "key": "sink_receipt_id"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "action"
+                      },
+                      "key": "sink_receipt_id"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "other_observation"
+                      },
+                      "key": "source_epoch"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "action"
+                      },
+                      "key": "source_epoch"
+                    }
+                  },
+                  {
+                    "type": "Not",
+                    "arg": {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Var",
+                        "name": "other_observation"
+                      },
+                      "b": {
+                        "type": "Var",
+                        "name": "observation"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node_if_absent",
+          "report",
+          "ProcedureFailureReport",
+          {
+            "report_id": {
+              "__term__": {
+                "type": "StringConcat",
+                "parts": [
+                  {
+                    "type": "Lit",
+                    "value": "procedure-failure:"
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "call"
+                    },
+                    "key": "call_id"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": ":"
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "action"
+                    },
+                    "key": "request_id"
+                  }
+                ]
+              }
+            },
+            "status": "verified_state_preserving_revision_mismatch",
+            "call_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "call"
+                },
+                "key": "call_id"
+              }
+            },
+            "invocation_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "invocation"
+                },
+                "key": "invocation_id"
+              }
+            },
+            "binding_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "binding"
+                },
+                "key": "binding_id"
+              }
+            },
+            "procedure_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "target"
+                },
+                "key": "procedure_id"
+              }
+            },
+            "version_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "target"
+                },
+                "key": "version_id"
+              }
+            },
+            "parent_procedure_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "parent"
+                },
+                "key": "procedure_id"
+              }
+            },
+            "task_context_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "call"
+                },
+                "key": "task_context_id"
+              }
+            },
+            "residual_step_index": 0,
+            "residual_action_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "action"
+                },
+                "key": "action_key"
+              }
+            },
+            "expected_state_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "action"
+                },
+                "key": "expected_state_key"
+              }
+            },
+            "last_verified_state_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "observation"
+                },
+                "key": "observed_state_key"
+              }
+            },
+            "failure_request_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "action"
+                },
+                "key": "request_id"
+              }
+            },
+            "failure_receipt_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "action"
+                },
+                "key": "sink_receipt_id"
+              }
+            },
+            "source_epoch": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "action"
+                },
+                "key": "source_epoch"
+              }
+            },
+            "recovery_owner": "higher_order_planner",
+            "executable": false,
+            "provenance": "authorized_receipt_verified_no_change_with_parent_fallback"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_procedure_failure_report",
+          "report",
+          {}
+        ],
+        [
+          "add_edge",
+          "report",
+          "reports_failed_call",
+          "call",
+          {}
+        ],
+        [
+          "add_edge",
+          "report",
+          "reports_failed_invocation",
+          "invocation",
+          {}
+        ],
+        [
+          "add_edge",
+          "report",
+          "reports_failed_procedure",
+          "target",
+          {}
+        ],
+        [
+          "add_edge",
+          "report",
+          "reports_failure_action",
+          "action",
+          {}
+        ],
+        [
+          "add_edge",
+          "report",
+          "has_failure_observation",
+          "observation",
+          {}
+        ],
+        [
+          "del_edge",
+          "agent",
+          "has_action_request",
+          "action"
+        ],
+        [
+          "set_attr",
+          "invocation",
+          "status",
+          "halted"
+        ],
+        [
+          "set_attr",
+          "call",
+          "status",
+          "failed_verified_effect_mismatch"
+        ],
+        [
+          "set_attr",
+          "call",
+          "failure_receipt_id",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "sink_receipt_id"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "call",
+          "residual_step_index",
+          0
+        ],
+        [
+          "set_attr",
+          "call",
+          "residual_action_key",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "action_key"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "call",
+          "expected_state_key",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "expected_state_key"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "call",
+          "last_verified_state_key",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "observation"
+              },
+              "key": "observed_state_key"
+            }
+          }
+        ]
+      ],
+      "batch": false
+    },
+    {
       "name": "pl_halt_bound_procedure_on_wrong_observed_effect",
       "area": "process_solving",
       "order": 43,
@@ -278107,6 +279333,303 @@
                   }
                 }
               ]
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "target"
+                },
+                "edge_type": "revises_procedure",
+                "any_type": false
+              },
+              "var_name": "parent",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "call"
+                      },
+                      "key": "allow_parent_fallback_on_no_change"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": true
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "target"
+                      },
+                      "key": "revision_kind"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "simplify_remove_step"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "action"
+                      },
+                      "key": "procedure_step_index"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": 0
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "authorization"
+                      },
+                      "key": "status"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "consumed"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "observation"
+                      },
+                      "key": "side_effect_status"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "verified_none"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "observation"
+                      },
+                      "key": "observed_state_key"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "action"
+                      },
+                      "key": "precondition_state_key"
+                    }
+                  },
+                  {
+                    "type": "Not",
+                    "arg": {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "observation"
+                        },
+                        "key": "observed_state_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "action"
+                        },
+                        "key": "expected_state_key"
+                      }
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "parent"
+                      },
+                      "key": "evidence_status"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "whole_path_receipt_verified"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "parent"
+                      },
+                      "key": "feedback_chain_status"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "verified"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "parent"
+                      },
+                      "key": "entry_state_key"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "call"
+                      },
+                      "key": "entry_state_key"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "parent"
+                      },
+                      "key": "goal_state_key"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "call"
+                      },
+                      "key": "goal_state_key"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Count",
+                      "source": {
+                        "type": "FilterList",
+                        "source": {
+                          "type": "Neighbours",
+                          "node": {
+                            "type": "Var",
+                            "name": "agent"
+                          },
+                          "edge_type": "has_procedure_program_binding",
+                          "any_type": false
+                        },
+                        "var_name": "fallback_parent_binding",
+                        "predicate": {
+                          "type": "And",
+                          "items": [
+                            {
+                              "type": "Eq",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "fallback_parent_binding"
+                                },
+                                "key": "target_procedure_id"
+                              },
+                              "b": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "parent"
+                                },
+                                "key": "procedure_id"
+                              }
+                            },
+                            {
+                              "type": "Eq",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "fallback_parent_binding"
+                                },
+                                "key": "status"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": "target_qualified"
+                              }
+                            },
+                            {
+                              "type": "Eq",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "fallback_parent_binding"
+                                },
+                                "key": "execution_eligible"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": true
+                              }
+                            },
+                            {
+                              "type": "Eq",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "fallback_parent_binding"
+                                },
+                                "key": "executable"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": true
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": 1
+                    }
+                  }
+                ]
+              }
             }
           },
           {
@@ -279237,19 +280760,39 @@
             }
           },
           {
-            "type": "Eq",
-            "a": {
-              "type": "Attr",
-              "node": {
-                "type": "Var",
-                "name": "binding"
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "binding"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "revoked_verified_failure"
+                }
               },
-              "key": "status"
-            },
-            "b": {
-              "type": "Lit",
-              "value": "revoked_verified_failure"
-            }
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "binding"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "target_qualified"
+                }
+              }
+            ]
           },
           {
             "type": "Eq",

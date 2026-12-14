@@ -2530,6 +2530,37 @@ this change (`103 passed`). The generated process-lifting seed SHA-256 is
 `9d6f6e708632838b6b6788804e1d39fab4ecff1563443941a85d32e17f690e36`;
 `git diff --check` is clean for the generator, seed and tests.
 
+#### Preserve contextual simplification failures during safe fallback, 2026-12-14
+
+A receipt-verified no-change on an opt-in shortened procedure's first action
+is now retained as a `ProcedureFailureReport` without globally revoking that
+target binding, but only when the simplified procedure has one executable,
+qualified immutable parent with matching entry and goal and the observation
+certifies `verified_none`. The failed invocation is halted and linked to the
+parent fallback; the original action, receipt, observed state and contextual
+failure remain in the graph. Unknown side effects, wrong-state changes, later
+step failures, disabled fallback and ambiguous parent bindings still follow
+the ordinary revocation path. The runtime test checks both binding status and
+the retained failure report across the opt-in and abstention cases.
+
+The process-lifting and migrated multi-step planner suites pass together
+(`95 passed`), including native cross-domain procedure reuse, acquired
+expansion, simplified family qualification, and the fallback controls.
+`git diff --check` is clean. The generated process-lifting seed SHA-256 is
+`7409f6b7383d6f04e35bbd94156031ac9366f6bc1a8c677e45cfc38097d1a06b`.
+
+This permits a qualified shortcut to continue serving contexts where it
+works while the immutable parent handles a specifically observed no-change
+context. It does not make that shortcut a broadly qualified simplification:
+the counterexample remains explicit, failed proposal evaluations still block
+source promotion, and the native acquired archive revision with a
+warmup-required regression remains inert. The next gate is still a native
+acquired simplification family and matched third-domain trials against the
+parent, independent rediscovery, unrelated sources and transfer-disabled
+controls with full work costs. Procedure-enabled later learning, independent
+judgement, relational consequence accounting and repeated reuse break-even
+evidence remain open.
+
 #### Fresh source-witness requalification and onward transfer, 2026-12-14
 
 The acquired archive revision is no longer treated as a source merely because

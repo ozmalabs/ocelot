@@ -5764,6 +5764,16 @@ def test_simplified_first_step_falls_back_to_unique_parent_only_after_verified_n
                       if adapter.s.node(node)["attrs"].get(
                           "parent_fallback_from_call_id") == "fallback-shortcut-call"]
     assert bool(fallback_calls) is expect_fallback
+    expected_binding_status = "target_qualified" if expect_fallback else \
+        "revoked_verified_failure"
+    assert adapter.s.node(simplified_binding)["attrs"]["status"] == \
+        expected_binding_status
+    # The contextual counterexample remains recorded even when a uniquely
+    # verified parent recovers this call and preserves the shortcut binding.
+    reports = [node for node in adapter.s.nodes("ProcedureFailureReport")
+               if adapter.s.node(node)["attrs"].get("call_id") ==
+               "fallback-shortcut-call"]
+    assert len(reports) == 1
     if not expect_fallback:
         assert adapter.s.node(call)["attrs"]["status"] == \
             "failed_verified_effect_mismatch"
