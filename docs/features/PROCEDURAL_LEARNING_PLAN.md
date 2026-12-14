@@ -4460,3 +4460,33 @@ distinct skill acquisition with selective-withdrawal, examples-only, fresh
 and unrelated-source controls. That later-learning integration remains the
 next gate. A real planner decision-weight input and weight-sensitive choice
 also remain open.
+
+#### Link source-assisted later-skill qualification to acquired evidence, 2026-12-15
+
+The acquired native lifecycle now retains a `ProcedureLearningTransferEvaluation`
+beside its paired learning-cost record. It links the two-domain acquired source
+family to three distinct target procedures, their graph-created
+source-assisted qualification evidence, and the six completed target calls
+(twelve action receipts). The matched independent arm links its three local
+target procedures, qualifications from two target histories each, and its own
+six completed calls. Thus the later target capability is traceable from source
+histories and target-local evidence through the qualification decision to
+receipt-backed use. Neither acquisition nor replay used a teacher, and the
+source-assisted and independent arms retain separate measured work totals.
+
+Validation: with the rebuilt native extension,
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
+-> `1 passed in 475.38s`. Python compilation and `git diff --check` passed; the
+tracked native extension and build record were restored.
+
+This makes the source-assisted later-target qualification and actual use
+auditable in the same acquired multi-domain graph as revision, fallback,
+relational-consequence and trusted-claim evidence. It is a three-target
+mechanism comparison, not repeated trials or a broad claim of compounding
+autonomy. Target histories are already acquired before qualification; source
+reuse reduces the target-local evidence required for qualification rather
+than demonstrating a source procedure generating a new target trace. The
+Qwen teacher-off examples-only and fresh-learning comparison remains a
+separate programming-lesson control. Reloaded later-skill retention, cost
+break-even and planner choice under varied real decision weights remain open.

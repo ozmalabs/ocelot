@@ -10463,6 +10463,80 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         reuse_cost_attrs["independent_invocation_rule_steps"] == 18
     assert reuse_cost_attrs["all_invocation_receipts_unique"] is True
 
+    # Retain the later-capability comparison in this acquired graph. The
+    # source-assisted arm qualifies each independently acquired target skill
+    # from one target history plus the two-domain family; the matched local
+    # arm needs two target histories. Both arms then execute the retained
+    # target capability through their own receipt-backed calls.
+    developmental_transfer = adapter.s.add_node(
+        "ProcedureLearningTransferEvaluation", {
+            "evaluation_id": "native-acquired-family-enables-later-target-skills",
+            "status": "later_target_capabilities_retained_and_executed",
+            "prior_source_models": ("space-model", "records-model"),
+            "later_target_models": ("archive-model", "ledger-model", "catalog-model"),
+            "source_assisted_target_history_count_per_capability": 1,
+            "independent_target_history_count_per_capability": 2,
+            "source_history_count_per_capability": 2,
+            "source_assisted_retained_capability_count": len(cross_domain_bindings),
+            "independent_retained_capability_count": len(independent_bindings),
+            "source_assisted_invocation_receipt_count": len(cross_domain_call_receipts),
+            "independent_invocation_receipt_count": len(independent_call_receipts),
+            "teacher_access_during_acquisition_or_replay": False,
+            "developer_supplied_target_binding": False,
+            "evidence_origin": "native_planner_acquisition_graph_qualification_and_g3_calls",
+        })
+    adapter.inner.add_edge_unchecked(
+        adapter.agent, "has_procedure_learning_transfer_evaluation",
+        developmental_transfer)
+    adapter.inner.add_edge_unchecked(
+        developmental_transfer, "compares_reuse_cost_evaluation", reuse_cost_evaluation)
+    adapter.inner.add_edge_unchecked(
+        developmental_transfer, "uses_acquired_procedure_family", family)
+    for binding in cross_domain_bindings:
+        qualification = adapter.inner.neighbours(binding, "has_binding_qualification")[0]
+        target = adapter.inner.neighbours(binding, "has_target_procedure")[0]
+        adapter.inner.add_edge_unchecked(
+            developmental_transfer, "has_source_assisted_target_capability", target)
+        adapter.inner.add_edge_unchecked(
+            developmental_transfer, "uses_source_assisted_qualification", qualification)
+        target_model = adapter.s.node(binding)["attrs"]["target_model_id"]
+        calls = [call for call in adapter.s.nodes("ProcedureCallRequest")
+                 if adapter.s.node(call)["attrs"].get("call_id", "").startswith(
+                     f"source-assisted-cross-domain-reuse:") and
+                 adapter.inner.neighbours(call, "calls_through_binding") == [binding]]
+        assert len(calls) == 2, (target_model, len(calls))
+        for call in calls:
+            assert adapter.s.node(call)["attrs"]["status"] == "completed"
+            adapter.inner.add_edge_unchecked(
+                developmental_transfer, "has_source_assisted_later_skill_call", call)
+    for binding in independent_bindings:
+        qualification = adapter.inner.neighbours(binding, "has_binding_qualification")[0]
+        target = adapter.inner.neighbours(binding, "has_target_procedure")[0]
+        adapter.inner.add_edge_unchecked(
+            developmental_transfer, "has_independent_target_capability", target)
+        adapter.inner.add_edge_unchecked(
+            developmental_transfer, "uses_independent_qualification", qualification)
+        calls = [call for call in adapter.s.nodes("ProcedureCallRequest")
+                 if adapter.s.node(call)["attrs"].get("call_id", "").startswith(
+                     "independent-local-cross-domain-reuse:") and
+                 adapter.inner.neighbours(call, "calls_through_binding") == [binding]]
+        assert len(calls) == 2
+        for call in calls:
+            assert adapter.s.node(call)["attrs"]["status"] == "completed"
+            adapter.inner.add_edge_unchecked(
+                developmental_transfer, "has_independent_later_skill_call", call)
+    developmental_attrs = adapter.s.node(developmental_transfer)["attrs"]
+    assert developmental_attrs["source_assisted_retained_capability_count"] == 3
+    assert developmental_attrs["independent_retained_capability_count"] == 3
+    assert len(adapter.inner.neighbours(
+        developmental_transfer, "has_source_assisted_target_capability")) == 3
+    assert len(adapter.inner.neighbours(
+        developmental_transfer, "has_independent_target_capability")) == 3
+    assert len(adapter.inner.neighbours(
+        developmental_transfer, "has_source_assisted_later_skill_call")) == 6
+    assert len(adapter.inner.neighbours(
+        developmental_transfer, "has_independent_later_skill_call")) == 6
+
     adapter.inner.set_attr(mode, "epoch", 24.0)
     world["state"] = "s0"
     world["target_available"] = True
