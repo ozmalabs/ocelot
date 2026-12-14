@@ -4594,16 +4594,20 @@ counterexample calls remain linked to this revision lineage.
 
 The evaluation summary is still assembled in the test. Coverage, regression,
 and guard-preservation fields are computed from the recorded per-context
-observations, but the source-witness arm has no separate unmatched-guard
-control. Its branch training contexts and sink outcomes are test-defined, and
-there is not yet a matched comparison among this acquired revision, its
-immutable parent, an independent revision, and an unrelated-source revision
-on identical frozen contexts. The broader test retains the existing
-unverified-source, orphan-lineage, unrelated-invariant, and target-side
-negative controls; they do not fill those missing source-revision comparisons.
+observations. The source-witness evaluation now includes an unmatched-state
+sink receipt, and the test starts a procedure call through the promoted
+revision with that state. The call halts on the verified effect mismatch and
+the graph contains no recovery-branch action for that call. This is one
+receipt-backed guard control; the evaluation summary itself remains test-side,
+and the branch training contexts and sink outcomes are test-defined. There is
+not yet a matched comparison among this acquired revision, its immutable
+parent, an independent revision, and an unrelated-source revision on identical
+frozen contexts. The broader test retains its unverified-source,
+orphan-lineage, unrelated-invariant, and target-side negative controls; those
+do not fill the missing source-revision comparisons.
 
 Validation: rebuilt native extension, then
 `PYTHONPATH=runners/dsl/python python -m pytest -q
 tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
--> `1 passed in 480.62s`. Python compilation and `git diff --check` passed; the
+-> `1 passed in 508.92s`. Python compilation and `git diff --check` passed; the
 tracked native extension and build record were restored afterward.

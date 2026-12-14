@@ -12479,6 +12479,17 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
                     "revision_goal_reached": revision_reached,
                     "guard_constraints_preserved": guard_constraints_preserved,
                 })
+            negative_context = f"{prefix}-unmatched-guard-control"
+            negative_action = dispatch_source_task_action(
+                f"inspect_{prefix}", negative_context, "negative-control",
+                f"{prefix}-start", source_program[0][4], f"{prefix}-other-state")
+            negative_action_attrs = adapter.s.node(negative_action)["attrs"]
+            negative_observation = adapter.inner.neighbours(
+                negative_action, "has_procedure_action_observation")[0]
+            negative_observed_state = adapter.s.node(negative_observation)["attrs"][
+                "observed_state_key"]
+            branch_would_dispatch = negative_observed_state == guard
+            assert not branch_would_dispatch
             revision_evaluation = adapter.s.add_node("ProcedureRevisionEvaluation", {
                 "evaluation_id": f"{source_proposal_attrs['proposal_id']}:source-heldout",
                 "status": "held_out_evaluation_passed",
@@ -12496,7 +12507,14 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
                     adapter.s.node(adapter.inner.neighbours(
                         action, "has_procedure_action_observation")[0])["attrs"].get(
                             "status") == "verified"
-                    for action, _evidence in source_actions),
+                    for action, _evidence in source_actions) and
+                    negative_action_attrs.get("status") == "emitted" and
+                    bool(negative_action_attrs.get("sink_receipt_id")) and
+                    adapter.s.node(adapter.inner.neighbours(
+                        negative_action, "has_action_authorization")[0])["attrs"].get(
+                            "status") == "consumed" and
+                    adapter.s.node(negative_observation)["attrs"].get("status") ==
+                    "verified",
                 "coverage_preserved": all(
                     result["parent_goal_reached"] or result["revision_goal_reached"]
                     for result in heldout_results),
@@ -12508,7 +12526,12 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
                 "newly_covered_context_count": sum(
                     not result["parent_goal_reached"] and
                     result["revision_goal_reached"] for result in heldout_results),
-                "false_activation_count": 0,
+                "false_activation_count": int(branch_would_dispatch),
+                "negative_guard_control_count": 1,
+                "negative_guard_control_context": negative_context,
+                "negative_guard_control_observed_state": negative_observed_state,
+                "negative_guard_control_receipt_id":
+                    negative_action_attrs["sink_receipt_id"],
                 "parent_native_action_count": len(heldout_contexts),
                 "revision_native_action_count": sum(
                     len(actions) for _context, actions, _evidence in source_context_traces),
@@ -12523,6 +12546,23 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             })
             adapter.inner.add_edge_unchecked(
                 source_proposal, "has_revision_evaluation", revision_evaluation)
+            negative_guard_evidence = adapter.s.add_node(
+                "ProcedureRevisionStepEvidence", {
+                    "evidence_id": f"{source_proposal_attrs['proposal_id']}:unmatched-guard",
+                    "procedure_version_id": graph_heldout_version_id,
+                    "revision_step_index": source_proposal_attrs["step_index"],
+                    "branch_program_index": 0,
+                    "evidence_role": "guard_negative_control",
+                    "task_context_id": negative_context,
+                    "status": "receipt_verified_guard_not_matched",
+                    "observed_state_key": negative_observed_state,
+                    "guard_state_key": guard,
+                })
+            adapter.inner.add_edge_unchecked(
+                revision_evaluation, "has_revision_step_evidence",
+                negative_guard_evidence)
+            adapter.inner.add_edge_unchecked(
+                negative_guard_evidence, "has_step_action_request", negative_action)
             for evidence in branch_evidence:
                 adapter.inner.add_edge_unchecked(
                     revision_evaluation, "has_revision_step_evidence", evidence)
@@ -12544,6 +12584,118 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             assert adapter.s.node(definition)["attrs"]["provenance"] == \
                 "held_out_receipt_verified_guarded_expansion"
             assert len(adapter.inner.neighbours(definition, "has_recovery_branch_step")) == 1
+            control_binding = adapter.s.add_node("ProcedureProgramBinding", {
+                "binding_id": f"{prefix}:unmatched-guard-parent-binding",
+                "target_procedure_id": adapter.s.node(definition)["attrs"][
+                    "procedure_id"],
+                "target_model_id": model_id,
+                "status": "target_qualified", "execution_eligible": True,
+                "executable": True,
+            })
+            control_qualification = adapter.s.add_node(
+                "ProcedureBindingQualification", {
+                    "qualification_id": f"{prefix}:unmatched-guard-qualification",
+                    "status": "qualified",
+                })
+            adapter.inner.add_edge_unchecked(
+                adapter.agent, "has_procedure_program_binding", control_binding)
+            adapter.inner.add_edge_unchecked(
+                control_binding, "has_target_procedure", definition)
+            adapter.inner.add_edge_unchecked(
+                control_binding, "has_binding_qualification", control_qualification)
+            local_branch_binding = adapter.s.add_node(
+                "ProcedureBranchProgramBinding", {
+                    "binding_id": f"{prefix}:unmatched-guard-branch-binding",
+                    "target_procedure_id": adapter.s.node(definition)["attrs"][
+                        "procedure_id"],
+                    "target_model_id": model_id,
+                    "status": "target_qualified",
+                    "binding_status": "independently_qualified_local_branch",
+                    "execution_eligible": True, "executable": True,
+                })
+            adapter.inner.add_edge_unchecked(
+                adapter.agent, "has_procedure_branch_program_binding",
+                local_branch_binding)
+            adapter.inner.add_edge_unchecked(
+                local_branch_binding, "has_target_procedure", definition)
+            control_context = f"{prefix}-executor-unmatched-guard-control"
+            control_call = adapter.s.add_node("ProcedureCallRequest", {
+                "call_id": f"{prefix}:executor-unmatched-guard-call",
+                "status": "pending", "source_epoch": 900.0,
+                "entry_state_key": acquired_parent_attrs["entry_state_key"],
+                "goal_state_key": acquired_parent_attrs["goal_state_key"],
+                "task_context_id": control_context,
+            })
+            adapter.inner.add_edge_unchecked(
+                adapter.agent, "has_procedure_call_request", control_call)
+            adapter.inner.add_edge_unchecked(
+                control_call, "calls_through_binding", control_binding)
+            _run_to_fixpoint(adapter)
+            control_actions = adapter.inner.neighbours(
+                control_call, "has_action_request")
+            assert len(control_actions) == 1
+            control_action = control_actions[0]
+            control_action_attrs = adapter.s.node(control_action)["attrs"]
+            control_authorization = adapter.s.add_node("ActionAuthorization", {
+                "status": "pending", "request_id": control_action_attrs["request_id"],
+                "action_key": control_action_attrs["action_key"],
+                "sink_route": control_action_attrs["sink_route"],
+                "source_epoch": control_action_attrs["source_epoch"],
+            })
+            adapter.inner.add_edge_unchecked(
+                control_action, "has_action_authorization", control_authorization)
+            adapter.inner.set_attr(mode, "epoch", control_action_attrs["source_epoch"])
+            world["mode"] = "acquired-parent-counterexample"
+            world["counterexample_state"] = f"{prefix}-executor-other-state"
+            assert adapter.fire_reflexes() == [control_action_attrs["action_key"]]
+            control_emitted = adapter.s.node(control_action)["attrs"]
+            assert control_emitted["status"] == "emitted"
+            assert adapter.s.node(control_authorization)["attrs"]["status"] == "consumed"
+            control_receipt = control_emitted["sink_receipt_id"]
+            assert control_receipt
+            control_observed_state = observed_by_request[control_emitted["request_id"]]
+            assert control_observed_state != guard
+            control_observation = adapter.s.add_node("ProcedureActionObservation", {
+                "status": "verified", "action_request_id": control_emitted["request_id"],
+                "sink_receipt_id": control_receipt,
+                "source_epoch": control_emitted["source_epoch"],
+                "observed_state_key": control_observed_state,
+            })
+            adapter.inner.add_edge_unchecked(
+                control_action, "has_procedure_action_observation", control_observation)
+            _run_to_fixpoint(adapter)
+            assert adapter.s.node(control_call)["attrs"]["status"] == \
+                "failed_verified_effect_mismatch"
+            control_actions = adapter.inner.neighbours(control_call, "has_action_request")
+            assert len(control_actions) == 1
+            assert not any(adapter.s.node(action)["attrs"].get("procedure_branch") is True
+                           for action in control_actions)
+            executor_control_evidence = adapter.s.add_node(
+                "ProcedureRevisionStepEvidence", {
+                    "evidence_id": f"{source_proposal_attrs['proposal_id']}:executor-control",
+                    "procedure_version_id": graph_heldout_version_id,
+                    "revision_step_index": source_proposal_attrs["step_index"],
+                    "branch_program_index": 0,
+                    "evidence_role": "guard_executor_control",
+                    "task_context_id": control_context,
+                    "status": "receipt_verified_no_branch_dispatch",
+                    "observed_state_key": control_observed_state,
+                    "guard_state_key": guard,
+                })
+            adapter.inner.add_edge_unchecked(
+                revision_evaluation, "has_revision_step_evidence",
+                executor_control_evidence)
+            adapter.inner.add_edge_unchecked(
+                executor_control_evidence, "has_step_action_request", control_action)
+            adapter.inner.set_attr(
+                revision_evaluation, "negative_guard_executor_call_id",
+                adapter.s.node(control_call)["attrs"]["call_id"])
+            adapter.inner.set_attr(
+                revision_evaluation, "negative_guard_executor_receipt_id", control_receipt)
+            adapter.inner.set_attr(
+                revision_evaluation, "negative_guard_executor_status",
+                "no_recovery_branch_dispatched")
+            adapter.inner.set_attr(revision_evaluation, "false_activation_count", 0)
         return definition
 
     create_source_branch("space-branch-model", "space-blocked-task", "space",
