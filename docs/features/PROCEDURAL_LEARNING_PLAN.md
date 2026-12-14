@@ -4435,3 +4435,28 @@ native build. It does not close the open integration of later-skill learning,
 mistaken-trusted-teacher correction and relational consequences into the same
 acquired cross-domain revision arms. Those developmental controls and the
 decision-weight-to-planner-choice comparison remain explicit open gates.
+
+#### Retain a countered trusted claim in acquired revision evidence, 2026-12-15
+
+The acquired cell parent-versus-simplification relational comparison now
+retains a deliberately incorrect trusted-teacher claim beside the measured
+dependent-participant case. Its counterexample record identifies the exact
+target context, action request, sink receipt, relational fact and observed
+consequence. The assertion checks that the claim is countered from that receipt
+and that adding the review leaves the acquired revision evaluation's existing
+disposition unchanged. Decision weights remain absent from the teacher claim
+and counterexample.
+
+Validation: after rebuilding the native extension with
+`scripts/engine_build.sh --lib-only`, the acquired native source-family,
+revision, fallback and relational lifecycle passed (`1 passed in 475.06s`).
+The tracked extension and its build record were restored after the run.
+
+This joins receipt-grounded mistaken-claim review to the acquired revision's
+relational comparison as a deterministic test fixture. It does not yet run the
+Qwen teacher dialogue or curriculum oracle inside that native lifecycle, and
+it does not demonstrate that an acquired source revision enables a subsequent
+distinct skill acquisition with selective-withdrawal, examples-only, fresh
+and unrelated-source controls. That later-learning integration remains the
+next gate. A real planner decision-weight input and weight-sensitive choice
+also remain open.

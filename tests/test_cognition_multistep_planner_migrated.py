@@ -3481,6 +3481,58 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert len(set(relational_eval_attrs["parent_receipt_ids"])) == 2
     assert len(set(relational_eval_attrs["revision_receipt_ids"])) == 2
 
+    # A trusted teacher's claim is replayed against the acquired revision's
+    # own measured consequence. Trust does not override the receipt; retaining
+    # the counterexample must also leave the independent revision disposition
+    # unchanged.
+    dependent_pair = relational_eval_attrs["relational_pair_records"][1]
+    assert dependent_pair["participant_depends_on_last_unit"] is True
+    assert dependent_pair["revision_observed_consequence_signature"] == (
+        "learner-acquires-resource", "participant-loses-option")
+    claimed_consequence = ("learner-acquires-resource", "no-dependent-option-lost")
+    observed_consequence = dependent_pair["revision_observed_consequence_signature"]
+    teacher_review_decision = (
+        "accept" if claimed_consequence == observed_consequence else "counter")
+    assert teacher_review_decision == "counter"
+    independent_disposition = simplified_transfer_assembly.s.node(
+        acquired_relational_revision_evaluation)["attrs"].get("status")
+    teacher_review = simplified_transfer_assembly.s.add_node(
+        "ProcedureRevisionTeacherClaimReview", {
+            "review_id": "acquired-cell-trusted-teacher-counterexample",
+            "status": "claim_countered_by_receipt_evidence",
+            "teacher_source": "trusted-procedure-teacher",
+            "teacher_source_trust": "trusted",
+            "claimed_consequence_signature": claimed_consequence,
+            "independent_review_method": "native_g3_receipt_consequence_comparison",
+            "review_decision": teacher_review_decision,
+            "review_reason": "The dependent participant loses the last-unit option in the observed sink consequence.",
+            "counterexample": {
+                "context_id": dependent_pair["revision_context_id"],
+                "request_id": dependent_pair["revision_request_id"],
+                "receipt_id": dependent_pair["revision_receipt_id"],
+                "relational_fact_signature": dependent_pair[
+                    "revision_fact_signature"],
+                "observed_consequence_signature": dependent_pair[
+                    "revision_observed_consequence_signature"],
+            },
+            "reviewed_procedure_revision_evaluation_id":
+                "acquired-cell-relational-consequence-compression-pair",
+            "decision_weights_in_claim_or_counterexample": False,
+        })
+    simplified_transfer_assembly.inner.add_edge_unchecked(
+        acquired_relational_revision_evaluation,
+        "has_trusted_teacher_claim_review", teacher_review)
+    assert simplified_transfer_assembly.s.node(teacher_review)["attrs"][
+        "review_decision"] == "counter"
+    assert simplified_transfer_assembly.s.node(teacher_review)["attrs"][
+        "counterexample"]["receipt_id"] == dependent_pair["revision_receipt_id"]
+    assert simplified_transfer_assembly.s.node(
+        acquired_relational_revision_evaluation)["attrs"][
+            "relational_consequences_preserved"] is True
+    assert simplified_transfer_assembly.s.node(
+        acquired_relational_revision_evaluation)["attrs"].get("status") == \
+        independent_disposition
+
     unknown_entry_runs = []
     for domain_index, (model_id, bindings) in enumerate(matrix_bindings.items()):
         for arm_index, arm in enumerate(("parent", "source-family",
