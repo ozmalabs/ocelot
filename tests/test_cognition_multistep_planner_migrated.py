@@ -1074,6 +1074,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
          ("locate_archive", "archive-mid", "archive-core-done", 9.0, 1.5),
          ("verify_archive", "archive-core-done", "archive-verified", 1.0, 1.0),
          ("report_archive", "archive-verified", "goal", 1.0, 1.0)])
+    onward_target_history = acquire(
+        "ledger-model", "ledger-goal", "ledger-task-onward-transfer",
+        [("prepare_ledger", "s0", "ledger-entry", 1.0, 1.0),
+         ("inspect_ledger", "ledger-entry", "ledger-mid", 3.0, 1.5),
+         ("process_ledger", "ledger-mid", "ledger-core-done", 9.0, 1.5),
+         ("finish_ledger", "ledger-core-done", "goal", 1.0, 1.0)])
     independent_archive_histories = [
         acquire("archive-model", "archive-goal", f"archive-task-independent-{suffix}",
                 [("prepare_archive", "s0", "archive-entry", 1.0, 1.0),
@@ -3528,6 +3534,202 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert transfer_costs["total_native_action_count"] == 35
     assert transfer_costs["source_revision_planner_expansion_count"] == 2.0
     assert transfer_costs["all_native_receipts_unique"] is True
+
+    overlapping_evaluation = branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": f"{target_version_id}:overlapping-source-witness",
+        "status": "held_out_evaluation_passed", "held_out_case_count": 2,
+        "transfer_partition_role": "source_witness",
+        "receipt_verified_history_count": 2,
+        "target_context_pair": ("archive-branch-a", "archive-branch-b"),
+        "all_receipts_verified": True, "coverage_preserved": True,
+        "constraints_preserved": True, "regression_count": 0,
+        "false_activation_count": 0, "recovery_branch_step_index": 0,
+    })
+    branch_adapter.inner.add_edge_unchecked(
+        target_proposal, "has_revision_evaluation", overlapping_evaluation)
+    for evidence in target_evidence:
+        branch_adapter.inner.add_edge_unchecked(
+            overlapping_evaluation, "has_revision_step_evidence", evidence)
+    _run_to_fixpoint(branch_adapter)
+    assert branch_adapter.s.node(target_revision)["attrs"][
+        "transfer_partition_role"] == "target_held_out"
+
+    # A held-out target revision must earn source-witness status again using
+    # fresh, disjoint contexts and native receipts before onward transfer.
+    onward_evidence = []
+    for suffix, epoch in (("a", 90.0), ("b", 91.0)):
+        context_id = f"archive-onward-witness-{suffix}"
+        target_worlds[f"{context_id}:repair_archive"] = ("archive-stale", False)
+        action, evidence = record_branch_history(
+            target_revision, target_version_id, context_id=context_id,
+            operation="repair_archive", guard="archive-stale",
+            resume="archive-entry", epoch=epoch, duration=1.0)
+        branch_adapter.inner.add_edge_unchecked(
+            inferred_target_step, "has_revision_step_evidence", evidence)
+        onward_evidence.append((action, evidence))
+    onward_evaluation = branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": f"{target_version_id}:fresh-source-witness",
+        "status": "held_out_evaluation_passed", "held_out_case_count": 2,
+        "transfer_partition_role": "source_witness",
+        "receipt_verified_history_count": 2,
+        "target_context_pair": ("archive-onward-witness-a",
+                                "archive-onward-witness-b"),
+        "all_receipts_verified": True, "coverage_preserved": True,
+        "constraints_preserved": True, "regression_count": 0,
+        "false_activation_count": 0, "recovery_branch_step_index": 0,
+        "recovery_branch_dispatch_count": 2,
+        "evidence_origin": "native_g3_held_out_execution",
+    })
+    branch_adapter.inner.add_edge_unchecked(
+        target_proposal, "has_revision_evaluation", onward_evaluation)
+    for _action, evidence in onward_evidence:
+        branch_adapter.inner.add_edge_unchecked(
+            onward_evaluation, "has_revision_step_evidence", evidence)
+    _run_to_fixpoint(branch_adapter)
+    target_revision_attrs = branch_adapter.s.node(target_revision)["attrs"]
+    assert target_revision_attrs["transfer_partition_role"] == "source_witness", {
+        "revision": {key: target_revision_attrs.get(key) for key in (
+            "status", "revision_kind", "evidence_status", "feedback_chain_status",
+            "transfer_partition_role", "revision_evaluation_id", "step_count",
+            "recovery_branch_step_index")},
+        "branch": {key: branch_adapter.s.node(inferred_target_step)["attrs"].get(key)
+                   for key in ("binding_status", "step_index", "branch_step_index",
+                               "provenance")},
+        "witness": branch_adapter.s.node(onward_evaluation)["attrs"],
+        "evidence": [{"evidence": branch_adapter.s.node(evidence)["attrs"],
+                      "action": branch_adapter.s.node(action)["attrs"],
+                      "auth": [branch_adapter.s.node(auth)["attrs"] for auth in
+                               branch_adapter.inner.neighbours(
+                                   action, "has_action_authorization")],
+                      "obs": [branch_adapter.s.node(obs)["attrs"] for obs in
+                              branch_adapter.inner.neighbours(
+                                  action, "has_procedure_action_observation")]}
+                     for action, evidence in onward_evidence],
+    }
+    assert target_revision_attrs["source_witness_evaluation_id"] == \
+        f"{target_version_id}:fresh-source-witness"
+    assert set(target_revision_attrs["source_witness_context_pair"]) == {
+        "archive-onward-witness-a", "archive-onward-witness-b"}
+    source_branch_attrs = branch_adapter.s.node(inferred_target_step)["attrs"]
+    assert set(source_branch_attrs["evidence_contexts"]) == {
+        "archive-onward-witness-a", "archive-onward-witness-b"}
+    assert source_branch_attrs["source_receipt_id"] in {
+        branch_adapter.s.node(action)["attrs"]["sink_receipt_id"]
+        for action, _evidence in onward_evidence}
+    onward_families = [family for family in branch_adapter.s.nodes(
+        "ProcedureBranchProgramFamily")
+        if "archive-model" in branch_adapter.s.node(family)["attrs"].get(
+            "source_models", ())]
+    assert onward_families, [branch_adapter.s.node(family)["attrs"]
+                             for family in branch_adapter.s.nodes(
+                                 "ProcedureBranchProgramFamily")]
+
+    # Carry that freshly witnessed revision into a fourth, independently
+    # acquired domain and let the graph align its local recovery route.
+    ledger_parent = import_package(branch_adapter, onward_target_history)
+    ledger_failure_proposal = create_failure_driven_proposal(
+        ledger_parent, model_prefix="ledger-target", guard="ledger-stale")
+    ledger_proposal, ledger_version_id, ledger_plan, _ledger_budget = plan_source_expansion(
+        ledger_parent, ledger_failure_proposal, guard="ledger-stale",
+        resume="ledger-entry", operation="repair_ledger", duration=1.0,
+        reuse_manifold=False)
+    assert branch_adapter.s.node(ledger_plan)["attrs"]["status"] == "solved"
+    ledger_evidence = []
+    for suffix, epoch in (("a", 100.0), ("b", 101.0)):
+        _action, evidence = record_branch_history(
+            None, ledger_version_id, context_id=f"ledger-branch-{suffix}",
+            operation="repair_ledger", guard="ledger-stale",
+            resume="ledger-entry", epoch=epoch, duration=1.0)
+        ledger_evidence.append(evidence)
+    ledger_evaluation = branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": f"{ledger_version_id}:native-heldout-evaluation",
+        "status": "held_out_evaluation_passed", "held_out_case_count": 2,
+        "transfer_partition_role": "target_held_out",
+        "receipt_verified_history_count": 2,
+        "target_context_pair": ("ledger-target-control", "ledger-branch-a",
+                                "ledger-branch-b"),
+        "all_receipts_verified": True, "coverage_preserved": True,
+        "constraints_preserved": True, "regression_count": 0,
+        "false_activation_count": 0, "recovery_branch_step_index": 0,
+        "recovery_branch_guard_state": "ledger-stale",
+        "recovery_branch_program_term": [
+            ("step", 0, "repair_ledger", "ledger-stale", "ledger-entry", 1.0,
+             [[0.0]], [1.0], [[0.0]], [1.0], "joule")],
+        "recovery_branch_dispatch_count": 2,
+        "evidence_origin": "native_g3_held_out_execution",
+    })
+    branch_adapter.inner.add_edge_unchecked(
+        ledger_proposal, "has_revision_evaluation", ledger_evaluation)
+    for evidence in ledger_evidence:
+        branch_adapter.inner.add_edge_unchecked(
+            ledger_evaluation, "has_revision_step_evidence", evidence)
+    _run_to_fixpoint(branch_adapter)
+    ledger_revisions = [revision for revision in
+        branch_adapter.inner.neighbours(ledger_proposal, "produced_revision")
+        if branch_adapter.s.node(revision)["attrs"].get("version_id") == ledger_version_id]
+    assert len(ledger_revisions) == 1
+    ledger_revision = ledger_revisions[0]
+    ledger_revision_id = branch_adapter.s.node(ledger_revision)["attrs"]["procedure_id"]
+    ledger_bindings = [binding for binding in branch_adapter.s.nodes(
+        "ProcedureBranchProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        ledger_revision_id and any(
+            "archive-model" in branch_adapter.s.node(family)["attrs"].get(
+                "source_models", ()) and
+            branch_adapter.s.node(binding)["attrs"].get("family_id") ==
+            branch_adapter.s.node(family)["attrs"].get("family_id")
+            for family in onward_families)]
+    assert ledger_bindings, {
+        "onward_source_families": [branch_adapter.s.node(family)["attrs"]
+                                   for family in onward_families],
+        "ledger_revision": branch_adapter.s.node(ledger_revision)["attrs"],
+        "ledger_bindings": [branch_adapter.s.node(binding)["attrs"]
+                            for binding in branch_adapter.s.nodes(
+                                "ProcedureBranchProgramBinding")
+                            if branch_adapter.s.node(binding)["attrs"].get(
+                                "target_procedure_id") == ledger_revision_id],
+    }
+    assert all(branch_adapter.s.node(binding)["attrs"].get("status") ==
+               "target_qualified" and
+               branch_adapter.s.node(binding)["attrs"].get("execution_eligible") is True
+               for binding in ledger_bindings)
+    ledger_family_ids = {branch_adapter.s.node(binding)["attrs"].get("family_id")
+                         for binding in ledger_bindings}
+    onward_source_families = [family for family in onward_families
+                              if branch_adapter.s.node(family)["attrs"].get(
+                                  "family_id") in ledger_family_ids]
+    assert any(target_revision in branch_adapter.inner.neighbours(
+        family, "has_source_procedure") for family in onward_source_families)
+    ledger_failure_actions = branch_adapter.inner.neighbours(
+        ledger_failure_proposal, "motivated_by_action_receipt")
+    ledger_adaptation_actions = [action for evidence in ledger_evidence
+        for action in branch_adapter.inner.neighbours(evidence, "has_step_action_request")]
+    onward_witness_actions = [action for action, _evidence in onward_evidence]
+    marginal_receipts = [
+        branch_adapter.s.node(action)["attrs"].get("sink_receipt_id")
+        for action in (*onward_witness_actions, *ledger_failure_actions,
+                       *ledger_adaptation_actions)
+    ] + [step["action"].get("sink_receipt_id")
+         for step in onward_target_history["steps"]]
+    assert len(marginal_receipts) == 10
+    assert None not in marginal_receipts and len(set(marginal_receipts)) == 10
+    assert branch_adapter.s.node(ledger_plan)["attrs"]["expanded_count"] == 1.0
+    onward_cost_record = branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "archive-source-to-ledger-onward-transfer-costs",
+        "comparison_kind": "acquired_revision_onward_transfer_marginal_costs",
+        "source_model": "archive-model", "target_model": "ledger-model",
+        "fresh_source_witness_action_count": len(onward_witness_actions),
+        "target_acquisition_action_count": len(onward_target_history["steps"]),
+        "target_failure_action_count": len(ledger_failure_actions),
+        "target_adaptation_action_count": len(ledger_adaptation_actions),
+        "target_planner_expansion_count": 1,
+        "marginal_native_action_count": len(marginal_receipts),
+        "marginal_action_receipt_ids": tuple(marginal_receipts),
+        "all_marginal_receipts_unique": True,
+        "evidence_origin": "native_g3_acquired_revision_onward_transfer",
+    })
+    assert branch_adapter.s.node(onward_cost_record)["attrs"][
+        "marginal_action_receipt_ids"] == tuple(marginal_receipts)
     branch_adapter.close()
     control.close()
     assembly.close()

@@ -2530,6 +2530,45 @@ this change (`103 passed`). The generated process-lifting seed SHA-256 is
 `9d6f6e708632838b6b6788804e1d39fab4ecff1563443941a85d32e17f690e36`;
 `git diff --check` is clean for the generator, seed and tests.
 
+#### Fresh source-witness requalification and onward transfer, 2026-12-14
+
+The acquired archive revision is no longer treated as a source merely because
+it passed in its first held-out target contexts. An opt-in graph rule now
+requires a second passed evaluation in two distinct contexts disjoint from the
+original target partition. It checks coverage and constraints, zero recorded
+regressions and false activations, matching branch position, and two native
+branch records with consumed authorizations and verified observations. The
+evaluation must link exactly those two branch records. Overlapping old
+contexts are an explicit negative control and leave the revision
+`target_held_out`. Passing fresh evidence changes its transfer role and updates
+the branch's canonical source receipt anchor to a receipt from the new pair.
+
+In the acquired lifecycle test, the freshly requalified archive revision joins
+a branch family with a distinct source model. That family then qualifies a
+branch binding on an independently acquired ledger procedure in a fourth
+domain, using the ledger target's own planner proposal and two receipt-verified
+held-out branch histories. The test records 10 unique native action receipts
+for the marginal onward path (2 fresh archive witnesses, 4 ledger acquisition
+steps, 2 ledger failure records and 2 ledger branch adaptations), plus one
+planner expansion. The process-induction, process-lifting and multi-step
+planner suites pass together (`103 passed`); the focused acquired lifecycle
+test also passes. The regenerated process-lifting seed SHA-256 is
+`c2c912f490bbdaf5260f07418c1ed8c6c299333401ade9372435518263615407`, and
+`git diff --check` is clean.
+
+This is evidence for source-witness requalification and fourth-domain branch
+binding for a one-step recovery branch in the controlled fixture. Longer
+recovery branches still need complete per-step fresh witness evidence before
+they can be requalified. It does not yet run the ledger binding,
+compare onward reuse with matched independent rediscovery, unrelated-source
+and transfer-disabled controls, or charge all earlier source acquisition and
+graph work. It does not establish a reuse break-even point or broad procedure
+coverage. Next, execute and compare the ledger branch through the native call
+path, add the matched onward controls and full work accounting, then connect
+the acquired simplification plus verified parent fallback to the same frozen
+caller set. Keep all revisions opt-in until those comparisons support wider
+qualification.
+
 Exit when the revision succeeds in additional held-out context families
 while retaining prior competence within frozen margins and respecting the
 same constraints. Report coverage by family, false activations, abstentions,
