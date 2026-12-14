@@ -215,6 +215,8 @@ def _graph_planner(transitions, *, enabled=True, remaining=16.0, depth_limit=8.0
             transition_attrs["planner_relational_fact_signature"] = profile[3]
         if len(profile) > 4:
             transition_attrs["planner_relational_consequence_signature"] = profile[4]
+        if len(profile) > 5:
+            transition_attrs["decision_value_vector"] = profile[5]
         transition = adapter.s.add_node("CognitionPlanTransition", transition_attrs)
         receipt = adapter.s.add_node("CognitionManifoldFeasibilityReceipt", {
             "status": "verified", "verifier_kind": "native_future_manifold_projection",
@@ -684,7 +686,7 @@ def _imagined_arbitration_case(transitions, *, reflexes=None, model_id="model-1"
                                goal_id="goal-1", request_id="plan-1",
                                start_state_key="s0", goal_state_key="goal",
                                required_horizon=2.0, source_epoch=4.0,
-                               intervention_unit="joule"):
+                               intervention_unit="joule", decision_weight_profile=None):
     from scripts.gen_imagined_candidate_arbitration_seed import build_seed
 
     adapter, request, _budget = _graph_planner(
@@ -692,6 +694,15 @@ def _imagined_arbitration_case(transitions, *, reflexes=None, model_id="model-1"
         goal_id=goal_id, request_id=request_id, start_state_key=start_state_key,
         goal_state_key=goal_state_key, source_epoch=source_epoch,
         intervention_unit=intervention_unit)
+    if decision_weight_profile is not None:
+        profile_node = adapter.s.add_node("CognitionDecisionWeightProfile", {
+            "status": "active", "profile_kind": "two_value_terminal_outcome",
+            "profile_id": decision_weight_profile[0],
+            "weight_vector": decision_weight_profile[1],
+            "weight_signature": decision_weight_profile[2],
+        })
+        adapter.inner.add_edge_unchecked(
+            request, "has_decision_weight_profile", profile_node)
     planner_rule_steps = _run_to_fixpoint(adapter)
     context = adapter.s.add_node("DualProcessContext", {
         "status": "escalated", "epoch": float(source_epoch),
@@ -799,6 +810,75 @@ def test_tied_minimum_candidates_keep_distinct_system_two_action_ids():
     for candidate, invocation in zip(candidates, invocations):
         assert adapter.inner.neighbours(invocation, "invokes_candidate") == [candidate]
         assert len(adapter.inner.neighbours(invocation, "has_terminal_path_arrival")) == 1
+
+
+def test_decision_weights_rank_feasible_plans_without_erasing_relational_trace():
+    transitions = [
+        ("s0", "collect_last_unit", "collected", 2, 1.0, 1.0, "joule",
+         ("last-accessible-unit", "participant-depends"),
+         ("learner-acquires-resource", "participant-loses-option")),
+        ("collected", "finish_collect", "goal", 2, 1.0, 1.0, "joule",
+         None, None, [1.0, 0.0]),
+        ("s0", "leave_last_unit", "preserved", 2, 1.0, 1.0, "joule",
+         ("last-accessible-unit", "participant-depends"),
+         ("learner-forgoes-resource", "participant-retains-option")),
+        ("preserved", "finish_preserve", "goal", 2, 1.0, 1.0, "joule",
+         None, None, [0.0, 1.0]),
+    ]
+    cases = []
+    for profile_id, weights in (("resource-priority", [1.0, 0.0]),
+                                ("option-priority", [0.0, 1.0])):
+        adapter, request, _context, _policy = _imagined_arbitration_case(
+            transitions, decision_weight_profile=(profile_id, weights, tuple(weights)))
+        revisions = adapter.inner.neighbours(request, "has_system_two_decision_revision")
+        assert len(revisions) == 1
+        revision = revisions[0]
+        action = adapter.inner.neighbours(revision, "has_action_request")[0]
+        cases.append((adapter, revision, action))
+    assert [case[2] and case[0].s.node(case[2]) ["attrs"]["action_key"]
+            for case in cases] == ["collect_last_unit", "leave_last_unit"]
+    for adapter, revision, action in cases:
+        attrs = adapter.s.node(action)["attrs"]
+        assert attrs["decision_weight_profile_id"] in {
+            "resource-priority", "option-priority",
+        }
+        assert attrs["decision_weight_scope"] == "candidate_terminal_outcome"
+        assert attrs["weighted_decision_score"] == 1.0
+        trace = attrs["planner_relational_projection_trace"]
+        assert trace[0][0] == ("last-accessible-unit", "participant-depends")
+        assert trace[0][1] is not None
+
+
+def test_decision_weight_tie_abstains_without_releasing_plan():
+    transitions = [
+        ("s0", "collect", "collected", 2),
+        ("collected", "finish_collect", "goal", 2, 1.0, 1.0, "joule",
+         None, None, [1.0, 0.0]),
+        ("s0", "preserve", "preserved", 2),
+        ("preserved", "finish_preserve", "goal", 2, 1.0, 1.0, "joule",
+         None, None, [0.0, 1.0]),
+    ]
+    adapter, request, _context, _policy = _imagined_arbitration_case(
+        transitions, decision_weight_profile=("balanced", [1.0, 1.0], (1.0, 1.0)))
+    assert adapter.s.node(request)["attrs"]["status"] == "unknown"
+    assert adapter.s.node(request)["attrs"]["terminal_reason"] == "decision_weight_tie_abstained"
+    assert adapter.inner.neighbours(request, "has_system_two_decision_revision") == []
+
+
+def test_decision_weights_abstain_when_any_feasible_plan_lacks_outcome_values():
+    transitions = [
+        ("s0", "scored", "scored-state", 2),
+        ("scored-state", "finish_scored", "goal", 2, 1.0, 1.0, "joule",
+         None, None, [1.0, 0.0]),
+        ("s0", "unscored", "unscored-state", 2),
+        ("unscored-state", "finish_unscored", "goal", 2),
+    ]
+    adapter, request, _context, _policy = _imagined_arbitration_case(
+        transitions, decision_weight_profile=("resource", [1.0, 0.0], (1.0, 0.0)))
+    assert adapter.s.node(request)["attrs"]["status"] == "unknown"
+    assert adapter.s.node(request)["attrs"]["terminal_reason"] == \
+        "decision_weight_missing_outcome_values"
+    assert adapter.inner.neighbours(request, "has_system_two_decision_revision") == []
 
 
 def test_no_grounding_before_receipt():

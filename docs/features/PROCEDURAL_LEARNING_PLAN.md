@@ -4656,3 +4656,39 @@ Validation: rebuilt native extension, then
 tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
 -> `1 passed in 484.63s`. Python compilation and `git diff --check` passed; the
 tracked native extension and build record were restored afterward.
+
+#### Opt-in planner choice under varied decision weights, 2026-12-15
+
+The cognition planner now accepts an optional graph-linked
+`CognitionDecisionWeightProfile`. With no active profile, the existing
+Pareto/manifold selection path remains in force. With an active profile, the
+planner first completes feasibility selection, then scores only feasible
+candidate paths against a two-value terminal outcome vector. It carries the
+profile ID, weight signature, score and score scope through the candidate,
+`SystemTwoDecisionRevision` and released `ActionRequest`; these fields remain
+separate from the path's relational fact/consequence trace. Invalid profiles,
+missing candidate outcome vectors and tied scores abstain without releasing a
+plan. The implementation is intentionally limited to two-value terminal
+vectors and does not aggregate values across a path or learn decision weights.
+
+A paired graph fixture keeps the last-unit dependency fact fixed, varies the
+weight profile, and confirms the planner releases `collect_last_unit` under
+resource priority and `leave_last_unit` under option priority. Both resulting
+action requests retain the same participant-dependency fact and the selected
+route's distinct projected consequence. A tie and a feasible candidate with
+missing values each close as unknown with no decision revision. This closes
+the decision-level choice gap for a synthetic planner fixture. It does not yet
+show a sink-observed consequence from these weighted choices, compare planner,
+parent procedure and revised procedure on the paired-world intervention, or
+connect the weighted planner trace to the acquired 16-context promotion
+comparison. The sink-channel consequence/weight fixture remains a separate
+receipt-path control. No moral verdict or general relational sensitivity is
+claimed.
+
+Validation: seed generation, Python compilation and `git diff --check` passed.
+The focused planner/arbitration selection passed (5 tests). The full planner
+module reported 59 passed and 4 failed. The failures are in pre-existing
+acquired revision/authority-scope fixtures (scope qualification mismatch and
+test-local acquisition helper failures); they need a clean follow-up before a
+full-suite pass can be claimed. No native artifacts were rebuilt in this
+validation run.

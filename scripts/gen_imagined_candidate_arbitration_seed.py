@@ -165,6 +165,10 @@ def reopen_rule():
                 "path_identity": T(A("candidate", "path_identity")),
                 "planner_relational_projection_trace": T(
                     A("candidate", "planner_relational_projection_trace")),
+                "decision_weight_profile_id": T(A("candidate", "decision_weight_profile_id")),
+                "decision_weight_signature": T(A("candidate", "decision_weight_signature")),
+                "weighted_decision_score": T(A("candidate", "weighted_decision_score")),
+                "decision_weight_scope": T(A("candidate", "decision_weight_scope")),
                 "provenance_kind": "imagined", "grounding_status": "ungrounded",
             }],
             ["add_edge", "planner_request", "has_system_two_decision_revision", "revision", {}],
@@ -179,6 +183,10 @@ def reopen_rule():
                 "expected_state_key": T(A("candidate", "first_successor_state_key")),
                 "planner_relational_projection_trace": T(
                     A("candidate", "planner_relational_projection_trace")),
+                "decision_weight_profile_id": T(A("candidate", "decision_weight_profile_id")),
+                "decision_weight_signature": T(A("candidate", "decision_weight_signature")),
+                "weighted_decision_score": T(A("candidate", "weighted_decision_score")),
+                "decision_weight_scope": T(A("candidate", "decision_weight_scope")),
                 "candidate_provenance": "imagined", "observation_status": "not_observed",
             }],
             ["add_edge", "agent", "has_action_request", "action_request", {}],

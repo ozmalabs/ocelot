@@ -170,6 +170,18 @@
       }
     },
     {
+      "provenance": "seed:cognition_planner:has_decision_weight_profile:CognitionPlanRequest:CognitionDecisionWeightProfile",
+      "src": {
+        "type": "CognitionPlanRequest",
+        "var": "src"
+      },
+      "edge_type": "has_decision_weight_profile",
+      "tgt": {
+        "type": "CognitionDecisionWeightProfile",
+        "var": "tgt"
+      }
+    },
+    {
       "provenance": "seed:cognition_planner:has_model_start_state:CognitionPlanRequest:BeliefState",
       "src": {
         "type": "CognitionPlanRequest",
@@ -6297,6 +6309,16 @@
                 }
               }
             },
+            "terminal_decision_value_vector": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "transition"
+                },
+                "key": "decision_value_vector"
+              }
+            },
             "action_key": {
               "__term__": {
                 "type": "Attr",
@@ -7305,6 +7327,10 @@
             "arbitration_consumed": 0.0,
             "observation_status": "not_observed",
             "grounding_status": "ungrounded",
+            "decision_weight_profile_id": null,
+            "decision_weight_signature": null,
+            "weighted_decision_score": null,
+            "decision_weight_scope": "none",
             "model_epoch": {
               "__term__": {
                 "type": "Attr",
@@ -7393,6 +7419,16 @@
                   "name": "terminal_arrival"
                 },
                 "key": "planner_relational_projection_trace"
+              }
+            },
+            "terminal_decision_value_vector": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "terminal_arrival"
+                },
+                "key": "terminal_decision_value_vector"
               }
             }
           }
@@ -8572,6 +8608,1436 @@
       ]
     },
     {
+      "name": "cp_abstain_weighted_missing_outcome",
+      "area": "cognition_planner",
+      "order": 26.01,
+      "latency_class": "hard_realtime",
+      "batch": false,
+      "match": [
+        [
+          "agent",
+          "has_cognition_planner_policy",
+          "policy"
+        ],
+        [
+          "agent",
+          "has_cognition_plan_request",
+          "request"
+        ],
+        [
+          "request",
+          "has_decision_weight_profile",
+          "profile"
+        ],
+        [
+          "request",
+          "has_imagined_plan_candidate",
+          "candidate"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "policy"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "searching"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "search_complete"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "profile"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "active"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "feasible_path"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Count",
+                "source": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "candidate"
+                  },
+                  "key": "terminal_decision_value_vector"
+                }
+              },
+              "b": {
+                "type": "Lit",
+                "value": 2
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "request",
+          "status",
+          "unknown"
+        ],
+        [
+          "set_attr",
+          "request",
+          "terminal_reason",
+          "decision_weight_missing_outcome_values"
+        ]
+      ]
+    },
+    {
+      "name": "cp_abstain_invalid_weight_profile",
+      "area": "cognition_planner",
+      "order": 26.01,
+      "latency_class": "hard_realtime",
+      "batch": false,
+      "match": [
+        [
+          "agent",
+          "has_cognition_planner_policy",
+          "policy"
+        ],
+        [
+          "agent",
+          "has_cognition_plan_request",
+          "request"
+        ],
+        [
+          "request",
+          "has_decision_weight_profile",
+          "profile"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "policy"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "searching"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "search_complete"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "profile"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "active"
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "profile"
+                    },
+                    "key": "profile_kind"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": "two_value_terminal_outcome"
+                  }
+                }
+              },
+              {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Count",
+                    "source": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "profile"
+                      },
+                      "key": "weight_vector"
+                    }
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": 2
+                  }
+                }
+              },
+              {
+                "type": "Not",
+                "arg": {
+                  "type": "Gte",
+                  "a": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "profile"
+                      },
+                      "key": "weight_vector"
+                    },
+                    "index": {
+                      "type": "Lit",
+                      "value": 0
+                    }
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": 0
+                  }
+                }
+              },
+              {
+                "type": "Not",
+                "arg": {
+                  "type": "Gte",
+                  "a": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "profile"
+                      },
+                      "key": "weight_vector"
+                    },
+                    "index": {
+                      "type": "Lit",
+                      "value": 1
+                    }
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": 0
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "request",
+          "status",
+          "unknown"
+        ],
+        [
+          "set_attr",
+          "request",
+          "terminal_reason",
+          "invalid_decision_weight_profile"
+        ]
+      ]
+    },
+    {
+      "name": "cp_score_weighted_feasible_candidate",
+      "area": "cognition_planner",
+      "order": 26.0,
+      "latency_class": "hard_realtime",
+      "batch": true,
+      "match": [
+        [
+          "agent",
+          "has_cognition_planner_policy",
+          "policy"
+        ],
+        [
+          "agent",
+          "has_cognition_plan_request",
+          "request"
+        ],
+        [
+          "request",
+          "has_decision_weight_profile",
+          "profile"
+        ],
+        [
+          "request",
+          "has_imagined_plan_candidate",
+          "candidate"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "policy"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "searching"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "search_complete"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "profile"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "active"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "profile"
+              },
+              "key": "profile_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "two_value_terminal_outcome"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "feasible_path"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate"
+              },
+              "key": "weighted_decision_score"
+            },
+            "b": {
+              "type": "Lit",
+              "value": null
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "profile"
+                },
+                "key": "weight_vector"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 2
+            }
+          },
+          {
+            "type": "Gte",
+            "a": {
+              "type": "IndexAt",
+              "seq": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "profile"
+                },
+                "key": "weight_vector"
+              },
+              "index": {
+                "type": "Lit",
+                "value": 0
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Gte",
+            "a": {
+              "type": "IndexAt",
+              "seq": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "profile"
+                },
+                "key": "weight_vector"
+              },
+              "index": {
+                "type": "Lit",
+                "value": 1
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "candidate"
+                },
+                "key": "terminal_decision_value_vector"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 2
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "candidate",
+          "decision_weight_profile_id",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "profile"
+              },
+              "key": "profile_id"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "candidate",
+          "decision_weight_signature",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "profile"
+              },
+              "key": "weight_signature"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "candidate",
+          "weighted_decision_score",
+          {
+            "__term__": {
+              "type": "Plus",
+              "items": [
+                {
+                  "type": "Times",
+                  "items": [
+                    {
+                      "type": "IndexAt",
+                      "seq": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "profile"
+                        },
+                        "key": "weight_vector"
+                      },
+                      "index": {
+                        "type": "Lit",
+                        "value": 0
+                      }
+                    },
+                    {
+                      "type": "IndexAt",
+                      "seq": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate"
+                        },
+                        "key": "terminal_decision_value_vector"
+                      },
+                      "index": {
+                        "type": "Lit",
+                        "value": 0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "Times",
+                  "items": [
+                    {
+                      "type": "IndexAt",
+                      "seq": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "profile"
+                        },
+                        "key": "weight_vector"
+                      },
+                      "index": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    },
+                    {
+                      "type": "IndexAt",
+                      "seq": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate"
+                        },
+                        "key": "terminal_decision_value_vector"
+                      },
+                      "index": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "candidate",
+          "decision_weight_scope",
+          "candidate_terminal_outcome"
+        ]
+      ]
+    },
+    {
+      "name": "cp_abstain_weighted_tie",
+      "area": "cognition_planner",
+      "order": 26.12,
+      "latency_class": "hard_realtime",
+      "batch": false,
+      "match": [
+        [
+          "agent",
+          "has_cognition_planner_policy",
+          "policy"
+        ],
+        [
+          "agent",
+          "has_cognition_plan_request",
+          "request"
+        ],
+        [
+          "request",
+          "has_decision_weight_profile",
+          "profile"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "policy"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "searching"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "search_complete"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "profile"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "active"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "profile"
+              },
+              "key": "profile_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "two_value_terminal_outcome"
+            }
+          },
+          {
+            "type": "Gt",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Filter",
+                  "source": {
+                    "type": "Neighbours",
+                    "node": {
+                      "type": "Var",
+                      "name": "request"
+                    },
+                    "edge_type": "has_imagined_plan_candidate",
+                    "any_type": false
+                  },
+                  "var_name": "scored_candidate",
+                  "predicate": {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "scored_candidate"
+                      },
+                      "key": "status"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "feasible_path"
+                    }
+                  }
+                },
+                "var_name": "tie_candidate",
+                "predicate": {
+                  "type": "Exists",
+                  "source": {
+                    "type": "Filter",
+                    "source": {
+                      "type": "Neighbours",
+                      "node": {
+                        "type": "Var",
+                        "name": "request"
+                      },
+                      "edge_type": "has_imagined_plan_candidate",
+                      "any_type": false
+                    },
+                    "var_name": "scored_candidate",
+                    "predicate": {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "scored_candidate"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "feasible_path"
+                      }
+                    }
+                  },
+                  "var_name": "other_candidate",
+                  "predicate": {
+                    "type": "And",
+                    "items": [
+                      {
+                        "type": "Not",
+                        "arg": {
+                          "type": "Eq",
+                          "a": {
+                            "type": "Var",
+                            "name": "tie_candidate"
+                          },
+                          "b": {
+                            "type": "Var",
+                            "name": "other_candidate"
+                          }
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "tie_candidate"
+                          },
+                          "key": "weighted_decision_score"
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "other_candidate"
+                          },
+                          "key": "weighted_decision_score"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "request",
+          "status",
+          "unknown"
+        ],
+        [
+          "set_attr",
+          "request",
+          "terminal_reason",
+          "decision_weight_tie_abstained"
+        ]
+      ]
+    },
+    {
+      "name": "cp_select_weighted_feasible_candidate",
+      "area": "cognition_planner",
+      "order": 26.1,
+      "latency_class": "hard_realtime",
+      "batch": false,
+      "match": [
+        [
+          "agent",
+          "has_cognition_planner_policy",
+          "policy"
+        ],
+        [
+          "agent",
+          "has_cognition_plan_request",
+          "request"
+        ],
+        [
+          "request",
+          "has_decision_weight_profile",
+          "profile"
+        ],
+        [
+          "request",
+          "has_imagined_plan_candidate",
+          "candidate"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "policy"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "searching"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "search_complete"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "profile"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "active"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "profile"
+              },
+              "key": "profile_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "two_value_terminal_outcome"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "feasible_path"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Var",
+              "name": "candidate"
+            },
+            "b": {
+              "type": "Argmax",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "request"
+                  },
+                  "edge_type": "has_imagined_plan_candidate",
+                  "any_type": false
+                },
+                "var_name": "weighted_candidate",
+                "predicate": {
+                  "type": "Or",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "weighted_candidate"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "feasible_path"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "weighted_candidate"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "proposal"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "weighted_candidate"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "decision_weight_not_selected"
+                      }
+                    }
+                  ]
+                }
+              },
+              "var_name": "winner",
+              "value": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "winner"
+                },
+                "key": "weighted_decision_score"
+              },
+              "default": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Filter",
+                  "source": {
+                    "type": "Neighbours",
+                    "node": {
+                      "type": "Var",
+                      "name": "request"
+                    },
+                    "edge_type": "has_imagined_plan_candidate",
+                    "any_type": false
+                  },
+                  "var_name": "weighted_candidate",
+                  "predicate": {
+                    "type": "Or",
+                    "items": [
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "weighted_candidate"
+                          },
+                          "key": "status"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "feasible_path"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "weighted_candidate"
+                          },
+                          "key": "status"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "proposal"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "weighted_candidate"
+                          },
+                          "key": "status"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "decision_weight_not_selected"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "var_name": "tied",
+                "predicate": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "tied"
+                    },
+                    "key": "weighted_decision_score"
+                  },
+                  "b": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "candidate"
+                    },
+                    "key": "weighted_decision_score"
+                  }
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "candidate",
+          "status",
+          "proposal"
+        ]
+      ]
+    },
+    {
+      "name": "cp_mark_weighted_nonwinner",
+      "area": "cognition_planner",
+      "order": 26.11,
+      "latency_class": "hard_realtime",
+      "batch": true,
+      "match": [
+        [
+          "agent",
+          "has_cognition_planner_policy",
+          "policy"
+        ],
+        [
+          "agent",
+          "has_cognition_plan_request",
+          "request"
+        ],
+        [
+          "request",
+          "has_decision_weight_profile",
+          "profile"
+        ],
+        [
+          "request",
+          "has_imagined_plan_candidate",
+          "candidate"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "policy"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "searching"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "search_complete"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "profile"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "active"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "feasible_path"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Var",
+                "name": "candidate"
+              },
+              "b": {
+                "type": "Argmax",
+                "source": {
+                  "type": "Filter",
+                  "source": {
+                    "type": "Neighbours",
+                    "node": {
+                      "type": "Var",
+                      "name": "request"
+                    },
+                    "edge_type": "has_imagined_plan_candidate",
+                    "any_type": false
+                  },
+                  "var_name": "weighted_candidate",
+                  "predicate": {
+                    "type": "Or",
+                    "items": [
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "weighted_candidate"
+                          },
+                          "key": "status"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "feasible_path"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "weighted_candidate"
+                          },
+                          "key": "status"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "proposal"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "weighted_candidate"
+                          },
+                          "key": "status"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "decision_weight_not_selected"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "var_name": "winner",
+                "value": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "winner"
+                  },
+                  "key": "weighted_decision_score"
+                },
+                "default": {
+                  "type": "Lit",
+                  "value": null
+                }
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "candidate",
+          "status",
+          "decision_weight_not_selected"
+        ]
+      ]
+    },
+    {
       "name": "cp_select_native_minimum_intervention_paths",
       "area": "cognition_planner",
       "order": 26.1,
@@ -8650,6 +10116,37 @@
             "b": {
               "type": "Lit",
               "value": 1.0
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "edge_type": "has_decision_weight_profile",
+                "any_type": false
+              },
+              "var_name": "profile",
+              "predicate": {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "profile"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "active"
+                }
+              }
             }
           },
           {

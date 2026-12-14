@@ -53,6 +53,24 @@ def Argmin(source, var_name, value, default=None):
             "value": value, "default": default if default is not None else L(None)}
 
 
+def Argmax(source, var_name, value, default=None):
+    return {"type": "Argmax", "source": source, "var_name": var_name,
+            "value": value, "default": default if default is not None else L(None)}
+
+
+def IndexAt(sequence, index):
+    return {"type": "IndexAt", "seq": sequence, "index": index}
+
+
+def weighted_candidate_set(request):
+    return Filter(
+        N(request, "has_imagined_plan_candidate"), "weighted_candidate",
+        Or(Eq(A("weighted_candidate", "status"), L("feasible_path")),
+           Eq(A("weighted_candidate", "status"), L("proposal")),
+           Eq(A("weighted_candidate", "status"),
+              L("decision_weight_not_selected"))))
+
+
 def ready_frontiers():
     return Filter(N("request", "has_frontier"), "ready_frontier",
                   Eq(A("ready_frontier", "status"), L("ready")))
@@ -74,6 +92,8 @@ def production_specs():
         ("Agent", "has_network_mode_state", "NetworkModeState"),
         ("CognitionPlanRequest", "has_start_state", "CognitionPlanState"),
         ("CognitionPlanRequest", "has_goal_state", "CognitionPlanState"),
+        ("CognitionPlanRequest", "has_decision_weight_profile",
+         "CognitionDecisionWeightProfile"),
         ("CognitionPlanRequest", "has_model_start_state", "BeliefState"),
         ("CognitionPlanRequest", "has_model_start_state", "PredictedBeliefState"),
         ("CognitionPlanRequest", "has_model_goal_state", "PredictedBeliefState"),
@@ -669,6 +689,8 @@ def materialize_path_arrival_rule():
                         A("transition", "planner_relational_fact_signature"),
                         A("transition", "planner_relational_consequence_signature"),
                     ]}}),
+                "terminal_decision_value_vector": T(
+                    A("transition", "decision_value_vector")),
                 "action_key": T(A("transition", "action_key")),
                 "root_action_key": T(A("transition", "action_key")),
                 "root_successor_state_key": T(A("destination", "state_key")),
@@ -755,6 +777,10 @@ def solve_rule():
                 "provenance_kind": "imagined",
                 "arbitration_consumed": 0.0,
                 "observation_status": "not_observed", "grounding_status": "ungrounded",
+                "decision_weight_profile_id": None,
+                "decision_weight_signature": None,
+                "weighted_decision_score": None,
+                "decision_weight_scope": "none",
                 "model_epoch": T(A("request", "model_epoch")),
                 "source_epoch": T(A("request", "source_epoch")),
                 "goal_epoch": T(A("request", "goal_epoch")),
@@ -765,6 +791,8 @@ def solve_rule():
                 "path_identity": T(A("terminal_arrival", "path_identity")),
                 "planner_relational_projection_trace": T(
                     A("terminal_arrival", "planner_relational_projection_trace")),
+                "terminal_decision_value_vector": T(
+                    A("terminal_arrival", "terminal_decision_value_vector")),
             }],
             ["add_edge", "request", "has_imagined_plan_candidate", "candidate", {}],
             ["add_edge", "candidate", "derived_from_frontier", "frontier", {}],
@@ -813,6 +841,10 @@ def emit_duplicate_goal_path_rule():
             ["add_node", "candidate", "ImaginedPlanCandidate", {
                 "status": "proposal", "provenance_kind": "imagined",
                 "observation_status": "not_observed", "grounding_status": "ungrounded",
+                "decision_weight_profile_id": None,
+                "decision_weight_signature": None,
+                "weighted_decision_score": None,
+                "decision_weight_scope": "none",
                 "model_epoch": T(A("request", "model_epoch")),
                 "source_epoch": T(A("request", "source_epoch")),
                 "goal_epoch": T(A("request", "goal_epoch")),
@@ -896,12 +928,151 @@ def finalize_path_candidate_selection_rule():
         "where": And(Eq(A("planner_policy", "enabled"), L(1.0)),
                       Eq(A("request", "status"), L("searching")),
                       Eq(A("request", "search_complete"), L(1.0)),
+                      Not(Exists(N("request", "has_decision_weight_profile"), "profile",
+                                 Eq(A("profile", "status"), L("active")))),
                       Eq(A("candidate", "status"), L("feasible_path")),
                       In(V("candidate"), selection_result),
                       Or(Not(Eq(A("planner_policy", "singular_candidate_selection"), L(1.0))),
                          Eq(V("candidate"), selected_path))),
         "effects": [["set_attr", "candidate", "status", "proposal"]],
     }
+
+
+def weighted_score_rule():
+    candidates = Filter(N("request", "has_imagined_plan_candidate"), "scored_candidate",
+                        Eq(A("scored_candidate", "status"), L("feasible_path")))
+    score = Plus(
+        {"type": "Times", "items": [
+            IndexAt(A("profile", "weight_vector"), L(0)),
+            IndexAt(A("candidate", "terminal_decision_value_vector"), L(0))]},
+        {"type": "Times", "items": [
+            IndexAt(A("profile", "weight_vector"), L(1)),
+            IndexAt(A("candidate", "terminal_decision_value_vector"), L(1))]},
+    )
+    any_ties = {"type": "Count", "source": Filter(
+        candidates, "tie_candidate",
+        Exists(candidates, "other_candidate",
+               And(Not(Eq(V("tie_candidate"), V("other_candidate"))),
+                   Eq(A("tie_candidate", "weighted_decision_score"),
+                      A("other_candidate", "weighted_decision_score")))))}
+    return [
+        {
+            "name": "cp_abstain_weighted_missing_outcome", "area": AREA, "order": 26.01,
+            "latency_class": "hard_realtime", "batch": False,
+            "match": [["agent", "has_cognition_planner_policy", "policy"],
+                      ["agent", "has_cognition_plan_request", "request"],
+                      ["request", "has_decision_weight_profile", "profile"],
+                      ["request", "has_imagined_plan_candidate", "candidate"]],
+            "where": And(Eq(A("policy", "enabled"), L(1.0)),
+                          Eq(A("request", "status"), L("searching")),
+                          Eq(A("request", "search_complete"), L(1.0)),
+                          Eq(A("profile", "status"), L("active")),
+                          Eq(A("candidate", "status"), L("feasible_path")),
+                          Not(Eq({"type": "Count",
+                                  "source": A("candidate", "terminal_decision_value_vector")}, L(2)))),
+            "effects": [["set_attr", "request", "status", "unknown"],
+                        ["set_attr", "request", "terminal_reason",
+                         "decision_weight_missing_outcome_values"]],
+        },
+        {
+            "name": "cp_abstain_invalid_weight_profile", "area": AREA, "order": 26.01,
+            "latency_class": "hard_realtime", "batch": False,
+            "match": [["agent", "has_cognition_planner_policy", "policy"],
+                      ["agent", "has_cognition_plan_request", "request"],
+                      ["request", "has_decision_weight_profile", "profile"]],
+            "where": And(Eq(A("policy", "enabled"), L(1.0)),
+                          Eq(A("request", "status"), L("searching")),
+                          Eq(A("request", "search_complete"), L(1.0)),
+                          Eq(A("profile", "status"), L("active")),
+                          Or(Not(Eq(A("profile", "profile_kind"), L("two_value_terminal_outcome"))),
+                             Not(Eq({"type": "Count", "source": A("profile", "weight_vector")}, L(2))),
+                             Not(Gte(IndexAt(A("profile", "weight_vector"), L(0)), ZERO)),
+                             Not(Gte(IndexAt(A("profile", "weight_vector"), L(1)), ZERO)))),
+            "effects": [["set_attr", "request", "status", "unknown"],
+                        ["set_attr", "request", "terminal_reason",
+                         "invalid_decision_weight_profile"]],
+        },
+        {
+            "name": "cp_score_weighted_feasible_candidate", "area": AREA, "order": 26.0,
+            "latency_class": "hard_realtime", "batch": True,
+            "match": [["agent", "has_cognition_planner_policy", "policy"],
+                      ["agent", "has_cognition_plan_request", "request"],
+                      ["request", "has_decision_weight_profile", "profile"],
+                      ["request", "has_imagined_plan_candidate", "candidate"]],
+            "where": And(Eq(A("policy", "enabled"), L(1.0)),
+                          Eq(A("request", "status"), L("searching")),
+                          Eq(A("request", "search_complete"), L(1.0)),
+                          Eq(A("profile", "status"), L("active")),
+                          Eq(A("profile", "profile_kind"), L("two_value_terminal_outcome")),
+                          Eq(A("candidate", "status"), L("feasible_path")),
+                          Eq(A("candidate", "weighted_decision_score"), L(None)),
+                          Eq({"type": "Count", "source": A("profile", "weight_vector")}, L(2)),
+                          Gte(IndexAt(A("profile", "weight_vector"), L(0)), ZERO),
+                          Gte(IndexAt(A("profile", "weight_vector"), L(1)), ZERO),
+                          Eq({"type": "Count", "source": A("candidate", "terminal_decision_value_vector")}, L(2))),
+            "effects": [["set_attr", "candidate", "decision_weight_profile_id",
+                         T(A("profile", "profile_id"))],
+                        ["set_attr", "candidate", "decision_weight_signature",
+                         T(A("profile", "weight_signature"))],
+                        ["set_attr", "candidate", "weighted_decision_score", T(score)],
+                        ["set_attr", "candidate", "decision_weight_scope",
+                         "candidate_terminal_outcome"]],
+        },
+        {
+            "name": "cp_abstain_weighted_tie", "area": AREA, "order": 26.12,
+            "latency_class": "hard_realtime", "batch": False,
+            "match": [["agent", "has_cognition_planner_policy", "policy"],
+                      ["agent", "has_cognition_plan_request", "request"],
+                      ["request", "has_decision_weight_profile", "profile"]],
+            "where": And(Eq(A("policy", "enabled"), L(1.0)),
+                          Eq(A("request", "status"), L("searching")),
+                          Eq(A("request", "search_complete"), L(1.0)),
+                          Eq(A("profile", "status"), L("active")),
+                          Eq(A("profile", "profile_kind"), L("two_value_terminal_outcome")),
+                          Gt(any_ties, ZERO)),
+            "effects": [["set_attr", "request", "status", "unknown"],
+                        ["set_attr", "request", "terminal_reason", "decision_weight_tie_abstained"]],
+        },
+        {
+            "name": "cp_select_weighted_feasible_candidate", "area": AREA, "order": 26.1,
+            "latency_class": "hard_realtime", "batch": False,
+            "match": [["agent", "has_cognition_planner_policy", "policy"],
+                      ["agent", "has_cognition_plan_request", "request"],
+                      ["request", "has_decision_weight_profile", "profile"],
+                      ["request", "has_imagined_plan_candidate", "candidate"]],
+            "where": And(Eq(A("policy", "enabled"), L(1.0)),
+                          Eq(A("request", "status"), L("searching")),
+                          Eq(A("request", "search_complete"), L(1.0)),
+                          Eq(A("profile", "status"), L("active")),
+                          Eq(A("profile", "profile_kind"), L("two_value_terminal_outcome")),
+                          Eq(A("candidate", "status"), L("feasible_path")),
+                          Eq(V("candidate"),
+                             Argmax(weighted_candidate_set("request"), "winner",
+                                    A("winner", "weighted_decision_score"))),
+                          Eq({"type": "Count", "source": Filter(
+                              weighted_candidate_set("request"), "tied",
+                              Eq(A("tied", "weighted_decision_score"),
+                                 A("candidate", "weighted_decision_score")))}, L(1))),
+            "effects": [["set_attr", "candidate", "status", "proposal"]],
+        },
+        {
+            "name": "cp_mark_weighted_nonwinner", "area": AREA, "order": 26.11,
+            "latency_class": "hard_realtime", "batch": True,
+            "match": [["agent", "has_cognition_planner_policy", "policy"],
+                      ["agent", "has_cognition_plan_request", "request"],
+                      ["request", "has_decision_weight_profile", "profile"],
+                      ["request", "has_imagined_plan_candidate", "candidate"]],
+            "where": And(Eq(A("policy", "enabled"), L(1.0)),
+                          Eq(A("request", "status"), L("searching")),
+                          Eq(A("request", "search_complete"), L(1.0)),
+                          Eq(A("profile", "status"), L("active")),
+                          Eq(A("candidate", "status"), L("feasible_path")),
+                          Not(Eq(V("candidate"),
+                                 Argmax(weighted_candidate_set("request"), "winner",
+                                        A("winner", "weighted_decision_score"))))),
+            "effects": [["set_attr", "candidate", "status", "decision_weight_not_selected"]],
+        },
+    ]
 
 
 def mark_path_search_complete_rule():
@@ -1214,7 +1385,7 @@ def build_seed():
                       Gt(A("candidate", "projection_information_loss"), ZERO),
                       Lt(A("candidate", "projection_horizon"), A("request", "required_horizon"))), 25),
                   mark_path_search_complete_rule(), defer_path_request_for_selection_rule(),
-                  finalize_path_candidate_selection_rule(),
+                  *weighted_score_rule(), finalize_path_candidate_selection_rule(),
                   terminalize_path_arrival_limit_rule(), close_unresolved_path_projection_rule(),
                   close_solved_request_rule(),
                   terminalize_depth_rule(), terminalize_expansion_bound_rule(), terminalize_unfunded_rule(),
