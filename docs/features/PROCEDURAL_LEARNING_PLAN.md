@@ -3104,3 +3104,22 @@ the transferred structure is the simplification family. It does not establish
 transfer of a target-derived revision into a third domain or wide coverage.
 The independent-judgment challenge, developmental later-learning test and live
 relational-consequence accounting remain open.
+
+#### Unrelated-source false-activation check in the second target domain, 2026-12-14
+
+Extended the same acquired unrelated-source family control to the ledger target.
+The red/blue simplified source procedures retain a different intervention
+unit; they produce no `target_qualified` binding for either archive or ledger.
+The positive space/records family still qualifies archive and the one-history
+ledger target. This adds a negative source-family check for the second target
+domain without treating one check as broad false-activation coverage.
+
+Validation from the current checkout:
+`PYTHONPATH=runners/dsl/python python -m pytest
+ tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
+ tests/test_cognition_multistep_planner_migrated.py::test_expansion_and_simplification_compete_on_one_frozen_native_context_set
+ tests/test_process_lifting.py -q` -> `41 passed in 37.94s`.
+The remaining wider-coverage gate still requires a frozen multi-domain held-out
+set with coverage gains, prior-caller retention, false activations, abstentions,
+work and rollback measured together; those broader margins are not established
+by this targeted family check.

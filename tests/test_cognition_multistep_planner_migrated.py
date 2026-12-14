@@ -2058,6 +2058,16 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert not [binding for binding in unrelated_target_bindings
                 if simplified_transfer_assembly.s.node(binding)["attrs"].get("status") ==
                 "target_qualified"]
+    unrelated_ledger_bindings = [binding for binding in
+        simplified_transfer_assembly.s.nodes("ProcedureProgramBinding")
+        if simplified_transfer_assembly.s.node(binding)["attrs"].get("family_id") ==
+        simplified_transfer_assembly.s.node(unrelated_family)["attrs"].get("family_id") and
+        simplified_transfer_assembly.s.node(binding)["attrs"].get(
+            "target_procedure_id") == simplified_transfer_assembly.s.node(
+                ledger_target)["attrs"].get("procedure_id")]
+    assert not [binding for binding in unrelated_ledger_bindings
+                if simplified_transfer_assembly.s.node(binding)["attrs"].get("status") ==
+                "target_qualified"]
 
     _run_to_fixpoint(simplified_transfer_assembly)
     simplified_source_family = next(
