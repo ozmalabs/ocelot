@@ -3550,3 +3550,12 @@ This is a lineage guard for the fallback runtime. It does not qualify the
 acquired simplification candidate, establish its fallback on the frozen 16
 contexts, or show that a parent remains executable after its own binding is
 revoked. Those remain open in the next acquired comparison.
+
+The rollback control now also starts with the immutable parent's binding
+already revoked and ineligible. It confirms that the caller records the
+shortened procedure's failure but does not release a parent action. The
+qualified-parent case still recovers through both native parent steps.
+Updated validation: the focused fallback test passes all six cases, and the
+combined process-lifting plus fallback run passes `45 passed in 25.15s`.
+This tests refusal after revocation; it does not recover the parent binding or
+show that the parent remains executable after a separate parent failure.

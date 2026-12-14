@@ -8634,16 +8634,17 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
 
 
 @pytest.mark.parametrize(
-    "allow_fallback,side_effect_status,duplicate_parent_bindings,mismatched_parent_model,expect_fallback",
-    [(True, "verified_none", False, False, True),
-     (True, "unknown", False, False, False),
-     (False, "verified_none", False, False, False),
-     (True, "verified_none", True, False, False),
-     (True, "verified_none", False, True, False)],
+    "allow_fallback,side_effect_status,duplicate_parent_bindings,mismatched_parent_model,parent_already_revoked,expect_fallback",
+    [(True, "verified_none", False, False, False, True),
+     (True, "unknown", False, False, False, False),
+     (False, "verified_none", False, False, False, False),
+     (True, "verified_none", True, False, False, False),
+     (True, "verified_none", False, True, False, False),
+     (True, "verified_none", False, False, True, False)],
 )
 def test_simplified_first_step_falls_back_to_unique_parent_only_after_verified_no_change(
         allow_fallback, side_effect_status, duplicate_parent_bindings,
-        mismatched_parent_model, expect_fallback):
+        mismatched_parent_model, parent_already_revoked, expect_fallback):
     from scripts.gen_process_lifting_seed import build as build_process_lifting_seed
     from scripts.gen_process_schema_seed import build as build_process_schema_seed
     from scripts.gen_response_inhibition_seed import build_seed as build_response_inhibition_seed
@@ -8718,6 +8719,10 @@ def test_simplified_first_step_falls_back_to_unique_parent_only_after_verified_n
     parent_binding = add_binding(
         "fallback-parent-binding", parent,
         "other-model" if mismatched_parent_model else "fallback-model")
+    if parent_already_revoked:
+        adapter.inner.set_attr(parent_binding, "status", "revoked_verified_failure")
+        adapter.inner.set_attr(parent_binding, "execution_eligible", False)
+        adapter.inner.set_attr(parent_binding, "executable", False)
     if duplicate_parent_bindings:
         add_binding("fallback-parent-binding-duplicate", parent)
 
