@@ -2684,3 +2684,39 @@ work supports delegation only. Claim efficiency only if cumulative work
 falls at matched performance. Report cross-domain transfer and wider
 coverage independently under units 5 and 6. On regression, disable the new binding and rerun the existing
 path against the same checkpoint.
+
+#### Relational evidence guard for procedure revisions, 2026-12-14
+
+The opt-in `ProcessLiftingPolicy.require_relational_information_accounting`
+flag now withholds simplification and expansion promotion until each frozen
+held-out context has a distinct relational evidence record. The graph validates
+the record against both the parent and candidate action requests, their
+consumed authorizations and verified observations, including context, request
+and receipt identity. The record separates relational facts and consequences
+from decision weights and includes affected-party option changes, resource
+burdens, effects along the way, feasible repairs, unknowns, and learner
+continuity under replacement or rollback. The flag defaults off, preserving
+existing behavior unless the RIA gate is explicitly enabled.
+
+The new fixture pairs a resource collection with and without another party's
+dependency on the last unit, then holds that relation fixed while varying a
+separate decision-weight signature. It checks that the consequences differ
+with the relation and remain the same when only the weight signature changes.
+Missing repair or continuity data, a receipt mismatch, and a duplicate context
+prevent accounting from completing. A native held-out simplification with
+otherwise complete receipt evidence is also withheld when the opt-in gate has
+no relational records. The `process_lifting`, `process_transfer`, multi-step
+planner and new RIA suites pass together (`106 passed`). The evidence index
+must also resolve to the matching entry in the frozen evaluation context list;
+duplicate or misindexed contexts leave the RIA status incomplete.
+
+This is a graph-schema and promotion-gate increment, not yet an end-to-end
+relational accounting result: the positive RIA evidence nodes in the unit test
+are fixture-authored and do not yet arise from a live Jabberwock decision
+episode. The paired resource case tests evidence separation, not a moral
+verdict or an actual weight-driven choice. A full text for GE Paper 11 was not
+present in the repository or located by the title search, so the record fields
+are a preliminary translation of the plan's stated requirements rather than
+a verified implementation of that paper. Independent judgment against a
+trusted teacher's mistaken claim and procedure-enabled later learning remain
+open; the live teaching lineage and its edits remain preserved.

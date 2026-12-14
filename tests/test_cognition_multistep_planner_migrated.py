@@ -4604,7 +4604,9 @@ def test_qualified_cross_domain_binding_runs_through_native_g3_receipts():
     adapter.close()
 
 
-def test_simplification_promotion_requires_native_heldout_sink_runs():
+@pytest.mark.parametrize("require_relational_accounting", [False, True])
+def test_simplification_promotion_requires_native_heldout_sink_runs(
+        require_relational_accounting):
     from scripts.gen_process_lifting_seed import build as build_process_lifting_seed
     from scripts.gen_process_schema_seed import build as build_process_schema_seed
     from scripts.gen_response_inhibition_seed import build_seed as build_response_inhibition_seed
@@ -4620,6 +4622,9 @@ def test_simplification_promotion_requires_native_heldout_sink_runs():
     for policy_type in ("ProcessLiftingPolicy", "ResponseInhibitionPolicy"):
         adapter.inner.set_attr(adapter.s.nodes(policy_type)[0], "enabled", 1.0)
     lifting_policy = adapter.s.nodes("ProcessLiftingPolicy")[0]
+    if require_relational_accounting:
+        adapter.inner.set_attr(lifting_policy,
+                               "require_relational_information_accounting", 1.0)
     adapter.inner.set_attr(lifting_policy,
                            "source_assisted_target_qualification_enabled", 1.0)
     adapter.inner.set_attr(lifting_policy,
@@ -4968,6 +4973,13 @@ def test_simplification_promotion_requires_native_heldout_sink_runs():
     adapter.inner.set_attr(misattributed_action, "task_context_id", context_b)
     adapter.inner.set_attr(second_step_evidence[context_b], "task_context_id", context_b)
     _run_to_fixpoint(adapter)
+    if require_relational_accounting:
+        assert not [version for version in adapter.inner.neighbours(proposal, "produced_revision")
+                    if adapter.s.node(version)["attrs"].get("version_id") ==
+                    proposal_attrs["proposal_id"] + ":held-out:v1"]
+        assert evaluation_attrs.get("relational_accounting_status") is None
+        adapter.close()
+        return
     versions = adapter.inner.neighbours(proposal, "produced_revision")
     planned_versions = [node for node in versions
                         if adapter.s.node(node)["attrs"].get("version_id") ==

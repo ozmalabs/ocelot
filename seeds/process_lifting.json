@@ -28,7 +28,8 @@
         "max_segment_search_windows": 16.0,
         "branch_transfer_enabled": 0.0,
         "independent_branch_qualification_enabled": 0.0,
-        "require_induced_effect_evidence_for_transfer": 0.0
+        "require_induced_effect_evidence_for_transfer": 0.0,
+        "require_relational_information_accounting": 0.0
       }
     }
   ],
@@ -966,6 +967,42 @@
       "edge_type": "has_revision_step_evidence",
       "tgt": {
         "type": "ProcedureRevisionStepEvidence",
+        "var": "tgt"
+      }
+    },
+    {
+      "provenance": "seed:process_lifting:has_relational_consequence_evidence:ProcedureRevisionEvaluation:ProcedureRelationalConsequenceEvidence",
+      "src": {
+        "type": "ProcedureRevisionEvaluation",
+        "var": "src"
+      },
+      "edge_type": "has_relational_consequence_evidence",
+      "tgt": {
+        "type": "ProcedureRelationalConsequenceEvidence",
+        "var": "tgt"
+      }
+    },
+    {
+      "provenance": "seed:process_lifting:has_parent_action_request:ProcedureRelationalConsequenceEvidence:ActionRequest",
+      "src": {
+        "type": "ProcedureRelationalConsequenceEvidence",
+        "var": "src"
+      },
+      "edge_type": "has_parent_action_request",
+      "tgt": {
+        "type": "ActionRequest",
+        "var": "tgt"
+      }
+    },
+    {
+      "provenance": "seed:process_lifting:has_candidate_action_request:ProcedureRelationalConsequenceEvidence:ActionRequest",
+      "src": {
+        "type": "ProcedureRelationalConsequenceEvidence",
+        "var": "src"
+      },
+      "edge_type": "has_candidate_action_request",
+      "tgt": {
+        "type": "ActionRequest",
         "var": "tgt"
       }
     },
@@ -285588,6 +285625,720 @@
             }
           },
           {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pol"
+                  },
+                  "key": "require_relational_information_accounting"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 0.0
+                }
+              },
+              {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "evaluation"
+                      },
+                      "key": "relational_accounting_status"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "verified_complete"
+                    }
+                  },
+                  {
+                    "type": "And",
+                    "items": [
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Count",
+                          "source": {
+                            "type": "Neighbours",
+                            "node": {
+                              "type": "Var",
+                              "name": "evaluation"
+                            },
+                            "edge_type": "has_relational_consequence_evidence",
+                            "any_type": false
+                          }
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "evaluation"
+                          },
+                          "key": "held_out_case_count"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Count",
+                          "source": {
+                            "type": "FilterList",
+                            "source": {
+                              "type": "Neighbours",
+                              "node": {
+                                "type": "Var",
+                                "name": "evaluation"
+                              },
+                              "edge_type": "has_relational_consequence_evidence",
+                              "any_type": false
+                            },
+                            "var_name": "ria_evidence",
+                            "predicate": {
+                              "type": "And",
+                              "items": [
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "ria_evidence"
+                                    },
+                                    "key": "status"
+                                  },
+                                  "b": {
+                                    "type": "Lit",
+                                    "value": "relational_evidence_verified"
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "target_context_id"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "relational_fact_signature"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "parent_consequence_signature"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "candidate_consequence_signature"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "affected_party_ids"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "per_party_option_changes"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "lost_reachable_options"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "gained_reachable_options"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "resource_burdens"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "effects_along_way"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "feasible_repairs"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "unknowns"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "decision_weight_signature"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "learner_continuity_signature"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "replacement_or_rollback_effects"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "evaluation"
+                          },
+                          "key": "held_out_case_count"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Count",
+                          "source": {
+                            "type": "MapSet",
+                            "source": {
+                              "type": "FilterList",
+                              "source": {
+                                "type": "Neighbours",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "evaluation"
+                                },
+                                "edge_type": "has_relational_consequence_evidence",
+                                "any_type": false
+                              },
+                              "var_name": "ria_evidence",
+                              "predicate": {
+                                "type": "And",
+                                "items": [
+                                  {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "status"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": "relational_evidence_verified"
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "target_context_id"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "relational_fact_signature"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "parent_consequence_signature"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "candidate_consequence_signature"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "affected_party_ids"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "per_party_option_changes"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "lost_reachable_options"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "gained_reachable_options"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "resource_burdens"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "effects_along_way"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "feasible_repairs"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "unknowns"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "decision_weight_signature"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "learner_continuity_signature"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "replacement_or_rollback_effects"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "var_name": "ria_context",
+                            "value": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "ria_context"
+                              },
+                              "key": "target_context_id"
+                            }
+                          }
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "evaluation"
+                          },
+                          "key": "held_out_case_count"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
             "type": "And",
             "items": [
               {
@@ -287999,6 +288750,1104 @@
           "proposal",
           "status",
           "held_out_candidate_version_created"
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "pl_verify_relational_consequence_receipts",
+      "area": "memory_consolidation",
+      "order": 45,
+      "latency_class": "background",
+      "comment": "Accept relational records only when parent and candidate outcomes link to native G3 requests, consumed authorizations and verified observations.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_procedure_revision_proposal",
+          "proposal"
+        ],
+        [
+          "proposal",
+          "has_revision_evaluation",
+          "evaluation"
+        ],
+        [
+          "evaluation",
+          "has_relational_consequence_evidence",
+          "evidence"
+        ],
+        [
+          "evidence",
+          "has_parent_action_request",
+          "parent_action"
+        ],
+        [
+          "evidence",
+          "has_candidate_action_request",
+          "candidate_action"
+        ],
+        [
+          "parent_action",
+          "has_action_authorization",
+          "parent_auth"
+        ],
+        [
+          "parent_action",
+          "has_procedure_action_observation",
+          "parent_obs"
+        ],
+        [
+          "candidate_action",
+          "has_action_authorization",
+          "candidate_auth"
+        ],
+        [
+          "candidate_action",
+          "has_procedure_action_observation",
+          "candidate_obs"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "require_relational_information_accounting"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "pending"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "evidence_origin"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "native_g3_relational_observation"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_action"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "emitted"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_action"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "emitted"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_auth"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "consumed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_auth"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "consumed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_auth"
+              },
+              "key": "request_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_action"
+              },
+              "key": "request_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_auth"
+              },
+              "key": "request_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_action"
+              },
+              "key": "request_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_auth"
+              },
+              "key": "action_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_action"
+              },
+              "key": "action_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_auth"
+              },
+              "key": "action_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_action"
+              },
+              "key": "action_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_auth"
+              },
+              "key": "sink_route"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_action"
+              },
+              "key": "sink_route"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_auth"
+              },
+              "key": "sink_route"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_action"
+              },
+              "key": "sink_route"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_auth"
+              },
+              "key": "source_epoch"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_action"
+              },
+              "key": "source_epoch"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_auth"
+              },
+              "key": "source_epoch"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_action"
+              },
+              "key": "source_epoch"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_obs"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "verified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_obs"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "verified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_action"
+              },
+              "key": "task_context_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "target_context_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_action"
+              },
+              "key": "task_context_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "target_context_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "target_context_id"
+            },
+            "b": {
+              "type": "IndexAt",
+              "seq": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evaluation"
+                },
+                "key": "target_context_pair"
+              },
+              "index": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "target_context_index"
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_action"
+              },
+              "key": "sink_receipt_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_obs"
+              },
+              "key": "sink_receipt_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_action"
+              },
+              "key": "sink_receipt_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_obs"
+              },
+              "key": "sink_receipt_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_action"
+              },
+              "key": "request_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_obs"
+              },
+              "key": "action_request_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_action"
+              },
+              "key": "request_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_obs"
+              },
+              "key": "action_request_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_obs"
+              },
+              "key": "observed_state_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "parent_observed_state_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_obs"
+              },
+              "key": "observed_state_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "candidate_observed_state_key"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "relational_fact_signature"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "parent_consequence_signature"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "candidate_consequence_signature"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "affected_party_ids"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "per_party_option_changes"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "lost_reachable_options"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "gained_reachable_options"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "resource_burdens"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "effects_along_way"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "feasible_repairs"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "unknowns"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "decision_weight_signature"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "learner_continuity_signature"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "replacement_or_rollback_effects"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "evidence",
+          "status",
+          "relational_evidence_verified"
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "pl_mark_complete_relational_information_accounting",
+      "area": "memory_consolidation",
+      "order": 45,
+      "latency_class": "background",
+      "comment": "Mark an evaluation complete only when every held-out context has a distinct receipt-verified relational record with separate decision weights.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_procedure_revision_proposal",
+          "proposal"
+        ],
+        [
+          "proposal",
+          "has_revision_evaluation",
+          "evaluation"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "require_relational_information_accounting"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evaluation"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "held_out_evaluation_passed"
+            }
+          },
+          {
+            "type": "Gt",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evaluation"
+              },
+              "key": "held_out_case_count"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "evaluation"
+                },
+                "edge_type": "has_relational_consequence_evidence",
+                "any_type": false
+              }
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evaluation"
+              },
+              "key": "held_out_case_count"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "FilterList",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "evaluation"
+                  },
+                  "edge_type": "has_relational_consequence_evidence",
+                  "any_type": false
+                },
+                "var_name": "ria_evidence",
+                "predicate": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "ria_evidence"
+                    },
+                    "key": "status"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": "relational_evidence_verified"
+                  }
+                }
+              }
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evaluation"
+              },
+              "key": "held_out_case_count"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "MapSet",
+                "source": {
+                  "type": "FilterList",
+                  "source": {
+                    "type": "Neighbours",
+                    "node": {
+                      "type": "Var",
+                      "name": "evaluation"
+                    },
+                    "edge_type": "has_relational_consequence_evidence",
+                    "any_type": false
+                  },
+                  "var_name": "ria_evidence",
+                  "predicate": {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "ria_evidence"
+                      },
+                      "key": "status"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "relational_evidence_verified"
+                    }
+                  }
+                },
+                "var_name": "ria_context",
+                "value": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "ria_context"
+                  },
+                  "key": "target_context_id"
+                }
+              }
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evaluation"
+              },
+              "key": "held_out_case_count"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "MapSet",
+                "source": {
+                  "type": "FilterList",
+                  "source": {
+                    "type": "Neighbours",
+                    "node": {
+                      "type": "Var",
+                      "name": "evaluation"
+                    },
+                    "edge_type": "has_relational_consequence_evidence",
+                    "any_type": false
+                  },
+                  "var_name": "ria_evidence",
+                  "predicate": {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "ria_evidence"
+                      },
+                      "key": "status"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "relational_evidence_verified"
+                    }
+                  }
+                },
+                "var_name": "ria_context",
+                "value": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "ria_context"
+                  },
+                  "key": "target_context_index"
+                }
+              }
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evaluation"
+              },
+              "key": "held_out_case_count"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evaluation"
+                },
+                "key": "relational_accounting_status"
+              },
+              "b": {
+                "type": "Lit",
+                "value": "verified_complete"
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "evaluation",
+          "relational_accounting_status",
+          "verified_complete"
         ]
       ],
       "batch": false
@@ -293266,6 +295115,720 @@
               "type": "Lit",
               "value": 0
             }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pol"
+                  },
+                  "key": "require_relational_information_accounting"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 0.0
+                }
+              },
+              {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "evaluation"
+                      },
+                      "key": "relational_accounting_status"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "verified_complete"
+                    }
+                  },
+                  {
+                    "type": "And",
+                    "items": [
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Count",
+                          "source": {
+                            "type": "Neighbours",
+                            "node": {
+                              "type": "Var",
+                              "name": "evaluation"
+                            },
+                            "edge_type": "has_relational_consequence_evidence",
+                            "any_type": false
+                          }
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "evaluation"
+                          },
+                          "key": "held_out_case_count"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Count",
+                          "source": {
+                            "type": "FilterList",
+                            "source": {
+                              "type": "Neighbours",
+                              "node": {
+                                "type": "Var",
+                                "name": "evaluation"
+                              },
+                              "edge_type": "has_relational_consequence_evidence",
+                              "any_type": false
+                            },
+                            "var_name": "ria_evidence",
+                            "predicate": {
+                              "type": "And",
+                              "items": [
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "ria_evidence"
+                                    },
+                                    "key": "status"
+                                  },
+                                  "b": {
+                                    "type": "Lit",
+                                    "value": "relational_evidence_verified"
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "target_context_id"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "relational_fact_signature"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "parent_consequence_signature"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "candidate_consequence_signature"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "affected_party_ids"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "per_party_option_changes"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "lost_reachable_options"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "gained_reachable_options"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "resource_burdens"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "effects_along_way"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "feasible_repairs"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "unknowns"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "decision_weight_signature"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "learner_continuity_signature"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "replacement_or_rollback_effects"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "evaluation"
+                          },
+                          "key": "held_out_case_count"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Count",
+                          "source": {
+                            "type": "MapSet",
+                            "source": {
+                              "type": "FilterList",
+                              "source": {
+                                "type": "Neighbours",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "evaluation"
+                                },
+                                "edge_type": "has_relational_consequence_evidence",
+                                "any_type": false
+                              },
+                              "var_name": "ria_evidence",
+                              "predicate": {
+                                "type": "And",
+                                "items": [
+                                  {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "status"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": "relational_evidence_verified"
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "target_context_id"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "relational_fact_signature"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "parent_consequence_signature"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "candidate_consequence_signature"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "affected_party_ids"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "per_party_option_changes"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "lost_reachable_options"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "gained_reachable_options"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "resource_burdens"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "effects_along_way"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "feasible_repairs"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "unknowns"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "decision_weight_signature"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "learner_continuity_signature"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "ria_evidence"
+                                        },
+                                        "key": "replacement_or_rollback_effects"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "var_name": "ria_context",
+                            "value": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "ria_context"
+                              },
+                              "key": "target_context_id"
+                            }
+                          }
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "evaluation"
+                          },
+                          "key": "held_out_case_count"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           {
             "type": "Eq",

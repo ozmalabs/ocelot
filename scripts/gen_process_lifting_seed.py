@@ -132,6 +132,126 @@ def _induced_step_gate(policy, step):
                   Gte(Count(N(step, "has_induced_transition_evidence")), L(2))))
 
 
+def _relational_information_gate(policy, evaluation):
+    """Keep consequence observations separate from decision weights."""
+    evidence = N(evaluation, "has_relational_consequence_evidence")
+    valid = FilterList(
+        evidence, "ria_evidence",
+        And(Eq(A("ria_evidence", "status"), L("relational_evidence_verified")),
+            not_none(A("ria_evidence", "target_context_id")),
+            not_none(A("ria_evidence", "relational_fact_signature")),
+            not_none(A("ria_evidence", "parent_consequence_signature")),
+            not_none(A("ria_evidence", "candidate_consequence_signature")),
+            not_none(A("ria_evidence", "affected_party_ids")),
+            not_none(A("ria_evidence", "per_party_option_changes")),
+            not_none(A("ria_evidence", "lost_reachable_options")),
+            not_none(A("ria_evidence", "gained_reachable_options")),
+            not_none(A("ria_evidence", "resource_burdens")),
+            not_none(A("ria_evidence", "effects_along_way")),
+            not_none(A("ria_evidence", "feasible_repairs")),
+            not_none(A("ria_evidence", "unknowns")),
+            not_none(A("ria_evidence", "decision_weight_signature")),
+            not_none(A("ria_evidence", "learner_continuity_signature")),
+            not_none(A("ria_evidence", "replacement_or_rollback_effects"))))
+    complete = And(
+        Eq(Count(evidence), A(evaluation, "held_out_case_count")),
+        Eq(Count(valid), A(evaluation, "held_out_case_count")),
+        Eq(Count(MapSet(valid, "ria_context", A("ria_context", "target_context_id"))),
+           A(evaluation, "held_out_case_count")))
+    return Or(Eq(A(policy, "require_relational_information_accounting"), L(0.0)),
+              And(Eq(A(evaluation, "relational_accounting_status"),
+                     L("verified_complete")), complete))
+
+
+def verify_relational_consequence_evidence_rule():
+    """Validate relational records against both native action observations."""
+    return rule(
+        "pl_verify_relational_consequence_receipts", OFFLINE_AREA, 45,
+        "Accept relational records only when parent and candidate outcomes link to native G3 requests, consumed authorizations and verified observations.",
+        [["agent", "has_process_lifting_policy", "pol"],
+         ["agent", "has_procedure_revision_proposal", "proposal"],
+         ["proposal", "has_revision_evaluation", "evaluation"],
+         ["evaluation", "has_relational_consequence_evidence", "evidence"],
+         ["evidence", "has_parent_action_request", "parent_action"],
+         ["evidence", "has_candidate_action_request", "candidate_action"],
+         ["parent_action", "has_action_authorization", "parent_auth"],
+         ["parent_action", "has_procedure_action_observation", "parent_obs"],
+         ["candidate_action", "has_action_authorization", "candidate_auth"],
+         ["candidate_action", "has_procedure_action_observation", "candidate_obs"]],
+        And(policy_on(),
+            Eq(A("pol", "require_relational_information_accounting"), L(1.0)),
+            Eq(A("evidence", "status"), L("pending")),
+            Eq(A("evidence", "evidence_origin"), L("native_g3_relational_observation")),
+            Eq(A("parent_action", "status"), L("emitted")),
+            Eq(A("candidate_action", "status"), L("emitted")),
+            Eq(A("parent_auth", "status"), L("consumed")),
+            Eq(A("candidate_auth", "status"), L("consumed")),
+            Eq(A("parent_auth", "request_id"), A("parent_action", "request_id")),
+            Eq(A("candidate_auth", "request_id"), A("candidate_action", "request_id")),
+            Eq(A("parent_auth", "action_key"), A("parent_action", "action_key")),
+            Eq(A("candidate_auth", "action_key"), A("candidate_action", "action_key")),
+            Eq(A("parent_auth", "sink_route"), A("parent_action", "sink_route")),
+            Eq(A("candidate_auth", "sink_route"), A("candidate_action", "sink_route")),
+            Eq(A("parent_auth", "source_epoch"), A("parent_action", "source_epoch")),
+            Eq(A("candidate_auth", "source_epoch"), A("candidate_action", "source_epoch")),
+            Eq(A("parent_obs", "status"), L("verified")),
+            Eq(A("candidate_obs", "status"), L("verified")),
+            Eq(A("parent_action", "task_context_id"), A("evidence", "target_context_id")),
+            Eq(A("candidate_action", "task_context_id"), A("evidence", "target_context_id")),
+            Eq(A("evidence", "target_context_id"),
+               IndexAt(A("evaluation", "target_context_pair"),
+                       A("evidence", "target_context_index"))),
+            Eq(A("parent_action", "sink_receipt_id"), A("parent_obs", "sink_receipt_id")),
+            Eq(A("candidate_action", "sink_receipt_id"), A("candidate_obs", "sink_receipt_id")),
+            Eq(A("parent_action", "request_id"), A("parent_obs", "action_request_id")),
+            Eq(A("candidate_action", "request_id"), A("candidate_obs", "action_request_id")),
+            Eq(A("parent_obs", "observed_state_key"), A("evidence", "parent_observed_state_key")),
+            Eq(A("candidate_obs", "observed_state_key"), A("evidence", "candidate_observed_state_key")),
+            not_none(A("evidence", "relational_fact_signature")),
+            not_none(A("evidence", "parent_consequence_signature")),
+            not_none(A("evidence", "candidate_consequence_signature")),
+            not_none(A("evidence", "affected_party_ids")),
+            not_none(A("evidence", "per_party_option_changes")),
+            not_none(A("evidence", "lost_reachable_options")),
+            not_none(A("evidence", "gained_reachable_options")),
+            not_none(A("evidence", "resource_burdens")),
+            not_none(A("evidence", "effects_along_way")),
+            not_none(A("evidence", "feasible_repairs")),
+            not_none(A("evidence", "unknowns")),
+            not_none(A("evidence", "decision_weight_signature")),
+            not_none(A("evidence", "learner_continuity_signature")),
+            not_none(A("evidence", "replacement_or_rollback_effects"))),
+        [["set_attr", "evidence", "status", "relational_evidence_verified"]],
+        batch=False)
+
+
+def summarize_relational_consequence_evidence_rule():
+    evidence = N("evaluation", "has_relational_consequence_evidence")
+    valid = FilterList(evidence, "ria_evidence",
+                       Eq(A("ria_evidence", "status"),
+                          L("relational_evidence_verified")))
+    context_ids = MapSet(valid, "ria_context", A("ria_context", "target_context_id"))
+    context_indexes = MapSet(valid, "ria_context", A("ria_context", "target_context_index"))
+    return rule(
+        "pl_mark_complete_relational_information_accounting", OFFLINE_AREA, 45,
+        "Mark an evaluation complete only when every held-out context has a distinct receipt-verified relational record with separate decision weights.",
+        [["agent", "has_process_lifting_policy", "pol"],
+         ["agent", "has_procedure_revision_proposal", "proposal"],
+         ["proposal", "has_revision_evaluation", "evaluation"]],
+        And(policy_on(),
+            Eq(A("pol", "require_relational_information_accounting"), L(1.0)),
+            Eq(A("evaluation", "status"), L("held_out_evaluation_passed")),
+            Gt(A("evaluation", "held_out_case_count"), L(1)),
+            Eq(Count(evidence), A("evaluation", "held_out_case_count")),
+            Eq(Count(valid), A("evaluation", "held_out_case_count")),
+            Eq(Count(context_ids), A("evaluation", "held_out_case_count")),
+            Eq(Count(context_indexes), A("evaluation", "held_out_case_count")),
+            Not(Eq(A("evaluation", "relational_accounting_status"),
+                   L("verified_complete")))),
+        [["set_attr", "evaluation", "relational_accounting_status", "verified_complete"]],
+        batch=False)
+
+
 def _profile_dimension_count(profile):
     return IfThenElse(Gt(Count(profile), L(0)), Count(IndexAt(profile, L(0))), L(0))
 
@@ -3403,6 +3523,7 @@ def promote_simplification_after_held_out_receipt_evaluation_rule():
             Eq(A("evaluation", "constraints_preserved"), L(True)),
             Eq(A("evaluation", "regression_count"), L(0)),
             Eq(A("evaluation", "false_activation_count"), L(0)),
+            _relational_information_gate("pol", "evaluation"),
             _complete_heldout_linear_trace(evaluated_program),
             Not(existing)),
         [["add_node_if_absent", "version", "ProcedureDefinition", {
@@ -3930,6 +4051,7 @@ def promote_expansion_after_held_out_receipt_evaluation_rule():
             Eq(A("evaluation", "constraints_preserved"), L(True)),
             Eq(A("evaluation", "regression_count"), L(0)),
             Eq(A("evaluation", "false_activation_count"), L(0)),
+            _relational_information_gate("pol", "evaluation"),
             Eq(A("evaluation", "recovery_branch_step_index"), A("proposal", "step_index")),
             Eq(A("evaluation", "recovery_branch_guard_state"),
                A("proposal", "counterexample_state_key")),
@@ -4528,6 +4650,7 @@ def build():
             "branch_transfer_enabled": 0.0,
             "independent_branch_qualification_enabled": 0.0,
             "require_induced_effect_evidence_for_transfer": 0.0,
+            "require_relational_information_accounting": 0.0,
         }}],
         "edges": [{"src": {"role": "agent_root"}, "type": "has_process_lifting_policy",
                    "tgt": {"local": 0}, "attrs": {}}],
@@ -4609,6 +4732,9 @@ def build():
             ("ActionRequest", "has_action_authorization", "ActionAuthorization"),
             ("ActionRequest", "has_action_observation", "ImaginedActionObservation"),
             ("ProcedureRevisionEvaluation", "has_revision_step_evidence", "ProcedureRevisionStepEvidence"),
+            ("ProcedureRevisionEvaluation", "has_relational_consequence_evidence", "ProcedureRelationalConsequenceEvidence"),
+            ("ProcedureRelationalConsequenceEvidence", "has_parent_action_request", "ActionRequest"),
+            ("ProcedureRelationalConsequenceEvidence", "has_candidate_action_request", "ActionRequest"),
             ("ProcedureRevisionStepEvidence", "has_step_action_request", "ActionRequest"),
             ("ProcedureStep", "has_revision_step_evidence", "ProcedureRevisionStepEvidence"),
             ("ProcedureDefinition", "has_recovery_branch_step", "ProcedureStep"),
@@ -4663,6 +4789,8 @@ def build():
                   propose_procedure_simplification_from_receipt_verified_ablations_rule(),
                   materialize_simplification_candidate_rule(),
                   promote_simplification_after_held_out_receipt_evaluation_rule(),
+                  verify_relational_consequence_evidence_rule(),
+                  summarize_relational_consequence_evidence_rule(),
                   ground_rebased_simplified_first_step_rule(),
                   materialize_planned_expansion_candidate_rule(),
                   materialize_expanded_simplified_candidate_rule(),
