@@ -2635,12 +2635,18 @@ for the marginal onward path (2 fresh archive witnesses, 4 ledger acquisition
 steps, 2 ledger failure records and 2 ledger branch adaptations), plus one
 planner expansion. After an independent ledger replay establishes its parent
 path binding, both the ordinary four-step call and the guarded five-action
-call complete through the native authorization and observation path. Across
-the full onward phase there are 23 action events with distinct raw receipt IDs
-and distinct `(request_id, sink_receipt_id)` pairs. The independent ledger
-replay uses source epoch 5 while the first acquired ledger history uses epoch
-4; this prevents the receipt collisions observed when two isolated histories
-reuse the same local epoch. The process-induction, process-lifting and
+call complete through the native authorization and observation path. The
+guarded call is now repeated on the same frozen context with only the local
+branch binding active, then with only the source-family binding active; both
+paths emit the same five-operation action sequence with distinct native
+receipts. Across the full onward phase there are 28 action events with
+distinct raw receipt IDs and distinct `(request_id, sink_receipt_id)` pairs.
+This attributes successful execution to each qualification path in the
+controlled fixture; it shows no invocation-action saving for transfer over
+local qualification. The independent ledger replay uses source epoch 5 while
+the first acquired ledger history uses epoch 4; this prevents the receipt
+collisions observed when two isolated histories reuse the same local epoch.
+The process-induction, process-lifting and
 multi-step planner suites pass together (`104 passed`). A new multi-step
 requalification fixture withholds one fresh step/context evidence link and
 confirms the revision remains target-only; after the missing receipt-linked
