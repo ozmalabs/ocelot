@@ -22,6 +22,7 @@ from __future__ import annotations
 import math as _math
 import re as _re
 import threading as _threading
+from dataclasses import dataclass as _dataclass
 from functools import wraps as _wraps
 
 from substrate.boot_core import boot_core, CORE_SEEDS
@@ -39,6 +40,54 @@ _NATIVE_SUBSTRATE_LOCKS = {}
 # thread. With a plain Lock that self-deadlocked (measured: the 30th
 # WorldAdapter(seeds=()) of a test process hung in __init__ -> __del__).
 _NATIVE_SUBSTRATE_LOCKS_GUARD = _threading.RLock()
+
+
+@_dataclass(frozen=True)
+class ActionObservationResult:
+    """Explicit sensor result returned by an action sink callback.
+
+    Profile values here are measured by the sink or its instrumentation. They
+    are kept separate from the planner's projected values on an ActionRequest.
+    Returning an ordinary value from an existing callback remains a no-op.
+    """
+
+    observed_state_key: str
+    observed_duration: float | None = None
+    observed_effort: tuple[float, ...] | None = None
+    observed_intervention_unit: str | None = None
+    observed_effect_values: object | None = None
+    observed_effect_times: object | None = None
+    observed_effect_widths: object | None = None
+    side_effect_status: str = "verified_effect"
+    evidence_origin: str = "native_sink_measurement"
+
+    def __post_init__(self):
+        if not isinstance(self.observed_state_key, str) or not self.observed_state_key:
+            raise ValueError("observed_state_key must be a nonempty string")
+        if self.side_effect_status not in {"verified_effect", "verified_none"}:
+            raise ValueError("side_effect_status must be verified_effect or verified_none")
+        if self.observed_duration is not None and (
+                not _math.isfinite(float(self.observed_duration)) or
+                float(self.observed_duration) < 0):
+            raise ValueError("observed_duration must be finite and nonnegative")
+        if self.observed_effort is not None:
+            if not self.observed_effort or any(
+                    not _math.isfinite(float(value)) or float(value) < 0
+                    for value in self.observed_effort):
+                raise ValueError("observed_effort must contain finite nonnegative values")
+        supplied_profile = any(value is not None for value in (
+            self.observed_duration, self.observed_effort,
+            self.observed_intervention_unit))
+        if supplied_profile and not all(value is not None for value in (
+                self.observed_duration, self.observed_effort,
+                self.observed_intervention_unit)):
+            raise ValueError("measured duration, effort, and unit must be supplied together")
+        if (self.observed_intervention_unit is not None and
+                (not isinstance(self.observed_intervention_unit, str) or
+                 not self.observed_intervention_unit)):
+            raise ValueError("observed_intervention_unit must be a nonempty string")
+        if not isinstance(self.evidence_origin, str) or not self.evidence_origin:
+            raise ValueError("evidence_origin must be a nonempty string")
 
 
 def _current_process_rss_bytes():
@@ -17950,6 +17999,41 @@ class WorldAdapter:
     def register_reflex_response(self, name: str, fn) -> None:
         self._master["reflex_responses"][name] = fn
 
+    def _dispatching_action_request(self, action_key: str):
+        matches = [request for request in self.inner.neighbours(
+            self.agent, "has_action_request")
+                   if self.s.node(request)["attrs"].get("status") == "dispatching" and
+                   self.s.node(request)["attrs"].get("commit_reflex") == action_key]
+        return matches[0] if len(matches) == 1 else None
+
+    def _record_action_profile_observation(
+            self, action_request, result: ActionObservationResult) -> None:
+        attrs = self.s.node(action_request)["attrs"]
+        receipt_id = attrs.get("sink_receipt_id")
+        request_id = attrs.get("request_id")
+        if (self.s.node(action_request)["attrs"].get("status") != "emitted" or
+                not receipt_id or not request_id):
+            self.inner.set_attr(self.agent, "last_action_profile_observation_status",
+                                "withheld_missing_emitted_receipt")
+            return
+        evidence = {
+            "status": "verified", "action_request_id": request_id,
+            "sink_receipt_id": receipt_id, "source_epoch": attrs["source_epoch"],
+            "observed_state_key": result.observed_state_key,
+            "side_effect_status": result.side_effect_status,
+            "evidence_origin": result.evidence_origin,
+        }
+        for key in ("observed_duration", "observed_effort",
+                    "observed_intervention_unit", "observed_effect_values",
+                    "observed_effect_times", "observed_effect_widths"):
+            value = getattr(result, key)
+            if value is not None:
+                evidence[key] = value
+        profile_observation = self.s.add_node("ProcedureActionProfileObservation", evidence)
+        self.inner.add_edge_unchecked(
+            action_request, "has_action_profile_observation", profile_observation)
+        self.inner.set_attr(self.agent, "last_action_profile_observation_status", "verified")
+
     def install_reflex(self, name: str, stimulus_term_json: dict,
                        response: str, refractory_ticks: int = 0):
         """Install a graph-resident Reflex: stimulus is a Term the substrate
@@ -18527,13 +18611,22 @@ class WorldAdapter:
                 reflex_id = int(nid_value)
                 if not self.inner.authorize_reflex_emission(agent_id, reflex_id):
                     continue
+                action_request = self._dispatching_action_request(name)
                 try:
-                    fn(self)
+                    sink_result = fn(self)
                 except BaseException:
                     self.inner.complete_reflex_emission(agent_id, reflex_id, False)
                     raise
                 else:
                     self.inner.complete_reflex_emission(agent_id, reflex_id, True)
+                    if isinstance(sink_result, ActionObservationResult):
+                        if action_request is None:
+                            self.inner.set_attr(
+                                self.agent, "last_action_profile_observation_status",
+                                "withheld_ambiguous_dispatch")
+                        else:
+                            self._record_action_profile_observation(
+                                action_request, sink_result)
             fired.append(name)
         return fired
 

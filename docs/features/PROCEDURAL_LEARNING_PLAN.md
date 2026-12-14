@@ -945,9 +945,13 @@ complete Rust library suite passes as well (927 passed, 4 ignored).
   derived target program, and the acquired multi-domain lifecycle passes with
   this gate enabled. The current `ActionRequest` and observation do not report
   measured duration, effort or intervention unit, so these remain planned
-  profile projections rather than target-observed bounds. Authority checks
-  beyond the consumed G3 token, bounded probing and semantic abstention remain
-  open. The source-
+  profile projections rather than target-observed bounds. The host sink API now
+  accepts an explicit `ActionObservationResult`; after native commit the adapter
+  links its measured profile to the emitted request and G3 receipt as a separate
+  `ProcedureActionProfileObservation`. The new channel is not yet required by
+  target qualification, so existing projections remain the active comparison
+  basis. Authority checks beyond the consumed G3 token, bounded probing and
+  semantic abstention remain open. The source-
   assisted route still requires complete target-local history. The native
   amortization test reuses one source family in two held-out target models and
   measures lower acquisition/adaptation work than independent learning. A

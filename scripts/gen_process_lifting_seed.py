@@ -5088,6 +5088,7 @@ def build():
             ("ActionRequest", "has_procedure_execution", "ProcedureExecutionInvocation"),
             ("ActionRequest", "has_action_authorization", "ActionAuthorization"),
             ("ActionRequest", "has_procedure_action_observation", "ProcedureActionObservation"),
+            ("ActionRequest", "has_action_profile_observation", "ProcedureActionProfileObservation"),
             ("ActionRequest", "has_parent_action_receipt", "ProcedureActionObservation"),
             ("Agent", "has_reflex", "Reflex"),
             ("Agent", "has_action_request", "ActionRequest"),
