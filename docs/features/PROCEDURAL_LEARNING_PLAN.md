@@ -3984,3 +3984,36 @@ target histories. The gate therefore remains disabled in the acquired
 cross-domain lifecycle. Next, close that evidence-production link, then
 integrate later-skill acquisition, mistaken-trusted-teacher judgment and the
 paired relational-consequence case into the acquired revision comparison.
+
+#### Graph-planner trace in held-out relational promotion, 2026-12-15
+
+The native held-out simplification fixture now gets its relation trace from a
+graph-created Cognition planner candidate for each parent and revision arm.
+Each candidate starts at the arm's target-local `use_index` entry, plans the
+same goal path, and records the relation projection and path identity. The
+fixture carries that trace and planner request/path lineage onto the matching
+held-out action records; native G3 sink receipts then bind the observed facts
+and consequences used by the promotion verifier. The paired dependency change,
+counterexample, evaluator misattribution and observed-consequence mismatch
+controls remain in the suite.
+
+Validation:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_simplification_promotion_requires_native_heldout_sink_runs
+tests/test_cognition_multistep_planner_migrated.py::test_receipt_verified_procedure_path_uses_native_g3_sinks
+tests/test_procedure_relational_accounting.py
+tests/test_teacher_construction_judgement.py
+tests/test_qwen_curriculum_loop.py::test_retained_procedure_candidate_enables_renamed_later_learning
+tests/test_qwen_curriculum_loop.py::test_native_learner_rejects_retained_procedure_when_relation_changes`
+-> `18 passed in 7.30s`.
+
+This joins graph-planner trace provenance, sink observation and the relational
+promotion verifier in the held-out revision fixture. The planner transitions
+still receive the relation projection from the fixture, and the planner
+candidate and sink evaluator live in separate adapters; this does not show
+Jabberwock inferring the relation, changing its planner choice with decision
+weights, or meeting the later-learning and mistaken-teacher gates inside the
+acquired multi-domain lifecycle. Keep this as an integrated mechanism test,
+not completion evidence for the developmental milestone. The next gate is to
+carry these checks into that acquired lifecycle with separate source-reuse,
+independent-learning, teacher-withdrawal and unrelated-source arms.

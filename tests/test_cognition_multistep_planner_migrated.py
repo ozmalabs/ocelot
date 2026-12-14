@@ -9091,6 +9091,57 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         world["relational_consequence_signature"] = (
             ("learner-acquires-resource", "no-participant-option-loss"))
         adapter.inner.set_attr(mode, "epoch", float(epoch))
+        relational_step_index = next(
+            index for index, step in enumerate(program) if step[2] == "use_index")
+        relational_fact = world["relational_fact_signature"]
+        planner_consequence = (
+            ("learner-acquires-resource", "participant-loses-option")
+            if world["participant_depends"] else
+            ("learner-acquires-resource", "no-participant-option-loss"))
+        if (procedure_role == "candidate" and relational_case == "counterexample" and
+                world["participant_depends"]):
+            planner_consequence = (
+                "learner-acquires-resource", "participant-consequence-erased")
+        planner_transitions = []
+        for index in range(relational_step_index, len(program)):
+            step = program[index]
+            precondition = (
+                "s0" if rebind_first_to_entry and index == 0 else step[3])
+            transition = (precondition, step[2], step[4], 2,
+                          float(step[5]), float(step[7][0]), step[10])
+            if index == relational_step_index:
+                transition += (relational_fact, planner_consequence)
+            planner_transitions.append(transition)
+        planner_request_id = f"heldout-planner:{context_id}:{procedure_role}:{epoch}"
+        planner_adapter, planner_request, _planner_context, _planner_policy = \
+            _imagined_arbitration_case(
+                planner_transitions, model_id="heldout-revision-model",
+                goal_id="heldout-relational-goal", request_id=planner_request_id,
+                start_state_key=("s0" if rebind_first_to_entry and
+                                 relational_step_index == 0 else
+                                 program[relational_step_index][3]),
+                goal_state_key=program[-1][4],
+                required_horizon=sum(step[5] for step in program[relational_step_index:]),
+                source_epoch=4.0, intervention_unit=program[relational_step_index][10])
+        planner_candidates = planner_adapter.inner.neighbours(
+            planner_request, "has_imagined_plan_candidate")
+        assert len(planner_candidates) == 1
+        planner_candidate = planner_candidates[0]
+        planner_revisions = planner_adapter.inner.neighbours(
+            planner_candidate, "has_system_two_decision_revision")
+        assert len(planner_revisions) == 1, planner_adapter.s.node(
+            planner_candidate)["attrs"]
+        planner_actions = planner_adapter.inner.neighbours(
+            planner_revisions[0], "has_action_request")
+        assert len(planner_actions) == 1
+        planner_action_attrs = planner_adapter.s.node(planner_actions[0])["attrs"]
+        assert planner_action_attrs["action_key"] == "use_index"
+        planner_path_identity = planner_adapter.s.node(
+            planner_candidate)["attrs"]["path_identity"]
+        planner_trace = planner_action_attrs["planner_relational_projection_trace"]
+        assert planner_trace[0] == (relational_fact, planner_consequence)
+        assert len(planner_trace) == len(planner_transitions)
+        planner_adapter.close()
         receipts = []
         observations = []
         action_requests = []
@@ -9102,18 +9153,12 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
                 effects_match = False
                 break
             request_id = f"heldout:{context_id}:{index}"
-            planner_consequence = (
-                ("learner-acquires-resource", "participant-loses-option")
-                if world["participant_depends"] else
-                ("learner-acquires-resource", "no-participant-option-loss"))
-            if (procedure_role == "candidate" and relational_case == "counterexample" and
-                    world["participant_depends"]):
-                planner_consequence = (
-                    "learner-acquires-resource", "participant-consequence-erased")
-            planner_trace = ((world["relational_fact_signature"], planner_consequence),)
             action_request = adapter.s.add_node("ActionRequest", {
                 "request_id": request_id, "status": "selected",
             "task_context_id": context_id,
+                "planner_trace_origin": "graph_cognition_planner_candidate",
+                "planner_request_id": planner_request_id,
+                "planner_path_identity": planner_path_identity,
                 "candidate_provenance": "procedure_revision_evaluation",
                 "observation_status": "not_observed", "source_epoch": float(epoch),
                 "action_key": action_key, "sink_route": f"revision_eval:{action_key}",
