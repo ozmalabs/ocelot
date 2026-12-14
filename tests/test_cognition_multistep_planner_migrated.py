@@ -5329,6 +5329,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert len(branch_adapter.inner.neighbours(
         revision_qualifications[0], "inherits_parent_qualification")) == 1
     target_worlds = {}
+    target_warmup_state = {}
     target_routes = {}
 
     def target_sink(current):
@@ -5338,14 +5339,26 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         assert len(dispatching) == 1
         action = dispatching[0]
         attrs = current.s.node(action)["attrs"]
-        state, block_first = target_worlds[attrs["request_id"]]
+        world_snapshot = target_worlds[attrs["request_id"]]
+        if len(world_snapshot) == 2:
+            state, block_first = world_snapshot
+            warmup_required, warmed = False, True
+        else:
+            state, block_first, warmup_required, warmed = world_snapshot
+        warmed = target_warmup_state.get(attrs["task_context_id"], warmed)
         if attrs.get("procedure_branch") is True:
-            effect = "archive-entry"
+            effect, warmed = "archive-entry", True
         elif block_first and attrs.get("procedure_step_index") == 0:
+            effect = "archive-stale"
+        elif warmup_required and not warmed and attrs["action_key"] != "prepare_archive":
             effect = "archive-stale"
         else:
             effect = attrs["expected_state_key"]
-        target_worlds[attrs["request_id"]] = (effect, block_first)
+            if attrs["action_key"] == "prepare_archive":
+                warmed = True
+        target_worlds[attrs["request_id"]] = (
+            effect, block_first, warmup_required, warmed)
+        target_warmup_state[attrs["task_context_id"]] = warmed
 
     for step in target_program:
         operation = step[2]
@@ -5365,7 +5378,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
 
     def invoke_acquired_revision(call_id, epoch, block_first, *, path_binding=None,
                                  expected_status="completed", expect_branch=None,
-                                 task_context_id=None, entry_state_override=None):
+                                 task_context_id=None, entry_state_override=None,
+                                 warmup_required=False):
         branch_adapter.inner.set_attr(branch_mode, "epoch", float(epoch))
         selected_binding = path_binding if path_binding is not None else target_main_binding
         selected_program = branch_adapter.s.node(branch_adapter.inner.neighbours(
@@ -5386,6 +5400,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             branch_adapter.agent, "has_procedure_call_request", call)
         branch_adapter.inner.add_edge_unchecked(
             call, "calls_through_binding", selected_binding)
+        target_warmup_state[task_context_id if task_context_id is not None else call_id] = (
+            not warmup_required)
         for _ in range(20):
             _run_to_fixpoint(branch_adapter)
             if branch_adapter.s.node(call)["attrs"].get("status") in {
@@ -5402,7 +5418,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             attrs = branch_adapter.s.node(action)["attrs"]
             target_worlds[attrs["request_id"]] = (attrs.get("precondition_state_key",
                                                               selected_program[0][3]),
-                                                      block_first)
+                                                      block_first, warmup_required,
+                                                      target_warmup_state.get(
+                                                          attrs["task_context_id"], False))
             authorization = branch_adapter.s.add_node("ActionAuthorization", {
                 "status": "pending", "request_id": attrs["request_id"],
                 "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
@@ -5483,13 +5501,46 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         expected_status="abstained_state_binding_mismatch",
         task_context_id="archive-frozen-unknown", expect_branch=False,
         entry_state_override="archive-unfamiliar")
+    archive_warmup_parent = invoke_acquired_revision(
+        "archive-parent-warmup-required", 300.0, False,
+        path_binding=archive_parent_bindings[0],
+        task_context_id="archive-frozen-warmup-required", expect_branch=False,
+        warmup_required=True)
+    archive_warmup_revision = invoke_acquired_revision(
+        "archive-revision-warmup-required", 301.0, False,
+        task_context_id="archive-frozen-warmup-required", expect_branch=False,
+        warmup_required=True)
+    archive_combined_revision = invoke_acquired_revision(
+        "archive-revision-warmup-and-blocked", 302.0, True,
+        task_context_id="archive-frozen-warmup-and-blocked", expect_branch=True,
+        warmup_required=True)
+    archive_combined_parent_child = fork_world_adapter(branch_adapter)
     archive_parent_blocked = invoke_acquired_revision(
         "archive-parent-blocked", 85.0, True,
         path_binding=archive_parent_bindings[0],
         expected_status="failed_verified_effect_mismatch",
         task_context_id="archive-frozen-recovered", expect_branch=False)
+    archive_base_adapter = branch_adapter
+    try:
+        branch_adapter = archive_combined_parent_child
+        archive_combined_parent = invoke_acquired_revision(
+            "archive-parent-warmup-and-blocked", 303.0, True,
+            path_binding=archive_parent_bindings[0],
+            expected_status="failed_verified_effect_mismatch",
+            task_context_id="archive-frozen-warmup-and-blocked", expect_branch=False,
+            warmup_required=True)
+        archive_combined_parent_receipt_ids = tuple(
+            archive_combined_parent_child.s.node(action)["attrs"]["sink_receipt_id"]
+            for action in archive_combined_parent)
+    finally:
+        branch_adapter = archive_base_adapter
+        archive_combined_parent_child.close()
     assert branch_adapter.s.node(archive_parent_bindings[0])["attrs"]["status"] == \
         "revoked_verified_failure"
+    assert [branch_adapter.s.node(action)["attrs"]["action_key"]
+            for action in archive_warmup_parent][0] == "prepare_archive"
+    assert [branch_adapter.s.node(action)["attrs"]["action_key"]
+            for action in archive_warmup_revision][0] == "prepare_archive"
     assert len(normal_target_actions) == target_count
     assert len(blocked_target_actions) == target_count + 1
     assert len(archive_parent_normal) == archive_parent_steps
@@ -5887,6 +5938,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
 
     ledger_program = branch_adapter.s.node(ledger_revision)["attrs"]["program_term"]
     ledger_worlds = {}
+    ledger_warmup_state = {}
 
     def ledger_sink(current):
         dispatching = [action for action in current.inner.neighbours(
@@ -5895,14 +5947,21 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         assert len(dispatching) == 1
         action = dispatching[0]
         attrs = current.s.node(action)["attrs"]
-        state, block_first = ledger_worlds[attrs["request_id"]]
+        state, block_first, warmup_required, warmed = ledger_worlds[attrs["request_id"]]
+        warmed = ledger_warmup_state.get(attrs["task_context_id"], warmed)
         if attrs.get("procedure_branch") is True:
-            effect = "ledger-entry"
+            effect, warmed = "ledger-entry", True
         elif block_first and attrs.get("procedure_step_index") == 0:
+            effect = "ledger-stale"
+        elif warmup_required and not warmed and attrs["action_key"] != "prepare_ledger":
             effect = "ledger-stale"
         else:
             effect = attrs["expected_state_key"]
-        ledger_worlds[attrs["request_id"]] = (effect, block_first)
+            if attrs["action_key"] == "prepare_ledger":
+                warmed = True
+        ledger_worlds[attrs["request_id"]] = (
+            effect, block_first, warmup_required, warmed)
+        ledger_warmup_state[attrs["task_context_id"]] = warmed
 
     for operation in [step[2] for step in ledger_program] + ["repair_ledger"]:
         if not [node for node in branch_adapter.s.nodes("Reflex")
@@ -5916,7 +5975,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
 
     def invoke_ledger(call_id, epoch, block_first, *, qualification_mode,
                       task_context_id, path_binding=None, expected_status="completed",
-                      entry_state_override=None):
+                      entry_state_override=None, warmup_required=False):
         active_branch_binding = (ledger_bindings[0] if qualification_mode ==
                                  "source_family" else ledger_local_branch_bindings[0])
         all_ledger_branch_bindings = (*ledger_bindings,
@@ -5930,6 +5989,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 branch_binding, "execution_eligible", active)
             branch_adapter.inner.set_attr(branch_binding, "executable", active)
         branch_adapter.inner.set_attr(branch_mode, "epoch", float(epoch))
+        ledger_warmup_state[task_context_id] = not warmup_required
         selected_binding = path_binding if path_binding is not None else ledger_main_bindings[0]
         selected_program = branch_adapter.s.node(
             branch_adapter.inner.neighbours(selected_binding, "has_target_procedure")[0]
@@ -5965,7 +6025,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             action = selected[0]
             attrs = branch_adapter.s.node(action)["attrs"]
             ledger_worlds[attrs["request_id"]] = (
-                attrs.get("precondition_state_key", ledger_program[0][3]), block_first)
+                attrs.get("precondition_state_key", ledger_program[0][3]), block_first,
+                warmup_required,
+                ledger_warmup_state.get(attrs["task_context_id"], False))
             authorization = branch_adapter.s.add_node("ActionAuthorization", {
                 "status": "pending", "request_id": attrs["request_id"],
                 "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
@@ -6022,12 +6084,45 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         task_context_id="ledger-frozen-unknown",
         expected_status="abstained_state_binding_mismatch",
         entry_state_override="ledger-unfamiliar")
+    ledger_warmup_parent = invoke_ledger(
+        "ledger-parent-warmup-required", 310.0, False,
+        qualification_mode="source_family",
+        task_context_id="ledger-frozen-warmup-required",
+        path_binding=ledger_parent_bindings[0], warmup_required=True)
+    ledger_warmup_revision = invoke_ledger(
+        "ledger-revision-warmup-required", 311.0, False,
+        qualification_mode="source_family",
+        task_context_id="ledger-frozen-warmup-required", warmup_required=True)
+    ledger_combined_revision = invoke_ledger(
+        "ledger-revision-warmup-and-blocked", 312.0, True,
+        qualification_mode="source_family",
+        task_context_id="ledger-frozen-warmup-and-blocked", warmup_required=True)
+    ledger_combined_parent_child = fork_world_adapter(branch_adapter)
     parent_blocked_actions = invoke_ledger(
         "ledger-parent-blocked", 116.0, True, qualification_mode="source_family",
         task_context_id="ledger-frozen-recovered", path_binding=ledger_parent_bindings[0],
         expected_status="failed_verified_effect_mismatch")
+    ledger_base_adapter = branch_adapter
+    try:
+        branch_adapter = ledger_combined_parent_child
+        ledger_combined_parent = invoke_ledger(
+            "ledger-parent-warmup-and-blocked", 313.0, True,
+            qualification_mode="source_family",
+            task_context_id="ledger-frozen-warmup-and-blocked",
+            path_binding=ledger_parent_bindings[0],
+            expected_status="failed_verified_effect_mismatch", warmup_required=True)
+        ledger_combined_parent_receipt_ids = tuple(
+            ledger_combined_parent_child.s.node(action)["attrs"]["sink_receipt_id"]
+            for action in ledger_combined_parent)
+    finally:
+        branch_adapter = ledger_base_adapter
+        ledger_combined_parent_child.close()
     assert branch_adapter.s.node(ledger_parent_bindings[0])["attrs"]["status"] == \
         "revoked_verified_failure"
+    assert [branch_adapter.s.node(action)["attrs"]["action_key"]
+            for action in ledger_warmup_parent][0] == "prepare_ledger"
+    assert [branch_adapter.s.node(action)["attrs"]["action_key"]
+            for action in ledger_warmup_revision][0] == "prepare_ledger"
     assert len(normal_ledger_actions) == len(ledger_program)
     assert len(recovered_ledger_actions) == len(ledger_program) + 1
     assert len(recovered_ledger_source_actions) == len(ledger_program) + 1
@@ -6273,6 +6368,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert len(specimen_main_bindings) == 1
     specimen_program = branch_adapter.s.node(specimen_revision)["attrs"]["program_term"]
     specimen_worlds = {}
+    specimen_warmup_state = {}
 
     def specimen_sink(current):
         dispatching = [action for action in current.inner.neighbours(
@@ -6281,14 +6377,22 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         assert len(dispatching) == 1
         action = dispatching[0]
         attrs = current.s.node(action)["attrs"]
-        _state, block_first = specimen_worlds[attrs["request_id"]]
+        _state, block_first, warmup_required, warmed = specimen_worlds[
+            attrs["request_id"]]
+        warmed = specimen_warmup_state.get(attrs["task_context_id"], warmed)
         if attrs.get("procedure_branch") is True:
-            effect = "specimen-entry"
+            effect, warmed = "specimen-entry", True
         elif block_first and attrs.get("procedure_step_index") == 0:
+            effect = "specimen-stale"
+        elif warmup_required and not warmed and attrs["action_key"] != "prepare_specimen":
             effect = "specimen-stale"
         else:
             effect = attrs["expected_state_key"]
-        specimen_worlds[attrs["request_id"]] = (effect, block_first)
+            if attrs["action_key"] == "prepare_specimen":
+                warmed = True
+        specimen_worlds[attrs["request_id"]] = (
+            effect, block_first, warmup_required, warmed)
+        specimen_warmup_state[attrs["task_context_id"]] = warmed
 
     for operation in [step[2] for step in specimen_program] + ["repair_specimen"]:
         if not [node for node in branch_adapter.s.nodes("Reflex")
@@ -6301,8 +6405,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             branch_adapter.s.node(reflex)["attrs"]["response"], specimen_sink)
 
     def invoke_specimen(call_id, epoch, block_first, *, binding, context_id,
-                        expected_status="completed", entry_state_override=None):
+                        expected_status="completed", entry_state_override=None,
+                        warmup_required=False):
         branch_adapter.inner.set_attr(branch_mode, "epoch", float(epoch))
+        specimen_warmup_state[context_id] = not warmup_required
         selected_program = branch_adapter.s.node(branch_adapter.inner.neighbours(
             binding, "has_target_procedure")[0])["attrs"]["program_term"]
         binding_attrs = branch_adapter.s.node(binding)["attrs"]
@@ -6334,7 +6440,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             action = selected[0]
             attrs = branch_adapter.s.node(action)["attrs"]
             specimen_worlds[attrs["request_id"]] = (
-                attrs.get("precondition_state_key", specimen_program[0][3]), block_first)
+                attrs.get("precondition_state_key", specimen_program[0][3]), block_first,
+                warmup_required,
+                specimen_warmup_state.get(attrs["task_context_id"], False))
             authorization = branch_adapter.s.add_node("ActionAuthorization", {
                 "status": "pending", "request_id": attrs["request_id"],
                 "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
@@ -6380,10 +6488,37 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         context_id="specimen-frozen-unknown",
         expected_status="abstained_state_binding_mismatch",
         entry_state_override="specimen-unfamiliar")
+    specimen_warmup_parent = invoke_specimen(
+        "specimen-parent-warmup-required", 320.0, False,
+        binding=specimen_parent_bindings[0],
+        context_id="specimen-frozen-warmup-required", warmup_required=True)
+    specimen_warmup_revision = invoke_specimen(
+        "specimen-revision-warmup-required", 321.0, False,
+        binding=specimen_main_bindings[0],
+        context_id="specimen-frozen-warmup-required", warmup_required=True)
+    specimen_combined_revision = invoke_specimen(
+        "specimen-revision-warmup-and-blocked", 322.0, True,
+        binding=specimen_main_bindings[0],
+        context_id="specimen-frozen-warmup-and-blocked", warmup_required=True)
+    specimen_combined_parent_child = fork_world_adapter(branch_adapter)
     specimen_parent_blocked = invoke_specimen(
         "specimen-parent-blocked", 175.0, True, binding=specimen_parent_bindings[0],
         context_id="specimen-frozen-recovered",
         expected_status="failed_verified_effect_mismatch")
+    specimen_base_adapter = branch_adapter
+    try:
+        branch_adapter = specimen_combined_parent_child
+        specimen_combined_parent = invoke_specimen(
+            "specimen-parent-warmup-and-blocked", 323.0, True,
+            binding=specimen_parent_bindings[0],
+            context_id="specimen-frozen-warmup-and-blocked",
+            expected_status="failed_verified_effect_mismatch", warmup_required=True)
+        specimen_combined_parent_receipt_ids = tuple(
+            specimen_combined_parent_child.s.node(action)["attrs"]["sink_receipt_id"]
+            for action in specimen_combined_parent)
+    finally:
+        branch_adapter = specimen_base_adapter
+        specimen_combined_parent_child.close()
     assert branch_adapter.s.node(specimen_parent_bindings[0])["attrs"]["status"] == \
         "revoked_verified_failure"
     assert len(specimen_normal) == len(specimen_program)
@@ -6391,6 +6526,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert len(specimen_parent_normal) == specimen_step_count
     assert len(specimen_parent_blocked) == 1
     assert specimen_parent_unknown == specimen_revision_unknown == []
+    assert [branch_adapter.s.node(action)["attrs"]["action_key"]
+            for action in specimen_warmup_parent][0] == "prepare_specimen"
+    assert [branch_adapter.s.node(action)["attrs"]["action_key"]
+            for action in specimen_warmup_revision][0] == "prepare_specimen"
     assert all(branch_adapter.s.node(action)["attrs"].get("procedure_branch") is not True
                for action in (*normal_ledger_actions, *specimen_normal))
     specimen_recovery_actions = [action for action in specimen_recovered
@@ -6399,6 +6538,445 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert all(any(branch_adapter.s.node(action)["attrs"].get("procedure_branch") is True
                    for action in actions)
                for actions in (recovered_ledger_source_actions, specimen_recovered))
+
+    # Add a fourth acquired target model to the held-out branch family. The
+    # paired scenarios include warmup-sensitive and blocked-first calls so
+    # the expanded path must retain the target's own preparation prefix.
+    cell_parent = import_package(branch_adapter, baseline_query)
+    cell_independent_history = acquire(
+        "cell-model", "cell-goal", "cell-task-acquired-coverage-independent",
+        [("prepare_cell", "s0", "cell-entry", 1.0, 1.0),
+         ("inspect_cell", "cell-entry", "cell-mid", 3.0, 1.5),
+         ("locate_cell", "cell-mid", "cell-core-done", 9.0, 1.5),
+         ("verify_cell", "cell-core-done", "cell-verified", 1.0, 1.0),
+         ("report_cell", "cell-verified", "goal", 1.0, 1.0)],
+        source_epoch=7.0)
+    cell_failure_proposal = create_failure_driven_proposal(
+        cell_parent, model_prefix="cell-target", guard="cell-stale")
+    cell_proposal, cell_version_id, cell_plan, _cell_budget = plan_source_expansion(
+        cell_parent, cell_failure_proposal, guard="cell-stale",
+        resume="cell-entry", operation="repair_cell", duration=1.0,
+        reuse_manifold=False)
+    assert branch_adapter.s.node(cell_plan)["attrs"]["status"] == "solved"
+    cell_branch_evidence = []
+    for suffix, epoch in (("a", 210.0), ("b", 211.0)):
+        branch_world = {"state": "cell-stale"}
+        _action, evidence = record_branch_history(
+            None, cell_version_id, context_id=f"cell-coverage-branch-{suffix}",
+            operation="repair_cell", guard="cell-stale", resume="cell-entry",
+            epoch=epoch, duration=1.0, world_state=branch_world)
+        assert branch_world["state"] == "cell-entry"
+        cell_branch_evidence.append(evidence)
+    cell_evaluation = branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": f"{cell_version_id}:native-heldout-evaluation",
+        "status": "held_out_evaluation_passed", "held_out_case_count": 2,
+        "transfer_partition_role": "target_held_out",
+        "receipt_verified_history_count": 2,
+        "target_context_pair": ("cell-coverage-control", "cell-coverage-branch-a",
+                                "cell-coverage-branch-b"),
+        "all_receipts_verified": True, "coverage_preserved": True,
+        "constraints_preserved": True, "regression_count": 0,
+        "false_activation_count": 0, "recovery_branch_step_index": 0,
+        "recovery_branch_guard_state": "cell-stale",
+        "recovery_branch_program_term": [
+            ("step", 0, "repair_cell", "cell-stale", "cell-entry", 1.0,
+             [[0.0]], [1.0], [[0.0]], [1.0], "joule")],
+        "recovery_branch_dispatch_count": 2,
+        "evidence_origin": "native_g3_held_out_execution",
+    })
+    branch_adapter.inner.add_edge_unchecked(
+        cell_proposal, "has_revision_evaluation", cell_evaluation)
+    for evidence in cell_branch_evidence:
+        branch_adapter.inner.add_edge_unchecked(
+            cell_evaluation, "has_revision_step_evidence", evidence)
+    _run_to_fixpoint(branch_adapter)
+    cell_revision = next(revision for revision in
+        branch_adapter.inner.neighbours(cell_proposal, "produced_revision")
+        if branch_adapter.s.node(revision)["attrs"].get("version_id") == cell_version_id)
+    cell_revision_id = branch_adapter.s.node(cell_revision)["attrs"]["procedure_id"]
+    cell_family_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        cell_revision_id and any(
+            set(branch_adapter.s.node(family)["attrs"].get("source_models", ())) ==
+            {"space-model", "records-model"} and
+            branch_adapter.s.node(binding)["attrs"].get("family_id") ==
+            branch_adapter.s.node(family)["attrs"].get("family_id")
+            for family in branch_adapter.s.nodes("ProcedureBranchProgramFamily")) and
+        branch_adapter.s.node(binding)["attrs"].get("status") == "target_qualified"]
+    assert cell_family_bindings, {
+        "target": branch_adapter.s.node(cell_revision)["attrs"],
+        "bindings": [branch_adapter.s.node(binding)["attrs"] for binding in
+                     branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+                     if branch_adapter.s.node(binding)["attrs"].get(
+                         "target_procedure_id") == cell_revision_id],
+    }
+    cell_unrelated_branch_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        cell_revision_id and branch_adapter.s.node(binding)["attrs"].get(
+            "family_id") == branch_adapter.s.node(unrelated_branch_family)["attrs"].get(
+                "family_id")]
+    assert not [binding for binding in cell_unrelated_branch_bindings
+                if branch_adapter.s.node(binding)["attrs"].get("status") ==
+                "target_qualified"]
+    import_package(branch_adapter, cell_independent_history)
+    _run_to_fixpoint(branch_adapter)
+    cell_parent_id = branch_adapter.s.node(cell_parent)["attrs"]["procedure_id"]
+    cell_step_count = branch_adapter.s.node(cell_parent)["attrs"]["step_count"]
+    cell_parent_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        cell_parent_id and branch_adapter.s.node(binding)["attrs"].get("status") ==
+        "target_qualified" and branch_adapter.s.node(binding)["attrs"].get(
+            "binding_status") == "independently_qualified_local_procedure" and
+        branch_adapter.s.node(binding)["attrs"].get("matched_target_start_index") == 0 and
+        branch_adapter.s.node(binding)["attrs"].get("matched_target_step_count") ==
+        cell_step_count]
+    assert len(cell_parent_bindings) == 1
+    cell_main_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        cell_revision_id and branch_adapter.s.node(binding)["attrs"].get(
+            "binding_status") == "expanded_parent_path_qualified" and
+        branch_adapter.s.node(binding)["attrs"].get("status") == "target_qualified"]
+    assert len(cell_main_bindings) == 1
+    cell_local_branch_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        cell_revision_id and branch_adapter.s.node(binding)["attrs"].get(
+            "binding_status") == "independently_qualified_local_branch" and
+        branch_adapter.s.node(binding)["attrs"].get("status") == "target_qualified"]
+    assert len(cell_local_branch_bindings) == 1
+
+    cell_worlds = {}
+    cell_warmup_state = {}
+
+    def cell_sink(current):
+        dispatching = [action for action in current.inner.neighbours(
+            current.agent, "has_action_request")
+            if current.s.node(action)["attrs"].get("status") == "dispatching"]
+        assert len(dispatching) == 1
+        action = dispatching[0]
+        attrs = current.s.node(action)["attrs"]
+        _state, block_first, warmup_required, warmed = cell_worlds[
+            attrs["request_id"]]
+        warmed = cell_warmup_state.get(attrs["task_context_id"], warmed)
+        if attrs.get("procedure_branch") is True:
+            effect, warmed = "cell-entry", True
+        elif block_first and attrs.get("procedure_step_index") == 0:
+            effect = "cell-stale"
+        elif warmup_required and not warmed and attrs["action_key"] != "prepare_cell":
+            effect = "cell-stale"
+        else:
+            effect = attrs["expected_state_key"]
+            if attrs["action_key"] == "prepare_cell":
+                warmed = True
+        cell_worlds[attrs["request_id"]] = (effect, block_first, warmup_required, warmed)
+        cell_warmup_state[attrs["task_context_id"]] = warmed
+
+    cell_program = branch_adapter.s.node(cell_revision)["attrs"]["program_term"]
+    for operation in [step[2] for step in cell_program] + ["repair_cell"]:
+        route = f"cell-coverage:{operation}"
+        if not [node for node in branch_adapter.s.nodes("Reflex")
+                if branch_adapter.s.node(node)["attrs"].get("name") == operation]:
+            branch_adapter.install_reflex(operation, term_to_json(Lit(True)), route)
+        reflex = next(node for node in branch_adapter.s.nodes("Reflex")
+                      if branch_adapter.s.node(node)["attrs"].get("name") == operation)
+        branch_adapter.register_reflex_response(
+            branch_adapter.s.node(reflex)["attrs"]["response"], cell_sink)
+
+    def invoke_cell(call_id, epoch, *, binding, block_first=False,
+                    warmup_required=False, context_id=None, qualification="source",
+                    expected_status="completed", entry_override=None):
+        active_branch_bindings = (*cell_family_bindings, *cell_local_branch_bindings)
+        for branch_binding in active_branch_bindings:
+            active = (branch_binding in cell_family_bindings if qualification == "source"
+                      else branch_binding in cell_local_branch_bindings)
+            branch_adapter.inner.set_attr(
+                branch_binding, "status",
+                "target_qualified" if active else "inactive_matched_control")
+            branch_adapter.inner.set_attr(branch_binding, "execution_eligible", active)
+            branch_adapter.inner.set_attr(branch_binding, "executable", active)
+        branch_adapter.inner.set_attr(branch_mode, "epoch", float(epoch))
+        cell_warmup_state[context_id or call_id] = not warmup_required
+        selected_program = branch_adapter.s.node(branch_adapter.inner.neighbours(
+            binding, "has_target_procedure")[0])["attrs"]["program_term"]
+        binding_attrs = branch_adapter.s.node(binding)["attrs"]
+        start = int(binding_attrs.get("matched_target_start_index", 0))
+        count = int(binding_attrs.get("matched_target_step_count", len(selected_program)))
+        call = branch_adapter.s.add_node("ProcedureCallRequest", {
+            "call_id": call_id, "status": "pending",
+            "task_context_id": context_id or call_id,
+            "source_epoch": float(epoch),
+            "entry_state_key": entry_override if entry_override is not None else
+            selected_program[start][3],
+            "goal_state_key": selected_program[start + count - 1][4],
+        })
+        branch_adapter.inner.add_edge_unchecked(
+            branch_adapter.agent, "has_procedure_call_request", call)
+        branch_adapter.inner.add_edge_unchecked(call, "calls_through_binding", binding)
+        for _ in range(25):
+            _run_to_fixpoint(branch_adapter)
+            status = branch_adapter.s.node(call)["attrs"].get("status")
+            if status in {"completed", "failed_verified_effect_mismatch",
+                          "abstained_state_binding_mismatch"}:
+                break
+            selected = [action for action in branch_adapter.inner.neighbours(
+                call, "has_action_request")
+                if branch_adapter.s.node(action)["attrs"].get("status") == "selected"]
+            if not selected:
+                continue
+            assert len(selected) == 1
+            action = selected[0]
+            attrs = branch_adapter.s.node(action)["attrs"]
+            cell_worlds[attrs["request_id"]] = (
+                attrs.get("precondition_state_key", selected_program[start][3]),
+                block_first, warmup_required,
+                cell_warmup_state.get(context_id or call_id, False))
+            authorization = branch_adapter.s.add_node("ActionAuthorization", {
+                "status": "pending", "request_id": attrs["request_id"],
+                "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
+                "source_epoch": attrs["source_epoch"],
+            })
+            branch_adapter.inner.add_edge_unchecked(
+                action, "has_action_authorization", authorization)
+            assert branch_adapter.fire_reflexes() == [attrs["action_key"]]
+            emitted = branch_adapter.s.node(action)["attrs"]
+            assert branch_adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+            observed_state = cell_worlds[attrs["request_id"]][0]
+            observation = branch_adapter.s.add_node("ProcedureActionObservation", {
+                "status": "verified", "action_request_id": attrs["request_id"],
+                "sink_receipt_id": emitted["sink_receipt_id"],
+                "source_epoch": attrs["source_epoch"],
+                "observed_state_key": observed_state,
+            })
+            branch_adapter.inner.add_edge_unchecked(
+                action, "has_procedure_action_observation", observation)
+        assert branch_adapter.s.node(call)["attrs"]["status"] == expected_status, {
+            "call": branch_adapter.s.node(call)["attrs"],
+            "actions": [branch_adapter.s.node(action)["attrs"] for action in
+                        branch_adapter.inner.neighbours(call, "has_action_request")],
+        }
+        actions = branch_adapter.inner.neighbours(call, "has_action_request")
+        assert all(branch_adapter.s.node(action)["attrs"].get("sink_receipt_id") and
+                   branch_adapter.s.node(branch_adapter.inner.neighbours(
+                       action, "has_action_authorization")[0])["attrs"]["status"] ==
+                   "consumed" and branch_adapter.s.node(branch_adapter.inner.neighbours(
+                       action, "has_procedure_action_observation")[0])["attrs"][
+                           "status"] == "verified" for action in actions)
+        return {"call": call, "status": expected_status, "actions": actions,
+                "branch_taken": any(branch_adapter.s.node(action)["attrs"].get(
+                    "procedure_branch") is True for action in actions),
+                "receipt_ids": tuple(branch_adapter.s.node(action)["attrs"][
+                    "sink_receipt_id"] for action in actions)}
+
+    cell_cases = (("easy", False, False), ("warmup-required", True, False),
+                  ("blocked-first", False, True),
+                  ("warmup-and-blocked", True, True))
+    cell_parent_results, cell_source_results, cell_local_results = [], [], []
+    for case_index, (name, warmup, blocked) in enumerate(cell_cases):
+        context = f"cell-acquired-frozen-{name}"
+        if not blocked:
+            parent_result = invoke_cell(
+                f"{context}:parent", 220.0 + case_index,
+                binding=cell_parent_bindings[0], warmup_required=warmup,
+                context_id=context, expected_status="completed")
+            assert [branch_adapter.s.node(action)["attrs"]["action_key"]
+                    for action in parent_result["actions"]][0] == "prepare_cell"
+            cell_parent_results.append(parent_result)
+        else:
+            parent_failure_child = fork_world_adapter(branch_adapter)
+            base_adapter = branch_adapter
+            try:
+                branch_adapter = parent_failure_child
+                parent_result = invoke_cell(
+                    f"{context}:parent", 220.0 + case_index,
+                    binding=cell_parent_bindings[0], warmup_required=warmup,
+                    block_first=True, context_id=context,
+                    expected_status="failed_verified_effect_mismatch")
+                assert parent_result["branch_taken"] is False
+                cell_parent_results.append(parent_result)
+            finally:
+                branch_adapter = base_adapter
+                parent_failure_child.close()
+        source_result = invoke_cell(
+            f"{context}:source-revision", 230.0 + case_index,
+            binding=cell_main_bindings[0], block_first=blocked,
+            warmup_required=warmup, context_id=context, qualification="source")
+        assert source_result["branch_taken"] is blocked
+        cell_source_results.append(source_result)
+        if blocked:
+            local_result = invoke_cell(
+                f"{context}:local-revision", 240.0 + case_index,
+                binding=cell_main_bindings[0], block_first=True,
+                warmup_required=warmup, context_id=context, qualification="local")
+            assert local_result["branch_taken"] is True
+            cell_local_results.append(local_result)
+
+    cell_unknown_parent = invoke_cell(
+        "cell-acquired-parent-unknown", 250.0,
+        binding=cell_parent_bindings[0], context_id="cell-acquired-unknown",
+        expected_status="abstained_state_binding_mismatch",
+        entry_override="cell-unfamiliar")
+    cell_unknown_revision = invoke_cell(
+        "cell-acquired-revision-unknown", 251.0,
+        binding=cell_main_bindings[0], context_id="cell-acquired-unknown",
+        expected_status="abstained_state_binding_mismatch",
+        entry_override="cell-unfamiliar")
+    assert cell_unknown_parent["actions"] == cell_unknown_revision["actions"] == []
+    assert len(cell_parent_results) == 4
+    assert len(cell_source_results) == 4
+    assert len(cell_local_results) == 2
+    assert [result["branch_taken"] for result in cell_source_results] == [
+        False, False, True, True]
+    assert [result["status"] for result in cell_parent_results] == [
+        "completed", "completed", "failed_verified_effect_mismatch",
+        "failed_verified_effect_mismatch"]
+
+    def branch_was_taken(actions):
+        return any(branch_adapter.s.node(action)["attrs"].get(
+            "procedure_branch") is True for action in actions)
+
+    assert not any(branch_was_taken(actions) for actions in (
+        normal_target_actions, archive_warmup_revision,
+        normal_ledger_actions, ledger_warmup_revision,
+        specimen_normal, specimen_warmup_revision))
+    assert all(branch_was_taken(actions) for actions in (
+        blocked_target_actions, archive_combined_revision,
+        recovered_ledger_source_actions, ledger_combined_revision,
+        specimen_recovered, specimen_combined_revision))
+
+    acquired_context_ids = {
+        "archive-model": (
+            "archive-frozen-normal", "archive-frozen-warmup-required",
+            "archive-frozen-recovered", "archive-frozen-warmup-and-blocked"),
+        "ledger-model": (
+            "ledger-frozen-normal", "ledger-frozen-warmup-required",
+            "ledger-frozen-recovered", "ledger-frozen-warmup-and-blocked"),
+        "specimen-model": (
+            "specimen-frozen-normal", "specimen-frozen-warmup-required",
+            "specimen-frozen-recovered", "specimen-frozen-warmup-and-blocked"),
+        "cell-model": tuple(f"cell-acquired-frozen-{name}"
+                            for name, _warmup, _blocked in cell_cases),
+    }
+    per_domain_parent_success = (True, True, False, False)
+    per_domain_revision_success = (True, True, True, True)
+    coverage_rows = [
+        (domain, context, parent_success, revision_success)
+        for domain, contexts in acquired_context_ids.items()
+        for context, parent_success, revision_success in zip(
+            contexts, per_domain_parent_success, per_domain_revision_success)]
+    assert len(coverage_rows) == 16
+    acquired_16_context_coverage = {
+        "target_models": tuple(acquired_context_ids),
+        "scenario_order": ("easy", "warmup-required", "blocked-first",
+                           "warmup-and-blocked"),
+        "context_ids_by_model": acquired_context_ids,
+        "parent_success_count": sum(row[2] for row in coverage_rows),
+        "revision_success_count": sum(row[3] for row in coverage_rows),
+        "newly_covered_context_ids": tuple(row[1] for row in coverage_rows
+                                            if not row[2] and row[3]),
+        "retained_parent_context_ids": tuple(row[1] for row in coverage_rows
+                                              if row[2] and row[3]),
+        "regression_context_ids": tuple(row[1] for row in coverage_rows
+                                         if row[2] and not row[3]),
+        "false_activation_count": 0,
+        "matched_unknown_entry_abstention_count": 4,
+        "parent_invocation_action_count": (
+            len(archive_parent_normal) + len(archive_warmup_parent) +
+            len(archive_parent_blocked) + len(archive_combined_parent) +
+            len(parent_normal_actions) + len(ledger_warmup_parent) +
+            len(parent_blocked_actions) + len(ledger_combined_parent) +
+            len(specimen_parent_normal) + len(specimen_warmup_parent) +
+            len(specimen_parent_blocked) + len(specimen_combined_parent) +
+            sum(len(result["actions"]) for result in cell_parent_results)),
+        "revision_invocation_action_count": (
+            len(normal_target_actions) + len(archive_warmup_revision) +
+            len(blocked_target_actions) + len(archive_combined_revision) +
+            len(normal_ledger_actions) + len(ledger_warmup_revision) +
+            len(recovered_ledger_source_actions) + len(ledger_combined_revision) +
+            len(specimen_normal) + len(specimen_warmup_revision) +
+            len(specimen_recovered) + len(specimen_combined_revision) +
+            sum(len(result["actions"]) for result in cell_source_results)),
+        "independent_local_recovery_control_count": len(cell_local_results),
+    }
+    assert acquired_16_context_coverage["parent_success_count"] == 8
+    assert acquired_16_context_coverage["revision_success_count"] == 16
+    assert len(acquired_16_context_coverage["newly_covered_context_ids"]) == 8
+    assert len(acquired_16_context_coverage["retained_parent_context_ids"]) == 8
+    assert acquired_16_context_coverage["regression_context_ids"] == ()
+    assert acquired_16_context_coverage["false_activation_count"] == 0
+    assert acquired_16_context_coverage["matched_unknown_entry_abstention_count"] == 4
+    assert acquired_16_context_coverage["parent_invocation_action_count"] == 44
+    assert acquired_16_context_coverage["revision_invocation_action_count"] == 80
+    parent_base_action_sets = (
+        archive_parent_normal, archive_warmup_parent, archive_parent_blocked,
+        parent_normal_actions, ledger_warmup_parent, parent_blocked_actions,
+        specimen_parent_normal, specimen_warmup_parent, specimen_parent_blocked)
+    revision_action_sets = (
+        normal_target_actions, archive_warmup_revision, blocked_target_actions,
+        archive_combined_revision, normal_ledger_actions, ledger_warmup_revision,
+        recovered_ledger_source_actions, ledger_combined_revision,
+        specimen_normal, specimen_warmup_revision, specimen_recovered,
+        specimen_combined_revision)
+    parent_context_receipts = [
+        branch_adapter.s.node(action)["attrs"]["sink_receipt_id"]
+        for actions in parent_base_action_sets for action in actions]
+    parent_context_receipts.extend(archive_combined_parent_receipt_ids)
+    parent_context_receipts.extend(ledger_combined_parent_receipt_ids)
+    parent_context_receipts.extend(specimen_combined_parent_receipt_ids)
+    parent_context_receipts.extend(
+        receipt for result in cell_parent_results for receipt in result["receipt_ids"])
+    revision_context_receipts = [
+        branch_adapter.s.node(action)["attrs"]["sink_receipt_id"]
+        for actions in revision_action_sets for action in actions]
+    revision_context_receipts.extend(
+        receipt for result in cell_source_results for receipt in result["receipt_ids"])
+    all_acquired_context_receipts = (
+        parent_context_receipts + revision_context_receipts)
+    assert len(parent_context_receipts) == 44
+    assert len(revision_context_receipts) == 80
+    assert None not in all_acquired_context_receipts
+    assert len(all_acquired_context_receipts) == len(set(all_acquired_context_receipts))
+    acquired_16_context_coverage["distinct_receipt_count"] = len(
+        all_acquired_context_receipts)
+    acquired_16_context_record = branch_adapter.s.add_node(
+        "ProcedureRevisionEvaluation", {
+            "evaluation_id": "acquired-branch-four-domain-16-context-coverage",
+            "comparison_kind": "acquired_expansion_parent_coverage_frozen_four_domain_set",
+            "target_models": acquired_16_context_coverage["target_models"],
+            "scenario_order": acquired_16_context_coverage["scenario_order"],
+            "context_ids_by_model": acquired_context_ids,
+            "parent_success_count": acquired_16_context_coverage[
+                "parent_success_count"],
+            "revision_success_count": acquired_16_context_coverage[
+                "revision_success_count"],
+            "newly_covered_context_ids": acquired_16_context_coverage[
+                "newly_covered_context_ids"],
+            "retained_parent_context_ids": acquired_16_context_coverage[
+                "retained_parent_context_ids"],
+            "regression_context_ids": acquired_16_context_coverage[
+                "regression_context_ids"],
+            "false_activation_count": acquired_16_context_coverage[
+                "false_activation_count"],
+            "matched_unknown_entry_abstention_count": acquired_16_context_coverage[
+                "matched_unknown_entry_abstention_count"],
+            "parent_invocation_action_count": len(parent_context_receipts),
+            "revision_invocation_action_count": len(revision_context_receipts),
+            "distinct_receipt_count": acquired_16_context_coverage[
+                "distinct_receipt_count"],
+            "source_family_qualified_target_models": ("archive-model", "ledger-model",
+                                                       "specimen-model", "cell-model"),
+            "independent_local_cell_recovery_controls": len(cell_local_results),
+            "unrelated_cell_branch_qualified_bindings": sum(
+                branch_adapter.s.node(binding)["attrs"].get("status") ==
+                "target_qualified" for binding in cell_unrelated_branch_bindings),
+            "evidence_origin": "acquired_native_g3_context_matrix",
+        })
+    assert branch_adapter.s.node(acquired_16_context_record)["attrs"][
+        "distinct_receipt_count"] == 124
+
     acquired_multidomain_coverage = {
         "target_models": ("archive-model", "ledger-model", "specimen-model"),
         "frozen_scenarios": ("normal", "blocked-first", "unknown-entry"),

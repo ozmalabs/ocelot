@@ -3448,3 +3448,56 @@ separately from decision weights; and verify whether the retained procedure
 actually enables learning a distinct later skill. Count intervention,
 teacher and graph work. The current replay and RIA policy tests validate only
 their narrower fixtures and do not close these developmental gates.
+
+#### Acquired expansion on the four-domain, 16-context set, 2026-12-14
+
+The acquired source-family branch revision now runs on the same four scenario
+types in four independently acquired target models: archive, ledger, specimen
+and cell. Each model covers an ordinary caller, a warmup-required caller, a
+blocked first step and a warmup-required blocked first step. The native sink
+models each domain's distinct operation and state keys; for warmup cases it
+requires the target's own preparation operation to change state before later
+steps can succeed. In blocked cases, the parent fails on the first verified
+effect mismatch and the expansion recovers through its qualified guarded
+branch. Parent-failure comparisons use isolated CoW forks so revocation in one
+case does not invalidate another matched case.
+
+Across the 16 domain/context pairs, the parents succeed on the eight ordinary
+and warmup-required callers. The revisions succeed on all 16: eight retained
+parent callers and eight newly covered blocked callers, with zero observed
+regressions and zero false activations. Four additional unfamiliar-entry
+checks abstain without releasing actions. The 44 parent and 80 revision
+invocation actions have 124 distinct native sink receipts, each paired with a
+consumed authorization and verified observation. The two-source space/records
+branch family qualifies the cell target; two target-local cell branch histories
+also qualify and independently recover both blocked contexts. The red/blue
+unrelated family has no qualified cell binding. Archive, ledger and specimen
+retain their existing unrelated-source controls. Ledger and specimen also
+have matched source-family versus local-recovery executions; the archive local
+branch is qualified but is not isolated as a local-only invocation in this
+matrix.
+
+This closes the acquired expansion coverage comparison at the frozen
+four-domain, 16-context scale. It does not establish the same-set acquired
+simplification and parent-fallback comparison, executable rollback after
+revocation, broad unrelated-source precision, or complete cost accounting.
+The cell local branch control covers the two recovery contexts, not every cell
+context as a separate qualification arm. Do not infer that the earlier
+fixture-level simplification/fallback result transfers to these acquired
+procedures. Keep the widening opt-in pending that paired revision comparison.
+
+Validation from the current checkout:
+`PYTHONPATH=runners/dsl/python python -m pytest
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
+tests/test_process_lifting.py -q` -> `40 passed in 168.69s`.
+
+The next execution gate is the acquired simplification candidate with its
+verified immutable-parent fallback on these same 16 contexts, including
+warmup-required callers and both blocked conditions. Record the parent,
+simplified-only and composed outcomes separately, along with source-family,
+independent-local, unrelated-source and transfer-disabled arms. Preserve
+parent qualification provenance and test what rollback can still execute
+after a verified parent failure. Then complete vector work accounting for the
+measured native-action crossover and continue the procedure-enabled later
+learning, trusted-teacher independent-judgment and paired relational
+consequence checks within this revision order.
