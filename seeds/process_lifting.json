@@ -300725,6 +300725,2114 @@
       "batch": false
     },
     {
+      "name": "pl_requalify_simplified_target_revision_from_fresh_step_receipts",
+      "area": "memory_consolidation",
+      "order": 49,
+      "latency_class": "background",
+      "comment": "Allow a simplified revision to become a source only after every retained step succeeds with native receipts in two fresh contexts disjoint from its target evaluation.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_procedure_definition",
+          "revision"
+        ],
+        [
+          "revision",
+          "has_revision_evaluation",
+          "prior"
+        ],
+        [
+          "revision",
+          "has_revision_evaluation",
+          "witness"
+        ],
+        [
+          "revision",
+          "has_procedure_step",
+          "step"
+        ],
+        [
+          "witness",
+          "has_revision_step_evidence",
+          "anchor_evidence"
+        ],
+        [
+          "anchor_evidence",
+          "has_step_action_request",
+          "anchor_action"
+        ],
+        [
+          "anchor_action",
+          "has_action_authorization",
+          "anchor_auth"
+        ],
+        [
+          "anchor_action",
+          "has_procedure_action_observation",
+          "anchor_observation"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "branch_transfer_enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "revision"
+              },
+              "key": "revision_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "simplify_remove_step"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "revision"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "candidate"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "revision"
+              },
+              "key": "evidence_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "revision_held_out_receipts_verified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "revision"
+              },
+              "key": "feedback_chain_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "verified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "revision"
+              },
+              "key": "transfer_partition_role"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "target_held_out"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "prior"
+              },
+              "key": "evaluation_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "revision"
+              },
+              "key": "revision_evaluation_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "prior"
+              },
+              "key": "transfer_partition_role"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "target_held_out"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "prior"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "held_out_evaluation_passed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "held_out_evaluation_passed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "transfer_partition_role"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "source_witness"
+            }
+          },
+          {
+            "type": "Gt",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "held_out_case_count"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "receipt_verified_history_count"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "held_out_case_count"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "all_receipts_verified"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "coverage_preserved"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "constraints_preserved"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "regression_count"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "false_activation_count"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "target_context_pair"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 2
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "IndexAt",
+                "seq": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "witness"
+                  },
+                  "key": "target_context_pair"
+                },
+                "index": {
+                  "type": "Lit",
+                  "value": 0
+                }
+              },
+              "b": {
+                "type": "IndexAt",
+                "seq": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "witness"
+                  },
+                  "key": "target_context_pair"
+                },
+                "index": {
+                  "type": "Lit",
+                  "value": 1
+                }
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_evidence"
+              },
+              "key": "task_context_id"
+            },
+            "b": {
+              "type": "IndexAt",
+              "seq": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "target_context_pair"
+              },
+              "index": {
+                "type": "Lit",
+                "value": 0
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_evidence"
+              },
+              "key": "evidence_role"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "simplified_program_step"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_evidence"
+              },
+              "key": "procedure_version_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "revision"
+              },
+              "key": "version_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_evidence"
+              },
+              "key": "revision_step_index"
+            },
+            "b": {
+              "type": "Minus",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "step"
+                },
+                "key": "step_index"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_evidence"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "receipt_verified_step_success"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_action"
+              },
+              "key": "task_context_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_evidence"
+              },
+              "key": "task_context_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_action"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "emitted"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_action"
+              },
+              "key": "action_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "step"
+              },
+              "key": "operation_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_action"
+              },
+              "key": "precondition_state_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "step"
+              },
+              "key": "precondition_state_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_action"
+              },
+              "key": "expected_state_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "step"
+              },
+              "key": "expected_state_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_action"
+              },
+              "key": "sink_receipt_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_observation"
+              },
+              "key": "sink_receipt_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_auth"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "consumed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_auth"
+              },
+              "key": "request_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_action"
+              },
+              "key": "request_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_auth"
+              },
+              "key": "action_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_action"
+              },
+              "key": "action_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_auth"
+              },
+              "key": "sink_route"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_action"
+              },
+              "key": "sink_route"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_auth"
+              },
+              "key": "source_epoch"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_action"
+              },
+              "key": "source_epoch"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_observation"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "verified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_observation"
+              },
+              "key": "action_request_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_action"
+              },
+              "key": "request_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_observation"
+              },
+              "key": "source_epoch"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_action"
+              },
+              "key": "source_epoch"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_observation"
+              },
+              "key": "observed_state_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "step"
+              },
+              "key": "expected_state_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "FilterList",
+                "source": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "witness"
+                  },
+                  "key": "target_context_pair"
+                },
+                "var_name": "fresh_context",
+                "predicate": {
+                  "type": "In",
+                  "member": {
+                    "type": "Var",
+                    "name": "fresh_context"
+                  },
+                  "container": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "prior"
+                    },
+                    "key": "target_context_pair"
+                  }
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "revision"
+                },
+                "edge_type": "has_procedure_step",
+                "any_type": false
+              }
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "revision"
+              },
+              "key": "step_count"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "FilterList",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "revision"
+                  },
+                  "edge_type": "has_procedure_step",
+                  "any_type": false
+                },
+                "var_name": "step",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Exists",
+                      "source": {
+                        "type": "Neighbours",
+                        "node": {
+                          "type": "Var",
+                          "name": "witness"
+                        },
+                        "edge_type": "has_revision_step_evidence",
+                        "any_type": false
+                      },
+                      "var_name": "fresh_a_evidence",
+                      "predicate": {
+                        "type": "And",
+                        "items": [
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "fresh_a_evidence"
+                              },
+                              "key": "task_context_id"
+                            },
+                            "b": {
+                              "type": "IndexAt",
+                              "seq": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "witness"
+                                },
+                                "key": "target_context_pair"
+                              },
+                              "index": {
+                                "type": "Lit",
+                                "value": 0
+                              }
+                            }
+                          },
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "fresh_a_evidence"
+                              },
+                              "key": "evidence_role"
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": "simplified_program_step"
+                            }
+                          },
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "fresh_a_evidence"
+                              },
+                              "key": "procedure_version_id"
+                            },
+                            "b": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "revision"
+                              },
+                              "key": "version_id"
+                            }
+                          },
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "fresh_a_evidence"
+                              },
+                              "key": "revision_step_index"
+                            },
+                            "b": {
+                              "type": "Minus",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "step"
+                                },
+                                "key": "step_index"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": 1
+                              }
+                            }
+                          },
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "fresh_a_evidence"
+                              },
+                              "key": "status"
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": "receipt_verified_step_success"
+                            }
+                          },
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Count",
+                              "source": {
+                                "type": "Neighbours",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "fresh_a_evidence"
+                                },
+                                "edge_type": "has_step_action_request",
+                                "any_type": false
+                              }
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": 1
+                            }
+                          },
+                          {
+                            "type": "Exists",
+                            "source": {
+                              "type": "Neighbours",
+                              "node": {
+                                "type": "Var",
+                                "name": "fresh_a_evidence"
+                              },
+                              "edge_type": "has_step_action_request",
+                              "any_type": false
+                            },
+                            "var_name": "fresh_a_action",
+                            "predicate": {
+                              "type": "And",
+                              "items": [
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "fresh_a_action"
+                                    },
+                                    "key": "task_context_id"
+                                  },
+                                  "b": {
+                                    "type": "IndexAt",
+                                    "seq": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "witness"
+                                      },
+                                      "key": "target_context_pair"
+                                    },
+                                    "index": {
+                                      "type": "Lit",
+                                      "value": 0
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "fresh_a_action"
+                                    },
+                                    "key": "status"
+                                  },
+                                  "b": {
+                                    "type": "Lit",
+                                    "value": "emitted"
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "fresh_a_action"
+                                    },
+                                    "key": "action_key"
+                                  },
+                                  "b": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "step"
+                                    },
+                                    "key": "operation_key"
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "fresh_a_action"
+                                    },
+                                    "key": "precondition_state_key"
+                                  },
+                                  "b": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "step"
+                                    },
+                                    "key": "precondition_state_key"
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "fresh_a_action"
+                                    },
+                                    "key": "expected_state_key"
+                                  },
+                                  "b": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "step"
+                                    },
+                                    "key": "expected_state_key"
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "fresh_a_action"
+                                      },
+                                      "key": "request_id"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "fresh_a_action"
+                                      },
+                                      "key": "sink_receipt_id"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Count",
+                                    "source": {
+                                      "type": "Neighbours",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "fresh_a_action"
+                                      },
+                                      "edge_type": "has_action_authorization",
+                                      "any_type": false
+                                    }
+                                  },
+                                  "b": {
+                                    "type": "Lit",
+                                    "value": 1
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Count",
+                                    "source": {
+                                      "type": "Neighbours",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "fresh_a_action"
+                                      },
+                                      "edge_type": "has_procedure_action_observation",
+                                      "any_type": false
+                                    }
+                                  },
+                                  "b": {
+                                    "type": "Lit",
+                                    "value": 1
+                                  }
+                                },
+                                {
+                                  "type": "Exists",
+                                  "source": {
+                                    "type": "Neighbours",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "fresh_a_action"
+                                    },
+                                    "edge_type": "has_action_authorization",
+                                    "any_type": false
+                                  },
+                                  "var_name": "fresh_a_auth",
+                                  "predicate": {
+                                    "type": "Exists",
+                                    "source": {
+                                      "type": "Neighbours",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "fresh_a_action"
+                                      },
+                                      "edge_type": "has_procedure_action_observation",
+                                      "any_type": false
+                                    },
+                                    "var_name": "fresh_a_observation",
+                                    "predicate": {
+                                      "type": "And",
+                                      "items": [
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_auth"
+                                            },
+                                            "key": "status"
+                                          },
+                                          "b": {
+                                            "type": "Lit",
+                                            "value": "consumed"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_auth"
+                                            },
+                                            "key": "request_id"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_action"
+                                            },
+                                            "key": "request_id"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_auth"
+                                            },
+                                            "key": "action_key"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_action"
+                                            },
+                                            "key": "action_key"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_auth"
+                                            },
+                                            "key": "sink_route"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_action"
+                                            },
+                                            "key": "sink_route"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_auth"
+                                            },
+                                            "key": "source_epoch"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_action"
+                                            },
+                                            "key": "source_epoch"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_observation"
+                                            },
+                                            "key": "status"
+                                          },
+                                          "b": {
+                                            "type": "Lit",
+                                            "value": "verified"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_observation"
+                                            },
+                                            "key": "action_request_id"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_action"
+                                            },
+                                            "key": "request_id"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_observation"
+                                            },
+                                            "key": "sink_receipt_id"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_action"
+                                            },
+                                            "key": "sink_receipt_id"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_observation"
+                                            },
+                                            "key": "source_epoch"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_action"
+                                            },
+                                            "key": "source_epoch"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_a_observation"
+                                            },
+                                            "key": "observed_state_key"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "step"
+                                            },
+                                            "key": "expected_state_key"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "type": "Exists",
+                      "source": {
+                        "type": "Neighbours",
+                        "node": {
+                          "type": "Var",
+                          "name": "witness"
+                        },
+                        "edge_type": "has_revision_step_evidence",
+                        "any_type": false
+                      },
+                      "var_name": "fresh_b_evidence",
+                      "predicate": {
+                        "type": "And",
+                        "items": [
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "fresh_b_evidence"
+                              },
+                              "key": "task_context_id"
+                            },
+                            "b": {
+                              "type": "IndexAt",
+                              "seq": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "witness"
+                                },
+                                "key": "target_context_pair"
+                              },
+                              "index": {
+                                "type": "Lit",
+                                "value": 1
+                              }
+                            }
+                          },
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "fresh_b_evidence"
+                              },
+                              "key": "evidence_role"
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": "simplified_program_step"
+                            }
+                          },
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "fresh_b_evidence"
+                              },
+                              "key": "procedure_version_id"
+                            },
+                            "b": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "revision"
+                              },
+                              "key": "version_id"
+                            }
+                          },
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "fresh_b_evidence"
+                              },
+                              "key": "revision_step_index"
+                            },
+                            "b": {
+                              "type": "Minus",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "step"
+                                },
+                                "key": "step_index"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": 1
+                              }
+                            }
+                          },
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "fresh_b_evidence"
+                              },
+                              "key": "status"
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": "receipt_verified_step_success"
+                            }
+                          },
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Count",
+                              "source": {
+                                "type": "Neighbours",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "fresh_b_evidence"
+                                },
+                                "edge_type": "has_step_action_request",
+                                "any_type": false
+                              }
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": 1
+                            }
+                          },
+                          {
+                            "type": "Exists",
+                            "source": {
+                              "type": "Neighbours",
+                              "node": {
+                                "type": "Var",
+                                "name": "fresh_b_evidence"
+                              },
+                              "edge_type": "has_step_action_request",
+                              "any_type": false
+                            },
+                            "var_name": "fresh_b_action",
+                            "predicate": {
+                              "type": "And",
+                              "items": [
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "fresh_b_action"
+                                    },
+                                    "key": "task_context_id"
+                                  },
+                                  "b": {
+                                    "type": "IndexAt",
+                                    "seq": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "witness"
+                                      },
+                                      "key": "target_context_pair"
+                                    },
+                                    "index": {
+                                      "type": "Lit",
+                                      "value": 1
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "fresh_b_action"
+                                    },
+                                    "key": "status"
+                                  },
+                                  "b": {
+                                    "type": "Lit",
+                                    "value": "emitted"
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "fresh_b_action"
+                                    },
+                                    "key": "action_key"
+                                  },
+                                  "b": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "step"
+                                    },
+                                    "key": "operation_key"
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "fresh_b_action"
+                                    },
+                                    "key": "precondition_state_key"
+                                  },
+                                  "b": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "step"
+                                    },
+                                    "key": "precondition_state_key"
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "fresh_b_action"
+                                    },
+                                    "key": "expected_state_key"
+                                  },
+                                  "b": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "step"
+                                    },
+                                    "key": "expected_state_key"
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "fresh_b_action"
+                                      },
+                                      "key": "request_id"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Not",
+                                  "arg": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "fresh_b_action"
+                                      },
+                                      "key": "sink_receipt_id"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": null
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Count",
+                                    "source": {
+                                      "type": "Neighbours",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "fresh_b_action"
+                                      },
+                                      "edge_type": "has_action_authorization",
+                                      "any_type": false
+                                    }
+                                  },
+                                  "b": {
+                                    "type": "Lit",
+                                    "value": 1
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Count",
+                                    "source": {
+                                      "type": "Neighbours",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "fresh_b_action"
+                                      },
+                                      "edge_type": "has_procedure_action_observation",
+                                      "any_type": false
+                                    }
+                                  },
+                                  "b": {
+                                    "type": "Lit",
+                                    "value": 1
+                                  }
+                                },
+                                {
+                                  "type": "Exists",
+                                  "source": {
+                                    "type": "Neighbours",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "fresh_b_action"
+                                    },
+                                    "edge_type": "has_action_authorization",
+                                    "any_type": false
+                                  },
+                                  "var_name": "fresh_b_auth",
+                                  "predicate": {
+                                    "type": "Exists",
+                                    "source": {
+                                      "type": "Neighbours",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "fresh_b_action"
+                                      },
+                                      "edge_type": "has_procedure_action_observation",
+                                      "any_type": false
+                                    },
+                                    "var_name": "fresh_b_observation",
+                                    "predicate": {
+                                      "type": "And",
+                                      "items": [
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_auth"
+                                            },
+                                            "key": "status"
+                                          },
+                                          "b": {
+                                            "type": "Lit",
+                                            "value": "consumed"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_auth"
+                                            },
+                                            "key": "request_id"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_action"
+                                            },
+                                            "key": "request_id"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_auth"
+                                            },
+                                            "key": "action_key"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_action"
+                                            },
+                                            "key": "action_key"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_auth"
+                                            },
+                                            "key": "sink_route"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_action"
+                                            },
+                                            "key": "sink_route"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_auth"
+                                            },
+                                            "key": "source_epoch"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_action"
+                                            },
+                                            "key": "source_epoch"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_observation"
+                                            },
+                                            "key": "status"
+                                          },
+                                          "b": {
+                                            "type": "Lit",
+                                            "value": "verified"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_observation"
+                                            },
+                                            "key": "action_request_id"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_action"
+                                            },
+                                            "key": "request_id"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_observation"
+                                            },
+                                            "key": "sink_receipt_id"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_action"
+                                            },
+                                            "key": "sink_receipt_id"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_observation"
+                                            },
+                                            "key": "source_epoch"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_action"
+                                            },
+                                            "key": "source_epoch"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "fresh_b_observation"
+                                            },
+                                            "key": "observed_state_key"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "step"
+                                            },
+                                            "key": "expected_state_key"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "b": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "revision"
+                },
+                "edge_type": "has_procedure_step",
+                "any_type": false
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "FilterList",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "witness"
+                  },
+                  "edge_type": "has_revision_step_evidence",
+                  "any_type": false
+                },
+                "var_name": "all_simplified_evidence",
+                "predicate": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "all_simplified_evidence"
+                    },
+                    "key": "evidence_role"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": "simplified_program_step"
+                  }
+                }
+              }
+            },
+            "b": {
+              "type": "Times",
+              "items": [
+                {
+                  "type": "Count",
+                  "source": {
+                    "type": "Neighbours",
+                    "node": {
+                      "type": "Var",
+                      "name": "revision"
+                    },
+                    "edge_type": "has_procedure_step",
+                    "any_type": false
+                  }
+                },
+                {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "witness"
+                  },
+                  "key": "held_out_case_count"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "revision",
+          "transfer_partition_role",
+          "source_witness"
+        ],
+        [
+          "set_attr",
+          "revision",
+          "source_witness_evaluation_id",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "evaluation_id"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "revision",
+          "source_witness_context_pair",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "target_context_pair"
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "step",
+          "has_revision_step_evidence",
+          "anchor_evidence",
+          {}
+        ],
+        [
+          "set_attr",
+          "step",
+          "source_request_id",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_action"
+              },
+              "key": "request_id"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "step",
+          "source_receipt_id",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_action"
+              },
+              "key": "sink_receipt_id"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "step",
+          "source_epoch",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "anchor_action"
+              },
+              "key": "source_epoch"
+            }
+          }
+        ]
+      ],
+      "batch": false
+    },
+    {
       "name": "pl_reground_recovery_branch_after_main_path_simplification",
       "area": "memory_consolidation",
       "order": 53,

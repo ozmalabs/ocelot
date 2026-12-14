@@ -562,6 +562,200 @@ def test_simplified_revision_sources_respect_transfer_partition():
     assert "target-model" not in agent.attrs(family)["source_models"]
 
 
+def test_simplified_target_revision_needs_fresh_receipts_for_every_step_before_source_reuse():
+    agent = _procedure_family_agent()
+    policy = agent.nodes("ProcessLiftingPolicy")[0]
+    agent.s.set_attr(policy, "branch_transfer_enabled", 1.0)
+    revision = _procedure_definition(
+        agent, "simplified-target-v2", "target-model", "target-task-v2",
+        [("inspect_target", "target-start", "target-mid", "joule"),
+         ("finish_target", "target-mid", "target-goal", "joule")])
+    for key, value in {
+        "version_id": "simplified-target-v2:held-out:v1",
+        "revision_kind": "simplify_remove_step",
+        "parent_procedure_id": "target-parent-v1",
+        "revision_evaluation_id": "target-first-evaluation",
+        "transfer_partition_role": "target_held_out",
+        "evidence_status": "revision_held_out_receipts_verified",
+        "feedback_chain_status": "verified",
+    }.items():
+        agent.s.set_attr(revision, key, value)
+    steps = []
+    for index, instruction in enumerate(agent.attrs(revision)["program_term"], start=1):
+        step = agent.s.add_node("ProcedureStep", {
+            "step_id": f"simplified-target-v2:step:{index}",
+            "step_index": index, "binding_status": "source_local_verified",
+            "operation_key": instruction[2],
+            "precondition_state_key": instruction[3],
+            "expected_state_key": instruction[4],
+            "source_request_id": f"target-initial-request-{index}",
+            "source_receipt_id": f"target-initial-receipt-{index}",
+            "source_epoch": 10.0,
+        })
+        agent.s.add_edge(revision, "has_procedure_step", step, {})
+        steps.append(step)
+    prior = agent.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "target-first-evaluation",
+        "status": "held_out_evaluation_passed",
+        "transfer_partition_role": "target_held_out",
+        "target_context_pair": ("target-first-a", "target-first-b"),
+    })
+    witness = agent.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "target-fresh-evaluation",
+        "status": "held_out_evaluation_passed",
+        "transfer_partition_role": "source_witness",
+        "held_out_case_count": 2,
+        "receipt_verified_history_count": 2,
+        "target_context_pair": ("target-fresh-a", "target-fresh-b"),
+        "all_receipts_verified": True, "coverage_preserved": True,
+        "constraints_preserved": True, "regression_count": 0,
+        "false_activation_count": 0,
+    })
+    agent.s.add_edge(revision, "has_revision_evaluation", prior, {})
+    agent.s.add_edge(revision, "has_revision_evaluation", witness, {})
+
+    def add_step_witness(step, context, suffix):
+        step_attrs = agent.attrs(step)
+        index = int(step_attrs["step_index"]) - 1
+        epoch = 50.0 if suffix == "a" else 51.0
+        request_id = f"fresh-{suffix}-request-{index}"
+        receipt_id = f"fresh-{suffix}-receipt-{index}"
+        evidence = agent.s.add_node("ProcedureRevisionStepEvidence", {
+            "evidence_id": f"{context}:step:{index}",
+            "procedure_version_id": "simplified-target-v2:held-out:v1",
+            "revision_step_index": index,
+            "evidence_role": "simplified_program_step",
+            "task_context_id": context,
+            "status": "receipt_verified_step_success",
+        })
+        agent.s.add_edge(witness, "has_revision_step_evidence", evidence, {})
+        action = agent.s.add_node("ActionRequest", {
+            "request_id": request_id, "task_context_id": context,
+            "status": "emitted", "action_key": step_attrs["operation_key"],
+            "precondition_state_key": step_attrs["precondition_state_key"],
+            "expected_state_key": step_attrs["expected_state_key"],
+            "source_epoch": epoch, "sink_route": f"native:{suffix}",
+            "sink_receipt_id": receipt_id,
+        })
+        agent.s.add_edge(evidence, "has_step_action_request", action, {})
+        authorization = agent.s.add_node("ActionAuthorization", {
+            "status": "consumed", "request_id": request_id,
+            "action_key": step_attrs["operation_key"],
+            "sink_route": f"native:{suffix}", "source_epoch": epoch,
+        })
+        observation = agent.s.add_node("ProcedureActionObservation", {
+            "status": "verified", "action_request_id": request_id,
+            "sink_receipt_id": receipt_id, "source_epoch": epoch,
+            "observed_state_key": step_attrs["expected_state_key"],
+        })
+        agent.s.add_edge(action, "has_action_authorization", authorization, {})
+        agent.s.add_edge(action, "has_procedure_action_observation", observation, {})
+        return evidence
+
+    fresh_contexts = ("target-fresh-a", "target-fresh-b")
+    for step in steps:
+        add_step_witness(step, fresh_contexts[0], "a")
+        add_step_witness(step, fresh_contexts[1], "b")
+    for _ in range(4):
+        agent.s.tick(1000)
+    assert agent.attrs(revision)["transfer_partition_role"] == "source_witness", {
+        "rules": [(rule, agent.attrs(rule)) for rule in agent.s.nodes("Rule")
+                  if "simplified_target_revision_from_fresh_step" in
+                  str(agent.attrs(rule).get("name", ""))],
+        "revision": agent.attrs(revision),
+    }
+    assert agent.attrs(revision)["source_witness_evaluation_id"] == \
+        "target-fresh-evaluation"
+    assert agent.attrs(revision)["source_witness_context_pair"] == fresh_contexts
+
+
+def test_simplified_target_revision_stays_target_only_if_any_fresh_step_receipt_is_missing():
+    agent = _procedure_family_agent()
+    policy = agent.nodes("ProcessLiftingPolicy")[0]
+    agent.s.set_attr(policy, "branch_transfer_enabled", 1.0)
+    revision = _procedure_definition(
+        agent, "incomplete-simplified-target-v2", "target-model", "target-task-v2",
+        [("inspect_target", "target-start", "target-mid", "joule"),
+         ("finish_target", "target-mid", "target-goal", "joule")])
+    for key, value in {
+        "version_id": "incomplete-simplified-target-v2:held-out:v1",
+        "revision_kind": "simplify_remove_step", "parent_procedure_id": "target-parent-v1",
+        "revision_evaluation_id": "incomplete-first-evaluation",
+        "transfer_partition_role": "target_held_out",
+        "evidence_status": "revision_held_out_receipts_verified",
+        "feedback_chain_status": "verified",
+    }.items():
+        agent.s.set_attr(revision, key, value)
+    steps = []
+    for index, instruction in enumerate(agent.attrs(revision)["program_term"], start=1):
+        step = agent.s.add_node("ProcedureStep", {
+            "step_id": f"incomplete-simplified-target-v2:step:{index}",
+            "step_index": index, "operation_key": instruction[2],
+            "precondition_state_key": instruction[3],
+            "expected_state_key": instruction[4],
+            "source_request_id": f"target-initial-request-{index}",
+            "source_receipt_id": f"target-initial-receipt-{index}",
+            "source_epoch": 10.0,
+        })
+        agent.s.add_edge(revision, "has_procedure_step", step, {})
+        steps.append(step)
+    prior = agent.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "incomplete-first-evaluation",
+        "status": "held_out_evaluation_passed",
+        "transfer_partition_role": "target_held_out",
+        "target_context_pair": ("target-first-a", "target-first-b"),
+    })
+    witness = agent.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "incomplete-fresh-evaluation",
+        "status": "held_out_evaluation_passed",
+        "transfer_partition_role": "source_witness", "held_out_case_count": 2,
+        "receipt_verified_history_count": 2,
+        "target_context_pair": ("target-fresh-a", "target-fresh-b"),
+        "all_receipts_verified": True, "coverage_preserved": True,
+        "constraints_preserved": True, "regression_count": 0,
+        "false_activation_count": 0,
+    })
+    agent.s.add_edge(revision, "has_revision_evaluation", prior, {})
+    agent.s.add_edge(revision, "has_revision_evaluation", witness, {})
+    # Only the first procedure step is witnessed in both fresh contexts.
+    for suffix, context in (("a", "target-fresh-a"), ("b", "target-fresh-b")):
+        step = steps[0]
+        step_attrs = agent.attrs(step)
+        request_id = f"incomplete-{suffix}-request"
+        receipt_id = f"incomplete-{suffix}-receipt"
+        evidence = agent.s.add_node("ProcedureRevisionStepEvidence", {
+            "procedure_version_id": "incomplete-simplified-target-v2:held-out:v1",
+            "revision_step_index": 0, "evidence_role": "simplified_program_step",
+            "task_context_id": context, "status": "receipt_verified_step_success",
+        })
+        agent.s.add_edge(witness, "has_revision_step_evidence", evidence, {})
+        action = agent.s.add_node("ActionRequest", {
+            "request_id": request_id, "task_context_id": context, "status": "emitted",
+            "action_key": step_attrs["operation_key"],
+            "precondition_state_key": step_attrs["precondition_state_key"],
+            "expected_state_key": step_attrs["expected_state_key"],
+            "source_epoch": 60.0, "sink_route": f"incomplete:{suffix}",
+            "sink_receipt_id": receipt_id,
+        })
+        agent.s.add_edge(evidence, "has_step_action_request", action, {})
+        authorization = agent.s.add_node("ActionAuthorization", {
+            "status": "consumed", "request_id": request_id,
+            "action_key": step_attrs["operation_key"],
+            "sink_route": f"incomplete:{suffix}", "source_epoch": 60.0,
+        })
+        observation = agent.s.add_node("ProcedureActionObservation", {
+            "status": "verified", "action_request_id": request_id,
+            "sink_receipt_id": receipt_id, "source_epoch": 60.0,
+            "observed_state_key": step_attrs["expected_state_key"],
+        })
+        agent.s.add_edge(action, "has_action_authorization", authorization, {})
+        agent.s.add_edge(action, "has_procedure_action_observation", observation, {})
+    for _ in range(4):
+        agent.s.tick(1000)
+    assert agent.attrs(revision)["transfer_partition_role"] == "target_held_out"
+    assert "source_witness_evaluation_id" not in agent.attrs(revision)
+
+
 def test_different_length_sources_without_step_lineage_do_not_form_a_family():
     agent = _procedure_family_agent()
     source_a = _procedure_definition(

@@ -2748,3 +2748,32 @@ revision is established. The already adopted production construction carries
 historical v1 replay provenance and is left intact in the live lineage; it has
 not been requalified under v2. Later-learning benefit, cumulative work and the
 full relational case remain separate open gates.
+
+#### Fresh source qualification for simplified revisions, 2026-12-14
+
+The source-witness requalification gate now covers simplified procedures as
+well as guarded expansions. A simplified target revision must first pass its
+target-held-out evaluation, then pass in two fresh, disjoint contexts with
+receipt-linked evidence for every retained step. Each step's fresh evidence
+must match its operation, entry and effect states, consumed authorization,
+request, receipt and verified observation. Qualification also requires full
+coverage, preserved constraints, and zero regressions or false activations.
+On success, the graph updates each step's canonical source request and receipt
+anchor to the fresh witness and marks the revision as a source witness.
+
+Paired native graph fixtures establish both boundaries: complete evidence for
+two steps across both fresh contexts qualifies the revision; omitting one
+step's evidence leaves it target-only. The process-lifting suite passes (`38
+passed`), the acquired-source/expansion lifecycle test passes (`1 passed`),
+and `git diff --check` is clean. These new witness records are assembled in
+the graph test rather than produced by actual held-out sink runs, so this
+qualifies the rule contract, not an acquired simplification's cross-domain
+transfer. The next step is to generate the fresh contexts through native
+execution from an acquired simplified candidate, form a source family with a
+distinct-domain witness, and evaluate target reuse alongside independent,
+unrelated-source and transfer-disabled controls on the same frozen contexts.
+Charge full learning and recovery work and preserve parent callers. The
+teaching-stream later-learning, independent-judgment challenge, and live
+relational-consequence gates remain open.
+The generated `seeds/process_lifting.json` SHA-256 is
+`5cb5de522dbb3ab449846041d8df1581f7261a1d7c086214696f4c507e531cac`.
