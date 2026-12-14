@@ -178,16 +178,26 @@ gate. The fact and consequence signatures must also match both linked native
 G3 observations, and the parent and candidate consequence signatures must be
 equal for preservation. A mismatched observation or lost consequence thus
 blocks completion even if the evaluator label says `preserved`.
-Decision-weight signatures remain separately recorded. The focused
-counterexample regression passes. The native held-out promotion fixture now
-links relational records to actual parent and candidate G3 actions in two
-paired contexts, varies only the participant dependency, holds decision
-weights fixed, and proves an explicit counterexample remains auditable while
-promotion is withheld. The fixture supplies the planner consequence signature
-as an evaluator record; it does not yet capture that signature from a live
-planner trace or demonstrate the planner passing it through the decision
-point. This is a qualification-path integration check, not closure of the full
-paired case in the acquired 16-context comparison.
+`ActionObservationResult` now also carries optional relational fact and actual
+consequence signatures. The sink adapter persists them on the receipt-linked
+profile observation, separate from decision-weight signatures and from a
+procedure's recorded consequence claim. The revision qualification and summary
+gates require those measured consequences to agree with the parent and
+candidate claims and with one another before calling compression preserved.
+The native held-out promotion fixture varies only the participant dependency
+across its paired worlds with weights fixed. Its counterexample stays auditable
+but blocks promotion. Separate controls show an evaluator-injected consequence
+is rejected when it conflicts with the sink observation, and a `preserved`
+label cannot hide a candidate whose measured consequence differs. These are
+receipt-bound simulated sink observations. The planner consequence claim is
+still supplied by the test's procedure trace; this does not yet capture a live
+planner trace or demonstrate its consequence representation passing through a
+decision point. The pair is also not integrated into the acquired 16-context
+comparison. A separate sink-channel fixture holds the relational fact constant
+while recording two different action choices and decision-weight signatures;
+it confirms the measured consequence remains separate on both. It does not
+show a live planner changing its choice when its decision weights change, so
+that decision-level comparison remains open.
 
 The checkboxes below are implementation and evidence tasks under this order.
 Completed synthetic fixtures are intermediate evidence, not grounds to claim
@@ -3816,3 +3826,31 @@ Validation:
 tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
 -> `1 passed in 362.73s`. Receipt-learning graph deltas now include one profile
 observation node and edge per action in the measured acquisition packages.
+
+#### Receipt-bound relational consequences, 2026-12-15
+
+Extended `ActionObservationResult` with optional relational fact and actual
+consequence signatures. The adapter records them on the same profile
+observation as the native action request, source epoch and sink receipt. The
+held-out revision fixture now takes these signatures from sink results and
+binds them to both parent and candidate action observations. The completion
+gate requires the two measured consequences to agree with each other and with
+the consequences claimed by the two procedures; decision-weight signatures
+remain independent fields.
+
+The paired resource case changes only whether a participant depends on the
+last available unit while holding weights fixed. The counterexample is retained
+and promotion is withheld. An evaluator-injected actual signature that
+conflicts with the sink result remains pending, and an observed candidate
+consequence mismatch blocks completion even when the evaluator labels it
+`preserved`. Validation:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_action_profile_observation.py tests/test_process_lifting.py
+tests/test_cognition_multistep_planner_migrated.py::test_simplification_promotion_requires_native_heldout_sink_runs`
+-> `49 passed in 26.68s`.
+
+The sink observations come from simulated worlds. The planner claim is still
+provided by the fixture's procedure trace, so this does not yet demonstrate a
+live planner carrying relational consequences through a decision point. The
+paired case also remains separate from the acquired 16-context comparison, and
+decision-weight variation with relational facts fixed remains open.

@@ -58,6 +58,8 @@ class ActionObservationResult:
     observed_effect_values: object | None = None
     observed_effect_times: object | None = None
     observed_effect_widths: object | None = None
+    observed_relational_fact_signature: tuple | None = None
+    observed_relational_consequence_signature: tuple | None = None
     side_effect_status: str = "verified_effect"
     evidence_origin: str = "native_sink_measurement"
 
@@ -88,6 +90,14 @@ class ActionObservationResult:
             raise ValueError("observed_intervention_unit must be a nonempty string")
         if not isinstance(self.evidence_origin, str) or not self.evidence_origin:
             raise ValueError("evidence_origin must be a nonempty string")
+        relational_evidence = (
+            self.observed_relational_fact_signature,
+            self.observed_relational_consequence_signature)
+        if any(value is not None for value in relational_evidence):
+            if not all(isinstance(value, tuple) and value
+                       for value in relational_evidence):
+                raise ValueError(
+                    "relational fact and consequence signatures must be supplied as nonempty tuples")
 
 
 def _current_process_rss_bytes():
@@ -18025,7 +18035,9 @@ class WorldAdapter:
         }
         for key in ("observed_duration", "observed_effort",
                     "observed_intervention_unit", "observed_effect_values",
-                    "observed_effect_times", "observed_effect_widths"):
+                    "observed_effect_times", "observed_effect_widths",
+                    "observed_relational_fact_signature",
+                    "observed_relational_consequence_signature"):
             value = getattr(result, key)
             if value is not None:
                 evidence[key] = value

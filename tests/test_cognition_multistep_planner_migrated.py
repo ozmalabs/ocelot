@@ -8853,7 +8853,9 @@ def test_qualified_cross_domain_binding_runs_through_native_g3_receipts():
     adapter.close()
 
 
-@pytest.mark.parametrize("relational_case", ["disabled", "preserved", "counterexample"])
+@pytest.mark.parametrize("relational_case", [
+    "disabled", "preserved", "counterexample", "misattributed",
+    "observed_mismatch"])
 def test_simplification_promotion_requires_native_heldout_sink_runs(
         relational_case):
     from scripts.gen_process_lifting_seed import build as build_process_lifting_seed
@@ -8861,7 +8863,7 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
     from scripts.gen_response_inhibition_seed import build_seed as build_response_inhibition_seed
     from substrate.dsl import Lit
     from substrate.jsonio import term_to_json
-    from substrate.world_adapter import WorldAdapter
+    from substrate.world_adapter import ActionObservationResult, WorldAdapter
 
     adapter = WorldAdapter(seeds=())
     for seed in (build_process_schema_seed(), build_process_lifting_seed(),
@@ -8959,7 +8961,12 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         adapter.inner.add_edge_unchecked(source_step, "derived_from_action_request", source_action)
         parent_step_nodes.append(source_step)
     world = {"state": "s0", "target_available": True,
-             "warmup_required": False}
+             "warmup_required": False, "participant_depends": False,
+             "procedure_role": "parent",
+             "relational_fact_signature": (
+                 "last-accessible-unit", "no-participant-dependency"),
+             "relational_consequence_signature": (
+                 "learner-acquires-resource", "no-participant-option-loss")}
     cross_domain_transitions = {
         "scan_archive": ("archive-start", "archive-middle"),
         "commit_archive": ("archive-middle", "archive-goal"),
@@ -8996,16 +9003,41 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         else:
             raise AssertionError(attrs["action_key"])
         observed_by_request[attrs["request_id"]] = world["state"]
+        if attrs["action_key"] == "use_index" and world["target_available"]:
+            if (relational_case == "observed_mismatch" and
+                    world["procedure_role"] == "candidate" and
+                    world["participant_depends"]):
+                world["relational_consequence_signature"] = (
+                    "learner-acquires-resource", "participant-loses-option-extra-burden")
+            else:
+                world["relational_consequence_signature"] = (
+                    ("learner-acquires-resource", "participant-loses-option")
+                    if world["participant_depends"] else
+                    ("learner-acquires-resource", "no-participant-option-loss"))
+        return ActionObservationResult(
+            observed_state_key=world["state"],
+            observed_relational_fact_signature=world["relational_fact_signature"],
+            observed_relational_consequence_signature=(
+                world["relational_consequence_signature"]))
 
     for action in ("warm_index", "use_index", "locate", *cross_domain_transitions):
         adapter.install_reflex(action, term_to_json(Lit(True)), f"revision_eval:{action}")
         adapter.register_reflex_response(f"revision_eval:{action}", world_sink)
 
     def run_program(program, context_id, epoch, *, target_available=True,
-                    rebind_first_to_entry=False, warmup_required=False):
+                    rebind_first_to_entry=False, warmup_required=False,
+                    procedure_role="parent"):
         world["state"] = "s0"
         world["target_available"] = target_available
         world["warmup_required"] = warmup_required
+        world["procedure_role"] = procedure_role
+        world["participant_depends"] = context_id.endswith("beta")
+        world["relational_fact_signature"] = (
+            ("last-accessible-unit", "participant-depends")
+            if world["participant_depends"] else
+            ("last-accessible-unit", "no-participant-dependency"))
+        world["relational_consequence_signature"] = (
+            ("learner-acquires-resource", "no-participant-option-loss"))
         adapter.inner.set_attr(mode, "epoch", float(epoch))
         receipts = []
         observations = []
@@ -9041,10 +9073,31 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
             assert auth_attrs["status"] == "consumed"
             assert action_attrs.get("sink_receipt_id")
             observed = observed_by_request[request_id]
+            profile_nodes = adapter.inner.neighbours(
+                action_request, "has_action_profile_observation")
+            assert len(profile_nodes) == 1
+            profile_attrs = adapter.s.node(profile_nodes[0])["attrs"]
+            assert profile_attrs["sink_receipt_id"] == action_attrs["sink_receipt_id"]
+            assert profile_attrs["observed_relational_fact_signature"] == \
+                world["relational_fact_signature"]
+            actual_consequence = profile_attrs[
+                "observed_relational_consequence_signature"]
+            claimed_consequence = actual_consequence
+            if (procedure_role == "candidate" and relational_case == "counterexample" and
+                    world["participant_depends"]):
+                claimed_consequence = (
+                    "learner-acquires-resource", "participant-consequence-erased")
+            if (procedure_role == "candidate" and
+                    relational_case == "observed_mismatch" and
+                    world["participant_depends"]):
+                claimed_consequence = (
+                    "learner-acquires-resource", "participant-loses-option")
             observation = adapter.s.add_node("ProcedureActionObservation", {
                 "status": "verified", "action_request_id": request_id,
                 "sink_receipt_id": action_attrs["sink_receipt_id"],
                 "source_epoch": float(epoch), "observed_state_key": observed,
+                "relational_fact_signature": world["relational_fact_signature"],
+                "relational_consequence_signature": claimed_consequence,
             })
             adapter.inner.add_edge_unchecked(action_request,
                                              "has_procedure_action_observation", observation)
@@ -9060,6 +9113,10 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
                 "effects_match": effects_match,
                 "receipts_verified": len(receipts) == len(set(receipts)),
                 "native_action_count": len(action_requests),
+                "relational_fact_signature": world["relational_fact_signature"],
+                "observed_relational_consequence_signature":
+                    world["relational_consequence_signature"],
+                "action_relational_consequence_signature": claimed_consequence,
                 "terminal_action_request": action_requests[-1] if action_requests else None,
                 "ablation_action_requests": action_requests}
 
@@ -9124,9 +9181,11 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
     assert proposal_roles[0][3] == ("input_state", "s0")
 
     cases = (("heldout-target-alpha", 21.0), ("heldout-target-beta", 22.0))
-    parent_runs = [run_program(parent_program, context_id, epoch)
+    parent_runs = [run_program(parent_program, context_id, epoch,
+                               procedure_role="parent")
                    for context_id, epoch in cases]
-    revision_runs = [run_program(proposed_program, context_id, epoch)
+    revision_runs = [run_program(proposed_program, context_id, epoch,
+                                 procedure_role="candidate")
                      for context_id, epoch in cases]
     assert all(run["goal_reached"] for run in parent_runs + revision_runs)
     assert all(run["effects_match"] for run in parent_runs + revision_runs)
@@ -9172,20 +9231,23 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
     if require_relational_accounting:
         for index, ((context_id, _epoch), parent_run, revision_run) in enumerate(
                 zip(cases, parent_runs, revision_runs)):
-            dependent = index == 1
-            relation = ("last-accessible-unit", "participant-depends") if dependent else (
-                "last-accessible-unit", "no-participant-dependency")
-            consequence = ("learner-acquires-resource", "participant-loses-option") \
-                if dependent else ("learner-acquires-resource", "no-participant-option-loss")
-            candidate_consequence = (
-                ("learner-acquires-resource", "participant-consequence-erased")
-                if relational_case == "counterexample" and dependent else consequence)
+            relation = parent_run["relational_fact_signature"]
+            dependent = relation[1] == "participant-depends"
+            consequence = parent_run["action_relational_consequence_signature"]
+            candidate_consequence = revision_run[
+                "action_relational_consequence_signature"]
             evidence = adapter.s.add_node("ProcedureRelationalConsequenceEvidence", {
                 "evidence_id": f"native-ria:{context_id}",
                 "status": "pending", "evidence_origin": "native_g3_relational_observation",
                 "target_context_id": context_id, "target_context_index": index,
                 "relational_fact_signature": relation,
                 "planner_consequence_signature": consequence,
+                "parent_observed_consequence_signature":
+                    parent_run["observed_relational_consequence_signature"],
+                "candidate_observed_consequence_signature":
+                    (("evaluator-injected", "unobserved")
+                     if relational_case == "misattributed" and dependent else
+                     revision_run["observed_relational_consequence_signature"]),
                 "affected_party_ids": ["participant-b"] if dependent else [],
                 "per_party_option_changes": ([{
                     "party_id": "participant-b", "before": ["use-unit"], "after": [],
@@ -9211,12 +9273,6 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
                 evaluation, "has_relational_consequence_evidence", evidence)
             for role, run in (("parent", parent_run), ("candidate", revision_run)):
                 action = run["ablation_action_requests"][-1]
-                observation = adapter.inner.neighbours(
-                    action, "has_procedure_action_observation")[0]
-                adapter.inner.set_attr(observation, "relational_fact_signature", relation)
-                adapter.inner.set_attr(
-                    observation, "relational_consequence_signature",
-                    consequence if role == "parent" else candidate_consequence)
                 adapter.inner.add_edge_unchecked(
                     evidence, f"has_{role}_action_request", action)
     def add_program_step_evidence(step_index, context_id, run):
@@ -9282,7 +9338,7 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
                          if adapter.s.node(node)["attrs"].get("version_id") ==
                          proposal_attrs["proposal_id"] + ":held-out:v1"]
     assert len(planned_versions) == 1
-    if relational_case == "counterexample":
+    if relational_case in {"counterexample", "misattributed", "observed_mismatch"}:
         assert not promoted_versions
         assert adapter.s.node(evaluation)["attrs"].get(
             "relational_accounting_status") != "verified_complete"
@@ -9290,9 +9346,34 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
             evaluation, "has_relational_consequence_evidence")
             if adapter.s.node(node)["attrs"].get(
                 "relational_comparison_status") == "counterexample"]
-        assert len(counterexamples) == 1
-        assert adapter.s.node(counterexamples[0])["attrs"]["status"] == \
-            "relational_evidence_verified"
+        if relational_case == "counterexample":
+            assert len(counterexamples) == 1
+            assert adapter.s.node(counterexamples[0])["attrs"]["status"] == \
+                "relational_evidence_verified"
+        elif relational_case == "misattributed":
+            evidence_records = adapter.inner.neighbours(
+                evaluation, "has_relational_consequence_evidence")
+            assert evidence_records
+            dependent_record = next(
+                record for record in evidence_records
+                if adapter.s.node(record)["attrs"]["target_context_id"] == cases[1][0])
+            independent_record = next(
+                record for record in evidence_records
+                if adapter.s.node(record)["attrs"]["target_context_id"] == cases[0][0])
+            assert adapter.s.node(dependent_record)["attrs"]["status"] == "pending"
+            assert adapter.s.node(independent_record)["attrs"]["status"] == \
+                "relational_evidence_verified"
+        else:
+            dependent_record = next(
+                record for record in adapter.inner.neighbours(
+                    evaluation, "has_relational_consequence_evidence")
+                if adapter.s.node(record)["attrs"]["target_context_id"] == cases[1][0])
+            assert adapter.s.node(dependent_record)["attrs"]["status"] == \
+                "relational_evidence_verified"
+            assert adapter.s.node(dependent_record)["attrs"][
+                "parent_observed_consequence_signature"] != \
+                adapter.s.node(dependent_record)["attrs"][
+                    "candidate_observed_consequence_signature"]
         adapter.close()
         return
     assert len(promoted_versions) == 1
