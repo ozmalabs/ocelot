@@ -1954,6 +1954,15 @@ def _verified_procedure_history(procedure, label):
 
 def qualify_local_procedure_from_independent_histories_rule():
     """Make a locally learned procedure executable without a transfer family."""
+    def locally_verified_history(procedure):
+        return And(
+            Eq(A(procedure, "status"), L("candidate")),
+            Or(Eq(A(procedure, "evidence_status"), L("whole_path_receipt_verified")),
+               And(Eq(A(procedure, "revision_kind"), L("simplify_remove_step")),
+                   Eq(A(procedure, "evidence_status"),
+                      L("revision_held_out_receipts_verified")),
+                   Eq(A(procedure, "transfer_partition_role"), L("target_held_out")))))
+
     roles_a = _normalized_role_window(A("a", "role_program_term"), L(0),
                                       A("a", "step_count"))
     roles_b = _normalized_role_window(A("b", "role_program_term"), L(0),
@@ -1977,10 +1986,8 @@ def qualify_local_procedure_from_independent_histories_rule():
          ["agent", "has_procedure_definition", "a"],
          ["agent", "has_procedure_definition", "b"]],
         And(policy_on(), Lt(V("a"), V("b")),
-            Eq(A("a", "status"), L("candidate")),
-            Eq(A("b", "status"), L("candidate")),
-            Eq(A("a", "evidence_status"), L("whole_path_receipt_verified")),
-            Eq(A("b", "evidence_status"), L("whole_path_receipt_verified")),
+            locally_verified_history("a"),
+            locally_verified_history("b"),
             Eq(A("a", "feedback_chain_status"), L("verified")),
             Eq(A("b", "feedback_chain_status"), L("verified")),
             Eq(A("a", "source_model_id"), A("b", "source_model_id")),

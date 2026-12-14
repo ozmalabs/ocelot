@@ -3826,3 +3826,64 @@ remains an owner-coordinated reload, followed by checking evaluator provenance
 and prompting Jabberwock to resolve the source contradiction. Keep the v15
 breadth result as baseline until the complete v16 panel is actually run and
 ingested; no such run is present in the live state.
+
+## Operational update — 2026-12-14 16:43 AEDT
+
+**Ablation guard and mixed-delta regression:** The safe coordinated reload is
+complete; no service restart was performed for this check. Jabberwock PID
+`3420608` is online from checkpoint, with its tick loop healthy and the
+conversation ablation guard loaded. The guard in
+`domains/reflective_faculty.py` gates both seed-skip variation and the embedded
+judge-rule variation on `not conversation`, so a replay concern stays a
+single-family intervention even if broad concern wording also grounds `vary`.
+I ran the exact focused regression in its isolated fixture:
+`tests/test_convo_experiment_migrated.py::test_flag_promote_experiment_judge_adopt_closes`
+passed (1 passed in 209.13s), including the unchanged `skip_seeds == []`
+assertion. The test's child replay completed; this is a test result, not a
+claim of capability growth. The earlier mixed `philosophy` delta was not
+reproduced after the guard. The failure mode is consistent with `vary` being
+grounded alongside `replay` and the former composer allowing both
+interventions; the passing run verifies that this path now suppresses the
+seed ablation. No test files or assertions were changed by this check, and the
+live learner was not touched.
+
+**Counterexample rejection and provenance:** The running graph has loaded
+`iu_reject_counterexample_teacher_construction` (active rule UID `930`). It
+rejected staged `LessonCandidate 115609`, marked proposal `115605`
+`rejected_by_counterexample`, and closed replay task `115610`. The candidate
+has three linked Qwen-free witnesses; newest witness `115963` is evaluator
+`qwen_multiask_code_shape_coverage.v3`, outcome `failed`, 0/3 cases passed,
+with positive counterexamples. Clause enumeration and identity execution
+passed, while `double_value` failed with `TypeError: 'int' object is not
+iterable` on two held shapes and the third wording had no held shape. No
+passing witness exists for the operation, so this is evidence against the
+construction and not an adoption. The live rule list has only two rules with
+these rejection effects: temporal-specific UID `929`, whose exact evaluator
+condition does not match v3, and general UID `930`, whose conditions do match
+this witness. The graph does not retain a per-rule firing receipt, so this is
+condition-level provenance rather than a direct firing log; the matching
+rule, witness, and resulting lesson/proposal/task state agree. This does not
+credit an exception as an abstention.
+
+**Current teacher and breadth state:** The daemon API reports `online`,
+`booted_from=checkpoint`, 930 active rules and 115,947 nodes. Teacher batch
+`108499` has 21/21 requests terminal and zero active calls. The continuous
+worker (PID `3404604`) remains running and reports
+`conversation_curriculum_no_open_gap`; the plain-text status file now names the
+rejected double-value proposal and preserves the five independently replayed
+narrow conversation constructions. The latest whole-panel breadth baseline
+remains v15 at 52/89; the full v16 panel has not run or been ingested. Its
+source and earlier direct scorer checks are not a v16 panel result. Broad
+mixed-conversation capability remains incomplete.
+
+**Next useful learning cycle:** Keep the current worker polling for new
+Jabberwock-owned curriculum evidence. Do not repeat the already falsified
+`double_value` synthesis claim or treat rejection as learning. When a fresh
+independent breadth result opens a distinct gap, let Jabberwock's selector
+choose and steer the next Qwen request; inspect the actual consumer path,
+then require a Qwen-free held-out replay and transfer to a differently worded
+conversation before adoption. Update the plain-text status with the learned
+content or explicit non-learning outcome. Run and ingest the full v16 breadth
+panel only after there is a new candidate state worth comparing with v15; no
+competing panel is running now. No service reload is needed for the currently
+loaded guard or rejection rule.

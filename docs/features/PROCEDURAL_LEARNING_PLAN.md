@@ -2881,7 +2881,7 @@ instructions, verifies the source action and receipt chain, supports both
 planner `ImaginedActionObservation` and native `ProcedureActionObservation`,
 and deduplicates by retained step position and operation. The generated
 `process_lifting` seed SHA-256 is
-`f446143a030dc7da68660159c1248769f1a89fa7e8d47ccf7058f28ae8ccbacb`.
+`66aea48028623609e9ee95ef9500e4f228a075f7107c034b3503be5c698af7a8`.
 
 The process-induction, process-lifting, and migrated multi-step planner suites
 pass together (`108 passed`). `git diff --check` is clean. This establishes
@@ -2912,14 +2912,13 @@ The source-assisted path records 63 native sink actions across source
 acquisition, source and target ablations, held-out parent/revision comparisons,
 fresh source-witness runs, and the two target invocations. Independent planning
 records the same four target invocation actions plus planner expansions. This
-is still a partial cost comparison: the independent arm does not acquire and
-qualify its own local procedure, and graph, teacher, consolidation, and
-recovery work are not fully charged. The results therefore show successful
-reuse and reduced per-call deliberation, not break-even or lower total work.
+is still a partial cost comparison because graph, teacher, consolidation, and
+recovery work are not fully charged. The results show lower per-call
+deliberation than fresh planning, not break-even or lower total work.
 The process-induction, process-lifting, migrated multi-step planner, and
 teacher-construction judgement suites pass together (`110 passed`); the
 seed remains reproducible at SHA-256
-`f446143a030dc7da68660159c1248769f1a89fa7e8d47ccf7058f28ae8ccbacb`.
+`66aea48028623609e9ee95ef9500e4f228a075f7107c034b3503be5c698af7a8`.
 
 Next, run the unrelated-source and transfer-disabled arms against the same
 simplified target revision and contexts, make the independent arm pay for
@@ -2928,3 +2927,38 @@ Then measure repeated reuse to break even and retest prior callers. Procedure-
 enabled learning in the live teaching stream, independent judgment, and
 relational consequences kept separate from decision weights through
 compression remain open developmental gates.
+
+#### Matched independent local learning and unrelated simplified sources, 2026-12-14
+
+This checkpoint completes the two controls named above. The independent local
+arm pays for two separately acquired archive histories, native ablations, and
+held-out simplified revisions. Receipt-verified local qualification accepts
+two distinct target-held-out simplifications in one model, as well as the
+existing whole-path histories. The resulting local binding and the
+source-family binding both execute the same target revision in the same two
+frozen contexts, with two native sink actions per call and verified receipts.
+
+The unrelated-source control uses two native acquisitions from distinct red
+and blue models, simplifies and freshly requalifies both procedures, and forms
+a two-step family with a different intervention unit. That family receives
+no qualified binding to the simplified archive target.
+
+Counted native actions are 63 for source-assisted acquisition, revision,
+target adaptation, and two invocations, compared with 38 for two independent
+local acquisitions/revisions and two invocations. The source-family path uses
+one local archive history instead of two, but its source learning costs more
+in this one-target trial. Both qualified procedure bindings use zero planner
+expansions at invocation, so no deliberation advantage over independent local
+qualification is shown. The 42 native actions for the unrelated-source arm
+are control work and are reported separately. These counts omit graph rule
+work, teacher/human effort, consolidation and recovery, so break-even remains
+unestablished. The independent-planning baseline remains useful for measuring
+deliberation separately from procedure learning.
+
+The process-induction, process-lifting, migrated multi-step planner, and
+teacher-construction judgement suites pass together (`110 passed`). Next,
+measure reuse across more than one target domain and charge graph, teacher,
+consolidation, and recovery work before making a break-even claim. Retest prior
+callers. Procedure-enabled later learning in the teaching stream, independent
+judgment, and relational consequences kept separate from decision weights
+through compression remain open developmental gates.

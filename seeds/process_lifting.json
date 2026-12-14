@@ -257927,64 +257927,184 @@
             }
           },
           {
-            "type": "Eq",
-            "a": {
-              "type": "Attr",
-              "node": {
-                "type": "Var",
-                "name": "a"
+            "type": "And",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "a"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "candidate"
+                }
               },
-              "key": "status"
-            },
-            "b": {
-              "type": "Lit",
-              "value": "candidate"
-            }
+              {
+                "type": "Or",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "a"
+                      },
+                      "key": "evidence_status"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "whole_path_receipt_verified"
+                    }
+                  },
+                  {
+                    "type": "And",
+                    "items": [
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "a"
+                          },
+                          "key": "revision_kind"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "simplify_remove_step"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "a"
+                          },
+                          "key": "evidence_status"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "revision_held_out_receipts_verified"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "a"
+                          },
+                          "key": "transfer_partition_role"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "target_held_out"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           {
-            "type": "Eq",
-            "a": {
-              "type": "Attr",
-              "node": {
-                "type": "Var",
-                "name": "b"
+            "type": "And",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "b"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "candidate"
+                }
               },
-              "key": "status"
-            },
-            "b": {
-              "type": "Lit",
-              "value": "candidate"
-            }
-          },
-          {
-            "type": "Eq",
-            "a": {
-              "type": "Attr",
-              "node": {
-                "type": "Var",
-                "name": "a"
-              },
-              "key": "evidence_status"
-            },
-            "b": {
-              "type": "Lit",
-              "value": "whole_path_receipt_verified"
-            }
-          },
-          {
-            "type": "Eq",
-            "a": {
-              "type": "Attr",
-              "node": {
-                "type": "Var",
-                "name": "b"
-              },
-              "key": "evidence_status"
-            },
-            "b": {
-              "type": "Lit",
-              "value": "whole_path_receipt_verified"
-            }
+              {
+                "type": "Or",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "b"
+                      },
+                      "key": "evidence_status"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "whole_path_receipt_verified"
+                    }
+                  },
+                  {
+                    "type": "And",
+                    "items": [
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "b"
+                          },
+                          "key": "revision_kind"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "simplify_remove_step"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "b"
+                          },
+                          "key": "evidence_status"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "revision_held_out_receipts_verified"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "b"
+                          },
+                          "key": "transfer_partition_role"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "target_held_out"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           {
             "type": "Eq",

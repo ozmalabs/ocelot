@@ -678,13 +678,15 @@ def test_graph_planner_accepts_native_p4_projection_receipt():
 def _imagined_arbitration_case(transitions, *, reflexes=None, model_id="model-1",
                                goal_id="goal-1", request_id="plan-1",
                                start_state_key="s0", goal_state_key="goal",
-                               required_horizon=2.0, source_epoch=4.0):
+                               required_horizon=2.0, source_epoch=4.0,
+                               intervention_unit="joule"):
     from scripts.gen_imagined_candidate_arbitration_seed import build_seed
 
     adapter, request, _budget = _graph_planner(
         transitions, required_horizon=required_horizon, model_id=model_id,
         goal_id=goal_id, request_id=request_id, start_state_key=start_state_key,
-        goal_state_key=goal_state_key, source_epoch=source_epoch)
+        goal_state_key=goal_state_key, source_epoch=source_epoch,
+        intervention_unit=intervention_unit)
     planner_rule_steps = _run_to_fixpoint(adapter)
     context = adapter.s.add_node("DualProcessContext", {
         "status": "escalated", "epoch": float(source_epoch),
@@ -1012,12 +1014,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
 
     def acquire(model_id, goal_id, request_id, operations, ground_outcome=True,
                 outcome_invariant_id="shared-locate-result", source_epoch=4.0):
+        intervention_unit = operations[0][5] if len(operations[0]) > 5 else "joule"
+        assert all((operation[5] if len(operation) > 5 else "joule") == intervention_unit
+                   for operation in operations)
         transitions = [(operation[1], operation[0], operation[2], 2, *operation[3:])
                        for operation in operations]
         adapter, request, _context, _policy = _imagined_arbitration_case(
             transitions, model_id=model_id, goal_id=goal_id, request_id=request_id,
             required_horizon=max(5.0, max(float(operation[3]) for operation in operations)),
-            source_epoch=source_epoch)
+            source_epoch=source_epoch, intervention_unit=intervention_unit)
         goal_state = adapter.inner.neighbours(request, "has_goal_state")[0]
         adapter.inner.set_attr(
             goal_state, "capability_invariant_id", outcome_invariant_id)
@@ -1379,12 +1384,30 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         [("prepare_archive", "s0", "archive-entry", 1.0, 1.0),
          ("inspect_archive", "archive-entry", "archive-mid", 3.0, 1.5),
          ("report_archive", "archive-mid", "goal", 1.0, 1.0)])
+    independent_archive_simplification_target = acquire(
+        "archive-model", "archive-goal", "archive-task-independent-simplification",
+        [("prepare_archive", "s0", "archive-entry", 1.0, 1.0),
+         ("inspect_archive", "archive-entry", "archive-mid", 3.0, 1.5),
+         ("report_archive", "archive-mid", "goal", 1.0, 1.0)], source_epoch=5.0)
+    unrelated_simplification_sources = [
+        acquire("unrelated-red-model", "unrelated-red-goal", "unrelated-red-simplify",
+                [("prepare_red", "s0", "red-entry", 1.0, 1.0, "meter"),
+                 ("inspect_red", "red-entry", "red-mid", 3.0, 1.5, "meter"),
+                 ("finish_red", "red-mid", "goal", 1.0, 1.0, "meter")],
+                outcome_invariant_id="unrelated-red-result"),
+        acquire("unrelated-blue-model", "unrelated-blue-goal", "unrelated-blue-simplify",
+                [("prepare_blue", "s0", "blue-entry", 1.0, 1.0, "meter"),
+                 ("inspect_blue", "blue-entry", "blue-mid", 3.0, 1.5, "meter"),
+                 ("finish_blue", "blue-mid", "goal", 1.0, 1.0, "meter")],
+                outcome_invariant_id="unrelated-blue-result"),
+    ]
 
     # Carry two genuinely planner-acquired parents through native ablation,
     # held-out promotion and fresh source requalification before attempting a
     # simplified family match in the independent archive domain.
     simplified_transfer_assembly, simplified_transfer_definitions = assemble(
-        [space_repeat, records_simplification_source, archive_simplification_target])
+        [space_repeat, records_simplification_source, archive_simplification_target,
+         independent_archive_simplification_target, *unrelated_simplification_sources])
     simplified_transfer_policy = simplified_transfer_assembly.s.nodes(
         "ProcessLiftingPolicy")[0]
     simplified_transfer_assembly.inner.set_attr(
@@ -1392,7 +1415,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     simplified_transfer_assembly.inner.set_attr(
         simplified_transfer_policy, "require_shared_capability_invariant_for_transfer",
         0.0)
-    space_parent, records_parent, archive_target = simplified_transfer_definitions
+    (space_parent, records_parent, archive_target, independent_archive_parent,
+     unrelated_red_parent, unrelated_blue_parent) = simplified_transfer_definitions
     simplified_transfer_mode = simplified_transfer_assembly.s.nodes(
         "NetworkModeState")[0]
     active_native_world = {"state": "s0", "effects": {}}
@@ -1410,7 +1434,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     simplified_sink_actions = (
         "prepare_space", "probe_space", "finish_space",
         "open_records", "normalize_records", "read_record", "finish_record",
-        "prepare_archive", "inspect_archive", "report_archive")
+        "prepare_archive", "inspect_archive", "report_archive",
+        "prepare_red", "inspect_red", "finish_red",
+        "prepare_blue", "inspect_blue", "finish_blue")
     for action_key in simplified_sink_actions:
         route = f"acquired_simplification:{action_key}"
         simplified_transfer_assembly.install_reflex(
@@ -1438,6 +1464,18 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             ("s0", "prepare_archive"): "archive-entry",
             ("archive-entry", "inspect_archive"): "archive-mid",
             ("archive-mid", "report_archive"): "goal",
+        },
+        "unrelated-red-model": {
+            ("s0", "prepare_red"): "red-entry",
+            ("red-entry", "inspect_red"): "red-mid",
+            ("s0", "inspect_red"): "red-mid",
+            ("red-mid", "finish_red"): "goal",
+        },
+        "unrelated-blue-model": {
+            ("s0", "prepare_blue"): "blue-entry",
+            ("blue-entry", "inspect_blue"): "blue-mid",
+            ("s0", "inspect_blue"): "blue-mid",
+            ("blue-mid", "finish_blue"): "goal",
         },
     }
 
@@ -1733,6 +1771,272 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "ProcedureDefinition") if simplified_transfer_assembly.s.node(revision)[
             "attrs"].get("version_id") == archive_revision_id)
 
+    # Independently acquire and simplify a second archive task. Together with
+    # the first local history it can qualify the same two-step revision shape
+    # without using either cross-domain source procedure.
+    independent_parent_attrs = simplified_transfer_assembly.s.node(
+        independent_archive_parent)["attrs"]
+    independent_parent_program = independent_parent_attrs["program_term"]
+    independent_ablation_evidence = []
+    for suffix, epoch in (("a", 130.0), ("b", 131.0)):
+        context_id = f"archive-independent-ablation:{suffix}"
+        trace = run_simplified_source_program(
+            independent_parent_program[1:], "archive-model", context_id, epoch,
+            rebase_first=True)
+        terminal = simplified_transfer_assembly.s.node(trace[-1])["attrs"]
+        evidence = simplified_transfer_assembly.s.add_node(
+            "ProcedureAblationEvidence", {
+                "evidence_id": f"{context_id}:evidence",
+                "procedure_id": independent_parent_attrs["procedure_id"],
+                "target_model_id": "archive-model", "omitted_step_index": 0,
+                "task_context_id": context_id, "entry_state_key": "s0",
+                "goal_state_key": "goal", "goal_status": "succeeded",
+                "constraints_preserved": True, "status": "receipt_verified_success",
+                "receipt_id": terminal["sink_receipt_id"],
+                "receipt_ids": [simplified_transfer_assembly.s.node(action)[
+                    "attrs"]["sink_receipt_id"] for action in trace],
+                "evidence_origin": "native_g3_acquired_procedure_ablation",
+                "terminal_action_request_id": terminal["request_id"],
+            })
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            simplified_transfer_assembly.agent, "has_procedure_ablation_evidence",
+            evidence)
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            evidence, "has_terminal_action_request", trace[-1])
+        for action in trace:
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                evidence, "has_ablation_action", action)
+        independent_ablation_evidence.append(evidence)
+    _run_to_fixpoint(simplified_transfer_assembly)
+    independent_proposal = next(proposal for proposal in simplified_transfer_assembly.s.nodes(
+        "ProcedureRevisionProposal")
+        if simplified_transfer_assembly.s.node(proposal)["attrs"].get(
+            "parent_procedure_id") == independent_parent_attrs["procedure_id"] and
+        simplified_transfer_assembly.s.node(proposal)["attrs"].get(
+            "revision_kind") == "simplify_remove_step")
+    independent_proposal_attrs = simplified_transfer_assembly.s.node(
+        independent_proposal)["attrs"]
+    independent_revised_program = independent_proposal_attrs["proposed_program_term"]
+    independent_context_pair = ("archive-independent-heldout-a",
+                                "archive-independent-heldout-b")
+    independent_parent_runs = [run_simplified_source_program(
+        independent_parent_program, "archive-model", f"{context}:parent", 132.0 + i)
+        for i, context in enumerate(independent_context_pair)]
+    independent_revision_runs = [run_simplified_source_program(
+        independent_revised_program, "archive-model", context, 134.0 + i,
+        rebase_first=True) for i, context in enumerate(independent_context_pair)]
+    independent_evaluation = simplified_transfer_assembly.s.add_node(
+        "ProcedureRevisionEvaluation", {
+            "evaluation_id": "archive-independent-simplification-heldout",
+            "status": "held_out_evaluation_passed", "held_out_case_count": 2,
+            "transfer_partition_role": "target_held_out",
+            "receipt_verified_history_count": 2,
+            "target_context_pair": independent_context_pair,
+            "all_receipts_verified": True, "coverage_preserved": True,
+            "constraints_preserved": True, "regression_count": 0,
+            "false_activation_count": 0,
+            "parent_native_action_count": sum(map(len, independent_parent_runs)),
+            "revision_native_action_count": sum(map(len, independent_revision_runs)),
+            "native_action_savings": sum(map(len, independent_parent_runs)) -
+            sum(map(len, independent_revision_runs)),
+            "evidence_origin": "native_g3_held_out_execution",
+        })
+    for context, trace in zip(independent_context_pair, independent_revision_runs):
+        for step_index, action in enumerate(trace):
+            evidence = simplified_transfer_assembly.s.add_node(
+                "ProcedureRevisionStepEvidence", {
+                    "evidence_id": f"archive-independent:{context}:step:{step_index}",
+                    "procedure_version_id": independent_proposal_attrs["proposal_id"] +
+                    ":held-out:v1", "revision_step_index": step_index,
+                    "evidence_role": "simplified_program_step",
+                    "task_context_id": context,
+                    "precondition_state_key": independent_revised_program[step_index][3],
+                    "status": "receipt_verified_step_success",
+                })
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                independent_evaluation, "has_revision_step_evidence", evidence)
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                evidence, "has_step_action_request", action)
+    simplified_transfer_assembly.inner.add_edge_unchecked(
+        independent_proposal, "has_revision_evaluation", independent_evaluation)
+    _run_to_fixpoint(simplified_transfer_assembly)
+    independent_revision_id = independent_proposal_attrs["proposal_id"] + ":held-out:v1"
+    independent_archive_revision = next(revision for revision in
+        simplified_transfer_assembly.s.nodes("ProcedureDefinition")
+        if simplified_transfer_assembly.s.node(revision)["attrs"].get(
+            "version_id") == independent_revision_id)
+    _run_to_fixpoint(simplified_transfer_assembly)
+    independent_local_binding = next(binding for binding in
+        simplified_transfer_assembly.s.nodes("ProcedureProgramBinding")
+        if simplified_transfer_assembly.s.node(binding)["attrs"].get(
+            "target_procedure_id") == simplified_transfer_assembly.s.node(
+                archive_target)["attrs"].get("procedure_id") and
+        simplified_transfer_assembly.s.node(binding)["attrs"].get("binding_status") ==
+        "independently_qualified_local_procedure")
+    independent_local_qualification = next(qualification for qualification in
+        simplified_transfer_assembly.inner.neighbours(
+            independent_local_binding, "has_binding_qualification")
+        if simplified_transfer_assembly.s.node(qualification)["attrs"].get("status") ==
+        "qualified_from_independent_target_histories")
+    assert simplified_transfer_assembly.s.node(independent_local_qualification)["attrs"][
+        "target_local_history_count"] == 2
+    assert set(simplified_transfer_assembly.s.node(independent_local_qualification)[
+        "attrs"]["target_task_pair"]) == {
+            simplified_transfer_assembly.s.node(archive_target)["attrs"]["source_task_id"],
+            simplified_transfer_assembly.s.node(independent_archive_revision)[
+                "attrs"]["source_task_id"]}
+
+    # Unrelated-source control: native acquired procedures have the same
+    # two-step shape after simplification, but a different intervention unit.
+    unrelated_revisions = {}
+    for model_id, parent in (("unrelated-red-model", unrelated_red_parent),
+                             ("unrelated-blue-model", unrelated_blue_parent)):
+        parent_attrs = simplified_transfer_assembly.s.node(parent)["attrs"]
+        program = parent_attrs["program_term"]
+        for suffix, epoch in (("a", 140.0), ("b", 141.0)):
+            context_id = f"{model_id}:ablation:{suffix}"
+            trace = run_simplified_source_program(
+                program[1:], model_id, context_id, epoch, rebase_first=True)
+            terminal = simplified_transfer_assembly.s.node(trace[-1])["attrs"]
+            evidence = simplified_transfer_assembly.s.add_node(
+                "ProcedureAblationEvidence", {
+                    "evidence_id": f"{context_id}:evidence",
+                    "procedure_id": parent_attrs["procedure_id"],
+                    "target_model_id": model_id, "omitted_step_index": 0,
+                    "task_context_id": context_id, "entry_state_key": "s0",
+                    "goal_state_key": "goal", "goal_status": "succeeded",
+                    "constraints_preserved": True, "status": "receipt_verified_success",
+                    "receipt_id": terminal["sink_receipt_id"],
+                    "receipt_ids": [simplified_transfer_assembly.s.node(action)[
+                        "attrs"]["sink_receipt_id"] for action in trace],
+                    "evidence_origin": "native_g3_acquired_procedure_ablation",
+                    "terminal_action_request_id": terminal["request_id"],
+                })
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                simplified_transfer_assembly.agent, "has_procedure_ablation_evidence",
+                evidence)
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                evidence, "has_terminal_action_request", trace[-1])
+            for action in trace:
+                simplified_transfer_assembly.inner.add_edge_unchecked(
+                    evidence, "has_ablation_action", action)
+        _run_to_fixpoint(simplified_transfer_assembly)
+        proposal = next(proposal for proposal in simplified_transfer_assembly.s.nodes(
+            "ProcedureRevisionProposal")
+            if simplified_transfer_assembly.s.node(proposal)["attrs"].get(
+                "parent_procedure_id") == parent_attrs["procedure_id"] and
+            simplified_transfer_assembly.s.node(proposal)["attrs"].get(
+                "revision_kind") == "simplify_remove_step")
+        proposal_attrs = simplified_transfer_assembly.s.node(proposal)["attrs"]
+        revised_program = proposal_attrs["proposed_program_term"]
+        contexts = (f"{model_id}:heldout:a", f"{model_id}:heldout:b")
+        parent_runs = [run_simplified_source_program(
+            program, model_id, f"{context}:parent", 142.0 + index)
+            for index, context in enumerate(contexts)]
+        revised_runs = [run_simplified_source_program(
+            revised_program, model_id, context, 144.0 + index, rebase_first=True)
+            for index, context in enumerate(contexts)]
+        evaluation = simplified_transfer_assembly.s.add_node(
+            "ProcedureRevisionEvaluation", {
+                "evaluation_id": f"{model_id}:simplification-heldout",
+                "status": "held_out_evaluation_passed", "held_out_case_count": 2,
+                "transfer_partition_role": "target_held_out",
+                "receipt_verified_history_count": 2,
+                "target_context_pair": contexts, "all_receipts_verified": True,
+                "coverage_preserved": True, "constraints_preserved": True,
+                "regression_count": 0, "false_activation_count": 0,
+                "parent_native_action_count": sum(map(len, parent_runs)),
+                "revision_native_action_count": sum(map(len, revised_runs)),
+                "native_action_savings": sum(map(len, parent_runs)) -
+                sum(map(len, revised_runs)),
+                "evidence_origin": "native_g3_held_out_execution",
+            })
+        for context, trace in zip(contexts, revised_runs):
+            for step_index, action in enumerate(trace):
+                evidence = simplified_transfer_assembly.s.add_node(
+                    "ProcedureRevisionStepEvidence", {
+                        "evidence_id": f"{context}:step:{step_index}",
+                        "procedure_version_id": proposal_attrs["proposal_id"] +
+                        ":held-out:v1", "revision_step_index": step_index,
+                        "evidence_role": "simplified_program_step",
+                        "task_context_id": context,
+                        "precondition_state_key": revised_program[step_index][3],
+                        "status": "receipt_verified_step_success",
+                    })
+                simplified_transfer_assembly.inner.add_edge_unchecked(
+                    evaluation, "has_revision_step_evidence", evidence)
+                simplified_transfer_assembly.inner.add_edge_unchecked(
+                    evidence, "has_step_action_request", action)
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            proposal, "has_revision_evaluation", evaluation)
+        _run_to_fixpoint(simplified_transfer_assembly)
+        revision_id = proposal_attrs["proposal_id"] + ":held-out:v1"
+        unrelated_revisions[model_id] = next(revision for revision in
+            simplified_transfer_assembly.s.nodes("ProcedureDefinition")
+            if simplified_transfer_assembly.s.node(revision)["attrs"].get(
+                "version_id") == revision_id)
+        revision = unrelated_revisions[model_id]
+        revision_attrs = simplified_transfer_assembly.s.node(revision)["attrs"]
+        fresh_contexts = (f"{model_id}:fresh-a", f"{model_id}:fresh-b")
+        fresh_runs = [run_simplified_source_program(
+            revision_attrs["program_term"], model_id, context, 150.0 + index)
+            for index, context in enumerate(fresh_contexts)]
+        witness = simplified_transfer_assembly.s.add_node(
+            "ProcedureRevisionEvaluation", {
+                "evaluation_id": f"{model_id}:simplification-fresh-witness",
+                "status": "held_out_evaluation_passed", "held_out_case_count": 2,
+                "transfer_partition_role": "source_witness",
+                "receipt_verified_history_count": 2,
+                "target_context_pair": fresh_contexts,
+                "all_receipts_verified": True, "coverage_preserved": True,
+                "constraints_preserved": True, "regression_count": 0,
+                "false_activation_count": 0,
+                "evidence_origin": "native_g3_acquired_simplification_fresh_witness",
+            })
+        for context, trace in zip(fresh_contexts, fresh_runs):
+            for step_index, action in enumerate(trace):
+                evidence = simplified_transfer_assembly.s.add_node(
+                    "ProcedureRevisionStepEvidence", {
+                        "evidence_id": f"{model_id}:{context}:step:{step_index}",
+                        "procedure_version_id": revision_attrs["version_id"],
+                        "revision_step_index": step_index,
+                        "evidence_role": "simplified_program_step",
+                        "task_context_id": context,
+                        "precondition_state_key":
+                            revision_attrs["program_term"][step_index][3],
+                        "status": "receipt_verified_step_success",
+                    })
+                simplified_transfer_assembly.inner.add_edge_unchecked(
+                    witness, "has_revision_step_evidence", evidence)
+                simplified_transfer_assembly.inner.add_edge_unchecked(
+                    evidence, "has_step_action_request", action)
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            proposal, "has_revision_evaluation", witness)
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            revision, "has_revision_evaluation", witness)
+        _run_to_fixpoint(simplified_transfer_assembly)
+        assert simplified_transfer_assembly.s.node(revision)["attrs"][
+            "transfer_partition_role"] == "source_witness"
+    _run_to_fixpoint(simplified_transfer_assembly)
+    unrelated_family = next(family for family in simplified_transfer_assembly.s.nodes(
+        "ProcedureProgramFamily")
+        if set(simplified_transfer_assembly.s.node(family)["attrs"].get(
+            "source_models", ())) == {"unrelated-red-model", "unrelated-blue-model"} and
+        set(simplified_transfer_assembly.s.node(family)["attrs"].get(
+            "source_version_ids", ())) == {
+                simplified_transfer_assembly.s.node(revision)["attrs"]["version_id"]
+                for revision in unrelated_revisions.values()})
+    unrelated_target_bindings = [binding for binding in
+        simplified_transfer_assembly.s.nodes("ProcedureProgramBinding")
+        if simplified_transfer_assembly.s.node(binding)["attrs"].get("family_id") ==
+        simplified_transfer_assembly.s.node(unrelated_family)["attrs"].get("family_id") and
+        simplified_transfer_assembly.s.node(binding)["attrs"].get(
+            "target_procedure_id") == simplified_transfer_assembly.s.node(
+                archive_target)["attrs"].get("procedure_id")]
+    assert not [binding for binding in unrelated_target_bindings
+                if simplified_transfer_assembly.s.node(binding)["attrs"].get("status") ==
+                "target_qualified"]
+
     _run_to_fixpoint(simplified_transfer_assembly)
     simplified_source_family = next(
         family for family in simplified_transfer_assembly.s.nodes(
@@ -1823,6 +2127,69 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "receipts": tuple(receipts), "planner_expansions": 0,
         })
     assert len(simplified_invocation_runs) == 2
+
+    independent_local_invocation_runs = []
+    for context_index, context_id in enumerate(("archive-frozen-a", "archive-frozen-b")):
+        active_native_world["state"] = "s0"
+        active_native_world["effects"] = effects_by_model["archive-model"]
+        epoch = 115.0 + context_index
+        simplified_transfer_assembly.inner.set_attr(
+            simplified_transfer_mode, "epoch", epoch)
+        call = simplified_transfer_assembly.s.add_node("ProcedureCallRequest", {
+            "call_id": f"independent-local-target:{context_id}",
+            "task_context_id": context_id, "status": "pending",
+            "source_epoch": epoch, "entry_state_key": "s0", "goal_state_key": "goal",
+        })
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            simplified_transfer_assembly.agent, "has_procedure_call_request", call)
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            call, "calls_through_binding", independent_local_binding)
+        _run_to_fixpoint(simplified_transfer_assembly)
+        executed = []
+        while simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "running":
+            selected = [action for action in simplified_transfer_assembly.inner.neighbours(
+                call, "has_action_request")
+                if simplified_transfer_assembly.s.node(action)["attrs"].get(
+                    "status") == "selected"]
+            assert len(selected) == 1
+            action = selected[0]
+            attrs = simplified_transfer_assembly.s.node(action)["attrs"]
+            authorization = simplified_transfer_assembly.s.add_node(
+                "ActionAuthorization", {
+                    "status": "pending", "request_id": attrs["request_id"],
+                    "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
+                    "source_epoch": epoch,
+                })
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                action, "has_action_authorization", authorization)
+            assert simplified_transfer_assembly.fire_reflexes() == [attrs["action_key"]]
+            emitted = simplified_transfer_assembly.s.node(action)["attrs"]
+            assert simplified_transfer_assembly.s.node(authorization)["attrs"][
+                "status"] == "consumed"
+            observation = simplified_transfer_assembly.s.add_node(
+                "ProcedureActionObservation", {
+                    "status": "verified", "action_request_id": emitted["request_id"],
+                    "sink_receipt_id": emitted["sink_receipt_id"],
+                    "source_epoch": epoch,
+                    "observed_state_key": active_native_world["state"],
+                })
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                action, "has_procedure_action_observation", observation)
+            executed.append(action)
+            _run_to_fixpoint(simplified_transfer_assembly)
+        assert simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "completed"
+        assert active_native_world["state"] == "goal"
+        assert [simplified_transfer_assembly.s.node(action)["attrs"]["action_key"]
+                for action in executed] == ["inspect_archive", "report_archive"]
+        receipts = [simplified_transfer_assembly.s.node(action)["attrs"][
+            "sink_receipt_id"] for action in executed]
+        assert len(receipts) == len(set(receipts)) == 2
+        independent_local_invocation_runs.append({
+            "context_id": context_id, "native_actions": len(executed),
+            "receipts": tuple(receipts), "planner_expansions": 0,
+        })
+    assert [run["context_id"] for run in simplified_invocation_runs] == [
+        run["context_id"] for run in independent_local_invocation_runs]
 
     # Matched independent rediscovery control: plan the same archive task from
     # its transitions, then execute that locally generated path in the same
@@ -1925,6 +2292,23 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         run["native_actions"] for run in simplified_invocation_runs)
     independent_invocation_actions = sum(
         run["native_actions"] for run in independent_invocation_runs)
+    independent_local_acquisition_actions = (
+        2 * len(archive_simplification_target["steps"]) +
+        2 * (len(archive_simplification_target["steps"]) - 1) * 2 +
+        2 * (len(archive_simplification_target["steps"]) +
+             len(archive_simplification_target["steps"]) - 1) * 2)
+    independent_local_invocation_actions = sum(
+        run["native_actions"] for run in independent_local_invocation_runs)
+    independent_local_total_native_actions = (
+        independent_local_acquisition_actions + independent_local_invocation_actions)
+    unrelated_control_native_actions = (
+        sum(len(package["steps"]) for package in unrelated_simplification_sources) +
+        sum(len(package["steps"]) - 1
+            for package in unrelated_simplification_sources) * 2 +
+        sum((len(package["steps"]) + len(package["steps"]) - 1) * 2
+            for package in unrelated_simplification_sources) +
+        sum((len(package["steps"]) - 1) * 2
+            for package in unrelated_simplification_sources))
     independent_planner_expansions = sum(
         run["planner_expansions"] for run in independent_invocation_runs)
     source_assisted_total_counted_native_actions = (
@@ -1942,6 +2326,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "source_assisted_invocation_native_actions": source_assisted_invocation_actions,
         "independent_invocation_native_actions": independent_invocation_actions,
         "independent_planner_expansions": independent_planner_expansions,
+        "independent_local_acquisition_and_revision_native_actions":
+            independent_local_acquisition_actions,
+        "independent_local_invocation_native_actions":
+            independent_local_invocation_actions,
+        "independent_local_total_counted_native_actions":
+            independent_local_total_native_actions,
+        "unrelated_source_control_native_actions": unrelated_control_native_actions,
         "source_assisted_total_counted_native_actions":
             source_assisted_total_counted_native_actions,
         "full_work_accounting_complete": False,
@@ -1953,6 +2344,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert target_ablation_actions == 4
     assert target_heldout_actions == 10
     assert source_assisted_invocation_actions == independent_invocation_actions == 4
+    assert independent_local_acquisition_actions == 34
+    assert independent_local_invocation_actions == 4
+    assert independent_local_total_native_actions == 38
+    assert source_assisted_total_counted_native_actions - \
+        independent_local_total_native_actions == 25
+    assert unrelated_control_native_actions == 42
     assert independent_planner_expansions > 0
     assert source_assisted_total_counted_native_actions == 63
     assert partial_cost_comparison["full_work_accounting_complete"] is False
