@@ -83,6 +83,14 @@ def test_ambiguous_role_evidence_abstains():
             ConstantProgramSubstrate())
 
 
+def test_role_binding_search_abstains_above_candidate_limit():
+    roles = tuple(f"role_{index}" for index in range(6))
+    with pytest.raises(ValueError, match="720 mappings; limit is 120"):
+        qwen_curriculum_episode._infer_role_bindings(
+            {"type": "Lit", "value": True}, roles, roles,
+            [({"answer": True}, True)], object())
+
+
 def test_successive_lessons_build_on_checkpoint_across_name_transfer(tmp_path, monkeypatch):
     class LocalTeacher:
         def propose_curriculum(self, offer, *, counteroffer=None):

@@ -1,6 +1,7 @@
 """Negotiate, teach, independently score, and persist one curriculum lesson."""
 import argparse
 import hashlib
+from math import factorial
 from itertools import permutations
 import json
 import os
@@ -15,6 +16,9 @@ from scripts.qwen_curriculum import STAGES, learner_offer, negotiate, stage_for_
 from scripts.qwen_offline_worker import deny_network
 from scripts.qwen_program_episode import evaluate, synthesize
 from substrate.world_adapter import WorldAdapter
+
+
+MAX_ROLE_BINDING_CANDIDATES = 120
 
 
 def digest(path):
@@ -126,6 +130,11 @@ def _infer_role_bindings(source_ir, source_roles, target_roles, target_rows, sub
             or len(set(source_roles)) != len(source_roles)
             or len(set(target_roles)) != len(target_roles)):
         raise ValueError("Role transfer needs distinct, equally sized roles and target evidence")
+    candidate_count = factorial(len(source_roles))
+    if candidate_count > MAX_ROLE_BINDING_CANDIDATES:
+        raise ValueError(
+            f"Role transfer needs {candidate_count} mappings; limit is "
+            f"{MAX_ROLE_BINDING_CANDIDATES}, abstaining")
     matches = []
     for ordered_target_roles in permutations(target_roles):
         binding = dict(zip(source_roles, ordered_target_roles))
