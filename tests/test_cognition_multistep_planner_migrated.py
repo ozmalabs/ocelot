@@ -5091,6 +5091,25 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "target": branch_adapter.s.node(target_revision)["attrs"],
     }
     target_main_binding = target_main_bindings[0]
+    archive_parent_id = branch_adapter.s.node(target_parent)["attrs"]["procedure_id"]
+    archive_parent_steps = branch_adapter.s.node(target_parent)["attrs"]["step_count"]
+    archive_parent_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        archive_parent_id and branch_adapter.s.node(binding)["attrs"].get("status") ==
+        "target_qualified" and branch_adapter.s.node(binding)["attrs"].get(
+            "binding_status") == "independently_qualified_local_procedure" and
+        branch_adapter.s.node(binding)["attrs"].get("matched_target_start_index") == 0 and
+        branch_adapter.s.node(binding)["attrs"].get("matched_target_step_count") ==
+        archive_parent_steps]
+    assert len(archive_parent_bindings) == 1, {
+        "parent_procedure_id": archive_parent_id,
+        "parent_step_count": archive_parent_steps,
+        "bindings": [branch_adapter.s.node(binding)["attrs"] for binding in
+                     branch_adapter.s.nodes("ProcedureProgramBinding")
+                     if branch_adapter.s.node(binding)["attrs"].get(
+                         "target_procedure_id") == archive_parent_id],
+    }
     target_program = branch_adapter.s.node(target_revision)["attrs"]["program_term"]
     target_binding_attrs = branch_adapter.s.node(target_main_binding)["attrs"]
     target_start = int(target_binding_attrs.get("matched_target_start_index", 0))
@@ -5145,21 +5164,34 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         branch_adapter.register_reflex_response(
             branch_adapter.s.node(reflex)["attrs"]["response"], target_sink)
 
-    def invoke_acquired_revision(call_id, epoch, block_first):
+    def invoke_acquired_revision(call_id, epoch, block_first, *, path_binding=None,
+                                 expected_status="completed", expect_branch=None,
+                                 task_context_id=None, entry_state_override=None):
         branch_adapter.inner.set_attr(branch_mode, "epoch", float(epoch))
+        selected_binding = path_binding if path_binding is not None else target_main_binding
+        selected_program = branch_adapter.s.node(branch_adapter.inner.neighbours(
+            selected_binding, "has_target_procedure")[0])["attrs"]["program_term"]
+        binding_attrs = branch_adapter.s.node(selected_binding)["attrs"]
+        selected_start = int(binding_attrs.get("matched_target_start_index", 0))
+        selected_count = int(binding_attrs.get("matched_target_step_count",
+                                              len(selected_program)))
         call = branch_adapter.s.add_node("ProcedureCallRequest", {
-            "call_id": call_id, "status": "pending", "task_context_id": call_id,
+            "call_id": call_id, "status": "pending",
+            "task_context_id": task_context_id if task_context_id is not None else call_id,
             "source_epoch": float(epoch),
-            "entry_state_key": target_program[target_start][3],
-            "goal_state_key": target_program[target_end][4],
+            "entry_state_key": (entry_state_override if entry_state_override is not None
+                                else selected_program[selected_start][3]),
+            "goal_state_key": selected_program[selected_start + selected_count - 1][4],
         })
         branch_adapter.inner.add_edge_unchecked(
             branch_adapter.agent, "has_procedure_call_request", call)
         branch_adapter.inner.add_edge_unchecked(
-            call, "calls_through_binding", target_main_binding)
+            call, "calls_through_binding", selected_binding)
         for _ in range(20):
             _run_to_fixpoint(branch_adapter)
-            if branch_adapter.s.node(call)["attrs"].get("status") == "completed":
+            if branch_adapter.s.node(call)["attrs"].get("status") in {
+                    "completed", "failed_verified_effect_mismatch",
+                    "abstained_state_binding_mismatch"}:
                 break
             selected = [node for node in branch_adapter.inner.neighbours(
                 call, "has_action_request")
@@ -5170,7 +5202,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             action = selected[0]
             attrs = branch_adapter.s.node(action)["attrs"]
             target_worlds[attrs["request_id"]] = (attrs.get("precondition_state_key",
-                                                              target_program[0][3]),
+                                                              selected_program[0][3]),
                                                       block_first)
             authorization = branch_adapter.s.add_node("ActionAuthorization", {
                 "status": "pending", "request_id": attrs["request_id"],
@@ -5192,7 +5224,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             })
             branch_adapter.inner.add_edge_unchecked(
                 action, "has_procedure_action_observation", observation)
-        assert branch_adapter.s.node(call)["attrs"]["status"] == "completed", \
+        assert branch_adapter.s.node(call)["attrs"]["status"] == expected_status, \
             {"call": branch_adapter.s.node(call)["attrs"],
              "action_summary": [(
                  branch_adapter.s.node(action)["attrs"].get("action_key"),
@@ -5220,8 +5252,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
              "branch_bindings": [branch_adapter.s.node(node)["attrs"] for node in
                                  branch_adapter.s.nodes("ProcedureBranchProgramBinding")]}
         actions = branch_adapter.inner.neighbours(call, "has_action_request")
+        if expect_branch is None:
+            expect_branch = block_first
         assert any(branch_adapter.s.node(action)["attrs"].get("procedure_branch") is True
-                   for action in actions) is block_first, {
+                   for action in actions) is expect_branch, {
                        "actions": [branch_adapter.s.node(action)["attrs"]
                                    for action in actions],
                        "main_binding": branch_adapter.s.node(target_main_binding)["attrs"],
@@ -5235,8 +5269,66 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "archive-acquired-revision-normal", 80.0, False)
     blocked_target_actions = invoke_acquired_revision(
         "archive-acquired-revision-blocked", 81.0, True)
+    archive_parent_normal = invoke_acquired_revision(
+        "archive-parent-normal", 82.0, False,
+        path_binding=archive_parent_bindings[0],
+        task_context_id="archive-frozen-normal", expect_branch=False)
+    archive_parent_unknown = invoke_acquired_revision(
+        "archive-parent-unknown", 83.0, False,
+        path_binding=archive_parent_bindings[0],
+        expected_status="abstained_state_binding_mismatch",
+        task_context_id="archive-frozen-unknown", expect_branch=False,
+        entry_state_override="archive-unfamiliar")
+    archive_revision_unknown = invoke_acquired_revision(
+        "archive-revision-unknown", 84.0, False,
+        expected_status="abstained_state_binding_mismatch",
+        task_context_id="archive-frozen-unknown", expect_branch=False,
+        entry_state_override="archive-unfamiliar")
+    archive_parent_blocked = invoke_acquired_revision(
+        "archive-parent-blocked", 85.0, True,
+        path_binding=archive_parent_bindings[0],
+        expected_status="failed_verified_effect_mismatch",
+        task_context_id="archive-frozen-recovered", expect_branch=False)
+    assert branch_adapter.s.node(archive_parent_bindings[0])["attrs"]["status"] == \
+        "revoked_verified_failure"
     assert len(normal_target_actions) == target_count
     assert len(blocked_target_actions) == target_count + 1
+    assert len(archive_parent_normal) == archive_parent_steps
+    assert len(archive_parent_blocked) == 1
+    assert archive_parent_unknown == archive_revision_unknown == []
+    archive_parent_control_actions = [*archive_parent_normal,
+                                     *archive_parent_blocked,
+                                     *archive_parent_unknown,
+                                     *archive_revision_unknown]
+    archive_parent_control_receipts = [
+        branch_adapter.s.node(action)["attrs"].get("sink_receipt_id")
+        for action in archive_parent_control_actions]
+    assert len(archive_parent_control_receipts) == 6
+    assert None not in archive_parent_control_receipts
+    assert len(archive_parent_control_receipts) == len(set(
+        archive_parent_control_receipts))
+    branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "archive-acquired-revision-full-parent-coverage",
+        "comparison_kind": "acquired_revision_parent_coverage_by_target_domain",
+        "target_model_id": "archive-model",
+        "parent_success_contexts": ("archive-frozen-normal",),
+        "revision_success_contexts": ("archive-frozen-normal",
+                                      "archive-frozen-recovered"),
+        "newly_covered_contexts": ("archive-frozen-recovered",),
+        "retained_parent_contexts": ("archive-frozen-normal",),
+        "regression_count": 0, "false_activation_count": 0,
+        "matched_unknown_entry_abstention_count": 1,
+        "parent_failure_revoked_qualification": True,
+        "unrelated_family_qualified_binding_count": sum(
+            branch_adapter.s.node(binding)["attrs"].get("status") == "target_qualified"
+            for binding in archive_unrelated_branch_bindings),
+        "parent_normal_action_count": len(archive_parent_normal),
+        "parent_blocked_action_count": len(archive_parent_blocked),
+        "revision_normal_action_count": len(normal_target_actions),
+        "revision_recovery_action_count": len(blocked_target_actions),
+        "parent_control_receipts_unique": True,
+        "evidence_origin": "native_g3_acquired_revision_parent_comparison",
+    })
     assert [branch_adapter.s.node(action)["attrs"]["action_key"]
             for action in blocked_target_actions
             if branch_adapter.s.node(action)["attrs"].get("procedure_branch") is True] == [
@@ -6109,30 +6201,34 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                    for action in actions)
                for actions in (recovered_ledger_source_actions, specimen_recovered))
     acquired_multidomain_coverage = {
-        "target_models": ("ledger-model", "specimen-model"),
+        "target_models": ("archive-model", "ledger-model", "specimen-model"),
         "frozen_scenarios": ("normal", "blocked-first", "unknown-entry"),
         "caller_context_ids": {
+            "archive-model": ("archive-frozen-normal", "archive-frozen-recovered",
+                              "archive-frozen-unknown"),
             "ledger-model": ("ledger-frozen-normal", "ledger-frozen-recovered",
                              "ledger-frozen-unknown"),
             "specimen-model": ("specimen-frozen-normal", "specimen-frozen-recovered",
                                "specimen-frozen-unknown"),
         },
-        "parent_success_count": 2,
-        "revision_success_count": 4,
-        "newly_covered_count": 2,
-        "retained_parent_count": 2,
+        "parent_success_count": 3,
+        "revision_success_count": 6,
+        "newly_covered_count": 3,
+        "retained_parent_count": 3,
         "regression_count": 0,
         "false_activation_count": 0,
-        "matched_abstention_count": 2,
+        "matched_abstention_count": 3,
         "parent_invocation_action_count": (
+            len(archive_parent_normal) + len(archive_parent_blocked) +
             len(parent_normal_actions) + len(parent_blocked_actions) +
             len(specimen_parent_normal) + len(specimen_parent_blocked)),
         "revision_invocation_action_count": (
+            len(normal_target_actions) + len(blocked_target_actions) +
             len(normal_ledger_actions) + len(recovered_ledger_source_actions) +
             len(specimen_normal) + len(specimen_recovered)),
     }
-    assert acquired_multidomain_coverage["parent_invocation_action_count"] == 10
-    assert acquired_multidomain_coverage["revision_invocation_action_count"] == 18
+    assert acquired_multidomain_coverage["parent_invocation_action_count"] == 16
+    assert acquired_multidomain_coverage["revision_invocation_action_count"] == 29
     specimen_receipt_actions = [*specimen_history["steps"],
         *specimen_independent_history["steps"], *specimen_branch_actions,
         *branch_adapter.inner.neighbours(

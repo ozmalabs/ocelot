@@ -3359,24 +3359,25 @@ source rejection; it does not establish a frozen multi-domain coverage
 margin, complete cumulative work, or break-even.
 
 The acquired lifecycle now records a paired frozen-scenario ledger across its
-ledger and specimen target models. Each model has the same normal,
+archive, ledger and specimen target models. Each model has the same normal,
 blocked-first and unfamiliar-entry scenarios with distinct context IDs. The
-immutable parents succeed on both normal callers; the revisions succeed on
-both normal callers and both blocked-first callers. Across the six domain-
-context pairs, that is two retained callers, two newly covered recovery
-callers, two matched abstentions, zero observed regressions and zero false
-activations. The compared parent invocations emit 10 actions; revision
-invocations emit 18. The ledger's additional local-branch qualification replay
-is excluded from these source-family coverage counts. This is the first
-acquired multi-target coverage record in this lifecycle, but it covers only
-two target models and three deliberately matched scenario types. It does not
-replace the frozen 16-context four-domain gate, establish broad context
-precision, or include complete source-family work and executable rollback.
+immutable parents succeed on all three normal callers; the revisions succeed
+on those callers and on all three blocked-first callers. Across the nine
+domain-context pairs, that is three retained callers, three newly covered
+recovery callers, three matched abstentions, zero observed regressions and
+zero false activations. The compared parent invocations emit 16 actions;
+revision invocations emit 29. The ledger's additional local-branch
+qualification replay is excluded from these source-family coverage counts.
+The unrelated red/blue family is rejected on all three target models. This
+acquired multi-target record still covers only three target models and three
+deliberately matched scenario types. It does not replace the frozen 16-context
+four-domain gate, establish broad context precision, or include complete
+source-family work and executable rollback.
 
 Validation from the current checkout:
 `PYTHONPATH=runners/dsl/python python -m pytest
 tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
-tests/test_process_lifting.py -q` -> `40 passed in 59.07s`.
+tests/test_process_lifting.py -q` -> `40 passed in 60.87s`.
 The broader frozen coverage comparison, executable rollback after revocation,
 later-learning, trusted-teacher judgment and live relational-accounting gates
 remain open.
