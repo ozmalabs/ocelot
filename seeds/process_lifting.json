@@ -261966,6 +261966,1379 @@
       "batch": false
     },
     {
+      "name": "pl_materialize_target_role_program_from_verified_observations",
+      "area": "memory_consolidation",
+      "order": 38,
+      "latency_class": "background",
+      "comment": "Derive target action and state roles from every target-local action, consumed authorization and verified observed effect before cross-domain binding; retain planned profiles as projections.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_procedure_definition",
+          "target"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "require_induced_effect_evidence_for_transfer"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "target"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "candidate"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "target"
+              },
+              "key": "evidence_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "whole_path_receipt_verified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "target"
+              },
+              "key": "feedback_chain_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "verified"
+            }
+          },
+          {
+            "type": "Gt",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "target"
+              },
+              "key": "step_count"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "target"
+                },
+                "edge_type": "has_procedure_step",
+                "any_type": false
+              }
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "target"
+              },
+              "key": "step_count"
+            }
+          },
+          {
+            "type": "And",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Count",
+                  "source": {
+                    "type": "Neighbours",
+                    "node": {
+                      "type": "Var",
+                      "name": "target"
+                    },
+                    "edge_type": "has_procedure_step",
+                    "any_type": false
+                  }
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "target"
+                  },
+                  "key": "step_count"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Count",
+                  "source": {
+                    "type": "FilterList",
+                    "source": {
+                      "type": "Neighbours",
+                      "node": {
+                        "type": "Var",
+                        "name": "target"
+                      },
+                      "edge_type": "has_procedure_step",
+                      "any_type": false
+                    },
+                    "var_name": "observed_role_step",
+                    "predicate": {
+                      "type": "Not",
+                      "arg": {
+                        "type": "And",
+                        "items": [
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "observed_role_step"
+                              },
+                              "key": "binding_status"
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": "source_local_verified"
+                            }
+                          },
+                          {
+                            "type": "Gte",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "observed_role_step"
+                              },
+                              "key": "step_index"
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": 1
+                            }
+                          },
+                          {
+                            "type": "Lte",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "observed_role_step"
+                              },
+                              "key": "step_index"
+                            },
+                            "b": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "target"
+                              },
+                              "key": "step_count"
+                            }
+                          },
+                          {
+                            "type": "Not",
+                            "arg": {
+                              "type": "Eq",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "observed_role_step"
+                                },
+                                "key": "source_request_id"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": null
+                              }
+                            }
+                          },
+                          {
+                            "type": "Not",
+                            "arg": {
+                              "type": "Eq",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "observed_role_step"
+                                },
+                                "key": "source_receipt_id"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": null
+                              }
+                            }
+                          },
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Count",
+                              "source": {
+                                "type": "Neighbours",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "observed_role_step"
+                                },
+                                "edge_type": "derived_from_action_request",
+                                "any_type": false
+                              }
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": 1
+                            }
+                          },
+                          {
+                            "type": "Exists",
+                            "source": {
+                              "type": "Neighbours",
+                              "node": {
+                                "type": "Var",
+                                "name": "observed_role_step"
+                              },
+                              "edge_type": "derived_from_action_request",
+                              "any_type": false
+                            },
+                            "var_name": "observed_role_action",
+                            "predicate": {
+                              "type": "And",
+                              "items": [
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "observed_role_action"
+                                    },
+                                    "key": "status"
+                                  },
+                                  "b": {
+                                    "type": "Lit",
+                                    "value": "emitted"
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "observed_role_action"
+                                    },
+                                    "key": "request_id"
+                                  },
+                                  "b": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "observed_role_step"
+                                    },
+                                    "key": "source_request_id"
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "observed_role_action"
+                                    },
+                                    "key": "sink_receipt_id"
+                                  },
+                                  "b": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "observed_role_step"
+                                    },
+                                    "key": "source_receipt_id"
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "observed_role_action"
+                                    },
+                                    "key": "source_epoch"
+                                  },
+                                  "b": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "observed_role_step"
+                                    },
+                                    "key": "source_epoch"
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "observed_role_action"
+                                    },
+                                    "key": "action_key"
+                                  },
+                                  "b": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "observed_role_step"
+                                    },
+                                    "key": "operation_key"
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "observed_role_action"
+                                    },
+                                    "key": "expected_state_key"
+                                  },
+                                  "b": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "observed_role_step"
+                                    },
+                                    "key": "expected_state_key"
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Count",
+                                    "source": {
+                                      "type": "Neighbours",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "observed_role_action"
+                                      },
+                                      "edge_type": "has_action_authorization",
+                                      "any_type": false
+                                    }
+                                  },
+                                  "b": {
+                                    "type": "Lit",
+                                    "value": 1
+                                  }
+                                },
+                                {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Plus",
+                                    "items": [
+                                      {
+                                        "type": "Count",
+                                        "source": {
+                                          "type": "Neighbours",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "observed_role_action"
+                                          },
+                                          "edge_type": "has_action_observation",
+                                          "any_type": false
+                                        }
+                                      },
+                                      {
+                                        "type": "Count",
+                                        "source": {
+                                          "type": "Neighbours",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "observed_role_action"
+                                          },
+                                          "edge_type": "has_procedure_action_observation",
+                                          "any_type": false
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "b": {
+                                    "type": "Lit",
+                                    "value": 1
+                                  }
+                                },
+                                {
+                                  "type": "Exists",
+                                  "source": {
+                                    "type": "Neighbours",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "observed_role_action"
+                                    },
+                                    "edge_type": "has_action_authorization",
+                                    "any_type": false
+                                  },
+                                  "var_name": "observed_role_authorization",
+                                  "predicate": {
+                                    "type": "And",
+                                    "items": [
+                                      {
+                                        "type": "Eq",
+                                        "a": {
+                                          "type": "Attr",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "observed_role_authorization"
+                                          },
+                                          "key": "status"
+                                        },
+                                        "b": {
+                                          "type": "Lit",
+                                          "value": "consumed"
+                                        }
+                                      },
+                                      {
+                                        "type": "Eq",
+                                        "a": {
+                                          "type": "Attr",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "observed_role_authorization"
+                                          },
+                                          "key": "request_id"
+                                        },
+                                        "b": {
+                                          "type": "Attr",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "observed_role_action"
+                                          },
+                                          "key": "request_id"
+                                        }
+                                      },
+                                      {
+                                        "type": "Eq",
+                                        "a": {
+                                          "type": "Attr",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "observed_role_authorization"
+                                          },
+                                          "key": "action_key"
+                                        },
+                                        "b": {
+                                          "type": "Attr",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "observed_role_action"
+                                          },
+                                          "key": "action_key"
+                                        }
+                                      },
+                                      {
+                                        "type": "Eq",
+                                        "a": {
+                                          "type": "Attr",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "observed_role_authorization"
+                                          },
+                                          "key": "sink_route"
+                                        },
+                                        "b": {
+                                          "type": "Attr",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "observed_role_action"
+                                          },
+                                          "key": "sink_route"
+                                        }
+                                      },
+                                      {
+                                        "type": "Eq",
+                                        "a": {
+                                          "type": "Attr",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "observed_role_authorization"
+                                          },
+                                          "key": "source_epoch"
+                                        },
+                                        "b": {
+                                          "type": "Attr",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "observed_role_action"
+                                          },
+                                          "key": "source_epoch"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "type": "Or",
+                                  "items": [
+                                    {
+                                      "type": "And",
+                                      "items": [
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Count",
+                                            "source": {
+                                              "type": "Neighbours",
+                                              "node": {
+                                                "type": "Var",
+                                                "name": "observed_role_action"
+                                              },
+                                              "edge_type": "has_action_observation",
+                                              "any_type": false
+                                            }
+                                          },
+                                          "b": {
+                                            "type": "Lit",
+                                            "value": 1
+                                          }
+                                        },
+                                        {
+                                          "type": "Exists",
+                                          "source": {
+                                            "type": "Neighbours",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "observed_role_action"
+                                            },
+                                            "edge_type": "has_action_observation",
+                                            "any_type": false
+                                          },
+                                          "var_name": "observed_role_imagined_observation",
+                                          "predicate": {
+                                            "type": "And",
+                                            "items": [
+                                              {
+                                                "type": "Eq",
+                                                "a": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_imagined_observation"
+                                                  },
+                                                  "key": "status"
+                                                },
+                                                "b": {
+                                                  "type": "Lit",
+                                                  "value": "verified"
+                                                }
+                                              },
+                                              {
+                                                "type": "Eq",
+                                                "a": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_imagined_observation"
+                                                  },
+                                                  "key": "action_request_id"
+                                                },
+                                                "b": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_action"
+                                                  },
+                                                  "key": "request_id"
+                                                }
+                                              },
+                                              {
+                                                "type": "Eq",
+                                                "a": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_imagined_observation"
+                                                  },
+                                                  "key": "sink_receipt_id"
+                                                },
+                                                "b": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_action"
+                                                  },
+                                                  "key": "sink_receipt_id"
+                                                }
+                                              },
+                                              {
+                                                "type": "Eq",
+                                                "a": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_imagined_observation"
+                                                  },
+                                                  "key": "source_epoch"
+                                                },
+                                                "b": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_action"
+                                                  },
+                                                  "key": "source_epoch"
+                                                }
+                                              },
+                                              {
+                                                "type": "Eq",
+                                                "a": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_imagined_observation"
+                                                  },
+                                                  "key": "observed_state_key"
+                                                },
+                                                "b": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_step"
+                                                  },
+                                                  "key": "expected_state_key"
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "And",
+                                      "items": [
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Count",
+                                            "source": {
+                                              "type": "Neighbours",
+                                              "node": {
+                                                "type": "Var",
+                                                "name": "observed_role_action"
+                                              },
+                                              "edge_type": "has_procedure_action_observation",
+                                              "any_type": false
+                                            }
+                                          },
+                                          "b": {
+                                            "type": "Lit",
+                                            "value": 1
+                                          }
+                                        },
+                                        {
+                                          "type": "Exists",
+                                          "source": {
+                                            "type": "Neighbours",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "observed_role_action"
+                                            },
+                                            "edge_type": "has_procedure_action_observation",
+                                            "any_type": false
+                                          },
+                                          "var_name": "observed_role_procedure_observation",
+                                          "predicate": {
+                                            "type": "And",
+                                            "items": [
+                                              {
+                                                "type": "Eq",
+                                                "a": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_procedure_observation"
+                                                  },
+                                                  "key": "status"
+                                                },
+                                                "b": {
+                                                  "type": "Lit",
+                                                  "value": "verified"
+                                                }
+                                              },
+                                              {
+                                                "type": "Eq",
+                                                "a": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_procedure_observation"
+                                                  },
+                                                  "key": "action_request_id"
+                                                },
+                                                "b": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_action"
+                                                  },
+                                                  "key": "request_id"
+                                                }
+                                              },
+                                              {
+                                                "type": "Eq",
+                                                "a": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_procedure_observation"
+                                                  },
+                                                  "key": "sink_receipt_id"
+                                                },
+                                                "b": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_action"
+                                                  },
+                                                  "key": "sink_receipt_id"
+                                                }
+                                              },
+                                              {
+                                                "type": "Eq",
+                                                "a": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_procedure_observation"
+                                                  },
+                                                  "key": "source_epoch"
+                                                },
+                                                "b": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_action"
+                                                  },
+                                                  "key": "source_epoch"
+                                                }
+                                              },
+                                              {
+                                                "type": "Eq",
+                                                "a": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_procedure_observation"
+                                                  },
+                                                  "key": "observed_state_key"
+                                                },
+                                                "b": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "observed_role_step"
+                                                  },
+                                                  "key": "expected_state_key"
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 0
+                }
+              }
+            ]
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Count",
+                "source": {
+                  "type": "FilterList",
+                  "source": {
+                    "type": "Neighbours",
+                    "node": {
+                      "type": "Var",
+                      "name": "target"
+                    },
+                    "edge_type": "has_procedure_step",
+                    "any_type": false
+                  },
+                  "var_name": "evidence_covered_step",
+                  "predicate": {
+                    "type": "Exists",
+                    "source": {
+                      "type": "Neighbours",
+                      "node": {
+                        "type": "Var",
+                        "name": "evidence_covered_step"
+                      },
+                      "edge_type": "supported_by_transition_hypothesis",
+                      "any_type": false
+                    },
+                    "var_name": "current_effect_hypothesis",
+                    "predicate": {
+                      "type": "And",
+                      "items": [
+                        {
+                          "type": "Eq",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "current_effect_hypothesis"
+                            },
+                            "key": "status"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": "candidate"
+                          }
+                        },
+                        {
+                          "type": "Gte",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "current_effect_hypothesis"
+                            },
+                            "key": "support_count"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 2.0
+                          }
+                        },
+                        {
+                          "type": "Gte",
+                          "a": {
+                            "type": "Count",
+                            "source": {
+                              "type": "Neighbours",
+                              "node": {
+                                "type": "Var",
+                                "name": "evidence_covered_step"
+                              },
+                              "edge_type": "has_induced_transition_evidence",
+                              "any_type": false
+                            }
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 2
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "b": {
+                "type": "Count",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "target"
+                  },
+                  "edge_type": "has_procedure_step",
+                  "any_type": false
+                }
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "target"
+                },
+                "key": "role_program_provenance"
+              },
+              "b": {
+                "type": "Lit",
+                "value": "receipt_verified_target_history"
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "target",
+          "path_role_program_term",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "target"
+              },
+              "key": "role_program_term"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "target",
+          "role_program_term",
+          {
+            "__term__": {
+              "type": "IndexedMap",
+              "source": {
+                "type": "SortBy",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "target"
+                  },
+                  "edge_type": "has_procedure_step",
+                  "any_type": false
+                },
+                "var_name": "induced_role_step",
+                "key": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "induced_role_step"
+                  },
+                  "key": "step_index"
+                }
+              },
+              "item_name": "induced_role_step",
+              "index_name": "induced_role_index",
+              "value": {
+                "type": "Vec",
+                "items": [
+                  {
+                    "type": "Lit",
+                    "value": "step"
+                  },
+                  {
+                    "type": "Var",
+                    "name": "induced_role_index"
+                  },
+                  {
+                    "type": "Vec",
+                    "items": [
+                      {
+                        "type": "Lit",
+                        "value": "action"
+                      },
+                      {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "induced_role_step"
+                        },
+                        "key": "operation_key"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Vec",
+                    "items": [
+                      {
+                        "type": "Lit",
+                        "value": "input_state"
+                      },
+                      {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "induced_role_step"
+                        },
+                        "key": "precondition_state_key"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Vec",
+                    "items": [
+                      {
+                        "type": "Lit",
+                        "value": "effect_state"
+                      },
+                      {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "induced_role_step"
+                        },
+                        "key": "expected_state_key"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Vec",
+                    "items": [
+                      {
+                        "type": "Lit",
+                        "value": "operation_profile"
+                      },
+                      {
+                        "type": "Vec",
+                        "items": [
+                          {
+                            "type": "Lit",
+                            "value": "duration"
+                          },
+                          {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "induced_role_step"
+                            },
+                            "key": "effect_duration"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "Vec",
+                        "items": [
+                          {
+                            "type": "Lit",
+                            "value": "effort"
+                          },
+                          {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "induced_role_step"
+                            },
+                            "key": "required_effort"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "Vec",
+                        "items": [
+                          {
+                            "type": "Lit",
+                            "value": "unit"
+                          },
+                          {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "induced_role_step"
+                            },
+                            "key": "intervention_unit"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Vec",
+                    "items": [
+                      {
+                        "type": "Lit",
+                        "value": "input_from_previous_receipt"
+                      },
+                      {
+                        "type": "Gt",
+                        "a": {
+                          "type": "Var",
+                          "name": "induced_role_index"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 0
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Vec",
+                    "items": [
+                      {
+                        "type": "Lit",
+                        "value": "previous_effect_matches_input"
+                      },
+                      {
+                        "type": "IfThenElse",
+                        "cond": {
+                          "type": "Eq",
+                          "a": {
+                            "type": "Var",
+                            "name": "induced_role_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 0
+                          }
+                        },
+                        "then": {
+                          "type": "Lit",
+                          "value": true
+                        },
+                        "other": {
+                          "type": "Eq",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "IndexAt",
+                              "seq": {
+                                "type": "SortBy",
+                                "source": {
+                                  "type": "Neighbours",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "target"
+                                  },
+                                  "edge_type": "has_procedure_step",
+                                  "any_type": false
+                                },
+                                "var_name": "induced_role_step",
+                                "key": {
+                                  "type": "Attr",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "induced_role_step"
+                                  },
+                                  "key": "step_index"
+                                }
+                              },
+                              "index": {
+                                "type": "Minus",
+                                "a": {
+                                  "type": "Var",
+                                  "name": "induced_role_index"
+                                },
+                                "b": {
+                                  "type": "Lit",
+                                  "value": 1
+                                }
+                              }
+                            },
+                            "key": "expected_state_key"
+                          },
+                          "b": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "induced_role_step"
+                            },
+                            "key": "precondition_state_key"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Vec",
+                    "items": [
+                      {
+                        "type": "Lit",
+                        "value": "effect_signature"
+                      },
+                      {
+                        "type": "Vec",
+                        "items": [
+                          {
+                            "type": "Lit",
+                            "value": "value_channels"
+                          },
+                          {
+                            "type": "IfThenElse",
+                            "cond": {
+                              "type": "Gt",
+                              "a": {
+                                "type": "Count",
+                                "source": {
+                                  "type": "Attr",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "induced_role_step"
+                                  },
+                                  "key": "effect_values"
+                                }
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": 0
+                              }
+                            },
+                            "then": {
+                              "type": "Count",
+                              "source": {
+                                "type": "IndexAt",
+                                "seq": {
+                                  "type": "Attr",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "induced_role_step"
+                                  },
+                                  "key": "effect_values"
+                                },
+                                "index": {
+                                  "type": "Lit",
+                                  "value": 0
+                                }
+                              }
+                            },
+                            "other": {
+                              "type": "Lit",
+                              "value": 0
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "Vec",
+                        "items": [
+                          {
+                            "type": "Lit",
+                            "value": "width_channels"
+                          },
+                          {
+                            "type": "IfThenElse",
+                            "cond": {
+                              "type": "Gt",
+                              "a": {
+                                "type": "Count",
+                                "source": {
+                                  "type": "Attr",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "induced_role_step"
+                                  },
+                                  "key": "effect_widths"
+                                }
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": 0
+                              }
+                            },
+                            "then": {
+                              "type": "Count",
+                              "source": {
+                                "type": "IndexAt",
+                                "seq": {
+                                  "type": "Attr",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "induced_role_step"
+                                  },
+                                  "key": "effect_widths"
+                                },
+                                "index": {
+                                  "type": "Lit",
+                                  "value": 0
+                                }
+                              }
+                            },
+                            "other": {
+                              "type": "Lit",
+                              "value": 0
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "target",
+          "role_program_provenance",
+          "receipt_verified_target_history"
+        ]
+      ],
+      "batch": false
+    },
+    {
       "name": "pl_qualify_target_binding_from_family_and_one_local_trace",
       "area": "memory_consolidation",
       "order": 41,
@@ -262845,6 +264218,772 @@
               "type": "Lit",
               "value": "verified"
             }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pol"
+                  },
+                  "key": "require_induced_effect_evidence_for_transfer"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 0.0
+                }
+              },
+              {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "target"
+                      },
+                      "key": "role_program_provenance"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "receipt_verified_target_history"
+                    }
+                  },
+                  {
+                    "type": "And",
+                    "items": [
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Count",
+                          "source": {
+                            "type": "Neighbours",
+                            "node": {
+                              "type": "Var",
+                              "name": "target"
+                            },
+                            "edge_type": "has_procedure_step",
+                            "any_type": false
+                          }
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "target"
+                          },
+                          "key": "step_count"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Count",
+                          "source": {
+                            "type": "FilterList",
+                            "source": {
+                              "type": "Neighbours",
+                              "node": {
+                                "type": "Var",
+                                "name": "target"
+                              },
+                              "edge_type": "has_procedure_step",
+                              "any_type": false
+                            },
+                            "var_name": "family_observed_target_step",
+                            "predicate": {
+                              "type": "Not",
+                              "arg": {
+                                "type": "And",
+                                "items": [
+                                  {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "family_observed_target_step"
+                                      },
+                                      "key": "binding_status"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": "source_local_verified"
+                                    }
+                                  },
+                                  {
+                                    "type": "Gte",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "family_observed_target_step"
+                                      },
+                                      "key": "step_index"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": 1
+                                    }
+                                  },
+                                  {
+                                    "type": "Lte",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "family_observed_target_step"
+                                      },
+                                      "key": "step_index"
+                                    },
+                                    "b": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "target"
+                                      },
+                                      "key": "step_count"
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "family_observed_target_step"
+                                        },
+                                        "key": "source_request_id"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Not",
+                                    "arg": {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "family_observed_target_step"
+                                        },
+                                        "key": "source_receipt_id"
+                                      },
+                                      "b": {
+                                        "type": "Lit",
+                                        "value": null
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Count",
+                                      "source": {
+                                        "type": "Neighbours",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "family_observed_target_step"
+                                        },
+                                        "edge_type": "derived_from_action_request",
+                                        "any_type": false
+                                      }
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": 1
+                                    }
+                                  },
+                                  {
+                                    "type": "Exists",
+                                    "source": {
+                                      "type": "Neighbours",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "family_observed_target_step"
+                                      },
+                                      "edge_type": "derived_from_action_request",
+                                      "any_type": false
+                                    },
+                                    "var_name": "family_observed_target_action",
+                                    "predicate": {
+                                      "type": "And",
+                                      "items": [
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "family_observed_target_action"
+                                            },
+                                            "key": "status"
+                                          },
+                                          "b": {
+                                            "type": "Lit",
+                                            "value": "emitted"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "family_observed_target_action"
+                                            },
+                                            "key": "request_id"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "family_observed_target_step"
+                                            },
+                                            "key": "source_request_id"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "family_observed_target_action"
+                                            },
+                                            "key": "sink_receipt_id"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "family_observed_target_step"
+                                            },
+                                            "key": "source_receipt_id"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "family_observed_target_action"
+                                            },
+                                            "key": "source_epoch"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "family_observed_target_step"
+                                            },
+                                            "key": "source_epoch"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "family_observed_target_action"
+                                            },
+                                            "key": "action_key"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "family_observed_target_step"
+                                            },
+                                            "key": "operation_key"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "family_observed_target_action"
+                                            },
+                                            "key": "expected_state_key"
+                                          },
+                                          "b": {
+                                            "type": "Attr",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "family_observed_target_step"
+                                            },
+                                            "key": "expected_state_key"
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Count",
+                                            "source": {
+                                              "type": "Neighbours",
+                                              "node": {
+                                                "type": "Var",
+                                                "name": "family_observed_target_action"
+                                              },
+                                              "edge_type": "has_action_authorization",
+                                              "any_type": false
+                                            }
+                                          },
+                                          "b": {
+                                            "type": "Lit",
+                                            "value": 1
+                                          }
+                                        },
+                                        {
+                                          "type": "Eq",
+                                          "a": {
+                                            "type": "Plus",
+                                            "items": [
+                                              {
+                                                "type": "Count",
+                                                "source": {
+                                                  "type": "Neighbours",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "family_observed_target_action"
+                                                  },
+                                                  "edge_type": "has_action_observation",
+                                                  "any_type": false
+                                                }
+                                              },
+                                              {
+                                                "type": "Count",
+                                                "source": {
+                                                  "type": "Neighbours",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "family_observed_target_action"
+                                                  },
+                                                  "edge_type": "has_procedure_action_observation",
+                                                  "any_type": false
+                                                }
+                                              }
+                                            ]
+                                          },
+                                          "b": {
+                                            "type": "Lit",
+                                            "value": 1
+                                          }
+                                        },
+                                        {
+                                          "type": "Exists",
+                                          "source": {
+                                            "type": "Neighbours",
+                                            "node": {
+                                              "type": "Var",
+                                              "name": "family_observed_target_action"
+                                            },
+                                            "edge_type": "has_action_authorization",
+                                            "any_type": false
+                                          },
+                                          "var_name": "family_observed_target_authorization",
+                                          "predicate": {
+                                            "type": "And",
+                                            "items": [
+                                              {
+                                                "type": "Eq",
+                                                "a": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "family_observed_target_authorization"
+                                                  },
+                                                  "key": "status"
+                                                },
+                                                "b": {
+                                                  "type": "Lit",
+                                                  "value": "consumed"
+                                                }
+                                              },
+                                              {
+                                                "type": "Eq",
+                                                "a": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "family_observed_target_authorization"
+                                                  },
+                                                  "key": "request_id"
+                                                },
+                                                "b": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "family_observed_target_action"
+                                                  },
+                                                  "key": "request_id"
+                                                }
+                                              },
+                                              {
+                                                "type": "Eq",
+                                                "a": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "family_observed_target_authorization"
+                                                  },
+                                                  "key": "action_key"
+                                                },
+                                                "b": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "family_observed_target_action"
+                                                  },
+                                                  "key": "action_key"
+                                                }
+                                              },
+                                              {
+                                                "type": "Eq",
+                                                "a": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "family_observed_target_authorization"
+                                                  },
+                                                  "key": "sink_route"
+                                                },
+                                                "b": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "family_observed_target_action"
+                                                  },
+                                                  "key": "sink_route"
+                                                }
+                                              },
+                                              {
+                                                "type": "Eq",
+                                                "a": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "family_observed_target_authorization"
+                                                  },
+                                                  "key": "source_epoch"
+                                                },
+                                                "b": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "family_observed_target_action"
+                                                  },
+                                                  "key": "source_epoch"
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        {
+                                          "type": "Or",
+                                          "items": [
+                                            {
+                                              "type": "And",
+                                              "items": [
+                                                {
+                                                  "type": "Eq",
+                                                  "a": {
+                                                    "type": "Count",
+                                                    "source": {
+                                                      "type": "Neighbours",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "family_observed_target_action"
+                                                      },
+                                                      "edge_type": "has_action_observation",
+                                                      "any_type": false
+                                                    }
+                                                  },
+                                                  "b": {
+                                                    "type": "Lit",
+                                                    "value": 1
+                                                  }
+                                                },
+                                                {
+                                                  "type": "Exists",
+                                                  "source": {
+                                                    "type": "Neighbours",
+                                                    "node": {
+                                                      "type": "Var",
+                                                      "name": "family_observed_target_action"
+                                                    },
+                                                    "edge_type": "has_action_observation",
+                                                    "any_type": false
+                                                  },
+                                                  "var_name": "family_observed_target_imagined_observation",
+                                                  "predicate": {
+                                                    "type": "And",
+                                                    "items": [
+                                                      {
+                                                        "type": "Eq",
+                                                        "a": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_imagined_observation"
+                                                          },
+                                                          "key": "status"
+                                                        },
+                                                        "b": {
+                                                          "type": "Lit",
+                                                          "value": "verified"
+                                                        }
+                                                      },
+                                                      {
+                                                        "type": "Eq",
+                                                        "a": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_imagined_observation"
+                                                          },
+                                                          "key": "action_request_id"
+                                                        },
+                                                        "b": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_action"
+                                                          },
+                                                          "key": "request_id"
+                                                        }
+                                                      },
+                                                      {
+                                                        "type": "Eq",
+                                                        "a": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_imagined_observation"
+                                                          },
+                                                          "key": "sink_receipt_id"
+                                                        },
+                                                        "b": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_action"
+                                                          },
+                                                          "key": "sink_receipt_id"
+                                                        }
+                                                      },
+                                                      {
+                                                        "type": "Eq",
+                                                        "a": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_imagined_observation"
+                                                          },
+                                                          "key": "source_epoch"
+                                                        },
+                                                        "b": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_action"
+                                                          },
+                                                          "key": "source_epoch"
+                                                        }
+                                                      },
+                                                      {
+                                                        "type": "Eq",
+                                                        "a": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_imagined_observation"
+                                                          },
+                                                          "key": "observed_state_key"
+                                                        },
+                                                        "b": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_step"
+                                                          },
+                                                          "key": "expected_state_key"
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "And",
+                                              "items": [
+                                                {
+                                                  "type": "Eq",
+                                                  "a": {
+                                                    "type": "Count",
+                                                    "source": {
+                                                      "type": "Neighbours",
+                                                      "node": {
+                                                        "type": "Var",
+                                                        "name": "family_observed_target_action"
+                                                      },
+                                                      "edge_type": "has_procedure_action_observation",
+                                                      "any_type": false
+                                                    }
+                                                  },
+                                                  "b": {
+                                                    "type": "Lit",
+                                                    "value": 1
+                                                  }
+                                                },
+                                                {
+                                                  "type": "Exists",
+                                                  "source": {
+                                                    "type": "Neighbours",
+                                                    "node": {
+                                                      "type": "Var",
+                                                      "name": "family_observed_target_action"
+                                                    },
+                                                    "edge_type": "has_procedure_action_observation",
+                                                    "any_type": false
+                                                  },
+                                                  "var_name": "family_observed_target_procedure_observation",
+                                                  "predicate": {
+                                                    "type": "And",
+                                                    "items": [
+                                                      {
+                                                        "type": "Eq",
+                                                        "a": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_procedure_observation"
+                                                          },
+                                                          "key": "status"
+                                                        },
+                                                        "b": {
+                                                          "type": "Lit",
+                                                          "value": "verified"
+                                                        }
+                                                      },
+                                                      {
+                                                        "type": "Eq",
+                                                        "a": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_procedure_observation"
+                                                          },
+                                                          "key": "action_request_id"
+                                                        },
+                                                        "b": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_action"
+                                                          },
+                                                          "key": "request_id"
+                                                        }
+                                                      },
+                                                      {
+                                                        "type": "Eq",
+                                                        "a": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_procedure_observation"
+                                                          },
+                                                          "key": "sink_receipt_id"
+                                                        },
+                                                        "b": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_action"
+                                                          },
+                                                          "key": "sink_receipt_id"
+                                                        }
+                                                      },
+                                                      {
+                                                        "type": "Eq",
+                                                        "a": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_procedure_observation"
+                                                          },
+                                                          "key": "source_epoch"
+                                                        },
+                                                        "b": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_action"
+                                                          },
+                                                          "key": "source_epoch"
+                                                        }
+                                                      },
+                                                      {
+                                                        "type": "Eq",
+                                                        "a": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_procedure_observation"
+                                                          },
+                                                          "key": "observed_state_key"
+                                                        },
+                                                        "b": {
+                                                          "type": "Attr",
+                                                          "node": {
+                                                            "type": "Var",
+                                                            "name": "family_observed_target_step"
+                                                          },
+                                                          "key": "expected_state_key"
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 0
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           {
             "type": "And",

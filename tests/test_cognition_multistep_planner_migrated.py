@@ -4272,6 +4272,35 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     archive_definition = import_package(
         evidence_assembly, archive_target_history, include_transition_evidence=True)
     _run_to_fixpoint(evidence_assembly)
+    archive_role_attrs = evidence_assembly.s.node(archive_definition)["attrs"]
+    assert archive_role_attrs["role_program_provenance"] == \
+        "receipt_verified_target_history"
+    archive_role_program = archive_role_attrs["role_program_term"]
+    archive_steps = evidence_assembly.inner.neighbours(
+        archive_definition, "has_procedure_step")
+    assert len(archive_steps) == len(archive_role_program)
+    for archive_step in archive_steps:
+        step_attrs = evidence_assembly.s.node(archive_step)["attrs"]
+        action = evidence_assembly.inner.neighbours(
+            archive_step, "derived_from_action_request")[0]
+        action_attrs = evidence_assembly.s.node(action)["attrs"]
+        authorization = evidence_assembly.inner.neighbours(
+            action, "has_action_authorization")[0]
+        observation = evidence_assembly.inner.neighbours(
+            action, "has_action_observation")[0]
+        observation_attrs = evidence_assembly.s.node(observation)["attrs"]
+        assert evidence_assembly.s.node(authorization)["attrs"]["status"] == "consumed"
+        assert observation_attrs["status"] == "verified"
+        assert observation_attrs["action_request_id"] == action_attrs["request_id"]
+        assert observation_attrs["sink_receipt_id"] == action_attrs["sink_receipt_id"]
+        assert observation_attrs["observed_state_key"] == step_attrs["expected_state_key"]
+        assert "effect_duration" not in action_attrs
+        assert "required_effort" not in action_attrs
+        assert "intervention_unit" not in action_attrs
+        role = archive_role_program[int(step_attrs["step_index"]) - 1]
+        assert role[2] == ("action", action_attrs["action_key"])
+        assert role[3] == ("input_state", step_attrs["precondition_state_key"])
+        assert role[4] == ("effect_state", observation_attrs["observed_state_key"])
     evidence_archive_bindings = [
         binding for binding in evidence_assembly.s.nodes("ProcedureProgramBinding")
         if evidence_assembly.s.node(binding)["attrs"].get("family_id") in {
@@ -4291,6 +4320,20 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     }
     assert all(evidence_assembly.s.node(binding)["attrs"]["status"] ==
                "target_qualified" for binding in evidence_archive_bindings)
+    for binding in evidence_archive_bindings:
+        attrs = evidence_assembly.s.node(binding)["attrs"]
+        start = int(attrs["matched_target_start_index"])
+        count = int(attrs["matched_target_step_count"])
+        target_window = archive_role_program[start:start + count]
+        normalized_target_window = [
+            ("step", offset, role[2],
+             ("input_state", "external_entry") if offset == 0 else role[3],
+             ("effect_state", "external_exit") if offset == count - 1 else role[4],
+             role[5], ("input_from_previous_receipt", offset > 0),
+             ("previous_effect_matches_input",
+              True if offset == 0 else role[7][1]), role[8])
+            for offset, role in enumerate(target_window)]
+        assert attrs["matched_target_role_program_term"] == normalized_target_window
     assert all(any(
         evidence_assembly.s.node(qualification)["attrs"].get("status") ==
         "qualified_from_two_source_models_and_one_target_history" and

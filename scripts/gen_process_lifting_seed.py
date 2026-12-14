@@ -330,6 +330,35 @@ def materialize_induced_role_program_rule():
         batch=False)
 
 
+def materialize_target_role_program_from_receipts_rule():
+    """Build target alignment roles from its own authorized observed steps."""
+    steps = N("target", "has_procedure_step")
+    return rule(
+        "pl_materialize_target_role_program_from_verified_observations",
+        OFFLINE_AREA, 38,
+        "Derive target action and state roles from every target-local action, consumed authorization and verified observed effect before cross-domain binding; retain planned profiles as projections.",
+        [["agent", "has_process_lifting_policy", "pol"],
+         ["agent", "has_procedure_definition", "target"]],
+        And(policy_on(),
+            Eq(A("pol", "require_induced_effect_evidence_for_transfer"), L(1.0)),
+            Eq(A("target", "status"), L("candidate")),
+            Eq(A("target", "evidence_status"), L("whole_path_receipt_verified")),
+            Eq(A("target", "feedback_chain_status"), L("verified")),
+            Gt(A("target", "step_count"), L(0)),
+            Eq(Count(steps), A("target", "step_count")),
+            _verified_procedure_history("target", "observed_role"),
+            Not(_procedure_induced_step_coverage("target")),
+            Not(Eq(A("target", "role_program_provenance"),
+                   L("receipt_verified_target_history")))),
+        [["set_attr", "target", "path_role_program_term",
+          T(A("target", "role_program_term"))],
+         ["set_attr", "target", "role_program_term",
+          T(_induced_role_program_term("target"))],
+         ["set_attr", "target", "role_program_provenance",
+          "receipt_verified_target_history"]],
+        batch=False)
+
+
 def invalidate_family_on_disputed_induced_effect_rule():
     return rule(
         "pl_invalidate_family_with_disputed_induced_step_effect", OFFLINE_AREA, 38,
@@ -2123,6 +2152,10 @@ def procedure_target_qualification_from_family_rule():
         And(Eq(A("family_invariant", "invariant_id"), source_outcome_invariant_a),
             Or(local_target_invariant, inherited_target_invariant),
             Or(local_target_outcome, inherited_target_outcome)))
+    induced_target_alignment = And(
+        Eq(A("target", "role_program_provenance"),
+           L("receipt_verified_target_history")),
+        _verified_procedure_history("target", "family_observed_target"))
     return rule(
         "pl_qualify_target_binding_from_family_and_one_local_trace", OFFLINE_AREA, 41,
         "With explicit opt-in, combine two distinct-model whole-path sources and one receipt-verified target procedure containing exactly one matching normalized family window; every later action remains receipt-gated.",
@@ -2161,6 +2194,8 @@ def procedure_target_qualification_from_family_rule():
                       L("revision_held_out_receipts_verified")),
                    Eq(A("target", "transfer_partition_role"), L("target_held_out")))),
             Eq(A("target", "feedback_chain_status"), L("verified")),
+            Or(Eq(A("pol", "require_induced_effect_evidence_for_transfer"), L(0.0)),
+               induced_target_alignment),
             _verified_procedure_history("target", "family_target"),
             Eq(A("target", "source_model_id"), A("binding", "target_model_id")),
             Not(Eq(A("target", "source_model_id"), source_model_a)),
@@ -5114,6 +5149,7 @@ def build():
                   procedure_family_from_unique_segment_rule("generalized"),
                   procedure_target_alignment_rule(), procedure_target_qualification_rule(),
                   qualify_local_procedure_from_independent_histories_rule(),
+                  materialize_target_role_program_from_receipts_rule(),
                   procedure_target_qualification_from_family_rule(),
                   inherit_qualified_parent_path_to_expansion_revision_rule(),
                   initialize_bound_procedure_call_rule(),
