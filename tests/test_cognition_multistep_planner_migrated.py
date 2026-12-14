@@ -5604,7 +5604,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             branch_adapter.s.node(reflex)["attrs"]["response"], ledger_sink)
 
     def invoke_ledger(call_id, epoch, block_first, *, qualification_mode,
-                      task_context_id, path_binding=None, expected_status="completed"):
+                      task_context_id, path_binding=None, expected_status="completed",
+                      entry_state_override=None):
         active_branch_binding = (ledger_bindings[0] if qualification_mode ==
                                  "source_family" else ledger_local_branch_bindings[0])
         all_ledger_branch_bindings = (*ledger_bindings,
@@ -5630,7 +5631,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "call_id": call_id, "status": "pending",
             "task_context_id": task_context_id,
             "source_epoch": float(epoch),
-            "entry_state_key": selected_program[program_start][3],
+            "entry_state_key": (entry_state_override if entry_state_override is not None
+                                else selected_program[program_start][3]),
             "goal_state_key": selected_program[program_start + program_count - 1][4],
         })
         branch_adapter.inner.add_edge_unchecked(
@@ -5640,7 +5642,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         for _ in range(25):
             _run_to_fixpoint(branch_adapter)
             if branch_adapter.s.node(call)["attrs"].get("status") in {
-                    "completed", "failed_verified_effect_mismatch"}:
+                    "completed", "failed_verified_effect_mismatch",
+                    "abstained_state_binding_mismatch"}:
                 break
             selected = [action for action in branch_adapter.inner.neighbours(
                 call, "has_action_request")
@@ -5698,8 +5701,18 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     parent_normal_actions = invoke_ledger(
         "ledger-parent-normal", 113.0, False, qualification_mode="source_family",
         task_context_id="ledger-frozen-normal", path_binding=ledger_parent_bindings[0])
+    parent_unknown_actions = invoke_ledger(
+        "ledger-parent-unknown", 114.0, False, qualification_mode="source_family",
+        task_context_id="ledger-frozen-unknown", path_binding=ledger_parent_bindings[0],
+        expected_status="abstained_state_binding_mismatch",
+        entry_state_override="ledger-unfamiliar")
+    revision_unknown_actions = invoke_ledger(
+        "ledger-revision-unknown", 115.0, False, qualification_mode="source_family",
+        task_context_id="ledger-frozen-unknown",
+        expected_status="abstained_state_binding_mismatch",
+        entry_state_override="ledger-unfamiliar")
     parent_blocked_actions = invoke_ledger(
-        "ledger-parent-blocked", 114.0, True, qualification_mode="source_family",
+        "ledger-parent-blocked", 116.0, True, qualification_mode="source_family",
         task_context_id="ledger-frozen-recovered", path_binding=ledger_parent_bindings[0],
         expected_status="failed_verified_effect_mismatch")
     assert len(normal_ledger_actions) == len(ledger_program)
@@ -5707,6 +5720,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert len(recovered_ledger_source_actions) == len(ledger_program) + 1
     assert len(parent_normal_actions) == ledger_parent_step_count
     assert len(parent_blocked_actions) == 1
+    assert parent_unknown_actions == []
+    assert revision_unknown_actions == []
     acquired_parent_success_contexts = ("ledger-frozen-normal",)
     acquired_revision_success_contexts = ("ledger-frozen-normal",
                                           "ledger-frozen-recovered")
@@ -5756,15 +5771,19 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                                           *recovered_ledger_actions,
                                           *recovered_ledger_source_actions,
                                           *parent_normal_actions,
-                                          *parent_blocked_actions)]
+                                          *parent_blocked_actions,
+                                          *parent_unknown_actions,
+                                          *revision_unknown_actions)]
     complete_onward_receipts = [*marginal_receipts, *invocation_receipts,
         *(step["action"]["sink_receipt_id"]
           for step in independent_ledger_history["steps"])]
     assert len(invocation_receipts) == sum(map(len, (
         normal_ledger_actions, recovered_ledger_actions,
-        recovered_ledger_source_actions, parent_normal_actions, parent_blocked_actions)))
+        recovered_ledger_source_actions, parent_normal_actions, parent_blocked_actions,
+        parent_unknown_actions, revision_unknown_actions)))
     assert len(complete_onward_receipts) == 28 + len(parent_normal_actions) + \
-        len(parent_blocked_actions)
+        len(parent_blocked_actions) + len(parent_unknown_actions) + \
+        len(revision_unknown_actions)
     assert len(set(complete_onward_receipts)) == len(complete_onward_receipts)
     raw_receipt_id_collision_count = (
         len(complete_onward_receipts) - len(set(complete_onward_receipts)))
@@ -5776,6 +5795,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                                *normal_ledger_actions, *recovered_ledger_actions,
                                *recovered_ledger_source_actions,
                                *parent_normal_actions, *parent_blocked_actions,
+                               *parent_unknown_actions, *revision_unknown_actions,
                                *(step["action"] for step in independent_ledger_history["steps"])]
     scoped_receipt_events = [(
         action.get("request_id"), action.get("sink_receipt_id"))
@@ -5799,11 +5819,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             recovered_ledger_source_actions),
         "ledger_parent_normal_control_action_count": len(parent_normal_actions),
         "ledger_parent_blocked_control_action_count": len(parent_blocked_actions),
+        "ledger_parent_unknown_control_action_count": len(parent_unknown_actions),
+        "ledger_revision_unknown_control_action_count": len(revision_unknown_actions),
         "acquired_revision_parent_success_contexts": acquired_parent_success_contexts,
         "acquired_revision_success_contexts": acquired_revision_success_contexts,
         "acquired_revision_newly_covered_contexts": acquired_newly_covered_contexts,
         "acquired_revision_retained_contexts": acquired_retained_contexts,
         "acquired_revision_regressions": (),
+        "acquired_revision_false_activations": 0,
+        "acquired_revision_unknown_context_abstentions": 1,
         "ledger_local_recovery_qualification_basis": "independently_qualified_local_branch",
         "ledger_source_recovery_qualification_basis": "source_family_binding_only",
         "ledger_planner_expansion_count": 1,

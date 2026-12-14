@@ -3294,18 +3294,22 @@ The immutable-parent comparison now selects the independently qualified local
 binding whose matched window starts at step zero and spans the parent's full
 four-step program. An earlier exploratory selection had taken the first
 qualified binding, which was only a two-step family window and could not serve
-as a whole-task control. On the same two frozen ledger contexts, the parent
+as a whole-task control. On the same frozen ledger contexts, the parent
 completes the ordinary route in four actions and fails verified-effect
 checking after one action when the first effect is blocked. The expanded
 revision retains the ordinary route in four actions and recovers the blocked
 context in five actions. Both its independently qualified local branch and
-source-family branch complete that recovered call. The paired fixture
-therefore records one retained parent caller, one newly covered caller and no
-regression in these two contexts. The comparison adds five parent-control
-receipts; the full onward lifecycle now has 33 unique action receipts. This is
-bounded evidence from one acquired target and two contexts, not a broad
-multi-domain coverage qualification; false activation, abstention and
-regression counts across the frozen multi-domain suite remain open.
+source-family branch complete that recovered call. On a third context with an
+unfamiliar entry state, both parent and revision abstain without releasing an
+action. The paired fixture therefore records one retained parent caller, one
+newly covered caller, one matched abstention and no regression or false
+activation across these three contexts. The comparison adds five parent-
+control receipts; the full onward lifecycle now has 33 unique action
+receipts. The intentional parent failure also revokes that parent's qualified
+binding; its definition remains for diagnosis, but executable rollback to a
+failed parent is not established. This is bounded evidence from one acquired
+target, not a broad multi-domain coverage qualification; rollback, abstention
+and regression margins across the frozen multi-domain suite remain open.
 
 #### Unrelated acquired branch-family control, 2026-12-14
 
