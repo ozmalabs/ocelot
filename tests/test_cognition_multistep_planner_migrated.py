@@ -1080,6 +1080,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
          ("inspect_ledger", "ledger-entry", "ledger-mid", 3.0, 1.5),
          ("process_ledger", "ledger-mid", "ledger-core-done", 9.0, 1.5),
          ("finish_ledger", "ledger-core-done", "goal", 1.0, 1.0)])
+    independent_ledger_history = acquire(
+        "ledger-model", "ledger-goal", "ledger-task-independent-replay",
+        [("prepare_ledger", "s0", "ledger-entry", 1.0, 1.0),
+         ("inspect_ledger", "ledger-entry", "ledger-mid", 3.0, 1.5),
+         ("process_ledger", "ledger-mid", "ledger-core-done", 9.0, 1.5),
+         ("finish_ledger", "ledger-core-done", "goal", 1.0, 1.0)])
     independent_archive_histories = [
         acquire("archive-model", "archive-goal", f"archive-task-independent-{suffix}",
                 [("prepare_archive", "s0", "archive-entry", 1.0, 1.0),
@@ -3700,6 +3706,24 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                                   "family_id") in ledger_family_ids]
     assert any(target_revision in branch_adapter.inner.neighbours(
         family, "has_source_procedure") for family in onward_source_families)
+    import_package(branch_adapter, independent_ledger_history)
+    _run_to_fixpoint(branch_adapter)
+    ledger_main_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        ledger_revision_id and
+        branch_adapter.s.node(binding)["attrs"].get("status") == "target_qualified" and
+        branch_adapter.s.node(binding)["attrs"].get("binding_status") ==
+        "expanded_parent_path_qualified"]
+    assert ledger_main_bindings, {
+        "procedure_bindings": [branch_adapter.s.node(binding)["attrs"] for binding in
+                               branch_adapter.s.nodes("ProcedureProgramBinding")
+                               if branch_adapter.s.node(binding)["attrs"].get(
+                                   "target_procedure_id") == ledger_revision_id],
+        "procedure_families": [branch_adapter.s.node(family)["attrs"]
+                               for family in branch_adapter.s.nodes(
+                                   "ProcedureProgramFamily")],
+    }
     ledger_failure_actions = branch_adapter.inner.neighbours(
         ledger_failure_proposal, "motivated_by_action_receipt")
     ledger_adaptation_actions = [action for evidence in ledger_evidence
@@ -3730,6 +3754,150 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     })
     assert branch_adapter.s.node(onward_cost_record)["attrs"][
         "marginal_action_receipt_ids"] == tuple(marginal_receipts)
+
+    ledger_program = branch_adapter.s.node(ledger_revision)["attrs"]["program_term"]
+    ledger_worlds = {}
+
+    def ledger_sink(current):
+        dispatching = [action for action in current.inner.neighbours(
+            current.agent, "has_action_request")
+            if current.s.node(action)["attrs"].get("status") == "dispatching"]
+        assert len(dispatching) == 1
+        action = dispatching[0]
+        attrs = current.s.node(action)["attrs"]
+        state, block_first = ledger_worlds[attrs["request_id"]]
+        if attrs.get("procedure_branch") is True:
+            effect = "ledger-entry"
+        elif block_first and attrs.get("procedure_step_index") == 0:
+            effect = "ledger-stale"
+        else:
+            effect = attrs["expected_state_key"]
+        ledger_worlds[attrs["request_id"]] = (effect, block_first)
+
+    for operation in [step[2] for step in ledger_program] + ["repair_ledger"]:
+        if not [node for node in branch_adapter.s.nodes("Reflex")
+                if branch_adapter.s.node(node)["attrs"].get("name") == operation]:
+            branch_adapter.install_reflex(
+                operation, term_to_json(Lit(True)), f"ledger-native:{operation}")
+        reflex = next(node for node in branch_adapter.s.nodes("Reflex")
+                      if branch_adapter.s.node(node)["attrs"].get("name") == operation)
+        branch_adapter.register_reflex_response(
+            branch_adapter.s.node(reflex)["attrs"]["response"], ledger_sink)
+
+    def invoke_ledger(call_id, epoch, block_first):
+        branch_adapter.inner.set_attr(branch_mode, "epoch", float(epoch))
+        call = branch_adapter.s.add_node("ProcedureCallRequest", {
+            "call_id": call_id, "status": "pending", "task_context_id": call_id,
+            "source_epoch": float(epoch), "entry_state_key": ledger_program[0][3],
+            "goal_state_key": ledger_program[-1][4],
+        })
+        branch_adapter.inner.add_edge_unchecked(
+            branch_adapter.agent, "has_procedure_call_request", call)
+        branch_adapter.inner.add_edge_unchecked(
+            call, "calls_through_binding", ledger_main_bindings[0])
+        for _ in range(25):
+            _run_to_fixpoint(branch_adapter)
+            if branch_adapter.s.node(call)["attrs"].get("status") == "completed":
+                break
+            selected = [action for action in branch_adapter.inner.neighbours(
+                call, "has_action_request")
+                if branch_adapter.s.node(action)["attrs"].get("status") == "selected"]
+            if not selected:
+                continue
+            assert len(selected) == 1
+            action = selected[0]
+            attrs = branch_adapter.s.node(action)["attrs"]
+            ledger_worlds[attrs["request_id"]] = (
+                attrs.get("precondition_state_key", ledger_program[0][3]), block_first)
+            authorization = branch_adapter.s.add_node("ActionAuthorization", {
+                "status": "pending", "request_id": attrs["request_id"],
+                "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
+                "source_epoch": attrs["source_epoch"],
+            })
+            branch_adapter.inner.add_edge_unchecked(
+                action, "has_action_authorization", authorization)
+            assert branch_adapter.fire_reflexes() == [attrs["action_key"]]
+            emitted = branch_adapter.s.node(action)["attrs"]
+            assert emitted["status"] == "emitted"
+            assert branch_adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+            observation = branch_adapter.s.add_node("ProcedureActionObservation", {
+                "status": "verified", "action_request_id": attrs["request_id"],
+                "sink_receipt_id": emitted["sink_receipt_id"],
+                "source_epoch": attrs["source_epoch"],
+                "observed_state_key": ledger_worlds[attrs["request_id"]][0],
+            })
+            branch_adapter.inner.add_edge_unchecked(
+                action, "has_procedure_action_observation", observation)
+        assert branch_adapter.s.node(call)["attrs"]["status"] == "completed", {
+            "call": branch_adapter.s.node(call)["attrs"],
+            "actions": [branch_adapter.s.node(action)["attrs"] for action in
+                        branch_adapter.inner.neighbours(call, "has_action_request")],
+        }
+        return branch_adapter.inner.neighbours(call, "has_action_request")
+
+    normal_ledger_actions = invoke_ledger("ledger-normal", 110.0, False)
+    recovered_ledger_actions = invoke_ledger("ledger-recovered", 111.0, True)
+    assert len(normal_ledger_actions) == len(ledger_program)
+    assert len(recovered_ledger_actions) == len(ledger_program) + 1
+    assert any(branch_adapter.s.node(action)["attrs"].get("procedure_branch") is True
+               for action in recovered_ledger_actions)
+    ledger_branch_action = next(action for action in recovered_ledger_actions
+                                if branch_adapter.s.node(action)["attrs"].get(
+                                    "procedure_branch") is True)
+    assert branch_adapter.s.node(ledger_branch_action)["attrs"][
+        "precondition_state_key"] == "ledger-stale"
+    assert branch_adapter.s.node(ledger_branch_action)["attrs"][
+        "expected_state_key"] == "ledger-entry"
+    assert branch_adapter.s.node(branch_adapter.inner.neighbours(
+        ledger_branch_action, "has_action_authorization")[0])["attrs"]["status"] == \
+        "consumed"
+    assert branch_adapter.s.node(branch_adapter.inner.neighbours(
+        ledger_branch_action, "has_procedure_action_observation")[0])["attrs"][
+            "status"] == "verified"
+    assert all(branch_adapter.s.node(action)["attrs"].get("sink_receipt_id")
+               for action in (*normal_ledger_actions, *recovered_ledger_actions))
+    invocation_receipts = [branch_adapter.s.node(action)["attrs"]["sink_receipt_id"]
+                           for action in (*normal_ledger_actions,
+                                          *recovered_ledger_actions)]
+    complete_onward_receipts = [*marginal_receipts, *invocation_receipts,
+        *(step["action"]["sink_receipt_id"]
+          for step in independent_ledger_history["steps"])]
+    assert len(invocation_receipts) == len(ledger_program) * 2 + 1
+    assert len(complete_onward_receipts) == 23
+    assert len(set(complete_onward_receipts)) == 19
+    raw_receipt_id_collision_count = (
+        len(complete_onward_receipts) - len(set(complete_onward_receipts)))
+    assert raw_receipt_id_collision_count == 4
+    complete_onward_actions = [*onward_witness_actions, *ledger_failure_actions,
+                               *ledger_adaptation_actions,
+                               *(step["action"] for step in onward_target_history["steps"]),
+                               *normal_ledger_actions, *recovered_ledger_actions,
+                               *(step["action"] for step in independent_ledger_history["steps"])]
+    scoped_receipt_events = [(
+        action.get("request_id"), action.get("sink_receipt_id"))
+        if isinstance(action, dict) else (
+            branch_adapter.s.node(action)["attrs"].get("request_id"),
+            branch_adapter.s.node(action)["attrs"].get("sink_receipt_id"))
+        for action in complete_onward_actions]
+    assert len(set(scoped_receipt_events)) == len(scoped_receipt_events)
+    branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "archive-source-to-ledger-native-execution-costs",
+        "comparison_kind": "acquired_revision_onward_native_execution_costs",
+        "source_model": "archive-model", "target_model": "ledger-model",
+        "source_witness_action_count": len(onward_witness_actions),
+        "ledger_acquisition_action_count": len(onward_target_history["steps"]),
+        "ledger_independent_replay_action_count": len(independent_ledger_history["steps"]),
+        "ledger_failure_action_count": len(ledger_failure_actions),
+        "ledger_adaptation_action_count": len(ledger_adaptation_actions),
+        "ledger_normal_invocation_action_count": len(normal_ledger_actions),
+        "ledger_recovery_invocation_action_count": len(recovered_ledger_actions),
+        "ledger_planner_expansion_count": 1,
+        "total_onward_native_action_count": len(complete_onward_receipts),
+        "distinct_raw_sink_receipt_id_count": len(set(complete_onward_receipts)),
+        "raw_receipt_id_collision_count": raw_receipt_id_collision_count,
+        "all_request_receipt_pairs_unique": True,
+        "evidence_origin": "native_g3_acquired_revision_onward_transfer",
+    })
     branch_adapter.close()
     control.close()
     assembly.close()
