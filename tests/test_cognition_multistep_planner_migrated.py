@@ -12066,6 +12066,95 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
         assert [step[2] for step in source_program] == [
             f"inspect_{prefix}", f"finish_{prefix}"]
         assert len(acquired_parent["steps"]) == len(source_program) == 2
+        # Repeated verified counterexamples against the acquired parent must
+        # produce the expansion proposal used by this source branch. Keep the
+        # calls, authorizations, observations and receipts in the same graph
+        # as the acquired parent so the proposal rule, rather than test-only
+        # revision metadata, establishes its counterexample provenance.
+        source_binding = adapter.s.add_node("ProcedureProgramBinding", {
+            "binding_id": f"{prefix}:acquired-parent-binding",
+            "target_procedure_id": acquired_parent_attrs["procedure_id"],
+            "status": "target_qualified", "execution_eligible": True,
+            "executable": True,
+        })
+        adapter.inner.add_edge_unchecked(
+            adapter.agent, "has_procedure_program_binding", source_binding)
+        adapter.inner.add_edge_unchecked(
+            source_binding, "has_target_procedure", acquired_parent_definition)
+        for failure_index, context_id in enumerate((
+                f"{prefix}-counterexample-context-a",
+                f"{prefix}-counterexample-context-b")):
+            failed_call_id = f"{prefix}:counterexample-call:{failure_index}"
+            failed_request_id = f"{prefix}:counterexample-request:{failure_index}"
+            failed_receipt_id = f"{prefix}:counterexample-receipt:{failure_index}"
+            failed_call = adapter.s.add_node("ProcedureCallRequest", {
+                "call_id": failed_call_id,
+                "status": "failed_verified_effect_mismatch",
+                "source_epoch": 500.0 + failure_index,
+                "entry_state_key": acquired_parent_attrs["entry_state_key"],
+                "goal_state_key": acquired_parent_attrs["goal_state_key"],
+                "task_context_id": context_id,
+            })
+            failed_invocation = adapter.s.add_node("ProcedureExecutionInvocation", {
+                "invocation_id": f"{failed_call_id}:invocation",
+                "status": "halted",
+            })
+            failed_action = adapter.s.add_node("ActionRequest", {
+                "request_id": failed_request_id,
+                "status": "emitted", "task_context_id": context_id,
+                "procedure_step_index": 0,
+                "action_key": source_program[0][2],
+                "sink_route": f"{prefix}:counterexample-sink",
+                "source_epoch": 500.0 + failure_index,
+                "sink_receipt_id": failed_receipt_id,
+                "expected_state_key": source_program[0][4],
+            })
+            failed_authorization = adapter.s.add_node("ActionAuthorization", {
+                "status": "consumed", "request_id": failed_request_id,
+                "action_key": source_program[0][2],
+                "sink_route": f"{prefix}:counterexample-sink",
+                "source_epoch": 500.0 + failure_index,
+            })
+            failed_observation = adapter.s.add_node("ProcedureActionObservation", {
+                "status": "verified", "action_request_id": failed_request_id,
+                "sink_receipt_id": failed_receipt_id,
+                "source_epoch": 500.0 + failure_index,
+                "observed_state_key": guard,
+            })
+            adapter.inner.add_edge_unchecked(
+                adapter.agent, "has_procedure_call_request", failed_call)
+            adapter.inner.add_edge_unchecked(
+                failed_call, "has_procedure_execution", failed_invocation)
+            adapter.inner.add_edge_unchecked(
+                failed_invocation, "uses_procedure_binding", source_binding)
+            adapter.inner.add_edge_unchecked(
+                failed_invocation, "executes_target_procedure", acquired_parent_definition)
+            adapter.inner.add_edge_unchecked(
+                failed_call, "calls_through_binding", source_binding)
+            adapter.inner.add_edge_unchecked(
+                failed_call, "has_action_request", failed_action)
+            adapter.inner.add_edge_unchecked(
+                failed_action, "has_action_authorization", failed_authorization)
+            adapter.inner.add_edge_unchecked(
+                failed_action, "has_procedure_action_observation", failed_observation)
+        _run_to_fixpoint(adapter)
+        source_proposals = [proposal for proposal in adapter.s.nodes(
+            "ProcedureRevisionProposal")
+            if adapter.s.node(proposal)["attrs"].get("parent_procedure_id") ==
+            acquired_parent_attrs["procedure_id"] and
+            adapter.s.node(proposal)["attrs"].get("counterexample_state_key") == guard]
+        assert len(source_proposals) == 1, {
+            "parent": acquired_parent_attrs["procedure_id"],
+            "proposals": [adapter.s.node(proposal)["attrs"]
+                          for proposal in adapter.s.nodes("ProcedureRevisionProposal")],
+        }
+        source_proposal = source_proposals[0]
+        source_proposal_attrs = adapter.s.node(source_proposal)["attrs"]
+        assert source_proposal_attrs["task_context_pair"] == (
+            f"{prefix}-counterexample-context-a",
+            f"{prefix}-counterexample-context-b")
+        assert len(source_proposal_attrs["failure_receipt_pair"]) == 2
+        assert source_proposal_attrs["executable"] is False
         version_id = f"{prefix}-expanded-then-simplified:v1" \
             if simplified_after_expansion else f"{prefix}-expanded:v1"
         parent_branch = None
@@ -12124,6 +12213,7 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             "program_term": source_program, "recovery_branch_step_index": 0,
             "recovery_branch_guard_state": guard,
             "recovery_branch_resume_state": middle,
+            "revision_proposal_id": source_proposal_attrs["proposal_id"],
             "parent_procedure_id": (f"{prefix}-expanded-parent"
                                     if simplified_after_expansion else
                                     acquired_parent_attrs["procedure_id"]),
@@ -12132,6 +12222,8 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
         if not simplified_after_expansion:
             adapter.inner.add_edge_unchecked(
                 definition, "revises_procedure", acquired_parent_definition)
+        adapter.inner.add_edge_unchecked(
+            definition, "derived_from_revision_proposal", source_proposal)
         if capability_invariant is not None:
             attach_grounded_capability_outcome(
                 definition, capability_invariant, f"{version_id}:grounded-outcome")

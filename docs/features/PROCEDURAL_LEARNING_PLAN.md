@@ -4543,3 +4543,32 @@ expansions from the repeated receipt-verified counterexamples already required
 by the native proposal rule, then compare the acquired revision against its
 immutable parent and independent and unrelated-source revisions on the same
 frozen contexts.
+
+#### Produce transferred-source proposals from repeated counterexamples, 2026-12-15
+
+The native acquired lifecycle now supplies repeated counterexample evidence
+against each planner-acquired source parent and runs
+`pl_propose_guarded_expansion_from_repeated_verified_counterexamples`. The
+resulting inert proposal is asserted to name that acquired parent, retain two
+distinct task contexts and two distinct failure receipts, and remain
+non-executable until held-out recovery evidence is available. The corresponding
+source branch definition links back to this proposal. This ties the source
+revision lineage to the graph's proposal rule instead of inventing proposal
+metadata alone.
+
+The test currently constructs the failed call, halted invocation, consumed
+authorization and verified unexpected-effect observation as graph evidence; it
+does not yet obtain those failures by executing the acquired parent against a
+native sink. The recovery action and its branch training worlds also remain
+test-defined. Thus this closes the proposal-production link at the graph-rule
+boundary, not end-to-end learned expansion. Next, generate repeated failures
+through acquired procedure calls and planner recovery, then compare the
+resulting acquired revision with its immutable parent, independent revision and
+unrelated-source revision on the same frozen contexts. Keep all promotion and
+family-transfer evidence receipt-gated.
+
+Validation: rebuilt native extension, then
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
+-> `1 passed in 472.01s`. Python compilation and `git diff --check` passed. The
+tracked native extension and build record were restored after the run.
