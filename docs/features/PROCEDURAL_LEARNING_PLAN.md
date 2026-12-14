@@ -3381,3 +3381,33 @@ tests/test_process_lifting.py -q` -> `40 passed in 60.87s`.
 The broader frozen coverage comparison, executable rollback after revocation,
 later-learning, trusted-teacher judgment and live relational-accounting gates
 remain open.
+
+#### Revalidation and repeated-cost limit, 2026-12-14
+
+Re-ran the acquired reuse/revision lifecycle together with the trusted-teacher
+construction replay controls:
+`PYTHONPATH=runners/dsl/python python -m pytest
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
+tests/test_teacher_construction_judgement.py -q` -> `3 passed in 38.42s`.
+The native held-out simplification promotion case also passes with relational
+accounting disabled and enabled (`2 passed in 1.12s`). These checks confirm
+the existing fixture behavior: trusted mistaken claims can be rejected by
+independent replay, and promotion can require relational evidence. They do not
+test whether an acquired procedure helps learn a distinct later skill, nor do
+they exercise the paired last-accessible-resource scenario with consequences
+retained separately from decision weights.
+
+An exploratory extension attempted eleven more acquired target domains in
+the already populated shared graph to observe the projected native-action
+crossover directly. That run was interrupted after 569.70 seconds with no
+pytest case completed. It is not evidence for either arm or a break-even
+point, and no projected totals are promoted to measured results. The completed
+three-domain paired record remains 75 source-assisted versus 54 independent-
+local counted native actions, with full work accounting explicitly
+incomplete. Next, make the repeated comparison tractable by isolating each
+target trial from accumulated prior target state, then report an observed
+crossover or insufficient evidence. Preserve matched source-family,
+independent-local and unrelated-source controls and charge all measured
+acquisition, adaptation, invocation and recovery work. Keep the paired
+relational consequence test and procedure-enabled later-learning comparison
+in that same revision order; the two passing checks above do not close them.
