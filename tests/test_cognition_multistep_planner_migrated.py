@@ -1068,6 +1068,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             adapter.register_reflex_response(f"procedure_sink:{action}", sink)
         candidate = adapter.inner.neighbours(request, "has_imagined_plan_candidate")[0]
         revision = adapter.inner.neighbours(candidate, "has_system_two_decision_revision")[0]
+        graph_size_before_receipt_learning = (adapter.s.node_count(), adapter.s.edge_count())
+        graph_rule_progress_steps = 0
         completed_actions = []
         for _ in operations:
             pending = [node for node in adapter.inner.neighbours(revision, "has_action_request")
@@ -1095,7 +1097,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             })
             adapter.inner.add_edge_unchecked(action, "has_action_observation", observation)
             completed_actions.append((action, authorization, observation))
-            _run_to_fixpoint(adapter)
+            graph_rule_progress_steps += _run_to_fixpoint(adapter)
 
         assert adapter.s.node(candidate)["attrs"]["whole_path_status"] == "receipt_chain_verified"
         procedures = adapter.inner.neighbours(candidate, "produced_procedure")
@@ -1150,7 +1152,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             summary = adapter.inner.load_seed_manifest(seed, adapter.agent)
             assert summary["rules_skipped"] == [], summary
         adapter.inner.set_attr(adapter.s.nodes("ModelLearningPolicy")[0], "enabled", 1.0)
-        _run_to_fixpoint(adapter)
+        graph_rule_progress_steps += _run_to_fixpoint(adapter)
         package["transition_observations"] = []
         for transition in adapter.s.nodes("TransitionObservation"):
             transition_attrs = dict(adapter.s.node(transition)["attrs"])
@@ -1175,6 +1177,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         assert all(item["observation"]["evidence_origin"] ==
                    "receipt_verified_deliberate_plan"
                    for item in package["transition_observations"])
+        graph_size_after_receipt_learning = (adapter.s.node_count(), adapter.s.edge_count())
+        package["receipt_learning_graph_rule_progress_steps"] = graph_rule_progress_steps
+        package["receipt_learning_graph_node_delta"] = (
+            graph_size_after_receipt_learning[0] - graph_size_before_receipt_learning[0])
+        package["receipt_learning_graph_edge_delta"] = (
+            graph_size_after_receipt_learning[1] - graph_size_before_receipt_learning[1])
         adapter.close()
         return package
 
@@ -2576,6 +2584,50 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             len(ledger_simplification_target["steps"]) +
             len(independent_ledger_simplification_target["steps"]) + sum(
                 run["native_actions"] for run in ledger_local_invocation_runs),
+        "source_receipt_learning_graph_rule_steps": sum(
+            package["receipt_learning_graph_rule_progress_steps"]
+            for package in (space_repeat, records_simplification_source,
+                            archive_simplification_target,
+                            ledger_simplification_target)),
+        "independent_receipt_learning_graph_rule_steps": sum(
+            package["receipt_learning_graph_rule_progress_steps"]
+            for package in (archive_simplification_target,
+                            independent_archive_simplification_target,
+                            ledger_simplification_target,
+                            independent_ledger_simplification_target)),
+        "source_receipt_learning_graph_node_delta": sum(
+            package["receipt_learning_graph_node_delta"]
+            for package in (space_repeat, records_simplification_source,
+                            archive_simplification_target,
+                            ledger_simplification_target)),
+        "independent_receipt_learning_graph_node_delta": sum(
+            package["receipt_learning_graph_node_delta"]
+            for package in (archive_simplification_target,
+                            independent_archive_simplification_target,
+                            ledger_simplification_target,
+                            independent_ledger_simplification_target)),
+        "source_receipt_learning_graph_edge_delta": sum(
+            package["receipt_learning_graph_edge_delta"]
+            for package in (space_repeat, records_simplification_source,
+                            archive_simplification_target,
+                            ledger_simplification_target)),
+        "independent_receipt_learning_graph_edge_delta": sum(
+            package["receipt_learning_graph_edge_delta"]
+            for package in (archive_simplification_target,
+                            independent_archive_simplification_target,
+                            ledger_simplification_target,
+                            independent_ledger_simplification_target)),
+        "source_receipt_learning_planner_expansions": sum(
+            package["planner_expanded_count"]
+            for package in (space_repeat, records_simplification_source,
+                            archive_simplification_target,
+                            ledger_simplification_target)),
+        "independent_receipt_learning_planner_expansions": sum(
+            package["planner_expanded_count"]
+            for package in (archive_simplification_target,
+                            independent_archive_simplification_target,
+                            ledger_simplification_target,
+                            independent_ledger_simplification_target)),
         "transfer_disabled_qualified_binding_count": sum(
             disabled_simplification_assembly.s.node(binding)["attrs"].get("status") ==
             "target_qualified"
@@ -2602,6 +2654,14 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert additional_domain_cost["independent_local_invocation_graph_node_delta"] == 16
     assert additional_domain_cost["source_assisted_invocation_graph_edge_delta"] == 32
     assert additional_domain_cost["independent_local_invocation_graph_edge_delta"] == 32
+    assert additional_domain_cost["source_receipt_learning_graph_rule_steps"] == 39
+    assert additional_domain_cost["independent_receipt_learning_graph_rule_steps"] == 38
+    assert additional_domain_cost["source_receipt_learning_graph_node_delta"] == 111
+    assert additional_domain_cost["independent_receipt_learning_graph_node_delta"] == 102
+    assert additional_domain_cost["source_receipt_learning_graph_edge_delta"] == 224
+    assert additional_domain_cost["independent_receipt_learning_graph_edge_delta"] == 204
+    assert additional_domain_cost["source_receipt_learning_planner_expansions"] == 11.0
+    assert additional_domain_cost["independent_receipt_learning_planner_expansions"] == 10.0
     assert additional_domain_cost["source_assisted_counted_native_actions"] == 6
     assert additional_domain_cost["independent_local_counted_native_actions"] == 8
     assert additional_domain_cost["transfer_disabled_qualified_binding_count"] == 0

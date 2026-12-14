@@ -3180,3 +3180,25 @@ Validation from the current checkout:
  tests/test_process_lifting.py -q` -> `40 passed in 38.31s`.
 The action-only cumulative comparison remains inconclusive on break-even and
 must not be read as a total-work advantage.
+
+#### Receipt-learning graph costs for the matched ledger arms, 2026-12-14
+
+Extended acquisition accounting to the verified planner traces and process-
+induction closure for the relevant histories, keeping planner search separate.
+The source-assisted pair (space and records source procedures plus archive and
+ledger target histories) incurs 39 graph rule-progress steps, 111 nodes, 224
+edges and 11 planner expansions in this measured receipt-learning slice. The
+independent local pair (two archive and two ledger histories) incurs 38 rule
+steps, 102 nodes, 204 edges and 10 planner expansions. These deltas include
+receipt-backed planner procedure materialization and transition induction
+after planning; planner expansions are listed separately. They omit the
+subsequent revision proposals, ablations, held-out comparisons, family
+construction, promotion, consolidation and human/teacher work, so they are not
+full acquisition costs.
+
+Combined with the invocation slice, the source-assisted arm saves the second
+ledger history's two sink actions but does not save planner or graph work in
+this measured acquisition slice. Invocation graph work remains equal at six
+rule-progress steps, 16 nodes and 32 edges per two calls. No break-even claim
+is supported; the evidence instead shows a small acquisition-cost disadvantage
+for the source-assisted pair before revision-discovery work is counted.
