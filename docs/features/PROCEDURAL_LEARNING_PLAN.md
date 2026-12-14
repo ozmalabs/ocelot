@@ -2782,3 +2782,24 @@ teaching-stream later-learning, independent-judgment challenge, and live
 relational-consequence gates remain open.
 The generated `seeds/process_lifting.json` SHA-256 is
 `9777f639cf166acfd7d08726a57b1ab07f15f304e12958f43896941db63b7db5`.
+
+#### Simplified revision family qualification, 2026-12-14
+
+The simplified-revision source gate is now exercised through family formation
+and third-domain qualification. Two revisions from distinct source models
+start target-only, pass proposal-linked fresh-step accounting, and then form a
+procedure family. A separate target procedure with its own receipt-linked
+local history is qualified from that family; the source models and target
+model remain distinct. The `process_lifting` suite passes (`39 passed`), and
+the acquired expansion lifecycle integration passes (`1 passed`).
+
+This closes the rule-to-family-to-target-binding seam in a graph fixture. The
+source revisions, fresh witness receipts, and target history in this test are
+fixture-assembled, not acquired and executed by the planner/native sink. It
+does not establish invocation benefit, matched independent rediscovery,
+unrelated-source outcomes, or full costs. Next, run native acquisitions and
+held-out sink executions for both simplified source revisions, qualify and
+invoke a third-domain target, and compare source-assisted learning with
+independent, unrelated-source, and transfer-disabled arms over the same
+frozen contexts. Preserve the parent's existing callers and charge proposal,
+qualification, invocation, recovery and rollback work.
