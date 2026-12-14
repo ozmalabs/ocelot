@@ -943,9 +943,9 @@ complete Rust library suite passes as well (927 passed, 4 ignored).
   derived role program when the induced-evidence policy is enabled. The native
   acquisition integration checks the selected normalized window against the
   derived target program, and the acquired multi-domain lifecycle passes with
-  this gate enabled. The current `ActionRequest` and observation do not report
-  measured duration, effort or intervention unit, so these remain planned
-  profile projections rather than target-observed bounds. The host sink API now
+  this gate enabled. The standard `ActionRequest` and observation do not report
+  measured duration, effort or intervention unit, so projections remain the
+  default comparison basis. The host sink API now
   accepts an explicit `ActionObservationResult`; after native commit the adapter
   links its measured profile to the emitted request and G3 receipt as a separate
   `ProcedureActionProfileObservation`. The new channel is not required by
@@ -955,11 +955,13 @@ complete Rust library suite passes as well (927 passed, 4 ignored).
   the same request, consumed authorization, receipt, epoch and observed state.
   It retains the original profile as `projected_*`, uses measured values to
   rebuild alignment roles, and blocks qualification if measurements are missing
-  or the target profile falls outside the witnessed family. A focused fixture
+  or the target profile falls outside the witnessed family. An adapter-backed
+  acquired fixture also emits typed sink measurements, retains them with the
+  receipt-verified procedures, and qualifies a target from two source domains
+  under the measured-only policy. This is a simulated world sink, not a live
+  deployment environment. A focused fixture
   passes the matching case and rejects both absent measurements and an
-  out-of-family target profile. This is a synthetic policy path over sink-shaped
-  evidence; it does not yet measure a live world through the adapter in a
-  transferred family. Authority checks beyond the consumed G3 token, bounded
+  out-of-family target profile. Authority checks beyond the consumed G3 token, bounded
   probing and
   semantic abstention remain open. The source-
   assisted route still requires complete target-local history. The native
@@ -3797,10 +3799,20 @@ tests/test_process_lifting.py tests/test_action_profile_observation.py` ->
 `43 passed in 24.24s`.
 
 The fixture's profile observations are synthetic graph records. The adapter
-capture API has separate native sink receipt tests, but a live transferred
-family has not yet been qualified from measurements returned by a real sink.
-The acquired four-domain revision comparison is being rerun against the
-regenerated default-off seed; its outcome will be recorded separately. This
-increment strengthens target profile evidence only. It does not close the open
-gates for authority scope, later learning, independent judgment, relational
+capture API also has separate native sink receipt tests. The acquired
+cross-domain lifecycle now returns `ActionObservationResult` values from each
+simulated world sink, verifies the emitted profile node against its native
+receipt, carries the node with each serialized procedure, and forms a family
+and qualifies an interior target binding with measured-profile enforcement on.
+The measured target roles report `sink_measured_action_profiles`; the ordinary
+acquired lifecycle still passes with enforcement off. This verifies the
+adapter-to-family evidence path in a simulated world sink. It does not establish
+measurement behavior in a live deployment environment or close the open gates
+for authority scope, later learning, independent judgment, relational
 consequence continuity, wider coverage or cumulative break-even.
+
+Validation:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
+-> `1 passed in 362.73s`. Receipt-learning graph deltas now include one profile
+observation node and edge per action in the measured acquisition packages.

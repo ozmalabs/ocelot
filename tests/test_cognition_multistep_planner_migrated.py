@@ -1010,7 +1010,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     from scripts.gen_response_inhibition_seed import build_seed as build_response_inhibition_seed
     from substrate.dsl import Lit
     from substrate.jsonio import term_to_json
-    from substrate.world_adapter import WorldAdapter
+    from substrate.world_adapter import ActionObservationResult, WorldAdapter
 
     def acquire(model_id, goal_id, request_id, operations, ground_outcome=True,
                 outcome_invariant_id="shared-locate-result", source_epoch=4.0,
@@ -1050,6 +1050,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         adapter.inner.set_attr(adapter.s.nodes("ResponseInhibitionPolicy")[0], "enabled", 1.0)
         world = {"state": "s0"}
         effects = {(operation[1], operation[0]): operation[2] for operation in operations}
+        profiles = {
+            (operation[1], operation[0]): (
+                float(operation[3]), float(operation[4]),
+                operation[5] if len(operation) > 5 else "joule")
+            for operation in operations
+        }
         observed = {}
 
         def sink(current):
@@ -1060,8 +1066,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             attrs = current.s.node(dispatching[0])["attrs"]
             key = (world["state"], attrs["action_key"])
             assert key in effects, key
+            assert key in profiles, key
+            duration, effort, unit = profiles[key]
             world["state"] = effects[key]
             observed[attrs["request_id"]] = world["state"]
+            return ActionObservationResult(
+                observed_state_key=world["state"], observed_duration=duration,
+                observed_effort=(effort,), observed_intervention_unit=unit)
 
         for operation in operations:
             action = operation[0]
@@ -1102,6 +1113,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 "observed_state_key": effect,
             })
             adapter.inner.add_edge_unchecked(action, "has_action_observation", observation)
+            profile_observations = adapter.inner.neighbours(
+                action, "has_action_profile_observation")
+            assert len(profile_observations) == 1
+            profile_attrs = adapter.s.node(profile_observations[0])["attrs"]
+            assert profile_attrs["evidence_origin"] == "native_sink_measurement"
+            assert profile_attrs["sink_receipt_id"] == receipt_id
             completed_actions.append((action, authorization, observation))
             graph_rule_progress_steps += _run_to_fixpoint(adapter)
 
@@ -1147,10 +1164,14 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             source_action_attrs = dict(adapter.s.node(source_action)["attrs"])
             auth = adapter.inner.neighbours(source_action, "has_action_authorization")[0]
             observation = adapter.inner.neighbours(source_action, "has_action_observation")[0]
+            profile_observation = adapter.inner.neighbours(
+                source_action, "has_action_profile_observation")[0]
             package["steps"].append({
                 "step": step_attrs, "action": source_action_attrs,
                 "authorization": dict(adapter.s.node(auth)["attrs"]),
                 "observation": dict(adapter.s.node(observation)["attrs"]),
+                "profile_observation": dict(
+                    adapter.s.node(profile_observation)["attrs"]),
             })
         for seed in (build_cognition_signature_seed(),
                      build_experience_signature_seed(),
@@ -1312,6 +1333,11 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 action, "has_action_authorization", authorization)
             adapter.inner.add_edge_unchecked(
                 action, "has_action_observation", observation)
+            profile_observation = adapter.s.add_node(
+                "ProcedureActionProfileObservation",
+                source_package["profile_observation"])
+            adapter.inner.add_edge_unchecked(
+                action, "has_action_profile_observation", profile_observation)
         if include_transition_evidence and package.get("transition_observations"):
             revision = adapter.s.add_node("SystemTwoDecisionRevision", package["revision"])
             for source_package in package["steps"]:
@@ -1338,7 +1364,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         return definition
 
     def assemble(packages, require_induced_evidence=False,
-                 source_assisted_target_qualification=True):
+                 source_assisted_target_qualification=True,
+                 require_measured_profiles=False):
         adapter = WorldAdapter(seeds=())
         from scripts.gen_thinking_budget_seed import build as build_thinking_budget_seed
         seeds = [build_process_schema_seed(), build_process_lifting_seed(),
@@ -1363,6 +1390,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             adapter.s.nodes("ProcessLiftingPolicy")[0],
             "require_induced_effect_evidence_for_transfer",
             1.0 if require_induced_evidence else 0.0)
+        adapter.inner.set_attr(
+            adapter.s.nodes("ProcessLiftingPolicy")[0],
+            "require_measured_action_profiles_for_transfer",
+            1.0 if require_measured_profiles else 0.0)
         if require_induced_evidence:
             adapter.inner.set_attr(
                 adapter.s.nodes("ModelLearningPolicy")[0], "enabled", 1.0)
@@ -1395,6 +1426,35 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         [("open_records", "s0", "records-entry", 1.0, 1.0),
          ("read_record", "records-entry", "record-mid", 4.0, 2.0),
          ("finish_record", "record-mid", "goal", 12.0, 2.0)])
+    measured_profile_assembly, measured_profile_definitions = assemble(
+        [space_repeat, records_repeat, archive_target_history],
+        require_measured_profiles=True)
+    measured_profile_family = next(
+        family for family in measured_profile_assembly.s.nodes(
+            "ProcedureProgramFamily")
+        if set(measured_profile_assembly.s.node(family)["attrs"].get(
+            "source_models", ())) == {"space-model", "records-model"})
+    measured_target = measured_profile_definitions[2]
+    measured_target_attrs = measured_profile_assembly.s.node(measured_target)["attrs"]
+    measured_target_bindings = [
+        binding for binding in measured_profile_assembly.s.nodes(
+            "ProcedureProgramBinding")
+        if measured_profile_assembly.s.node(binding)["attrs"].get("family_id") ==
+        measured_profile_assembly.s.node(measured_profile_family)["attrs"].get(
+            "family_id") and
+        measured_profile_assembly.s.node(binding)["attrs"].get(
+            "target_procedure_id") == measured_target_attrs.get("procedure_id") and
+        measured_profile_assembly.s.node(binding)["attrs"].get("status") ==
+        "target_qualified"]
+    assert len(measured_target_bindings) == 1
+    assert measured_target_attrs["role_program_provenance"] == \
+        "sink_measured_action_profiles"
+    assert all(
+        measured_profile_assembly.s.node(step)["attrs"].get(
+            "profile_evidence_status") == "sink_measured"
+        for step in measured_profile_assembly.inner.neighbours(
+            measured_target, "has_procedure_step"))
+    measured_profile_assembly.close()
     archive_simplification_target = acquire(
         "archive-model", "archive-goal", "archive-task-simplification-target",
         [("prepare_archive", "s0", "archive-entry", 1.0, 1.0),
@@ -4159,10 +4219,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert additional_domain_cost["independent_local_invocation_graph_edge_delta"] == 32
     assert additional_domain_cost["source_receipt_learning_graph_rule_steps"] == 39
     assert additional_domain_cost["independent_receipt_learning_graph_rule_steps"] == 38
-    assert additional_domain_cost["source_receipt_learning_graph_node_delta"] == 111
-    assert additional_domain_cost["independent_receipt_learning_graph_node_delta"] == 102
-    assert additional_domain_cost["source_receipt_learning_graph_edge_delta"] == 224
-    assert additional_domain_cost["independent_receipt_learning_graph_edge_delta"] == 204
+    assert additional_domain_cost["source_receipt_learning_graph_node_delta"] == 122
+    assert additional_domain_cost["independent_receipt_learning_graph_node_delta"] == 112
+    assert additional_domain_cost["source_receipt_learning_graph_edge_delta"] == 235
+    assert additional_domain_cost["independent_receipt_learning_graph_edge_delta"] == 214
     assert additional_domain_cost["source_receipt_learning_planner_expansions"] == 11.0
     assert additional_domain_cost["independent_receipt_learning_planner_expansions"] == 10.0
     assert additional_domain_cost["source_assisted_counted_native_actions"] == 6
