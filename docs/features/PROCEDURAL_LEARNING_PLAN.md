@@ -4556,19 +4556,22 @@ source branch definition links back to this proposal. This ties the source
 revision lineage to the graph's proposal rule instead of inventing proposal
 metadata alone.
 
-The test currently constructs the failed call, halted invocation, consumed
-authorization and verified unexpected-effect observation as graph evidence; it
-does not yet obtain those failures by executing the acquired parent against a
-native sink. The recovery action and its branch training worlds also remain
-test-defined. Thus this closes the proposal-production link at the graph-rule
-boundary, not end-to-end learned expansion. Next, generate repeated failures
-through acquired procedure calls and planner recovery, then compare the
-resulting acquired revision with its immutable parent, independent revision and
-unrelated-source revision on the same frozen contexts. Keep all promotion and
-family-transfer evidence receipt-gated.
+The two failed calls are now started against the acquired parent through the
+procedure-call executor before either failure is resolved. Each first action
+is dispatched through a registered sink; its consumed authorization and native
+sink receipt are attached to a verified unexpected-state observation. The
+failure rules halt both active invocations and preserve the distinct
+counterexamples before the proposal rule fires. This closes the runtime
+counterexample-to-proposal link for the main path. The recovery action and its
+branch training worlds remain test-defined, so this is not yet end-to-end
+learned expansion. Next, derive recovery planning and the branch revision from
+the generated proposal, then compare the resulting acquired revision with its
+immutable parent, independent revision and unrelated-source revision on the
+same frozen contexts. Keep all promotion and family-transfer evidence
+receipt-gated.
 
 Validation: rebuilt native extension, then
 `PYTHONPATH=runners/dsl/python python -m pytest -q
 tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
--> `1 passed in 472.01s`. Python compilation and `git diff --check` passed. The
+-> `1 passed in 472.92s`. Python compilation and `git diff --check` passed. The
 tracked native extension and build record were restored after the run.

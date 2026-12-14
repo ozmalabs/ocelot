@@ -11755,6 +11755,8 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
                 "source_branch_acquisition", "source_procedure_acquisition"}:
             world["state"] = attrs.get(
                 "source_observed_state_key", attrs["expected_state_key"])
+        elif world.get("mode") == "acquired-parent-counterexample":
+            world["state"] = world["counterexample_state"]
         elif action == "inspect_cell":
             if world["mode"] == "no-effect":
                 pass
@@ -12077,66 +12079,87 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             "status": "target_qualified", "execution_eligible": True,
             "executable": True,
         })
+        source_qualification = adapter.s.add_node("ProcedureBindingQualification", {
+            "qualification_id": f"{prefix}:acquired-parent-qualification",
+            "status": "qualified", "receipt_verified_history_count": 2,
+        })
         adapter.inner.add_edge_unchecked(
             adapter.agent, "has_procedure_program_binding", source_binding)
         adapter.inner.add_edge_unchecked(
             source_binding, "has_target_procedure", acquired_parent_definition)
+        adapter.inner.add_edge_unchecked(
+            source_binding, "has_binding_qualification", source_qualification)
+        failure_calls = []
         for failure_index, context_id in enumerate((
                 f"{prefix}-counterexample-context-a",
                 f"{prefix}-counterexample-context-b")):
             failed_call_id = f"{prefix}:counterexample-call:{failure_index}"
-            failed_request_id = f"{prefix}:counterexample-request:{failure_index}"
-            failed_receipt_id = f"{prefix}:counterexample-receipt:{failure_index}"
             failed_call = adapter.s.add_node("ProcedureCallRequest", {
-                "call_id": failed_call_id,
-                "status": "failed_verified_effect_mismatch",
+                "call_id": failed_call_id, "status": "pending",
                 "source_epoch": 500.0 + failure_index,
                 "entry_state_key": acquired_parent_attrs["entry_state_key"],
                 "goal_state_key": acquired_parent_attrs["goal_state_key"],
                 "task_context_id": context_id,
             })
-            failed_invocation = adapter.s.add_node("ProcedureExecutionInvocation", {
-                "invocation_id": f"{failed_call_id}:invocation",
-                "status": "halted",
-            })
-            failed_action = adapter.s.add_node("ActionRequest", {
-                "request_id": failed_request_id,
-                "status": "emitted", "task_context_id": context_id,
-                "procedure_step_index": 0,
-                "action_key": source_program[0][2],
-                "sink_route": f"{prefix}:counterexample-sink",
-                "source_epoch": 500.0 + failure_index,
-                "sink_receipt_id": failed_receipt_id,
-                "expected_state_key": source_program[0][4],
-            })
-            failed_authorization = adapter.s.add_node("ActionAuthorization", {
-                "status": "consumed", "request_id": failed_request_id,
-                "action_key": source_program[0][2],
-                "sink_route": f"{prefix}:counterexample-sink",
-                "source_epoch": 500.0 + failure_index,
-            })
-            failed_observation = adapter.s.add_node("ProcedureActionObservation", {
-                "status": "verified", "action_request_id": failed_request_id,
-                "sink_receipt_id": failed_receipt_id,
-                "source_epoch": 500.0 + failure_index,
-                "observed_state_key": guard,
-            })
             adapter.inner.add_edge_unchecked(
                 adapter.agent, "has_procedure_call_request", failed_call)
             adapter.inner.add_edge_unchecked(
-                failed_call, "has_procedure_execution", failed_invocation)
-            adapter.inner.add_edge_unchecked(
-                failed_invocation, "uses_procedure_binding", source_binding)
-            adapter.inner.add_edge_unchecked(
-                failed_invocation, "executes_target_procedure", acquired_parent_definition)
-            adapter.inner.add_edge_unchecked(
                 failed_call, "calls_through_binding", source_binding)
-            adapter.inner.add_edge_unchecked(
-                failed_call, "has_action_request", failed_action)
+            failure_calls.append(failed_call)
+        action_key = source_program[0][2]
+        action_route = f"procedure_sink:{action_key}"
+        adapter.install_reflex(action_key, term_to_json(Lit(True)), action_route)
+        adapter.register_reflex_response(action_route, world_sink)
+        _run_to_fixpoint(adapter)
+        failure_actions = []
+        for failure_index, failed_call in enumerate(failure_calls):
+            assert adapter.s.node(failed_call)["attrs"]["status"] == "running"
+            failed_invocation = adapter.inner.neighbours(
+                failed_call, "has_procedure_execution")[0]
+            assert adapter.s.node(failed_invocation)["attrs"]["status"] == "active"
+            failed_action = adapter.inner.neighbours(
+                failed_call, "has_action_request")[0]
+            failed_action_attrs = adapter.s.node(failed_action)["attrs"]
+            assert failed_action_attrs["candidate_provenance"] == "procedure_binding"
+            assert failed_action_attrs["procedure_step_index"] == 0
+            assert failed_action_attrs["action_key"] == action_key
+            assert failed_action_attrs["expected_state_key"] == source_program[0][4]
+            failed_authorization = adapter.s.add_node("ActionAuthorization", {
+                "status": "pending", "request_id": failed_action_attrs["request_id"],
+                "action_key": action_key, "sink_route": action_route,
+                "source_epoch": failed_action_attrs["source_epoch"],
+            })
             adapter.inner.add_edge_unchecked(
                 failed_action, "has_action_authorization", failed_authorization)
+            adapter.inner.set_attr(mode, "epoch", failed_action_attrs["source_epoch"])
+            world["mode"] = "acquired-parent-counterexample"
+            world["counterexample_state"] = guard
+            assert adapter.fire_reflexes() == [action_key]
+            emitted_attrs = adapter.s.node(failed_action)["attrs"]
+            authorization_attrs = adapter.s.node(failed_authorization)["attrs"]
+            assert emitted_attrs["status"] == "emitted"
+            assert authorization_attrs["status"] == "consumed"
+            receipt_id = emitted_attrs["sink_receipt_id"]
+            assert receipt_id
+            observed_state = observed_by_request[emitted_attrs["request_id"]]
+            assert observed_state == guard
+            failed_observation = adapter.s.add_node("ProcedureActionObservation", {
+                "status": "verified", "action_request_id": emitted_attrs["request_id"],
+                "sink_receipt_id": receipt_id,
+                "source_epoch": emitted_attrs["source_epoch"],
+                "observed_state_key": observed_state,
+            })
             adapter.inner.add_edge_unchecked(
                 failed_action, "has_procedure_action_observation", failed_observation)
+            failure_actions.append(failed_action)
+        _run_to_fixpoint(adapter)
+        assert all(adapter.s.node(call)["attrs"]["status"] ==
+                   "failed_verified_effect_mismatch" for call in failure_calls)
+        assert all(adapter.s.node(adapter.inner.neighbours(
+            call, "has_procedure_execution")[0])["attrs"]["status"] == "halted"
+                   for call in failure_calls)
+        assert len({adapter.s.node(action)["attrs"]["sink_receipt_id"]
+                    for action in failure_actions}) == 2
         _run_to_fixpoint(adapter)
         source_proposals = [proposal for proposal in adapter.s.nodes(
             "ProcedureRevisionProposal")
