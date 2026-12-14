@@ -3501,12 +3501,22 @@ yet fully paired. The record keeps `full_work_accounting_complete` false and
 includes aggregate graph-rule steps and planner expansions only for the
 eleven added target trials.
 
+The repeated-target ledger now also records acquisition graph node/edge
+deltas, source-family import deltas, independent-local import deltas, and
+invocation graph node/edge deltas for each paired target. Aggregate fields
+retain the same split between source-assisted and independent-local arms. These
+graph-growth totals cover the eleven added targets only; the original three
+target graph costs are outside this vector. Lookup work, elapsed engine work,
+complete initial family construction and human/developer intervention are
+still unpaired, so the eleven-target crossover remains a native-action result,
+not total-work break-even.
+
 Validation from the current checkout:
 `PYTHONPATH=runners/dsl/python python -m pytest
 tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
 tests/test_process_lifting.py -q` -> `40 passed in 68.56s`; the focused
 acquired lifecycle including the aggregate cost fields passes (`1 passed in
-44.93s`).
+481.28s`).
 
 The remaining next gate in sequence is wider acquired coverage against the
 frozen four-domain, 16-context set, with newly covered callers, retained

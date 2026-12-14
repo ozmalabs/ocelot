@@ -3977,8 +3977,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             route = f"acquired_simplification:{operation}"
             child.install_reflex(operation, term_to_json(Lit(True)), route)
             child.register_reflex_response(route, simplified_source_sink)
+        source_import_graph_before = (child.s.node_count(), child.s.edge_count())
         target_procedure = import_package(child, target_package)
         source_import_rule_steps = _run_to_fixpoint(child)
+        source_import_graph_after = (child.s.node_count(), child.s.edge_count())
+        source_import_graph_delta = tuple(
+            after - before for before, after in zip(
+                source_import_graph_before, source_import_graph_after))
         target_procedure_id = child.s.node(target_procedure)["attrs"]["procedure_id"]
         source_bindings = [binding for binding in child.s.nodes(
             "ProcedureProgramBinding")
@@ -3993,8 +3998,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                          if child.s.node(binding)["attrs"].get(
                              "target_procedure_id") == target_procedure_id],
         }
+        local_import_graph_before = (child.s.node_count(), child.s.edge_count())
         local_procedure = import_package(child, local_package)
         local_import_rule_steps = _run_to_fixpoint(child)
+        local_import_graph_after = (child.s.node_count(), child.s.edge_count())
+        local_import_graph_delta = tuple(
+            after - before for before, after in zip(
+                local_import_graph_before, local_import_graph_after))
         local_procedure_id = child.s.node(local_procedure)["attrs"]["procedure_id"]
         local_bindings = [binding for binding in child.s.nodes(
             "ProcedureProgramBinding")
@@ -4052,10 +4062,22 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 source_import_rule_steps,
             "independent_local_import_graph_rule_progress_steps":
                 local_import_rule_steps,
+            "source_transfer_import_graph_node_delta": source_import_graph_delta[0],
+            "source_transfer_import_graph_edge_delta": source_import_graph_delta[1],
+            "independent_local_import_graph_node_delta": local_import_graph_delta[0],
+            "independent_local_import_graph_edge_delta": local_import_graph_delta[1],
             "source_assisted_invocation_graph_rule_progress_steps": sum(
                 run["graph_rule_progress_steps"] for run in source_runs),
             "independent_local_invocation_graph_rule_progress_steps": sum(
                 run["graph_rule_progress_steps"] for run in local_runs),
+            "source_assisted_invocation_graph_node_delta": sum(
+                run["graph_node_delta"] for run in source_runs),
+            "independent_local_invocation_graph_node_delta": sum(
+                run["graph_node_delta"] for run in local_runs),
+            "source_assisted_invocation_graph_edge_delta": sum(
+                run["graph_edge_delta"] for run in source_runs),
+            "independent_local_invocation_graph_edge_delta": sum(
+                run["graph_edge_delta"] for run in local_runs),
             "source_assisted_counted_native_actions": len(target_package["steps"]) +
                 sum(run["native_actions"] for run in source_runs),
             "independent_local_counted_native_actions": (
@@ -4065,6 +4087,14 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 "receipt_learning_graph_rule_progress_steps"],
             "independent_receipt_learning_rule_steps": local_package[
                 "receipt_learning_graph_rule_progress_steps"],
+            "target_receipt_learning_graph_node_delta": target_package[
+                "receipt_learning_graph_node_delta"],
+            "independent_receipt_learning_graph_node_delta": local_package[
+                "receipt_learning_graph_node_delta"],
+            "target_receipt_learning_graph_edge_delta": target_package[
+                "receipt_learning_graph_edge_delta"],
+            "independent_receipt_learning_graph_edge_delta": local_package[
+                "receipt_learning_graph_edge_delta"],
             "target_planner_expansions": target_package["planner_expanded_count"],
             "independent_planner_expansions": local_package["planner_expanded_count"],
             "unrelated_qualified_binding_count": unrelated_qualified_count,
@@ -4101,6 +4131,39 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     repeated_local_planner_expansions = sum(
         cost["target_planner_expansions"] + cost["independent_planner_expansions"]
         for cost in repeated_domain_costs)
+    repeated_source_graph_node_delta = sum(
+        cost["target_receipt_learning_graph_node_delta"] +
+        cost["source_transfer_import_graph_node_delta"] +
+        cost["source_assisted_invocation_graph_node_delta"]
+        for cost in repeated_domain_costs)
+    repeated_local_graph_node_delta = sum(
+        cost["target_receipt_learning_graph_node_delta"] +
+        cost["independent_receipt_learning_graph_node_delta"] +
+        cost["independent_local_import_graph_node_delta"] +
+        cost["independent_local_invocation_graph_node_delta"]
+        for cost in repeated_domain_costs)
+    repeated_source_graph_edge_delta = sum(
+        cost["target_receipt_learning_graph_edge_delta"] +
+        cost["source_transfer_import_graph_edge_delta"] +
+        cost["source_assisted_invocation_graph_edge_delta"]
+        for cost in repeated_domain_costs)
+    repeated_local_graph_edge_delta = sum(
+        cost["target_receipt_learning_graph_edge_delta"] +
+        cost["independent_receipt_learning_graph_edge_delta"] +
+        cost["independent_local_import_graph_edge_delta"] +
+        cost["independent_local_invocation_graph_edge_delta"]
+        for cost in repeated_domain_costs)
+    assert all(cost[key] >= 0 for cost in repeated_domain_costs for key in (
+        "source_transfer_import_graph_node_delta",
+        "source_transfer_import_graph_edge_delta",
+        "independent_local_import_graph_node_delta",
+        "independent_local_import_graph_edge_delta",
+        "source_assisted_invocation_graph_node_delta",
+        "independent_local_invocation_graph_node_delta",
+        "source_assisted_invocation_graph_edge_delta",
+        "independent_local_invocation_graph_edge_delta"))
+    assert min(repeated_source_graph_node_delta, repeated_local_graph_node_delta,
+               repeated_source_graph_edge_delta, repeated_local_graph_edge_delta) > 0
     repeated_break_even_cost = simplified_transfer_assembly.s.add_node(
         "ProcedureRevisionEvaluation", {
             "evaluation_id": "simplified-family-repeated-domain-action-break-even",
@@ -4124,6 +4187,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 repeated_source_planner_expansions,
             "independent_local_planner_expansions":
                 repeated_local_planner_expansions,
+            "graph_delta_scope": "eleven_additional_targets_only; initial_three_excluded",
+            "additional_source_assisted_graph_node_delta":
+                repeated_source_graph_node_delta,
+            "additional_independent_local_graph_node_delta":
+                repeated_local_graph_node_delta,
+            "additional_source_assisted_graph_edge_delta":
+                repeated_source_graph_edge_delta,
+            "additional_independent_local_graph_edge_delta":
+                repeated_local_graph_edge_delta,
             "full_work_accounting_complete": False,
             "evidence_origin": "isolated_native_planner_acquisition_and_g3_invocation",
         })
