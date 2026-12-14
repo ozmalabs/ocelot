@@ -4562,16 +4562,20 @@ is dispatched through a registered sink; its consumed authorization and native
 sink receipt are attached to a verified unexpected-state observation. The
 failure rules halt both active invocations and preserve the distinct
 counterexamples before the proposal rule fires. This closes the runtime
-counterexample-to-proposal link for the main path. The recovery action and its
-branch training worlds remain test-defined, so this is not yet end-to-end
-learned expansion. Next, derive recovery planning and the branch revision from
-the generated proposal, then compare the resulting acquired revision with its
-immutable parent, independent revision and unrelated-source revision on the
-same frozen contexts. Keep all promotion and family-transfer evidence
-receipt-gated.
+counterexample-to-proposal link for the main path. The solved recovery plan
+and its inert `planned-candidate` now come from the graph planner and
+candidate-materialization rule. The source branch program is copied from that
+candidate, and the source definition links to both the proposal and planned
+candidate. The source definition and held-out evaluation summary are still
+assembled by the test; recovery training worlds remain test-defined. The
+candidate has not yet been promoted through the graph's receipt-evaluation
+rule. Next, build the frozen parent/revision comparisons from the branch
+receipts, promote only through the held-out gate, and compare the acquired
+revision with its immutable parent and independent and unrelated-source
+revisions. Keep all promotion and family-transfer evidence receipt-gated.
 
 Validation: rebuilt native extension, then
 `PYTHONPATH=runners/dsl/python python -m pytest -q
 tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
--> `1 passed in 472.92s`. Python compilation and `git diff --check` passed. The
+-> `1 passed in 473.00s`. Python compilation and `git diff --check` passed. The
 tracked native extension and build record were restored after the run.

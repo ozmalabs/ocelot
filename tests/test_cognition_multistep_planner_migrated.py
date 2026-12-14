@@ -12178,6 +12178,29 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             f"{prefix}-counterexample-context-b")
         assert len(source_proposal_attrs["failure_receipt_pair"]) == 2
         assert source_proposal_attrs["executable"] is False
+        _recovery_adapter, source_recovery_request, _source_recovery_budget = _graph_planner(
+            [(guard, operation, middle, 2.0, duration, 1.0, "cell")],
+            required_horizon=duration, model_id=f"{model_id}-recovery-model",
+            goal_id=f"{prefix}-recovery-resume",
+            request_id=f"{prefix}-recovery-plan", start_state_key=guard,
+            goal_state_key=middle, adapter=adapter, mode=mode,
+            intervention_unit="cell")
+        _run_to_fixpoint(adapter)
+        assert adapter.s.node(source_recovery_request)["attrs"]["status"] == "solved"
+        assert adapter.inner.neighbours(
+            source_proposal, "has_recovery_plan_request") == [source_recovery_request]
+        planned_source_revisions = [revision for revision in adapter.inner.neighbours(
+            source_proposal, "produced_revision")
+            if adapter.s.node(revision)["attrs"].get("version_id") ==
+            f"{source_proposal_attrs['proposal_id']}:planned-candidate:v1"]
+        assert len(planned_source_revisions) == 1
+        planned_source_revision = planned_source_revisions[0]
+        planned_revision_attrs = adapter.s.node(planned_source_revision)["attrs"]
+        planned_branch_program = planned_revision_attrs["recovery_branch_program_term"]
+        assert len(planned_branch_program) == 1
+        planned_branch_step = planned_branch_program[0]
+        assert (planned_branch_step[2], planned_branch_step[3], planned_branch_step[4]) == (
+            operation, guard, middle)
         version_id = f"{prefix}-expanded-then-simplified:v1" \
             if simplified_after_expansion else f"{prefix}-expanded:v1"
         parent_branch = None
@@ -12199,23 +12222,28 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
                 "recovery_branch_step_index": 1,
                 "recovery_branch_guard_state": guard,
                 "recovery_branch_resume_state": middle,
-                "recovery_branch_program_term": [
-                    ("step", 0, operation, guard, middle, duration,
-                     [[0.0]], [1.0], [[0.0]], [1.0], "cell")],
+                "recovery_branch_program_term": planned_branch_program,
+                "revision_proposal_id": source_proposal_attrs["proposal_id"],
                 "program_term": parent_program, "step_count": 3,
             })
             adapter.inner.add_edge_unchecked(
                 adapter.agent, "has_procedure_definition", expanded_parent)
             adapter.inner.add_edge_unchecked(
                 expanded_parent, "revises_procedure", acquired_parent_definition)
+            adapter.inner.add_edge_unchecked(
+                expanded_parent, "derived_from_planned_candidate", planned_source_revision)
             parent_branch = adapter.s.add_node("ProcedureStep", {
                 "step_id": f"{parent_version_id}:branch:0", "step_index": 2,
                 "branch_step_index": 0, "binding_status": "source_local_verified",
-                "operation_key": operation, "precondition_state_key": guard,
-                "expected_state_key": middle, "effect_duration": duration,
-                "effect_values": [[0.0]], "required_effort": [1.0],
-                "effect_times": [[0.0]], "effect_widths": [1.0],
-                "intervention_unit": "cell",
+                "operation_key": planned_branch_step[2],
+                "precondition_state_key": planned_branch_step[3],
+                "expected_state_key": planned_branch_step[4],
+                "effect_duration": planned_branch_step[5],
+                "effect_values": planned_branch_step[6],
+                "required_effort": planned_branch_step[7],
+                "effect_times": planned_branch_step[8],
+                "effect_widths": planned_branch_step[9],
+                "intervention_unit": planned_branch_step[10],
             })
             adapter.inner.add_edge_unchecked(
                 expanded_parent, "has_recovery_branch_step", parent_branch)
@@ -12236,6 +12264,7 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             "program_term": source_program, "recovery_branch_step_index": 0,
             "recovery_branch_guard_state": guard,
             "recovery_branch_resume_state": middle,
+            "recovery_branch_program_term": planned_branch_program,
             "revision_proposal_id": source_proposal_attrs["proposal_id"],
             "parent_procedure_id": (f"{prefix}-expanded-parent"
                                     if simplified_after_expansion else
@@ -12247,6 +12276,8 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
                 definition, "revises_procedure", acquired_parent_definition)
         adapter.inner.add_edge_unchecked(
             definition, "derived_from_revision_proposal", source_proposal)
+        adapter.inner.add_edge_unchecked(
+            definition, "derived_from_planned_candidate", planned_source_revision)
         if capability_invariant is not None:
             attach_grounded_capability_outcome(
                 definition, capability_invariant, f"{version_id}:grounded-outcome")
@@ -12280,9 +12311,12 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
                     "action_key": operation, "sink_route": route,
                     "source_epoch": epoch,
                     "precondition_state_key": guard, "expected_state_key": middle,
-                    "effect_duration": duration, "effect_values": [[0.0]],
-                    "required_effort": [1.0], "effect_times": [[0.0]],
-                    "effect_widths": [1.0], "intervention_unit": "cell",
+                    "effect_duration": planned_branch_step[5],
+                    "effect_values": planned_branch_step[6],
+                    "required_effort": planned_branch_step[7],
+                    "effect_times": planned_branch_step[8],
+                    "effect_widths": planned_branch_step[9],
+                    "intervention_unit": planned_branch_step[10],
                 })
                 adapter.inner.add_edge_unchecked(adapter.agent, "has_action_request",
                                                  action_request)
