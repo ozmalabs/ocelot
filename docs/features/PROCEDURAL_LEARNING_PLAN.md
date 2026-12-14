@@ -2597,6 +2597,21 @@ independent-judgement and paired relational-information tests in this same
 reuse/revision order. Keep all revisions opt-in until those comparisons
 support wider qualification.
 
+#### Read-only teaching-stream status, 2026-12-14
+
+The running local teaching profile remains separate from these synthetic
+transfer fixtures. Its read-only curriculum endpoint reported batch `108499`
+with 21 selections and 21 terminal teacher requests, and zero active requests.
+The latest selected item (`115561`) targets concern `88901`; request `115568`
+completed with teacher evidence `115579` marked `ambiguous`. That evidence
+proposes a construction, but does not link a learner-owned `LessonCandidate`,
+independent replay or adoption. The underlying evaluation is the multi-ask
+code gap on checkpoint
+`d61b90afe9e086dc74fde35143c4e0422e5e122ffb4340b3da72389c04934b3a` (52/89
+panel cases); teacher completion is not evidence of acquisition. The active
+services and shared teaching edits were left untouched. A procedure-enabled
+later learning result therefore remains unproven.
+
 Exit when the revision succeeds in additional held-out context families
 while retaining prior competence within frozen margins and respecting the
 same constraints. Report coverage by family, false activations, abstentions,
