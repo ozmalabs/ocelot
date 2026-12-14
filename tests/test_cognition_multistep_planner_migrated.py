@@ -5715,6 +5715,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "ledger-parent-blocked", 116.0, True, qualification_mode="source_family",
         task_context_id="ledger-frozen-recovered", path_binding=ledger_parent_bindings[0],
         expected_status="failed_verified_effect_mismatch")
+    assert branch_adapter.s.node(ledger_parent_bindings[0])["attrs"]["status"] == \
+        "revoked_verified_failure"
     assert len(normal_ledger_actions) == len(ledger_program)
     assert len(recovered_ledger_actions) == len(ledger_program) + 1
     assert len(recovered_ledger_source_actions) == len(ledger_program) + 1
@@ -5819,6 +5821,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             recovered_ledger_source_actions),
         "ledger_parent_normal_control_action_count": len(parent_normal_actions),
         "ledger_parent_blocked_control_action_count": len(parent_blocked_actions),
+        "ledger_parent_failure_revoked_qualification": True,
         "ledger_parent_unknown_control_action_count": len(parent_unknown_actions),
         "ledger_revision_unknown_control_action_count": len(revision_unknown_actions),
         "acquired_revision_parent_success_contexts": acquired_parent_success_contexts,
