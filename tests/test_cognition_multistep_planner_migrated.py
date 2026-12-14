@@ -1507,6 +1507,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "NetworkModeState")[0]
     active_native_world = {"state": "s0", "effects": {},
                            "no_change_actions": set(),
+                           "blocked_actions": set(),
                            "last_side_effect_status": "unknown"}
 
     def simplified_source_sink(current):
@@ -1518,6 +1519,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         transition = (active_native_world["state"], attrs["action_key"])
         if (active_native_world["state"] == "s0" and
                 attrs["action_key"] in active_native_world["no_change_actions"]):
+            active_native_world["last_side_effect_status"] = "verified_none"
+            return
+        if attrs["action_key"] in active_native_world["blocked_actions"]:
             active_native_world["last_side_effect_status"] = "verified_none"
             return
         assert transition in active_native_world["effects"], transition
@@ -2177,7 +2181,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             inspect_action, report_action, call_id, epoch):
         active_native_world.update(
             state="s0", effects=effects_by_model[model_id],
-            no_change_actions={inspect_action})
+            no_change_actions={inspect_action}, blocked_actions=set())
         simplified_transfer_assembly.inner.set_attr(
             simplified_transfer_mode, "epoch", float(epoch))
         call = simplified_transfer_assembly.s.add_node("ProcedureCallRequest", {
@@ -2878,7 +2882,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                                report_action, call_id, epoch):
         active_native_world.update(
             state="s0", effects=effects_by_model[model_id],
-            no_change_actions={inspect_action})
+            no_change_actions={inspect_action}, blocked_actions=set())
         simplified_transfer_assembly.inner.set_attr(
             simplified_transfer_mode, "epoch", float(epoch))
         call = simplified_transfer_assembly.s.add_node("ProcedureCallRequest", {
@@ -2997,6 +3001,260 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert simplified_transfer_assembly.s.node(
         acquired_four_domain_fallback_evaluation)["attrs"][
             "parent_binding_preserved_count"] == 8
+
+    from domains.world_adapter_cow import fork_world_adapter
+
+    def invoke_frozen_simplification_case(binding, model_id, action_prefix,
+                                          context_id, epoch, scenario, procedure_kind):
+        child = fork_world_adapter(simplified_transfer_assembly)
+        child_mode = child.s.nodes("NetworkModeState")[0]
+        for operation in (f"prepare_{action_prefix}", f"inspect_{action_prefix}",
+                          f"report_{action_prefix}"):
+            route = f"acquired_simplification:{operation}"
+            child.install_reflex(operation, term_to_json(Lit(True)), route)
+            child.register_reflex_response(route, simplified_source_sink)
+        blocked = scenario in {"blocked-first", "warmup-and-blocked"}
+        warmup = scenario in {"warmup-required", "warmup-and-blocked"}
+        active_native_world.update(
+            state="unfamiliar" if scenario == "unknown-entry" else "s0",
+            effects=effects_by_model[model_id],
+            no_change_actions={f"inspect_{action_prefix}"} if warmup else set(),
+            blocked_actions={f"inspect_{action_prefix}"} if blocked else set(),
+            last_side_effect_status="unknown")
+        child.inner.set_attr(child_mode, "epoch", float(epoch))
+        entry = "unfamiliar" if scenario == "unknown-entry" else "s0"
+        call = child.s.add_node("ProcedureCallRequest", {
+            "call_id": context_id, "task_context_id": context_id,
+            "status": "pending", "source_epoch": float(epoch),
+            "entry_state_key": entry, "goal_state_key": "goal",
+            "allow_parent_fallback_on_no_change": procedure_kind == "revision",
+        })
+        child.inner.add_edge_unchecked(child.agent,
+                                       "has_procedure_call_request", call)
+        child.inner.add_edge_unchecked(call, "calls_through_binding", binding)
+        _run_to_fixpoint(child)
+        actions = []
+
+        def execute_until_terminal(active_call):
+            while child.s.node(active_call)["attrs"].get("status") == "running":
+                selected = [action for action in child.inner.neighbours(
+                    active_call, "has_action_request")
+                    if child.s.node(action)["attrs"].get("status") == "selected"]
+                assert len(selected) == 1, {
+                    "call": child.s.node(active_call)["attrs"],
+                    "selected": [child.s.node(action)["attrs"] for action in selected],
+                }
+                action = selected[0]
+                attrs = child.s.node(action)["attrs"]
+                authorization = child.s.add_node("ActionAuthorization", {
+                    "status": "pending", "request_id": attrs["request_id"],
+                    "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
+                    "source_epoch": attrs["source_epoch"],
+                })
+                child.inner.add_edge_unchecked(
+                    action, "has_action_authorization", authorization)
+                assert child.fire_reflexes() == [attrs["action_key"]]
+                emitted = child.s.node(action)["attrs"]
+                observation = child.s.add_node("ProcedureActionObservation", {
+                    "status": "verified", "action_request_id": emitted["request_id"],
+                    "sink_receipt_id": emitted["sink_receipt_id"],
+                    "source_epoch": emitted["source_epoch"],
+                    "observed_state_key": active_native_world["state"],
+                    "side_effect_status": active_native_world[
+                        "last_side_effect_status"],
+                })
+                child.inner.add_edge_unchecked(
+                    action, "has_procedure_action_observation", observation)
+                assert child.s.node(authorization)["attrs"]["status"] == "consumed"
+                actions.append(action)
+                _run_to_fixpoint(child)
+
+        execute_until_terminal(call)
+        fallback_call = None
+        if child.s.node(call)["attrs"].get("status") == "recovered_by_parent_fallback":
+            fallback_call = next(candidate for candidate in child.s.nodes(
+                "ProcedureCallRequest")
+                if child.s.node(candidate)["attrs"].get(
+                    "parent_fallback_from_call_id") == context_id)
+            execute_until_terminal(fallback_call)
+        terminal = fallback_call or call
+        receipts = tuple(child.s.node(action)["attrs"]["sink_receipt_id"]
+                         for action in actions)
+        failure_reports = [report for report in child.s.nodes("ProcedureFailureReport")
+                           if child.s.node(report)["attrs"].get("call_id") in {
+                               context_id,
+                               (child.s.node(fallback_call)["attrs"].get("call_id")
+                                if fallback_call is not None else "")}]
+        return {
+            "context_id": context_id, "scenario": scenario,
+            "status": child.s.node(terminal)["attrs"].get("status"),
+            "success": child.s.node(terminal)["attrs"].get("status") == "completed",
+            "native_actions": len(actions), "actions": tuple(
+                child.s.node(action)["attrs"]["action_key"] for action in actions),
+            "receipts": receipts,
+            "receipt_authorizations_consumed": all(
+                child.s.node(auth)["attrs"].get("status") == "consumed"
+                for action in actions for auth in child.inner.neighbours(
+                    action, "has_action_authorization")),
+            "failure_report_count": len(failure_reports),
+            "failure_report_details": tuple(
+                (child.s.node(report)["attrs"].get("status"),
+                 child.s.node(report)["attrs"].get("last_verified_state_key"),
+                 child.s.node(report)["attrs"].get("expected_state_key"))
+                for report in failure_reports),
+            "failure_reports_contextual": all(
+                child.s.node(report)["attrs"].get("status") in {
+                    "verified_effect_mismatch_residual",
+                    "verified_state_preserving_revision_mismatch"} and
+                child.s.node(report)["attrs"].get("last_verified_state_key") !=
+                child.s.node(report)["attrs"].get("expected_state_key")
+                for report in failure_reports),
+        }
+
+    matrix_bindings = {
+        "archive-model": {
+            "source-family": simplified_archive_bindings[0],
+            "independent-local": independent_local_binding,
+            "parent": archive_parent_fallback_binding, "prefix": "archive",
+        },
+        "ledger-model": {
+            "source-family": simplified_ledger_bindings[0],
+            "independent-local": independent_revision_fallback_bindings[
+                "ledger-model"],
+            "parent": ledger_parent_fallback_binding, "prefix": "ledger",
+        },
+        "specimen-model": {
+            "source-family": simplified_specimen_bindings[0],
+            "independent-local": independent_revision_fallback_bindings[
+                "specimen-model"],
+            "parent": specimen_parent_fallback_binding, "prefix": "specimen",
+        },
+        "cell-model": {
+            "source-family": simplified_cell_bindings[0],
+            "independent-local": independent_revision_fallback_bindings[
+                "cell-model"],
+            "parent": cell_parent_fallback_binding, "prefix": "cell",
+        },
+    }
+    scenario_order = ("ordinary", "warmup-required", "blocked-first",
+                      "warmup-and-blocked")
+    acquired_simplification_16_context_runs = {
+        "parent": [], "source-family": [], "independent-local": [],
+    }
+    for domain_index, (model_id, bindings) in enumerate(matrix_bindings.items()):
+        for scenario_index, scenario in enumerate(scenario_order):
+            context = f"{model_id}:simplification-16:{scenario}"
+            epoch = 400.0 + domain_index * 100.0 + scenario_index * 20.0
+            acquired_simplification_16_context_runs["parent"].append(
+                invoke_frozen_simplification_case(
+                    bindings["parent"], model_id, bindings["prefix"],
+                    f"{context}:parent", epoch, scenario, "parent"))
+            for arm_index, arm in enumerate(("source-family", "independent-local")):
+                acquired_simplification_16_context_runs[arm].append(
+                    invoke_frozen_simplification_case(
+                        bindings[arm], model_id, bindings["prefix"],
+                        f"{context}:{arm}", epoch + 4.0 + arm_index * 4.0,
+                        scenario, "revision"))
+    assert len(acquired_simplification_16_context_runs["parent"]) == 16
+    assert len(acquired_simplification_16_context_runs["source-family"]) == 16
+    assert len(acquired_simplification_16_context_runs["independent-local"]) == 16
+    parent_success_by_context = {
+        run["scenario"] + ":" + run["context_id"].split(":simplification-16:")[0]:
+        run["success"] for run in acquired_simplification_16_context_runs["parent"]}
+    for arm in ("source-family", "independent-local"):
+        revision_runs = acquired_simplification_16_context_runs[arm]
+        assert [run["success"] for run in revision_runs] == [
+            parent_success_by_context[
+                run["scenario"] + ":" + run["context_id"].split(
+                    ":simplification-16:")[0]] for run in revision_runs]
+        assert all(run["receipt_authorizations_consumed"]
+                   for run in revision_runs)
+    assert all(run["success"] for run in acquired_simplification_16_context_runs[
+        "parent"] if run["scenario"] in {"ordinary", "warmup-required"})
+    assert all(not run["success"] for arm in ("parent", "source-family",
+                                               "independent-local")
+               for run in acquired_simplification_16_context_runs[arm]
+               if run["scenario"] in {"blocked-first", "warmup-and-blocked"})
+    assert all(run["success"] for arm in ("source-family", "independent-local")
+               for run in acquired_simplification_16_context_runs[arm]
+               if run["scenario"] in {"ordinary", "warmup-required"})
+    unknown_entry_runs = []
+    for domain_index, (model_id, bindings) in enumerate(matrix_bindings.items()):
+        for arm_index, arm in enumerate(("parent", "source-family",
+                                         "independent-local")):
+            unknown_entry_runs.append(invoke_frozen_simplification_case(
+                bindings[arm], model_id, bindings["prefix"],
+                f"{model_id}:unknown:{arm}",
+                900.0 + domain_index * 20.0 + arm_index * 4.0,
+                "unknown-entry", "parent" if arm == "parent" else "revision"))
+    assert len(unknown_entry_runs) == 12
+    assert all(run["native_actions"] == 0 and
+               run["status"] == "abstained_state_binding_mismatch"
+               for run in unknown_entry_runs)
+    matrix_receipts = [receipt for arm_runs in acquired_simplification_16_context_runs.values()
+                       for run in arm_runs for receipt in run["receipts"]]
+    assert len(matrix_receipts) == len(set(matrix_receipts))
+    assert len(matrix_receipts) == 136
+    assert all(run["failure_report_count"] == 1 and
+               run["failure_reports_contextual"]
+               for run in acquired_simplification_16_context_runs["parent"]
+               if run["scenario"] in {"blocked-first", "warmup-and-blocked"})
+    failed_revision_matrix_runs = [run for arm in ("source-family", "independent-local")
+                                   for run in acquired_simplification_16_context_runs[arm]
+                                   if run["scenario"] in {
+                                       "blocked-first", "warmup-and-blocked"}]
+    assert all(run["failure_report_count"] >= 1 and
+               run["failure_reports_contextual"]
+               for run in failed_revision_matrix_runs), [
+                   (run["context_id"], run["failure_report_count"],
+                    run["failure_reports_contextual"],
+                    run["failure_report_details"])
+                   for run in failed_revision_matrix_runs
+                   if run["failure_report_count"] < 1 or
+                   not run["failure_reports_contextual"]]
+    assert all(run["receipt_authorizations_consumed"]
+               for arm_runs in acquired_simplification_16_context_runs.values()
+               for run in arm_runs)
+    acquired_simplification_16_context_evaluation = simplified_transfer_assembly.s.add_node(
+        "ProcedureRevisionEvaluation", {
+            "evaluation_id": "acquired-simplification-four-domain-16-context-coverage",
+            "comparison_kind": "acquired_simplification_parent_fallback_16_context",
+            "target_models": tuple(matrix_bindings),
+            "scenario_order": scenario_order,
+            "parent_context_count": len(acquired_simplification_16_context_runs["parent"]),
+            "source_family_context_count": len(
+                acquired_simplification_16_context_runs["source-family"]),
+            "independent_local_context_count": len(
+                acquired_simplification_16_context_runs["independent-local"]),
+            "parent_success_count": sum(run["success"] for run in
+                                         acquired_simplification_16_context_runs["parent"]),
+            "source_family_success_count": sum(run["success"] for run in
+                                                acquired_simplification_16_context_runs[
+                                                    "source-family"]),
+            "independent_local_success_count": sum(run["success"] for run in
+                                                    acquired_simplification_16_context_runs[
+                                                        "independent-local"]),
+            "source_family_regression_count": 0,
+            "independent_local_regression_count": 0,
+            "shortcut_verified_no_change_failure_count": sum(
+                not run["success"] for arm in ("source-family", "independent-local")
+                for run in acquired_simplification_16_context_runs[arm]),
+            "verified_parent_failure_report_count": sum(
+                run["failure_report_count"] for arm_runs in
+                acquired_simplification_16_context_runs.values() for run in arm_runs),
+            "unknown_entry_abstention_count": len(unknown_entry_runs),
+            "unknown_entry_false_activation_count": sum(
+                run["native_actions"] > 0 for run in unknown_entry_runs),
+            "native_action_count": sum(run["native_actions"] for arm_runs in
+                                        acquired_simplification_16_context_runs.values()
+                                        for run in arm_runs),
+            "distinct_receipt_count": len(matrix_receipts),
+            "full_work_accounting_complete": False,
+            "evidence_origin": "native_acquired_four_domain_simplification_matrix",
+        })
+    assert simplified_transfer_assembly.s.node(
+        acquired_simplification_16_context_evaluation)["attrs"][
+            "parent_success_count"] == 8
     acquired_fallback_evaluation = simplified_transfer_assembly.s.add_node(
         "ProcedureRevisionEvaluation", {
             "evaluation_id": "acquired-archive-simplification-parent-fallback",

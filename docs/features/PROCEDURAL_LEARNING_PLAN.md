@@ -3688,3 +3688,40 @@ unrelated-source runtime fallback, executable rollback after parent failure,
 full work accounting and cumulative break-even remain open. The later-learning,
 trusted-teacher judgment and relational-consequence requirements are still not
 integrated into this acquired comparison.
+
+#### Acquired simplification on the frozen 16-context set, 2026-12-14
+
+Completed the paired set using four acquired target domains (archive, ledger,
+specimen, cell) and four frozen callers per domain: ordinary,
+warmup-required, blocked-first and warmup-and-blocked. Each parent, source-family
+revision and independent-local revision ran in an isolated graph fork. This
+kept verified failure and revocation in one arm from changing another arm.
+Unknown-entry controls also ran for all three binding kinds in each domain.
+
+The parent succeeds on eight ordinary/warmup contexts and fails on the eight
+blocked contexts. Both shortened bindings match those outcomes in all 16
+contexts: eight successes apiece, no regressions, and no new coverage. The
+warmup caller first receives a verified no-change shortcut result, then the
+parent succeeds from the original entry. In blocked contexts, the parent
+fallback also fails with a retained residual report. All 12 unknown-entry
+controls abstain without action release. The matrix emits 136 distinct native
+receipts, each with consumed authorization; it records zero false activations.
+The measured action totals are 40 parent actions and 96 combined shortened
+arm actions. These are native execution counts only; acquisition, graph work,
+lookups, environment cloning, monitoring and engineering effort are not yet a
+complete work comparison.
+
+Validation:
+`PYTHONPATH=runners/dsl/python python -m pytest
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
+-q` -> `1 passed in 351.16s`.
+
+This closes the acquired simplification coverage and verified-no-change parent
+fallback comparison at the frozen four-domain, 16-context scale. It does not
+test unrelated-source runtime fallback, restore a parent binding after a
+verified parent failure, establish reuse break-even, or account for all work.
+The graph-level record keeps full work accounting incomplete. Procedure-enabled
+later learning, independent judgment under mistaken trusted evidence, and
+relational consequences kept distinct from decision weights remain required
+within the next revision comparison; the existing separate fixtures are not
+evidence that those gates are closed here.
