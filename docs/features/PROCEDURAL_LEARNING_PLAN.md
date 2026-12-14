@@ -175,10 +175,15 @@ preserved the parent procedure's relational consequences. A retained
 `counterexample` can remain receipt-verified and auditable, but it cannot
 contribute to complete relational accounting or satisfy the qualification
 gate. Decision-weight signatures remain separately recorded. The focused
-counterexample regression passes; the acquired revision comparison still
-needs the paired last-accessible-resource case through planner, parent and
-revised procedure, including the decision point and withheld qualification
-when a material distinction is lost.
+counterexample regression passes. The native held-out promotion fixture now
+links relational records to actual parent and candidate G3 actions in two
+paired contexts, varies only the participant dependency, holds decision
+weights fixed, and proves an explicit counterexample remains auditable while
+promotion is withheld. The fixture supplies the planner consequence signature
+as an evaluator record; it does not yet capture that signature from a live
+planner trace or demonstrate the planner passing it through the decision
+point. This is a qualification-path integration check, not closure of the full
+paired case in the acquired 16-context comparison.
 
 The checkboxes below are implementation and evidence tasks under this order.
 Completed synthetic fixtures are intermediate evidence, not grounds to claim

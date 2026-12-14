@@ -8750,9 +8750,9 @@ def test_qualified_cross_domain_binding_runs_through_native_g3_receipts():
     adapter.close()
 
 
-@pytest.mark.parametrize("require_relational_accounting", [False, True])
+@pytest.mark.parametrize("relational_case", ["disabled", "preserved", "counterexample"])
 def test_simplification_promotion_requires_native_heldout_sink_runs(
-        require_relational_accounting):
+        relational_case):
     from scripts.gen_process_lifting_seed import build as build_process_lifting_seed
     from scripts.gen_process_schema_seed import build as build_process_schema_seed
     from scripts.gen_response_inhibition_seed import build_seed as build_response_inhibition_seed
@@ -8768,6 +8768,7 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
     for policy_type in ("ProcessLiftingPolicy", "ResponseInhibitionPolicy"):
         adapter.inner.set_attr(adapter.s.nodes(policy_type)[0], "enabled", 1.0)
     lifting_policy = adapter.s.nodes("ProcessLiftingPolicy")[0]
+    require_relational_accounting = relational_case != "disabled"
     if require_relational_accounting:
         adapter.inner.set_attr(lifting_policy,
                                "require_relational_information_accounting", 1.0)
@@ -9064,6 +9065,48 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
     assert evaluation_attrs["native_action_savings"] == 2
     assert evaluation_attrs["parent_step_count"] == 3
     assert evaluation_attrs["revision_step_count"] == 2
+
+    if require_relational_accounting:
+        for index, ((context_id, _epoch), parent_run, revision_run) in enumerate(
+                zip(cases, parent_runs, revision_runs)):
+            dependent = index == 1
+            relation = ("last-accessible-unit", "participant-depends") if dependent else (
+                "last-accessible-unit", "no-participant-dependency")
+            consequence = ("learner-acquires-resource", "participant-loses-option") \
+                if dependent else ("learner-acquires-resource", "no-participant-option-loss")
+            evidence = adapter.s.add_node("ProcedureRelationalConsequenceEvidence", {
+                "evidence_id": f"native-ria:{context_id}",
+                "status": "pending", "evidence_origin": "native_g3_relational_observation",
+                "target_context_id": context_id, "target_context_index": index,
+                "relational_fact_signature": relation,
+                "planner_consequence_signature": consequence,
+                "affected_party_ids": ["participant-b"] if dependent else [],
+                "per_party_option_changes": ([{
+                    "party_id": "participant-b", "before": ["use-unit"], "after": [],
+                }] if dependent else []),
+                "lost_reachable_options": ["participant-b:use-unit"] if dependent else [],
+                "gained_reachable_options": ["learner:resource-access"],
+                "resource_burdens": ["last-accessible-unit-consumed"],
+                "effects_along_way": list(consequence),
+                "feasible_repairs": ["restore-unit-before-use"] if dependent else [],
+                "unknowns": [],
+                "learner_continuity_signature": "prior-capabilities-retained",
+                "replacement_or_rollback_effects": ["parent-definition-retained"],
+                "parent_consequence_signature": consequence,
+                "candidate_consequence_signature": consequence,
+                "parent_observed_state_key": "goal",
+                "candidate_observed_state_key": "goal",
+                "decision_weight_signature": "weights-fixed",
+                "relational_comparison_status": (
+                    "counterexample" if relational_case == "counterexample" and dependent
+                    else "preserved"),
+            })
+            adapter.inner.add_edge_unchecked(
+                evaluation, "has_relational_consequence_evidence", evidence)
+            for role, run in (("parent", parent_run), ("candidate", revision_run)):
+                action = run["ablation_action_requests"][-1]
+                adapter.inner.add_edge_unchecked(
+                    evidence, f"has_{role}_action_request", action)
     def add_program_step_evidence(step_index, context_id, run):
         action = run["ablation_action_requests"][step_index]
         evidence = adapter.s.add_node("ProcedureRevisionStepEvidence", {
@@ -9119,13 +9162,6 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
     adapter.inner.set_attr(misattributed_action, "task_context_id", context_b)
     adapter.inner.set_attr(second_step_evidence[context_b], "task_context_id", context_b)
     _run_to_fixpoint(adapter)
-    if require_relational_accounting:
-        assert not [version for version in adapter.inner.neighbours(proposal, "produced_revision")
-                    if adapter.s.node(version)["attrs"].get("version_id") ==
-                    proposal_attrs["proposal_id"] + ":held-out:v1"]
-        assert evaluation_attrs.get("relational_accounting_status") is None
-        adapter.close()
-        return
     versions = adapter.inner.neighbours(proposal, "produced_revision")
     planned_versions = [node for node in versions
                         if adapter.s.node(node)["attrs"].get("version_id") ==
@@ -9133,7 +9169,21 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
     promoted_versions = [node for node in versions
                          if adapter.s.node(node)["attrs"].get("version_id") ==
                          proposal_attrs["proposal_id"] + ":held-out:v1"]
-    assert len(planned_versions) == len(promoted_versions) == 1
+    assert len(planned_versions) == 1
+    if relational_case == "counterexample":
+        assert not promoted_versions
+        assert adapter.s.node(evaluation)["attrs"].get(
+            "relational_accounting_status") != "verified_complete"
+        counterexamples = [node for node in adapter.inner.neighbours(
+            evaluation, "has_relational_consequence_evidence")
+            if adapter.s.node(node)["attrs"].get(
+                "relational_comparison_status") == "counterexample"]
+        assert len(counterexamples) == 1
+        assert adapter.s.node(counterexamples[0])["attrs"]["status"] == \
+            "relational_evidence_verified"
+        adapter.close()
+        return
+    assert len(promoted_versions) == 1
     assert adapter.s.node(planned_versions[0])["attrs"]["executable"] is False
     assert adapter.s.node(promoted_versions[0])["attrs"]["evidence_status"] == \
         "revision_held_out_receipts_verified"
