@@ -3347,12 +3347,14 @@ Across the three specimen contexts, this records one retained caller, one new
 recovery caller, one matched abstention, and no observed false activation or
 regression. The specimen target phase accounts for 26 distinct native action
 receipts and one planner expansion, including two native parent acquisitions,
-repeated failure actions, branch witness actions and matched calls. Its branch
-witness observation records are still assembled by the fixture, and the
-previous source-family acquisition and requalification cost is outside this
-target-phase total. This extends acquired branch transfer across two held-out
-target models; it does not establish a frozen multi-domain coverage margin,
-complete cumulative work, or break-even.
+repeated failure actions, branch witness actions and matched calls. The two
+specimen target branch witnesses now change the simulated world through their
+native sink callback and derive the recorded observation from that resulting
+state. The earlier source-family witness records remain fixture-assembled,
+and their acquisition and requalification work is outside this target-phase
+total. This extends acquired branch transfer across two held-out target
+models; it does not establish a frozen multi-domain coverage margin, complete
+cumulative work, or break-even.
 
 The acquired lifecycle now records a paired frozen-scenario ledger across its
 ledger and specimen target models. Each model has the same normal,

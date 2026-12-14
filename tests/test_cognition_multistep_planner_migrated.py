@@ -4704,12 +4704,27 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
 
     def record_branch_history(revision, version_id, *, context_id, operation,
                               guard, resume, epoch, duration=1.3,
-                              intervention_unit="joule"):
+                              intervention_unit="joule", world_state=None):
         route = f"acquired_branch:{operation}"
         if not [node for node in branch_adapter.s.nodes("Reflex")
                 if branch_adapter.s.node(node)["attrs"].get("name") == operation]:
             branch_adapter.install_reflex(operation, term_to_json(Lit(True)), route)
             branch_adapter.register_reflex_response(route, lambda _current: None)
+        if world_state is not None:
+            def apply_branch_effect(current):
+                dispatching = [node for node in current.inner.neighbours(
+                    current.agent, "has_action_request")
+                    if current.s.node(node)["attrs"].get("status") == "dispatching"]
+                assert len(dispatching) == 1
+                action_attrs = current.s.node(dispatching[0])["attrs"]
+                assert world_state["state"] == action_attrs["precondition_state_key"]
+                assert action_attrs["precondition_state_key"] == guard
+                world_state["state"] = resume
+
+            reflex = next(node for node in branch_adapter.s.nodes("Reflex")
+                          if branch_adapter.s.node(node)["attrs"].get("name") == operation)
+            branch_adapter.register_reflex_response(
+                branch_adapter.s.node(reflex)["attrs"]["response"], apply_branch_effect)
         branch_adapter.inner.set_attr(branch_mode, "epoch", float(epoch))
         request_id = f"{context_id}:{operation}"
         action = branch_adapter.s.add_node("ActionRequest", {
@@ -4733,10 +4748,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         action_attrs = branch_adapter.s.node(action)["attrs"]
         assert action_attrs["status"] == "emitted"
         assert branch_adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+        observed_state = world_state["state"] if world_state is not None else resume
+        assert observed_state == resume
         observation = branch_adapter.s.add_node("ProcedureActionObservation", {
             "status": "verified", "action_request_id": request_id,
             "sink_receipt_id": action_attrs["sink_receipt_id"],
-            "source_epoch": float(epoch), "observed_state_key": resume,
+            "source_epoch": float(epoch), "observed_state_key": observed_state,
         })
         branch_adapter.inner.add_edge_unchecked(
             action, "has_procedure_action_observation", observation)
@@ -4751,6 +4768,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         })
         branch_adapter.inner.add_edge_unchecked(
             evidence, "has_step_action_request", action)
+        if world_state is not None:
+            branch_adapter.inner.set_attr(evidence, "world_transition_observed", True)
+            branch_adapter.inner.set_attr(evidence, "observed_state_key", observed_state)
         if revision is not None:
             branch_adapter.inner.add_edge_unchecked(
                 revision, "has_branch_evidence", evidence)
@@ -5861,13 +5881,22 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert branch_adapter.s.node(specimen_plan)["attrs"]["status"] == "solved"
     specimen_branch_evidence = []
     specimen_branch_actions = []
+    specimen_witness_worlds = []
     for suffix, epoch in (("a", 160.0), ("b", 161.0)):
+        witness_world = {"state": "specimen-stale"}
         action, evidence = record_branch_history(
             None, specimen_version_id, context_id=f"specimen-branch-{suffix}",
             operation="repair_specimen", guard="specimen-stale",
-            resume="specimen-entry", epoch=epoch, duration=1.0)
+            resume="specimen-entry", epoch=epoch, duration=1.0,
+            world_state=witness_world)
+        assert witness_world["state"] == "specimen-entry"
+        assert branch_adapter.s.node(evidence)["attrs"][
+            "world_transition_observed"] is True
+        assert branch_adapter.s.node(evidence)["attrs"][
+            "observed_state_key"] == "specimen-entry"
         specimen_branch_actions.append(action)
         specimen_branch_evidence.append(evidence)
+        specimen_witness_worlds.append(witness_world)
     specimen_evaluation = branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
         "evaluation_id": f"{specimen_version_id}:native-heldout-evaluation",
         "status": "held_out_evaluation_passed", "held_out_case_count": 2,
