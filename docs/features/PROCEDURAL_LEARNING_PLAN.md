@@ -3352,9 +3352,11 @@ specimen target branch witnesses now change the simulated world through their
 native sink callback and derive the recorded observation from that resulting
 state. The earlier source-family witness records remain fixture-assembled,
 and their acquisition and requalification work is outside this target-phase
-total. This extends acquired branch transfer across two held-out target
-models; it does not establish a frozen multi-domain coverage margin, complete
-cumulative work, or break-even.
+total. The unrelated red/blue family with a different intervention unit also
+receives no qualified binding on this specimen target. This extends acquired
+branch transfer across two held-out target models and repeats one unrelated-
+source rejection; it does not establish a frozen multi-domain coverage
+margin, complete cumulative work, or break-even.
 
 The acquired lifecycle now records a paired frozen-scenario ledger across its
 ledger and specimen target models. Each model has the same normal,
@@ -3374,7 +3376,7 @@ precision, or include complete source-family work and executable rollback.
 Validation from the current checkout:
 `PYTHONPATH=runners/dsl/python python -m pytest
 tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
-tests/test_process_lifting.py -q` -> `40 passed in 61.37s`.
+tests/test_process_lifting.py -q` -> `40 passed in 59.07s`.
 The broader frozen coverage comparison, executable rollback after revocation,
 later-learning, trusted-teacher judgment and live relational-accounting gates
 remain open.

@@ -5942,6 +5942,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                      if branch_adapter.s.node(binding)["attrs"].get(
                          "target_procedure_id") == specimen_revision_id],
     }
+    specimen_unrelated_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        specimen_revision_id and branch_adapter.s.node(binding)["attrs"].get(
+            "family_id") == branch_adapter.s.node(unrelated_branch_family)["attrs"].get(
+                "family_id")]
+    assert not [binding for binding in specimen_unrelated_bindings
+                if branch_adapter.s.node(binding)["attrs"].get("status") ==
+                "target_qualified"]
     specimen_independent_history = acquire(
         "specimen-model", "specimen-goal", "specimen-task-independent-replay",
         [("prepare_specimen", "s0", "specimen-entry", 1.0, 1.0),
@@ -6156,6 +6165,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "target_failure_action_count": len(branch_adapter.inner.neighbours(
             specimen_failure_proposal, "motivated_by_action_receipt")),
         "target_branch_witness_action_count": len(specimen_branch_actions),
+        "unrelated_family_qualified_binding_count": sum(
+            branch_adapter.s.node(binding)["attrs"].get("status") == "target_qualified"
+            for binding in specimen_unrelated_bindings),
         "revision_normal_action_count": len(specimen_normal),
         "revision_recovery_action_count": len(specimen_recovered),
         "parent_normal_action_count": len(specimen_parent_normal),
