@@ -3281,9 +3281,29 @@ receipts. The process-lifting and acquired lifecycle tests pass together
 (`40 passed`).
 
 This establishes that the graph can represent both transfer qualification
-and local rediscovery for the same acquired target branch. The execution uses
-the same target branch structure after both bindings exist, so it does not
-isolate which qualification caused dispatch or show a source-assisted action
-or total-work advantage. The held-out revision and fresh source witness still
-have synthetic evidence assembly in parts of the lifecycle; broad regression,
-unrelated-branch-source and fully paired cumulative work remain open.
+and local rediscovery for the same acquired target branch. The ledger recovery
+is now isolated twice on the same held-out task context, with only the local
+binding active and then only the source-family binding active. Each path emits
+the same five-action sequence with distinct receipts. This attributes
+successful recovery to both qualification paths but shows no invocation-action
+advantage for source transfer. The held-out revision and fresh source witness
+still have synthetic evidence assembly in parts of the lifecycle; broad
+regression and fully paired cumulative work remain open.
+
+#### Unrelated acquired branch-family control, 2026-12-14
+
+Added a branch-family negative control using separately acquired red and blue
+procedures. Their graph-proposed recovery revisions share a grounded outcome
+invariant and form a source family, while their intervention unit is `meter`;
+the archive and onward ledger target branches use `joule`. The unrelated
+family receives no qualified binding for either target. This exercises the
+family matcher after a real source family has formed, rather than treating a
+missing family proposal as a rejected transfer.
+
+The control costs 14 counted native actions (six source acquisition, four
+repeated failure actions and four branch-witness actions) plus two planner
+expansions. The matched lifecycle and process-lifting tests pass together
+(`40 passed`). This isolates one intervention-unit rejection with a shared
+outcome invariant; it does not establish broad unrelated-source precision or
+charge the complete source, revision, adaptation and control workload against
+the positive arm. The full-work and repeated break-even gates remain open.

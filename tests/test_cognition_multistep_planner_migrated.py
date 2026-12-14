@@ -4548,21 +4548,23 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         branch_adapter.agent, "has_network_mode_state")[0]
 
     def plan_source_expansion(parent, proposal, *, guard, resume,
-                              operation, duration, reuse_manifold):
+                              operation, duration, reuse_manifold,
+                              intervention_unit="joule"):
         parent_attrs = branch_adapter.s.node(parent)["attrs"]
         proposal_id = branch_adapter.s.node(proposal)["attrs"]["proposal_id"]
         budgets = branch_adapter.s.nodes("ThinkingBudget")
         remaining = (branch_adapter.s.node(budgets[0])["attrs"]["remaining"]
                      if budgets else 16.0)
         _, request, budget = _graph_planner(
-            [(guard, operation, resume, 2, duration, 1.0, "joule")],
+            [(guard, operation, resume, 2, duration, 1.0, intervention_unit)],
             remaining=remaining, required_horizon=duration,
             model_id=parent_attrs["source_model_id"],
             goal_id=f"{proposal_id}:resume", request_id=f"{proposal_id}:plan",
             start_state_key=guard, goal_state_key=resume,
             adapter=branch_adapter, mode=branch_mode,
             transition_id_prefix=f"{proposal_id}:transition:",
-            reuse_manifold_context=reuse_manifold)
+            reuse_manifold_context=reuse_manifold,
+            intervention_unit=intervention_unit)
         _run_to_fixpoint(branch_adapter)
         assert branch_adapter.s.node(request)["attrs"]["status"] == "solved", \
             {key: branch_adapter.s.node(request)["attrs"].get(key) for key in
@@ -4701,7 +4703,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         return proposal
 
     def record_branch_history(revision, version_id, *, context_id, operation,
-                              guard, resume, epoch, duration=1.3):
+                              guard, resume, epoch, duration=1.3,
+                              intervention_unit="joule"):
         route = f"acquired_branch:{operation}"
         if not [node for node in branch_adapter.s.nodes("Reflex")
                 if branch_adapter.s.node(node)["attrs"].get("name") == operation]:
@@ -4716,7 +4719,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "precondition_state_key": guard, "expected_state_key": resume,
             "effect_duration": duration, "effect_values": [[0.0]],
             "required_effort": [1.0], "effect_times": [[0.0]],
-            "effect_widths": [1.0], "intervention_unit": "joule",
+            "effect_widths": [1.0], "intervention_unit": intervention_unit,
         })
         branch_adapter.inner.add_edge_unchecked(
             branch_adapter.agent, "has_action_request", action)
@@ -4926,6 +4929,123 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "target_local_history_count"] == 2
     assert tuple(branch_adapter.s.node(local_branch_bindings[0])["attrs"][
         "target_context_pair"]) == ("archive-branch-a", "archive-branch-b")
+
+    # Matched unrelated-source control: independently acquired red/blue
+    # procedures share a compatible outcome invariant but use a different
+    # intervention unit from archive and ledger.
+    unrelated_branch_packages = []
+    for package in unrelated_simplification_sources:
+        copied = dict(package)
+        invariant_id = "unrelated-branch-shared-outcome"
+        copied["definition"] = dict(package["definition"],
+                                     source_goal_outcome_invariant_id=invariant_id)
+        copied["grounded_capability_invariant"] = {
+            "invariant_id": invariant_id,
+            "description": "the task result remains stable after verification",
+        }
+        unrelated_branch_packages.append(copied)
+    unrelated_branch_parents = [import_package(branch_adapter, package)
+                                for package in unrelated_branch_packages]
+    unrelated_branch_revisions = []
+    unrelated_branch_witness_actions = []
+    unrelated_branch_failure_action_count = 0
+    unrelated_branch_planner_expansions = 0.0
+    for parent, model_prefix, guard, resume, operation in (
+            (unrelated_branch_parents[0], "unrelated-red", "red-stale",
+             "red-entry", "repair_red"),
+            (unrelated_branch_parents[1], "unrelated-blue", "blue-stale",
+             "blue-entry", "repair_blue")):
+        failure_proposal = create_failure_driven_proposal(
+            parent, model_prefix=model_prefix, guard=guard)
+        unrelated_branch_failure_action_count += len(branch_adapter.inner.neighbours(
+            failure_proposal, "motivated_by_action_receipt"))
+        proposal, version_id, plan_request, _budget = plan_source_expansion(
+            parent, failure_proposal, guard=guard, resume=resume,
+            operation=operation, duration=1.0, reuse_manifold=True,
+            intervention_unit="meter")
+        unrelated_branch_planner_expansions += branch_adapter.s.node(plan_request)[
+            "attrs"]["expanded_count"]
+        evidence = []
+        for suffix, epoch in (("a", 140.0), ("b", 141.0)):
+            action, step_evidence = record_branch_history(
+                None, version_id, context_id=f"{model_prefix}-branch-{suffix}",
+                operation=operation, guard=guard, resume=resume, epoch=epoch,
+                duration=1.0, intervention_unit="meter")
+            unrelated_branch_witness_actions.append(action)
+            evidence.append(step_evidence)
+        evaluation = branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
+            "evaluation_id": f"{version_id}:native-source-evaluation",
+            "status": "held_out_evaluation_passed", "held_out_case_count": 2,
+            "transfer_partition_role": "source_witness",
+            "receipt_verified_history_count": 2,
+            "target_context_pair": (f"{model_prefix}-source-control",
+                                    f"{model_prefix}-branch-a",
+                                    f"{model_prefix}-branch-b"),
+            "all_receipts_verified": True, "coverage_preserved": True,
+            "constraints_preserved": True, "regression_count": 0,
+            "false_activation_count": 0, "recovery_branch_step_index": 0,
+            "recovery_branch_guard_state": guard,
+            "recovery_branch_program_term": [
+                ("step", 0, operation, guard, resume, 1.0, [[0.0]], [1.0],
+                 [[0.0]], [1.0], "meter")],
+            "recovery_branch_dispatch_count": 2,
+            "evidence_origin": "native_g3_held_out_execution",
+        })
+        branch_adapter.inner.add_edge_unchecked(
+            proposal, "has_revision_evaluation", evaluation)
+        for step_evidence in evidence:
+            branch_adapter.inner.add_edge_unchecked(
+                evaluation, "has_revision_step_evidence", step_evidence)
+        _run_to_fixpoint(branch_adapter)
+        promoted = [revision for revision in branch_adapter.inner.neighbours(
+            proposal, "produced_revision")
+            if branch_adapter.s.node(revision)["attrs"].get("version_id") == version_id]
+        assert len(promoted) == 1
+        assert branch_adapter.s.node(promoted[0])["attrs"][
+            "transfer_partition_role"] == "source_witness"
+        unrelated_branch_revisions.append(promoted[0])
+    unrelated_branch_families = [family for family in branch_adapter.s.nodes(
+        "ProcedureBranchProgramFamily")
+        if set(branch_adapter.s.node(family)["attrs"].get("source_models", ())) == {
+            "unrelated-red-model", "unrelated-blue-model"}]
+    assert len(unrelated_branch_families) == 1, {
+        "families": [branch_adapter.s.node(family)["attrs"] for family in
+                     branch_adapter.s.nodes("ProcedureBranchProgramFamily")],
+        "revisions": [branch_adapter.s.node(revision)["attrs"] for revision in
+                      unrelated_branch_revisions],
+    }
+    unrelated_branch_family = unrelated_branch_families[0]
+    assert branch_adapter.s.node(unrelated_branch_family)["attrs"][
+        "branch_profile"][1] == "meter"
+    archive_unrelated_branch_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get("family_id") ==
+        branch_adapter.s.node(unrelated_branch_family)["attrs"].get("family_id") and
+        branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        branch_adapter.s.node(target_revision)["attrs"].get("procedure_id")]
+    assert not [binding for binding in archive_unrelated_branch_bindings
+                if branch_adapter.s.node(binding)["attrs"].get("status") ==
+                "target_qualified"]
+    unrelated_branch_control_cost = {
+        "source_procedure_acquisition_actions": sum(
+            len(package["steps"]) for package in unrelated_branch_packages),
+        "repeated_failure_actions": unrelated_branch_failure_action_count,
+        "branch_witness_actions": len(unrelated_branch_witness_actions),
+        "planner_expansions": unrelated_branch_planner_expansions,
+        "qualified_archive_bindings": sum(
+            branch_adapter.s.node(binding)["attrs"].get("status") ==
+            "target_qualified" for binding in archive_unrelated_branch_bindings),
+    }
+    unrelated_branch_control_cost["counted_native_actions"] = sum(
+        unrelated_branch_control_cost[key] for key in (
+            "source_procedure_acquisition_actions", "repeated_failure_actions",
+            "branch_witness_actions"))
+    assert unrelated_branch_control_cost == {
+        "source_procedure_acquisition_actions": 6,
+        "repeated_failure_actions": 4, "branch_witness_actions": 4,
+        "planner_expansions": 2.0, "qualified_archive_bindings": 0,
+        "counted_native_actions": 14,
+    }
     assert len(branch_adapter.inner.neighbours(
         target_branch_action, "has_action_authorization")) == 1
     assert not [node for node in branch_adapter.s.nodes("ProcedureProgramBinding")
@@ -5328,6 +5448,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert len(ledger_revisions) == 1
     ledger_revision = ledger_revisions[0]
     ledger_revision_id = branch_adapter.s.node(ledger_revision)["attrs"]["procedure_id"]
+    unrelated_ledger_branch_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get("family_id") ==
+        branch_adapter.s.node(unrelated_branch_family)["attrs"].get("family_id") and
+        branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        ledger_revision_id]
+    assert not [binding for binding in unrelated_ledger_branch_bindings
+                if branch_adapter.s.node(binding)["attrs"].get("status") ==
+                "target_qualified"]
     ledger_bindings = [binding for binding in branch_adapter.s.nodes(
         "ProcedureBranchProgramBinding")
         if branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
