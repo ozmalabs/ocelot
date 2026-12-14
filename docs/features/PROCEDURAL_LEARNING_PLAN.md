@@ -4118,3 +4118,36 @@ or changing choice when decision weights vary. It is one paired target case,
 not a frozen relational population or a promotion-margin estimate. Trusted
 mistaken-teacher judgment, teacher-withdrawal later learning and complete work
 accounting still need to be integrated into the acquired comparison.
+
+#### Current-checkout developmental baseline rerun, 2026-12-15
+
+Reran the standalone later-learning, trusted-teacher replay and relational
+accounting controls together in the current checkout:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_qwen_curriculum_loop.py tests/test_teacher_construction_judgement.py
+tests/test_procedure_relational_accounting.py`
+-> `18 passed in 5.84s`.
+
+Then reran the acquired source-family, target revision and paired relational
+consequence lifecycle:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
+-> `1 passed in 371.62s`. The acquired multi-domain path and consequence pair
+remain intact in this checkout. These results still do not join later-skill
+acquisition or mistaken-teacher replay to that acquired lifecycle. Inspection
+also confirms the current Cognition planner's feasible-set selector minimizes
+represented intervention and uses `goal_rank` only to break equal-cost ties;
+it has no general decision-weight input. Therefore the existing fixtures that
+vary decision-weight signatures are not evidence of weight-sensitive planner
+choice. Keep consequence observations separate and preserve this as an open
+integration gap rather than adding synthetic weight claims to sink records.
+
+Next implementation step: bridge the acquired revision evidence to the
+teacher-off later-learning comparison so the acquired source revision is
+actually the retained abstraction used on a distinct subsequent learning
+task, with selective withdrawal, examples-only, fresh and unrelated-source
+controls. In the same acquired comparison, replay a trusted mistaken teacher
+claim and verify that its counterexample is retained without changing the
+learner's independent decision. Then add a planner-level decision-weight
+experiment only after a real weight input/choice path is available; keep the
+sink's fact and consequence records independent of that input.
