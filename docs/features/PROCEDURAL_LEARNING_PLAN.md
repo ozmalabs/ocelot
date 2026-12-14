@@ -3913,3 +3913,34 @@ multi-step execution. The relation projection is still placed on the modeled
 transition by the fixture, and the simplification promotion evidence path
 remains separate; this does not show relation inference, changed planner
 choice, or relationally gated promotion using this same execution.
+
+#### Focused developmental controls and acquired revision rerun, 2026-12-15
+
+The relational accounting unit fixture had fallen behind the verifier contract:
+it created receipt-linked action observations but omitted the planner
+projection trace and native sink profile records now required to bind the
+relational claim to the executed request. Updated the fixture to supply both
+records from the same action and receipt, preserving its unresolved-relation,
+observation-mismatch and consequence-mismatch controls. A counterexample or
+measured consequence mismatch remains auditable but does not complete
+accounting. This is a fixture correction; it adds no new runtime capability.
+
+The retained-procedure later-learning test, trusted-teacher judgment suite and
+relational accounting suite pass together (`11 passed`). The native held-out
+simplification-promotion cases pass (`5 passed`), and the acquired native
+cross-domain source/revision/target lifecycle reruns successfully (`1 passed
+in 361.32s`). The latter confirms the recorded acquired simplification and
+family path in this checkout; it does not join the three developmental
+controls to that lifecycle. Authority-scope evidence beyond consumed G3
+authorization, authorized bounded probes, and semantic abstention remain open
+in target binding. Keep all reuse and revision qualification opt-in while the
+missing target authority gate is addressed.
+
+Next in order: add an opt-in target binding gate grounded in evidence that
+identifies the authority scope for every reused action, with missing or
+ambiguous scope abstaining and mismatched scope rejected. Then integrate the
+procedure-enabled later-learning, mistaken-teacher judgment, and paired
+relational consequence cases into the same acquired cross-domain revision
+comparison, retaining separate ablations and the existing relational/weight
+separation. Do not count these focused pass totals as completion of the
+integrated developmental gate.

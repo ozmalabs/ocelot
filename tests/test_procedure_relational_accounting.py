@@ -25,6 +25,9 @@ def _paired_action(agent, context_id, role, state, receipt, *,
         "status": "emitted", "action_key": "collect_last_unit",
         "sink_route": f"native:{role}:collect_last_unit",
         "source_epoch": 20.0, "sink_receipt_id": receipt,
+        "planner_relational_projection_trace": [[
+            relational_fact_signature, relational_consequence_signature,
+        ]],
     })
     authorization = agent.s.add_node("ActionAuthorization", {
         "request_id": request_id, "status": "consumed",
@@ -40,8 +43,16 @@ def _paired_action(agent, context_id, role, state, receipt, *,
         "relational_fact_signature": relational_fact_signature,
         "relational_consequence_signature": relational_consequence_signature,
     })
+    profile = agent.s.add_node("ProcedureActionProfileObservation", {
+        "status": "verified", "evidence_origin": "native_sink_measurement",
+        "action_request_id": request_id, "sink_receipt_id": receipt,
+        "source_epoch": 20.0, "observed_state_key": state,
+        "observed_relational_fact_signature": relational_fact_signature,
+        "observed_relational_consequence_signature": relational_consequence_signature,
+    })
     agent.s.add_edge(action, "has_action_authorization", authorization, {})
     agent.s.add_edge(action, "has_procedure_action_observation", observation, {})
+    agent.s.add_edge(action, "has_action_profile_observation", profile, {})
     return action
 
 
@@ -95,6 +106,11 @@ def _record(agent, evaluation, index, *, dependent, weight_signature,
         ],
         "parent_consequence_signature": effect,
         "candidate_consequence_signature": candidate_effect,
+        "parent_observed_consequence_signature": effect,
+        "candidate_observed_consequence_signature": candidate_effect,
+        "parent_planner_relational_projection_trace": [[relation_signature, effect]],
+        "candidate_planner_relational_projection_trace": [
+            [relation_signature, candidate_effect]],
         "parent_observed_state_key": f"collected:{index}",
         "candidate_observed_state_key": f"collected:{index}",
         "decision_weight_signature": weight_signature,
