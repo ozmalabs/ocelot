@@ -2136,6 +2136,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
              family, "has_source_procedure")} == {
                  simplified_transfer_assembly.s.node(revision)["attrs"]["version_id"]
                  for revision in promoted_simplified_sources.values()})
+
     simplified_archive_bindings = [
         binding for binding in simplified_transfer_assembly.s.nodes(
             "ProcedureProgramBinding")
@@ -2340,6 +2341,198 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 "graph_edge_delta": graph_size_after[1] - graph_size_before[1],
             })
         return runs
+
+    # Repeat the paired target comparison from the same qualified-family
+    # checkpoint. Each target receives an isolated adapter fork so its
+    # imported histories and invocation receipts do not enlarge later
+    # fixpoint scans or leak into another target's evidence.
+    from domains.world_adapter_cow import fork_world_adapter
+
+    repeated_domain_costs = []
+    repeated_source_actions = 75
+    repeated_local_actions = 54
+    source_family_id = simplified_transfer_assembly.s.node(
+        simplified_source_family)["attrs"]["family_id"]
+    unrelated_family_id = simplified_transfer_assembly.s.node(
+        unrelated_family)["attrs"]["family_id"]
+    for domain_index in range(1, 12):
+        domain = f"reuse{domain_index:02d}"
+        model_id = f"{domain}-model"
+        goal_id = f"{domain}-goal"
+        target_package = acquire(
+            model_id, goal_id, f"{domain}-target-acquisition",
+            [(f"inspect_{domain}", "s0", f"{domain}-mid", 3.0, 1.5),
+             (f"report_{domain}", f"{domain}-mid", "goal", 1.0, 1.0)],
+            required_horizon=4.0)
+        local_package = acquire(
+            model_id, goal_id, f"{domain}-independent-acquisition",
+            [(f"inspect_{domain}", "s0", f"{domain}-mid", 3.0, 1.5),
+             (f"report_{domain}", f"{domain}-mid", "goal", 1.0, 1.0)],
+            source_epoch=5.0, required_horizon=4.0)
+        effects_by_model[model_id] = {
+            ("s0", f"inspect_{domain}"): f"{domain}-mid",
+            (f"{domain}-mid", f"report_{domain}"): "goal",
+        }
+        child = fork_world_adapter(simplified_transfer_assembly)
+        child_mode = child.s.nodes("NetworkModeState")[0]
+        for operation in (f"inspect_{domain}", f"report_{domain}"):
+            route = f"acquired_simplification:{operation}"
+            child.install_reflex(operation, term_to_json(Lit(True)), route)
+            child.register_reflex_response(route, simplified_source_sink)
+        target_procedure = import_package(child, target_package)
+        source_import_rule_steps = _run_to_fixpoint(child)
+        target_procedure_id = child.s.node(target_procedure)["attrs"]["procedure_id"]
+        source_bindings = [binding for binding in child.s.nodes(
+            "ProcedureProgramBinding")
+            if child.s.node(binding)["attrs"].get("target_procedure_id") ==
+            target_procedure_id and child.s.node(binding)["attrs"].get("family_id") ==
+            source_family_id and child.s.node(binding)["attrs"].get("status") ==
+            "target_qualified"]
+        assert len(source_bindings) == 1, {
+            "model_id": model_id,
+            "bindings": [child.s.node(binding)["attrs"]
+                         for binding in child.s.nodes("ProcedureProgramBinding")
+                         if child.s.node(binding)["attrs"].get(
+                             "target_procedure_id") == target_procedure_id],
+        }
+        local_procedure = import_package(child, local_package)
+        local_import_rule_steps = _run_to_fixpoint(child)
+        local_procedure_id = child.s.node(local_procedure)["attrs"]["procedure_id"]
+        local_bindings = [binding for binding in child.s.nodes(
+            "ProcedureProgramBinding")
+            if child.s.node(binding)["attrs"].get("target_procedure_id") ==
+            target_procedure_id and child.s.node(binding)["attrs"].get(
+                "binding_status") == "independently_qualified_local_procedure" and
+            child.s.node(binding)["attrs"].get("status") == "target_qualified"]
+        assert len(local_bindings) == 1, {
+            "model_id": model_id,
+            "independent_procedure_id": local_procedure_id,
+            "bindings": [child.s.node(binding)["attrs"]
+                         for binding in child.s.nodes("ProcedureProgramBinding")
+                         if child.s.node(binding)["attrs"].get(
+                             "target_model_id") == model_id],
+        }
+        base_assembly, base_mode = (simplified_transfer_assembly,
+                                   simplified_transfer_mode)
+        try:
+            simplified_transfer_assembly, simplified_transfer_mode = child, child_mode
+            contexts = (f"{domain}-frozen-a", f"{domain}-frozen-b")
+            source_runs = invoke_domain_binding(
+                source_bindings[0], f"repeated-family-{domain}",
+                180.0 + 2 * domain_index, model_id, contexts,
+                (f"inspect_{domain}", f"report_{domain}"))
+            local_runs = invoke_domain_binding(
+                local_bindings[0], f"repeated-local-{domain}",
+                180.0 + 2 * domain_index + 1, model_id, contexts,
+                (f"inspect_{domain}", f"report_{domain}"))
+            unrelated_qualified_count = sum(
+                child.s.node(binding)["attrs"].get("target_procedure_id") ==
+                target_procedure_id and child.s.node(binding)["attrs"].get(
+                        "family_id") == unrelated_family_id and child.s.node(binding)[
+                        "attrs"].get("status") == "target_qualified"
+                for binding in child.s.nodes("ProcedureProgramBinding"))
+        finally:
+            simplified_transfer_assembly, simplified_transfer_mode = (
+                base_assembly, base_mode)
+            child.close()
+        assert all(run["native_actions"] == 2 and
+                   run["planner_expansions"] == 0
+                   for run in source_runs + local_runs)
+        assert all(len(run["receipts"]) == len(set(run["receipts"])) == 2
+                   for run in source_runs + local_runs)
+        assert unrelated_qualified_count == 0
+        domain_cost = {
+            "model_id": model_id,
+            "frozen_context_ids": contexts,
+            "target_acquisition_native_actions": len(target_package["steps"]),
+            "independent_second_history_native_actions": len(local_package["steps"]),
+            "source_assisted_invocation_native_actions": sum(
+                run["native_actions"] for run in source_runs),
+            "independent_local_invocation_native_actions": sum(
+                run["native_actions"] for run in local_runs),
+            "source_transfer_import_graph_rule_progress_steps":
+                source_import_rule_steps,
+            "independent_local_import_graph_rule_progress_steps":
+                local_import_rule_steps,
+            "source_assisted_invocation_graph_rule_progress_steps": sum(
+                run["graph_rule_progress_steps"] for run in source_runs),
+            "independent_local_invocation_graph_rule_progress_steps": sum(
+                run["graph_rule_progress_steps"] for run in local_runs),
+            "source_assisted_counted_native_actions": len(target_package["steps"]) +
+                sum(run["native_actions"] for run in source_runs),
+            "independent_local_counted_native_actions": (
+                len(target_package["steps"]) + len(local_package["steps"]) +
+                sum(run["native_actions"] for run in local_runs)),
+            "target_receipt_learning_rule_steps": target_package[
+                "receipt_learning_graph_rule_progress_steps"],
+            "independent_receipt_learning_rule_steps": local_package[
+                "receipt_learning_graph_rule_progress_steps"],
+            "target_planner_expansions": target_package["planner_expanded_count"],
+            "independent_planner_expansions": local_package["planner_expanded_count"],
+            "unrelated_qualified_binding_count": unrelated_qualified_count,
+        }
+        assert domain_cost["source_assisted_counted_native_actions"] == 6
+        assert domain_cost["independent_local_counted_native_actions"] == 8
+        assert domain_cost["unrelated_qualified_binding_count"] == 0
+        repeated_domain_costs.append(domain_cost)
+        repeated_source_actions += domain_cost["source_assisted_counted_native_actions"]
+        repeated_local_actions += domain_cost["independent_local_counted_native_actions"]
+        if domain_index == 10:
+            assert (repeated_source_actions, repeated_local_actions) == (135, 134)
+        if domain_index == 11:
+            assert (repeated_source_actions, repeated_local_actions) == (141, 142)
+
+    assert next(index for index, cost in enumerate(repeated_domain_costs, 1)
+                if 75 + sum(item["source_assisted_counted_native_actions"]
+                            for item in repeated_domain_costs[:index]) <=
+                54 + sum(item["independent_local_counted_native_actions"]
+                         for item in repeated_domain_costs[:index])) == 11
+    repeated_source_graph_rule_steps = sum(
+        cost["target_receipt_learning_rule_steps"] +
+        cost["source_transfer_import_graph_rule_progress_steps"] +
+        cost["source_assisted_invocation_graph_rule_progress_steps"]
+        for cost in repeated_domain_costs)
+    repeated_local_graph_rule_steps = sum(
+        cost["target_receipt_learning_rule_steps"] +
+        cost["independent_receipt_learning_rule_steps"] +
+        cost["independent_local_import_graph_rule_progress_steps"] +
+        cost["independent_local_invocation_graph_rule_progress_steps"]
+        for cost in repeated_domain_costs)
+    repeated_source_planner_expansions = sum(
+        cost["target_planner_expansions"] for cost in repeated_domain_costs)
+    repeated_local_planner_expansions = sum(
+        cost["target_planner_expansions"] + cost["independent_planner_expansions"]
+        for cost in repeated_domain_costs)
+    repeated_break_even_cost = simplified_transfer_assembly.s.add_node(
+        "ProcedureRevisionEvaluation", {
+            "evaluation_id": "simplified-family-repeated-domain-action-break-even",
+            "comparison_kind": "matched_repeated_acquired_domain_native_action_break_even",
+            "initial_target_model_count": 3,
+            "additional_distinct_target_model_count": len(repeated_domain_costs),
+            "additional_target_model_ids": tuple(cost["model_id"]
+                                                  for cost in repeated_domain_costs),
+            "matched_contexts_per_target": 2,
+            "source_assisted_initial_native_actions": 75,
+            "independent_local_initial_native_actions": 54,
+            "source_assisted_final_native_actions": repeated_source_actions,
+            "independent_local_final_native_actions": repeated_local_actions,
+            "additional_reuses_until_native_action_break_even": 11,
+            "target_domain_costs": tuple(repeated_domain_costs),
+            "source_assisted_graph_rule_progress_steps":
+                repeated_source_graph_rule_steps,
+            "independent_local_graph_rule_progress_steps":
+                repeated_local_graph_rule_steps,
+            "source_assisted_planner_expansions":
+                repeated_source_planner_expansions,
+            "independent_local_planner_expansions":
+                repeated_local_planner_expansions,
+            "full_work_accounting_complete": False,
+            "evidence_origin": "isolated_native_planner_acquisition_and_g3_invocation",
+        })
+    assert simplified_transfer_assembly.s.node(repeated_break_even_cost)["attrs"][
+        "source_assisted_final_native_actions"] < simplified_transfer_assembly.s.node(
+            repeated_break_even_cost)["attrs"]["independent_local_final_native_actions"]
+
 
     ledger_contexts = ("ledger-frozen-a", "ledger-frozen-b")
     ledger_actions = ("inspect_ledger", "report_ledger")
@@ -2862,6 +3055,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert cumulative_three_domain_counted_native_actions == {
         "source_assisted": 75, "independent_local": 54,
     }
+    assert simplified_transfer_assembly.s.node(repeated_break_even_cost)["attrs"][
+        "source_assisted_initial_native_actions"] == \
+        cumulative_three_domain_counted_native_actions["source_assisted"]
+    assert simplified_transfer_assembly.s.node(repeated_break_even_cost)["attrs"][
+        "independent_local_initial_native_actions"] == \
+        cumulative_three_domain_counted_native_actions["independent_local"]
 
     evidence_assembly, _evidence_sources = assemble(
         acquired[:2], require_induced_evidence=True)

@@ -3404,10 +3404,47 @@ pytest case completed. It is not evidence for either arm or a break-even
 point, and no projected totals are promoted to measured results. The completed
 three-domain paired record remains 75 source-assisted versus 54 independent-
 local counted native actions, with full work accounting explicitly
-incomplete. Next, make the repeated comparison tractable by isolating each
-target trial from accumulated prior target state, then report an observed
-crossover or insufficient evidence. Preserve matched source-family,
-independent-local and unrelated-source controls and charge all measured
-acquisition, adaptation, invocation and recovery work. Keep the paired
-relational consequence test and procedure-enabled later-learning comparison
-in that same revision order; the two passing checks above do not close them.
+incomplete.
+
+#### Isolated repeated acquired-domain action crossover, 2026-12-14
+
+Repeated the paired comparison from a copy-on-write fork of the same
+qualified two-source family checkpoint for each new target model. Each of the
+eleven additional targets was planner-acquired in a distinct renamed model,
+then compared across the same two frozen contexts with source-family binding
+and independent local qualification. Each arm completed both two-step calls
+through native sinks, unique receipts and verified observations, with zero
+planner expansions during invocation. The specific unrelated red/blue
+family received no qualified binding in any added target. The evidence record
+retains per-target acquisition rule steps, transfer/local import rule steps,
+invocation rule steps and planner expansions.
+
+On the counted native sink-action measure, the observed cumulative totals are
+135 source-assisted versus 134 independent-local after ten added targets, and
+141 versus 142 after eleven. The paired native-action count therefore crosses
+at the eleventh additional target; this replaces the prior projection and
+interrupted repeated-graph attempt as action-count evidence. It does not
+establish total-work break-even: source-family construction and the complete
+revision/adaptation graph, lookup, recovery, teacher and human costs are not
+yet fully paired. The record keeps `full_work_accounting_complete` false and
+includes aggregate graph-rule steps and planner expansions only for the
+eleven added target trials.
+
+Validation from the current checkout:
+`PYTHONPATH=runners/dsl/python python -m pytest
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
+tests/test_process_lifting.py -q` -> `40 passed in 68.56s`; the focused
+acquired lifecycle including the aggregate cost fields passes (`1 passed in
+44.93s`).
+
+The remaining next gate in sequence is wider acquired coverage against the
+frozen four-domain, 16-context set, with newly covered callers, retained
+callers, abstentions, false activations and regressions compared against the
+parent and independent rediscovery. Keep family and local bindings isolated
+per arm and preserve rollback. Within that revision comparison, test a trusted
+teacher's mistaken proposal against supporting and contradictory evidence;
+run the paired last-accessible-resource case with consequences recorded
+separately from decision weights; and verify whether the retained procedure
+actually enables learning a distinct later skill. Count intervention,
+teacher and graph work. The current replay and RIA policy tests validate only
+their narrower fixtures and do not close these developmental gates.
