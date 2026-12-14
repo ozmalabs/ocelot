@@ -132,6 +132,36 @@ def _induced_step_gate(policy, step):
                   Gte(Count(N(step, "has_induced_transition_evidence")), L(2))))
 
 
+def _measured_profile_step_gate(policy, step):
+    profile_matches_step = Exists(
+        N(step, "has_action_profile_observation"), "measured_profile",
+        And(Eq(A("measured_profile", "status"), L("verified")),
+            Eq(A("measured_profile", "action_request_id"),
+               A(step, "source_request_id")),
+            Eq(A("measured_profile", "sink_receipt_id"),
+               A(step, "source_receipt_id")),
+            Eq(A("measured_profile", "source_epoch"), A(step, "source_epoch")),
+            Eq(A("measured_profile", "observed_state_key"),
+               A(step, "expected_state_key")),
+            Eq(A("measured_profile", "observed_duration"),
+               A(step, "effect_duration")),
+            Eq(A("measured_profile", "observed_effort"),
+               A(step, "required_effort")),
+            Eq(A("measured_profile", "observed_intervention_unit"),
+               A(step, "intervention_unit"))))
+    return Or(Eq(A(policy, "require_measured_action_profiles_for_transfer"), L(0.0)),
+              And(Eq(A(step, "profile_evidence_status"), L("sink_measured")),
+                  profile_matches_step))
+
+
+def _measured_profile_coverage(policy, procedure):
+    steps = N(procedure, "has_procedure_step")
+    measured = FilterList(steps, "measured_profiled_step",
+                          _measured_profile_step_gate(policy, "measured_profiled_step"))
+    return Or(Eq(A(policy, "require_measured_action_profiles_for_transfer"), L(0.0)),
+              Eq(Count(measured), Count(steps)))
+
+
 def _relational_information_gate(policy, evaluation):
     """Keep consequence observations separate from decision weights."""
     evidence = N(evaluation, "has_relational_consequence_evidence")
@@ -317,6 +347,7 @@ def materialize_induced_role_program_rule():
          ["agent", "has_procedure_definition", "target"]],
         And(policy_on(),
             Eq(A("pol", "require_induced_effect_evidence_for_transfer"), L(1.0)),
+            Eq(A("pol", "require_measured_action_profiles_for_transfer"), L(0.0)),
             Eq(A("target", "status"), L("candidate")),
             Eq(Count(N("target", "has_procedure_step")), A("target", "step_count")),
             Gte(A("target", "step_count"), L(1)),
@@ -442,6 +473,8 @@ def procedure_family_rule():
             Not(Eq(A("a", "source_task_id"), A("b", "source_task_id"))),
             Eq(A("a", "step_count"), A("b", "step_count")),
             Eq(source_a_units, source_b_units),
+            _measured_profile_coverage("pol", "a"),
+            _measured_profile_coverage("pol", "b"),
             Not(Eq(A("a", "program_term"), L(None))),
             Not(Eq(A("b", "program_term"), L(None))),
             Not(Eq(A("a", "role_program_term"), L(None))),
@@ -712,6 +745,7 @@ def procedure_segment_candidate_rule(profile_mode="exact", segment_length=2):
             Not(Eq(A(step_var, "source_request_id"), L(None))),
             Not(Eq(A(step_var, "source_receipt_id"), L(None))),
             _induced_step_gate("pol", step_var),
+            _measured_profile_step_gate("pol", step_var),
         ])
     linked_receipt_checks = []
     for step_var in [*step_vars_a, *step_vars_b]:
@@ -1839,6 +1873,10 @@ def procedure_target_alignment_rule():
          ["agent", "has_procedure_program_family", "family"],
          ["agent", "has_procedure_definition", "target"]],
         And(policy_on(),
+            _measured_profile_coverage("pol", "target"),
+            Or(Eq(A("pol", "require_measured_action_profiles_for_transfer"), L(0.0)),
+               Eq(A("target", "role_program_provenance"),
+                  L("sink_measured_action_profiles"))),
             Eq(A("family", "status"), L("witnessed_candidate")),
             Eq(A("family", "executable"), L(False)),
             Eq(A("target", "status"), L("candidate")),
@@ -2007,6 +2045,84 @@ def _verified_procedure_history(procedure, label):
                Eq(Count(invalid_steps), L(0)))
 
 
+def materialize_measured_procedure_step_profile_rule():
+    """Replace only projected profile fields backed by a receipt-linked sink reading."""
+    return rule(
+        "pl_materialize_measured_step_profiles_from_sink_observations",
+        OFFLINE_AREA, 30,
+        "When measured-profile transfer is enabled, replace projected duration, effort and unit only from a verified profile observation linked to the same action receipt and observed effect.",
+        [["agent", "has_process_lifting_policy", "pol"],
+         ["agent", "has_procedure_definition", "procedure"],
+         ["procedure", "has_procedure_step", "step"],
+         ["step", "derived_from_action_request", "action"],
+         ["action", "has_action_authorization", "authorization"],
+         ["action", "has_action_profile_observation", "profile_obs"]],
+        And(policy_on(),
+            Eq(A("pol", "require_measured_action_profiles_for_transfer"), L(1.0)),
+            Eq(A("procedure", "status"), L("candidate")),
+            Eq(A("procedure", "evidence_status"), L("whole_path_receipt_verified")),
+            Eq(A("procedure", "feedback_chain_status"), L("verified")),
+            Eq(A("step", "binding_status"), L("source_local_verified")),
+            Eq(A("action", "status"), L("emitted")),
+            Eq(A("authorization", "status"), L("consumed")),
+            Eq(A("authorization", "request_id"), A("action", "request_id")),
+            Eq(A("authorization", "action_key"), A("action", "action_key")),
+            Eq(A("authorization", "sink_route"), A("action", "sink_route")),
+            Eq(A("authorization", "source_epoch"), A("action", "source_epoch")),
+            Eq(A("profile_obs", "status"), L("verified")),
+            Eq(A("profile_obs", "evidence_origin"), L("native_sink_measurement")),
+            Eq(A("profile_obs", "action_request_id"), A("action", "request_id")),
+            Eq(A("profile_obs", "sink_receipt_id"), A("action", "sink_receipt_id")),
+            Eq(A("profile_obs", "source_epoch"), A("action", "source_epoch")),
+            Eq(A("profile_obs", "observed_state_key"), A("step", "expected_state_key")),
+            Gte(A("profile_obs", "observed_duration"), L(0.0)),
+            Gte(Count(A("profile_obs", "observed_effort")), L(1)),
+            Not(Eq(A("profile_obs", "observed_intervention_unit"), L(None))),
+            Not(Eq(A("step", "profile_evidence_status"), L("sink_measured"))),
+            _verified_procedure_history("procedure", "measured_profile")),
+        [["set_attr", "step", "projected_effect_duration", T(A("step", "effect_duration"))],
+         ["set_attr", "step", "projected_required_effort", T(A("step", "required_effort"))],
+         ["set_attr", "step", "projected_intervention_unit", T(A("step", "intervention_unit"))],
+         ["set_attr", "step", "effect_duration", T(A("profile_obs", "observed_duration"))],
+         ["set_attr", "step", "required_effort", T(A("profile_obs", "observed_effort"))],
+         ["set_attr", "step", "intervention_unit",
+          T(A("profile_obs", "observed_intervention_unit"))],
+         ["set_attr", "step", "profile_evidence_status", "sink_measured"],
+         ["add_edge", "step", "has_action_profile_observation", "profile_obs", {}]],
+        batch=False)
+
+
+def materialize_measured_profile_role_program_rule():
+    steps = N("target", "has_procedure_step")
+    measured_steps = FilterList(
+        steps, "measured_role_step",
+        Eq(A("measured_role_step", "profile_evidence_status"), L("sink_measured")))
+    return rule(
+        "pl_materialize_role_program_from_measured_action_profiles",
+        OFFLINE_AREA, 31,
+        "Rebuild normalized alignment roles from measured target profiles only after every target step has a receipt-linked sink measurement.",
+        [["agent", "has_process_lifting_policy", "pol"],
+         ["agent", "has_procedure_definition", "target"]],
+        And(policy_on(),
+            Eq(A("pol", "require_measured_action_profiles_for_transfer"), L(1.0)),
+            Eq(A("target", "status"), L("candidate")),
+            Eq(A("target", "evidence_status"), L("whole_path_receipt_verified")),
+            Eq(A("target", "feedback_chain_status"), L("verified")),
+            Gt(A("target", "step_count"), L(0)),
+            Eq(Count(steps), A("target", "step_count")),
+            Eq(Count(measured_steps), A("target", "step_count")),
+            _verified_procedure_history("target", "measured_roles"),
+            Not(Eq(A("target", "role_program_provenance"),
+                   L("sink_measured_action_profiles")))),
+        [["set_attr", "target", "path_role_program_term",
+          T(A("target", "role_program_term"))],
+         ["set_attr", "target", "role_program_term",
+          T(_induced_role_program_term("target"))],
+         ["set_attr", "target", "role_program_provenance",
+          "sink_measured_action_profiles"]],
+        batch=False)
+
+
 def qualify_local_procedure_from_independent_histories_rule():
     """Make a locally learned procedure executable without a transfer family."""
     def locally_verified_history(procedure):
@@ -2156,6 +2272,16 @@ def procedure_target_qualification_from_family_rule():
         Eq(A("target", "role_program_provenance"),
            L("receipt_verified_target_history")),
         _verified_procedure_history("target", "family_observed_target"))
+    measured_target_alignment = And(
+        Eq(A("target", "role_program_provenance"),
+           L("sink_measured_action_profiles")),
+        _measured_profile_coverage("pol", "target"))
+    target_role_alignment = Or(
+        And(Eq(A("pol", "require_measured_action_profiles_for_transfer"), L(1.0)),
+            measured_target_alignment),
+        And(Eq(A("pol", "require_measured_action_profiles_for_transfer"), L(0.0)),
+            Or(Eq(A("pol", "require_induced_effect_evidence_for_transfer"), L(0.0)),
+               induced_target_alignment)))
     return rule(
         "pl_qualify_target_binding_from_family_and_one_local_trace", OFFLINE_AREA, 41,
         "With explicit opt-in, combine two distinct-model whole-path sources and one receipt-verified target procedure containing exactly one matching normalized family window; every later action remains receipt-gated.",
@@ -2194,8 +2320,8 @@ def procedure_target_qualification_from_family_rule():
                       L("revision_held_out_receipts_verified")),
                    Eq(A("target", "transfer_partition_role"), L("target_held_out")))),
             Eq(A("target", "feedback_chain_status"), L("verified")),
-            Or(Eq(A("pol", "require_induced_effect_evidence_for_transfer"), L(0.0)),
-               induced_target_alignment),
+            _measured_profile_coverage("pol", "target"),
+            target_role_alignment,
             _verified_procedure_history("target", "family_target"),
             Eq(A("target", "source_model_id"), A("binding", "target_model_id")),
             Not(Eq(A("target", "source_model_id"), source_model_a)),
@@ -5032,6 +5158,7 @@ def build():
             "branch_transfer_enabled": 0.0,
             "independent_branch_qualification_enabled": 0.0,
             "require_induced_effect_evidence_for_transfer": 0.0,
+            "require_measured_action_profiles_for_transfer": 0.0,
             "require_relational_information_accounting": 0.0,
         }}],
         "edges": [{"src": {"role": "agent_root"}, "type": "has_process_lifting_policy",
@@ -5112,6 +5239,7 @@ def build():
             ("ProcedureDefinition", "composes_recovery_from", "ProcedureDefinition"),
             ("ProcedureStep", "inherited_from_parent_step", "ProcedureStep"),
             ("ProcedureStep", "derived_from_action_request", "ActionRequest"),
+            ("ProcedureStep", "has_action_profile_observation", "ProcedureActionProfileObservation"),
             ("ActionRequest", "has_action_authorization", "ActionAuthorization"),
             ("ActionRequest", "has_action_observation", "ImaginedActionObservation"),
             ("ProcedureRevisionEvaluation", "has_revision_step_evidence", "ProcedureRevisionStepEvidence"),
@@ -5131,6 +5259,8 @@ def build():
             ("ProcedureBranchProgramBinding", "qualifies_recovery_branch_step", "ProcedureStep"),
         ]),
         "rules": [source_family_rule(), target_instance_rule(), procedure_family_rule(),
+                  materialize_measured_procedure_step_profile_rule(),
+                  materialize_measured_profile_role_program_rule(),
                   retain_family_capability_invariant_evidence_rule(),
                   procedure_segment_candidate_rule(),
                   procedure_segment_candidate_rule("generalized"),

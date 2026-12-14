@@ -948,9 +948,19 @@ complete Rust library suite passes as well (927 passed, 4 ignored).
   profile projections rather than target-observed bounds. The host sink API now
   accepts an explicit `ActionObservationResult`; after native commit the adapter
   links its measured profile to the emitted request and G3 receipt as a separate
-  `ProcedureActionProfileObservation`. The new channel is not yet required by
-  target qualification, so existing projections remain the active comparison
-  basis. Authority checks beyond the consumed G3 token, bounded probing and
+  `ProcedureActionProfileObservation`. The new channel is not required by
+  default, so existing projections remain the default comparison basis. An
+  opt-in measured-profile policy now requires every source and target step to
+  have a verified native-sink duration, effort and unit observation linked to
+  the same request, consumed authorization, receipt, epoch and observed state.
+  It retains the original profile as `projected_*`, uses measured values to
+  rebuild alignment roles, and blocks qualification if measurements are missing
+  or the target profile falls outside the witnessed family. A focused fixture
+  passes the matching case and rejects both absent measurements and an
+  out-of-family target profile. This is a synthetic policy path over sink-shaped
+  evidence; it does not yet measure a live world through the adapter in a
+  transferred family. Authority checks beyond the consumed G3 token, bounded
+  probing and
   semantic abstention remain open. The source-
   assisted route still requires complete target-local history. The native
   amortization test reuses one source family in two held-out target models and
@@ -3766,3 +3776,31 @@ later learning, independent judgment under mistaken trusted evidence, and
 relational consequences kept distinct from decision weights remain required
 within the next revision comparison; the existing separate fixtures are not
 evidence that those gates are closed here.
+
+#### Measured profile gate, 2026-12-15
+
+Added an opt-in path that can use `ActionObservationResult` values captured by
+the native sink adapter as procedure profiles. It checks the profile evidence
+against the same action request, consumed authorization, receipt, source epoch
+and observed state already used to verify the procedure history. The graph
+preserves planner projections in `projected_effect_duration`,
+`projected_required_effort` and `projected_intervention_unit`, then constructs
+alignment roles from measured values only when every step is covered. The
+policy defaults off, preserving current qualification behavior.
+
+The new graph fixture uses two source domains and a third target. Matching
+measured profiles qualify the target and preserve distinct projected and
+measured values; a target without measurements and one with an out-of-family
+measurement do not qualify. Validation:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_process_lifting.py tests/test_action_profile_observation.py` ->
+`43 passed in 24.24s`.
+
+The fixture's profile observations are synthetic graph records. The adapter
+capture API has separate native sink receipt tests, but a live transferred
+family has not yet been qualified from measurements returned by a real sink.
+The acquired four-domain revision comparison is being rerun against the
+regenerated default-off seed; its outcome will be recorded separately. This
+increment strengthens target profile evidence only. It does not close the open
+gates for authority scope, later learning, independent judgment, relational
+consequence continuity, wider coverage or cumulative break-even.

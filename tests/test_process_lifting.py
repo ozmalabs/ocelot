@@ -470,6 +470,118 @@ def test_receipt_verified_procedures_form_inactive_cross_model_family():
         families[0], "has_source_procedure")[0])["program_term"]
 
 
+def test_transfer_can_require_sink_measured_profiles_for_source_and_target_roles():
+    def run_target_profile(target_profile=None):
+        agent = _procedure_family_agent()
+        policy = agent.nodes("ProcessLiftingPolicy")[0]
+        agent.s.set_attr(policy, "source_assisted_target_qualification_enabled", 1.0)
+        agent.s.set_attr(policy, "require_shared_capability_invariant_for_transfer", 0.0)
+        agent.s.set_attr(policy, "require_measured_action_profiles_for_transfer", 1.0)
+
+        programs = [
+            ("source-a", "model-a", "task-a", [
+                ("load_a", "a-entry", "a-middle", "joule", 90.0, 9.0),
+                ("save_a", "a-middle", "a-goal", "joule", 90.0, 9.0),
+            ], ((2.0, 1.0), (4.0, 2.0))),
+            ("source-b", "model-b", "task-b", [
+                ("prep_b", "b-start", "b-entry", "joule", 90.0, 9.0),
+                ("read_b", "b-entry", "b-middle", "joule", 90.0, 9.0),
+                ("close_b", "b-middle", "b-goal", "joule", 90.0, 9.0),
+            ], ((1.0, 0.5), (2.0, 1.0), (4.0, 2.0))),
+            ("target", "model-target", "task-target", [
+                ("prep_target", "t-start", "t-entry", "joule", 90.0, 9.0),
+                ("read_target", "t-entry", "t-middle", "joule", 90.0, 9.0),
+                ("close_target", "t-middle", "t-goal", "joule", 90.0, 9.0),
+            ], target_profile),
+        ]
+
+        definitions = []
+        for history_index, (procedure_id, model_id, task_id, operations, measured) in enumerate(
+                programs):
+            procedure = _procedure_definition(
+                agent, procedure_id, model_id, task_id, operations)
+            definitions.append(procedure)
+            if measured is None:
+                continue
+            for step_index, (instruction, profile) in enumerate(zip(
+                    agent.attrs(procedure)["program_term"], measured), start=1):
+                step = agent.s.add_node("ProcedureStep", {
+                    "step_id": f"{procedure_id}:measured-step:{step_index}",
+                    "step_index": step_index, "binding_status": "source_local_verified",
+                    "source_request_id": f"{procedure_id}:request:{step_index}",
+                    "source_receipt_id": f"{procedure_id}:receipt:{step_index}",
+                    "source_epoch": float(20 + history_index),
+                    "operation_key": instruction[2],
+                    "precondition_state_key": instruction[3],
+                    "expected_state_key": instruction[4],
+                    "effect_duration": instruction[5], "effect_values": instruction[6],
+                    "required_effort": instruction[7], "effect_times": instruction[8],
+                    "effect_widths": instruction[9], "intervention_unit": instruction[10],
+                })
+                agent.s.add_edge(procedure, "has_procedure_step", step, {})
+                _link_verified_source_step(
+                    agent, procedure, step, epoch=float(20 + history_index))
+                action = agent.s.neighbours(step, "derived_from_action_request")[0]
+                action_attrs = agent.attrs(action)
+                profile_observation = agent.s.add_node(
+                    "ProcedureActionProfileObservation", {
+                        "status": "verified", "evidence_origin": "native_sink_measurement",
+                        "action_request_id": action_attrs["request_id"],
+                        "sink_receipt_id": action_attrs["sink_receipt_id"],
+                        "source_epoch": action_attrs["source_epoch"],
+                        "observed_state_key": instruction[4],
+                        "observed_duration": profile[0],
+                        "observed_effort": (profile[1],),
+                        "observed_intervention_unit": instruction[10],
+                    })
+                agent.s.add_edge(
+                    action, "has_action_profile_observation", profile_observation, {})
+
+        for _ in range(7):
+            agent.s.tick(1000)
+        families = [family for family in agent.nodes("ProcedureProgramFamily")
+                    if set(agent.attrs(family).get("source_models", ())) ==
+                    {"model-a", "model-b"}]
+        bindings = [binding for binding in agent.nodes("ProcedureProgramBinding")
+                    if agent.attrs(binding).get("target_procedure_id") == "target" and
+                    families and agent.attrs(binding).get("family_id") ==
+                    agent.attrs(families[0]).get("family_id")]
+        return agent, definitions, families, bindings
+
+    expected_profiles = ((1.0, 0.5), (2.0, 1.0), (4.0, 2.0))
+    agent, definitions, families, bindings = run_target_profile(expected_profiles)
+    assert len(families) == 1
+    assert len(bindings) == 1
+    target = definitions[2]
+    target_steps = sorted(agent.s.neighbours(target, "has_procedure_step"),
+                          key=lambda step: agent.attrs(step)["step_index"])
+    assert [agent.attrs(step)["projected_effect_duration"] for step in target_steps] == [
+        90.0, 90.0, 90.0]
+    assert [agent.attrs(step)["effect_duration"] for step in target_steps] == [
+        1.0, 2.0, 4.0]
+    assert all(agent.attrs(step)["profile_evidence_status"] == "sink_measured"
+               for step in target_steps)
+    assert agent.attrs(target)["role_program_provenance"] == \
+        "sink_measured_action_profiles"
+
+    unmeasured_agent, _definitions, unmeasured_families, unmeasured_bindings = \
+        run_target_profile(None)
+    assert len(unmeasured_families) == 1
+    assert not unmeasured_bindings
+    assert not [binding for binding in unmeasured_agent.nodes("ProcedureProgramBinding")
+                if unmeasured_agent.attrs(binding).get("target_model_id") == "model-target" and
+                unmeasured_agent.attrs(binding).get("status") == "target_qualified"]
+
+    out_of_family_profile = ((1.0, 0.5), (3.0, 1.0), (6.0, 2.0))
+    mismatch_agent, _definitions, mismatch_families, mismatch_bindings = \
+        run_target_profile(out_of_family_profile)
+    assert len(mismatch_families) == 1
+    assert not mismatch_bindings
+    assert not [binding for binding in mismatch_agent.nodes("ProcedureProgramBinding")
+                if mismatch_agent.attrs(binding).get("target_model_id") == "model-target" and
+                mismatch_agent.attrs(binding).get("status") == "target_qualified"]
+
+
 def _target_branch_history(agent, target, *, request_id, operation,
                            context_id="heldout-blocked", epoch=7.0):
     action = agent.s.add_node("ActionRequest", {
