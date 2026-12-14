@@ -2716,6 +2716,58 @@ replay, with equal engine and budgets. Selective withdrawal must remove only
 the retained procedure while preserving the source evidence and unrelated
 experience.
 
+#### Controlled retained-program candidate for later learning, 2026-12-14
+
+The teaching episode now has an opt-in experimental path that takes a
+previously verified lesson's retained `Program`, rebinds its argument names
+using the task's declared role order, and offers the resulting
+`ProgramReuseCandidate` to the new goal. The candidate links its exact source
+program, source lesson record, source goal, four source observations, role
+bindings and target examples. It enters the existing reflected execution and
+native row-verdict/adoption path; rejected candidates, their graph-generated
+counterexamples and fallback work remain in the saved checkpoint. The
+independent held-out evaluator now returns a zero score when a previously
+accepted goal no longer has an attached program, so selective withdrawal is
+measured as loss of the executable skill instead of raising an error.
+
+In the paired offline probe, the source lesson learns the inclusive two-role
+comparison with four teacher examples and 3,410 enumerator candidates tested.
+The next goal uses new argument names and the same four target teacher rows.
+Both the reuse and examples-only arms also receive the same four source
+examples rebound to the target names; the examples-only copy has only the
+source program's accepted-program links withdrawn, leaving its lesson and
+observations intact. A fresh target arm receives only the four target rows.
+All three target arms pass the independent five-case held-out evaluator after
+checkpoint reload. The retained-program arm tests zero enumerator candidates;
+examples-only tests 3,413 and fresh tests 3,410. Each episode uses one
+deterministic local-teacher proposal. The reused checkpoint retains and
+replays the source skill at 5/5 as well as the target skill at 5/5; the
+withdrawn arm has no retained source program and scores 0/5 on that prior
+skill. This is one causal mechanism demonstration: the program itself reaches
+the new goal and avoids enumerative search while preserving the old caller.
+
+A changed-relation control offers the inclusive source procedure to a strict
+`usage > limit` goal, with contradictory target examples. The native goal
+rejects it, retains counterexamples, tries its ordinary bounded search
+(200,000 candidate tests), then records `gapped`; it does not adopt the source
+procedure. This is a bounded refusal result, not the independent-judgment
+gate's trusted-teacher challenge.
+
+Selection of the source lesson and positional role map is still an explicit
+experimental intervention; the learner graph did not choose the source.
+The examples-only arm's source-example exposure is also explicitly selected.
+The teacher is a deterministic test double, not the live Qwen stream. The
+counts cover enumerator candidates and teacher rounds only; graph-rule,
+transduction, consolidation, recovery and human/developer time are not fully
+charged. This remains same-domain argument renaming, not cross-domain transfer,
+repeated-cycle benefit or break-even evidence. The production route stays
+opt-in until graph-owned source selection, evidence-derived role binding,
+broader target families and full cost accounting are established. Independent
+judgment against a trusted teacher and the paired relational-consequence test
+remain separate open gates. The curriculum, teacher-judgment, engine
+provenance and learning-round-trip suites pass together (`20 passed`); the
+checkout's rebuilt native engine is `3302ab1fbc9a`.
+
 Exit when the revision succeeds in additional held-out context families
 while retaining prior competence within frozen margins and respecting the
 same constraints. Report coverage by family, false activations, abstentions,

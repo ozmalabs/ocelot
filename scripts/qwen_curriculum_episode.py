@@ -85,7 +85,159 @@ def independent_score(checkpoint, stage, goal_id, environment):
     return json.loads(result.stdout)
 
 
-def episode(directory, previous=None, lineage_parent_sha256=None):
+def _rename_program_roles(value, role_bindings):
+    """Mechanically rebind a retained program's named arguments.
+
+    This is a candidate transducer, not a verdict: every rebased program still
+    enters the ordinary native row evaluation and acceptance rules.
+    """
+    if isinstance(value, dict):
+        result = {role_bindings.get(key, key): _rename_program_roles(item, role_bindings)
+                  for key, item in value.items()}
+        if (value.get("type") in {"Var", "ProgDefFnParam"}
+                and value.get("name") in role_bindings):
+            result["name"] = role_bindings[value["name"]]
+        return result
+    if isinstance(value, list):
+        return [_rename_program_roles(item, role_bindings) for item in value]
+    return value
+
+
+def _declared_role_bindings(source_stage, target_stage):
+    source_roles = source_stage["input_names"]
+    target_roles = target_stage["input_names"]
+    if (len(source_roles) != len(target_roles)
+            or len(set(source_roles)) != len(source_roles)
+            or len(set(target_roles)) != len(target_roles)
+            or not all(isinstance(role, str) and role for role in source_roles + target_roles)):
+        raise ValueError("Source and target tasks do not admit one-to-one role bindings")
+    return dict(zip(source_roles, target_roles))
+
+
+def _synthesize_from_retained_program(specification, rows, previous,
+                                      source_stage_id, target_stage_id):
+    """Offer one explicitly selected retained program to a new native goal.
+
+    The source-stage choice is an experimental intervention supplied by the
+    caller. The graph records its exact source and role mapping; native
+    synthesis rules evaluate the candidate and decide whether it is accepted.
+    """
+    from domains import prog_synthesis
+
+    adapter = WorldAdapter.load(previous)
+    substrate, agent = adapter.s, adapter.agent
+    source_stage = stage_for_id(source_stage_id)
+    target_stage = stage_for_id(target_stage_id)
+    source_records = [record for record in substrate.nodes("QwenCurriculumRecord")
+                      if substrate.node(record)["attrs"].get("stage") == source_stage_id
+                      and substrate.node(record)["attrs"].get("status") == "verified"]
+    if len(source_records) != 1:
+        raise ValueError("Reuse requires exactly one verified source lesson record")
+    source_record = source_records[0]
+    source_programs = substrate.neighbours(source_record, "retains_program")
+    if len(source_programs) != 1:
+        raise ValueError("Verified source lesson must retain exactly one program")
+    source_program = source_programs[0]
+    source_attrs = substrate.node(source_program)["attrs"]
+    source_ir = json.loads(source_attrs["program"])
+    source_goal_id = substrate.node(source_record)["attrs"].get("goal_id")
+    source_goals = [goal for goal in substrate.nodes("Goal")
+                    if goal.value == source_goal_id]
+    if len(source_goals) != 1:
+        raise ValueError("Source lesson must resolve to exactly one synthesis goal")
+    source_messages = substrate.neighbours(source_goals[0], "about_message")
+    if len(source_messages) != 1:
+        raise ValueError("Source synthesis goal must link exactly one observed request")
+    source_observations = substrate.neighbours(source_messages[0], "has_example")
+    if not source_observations:
+        raise ValueError("Source procedure has no retained training observations")
+    role_bindings = _declared_role_bindings(source_stage, target_stage)
+    source_params = set()
+    pending = [source_ir]
+    while pending:
+        term = pending.pop()
+        if isinstance(term, dict):
+            if term.get("type") == "ProgDefFnParam":
+                source_params.add(term.get("name"))
+            pending.extend(term.values())
+        elif isinstance(term, list):
+            pending.extend(term)
+    if source_params != set(source_stage["input_names"]):
+        raise ValueError("Retained program parameters do not match source task roles")
+    candidate_ir = _rename_program_roles(source_ir, role_bindings)
+
+    prog_synthesis.ensure_program_synthesis(
+        substrate, substrate._inner, agent, load_bigrams=False)
+    message = prog_synthesis.ingest_spec(
+        substrate, agent, specification, rows)
+    # Let the native rules materialize and initialize the new Goal. The
+    # experimental source candidate is attached only after that graph exists.
+    substrate._inner.run_rules(400000)
+    goals = substrate.in_neighbours(message, "about_message")
+    if len(goals) != 1:
+        raise RuntimeError("New synthesis request did not create exactly one goal")
+    goal = goals[0]
+    candidate = substrate.add_node("ProgramReuseCandidate", {
+        "candidate_id": f"reuse:{source_stage_id}->{target_stage_id}",
+        "status": "offered_to_native_evaluator",
+        "source_stage_id": source_stage_id,
+        "target_stage_id": target_stage_id,
+        "source_program_id": str(source_program),
+        "source_record_id": str(source_record),
+        "source_goal_id": source_goal_id,
+        "source_observation_count": len(source_observations),
+        "role_bindings": json.dumps(role_bindings, sort_keys=True),
+        "candidate_ir": json.dumps(candidate_ir, sort_keys=True),
+        "selection_authority": "explicit_experimental_intervention",
+        "verdict_authority": "native_program_synthesis_rules",
+    })
+    substrate.add_edge_unchecked(agent, "has_program_reuse_candidate", candidate)
+    substrate.add_edge_unchecked(candidate, "derived_from_program", source_program)
+    substrate.add_edge_unchecked(candidate, "uses_source_lesson_record", source_record)
+    for observation in source_observations:
+        substrate.add_edge_unchecked(candidate, "uses_source_observation", observation)
+    substrate.add_edge_unchecked(candidate, "targets_goal", goal)
+    substrate.add_edge_unchecked(goal, "has_program_reuse_candidate", candidate)
+    for row in substrate.neighbours(message, "has_example"):
+        substrate.add_edge_unchecked(candidate, "evaluated_against_example", row)
+
+    # Enter the same reflected execution and native verdict path as generated
+    # programs. This explicitly intervened treatment arm does not claim that
+    # Jabberwock selected the source procedure autonomously.
+    substrate.set_attr(goal, "ps_attempts", 1.0)
+    substrate.set_attr(goal, "ps_ir", json.dumps(candidate_ir))
+    substrate.set_attr(goal, "ps_ir_built", 1.0)
+    substrate.set_attr(goal, "ps_procedure_reuse_candidate_id",
+                       substrate.node(candidate)["attrs"]["candidate_id"])
+    substrate.set_attr(goal, "status", "eval_pending")
+    prog_synthesis.pump(substrate, agent)
+    result = prog_synthesis.read_goal(substrate, goal)
+    substrate.set_attr(candidate, "status", "native_accepted"
+                       if result["status"] == "accepted" else "native_rejected")
+    return adapter, result, candidate
+
+
+def _retained_example_rows(previous, source_stage_id, target_stage_id):
+    """Expose the source lesson's same rows under the declared target roles."""
+    source_stage = stage_for_id(source_stage_id)
+    target_stage = stage_for_id(target_stage_id)
+    adapter = WorldAdapter.load(previous)
+    records = [record for record in adapter.s.nodes("QwenCurriculumRecord")
+               if adapter.s.node(record)["attrs"].get("stage") == source_stage_id]
+    if len(records) != 1:
+        raise ValueError("Example control requires exactly one source lesson record")
+    lessons = adapter.inner.neighbours(records[0], "learned_from_curriculum_lesson")
+    if len(lessons) != 1:
+        raise ValueError("Source record must link exactly one retained lesson")
+    lesson_attrs = adapter.s.node(lessons[0])["attrs"]
+    source_rows = json.loads(lesson_attrs["training_rows"])
+    role_bindings = _declared_role_bindings(source_stage, target_stage)
+    return [(_rename_program_roles(inputs, role_bindings), expected)
+            for inputs, expected in source_rows]
+
+
+def episode(directory, previous=None, lineage_parent_sha256=None, *,
+            reuse_source_stage_id=None, source_example_stage_id=None):
     directory.mkdir(parents=True, exist_ok=True)
     checkpoint = directory / "episode.graph"
     if checkpoint.exists():
@@ -121,28 +273,68 @@ def episode(directory, previous=None, lineage_parent_sha256=None):
     contract = negotiation["contract"]
     stage = contract["stage"]
     rows = [(row["inputs"], row["expected"]) for row in contract["training_rows"]]
+    if source_example_stage_id is not None:
+        if previous is None:
+            raise ValueError("Source examples require their retained checkpoint")
+        rows.extend(_retained_example_rows(previous, source_example_stage_id, stage))
     prior_llm = os.environ.get("OZMA_NO_LLM")
     os.environ["OZMA_NO_LLM"] = "1"
     try:
-        adapter, result = synthesize(contract["specification"], rows, previous)
+        reuse_candidate = None
+        if reuse_source_stage_id is None:
+            adapter, result = synthesize(contract["specification"], rows, previous)
+        else:
+            if previous is None:
+                raise ValueError("Procedure reuse requires a retained source checkpoint")
+            adapter, result, reuse_candidate = _synthesize_from_retained_program(
+                contract["specification"], rows, previous, reuse_source_stage_id,
+                stage)
     finally:
         if prior_llm is None:
             os.environ.pop("OZMA_NO_LLM", None)
         else:
             os.environ["OZMA_NO_LLM"] = prior_llm
     if result["status"] != "accepted":
-        base = WorldAdapter(seeds=()) if previous is None else WorldAdapter.load(previous)
+        # Preserve graph-owned rejection evidence for an offered procedure;
+        # reloading the parent here would erase the candidate, counterexamples
+        # and decision provenance that explain why transfer was refused.
+        base = (adapter if reuse_candidate is not None else
+                WorldAdapter(seeds=()) if previous is None else WorldAdapter.load(previous))
         record(base, "QwenCurriculumAttempt", {
-            "stage": stage, "skill": contract["skill"], "outcome": "program_not_synthesized",
+            "stage": stage, "skill": contract["skill"],
+            "outcome": "procedure_candidate_rejected"
+            if reuse_candidate is not None else "program_not_synthesized",
             "approach": contract["approach"],
             "training_rows": json.dumps(rows, sort_keys=True),
             "transcript_sha256": digest(directory / "negotiation.json"),
             "negotiation_transcript": json.dumps(negotiation["transcript"], ensure_ascii=False),
+            "reuse_candidate_id": base.s.node(reuse_candidate)["attrs"].get(
+                "candidate_id") if reuse_candidate is not None else None,
+            "native_goal_status": result["status"]
+            if reuse_candidate is not None else None,
+            "native_counterexamples": json.dumps(result.get("counterexamples", []),
+                                                  sort_keys=True)
+            if reuse_candidate is not None else None,
         })
         base.save(checkpoint)
-        receipt = {"status": "program_not_synthesized", "stage": stage,
+        receipt = {"status": "procedure_candidate_rejected"
+                   if reuse_candidate is not None else "program_not_synthesized",
+                   "stage": stage,
                    "synthesis_status": result["status"], "checkpoint_sha256": digest(checkpoint),
-                   "parent_sha256": lineage_parent_sha256}
+                   "parent_sha256": lineage_parent_sha256,
+                   "work": {
+                       "teacher_proposal_rounds": len(negotiation["transcript"]),
+                       "teacher_training_rows": len(contract["training_rows"]),
+                       "additional_source_example_rows": len(rows) -
+                       len(contract["training_rows"]),
+                       "enumerator_candidates_tested": float(
+                           result.get("enumerate", {}).get("tested") or 0.0),
+                       "synthesis_attempts": float(result.get("attempts") or 0.0),
+                       "explicit_procedure_source_selection": int(
+                           reuse_source_stage_id is not None),
+                       "explicit_source_example_selection": int(
+                           source_example_stage_id is not None),
+                   }}
         write_json(directory / "receipt.json", receipt)
         return receipt
 
@@ -157,6 +349,9 @@ def episode(directory, previous=None, lineage_parent_sha256=None):
             "predicted_misconception": contract["predicted_misconception"],
             "training_rows": json.dumps(rows, sort_keys=True),
             "evaluator": contract["evaluator"],
+            "learning_route": "retained_procedure_candidate"
+            if reuse_candidate is not None else "ordinary_synthesis",
+            "source_example_stage_id": source_example_stage_id,
         })
         learned_record = record(learned, "QwenCurriculumRecord", {
             "status": "verified", "stage": stage, "skill": contract["skill"],
@@ -167,6 +362,14 @@ def episode(directory, previous=None, lineage_parent_sha256=None):
             "parent_checkpoint_sha256": digest(previous) if previous else "fresh",
         })
         learned.inner.add_edge_unchecked(learned_record, "learned_from_curriculum_lesson", lesson)
+        if reuse_candidate is not None:
+            candidates = [node for node in learned.s.nodes("ProgramReuseCandidate")
+                          if learned.s.node(node)["attrs"].get("candidate_id") ==
+                          adapter.s.node(reuse_candidate)["attrs"].get("candidate_id")]
+            if len(candidates) != 1:
+                raise RuntimeError("Accepted reuse candidate was not retained")
+            learned.inner.add_edge_unchecked(
+                learned_record, "learned_with_program_reuse_candidate", candidates[0])
         goals = [goal for goal in learned.s.nodes("Goal") if goal.value == result["goal"].value]
         if len(goals) != 1:
             raise RuntimeError("Verified program goal disappeared before knowledge adoption")
@@ -197,6 +400,19 @@ def episode(directory, previous=None, lineage_parent_sha256=None):
         "parent_sha256": lineage_parent_sha256,
         "parent_checkpoint_sha256": digest(previous) if previous else None,
         "candidate_checkpoint_sha256": digest(candidate),
+        "work": {
+            "teacher_proposal_rounds": len(negotiation["transcript"]),
+            "teacher_training_rows": len(contract["training_rows"]),
+            "additional_source_example_rows": len(rows) -
+            len(contract["training_rows"]),
+            "enumerator_candidates_tested": float(
+                result.get("enumerate", {}).get("tested") or 0.0),
+            "synthesis_attempts": float(result.get("attempts") or 0.0),
+            "explicit_procedure_source_selection": int(
+                reuse_source_stage_id is not None),
+            "explicit_source_example_selection": int(
+                source_example_stage_id is not None),
+        },
     }
     write_json(directory / "receipt.json", receipt)
     return receipt

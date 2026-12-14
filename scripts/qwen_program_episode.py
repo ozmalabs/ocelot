@@ -63,7 +63,7 @@ def replay_rows():
 
 
 def evaluate(substrate, result, held_out):
-    if result["status"] != "accepted":
+    if result["status"] != "accepted" or result.get("program") is None:
         return {"passed": 0, "total": len(held_out)}
     program = substrate.neighbours(result["program"], "ir_subgraph")[0]
     passed = 0

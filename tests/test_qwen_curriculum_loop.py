@@ -95,6 +95,206 @@ def test_successive_lessons_build_on_checkpoint_across_name_transfer(tmp_path, m
     assert "on_hand" in lessons[-1]["training_rows"]
 
 
+def test_retained_procedure_candidate_enables_renamed_later_learning(tmp_path, monkeypatch):
+    from substrate.world_adapter import WorldAdapter
+
+    teacher_requests = []
+
+    class LocalTeacher:
+        def propose_curriculum(self, offer, *, counteroffer=None):
+            teacher_requests.append(offer["needs"][0]["skill"])
+            return proposal_for(offer)
+
+    monkeypatch.setattr(
+        qwen_curriculum_episode, "negotiate",
+        lambda offer: qwen_curriculum.negotiate(offer, LocalTeacher()),
+    )
+    source_offer = _offer_checkpoint(tmp_path / "source-offer", None, 0)
+    source_dir = tmp_path / "source"
+    source_receipt = qwen_curriculum_episode.episode(source_dir, source_offer)
+    assert source_receipt["status"] == "verified_learning"
+    source_checkpoint = source_dir / "episode.graph"
+
+    target_offer = _offer_checkpoint(tmp_path / "target-offer", source_checkpoint, 1)
+    target_dir = tmp_path / "target"
+    target_receipt = qwen_curriculum_episode.episode(
+        target_dir, target_offer, reuse_source_stage_id=
+        "stock_at_or_below_reorder_point#0", source_example_stage_id=
+        "stock_at_or_below_reorder_point#0")
+    assert target_receipt["status"] == "verified_learning"
+    assert target_receipt["independent_evaluation"]["score"] == {
+        "passed": 5, "total": 5}
+    assert target_receipt["work"]["teacher_proposal_rounds"] == 1
+    assert target_receipt["work"]["additional_source_example_rows"] == 4
+    assert target_receipt["work"]["enumerator_candidates_tested"] == 0.0
+    assert target_receipt["work"]["explicit_procedure_source_selection"] == 1
+
+    learned = WorldAdapter.load(target_dir / "episode.graph")
+    source_records = [record for record in learned.s.nodes("QwenCurriculumRecord")
+                      if learned.s.node(record)["attrs"].get("stage") ==
+                      "stock_at_or_below_reorder_point#0"]
+    target_records = [record for record in learned.s.nodes("QwenCurriculumRecord")
+                      if learned.s.node(record)["attrs"].get("stage") ==
+                      "renamed_reorder_boundary_transfer#0"]
+    assert len(source_records) == len(target_records) == 1
+    source_programs = learned.inner.neighbours(source_records[0], "retains_program")
+    assert len(source_programs) == 1
+    source_candidates = learned.inner.neighbours(
+        target_records[0], "learned_with_program_reuse_candidate")
+    assert len(source_candidates) == 1
+    candidate = source_candidates[0]
+    attrs = learned.s.node(candidate)["attrs"]
+    assert attrs["status"] == "native_accepted"
+    assert attrs["source_stage_id"] == "stock_at_or_below_reorder_point#0"
+    assert attrs["target_stage_id"] == "renamed_reorder_boundary_transfer#0"
+    assert attrs["source_observation_count"] == 4
+    assert json.loads(attrs["role_bindings"]) == {
+        "reorder_at": "minimum", "stock": "available"}
+    assert learned.inner.neighbours(candidate, "derived_from_program") == source_programs
+    assert len(learned.inner.neighbours(candidate, "uses_source_observation")) == 4
+
+    # The target skill remains usable after checkpoint reload, without a
+    # teacher or source transcript. The independent scorer executes the
+    # retained target program over its held-out renamed arguments.
+    replay = qwen_curriculum_episode.evaluate_checkpoint(
+        target_dir / "episode.graph", "renamed_reorder_boundary_transfer#0",
+        learned.s.node(target_records[0])["attrs"]["goal_id"])
+    assert replay["score"] == {"passed": 5, "total": 5}
+    source_replay = qwen_curriculum_episode.evaluate_checkpoint(
+        target_dir / "episode.graph", "stock_at_or_below_reorder_point#0",
+        learned.s.node(source_records[0])["attrs"]["goal_id"])
+    assert source_replay["score"] == {"passed": 5, "total": 5}
+
+    # Matched selective-withdrawal/examples-only arm: retain the source lesson
+    # and its rows, but remove the accepted-program edges used to retrieve the
+    # abstraction. Give the arm the same source examples and target teacher
+    # proposal under the same engine and evaluator.
+    withdrawn = WorldAdapter.load(source_checkpoint)
+    withdrawn_source_record = next(record for record in
+        withdrawn.s.nodes("QwenCurriculumRecord")
+        if withdrawn.s.node(record)["attrs"].get("stage") ==
+        "stock_at_or_below_reorder_point#0")
+    withdrawn_program = withdrawn.inner.neighbours(
+        withdrawn_source_record, "retains_program")[0]
+    withdrawn.inner.remove_edge(
+        withdrawn_source_record, "retains_program", withdrawn_program)
+    source_goals = withdrawn.s.in_neighbours(withdrawn_program, "accepted_program")
+    assert len(source_goals) == 1
+    withdrawn.inner.remove_edge(source_goals[0], "accepted_program", withdrawn_program)
+    withdrawn_checkpoint = tmp_path / "withdrawn.graph"
+    withdrawn.save(withdrawn_checkpoint)
+    examples_offer = _offer_checkpoint(
+        tmp_path / "examples-offer", withdrawn_checkpoint, 1)
+    examples_dir = tmp_path / "examples-only"
+    examples_receipt = qwen_curriculum_episode.episode(
+        examples_dir, examples_offer,
+        source_example_stage_id="stock_at_or_below_reorder_point#0")
+    assert examples_receipt["status"] == "verified_learning"
+    assert examples_receipt["independent_evaluation"]["score"] == {
+        "passed": 5, "total": 5}
+    assert examples_receipt["work"]["teacher_proposal_rounds"] == 1
+    assert examples_receipt["work"]["additional_source_example_rows"] == 4
+    assert examples_receipt["work"]["explicit_procedure_source_selection"] == 0
+    examples_learned = WorldAdapter.load(examples_dir / "episode.graph")
+    examples_source_record = next(record for record in
+        examples_learned.s.nodes("QwenCurriculumRecord")
+        if examples_learned.s.node(record)["attrs"].get("stage") ==
+        "stock_at_or_below_reorder_point#0")
+    assert not examples_learned.inner.neighbours(
+        examples_source_record, "retains_program")
+    examples_source_replay = qwen_curriculum_episode.evaluate_checkpoint(
+        examples_dir / "episode.graph", "stock_at_or_below_reorder_point#0",
+        examples_learned.s.node(examples_source_record)["attrs"]["goal_id"])
+    assert examples_source_replay["score"] == {"passed": 0, "total": 5}
+    examples_target_record = next(record for record in
+        examples_learned.s.nodes("QwenCurriculumRecord")
+        if examples_learned.s.node(record)["attrs"].get("stage") ==
+        "renamed_reorder_boundary_transfer#0")
+    examples_target_lesson = examples_learned.inner.neighbours(
+        examples_target_record, "learned_from_curriculum_lesson")[0]
+    assert examples_learned.s.node(examples_target_lesson)["attrs"][
+        "source_example_stage_id"] == "stock_at_or_below_reorder_point#0"
+
+    # Fresh target control: same target teacher rows, without the source
+    # procedure or source observations.
+    fresh_offer = _offer_checkpoint(tmp_path / "fresh-offer", None, 1)
+    fresh_dir = tmp_path / "fresh"
+    fresh_receipt = qwen_curriculum_episode.episode(fresh_dir, fresh_offer)
+    assert fresh_receipt["status"] == "verified_learning"
+    assert fresh_receipt["independent_evaluation"]["score"] == {
+        "passed": 5, "total": 5}
+    assert fresh_receipt["work"]["teacher_proposal_rounds"] == 1
+    assert fresh_receipt["work"]["additional_source_example_rows"] == 0
+    assert fresh_receipt["work"]["explicit_procedure_source_selection"] == 0
+
+    def enumerate_work(checkpoint, stage_id):
+        graph = WorldAdapter.load(checkpoint)
+        record = next(record for record in graph.s.nodes("QwenCurriculumRecord")
+                      if graph.s.node(record)["attrs"].get("stage") == stage_id)
+        goal_id = graph.s.node(record)["attrs"]["goal_id"]
+        goal = next(goal for goal in graph.s.nodes("Goal") if goal.value == goal_id)
+        return float(graph.s.node(goal)["attrs"].get("ps_enum_tested", 0.0))
+
+    reuse_work = enumerate_work(target_dir / "episode.graph",
+                                "renamed_reorder_boundary_transfer#0")
+    examples_work = enumerate_work(examples_dir / "episode.graph",
+                                   "renamed_reorder_boundary_transfer#0")
+    fresh_work = enumerate_work(fresh_dir / "episode.graph",
+                                "renamed_reorder_boundary_transfer#0")
+    assert reuse_work == 0.0
+    assert examples_work > 0.0
+    assert fresh_work > 0.0
+    assert target_receipt["work"]["enumerator_candidates_tested"] == reuse_work
+    assert examples_receipt["work"]["enumerator_candidates_tested"] == examples_work
+    assert fresh_receipt["work"]["enumerator_candidates_tested"] == fresh_work
+    assert len(teacher_requests) == 4
+
+
+def test_native_learner_rejects_retained_procedure_when_relation_changes(
+        tmp_path, monkeypatch):
+    from substrate.world_adapter import WorldAdapter
+
+    class LocalTeacher:
+        def propose_curriculum(self, offer, *, counteroffer=None):
+            return proposal_for(offer)
+
+    monkeypatch.setattr(
+        qwen_curriculum_episode, "negotiate",
+        lambda offer: qwen_curriculum.negotiate(offer, LocalTeacher()),
+    )
+    source_offer = _offer_checkpoint(tmp_path / "source-offer", None, 0)
+    source_dir = tmp_path / "source"
+    assert qwen_curriculum_episode.episode(
+        source_dir, source_offer)["status"] == "verified_learning"
+    source_checkpoint = source_dir / "episode.graph"
+
+    target_offer = _offer_checkpoint(tmp_path / "changed-relation-offer",
+                                     source_checkpoint, 2)
+    target_dir = tmp_path / "changed-relation"
+    receipt = qwen_curriculum_episode.episode(
+        target_dir, target_offer,
+        reuse_source_stage_id="stock_at_or_below_reorder_point#0",
+        source_example_stage_id="stock_at_or_below_reorder_point#0")
+    assert receipt["status"] == "procedure_candidate_rejected"
+
+    retained = WorldAdapter.load(target_dir / "episode.graph")
+    candidates = [candidate for candidate in retained.s.nodes("ProgramReuseCandidate")
+                  if retained.s.node(candidate)["attrs"].get("target_stage_id") ==
+                  "strictly_above_limit#0"]
+    assert len(candidates) == 1
+    assert retained.s.node(candidates[0])["attrs"]["status"] == "native_rejected"
+    attempts = [attempt for attempt in retained.s.nodes("QwenCurriculumAttempt")
+                if retained.s.node(attempt)["attrs"].get("stage") ==
+                "strictly_above_limit#0"]
+    assert len(attempts) == 1
+    attempt = retained.s.node(attempts[0])["attrs"]
+    assert attempt["outcome"] == "procedure_candidate_rejected"
+    counterexamples = json.loads(attempt["native_counterexamples"])
+    assert counterexamples
+    assert any("expected" in example and "got" in example
+               for example in counterexamples), counterexamples
+
+
 def test_checkpoint_store_recovers_a_valid_prefix_after_restart(tmp_path):
     state = tmp_path / "state"
     run = state / "runs" / "batch-a"
