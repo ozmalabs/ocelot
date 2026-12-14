@@ -3501,3 +3501,29 @@ after a verified parent failure. Then complete vector work accounting for the
 measured native-action crossover and continue the procedure-enabled later
 learning, trusted-teacher independent-judgment and paired relational
 consequence checks within this revision order.
+
+#### Developmental baseline check, 2026-12-14
+
+Reran the current focused developmental checks alongside the acquired
+cross-domain lifecycle and verified-no-change fallback rule:
+
+`PYTHONPATH=runners/dsl/python python -m pytest
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
+tests/test_cognition_multistep_planner_migrated.py::test_simplified_first_step_falls_back_to_unique_parent_only_after_verified_no_change
+tests/test_teacher_construction_judgement.py
+tests/test_procedure_relational_accounting.py
+tests/test_qwen_curriculum_loop.py::test_retained_procedure_candidate_enables_renamed_later_learning
+tests/test_qwen_curriculum_loop.py::test_native_learner_rejects_retained_procedure_when_relation_changes
+-q` -> `14 passed in 145.21s`.
+
+This confirms those individual checks still pass in the current checkout:
+retained procedures can enable a renamed later learning task; relation changes
+can block that reuse; a trusted teacher claim is replayed before adoption; and
+relational consequences are represented separately from decision weights.
+The acquired lifecycle and fallback tests also pass. These remain separate
+fixtures and do not demonstrate the developmental outcomes within the same
+acquired cross-domain revision comparison. In particular, this run does not
+pair compression of relational consequences with the acquired procedure
+revision, nor does it count the full cost of later learning and teacher replay.
+Keep these as baseline evidence and carry those outcomes into the next matched
+acquired comparison rather than treating the gate as closed.
