@@ -2680,7 +2680,19 @@ lesson fixture retains four independently scored lessons across checkpoint
 reloads. The first decision is made by the Python `qwen_curriculum.review`
 oracle, not by Jabberwock's graph. Each later lesson receives new teacher rows,
 so the test does not isolate whether a previously acquired procedure helps
-learn the next capability. The two `test_learning_round_trip.py` checks cover
+learn the next capability. Source inspection now confirms why checkpoint
+continuity is insufficient: `qwen_curriculum_episode.synthesize` loads the
+prior graph and ingests a new task, while `domains.prog_synthesis` only reads
+the new goal's accepted program; no path retrieves, structurally adapts, or
+offers a retained program as a candidate for that goal. The native verdict
+rules can judge a candidate once evaluated, but no graph-selected reuse
+candidate currently reaches that verdict. Thus the four-lesson test shows
+retention and independent replay, not causal procedural help. The next
+teaching-stream increment must connect a retained procedure to a new goal as a
+candidate, make its role bindings explicit, and keep candidate selection and
+acceptance evidence on the learner graph. Compare that route with selective
+withdrawal and examples-only learning on matched tasks, while charging for
+teacher and human work. The two `test_learning_round_trip.py` checks cover
 same-batch curriculum handoff and parallel-panel trace parity; they do not
 test procedural learning. The working panel code now contains paired prompts
 for a trusted teacher's correct and mistaken claims, but no live panel result

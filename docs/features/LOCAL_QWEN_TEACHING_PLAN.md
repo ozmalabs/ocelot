@@ -3883,7 +3883,23 @@ independent breadth result opens a distinct gap, let Jabberwock's selector
 choose and steer the next Qwen request; inspect the actual consumer path,
 then require a Qwen-free held-out replay and transfer to a differently worded
 conversation before adoption. Update the plain-text status with the learned
-content or explicit non-learning outcome. Run and ingest the full v16 breadth
-panel only after there is a new candidate state worth comparing with v15; no
-competing panel is running now. No service reload is needed for the currently
-loaded guard or rejection rule.
+content or explicit non-learning outcome. Let the worker run its scheduled
+six-hour full v16 breadth audit even when no candidate has changed: it can
+surface fresh failures for Jabberwock to select. Compare that result with v15
+without claiming a gain absent retained change. Do not launch a competing
+panel. No service reload is needed for the currently loaded guard or rejection
+rule.
+
+### Scheduled v16 audit handoff — 2026-12-14 16:57 AEDT
+
+The current v15 report was evaluated at `2026-12-14T00:13:58Z`; the worker's
+six-hour refresh threshold falls at approximately 17:13:58 AEDT. The running
+worker PID `3404604` polls the current report and will invoke
+`scripts/qwen_bulk_conversation_panel.py` itself when it expires. That script
+now stamps evaluator revision
+`broad_portfolio_plus_mixed_multi_turn.v16_independent_judgement`. The current
+batch's 21 gaps are all selected and its 21 requests are terminal, so the
+worker is correctly waiting for this fresh audit rather than repeating a
+request. No manual panel or service restart is planned. Next check the same
+worker's run/ingestion status, then verify any new graph selections and teacher
+requests before describing a learning outcome.
