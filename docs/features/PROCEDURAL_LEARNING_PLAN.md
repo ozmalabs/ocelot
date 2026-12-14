@@ -4353,9 +4353,15 @@ conditional scope check. The policy remains default-off.
 The focused branch fixture verifies scope materialization from the branch's
 own receipt. Local qualification controls verify a matching branch/action/
 authorization scope qualifies, while missing scope evidence and a token
-mismatch abstain. The complete process-lifting suite passes (`46 passed`),
-including the existing default-off controls. This establishes the graph rule
-and its local positive/negative behavior; it does not yet demonstrate an
-acquired cross-domain branch family with scope enabled through qualification,
-invocation, revision failure and parent fallback. That matched lifecycle is
-still required before claiming scope-gated revision transfer.
+mismatch abstain. A cross-domain graph fixture adds two source revisions and
+a held-out target: source families form only when both source histories retain
+matching scope, and the target binds only when its receipt has matching scope.
+Five positive and negative source/target combinations pass. The full
+process-lifting suite passes (`51 passed`), including the existing default-off
+controls.
+
+These fixtures verify materialization and graph-level qualification from
+receipt-linked evidence; they do not yet run the acquired multi-domain branch
+revision with scoped G3 actions through invocation, revision failure and
+parent fallback. The larger matched lifecycle remains required before
+claiming scope-gated revision transfer.

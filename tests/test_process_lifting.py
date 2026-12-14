@@ -889,6 +889,127 @@ def test_local_branch_qualification_respects_enabled_authority_scope(scope_mode,
     assert bool(scoped_bindings) is qualifies
 
 
+@pytest.mark.parametrize(
+    "source_scope_mode, target_scope_mode, family_forms, qualifies", [
+    ("matching", "matching", True, True),
+    ("matching", "missing", True, False),
+    ("matching", "mismatched", True, False),
+    ("missing", "matching", False, False),
+    ("mismatched", "matching", False, False),
+])
+def test_cross_domain_branch_family_requires_target_receipt_scope(
+        source_scope_mode, target_scope_mode, family_forms, qualifies):
+    agent = _procedure_family_agent()
+    policy = agent.nodes("ProcessLiftingPolicy")[0]
+    agent.s.set_attr(policy, "branch_transfer_enabled", 1.0)
+    agent.s.set_attr(policy, "require_shared_capability_invariant_for_transfer", 0.0)
+    agent.s.set_attr(policy, "require_authority_scope_for_transfer", 1.0)
+    shared_scope = agent.s.add_node("ControlAuthorityScope", {
+        "scope_id": "branch-family-scope", "scope_token": "scope:branch-family",
+    })
+
+    def add_revision(procedure_id, model_id, role, prefix, scope_mode):
+        source = role == "source_witness"
+        guard = f"{prefix}-blocked"
+        resume = f"{prefix}-ready"
+        operation = f"recover_{prefix}"
+        version_id = f"{procedure_id}:v1"
+        contexts = ("context-a", "context-b") if source else ("target-context",)
+        definition = agent.s.add_node("ProcedureDefinition", {
+            "procedure_id": procedure_id, "version_id": version_id,
+            "status": "candidate", "revision_kind": "expand_guarded_recovery_branch",
+            "evidence_status": "revision_held_out_receipts_verified",
+            "feedback_chain_status": "verified", "transfer_partition_role": role,
+            "source_model_id": model_id, "source_task_id": f"task:{model_id}",
+            "recovery_branch_step_index": 0,
+            "recovery_branch_guard_state": guard,
+            "recovery_branch_resume_state": resume,
+            "program_term": [("step", 0, f"inspect_{prefix}", f"{prefix}-start", resume,
+                              1.0, [[0.0]], [1.0], [[0.0]], [1.0], "joule"),
+                             ("step", 1, f"finish_{prefix}", resume, f"{prefix}-goal",
+                              1.0, [[0.0]], [1.0], [[0.0]], [1.0], "joule")],
+            "recovery_branch_program_term": [("step", 0, operation, guard, resume,
+                                              1.0, [[0.0]], [1.0], [[0.0]], [1.0], "joule")],
+        })
+        agent.s.add_edge(agent.ag, "has_procedure_definition", definition, {})
+        branch = agent.s.add_node("ProcedureStep", {
+            "step_id": f"{version_id}:branch", "step_index": 1,
+            "branch_step_index": 0, "binding_status": "source_local_verified",
+            "provenance": "guarded_expansion_branch_two_context_native_receipts",
+            "operation_key": operation, "precondition_state_key": guard,
+            "expected_state_key": resume, "effect_duration": 1.0,
+            "required_effort": [1.0], "intervention_unit": "joule",
+            "source_request_id": f"{procedure_id}:{contexts[0]}",
+            "source_receipt_id": f"receipt:{procedure_id}:{contexts[0]}",
+            "source_epoch": 5.0,
+            "authority_scope_token": "scope:branch-family",
+        })
+        agent.s.add_edge(definition, "has_recovery_branch_step", branch, {})
+        agent.s.add_edge(branch, "has_authority_scope", shared_scope, {})
+        for index, context_suffix in enumerate(contexts):
+            request_id = f"{procedure_id}:{context_suffix}"
+            receipt_id = f"receipt:{request_id}"
+            token = "scope:branch-family"
+            action_scope = shared_scope
+            if scope_mode == "missing":
+                action_scope = None
+            elif scope_mode == "mismatched":
+                token = "scope:other"
+                action_scope = agent.s.add_node("ControlAuthorityScope", {
+                    "scope_id": f"{procedure_id}:other-scope:{index}",
+                    "scope_token": token,
+                })
+            action = agent.s.add_node("ActionRequest", {
+                "status": "emitted", "request_id": request_id,
+                "task_context_id": context_suffix, "action_key": operation,
+                "sink_route": f"native:{operation}", "source_epoch": 5.0 + index,
+                "sink_receipt_id": receipt_id, "precondition_state_key": guard,
+                "expected_state_key": resume, "authority_scope_required": True,
+                "authority_scope_token": token,
+            })
+            authorization = agent.s.add_node("ActionAuthorization", {
+                "status": "consumed", "request_id": request_id,
+                "action_key": operation, "sink_route": f"native:{operation}",
+                "source_epoch": 5.0 + index, "authority_scope_token": token,
+            })
+            observation = agent.s.add_node("ProcedureActionObservation", {
+                "status": "verified", "action_request_id": request_id,
+                "sink_receipt_id": receipt_id, "source_epoch": 5.0 + index,
+                "observed_state_key": resume,
+            })
+            evidence = agent.s.add_node("ProcedureRevisionStepEvidence", {
+                "evidence_id": f"evidence:{request_id}",
+                "procedure_version_id": version_id, "revision_step_index": 0,
+                "branch_program_index": 0, "evidence_role": "recovery_branch",
+                "task_context_id": context_suffix,
+                "status": "receipt_verified_step_success",
+            })
+            agent.s.add_edge(action, "has_action_authorization", authorization, {})
+            agent.s.add_edge(action, "has_procedure_action_observation", observation, {})
+            if action_scope is not None:
+                agent.s.add_edge(action, "has_authority_scope", action_scope, {})
+            agent.s.add_edge(evidence, "has_step_action_request", action, {})
+            agent.s.add_edge(branch, "has_revision_step_evidence", evidence, {})
+        return definition
+
+    add_revision("scope-source-a", "domain-a", "source_witness", "a", source_scope_mode)
+    add_revision("scope-source-b", "domain-b", "source_witness", "b", source_scope_mode)
+    target_id = f"scope-target-{target_scope_mode}"
+    add_revision(target_id, "domain-target", "target_held_out", "target",
+                 target_scope_mode)
+
+    for _ in range(5):
+        agent.s.tick(1000)
+
+    source_families = [family for family in agent.nodes("ProcedureBranchProgramFamily")
+                       if set(agent.attrs(family).get("source_models", ())) ==
+                       {"domain-a", "domain-b"}]
+    assert bool(source_families) is family_forms
+    target_bindings = [binding for binding in agent.nodes("ProcedureBranchProgramBinding")
+                       if agent.attrs(binding).get("target_procedure_id") == target_id]
+    assert bool(target_bindings) is qualifies
+
+
 def test_simplified_revision_sources_respect_transfer_partition():
     agent = _procedure_family_agent()
     policy = agent.nodes("ProcessLiftingPolicy")[0]
