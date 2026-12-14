@@ -4687,8 +4687,12 @@ claimed.
 
 Validation: seed generation, Python compilation and `git diff --check` passed.
 The focused planner/arbitration selection passed (5 tests). The full planner
-module reported 59 passed and 4 failed. The failures are in pre-existing
-acquired revision/authority-scope fixtures (scope qualification mismatch and
-test-local acquisition helper failures); they need a clean follow-up before a
-full-suite pass can be claimed. No native artifacts were rebuilt in this
-validation run.
+module reported 60 passed and 4 failed. The failures were in
+`test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`,
+both parameterizations of
+`test_simplification_promotion_requires_native_heldout_sink_runs`, and
+`test_expansion_promotion_and_recovery_use_native_heldout_receipts`. The first
+currently fails its action-scope qualification assertion; the latter three
+need their full traces inspected before attribution. They need a clean
+follow-up before a full-suite pass can be claimed. No native artifacts were
+rebuilt in this validation run.
