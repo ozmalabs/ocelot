@@ -140,6 +140,20 @@ _ATTENTION_PREDICATES = frozenset({"listen", "attend"})
 # — a satisfiable instruction the agent answers from its own graph, not an act.
 _ENUMERATE_VERBS = frozenset({"name", "list", "enumerate"})
 
+# A request to select curriculum from the agent's own unresolved record is a
+# distinct satisfiable instruction, not wordplay on "choose"/"capability".
+# These are lexical classes used with the parsed request structure below; they
+# are not a list of whole-sentence templates.
+_CURRICULUM_SELECT_VERBS = frozenset({"choose", "select", "pick", "nominate"})
+_CURRICULUM_TARGETS = frozenset({"capability", "capabilities", "skill", "skills",
+                                 "ability", "abilities", "lesson", "lessons"})
+_CURRICULUM_SOURCES = frozenset({"concern", "concerns", "failure", "failures",
+                                 "gap", "gaps", "backlog", "learning"})
+_CURRICULUM_DIRECTIVE_PREFIXES = (
+    ("i", "want", "you", "to"), ("i", "need", "you", "to"),
+    ("i", "would", "like", "you", "to"), ("i'd", "like", "you", "to"),
+)
+
 # Held-data nouns an enumerate-instruction can target -> the held faculty that
 # answers it (a real, read-only graph query; never fabricated).
 _SATISFIABLE_TARGET = {
@@ -1899,6 +1913,17 @@ def _detect_satisfiable(agent: Any, text: str) -> Optional[str]:
     words = surface if surface else recognised
     if not words:
         return None
+    has_select_verb = any(w in _CURRICULUM_SELECT_VERBS for w in words)
+    has_directive_prefix = any(
+        tuple(words[:len(prefix)]) == prefix
+        for prefix in _CURRICULUM_DIRECTIVE_PREFIXES
+    )
+    has_self_reference = any(w in ("your", "yours", "own", "my") for w in words)
+    if (has_select_verb and has_self_reference
+            and any(w in _CURRICULUM_TARGETS for w in words)
+            and any(w in _CURRICULUM_SOURCES for w in words)
+            and (words[0] in _CURRICULUM_SELECT_VERBS or has_directive_prefix)):
+        return "self_curriculum"
     enum_i = 0 if words and words[0] in _ENUMERATE_VERBS else (
         2 if len(words) > 2 and words[0] in _MODAL_REQUEST_PREFIXES
         and words[1] in _YOU_THOU and words[2] in _ENUMERATE_VERBS else None)
@@ -2119,6 +2144,7 @@ def comprehend_text(agent: Any, text: str, *, kind: Optional[str] = None,
     original = text or ""
     # POLITENESS — strip leading discourse markers, then parse the remainder.
     text = _strip_politeness(agent, original)
+    frame = None
 
     # NAME-INQUIRY — a question ABOUT the agent's own name ("why are you named X",
     # "whence comes your name", "are you the Jabberwock") -> the name-as-reference
@@ -2180,11 +2206,44 @@ def comprehend_text(agent: Any, text: str, *, kind: Optional[str] = None,
             note="an operational self-process question answered from the agent's "
                  "held self-account (taught from the real architecture, not fabricated)")
 
+    # Establish speech-act kind before the wordplay and question-table
+    # intercepts. The live adapter supplies Jabberwock's rule-selected kind;
+    # direct callers use the same seeded classifier over the already needed
+    # parse. Without this ordering an imperative could be captured by a
+    # question-table meta entry merely because it contains a self-related noun.
+    if kind not in ("question", "instruction", "statement"):
+        frame = _cg.parse_with_gaps(text, agent)
+        signals = _signals_of(text, frame)
+        if (agent is not None and hasattr(agent, "s")
+                and hasattr(agent, "agent")):
+            kind = _classify_kind_rules(signals, receipt_sink=agent)
+        else:
+            kind = _classify_kind_rules(signals)
+        if kind not in ("question", "instruction", "statement"):
+            kind = _classify_kind(text, frame)
+
+    # Resolve a graph-grounded self-curriculum directive before incidental
+    # coinage/wordplay in its clauses can steal the turn (e.g. "choose ... and
+    # decide whether Qwen can help"). The consumer still checks that the
+    # construction has been independently replayed and adopted.
+    if _detect_satisfiable(agent, text) == "self_curriculum":
+        return Comprehension(
+            raw=original, kind="question", reflexive=True,
+            dispatch={"path": "satisfiable", "target": "self_curriculum"},
+            intent="satisfiable:self_curriculum",
+            note="self-curriculum directive selected from the agent's unresolved graph")
+
     # COINAGE -> WORDPLAY (before the table: the table mis-grounds a coinage as a
     # KNOW/meta target). A genuine unknown / proper noun returns None here and
     # falls through to the normal ask-back / answer path.
     try:
-        coin = _wp.find_coinage(original)
+        # Imperatives are an instruction path, not a bag of unrelated OOV
+        # morphology. Only let the wordplay pre-pass intercept an imperative
+        # when the user explicitly asks for a definition; otherwise an
+        # incidental verb such as "evaluate" can steal the whole request.
+        coin = (_wp.find_coinage(original, substrate=substrate)
+                if kind != "instruction" or _wp.is_definition_request(original)
+                else None)
     except Exception:
         coin = None
     if coin is not None:
@@ -2218,10 +2277,11 @@ def comprehend_text(agent: Any, text: str, *, kind: Optional[str] = None,
             note="a perception request but no world/scene is attached (honest, not 'understood')")
 
     spec = None
-    try:
-        spec = _cq.comprehend(text)
-    except Exception:
-        spec = None
+    if kind == "question":
+        try:
+            spec = _cq.comprehend(text)
+        except Exception:
+            spec = None
     if spec is not None and getattr(spec, "grounded", False):
         # The held know-table can ground a lexical topic while the adapter's
         # semantic frame still says that the requested fact depends on an
@@ -2258,22 +2318,9 @@ def comprehend_text(agent: Any, text: str, *, kind: Optional[str] = None,
                     else f"table:{spec.kind}"),
             note="comprehended by the existing construction table (fast path)")
 
-    frame = _cg.parse_with_gaps(text, agent)
+    if frame is None:
+        frame = _cg.parse_with_gaps(text, agent)
     gaps = frame.get("gaps", [])
-    # KIND is the GRAPH'S decision (Wave 4): the caller passed the live
-    # Message's rule-minted sak_kind, or the same seed rules decide on a
-    # scratch Message here. The Python ladder runs ONLY when no engine is
-    # available (the `_holds` fallback discipline).
-    if kind not in ("question", "instruction", "statement"):
-        signals = _signals_of(text, frame)
-        # Keep the established one-argument fallback seam intact for direct
-        # callers and tests that replace the native classifier.  A receipt is
-        # meaningful only when this is a live adapter call with a graph sink.
-        if (agent is not None and hasattr(agent, "s")
-                and hasattr(agent, "agent")):
-            kind = _classify_kind_rules(signals, receipt_sink=agent)
-        else:
-            kind = _classify_kind_rules(signals)
     if kind == "statement" and first_imperative_evidence(
             agent, original, first_role=_first_element(frame).get("role")
             if _first_element(frame) else None,

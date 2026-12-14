@@ -1,0 +1,27 @@
+[Unit]
+Description=Jabberwock with graph-selected local Qwen teaching
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/ozma/ocelot
+Environment=PYTHONPATH=%h/ozma/ocelot/runners/dsl/python:%h/ozma/ocelot
+Environment=OCELOT_QWEN_EVALUATOR_DIR=%h/.local/state/jabberwock-local-qwen/evaluators
+Environment=OCELOT_QWEN_LEARNED_SEEDS_DIR=%h/.local/state/jabberwock-local-qwen/learner-seeds
+Environment=PYTHONMALLOC=malloc
+Environment=MALLOC_ARENA_MAX=1
+Environment=MALLOC_TRIM_THRESHOLD_=32768
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=OMP_NUM_THREADS=1
+UMask=0077
+ExecStartPre=/usr/bin/mkdir -p %h/.local/state/jabberwock-local-qwen/checkpoints %h/.local/state/jabberwock-local-qwen/runs %h/.local/state/jabberwock-local-qwen/teacher-calls %h/.local/state/jabberwock-local-qwen/evaluators %h/.local/state/jabberwock-local-qwen/learner-seeds
+ExecStart=/usr/bin/env python3 scripts/jabberwock_daemon.py --ckpt-dir %h/.local/state/jabberwock-local-qwen/checkpoints --interval 60 --tick-hz 20 --keep 3 --seeds conversation --strict-seed-profile-checkpoints --http-port 8788 --socket %h/.local/state/jabberwock-local-qwen/jabberwock.sock --runs-dir %h/.local/state/jabberwock-local-qwen/runs --local-qwen --qwen-journal-dir %h/.local/state/jabberwock-local-qwen/teacher-calls
+KillSignal=SIGTERM
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=5
+MemoryMax=1G
+CPUWeight=40
+
+[Install]
+WantedBy=default.target

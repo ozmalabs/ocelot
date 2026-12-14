@@ -98,7 +98,7 @@ def test_seed_is_generated_integer_domain_neutral_graph_data():
     assert seed["area"] == "general_cognition"
     assert seed["self_load_only"] is True
     assert seed["version"] == "2.0.0"
-    assert len(seed["rules"]) == 43
+    assert len(seed["rules"]) == 45
     _assert_no_float(seed)
 
     serialized = json.dumps(seed).lower()

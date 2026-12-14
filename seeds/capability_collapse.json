@@ -4792,8 +4792,7 @@
          }
         ]
        }
-      },
-      "credited": 0
+      }
      }
     ],
     [
@@ -7356,10 +7355,7 @@
          }
         ]
        }
-      },
-      "receipt_count": 0,
-      "failure_receipt_count": 0,
-      "consolidated": 0
+      }
      }
     ],
     [
@@ -7385,6 +7381,92 @@
      "trace",
      "verified_in_capability_context",
      "context"
+    ]
+   ]
+  },
+  {
+   "name": "cc_initialize_channel_practice_evidence",
+   "area": "general_cognition_learning",
+   "order": 3,
+   "latency_class": "background",
+   "batch": false,
+   "match": [
+    [
+     "state",
+     "has_capability_channel_practice_evidence",
+     "evidence"
+    ]
+   ],
+   "where": {
+    "type": "Eq",
+    "a": {
+     "type": "Attr",
+     "node": {
+      "type": "Var",
+      "name": "evidence"
+     },
+     "key": "credited"
+    },
+    "b": {
+     "type": "Lit",
+     "value": null
+    }
+   },
+   "effects": [
+    [
+     "set_attr",
+     "evidence",
+     "credited",
+     0
+    ]
+   ]
+  },
+  {
+   "name": "cc_initialize_channel_practice_trace",
+   "area": "general_cognition_learning",
+   "order": 3,
+   "latency_class": "background",
+   "batch": false,
+   "match": [
+    [
+     "program",
+     "has_capability_channel_practice_trace",
+     "trace"
+    ]
+   ],
+   "where": {
+    "type": "Eq",
+    "a": {
+     "type": "Attr",
+     "node": {
+      "type": "Var",
+      "name": "trace"
+     },
+     "key": "receipt_count"
+    },
+    "b": {
+     "type": "Lit",
+     "value": null
+    }
+   },
+   "effects": [
+    [
+     "set_attr",
+     "trace",
+     "receipt_count",
+     0
+    ],
+    [
+     "set_attr",
+     "trace",
+     "failure_receipt_count",
+     0
+    ],
+    [
+     "set_attr",
+     "trace",
+     "consolidated",
+     0
     ]
    ]
   },
@@ -7487,6 +7569,42 @@
       "b": {
        "type": "Lit",
        "value": 1
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "evidence"
+        },
+        "key": "credited"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       }
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "trace"
+        },
+        "key": "receipt_count"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       }
       }
      },
      {
@@ -7690,6 +7808,42 @@
       "b": {
        "type": "Lit",
        "value": "failure"
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "evidence"
+        },
+        "key": "credited"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       }
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "trace"
+        },
+        "key": "receipt_count"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       }
       }
      },
      {

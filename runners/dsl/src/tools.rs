@@ -13,6 +13,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::sym::Interner;
 use crate::value::Value;
+#[cfg(feature = "python")]
+use crate::pyo3_compat::{IntoPyCompat, PyBytesBoundCompat, PyTupleBoundCompat};
 
 #[cfg(feature = "python")]
 use crate::value::SurfaceKind;

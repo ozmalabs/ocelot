@@ -1,12 +1,12 @@
 {
  "id": "cognitive_scheduler",
- "version": "1.0.3",
+ "version": "1.0.4",
  "self_load_only": true,
  "depends_on": [
   "cognitive_areas"
  ],
  "area": "scheduler",
- "description": "Graph-native policy for asynchronous cognition: dependency readiness, epoch rearm, salience-driven effort, backpressure worker feedback, graph-visible shedding, bounded residual projection, and graph-selected host-action supervision. v1.0.3 (tranche 24): supervise_requested_retry(+_rearm) -- the `concern` host action is also requested while a SelfConcern carries retry_requested (before this an agent retry ran only if another concern happened to be pending).",
+ "description": "Graph-native policy for asynchronous cognition: dependency readiness, epoch rearm, salience-driven effort, backpressure worker feedback, graph-visible shedding, bounded residual projection, and graph-selected host-action supervision. v1.0.3 (tranche 24): supervise_requested_retry and its rearm keep agent-requested concern retries live. v1.0.4: one graph-selected asynchronous teacher call may run alongside a conversation experiment child, without enabling concurrent teacher calls.",
  "microtheory": {
   "name": "cognitive_scheduler",
   "description": "surprise/effort/backpressure policy over native CognitiveTasks"
@@ -435,43 +435,42 @@
     ]
    ],
    "where": {
-    "type": "Not",
     "arg": {
-     "type": "Eq",
      "a": {
-      "type": "Attr",
+      "key": "effort",
       "node": {
-       "type": "Var",
-       "name": "area"
+       "name": "area",
+       "type": "Var"
       },
-      "key": "effort"
+      "type": "Attr"
      },
      "b": {
-      "type": "MaxOver",
-      "source": {
-       "type": "Neighbours",
-       "node": {
-        "type": "Var",
-        "name": "area"
-       },
-       "edge_type": "has_task",
-       "any_type": false
-      },
-      "var_name": "candidate",
-      "value": {
-       "type": "Attr",
-       "node": {
-        "type": "Var",
-        "name": "candidate"
-       },
-       "key": "salience"
-      },
       "default": {
        "type": "Lit",
        "value": 0
-      }
-     }
-    }
+      },
+      "source": {
+       "edge_type": "has_task",
+       "node": {
+        "name": "area",
+        "type": "Var"
+       },
+       "type": "Neighbours"
+      },
+      "type": "MaxOver",
+      "value": {
+       "key": "salience",
+       "node": {
+        "name": "candidate",
+        "type": "Var"
+       },
+       "type": "Attr"
+      },
+      "var_name": "candidate"
+     },
+     "type": "Eq"
+    },
+    "type": "Not"
    },
    "effects": [
     [
@@ -480,29 +479,28 @@
      "effort",
      {
       "__term__": {
-       "type": "MaxOver",
-       "source": {
-        "type": "Neighbours",
-        "node": {
-         "type": "Var",
-         "name": "area"
-        },
-        "edge_type": "has_task",
-        "any_type": false
-       },
-       "var_name": "candidate",
-       "value": {
-        "type": "Attr",
-        "node": {
-         "type": "Var",
-         "name": "candidate"
-        },
-        "key": "salience"
-       },
        "default": {
         "type": "Lit",
         "value": 0
-       }
+       },
+       "source": {
+        "edge_type": "has_task",
+        "node": {
+         "name": "area",
+         "type": "Var"
+        },
+        "type": "Neighbours"
+       },
+       "type": "MaxOver",
+       "value": {
+        "key": "salience",
+        "node": {
+         "name": "candidate",
+         "type": "Var"
+        },
+        "type": "Attr"
+       },
+       "var_name": "candidate"
       }
      }
     ]
@@ -726,79 +724,78 @@
     ]
    ],
    "where": {
-    "type": "And",
     "items": [
      {
-      "type": "Gt",
       "a": {
-       "type": "Attr",
+       "key": "queued",
        "node": {
-        "type": "Var",
-        "name": "load"
+        "name": "load",
+        "type": "Var"
        },
-       "key": "queued"
+       "type": "Attr"
       },
       "b": {
-       "type": "Attr",
+       "key": "capacity_workers",
        "node": {
-        "type": "Var",
-        "name": "load"
+        "name": "load",
+        "type": "Var"
        },
-       "key": "capacity_workers"
-      }
+       "type": "Attr"
+      },
+      "type": "Gt"
      },
      {
-      "type": "Eq",
       "a": {
-       "type": "Attr",
+       "key": "status",
        "node": {
-        "type": "Var",
-        "name": "task"
+        "name": "task",
+        "type": "Var"
        },
-       "key": "status"
+       "type": "Attr"
       },
       "b": {
        "type": "Lit",
        "value": "pending"
-      }
+      },
+      "type": "Eq"
      },
      {
-      "type": "Lt",
       "a": {
-       "type": "Attr",
+       "key": "salience",
        "node": {
-        "type": "Var",
-        "name": "task"
+        "name": "task",
+        "type": "Var"
        },
-       "key": "salience"
+       "type": "Attr"
       },
       "b": {
-       "type": "MaxOver",
-       "source": {
-        "type": "Neighbours",
-        "node": {
-         "type": "Var",
-         "name": "area"
-        },
-        "edge_type": "has_task",
-        "any_type": false
-       },
-       "var_name": "candidate",
-       "value": {
-        "type": "Attr",
-        "node": {
-         "type": "Var",
-         "name": "candidate"
-        },
-        "key": "salience"
-       },
        "default": {
         "type": "Lit",
         "value": 0
-       }
-      }
+       },
+       "source": {
+        "edge_type": "has_task",
+        "node": {
+         "name": "area",
+         "type": "Var"
+        },
+        "type": "Neighbours"
+       },
+       "type": "MaxOver",
+       "value": {
+        "key": "salience",
+        "node": {
+         "name": "candidate",
+         "type": "Var"
+        },
+        "type": "Attr"
+       },
+       "var_name": "candidate"
+      },
+      "type": "Lt"
      }
-    ]
+    ],
+    "type": "And"
    },
    "effects": [
     [
@@ -3797,207 +3794,207 @@
    "latency_class": "hard_realtime",
    "match": [],
    "where": {
-    "type": "And",
     "items": [
      {
-      "type": "Exists",
-      "source": {
-       "type": "NodesOfType",
-       "node_type": "Experiment"
-      },
-      "var_name": "source",
       "predicate": {
-       "type": "And",
        "items": [
         {
-         "type": "And",
          "items": [
           {
-           "type": "Or",
            "items": [
             {
-             "type": "Eq",
              "a": {
-              "type": "Attr",
+              "key": "conclusion_ready",
               "node": {
-               "type": "Var",
-               "name": "source"
+               "name": "source",
+               "type": "Var"
               },
-              "key": "conclusion_ready"
+              "type": "Attr"
              },
              "b": {
               "type": "Lit",
               "value": true
-             }
+             },
+             "type": "Eq"
             },
             {
-             "type": "Gt",
              "a": {
-              "type": "Attr",
+              "key": "conclusion_ready",
               "node": {
-               "type": "Var",
-               "name": "source"
+               "name": "source",
+               "type": "Var"
               },
-              "key": "conclusion_ready"
+              "type": "Attr"
              },
              "b": {
               "type": "Lit",
               "value": 0
-             }
+             },
+             "type": "Gt"
             }
-           ]
+           ],
+           "type": "Or"
           },
           {
-           "type": "Not",
            "arg": {
-            "type": "Eq",
             "a": {
-             "type": "Attr",
+             "key": "taught",
              "node": {
-              "type": "Var",
-              "name": "source"
+              "name": "source",
+              "type": "Var"
              },
-             "key": "taught"
+             "type": "Attr"
             },
             "b": {
              "type": "Lit",
              "value": 1
-            }
-           }
+            },
+            "type": "Eq"
+           },
+           "type": "Not"
           }
-         ]
+         ],
+         "type": "And"
         },
         {
-         "type": "Not",
          "arg": {
-          "type": "Exists",
-          "source": {
-           "type": "NodesOfType",
-           "node_type": "HostActionRequest"
-          },
-          "var_name": "prior",
           "predicate": {
-           "type": "And",
            "items": [
             {
-             "type": "Eq",
              "a": {
-              "type": "Attr",
+              "key": "action",
               "node": {
-               "type": "Var",
-               "name": "prior"
+               "name": "prior",
+               "type": "Var"
               },
-              "key": "action"
+              "type": "Attr"
              },
              "b": {
               "type": "Lit",
               "value": "close"
-             }
+             },
+             "type": "Eq"
             },
             {
-             "type": "Eq",
              "a": {
-              "type": "Attr",
+              "key": "source",
               "node": {
-               "type": "Var",
-               "name": "prior"
+               "name": "prior",
+               "type": "Var"
               },
-              "key": "source"
+              "type": "Attr"
              },
              "b": {
-              "type": "Var",
-              "name": "source"
-             }
+              "name": "source",
+              "type": "Var"
+             },
+             "type": "Eq"
             }
-           ]
-          }
-         }
+           ],
+           "type": "And"
+          },
+          "source": {
+           "node_type": "HostActionRequest",
+           "type": "NodesOfType"
+          },
+          "type": "Exists",
+          "var_name": "prior"
+         },
+         "type": "Not"
         }
-       ]
-      }
+       ],
+       "type": "And"
+      },
+      "source": {
+       "node_type": "Experiment",
+       "type": "NodesOfType"
+      },
+      "type": "Exists",
+      "var_name": "source"
      },
      {
-      "type": "Not",
       "arg": {
-       "type": "Exists",
-       "source": {
-        "type": "NodesOfType",
-        "node_type": "HostActionRequest"
-       },
-       "var_name": "request",
        "predicate": {
-        "type": "And",
         "items": [
          {
-          "type": "Eq",
           "a": {
-           "type": "Attr",
+           "key": "action",
            "node": {
-            "type": "Var",
-            "name": "request"
+            "name": "request",
+            "type": "Var"
            },
-           "key": "action"
+           "type": "Attr"
           },
           "b": {
            "type": "Lit",
            "value": "close"
-          }
+          },
+          "type": "Eq"
          },
          {
-          "type": "Or",
           "items": [
            {
-            "type": "Eq",
             "a": {
-             "type": "Attr",
+             "key": "status",
              "node": {
-              "type": "Var",
-              "name": "request"
+              "name": "request",
+              "type": "Var"
              },
-             "key": "status"
+             "type": "Attr"
             },
             "b": {
              "type": "Lit",
              "value": "pending"
-            }
+            },
+            "type": "Eq"
            },
            {
-            "type": "Eq",
             "a": {
-             "type": "Attr",
+             "key": "status",
              "node": {
-              "type": "Var",
-              "name": "request"
+              "name": "request",
+              "type": "Var"
              },
-             "key": "status"
+             "type": "Attr"
             },
             "b": {
              "type": "Lit",
              "value": "requested"
-            }
+            },
+            "type": "Eq"
            },
            {
-            "type": "Eq",
             "a": {
-             "type": "Attr",
+             "key": "status",
              "node": {
-              "type": "Var",
-              "name": "request"
+              "name": "request",
+              "type": "Var"
              },
-             "key": "status"
+             "type": "Attr"
             },
             "b": {
              "type": "Lit",
              "value": "running"
-            }
+            },
+            "type": "Eq"
            }
-          ]
+          ],
+          "type": "Or"
          }
-        ]
-       }
-      }
+        ],
+        "type": "And"
+       },
+       "source": {
+        "node_type": "HostActionRequest",
+        "type": "NodesOfType"
+       },
+       "type": "Exists",
+       "var_name": "request"
+      },
+      "type": "Not"
      }
-    ]
+    ],
+    "type": "And"
    },
    "effects": [
     [
@@ -4006,167 +4003,167 @@
      "HostActionRequest",
      {
       "action": "close",
-      "source_type": "Experiment",
+      "deadline": 0,
+      "estimated_cost": 1,
+      "priority": 1,
+      "residual": 1,
       "source": {
        "__term__": {
-        "type": "Argmax",
+        "default": null,
         "source": {
-         "type": "Filter",
-         "source": {
-          "type": "NodesOfType",
-          "node_type": "Experiment"
-         },
-         "var_name": "source",
          "predicate": {
-          "type": "And",
           "items": [
            {
-            "type": "And",
             "items": [
              {
-              "type": "Or",
               "items": [
                {
-                "type": "Eq",
                 "a": {
-                 "type": "Attr",
+                 "key": "conclusion_ready",
                  "node": {
-                  "type": "Var",
-                  "name": "source"
+                  "name": "source",
+                  "type": "Var"
                  },
-                 "key": "conclusion_ready"
+                 "type": "Attr"
                 },
                 "b": {
                  "type": "Lit",
                  "value": true
-                }
+                },
+                "type": "Eq"
                },
                {
-                "type": "Gt",
                 "a": {
-                 "type": "Attr",
+                 "key": "conclusion_ready",
                  "node": {
-                  "type": "Var",
-                  "name": "source"
+                  "name": "source",
+                  "type": "Var"
                  },
-                 "key": "conclusion_ready"
+                 "type": "Attr"
                 },
                 "b": {
                  "type": "Lit",
                  "value": 0
-                }
+                },
+                "type": "Gt"
                }
-              ]
+              ],
+              "type": "Or"
              },
              {
-              "type": "Not",
               "arg": {
-               "type": "Eq",
                "a": {
-                "type": "Attr",
+                "key": "taught",
                 "node": {
-                 "type": "Var",
-                 "name": "source"
+                 "name": "source",
+                 "type": "Var"
                 },
-                "key": "taught"
+                "type": "Attr"
                },
                "b": {
                 "type": "Lit",
                 "value": 1
-               }
-              }
+               },
+               "type": "Eq"
+              },
+              "type": "Not"
              }
-            ]
+            ],
+            "type": "And"
            },
            {
-            "type": "Not",
             "arg": {
-             "type": "Exists",
-             "source": {
-              "type": "NodesOfType",
-              "node_type": "HostActionRequest"
-             },
-             "var_name": "prior",
              "predicate": {
-              "type": "And",
               "items": [
                {
-                "type": "Eq",
                 "a": {
-                 "type": "Attr",
+                 "key": "action",
                  "node": {
-                  "type": "Var",
-                  "name": "prior"
+                  "name": "prior",
+                  "type": "Var"
                  },
-                 "key": "action"
+                 "type": "Attr"
                 },
                 "b": {
                  "type": "Lit",
                  "value": "close"
-                }
+                },
+                "type": "Eq"
                },
                {
-                "type": "Eq",
                 "a": {
-                 "type": "Attr",
+                 "key": "source",
                  "node": {
-                  "type": "Var",
-                  "name": "prior"
+                  "name": "prior",
+                  "type": "Var"
                  },
-                 "key": "source"
+                 "type": "Attr"
                 },
                 "b": {
-                 "type": "Var",
-                 "name": "source"
-                }
+                 "name": "source",
+                 "type": "Var"
+                },
+                "type": "Eq"
                }
-              ]
-             }
-            }
+              ],
+              "type": "And"
+             },
+             "source": {
+              "node_type": "HostActionRequest",
+              "type": "NodesOfType"
+             },
+             "type": "Exists",
+             "var_name": "prior"
+            },
+            "type": "Not"
            }
-          ]
-         }
+          ],
+          "type": "And"
+         },
+         "source": {
+          "node_type": "Experiment",
+          "type": "NodesOfType"
+         },
+         "type": "Filter",
+         "var_name": "source"
         },
-        "var_name": "candidate",
+        "type": "Argmax",
         "value": {
-         "type": "IfThenElse",
          "cond": {
-          "type": "Gt",
           "a": {
-           "type": "Attr",
+           "key": "supervision_priority",
            "node": {
-            "type": "Var",
-            "name": "candidate"
+            "name": "candidate",
+            "type": "Var"
            },
-           "key": "supervision_priority"
+           "type": "Attr"
           },
           "b": {
            "type": "Lit",
            "value": 0
-          }
-         },
-         "then": {
-          "type": "Attr",
-          "node": {
-           "type": "Var",
-           "name": "candidate"
           },
-          "key": "supervision_priority"
+          "type": "Gt"
          },
          "other": {
           "type": "Lit",
           "value": 1
-         }
+         },
+         "then": {
+          "key": "supervision_priority",
+          "node": {
+           "name": "candidate",
+           "type": "Var"
+          },
+          "type": "Attr"
+         },
+         "type": "IfThenElse"
         },
-        "default": null
+        "var_name": "candidate"
        }
       },
+      "source_type": "Experiment",
       "status": "pending",
-      "urgency": 1,
-      "residual": 1,
-      "estimated_cost": 1,
-      "deadline": 0,
-      "priority": 1
+      "urgency": 1
      }
     ],
     [
@@ -4174,17 +4171,17 @@
      "task",
      "CognitiveTask",
      {
-      "kind": "host_action",
       "action": "close",
       "area": "supervision",
-      "status": "pending",
-      "urgency": 1,
-      "residual": 1,
-      "estimated_cost": 1,
       "deadline": 0,
-      "priority": 1,
+      "estimated_cost": 1,
       "input_epoch": 0,
-      "logical_time": 0
+      "kind": "host_action",
+      "logical_time": 0,
+      "priority": 1,
+      "residual": 1,
+      "status": "pending",
+      "urgency": 1
      }
     ],
     [
@@ -9088,272 +9085,272 @@
     ]
    ],
    "where": {
-    "type": "And",
     "items": [
      {
-      "type": "Eq",
       "a": {
-       "type": "Attr",
+       "key": "action",
        "node": {
-        "type": "Var",
-        "name": "previous"
+        "name": "previous",
+        "type": "Var"
        },
-       "key": "action"
+       "type": "Attr"
       },
       "b": {
        "type": "Lit",
        "value": "close"
-      }
+      },
+      "type": "Eq"
      },
      {
-      "type": "Or",
       "items": [
        {
-        "type": "Eq",
         "a": {
-         "type": "Attr",
+         "key": "status",
          "node": {
-          "type": "Var",
-          "name": "previous"
+          "name": "previous",
+          "type": "Var"
          },
-         "key": "status"
+         "type": "Attr"
         },
         "b": {
          "type": "Lit",
          "value": "done"
-        }
+        },
+        "type": "Eq"
        },
        {
-        "type": "Eq",
         "a": {
-         "type": "Attr",
+         "key": "status",
          "node": {
-          "type": "Var",
-          "name": "previous"
+          "name": "previous",
+          "type": "Var"
          },
-         "key": "status"
+         "type": "Attr"
         },
         "b": {
          "type": "Lit",
          "value": "failed"
-        }
+        },
+        "type": "Eq"
        },
        {
-        "type": "Eq",
         "a": {
-         "type": "Attr",
+         "key": "status",
          "node": {
-          "type": "Var",
-          "name": "previous"
+          "name": "previous",
+          "type": "Var"
          },
-         "key": "status"
+         "type": "Attr"
         },
         "b": {
          "type": "Lit",
          "value": "unavailable"
-        }
+        },
+        "type": "Eq"
        }
-      ]
+      ],
+      "type": "Or"
      },
      {
-      "type": "Exists",
-      "source": {
-       "type": "NodesOfType",
-       "node_type": "Experiment"
-      },
-      "var_name": "source",
       "predicate": {
-       "type": "And",
        "items": [
         {
-         "type": "And",
          "items": [
           {
-           "type": "Or",
            "items": [
             {
-             "type": "Eq",
              "a": {
-              "type": "Attr",
+              "key": "conclusion_ready",
               "node": {
-               "type": "Var",
-               "name": "source"
+               "name": "source",
+               "type": "Var"
               },
-              "key": "conclusion_ready"
+              "type": "Attr"
              },
              "b": {
               "type": "Lit",
               "value": true
-             }
+             },
+             "type": "Eq"
             },
             {
-             "type": "Gt",
              "a": {
-              "type": "Attr",
+              "key": "conclusion_ready",
               "node": {
-               "type": "Var",
-               "name": "source"
+               "name": "source",
+               "type": "Var"
               },
-              "key": "conclusion_ready"
+              "type": "Attr"
              },
              "b": {
               "type": "Lit",
               "value": 0
-             }
+             },
+             "type": "Gt"
             }
-           ]
+           ],
+           "type": "Or"
           },
           {
-           "type": "Not",
            "arg": {
-            "type": "Eq",
             "a": {
-             "type": "Attr",
+             "key": "taught",
              "node": {
-              "type": "Var",
-              "name": "source"
+              "name": "source",
+              "type": "Var"
              },
-             "key": "taught"
+             "type": "Attr"
             },
             "b": {
              "type": "Lit",
              "value": 1
-            }
-           }
+            },
+            "type": "Eq"
+           },
+           "type": "Not"
           }
-         ]
+         ],
+         "type": "And"
         },
         {
-         "type": "Not",
          "arg": {
-          "type": "Exists",
-          "source": {
-           "type": "NodesOfType",
-           "node_type": "HostActionRequest"
-          },
-          "var_name": "prior",
           "predicate": {
-           "type": "And",
            "items": [
             {
-             "type": "Eq",
              "a": {
-              "type": "Attr",
+              "key": "action",
               "node": {
-               "type": "Var",
-               "name": "prior"
+               "name": "prior",
+               "type": "Var"
               },
-              "key": "action"
+              "type": "Attr"
              },
              "b": {
               "type": "Lit",
               "value": "close"
-             }
+             },
+             "type": "Eq"
             },
             {
-             "type": "Eq",
              "a": {
-              "type": "Attr",
+              "key": "source",
               "node": {
-               "type": "Var",
-               "name": "prior"
+               "name": "prior",
+               "type": "Var"
               },
-              "key": "source"
+              "type": "Attr"
              },
              "b": {
-              "type": "Var",
-              "name": "source"
-             }
+              "name": "source",
+              "type": "Var"
+             },
+             "type": "Eq"
             }
-           ]
-          }
-         }
+           ],
+           "type": "And"
+          },
+          "source": {
+           "node_type": "HostActionRequest",
+           "type": "NodesOfType"
+          },
+          "type": "Exists",
+          "var_name": "prior"
+         },
+         "type": "Not"
         }
-       ]
-      }
+       ],
+       "type": "And"
+      },
+      "source": {
+       "node_type": "Experiment",
+       "type": "NodesOfType"
+      },
+      "type": "Exists",
+      "var_name": "source"
      },
      {
-      "type": "Not",
       "arg": {
-       "type": "Exists",
-       "source": {
-        "type": "NodesOfType",
-        "node_type": "HostActionRequest"
-       },
-       "var_name": "request",
        "predicate": {
-        "type": "And",
         "items": [
          {
-          "type": "Eq",
           "a": {
-           "type": "Attr",
+           "key": "action",
            "node": {
-            "type": "Var",
-            "name": "request"
+            "name": "request",
+            "type": "Var"
            },
-           "key": "action"
+           "type": "Attr"
           },
           "b": {
            "type": "Lit",
            "value": "close"
-          }
+          },
+          "type": "Eq"
          },
          {
-          "type": "Or",
           "items": [
            {
-            "type": "Eq",
             "a": {
-             "type": "Attr",
+             "key": "status",
              "node": {
-              "type": "Var",
-              "name": "request"
+              "name": "request",
+              "type": "Var"
              },
-             "key": "status"
+             "type": "Attr"
             },
             "b": {
              "type": "Lit",
              "value": "pending"
-            }
+            },
+            "type": "Eq"
            },
            {
-            "type": "Eq",
             "a": {
-             "type": "Attr",
+             "key": "status",
              "node": {
-              "type": "Var",
-              "name": "request"
+              "name": "request",
+              "type": "Var"
              },
-             "key": "status"
+             "type": "Attr"
             },
             "b": {
              "type": "Lit",
              "value": "requested"
-            }
+            },
+            "type": "Eq"
            },
            {
-            "type": "Eq",
             "a": {
-             "type": "Attr",
+             "key": "status",
              "node": {
-              "type": "Var",
-              "name": "request"
+              "name": "request",
+              "type": "Var"
              },
-             "key": "status"
+             "type": "Attr"
             },
             "b": {
              "type": "Lit",
              "value": "running"
-            }
+            },
+            "type": "Eq"
            }
-          ]
+          ],
+          "type": "Or"
          }
-        ]
-       }
-      }
+        ],
+        "type": "And"
+       },
+       "source": {
+        "node_type": "HostActionRequest",
+        "type": "NodesOfType"
+       },
+       "type": "Exists",
+       "var_name": "request"
+      },
+      "type": "Not"
      }
-    ]
+    ],
+    "type": "And"
    },
    "effects": [
     [
@@ -9362,167 +9359,167 @@
      "HostActionRequest",
      {
       "action": "close",
-      "source_type": "Experiment",
+      "deadline": 0,
+      "estimated_cost": 1,
+      "priority": 1,
+      "residual": 1,
       "source": {
        "__term__": {
-        "type": "Argmax",
+        "default": null,
         "source": {
-         "type": "Filter",
-         "source": {
-          "type": "NodesOfType",
-          "node_type": "Experiment"
-         },
-         "var_name": "source",
          "predicate": {
-          "type": "And",
           "items": [
            {
-            "type": "And",
             "items": [
              {
-              "type": "Or",
               "items": [
                {
-                "type": "Eq",
                 "a": {
-                 "type": "Attr",
+                 "key": "conclusion_ready",
                  "node": {
-                  "type": "Var",
-                  "name": "source"
+                  "name": "source",
+                  "type": "Var"
                  },
-                 "key": "conclusion_ready"
+                 "type": "Attr"
                 },
                 "b": {
                  "type": "Lit",
                  "value": true
-                }
+                },
+                "type": "Eq"
                },
                {
-                "type": "Gt",
                 "a": {
-                 "type": "Attr",
+                 "key": "conclusion_ready",
                  "node": {
-                  "type": "Var",
-                  "name": "source"
+                  "name": "source",
+                  "type": "Var"
                  },
-                 "key": "conclusion_ready"
+                 "type": "Attr"
                 },
                 "b": {
                  "type": "Lit",
                  "value": 0
-                }
+                },
+                "type": "Gt"
                }
-              ]
+              ],
+              "type": "Or"
              },
              {
-              "type": "Not",
               "arg": {
-               "type": "Eq",
                "a": {
-                "type": "Attr",
+                "key": "taught",
                 "node": {
-                 "type": "Var",
-                 "name": "source"
+                 "name": "source",
+                 "type": "Var"
                 },
-                "key": "taught"
+                "type": "Attr"
                },
                "b": {
                 "type": "Lit",
                 "value": 1
-               }
-              }
+               },
+               "type": "Eq"
+              },
+              "type": "Not"
              }
-            ]
+            ],
+            "type": "And"
            },
            {
-            "type": "Not",
             "arg": {
-             "type": "Exists",
-             "source": {
-              "type": "NodesOfType",
-              "node_type": "HostActionRequest"
-             },
-             "var_name": "prior",
              "predicate": {
-              "type": "And",
               "items": [
                {
-                "type": "Eq",
                 "a": {
-                 "type": "Attr",
+                 "key": "action",
                  "node": {
-                  "type": "Var",
-                  "name": "prior"
+                  "name": "prior",
+                  "type": "Var"
                  },
-                 "key": "action"
+                 "type": "Attr"
                 },
                 "b": {
                  "type": "Lit",
                  "value": "close"
-                }
+                },
+                "type": "Eq"
                },
                {
-                "type": "Eq",
                 "a": {
-                 "type": "Attr",
+                 "key": "source",
                  "node": {
-                  "type": "Var",
-                  "name": "prior"
+                  "name": "prior",
+                  "type": "Var"
                  },
-                 "key": "source"
+                 "type": "Attr"
                 },
                 "b": {
-                 "type": "Var",
-                 "name": "source"
-                }
+                 "name": "source",
+                 "type": "Var"
+                },
+                "type": "Eq"
                }
-              ]
-             }
-            }
+              ],
+              "type": "And"
+             },
+             "source": {
+              "node_type": "HostActionRequest",
+              "type": "NodesOfType"
+             },
+             "type": "Exists",
+             "var_name": "prior"
+            },
+            "type": "Not"
            }
-          ]
-         }
+          ],
+          "type": "And"
+         },
+         "source": {
+          "node_type": "Experiment",
+          "type": "NodesOfType"
+         },
+         "type": "Filter",
+         "var_name": "source"
         },
-        "var_name": "candidate",
+        "type": "Argmax",
         "value": {
-         "type": "IfThenElse",
          "cond": {
-          "type": "Gt",
           "a": {
-           "type": "Attr",
+           "key": "supervision_priority",
            "node": {
-            "type": "Var",
-            "name": "candidate"
+            "name": "candidate",
+            "type": "Var"
            },
-           "key": "supervision_priority"
+           "type": "Attr"
           },
           "b": {
            "type": "Lit",
            "value": 0
-          }
-         },
-         "then": {
-          "type": "Attr",
-          "node": {
-           "type": "Var",
-           "name": "candidate"
           },
-          "key": "supervision_priority"
+          "type": "Gt"
          },
          "other": {
           "type": "Lit",
           "value": 1
-         }
+         },
+         "then": {
+          "key": "supervision_priority",
+          "node": {
+           "name": "candidate",
+           "type": "Var"
+          },
+          "type": "Attr"
+         },
+         "type": "IfThenElse"
         },
-        "default": null
+        "var_name": "candidate"
        }
       },
+      "source_type": "Experiment",
       "status": "pending",
-      "urgency": 1,
-      "residual": 1,
-      "estimated_cost": 1,
-      "deadline": 0,
-      "priority": 1
+      "urgency": 1
      }
     ],
     [
@@ -9530,17 +9527,17 @@
      "task",
      "CognitiveTask",
      {
-      "kind": "host_action",
       "action": "close",
       "area": "supervision",
-      "status": "pending",
-      "urgency": 1,
-      "residual": 1,
-      "estimated_cost": 1,
       "deadline": 0,
-      "priority": 1,
+      "estimated_cost": 1,
       "input_epoch": 0,
-      "logical_time": 0
+      "kind": "host_action",
+      "logical_time": 0,
+      "priority": 1,
+      "residual": 1,
+      "status": "pending",
+      "urgency": 1
      }
     ],
     [
@@ -11635,10 +11632,273 @@
    "latency_class": "hard_realtime",
    "match": [
     [
+     "request",
+     "scheduled_as",
+     "task"
+    ],
+    [
      "previous",
      "has_receipt",
      "receipt"
+    ]
+   ],
+   "where": {
+    "items": [
+     {
+      "items": [
+       {
+        "a": {
+         "key": "status",
+         "node": {
+          "name": "receipt",
+          "type": "Var"
+         },
+         "type": "Attr"
+        },
+        "b": {
+         "type": "Lit",
+         "value": "done"
+        },
+        "type": "Eq"
+       },
+       {
+        "a": {
+         "key": "status",
+         "node": {
+          "name": "receipt",
+          "type": "Var"
+         },
+         "type": "Attr"
+        },
+        "b": {
+         "type": "Lit",
+         "value": "failed"
+        },
+        "type": "Eq"
+       },
+       {
+        "a": {
+         "key": "status",
+         "node": {
+          "name": "receipt",
+          "type": "Var"
+         },
+         "type": "Attr"
+        },
+        "b": {
+         "type": "Lit",
+         "value": "unavailable"
+        },
+        "type": "Eq"
+       }
+      ],
+      "type": "Or"
+     },
+     {
+      "a": {
+       "key": "status",
+       "node": {
+        "name": "request",
+        "type": "Var"
+       },
+       "type": "Attr"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "pending"
+      },
+      "type": "Eq"
+     },
+     {
+      "a": {
+       "key": "status",
+       "node": {
+        "name": "task",
+        "type": "Var"
+       },
+       "type": "Attr"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "pending"
+      },
+      "type": "Eq"
+     },
+     {
+      "a": {
+       "key": "priority",
+       "node": {
+        "name": "request",
+        "type": "Var"
+       },
+       "type": "Attr"
+      },
+      "b": {
+       "type": "Lit",
+       "value": 0
+      },
+      "type": "Gt"
+     },
+     {
+      "arg": {
+       "predicate": {
+        "items": [
+         {
+          "a": {
+           "key": "status",
+           "node": {
+            "name": "active",
+            "type": "Var"
+           },
+           "type": "Attr"
+          },
+          "b": {
+           "type": "Lit",
+           "value": "requested"
+          },
+          "type": "Eq"
+         },
+         {
+          "a": {
+           "key": "status",
+           "node": {
+            "name": "active",
+            "type": "Var"
+           },
+           "type": "Attr"
+          },
+          "b": {
+           "type": "Lit",
+           "value": "running"
+          },
+          "type": "Eq"
+         }
+        ],
+        "type": "Or"
+       },
+       "source": {
+        "node_type": "HostActionRequest",
+        "type": "NodesOfType"
+       },
+       "type": "Exists",
+       "var_name": "active"
+      },
+      "type": "Not"
+     },
+     {
+      "arg": {
+       "predicate": {
+        "items": [
+         {
+          "a": {
+           "key": "status",
+           "node": {
+            "name": "other",
+            "type": "Var"
+           },
+           "type": "Attr"
+          },
+          "b": {
+           "type": "Lit",
+           "value": "pending"
+          },
+          "type": "Eq"
+         },
+         {
+          "items": [
+           {
+            "a": {
+             "key": "priority",
+             "node": {
+              "name": "other",
+              "type": "Var"
+             },
+             "type": "Attr"
+            },
+            "b": {
+             "key": "priority",
+             "node": {
+              "name": "request",
+              "type": "Var"
+             },
+             "type": "Attr"
+            },
+            "type": "Gt"
+           },
+           {
+            "items": [
+             {
+              "a": {
+               "key": "priority",
+               "node": {
+                "name": "other",
+                "type": "Var"
+               },
+               "type": "Attr"
+              },
+              "b": {
+               "key": "priority",
+               "node": {
+                "name": "request",
+                "type": "Var"
+               },
+               "type": "Attr"
+              },
+              "type": "Eq"
+             },
+             {
+              "a": {
+               "name": "other",
+               "type": "Var"
+              },
+              "b": {
+               "name": "request",
+               "type": "Var"
+              },
+              "type": "Lt"
+             }
+            ],
+            "type": "And"
+           }
+          ],
+          "type": "Or"
+         }
+        ],
+        "type": "And"
+       },
+       "source": {
+        "node_type": "HostActionRequest",
+        "type": "NodesOfType"
+       },
+       "type": "Exists",
+       "var_name": "other"
+      },
+      "type": "Not"
+     }
     ],
+    "type": "And"
+   },
+   "effects": [
+    [
+     "set_attr_if_different",
+     "request",
+     "status",
+     "requested"
+    ],
+    [
+     "set_attr_if_different",
+     "task",
+     "status",
+     "host_requested"
+    ]
+   ]
+  },
+  {
+   "name": "supervise_release_teacher_during_experiment_dispatch_v1",
+   "area": "supervision",
+   "order": 1,
+   "latency_class": "hard_realtime",
+   "match": [
     [
      "request",
      "scheduled_as",
@@ -11648,56 +11908,6 @@
    "where": {
     "type": "And",
     "items": [
-     {
-      "type": "Or",
-      "items": [
-       {
-        "type": "Eq",
-        "a": {
-         "type": "Attr",
-         "node": {
-          "type": "Var",
-          "name": "receipt"
-         },
-         "key": "status"
-        },
-        "b": {
-         "type": "Lit",
-         "value": "done"
-        }
-       },
-       {
-        "type": "Eq",
-        "a": {
-         "type": "Attr",
-         "node": {
-          "type": "Var",
-          "name": "receipt"
-         },
-         "key": "status"
-        },
-        "b": {
-         "type": "Lit",
-         "value": "failed"
-        }
-       },
-       {
-        "type": "Eq",
-        "a": {
-         "type": "Attr",
-         "node": {
-          "type": "Var",
-          "name": "receipt"
-         },
-         "key": "status"
-        },
-        "b": {
-         "type": "Lit",
-         "value": "unavailable"
-        }
-       }
-      ]
-     },
      {
       "type": "Eq",
       "a": {
@@ -11744,49 +11954,81 @@
       }
      },
      {
-      "type": "Not",
-      "arg": {
-       "type": "Exists",
-       "source": {
-        "type": "NodesOfType",
-        "node_type": "HostActionRequest"
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "request"
        },
-       "var_name": "active",
-       "predicate": {
-        "type": "Or",
-        "items": [
-         {
-          "type": "Eq",
-          "a": {
-           "type": "Attr",
-           "node": {
-            "type": "Var",
-            "name": "active"
-           },
-           "key": "status"
+       "key": "action"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "teacher"
+      }
+     },
+     {
+      "type": "Exists",
+      "source": {
+       "type": "NodesOfType",
+       "node_type": "HostActionRequest"
+      },
+      "var_name": "dispatch",
+      "predicate": {
+       "type": "And",
+       "items": [
+        {
+         "type": "Eq",
+         "a": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "dispatch"
           },
-          "b": {
-           "type": "Lit",
-           "value": "requested"
-          }
+          "key": "action"
          },
-         {
-          "type": "Eq",
-          "a": {
-           "type": "Attr",
-           "node": {
-            "type": "Var",
-            "name": "active"
-           },
-           "key": "status"
-          },
-          "b": {
-           "type": "Lit",
-           "value": "running"
-          }
+         "b": {
+          "type": "Lit",
+          "value": "dispatch"
          }
-        ]
-       }
+        },
+        {
+         "type": "Or",
+         "items": [
+          {
+           "type": "Eq",
+           "a": {
+            "type": "Attr",
+            "node": {
+             "type": "Var",
+             "name": "dispatch"
+            },
+            "key": "status"
+           },
+           "b": {
+            "type": "Lit",
+            "value": "requested"
+           }
+          },
+          {
+           "type": "Eq",
+           "a": {
+            "type": "Attr",
+            "node": {
+             "type": "Var",
+             "name": "dispatch"
+            },
+            "key": "status"
+           },
+           "b": {
+            "type": "Lit",
+            "value": "running"
+           }
+          }
+         ]
+        }
+       ]
       }
      },
      {
@@ -11797,7 +12039,7 @@
         "type": "NodesOfType",
         "node_type": "HostActionRequest"
        },
-       "var_name": "other",
+       "var_name": "active_teacher",
        "predicate": {
         "type": "And",
         "items": [
@@ -11807,71 +12049,62 @@
            "type": "Attr",
            "node": {
             "type": "Var",
-            "name": "other"
+            "name": "active_teacher"
            },
-           "key": "status"
+           "key": "action"
           },
           "b": {
            "type": "Lit",
-           "value": "pending"
+           "value": "teacher"
           }
          },
          {
           "type": "Or",
           "items": [
            {
-            "type": "Gt",
+            "type": "Eq",
             "a": {
              "type": "Attr",
              "node": {
               "type": "Var",
-              "name": "other"
+              "name": "active_teacher"
              },
-             "key": "priority"
+             "key": "status"
             },
             "b": {
-             "type": "Attr",
-             "node": {
-              "type": "Var",
-              "name": "request"
-             },
-             "key": "priority"
+             "type": "Lit",
+             "value": "requested"
             }
            },
            {
-            "type": "And",
-            "items": [
-             {
-              "type": "Eq",
-              "a": {
-               "type": "Attr",
-               "node": {
-                "type": "Var",
-                "name": "other"
-               },
-               "key": "priority"
-              },
-              "b": {
-               "type": "Attr",
-               "node": {
-                "type": "Var",
-                "name": "request"
-               },
-               "key": "priority"
-              }
+            "type": "Eq",
+            "a": {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "active_teacher"
              },
-             {
-              "type": "Lt",
-              "a": {
-               "type": "Var",
-               "name": "other"
-              },
-              "b": {
-               "type": "Var",
-               "name": "request"
-              }
-             }
-            ]
+             "key": "status"
+            },
+            "b": {
+             "type": "Lit",
+             "value": "running"
+            }
+           },
+           {
+            "type": "Eq",
+            "a": {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "active_teacher"
+             },
+             "key": "status"
+            },
+            "b": {
+             "type": "Lit",
+             "value": "io_pending"
+            }
            }
           ]
          }
@@ -11903,113 +12136,113 @@
    "latency_class": "hard_realtime",
    "match": [],
    "where": {
-    "type": "And",
     "items": [
      {
-      "type": "Exists",
-      "source": {
-       "type": "NodesOfType",
-       "node_type": "SelfConcern"
-      },
-      "var_name": "source",
       "predicate": {
-       "type": "Eq",
        "a": {
-        "type": "Attr",
+        "key": "retry_requested",
         "node": {
-         "type": "Var",
-         "name": "source"
+         "name": "source",
+         "type": "Var"
         },
-        "key": "retry_requested"
+        "type": "Attr"
        },
        "b": {
         "type": "Lit",
         "value": 1
-       }
-      }
+       },
+       "type": "Eq"
+      },
+      "source": {
+       "node_type": "SelfConcern",
+       "type": "NodesOfType"
+      },
+      "type": "Exists",
+      "var_name": "source"
      },
      {
-      "type": "Not",
       "arg": {
-       "type": "Exists",
-       "source": {
-        "type": "NodesOfType",
-        "node_type": "HostActionRequest"
-       },
-       "var_name": "request",
        "predicate": {
-        "type": "And",
         "items": [
          {
-          "type": "Eq",
           "a": {
-           "type": "Attr",
+           "key": "action",
            "node": {
-            "type": "Var",
-            "name": "request"
+            "name": "request",
+            "type": "Var"
            },
-           "key": "action"
+           "type": "Attr"
           },
           "b": {
            "type": "Lit",
            "value": "concern"
-          }
+          },
+          "type": "Eq"
          },
          {
-          "type": "Or",
           "items": [
            {
-            "type": "Eq",
             "a": {
-             "type": "Attr",
+             "key": "status",
              "node": {
-              "type": "Var",
-              "name": "request"
+              "name": "request",
+              "type": "Var"
              },
-             "key": "status"
+             "type": "Attr"
             },
             "b": {
              "type": "Lit",
              "value": "pending"
-            }
+            },
+            "type": "Eq"
            },
            {
-            "type": "Eq",
             "a": {
-             "type": "Attr",
+             "key": "status",
              "node": {
-              "type": "Var",
-              "name": "request"
+              "name": "request",
+              "type": "Var"
              },
-             "key": "status"
+             "type": "Attr"
             },
             "b": {
              "type": "Lit",
              "value": "requested"
-            }
+            },
+            "type": "Eq"
            },
            {
-            "type": "Eq",
             "a": {
-             "type": "Attr",
+             "key": "status",
              "node": {
-              "type": "Var",
-              "name": "request"
+              "name": "request",
+              "type": "Var"
              },
-             "key": "status"
+             "type": "Attr"
             },
             "b": {
              "type": "Lit",
              "value": "running"
-            }
+            },
+            "type": "Eq"
            }
-          ]
+          ],
+          "type": "Or"
          }
-        ]
-       }
-      }
+        ],
+        "type": "And"
+       },
+       "source": {
+        "node_type": "HostActionRequest",
+        "type": "NodesOfType"
+       },
+       "type": "Exists",
+       "var_name": "request"
+      },
+      "type": "Not"
      }
-    ]
+    ],
+    "type": "And"
    },
    "effects": [
     [
@@ -12018,73 +12251,73 @@
      "HostActionRequest",
      {
       "action": "concern",
-      "source_type": "SelfConcern",
+      "deadline": 0,
+      "estimated_cost": 1,
+      "priority": 1,
+      "residual": 1,
       "source": {
        "__term__": {
-        "type": "Argmax",
+        "default": null,
         "source": {
-         "type": "Filter",
-         "source": {
-          "type": "NodesOfType",
-          "node_type": "SelfConcern"
-         },
-         "var_name": "source",
          "predicate": {
-          "type": "Eq",
           "a": {
-           "type": "Attr",
+           "key": "retry_requested",
            "node": {
-            "type": "Var",
-            "name": "source"
+            "name": "source",
+            "type": "Var"
            },
-           "key": "retry_requested"
+           "type": "Attr"
           },
           "b": {
            "type": "Lit",
            "value": 1
-          }
-         }
+          },
+          "type": "Eq"
+         },
+         "source": {
+          "node_type": "SelfConcern",
+          "type": "NodesOfType"
+         },
+         "type": "Filter",
+         "var_name": "source"
         },
-        "var_name": "candidate",
+        "type": "Argmax",
         "value": {
-         "type": "IfThenElse",
          "cond": {
-          "type": "Gt",
           "a": {
-           "type": "Attr",
+           "key": "supervision_priority",
            "node": {
-            "type": "Var",
-            "name": "candidate"
+            "name": "candidate",
+            "type": "Var"
            },
-           "key": "supervision_priority"
+           "type": "Attr"
           },
           "b": {
            "type": "Lit",
            "value": 0
-          }
-         },
-         "then": {
-          "type": "Attr",
-          "node": {
-           "type": "Var",
-           "name": "candidate"
           },
-          "key": "supervision_priority"
+          "type": "Gt"
          },
          "other": {
           "type": "Lit",
           "value": 1
-         }
+         },
+         "then": {
+          "key": "supervision_priority",
+          "node": {
+           "name": "candidate",
+           "type": "Var"
+          },
+          "type": "Attr"
+         },
+         "type": "IfThenElse"
         },
-        "default": null
+        "var_name": "candidate"
        }
       },
+      "source_type": "SelfConcern",
       "status": "pending",
-      "urgency": 1,
-      "residual": 1,
-      "estimated_cost": 1,
-      "deadline": 0,
-      "priority": 1
+      "urgency": 1
      }
     ],
     [
@@ -12092,17 +12325,17 @@
      "task",
      "CognitiveTask",
      {
-      "kind": "host_action",
       "action": "concern",
       "area": "supervision",
-      "status": "pending",
-      "urgency": 1,
-      "residual": 1,
-      "estimated_cost": 1,
       "deadline": 0,
-      "priority": 1,
+      "estimated_cost": 1,
       "input_epoch": 0,
-      "logical_time": 0
+      "kind": "host_action",
+      "logical_time": 0,
+      "priority": 1,
+      "residual": 1,
+      "status": "pending",
+      "urgency": 1
      }
     ],
     [
@@ -12112,8 +12345,7 @@
      "task",
      {}
     ]
-   ],
-   "comment": "tranche 24: request the `concern` host action while a SelfConcern carries retry_requested (its executor runs the agent's own retry); one in-flight concern request at a time."
+   ]
   },
   {
    "name": "supervise_requested_retry_rearm",
@@ -12128,178 +12360,178 @@
     ]
    ],
    "where": {
-    "type": "And",
     "items": [
      {
-      "type": "Eq",
       "a": {
-       "type": "Attr",
+       "key": "action",
        "node": {
-        "type": "Var",
-        "name": "previous"
+        "name": "previous",
+        "type": "Var"
        },
-       "key": "action"
+       "type": "Attr"
       },
       "b": {
        "type": "Lit",
        "value": "concern"
-      }
+      },
+      "type": "Eq"
      },
      {
-      "type": "Or",
       "items": [
        {
-        "type": "Eq",
         "a": {
-         "type": "Attr",
+         "key": "status",
          "node": {
-          "type": "Var",
-          "name": "previous"
+          "name": "previous",
+          "type": "Var"
          },
-         "key": "status"
+         "type": "Attr"
         },
         "b": {
          "type": "Lit",
          "value": "done"
-        }
+        },
+        "type": "Eq"
        },
        {
-        "type": "Eq",
         "a": {
-         "type": "Attr",
+         "key": "status",
          "node": {
-          "type": "Var",
-          "name": "previous"
+          "name": "previous",
+          "type": "Var"
          },
-         "key": "status"
+         "type": "Attr"
         },
         "b": {
          "type": "Lit",
          "value": "failed"
-        }
+        },
+        "type": "Eq"
        },
        {
-        "type": "Eq",
         "a": {
-         "type": "Attr",
+         "key": "status",
          "node": {
-          "type": "Var",
-          "name": "previous"
+          "name": "previous",
+          "type": "Var"
          },
-         "key": "status"
+         "type": "Attr"
         },
         "b": {
          "type": "Lit",
          "value": "unavailable"
-        }
+        },
+        "type": "Eq"
        }
-      ]
+      ],
+      "type": "Or"
      },
      {
-      "type": "Exists",
-      "source": {
-       "type": "NodesOfType",
-       "node_type": "SelfConcern"
-      },
-      "var_name": "source",
       "predicate": {
-       "type": "Eq",
        "a": {
-        "type": "Attr",
+        "key": "retry_requested",
         "node": {
-         "type": "Var",
-         "name": "source"
+         "name": "source",
+         "type": "Var"
         },
-        "key": "retry_requested"
+        "type": "Attr"
        },
        "b": {
         "type": "Lit",
         "value": 1
-       }
-      }
+       },
+       "type": "Eq"
+      },
+      "source": {
+       "node_type": "SelfConcern",
+       "type": "NodesOfType"
+      },
+      "type": "Exists",
+      "var_name": "source"
      },
      {
-      "type": "Not",
       "arg": {
-       "type": "Exists",
-       "source": {
-        "type": "NodesOfType",
-        "node_type": "HostActionRequest"
-       },
-       "var_name": "request",
        "predicate": {
-        "type": "And",
         "items": [
          {
-          "type": "Eq",
           "a": {
-           "type": "Attr",
+           "key": "action",
            "node": {
-            "type": "Var",
-            "name": "request"
+            "name": "request",
+            "type": "Var"
            },
-           "key": "action"
+           "type": "Attr"
           },
           "b": {
            "type": "Lit",
            "value": "concern"
-          }
+          },
+          "type": "Eq"
          },
          {
-          "type": "Or",
           "items": [
            {
-            "type": "Eq",
             "a": {
-             "type": "Attr",
+             "key": "status",
              "node": {
-              "type": "Var",
-              "name": "request"
+              "name": "request",
+              "type": "Var"
              },
-             "key": "status"
+             "type": "Attr"
             },
             "b": {
              "type": "Lit",
              "value": "pending"
-            }
+            },
+            "type": "Eq"
            },
            {
-            "type": "Eq",
             "a": {
-             "type": "Attr",
+             "key": "status",
              "node": {
-              "type": "Var",
-              "name": "request"
+              "name": "request",
+              "type": "Var"
              },
-             "key": "status"
+             "type": "Attr"
             },
             "b": {
              "type": "Lit",
              "value": "requested"
-            }
+            },
+            "type": "Eq"
            },
            {
-            "type": "Eq",
             "a": {
-             "type": "Attr",
+             "key": "status",
              "node": {
-              "type": "Var",
-              "name": "request"
+              "name": "request",
+              "type": "Var"
              },
-             "key": "status"
+             "type": "Attr"
             },
             "b": {
              "type": "Lit",
              "value": "running"
-            }
+            },
+            "type": "Eq"
            }
-          ]
+          ],
+          "type": "Or"
          }
-        ]
-       }
-      }
+        ],
+        "type": "And"
+       },
+       "source": {
+        "node_type": "HostActionRequest",
+        "type": "NodesOfType"
+       },
+       "type": "Exists",
+       "var_name": "request"
+      },
+      "type": "Not"
      }
-    ]
+    ],
+    "type": "And"
    },
    "effects": [
     [
@@ -12308,73 +12540,73 @@
      "HostActionRequest",
      {
       "action": "concern",
-      "source_type": "SelfConcern",
+      "deadline": 0,
+      "estimated_cost": 1,
+      "priority": 1,
+      "residual": 1,
       "source": {
        "__term__": {
-        "type": "Argmax",
+        "default": null,
         "source": {
-         "type": "Filter",
-         "source": {
-          "type": "NodesOfType",
-          "node_type": "SelfConcern"
-         },
-         "var_name": "source",
          "predicate": {
-          "type": "Eq",
           "a": {
-           "type": "Attr",
+           "key": "retry_requested",
            "node": {
-            "type": "Var",
-            "name": "source"
+            "name": "source",
+            "type": "Var"
            },
-           "key": "retry_requested"
+           "type": "Attr"
           },
           "b": {
            "type": "Lit",
            "value": 1
-          }
-         }
+          },
+          "type": "Eq"
+         },
+         "source": {
+          "node_type": "SelfConcern",
+          "type": "NodesOfType"
+         },
+         "type": "Filter",
+         "var_name": "source"
         },
-        "var_name": "candidate",
+        "type": "Argmax",
         "value": {
-         "type": "IfThenElse",
          "cond": {
-          "type": "Gt",
           "a": {
-           "type": "Attr",
+           "key": "supervision_priority",
            "node": {
-            "type": "Var",
-            "name": "candidate"
+            "name": "candidate",
+            "type": "Var"
            },
-           "key": "supervision_priority"
+           "type": "Attr"
           },
           "b": {
            "type": "Lit",
            "value": 0
-          }
-         },
-         "then": {
-          "type": "Attr",
-          "node": {
-           "type": "Var",
-           "name": "candidate"
           },
-          "key": "supervision_priority"
+          "type": "Gt"
          },
          "other": {
           "type": "Lit",
           "value": 1
-         }
+         },
+         "then": {
+          "key": "supervision_priority",
+          "node": {
+           "name": "candidate",
+           "type": "Var"
+          },
+          "type": "Attr"
+         },
+         "type": "IfThenElse"
         },
-        "default": null
+        "var_name": "candidate"
        }
       },
+      "source_type": "SelfConcern",
       "status": "pending",
-      "urgency": 1,
-      "residual": 1,
-      "estimated_cost": 1,
-      "deadline": 0,
-      "priority": 1
+      "urgency": 1
      }
     ],
     [
@@ -12382,17 +12614,17 @@
      "task",
      "CognitiveTask",
      {
-      "kind": "host_action",
       "action": "concern",
       "area": "supervision",
-      "status": "pending",
-      "urgency": 1,
-      "residual": 1,
-      "estimated_cost": 1,
       "deadline": 0,
-      "priority": 1,
+      "estimated_cost": 1,
       "input_epoch": 0,
-      "logical_time": 0
+      "kind": "host_action",
+      "logical_time": 0,
+      "priority": 1,
+      "residual": 1,
+      "status": "pending",
+      "urgency": 1
      }
     ],
     [
@@ -12402,8 +12634,7 @@
      "task",
      {}
     ]
-   ],
-   "comment": "tranche 24: request the `concern` host action while a SelfConcern carries retry_requested (its executor runs the agent's own retry); one in-flight concern request at a time."
+   ]
   }
  ]
 }

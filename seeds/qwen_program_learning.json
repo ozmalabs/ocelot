@@ -1,0 +1,1281 @@
+{
+  "id": "qwen_program_learning",
+  "version": "1.0.0",
+  "depends_on": [
+    "instruction_understanding",
+    "unanswered_teacher_escalation"
+  ],
+  "capability_keys": [
+    "qwen_program_replay_adoption"
+  ],
+  "description": "Independent bounded replay and graph-authorized installation for a Qwen-proposed code-writing construction. Qwen artifacts stay provisional until the exact source digest passes the registered evaluator and Jabberwock's own AST-to-Term and Term-to-code path; graph rules authorize installation, and the host only executes that approved local faculty call.",
+  "microtheory": {
+    "name": "qwen_program_learning",
+    "description": "replay and adopt generalized Qwen programming proposals through Jabberwock's code-writing faculty"
+  },
+  "nodes": [],
+  "edges": [],
+  "productions": [
+    {
+      "src": {
+        "type": "TeacherProgramCandidate",
+        "var": "program"
+      },
+      "edge_type": "has_independent_program_witness",
+      "tgt": {
+        "type": "IndependentProgramReplayWitness",
+        "var": "witness"
+      },
+      "provenance": "meta:TeacherProgramCandidate-has_independent_program_witness-IndependentProgramReplayWitness"
+    },
+    {
+      "src": {
+        "type": "LessonCandidate",
+        "var": "lesson"
+      },
+      "edge_type": "has_program_witness",
+      "tgt": {
+        "type": "IndependentProgramReplayWitness",
+        "var": "witness"
+      },
+      "provenance": "meta:LessonCandidate-has_program_witness-IndependentProgramReplayWitness"
+    },
+    {
+      "src": {
+        "type": "TeacherProgramCandidate",
+        "var": "program"
+      },
+      "edge_type": "has_program_replay_failure",
+      "tgt": {
+        "type": "IndependentProgramReplayFailure",
+        "var": "failure"
+      },
+      "provenance": "meta:TeacherProgramCandidate-has_program_replay_failure-IndependentProgramReplayFailure"
+    },
+    {
+      "src": {
+        "type": "LessonCandidate",
+        "var": "lesson"
+      },
+      "edge_type": "has_program_replay_failure",
+      "tgt": {
+        "type": "IndependentProgramReplayFailure",
+        "var": "failure"
+      },
+      "provenance": "meta:LessonCandidate-has_program_replay_failure-IndependentProgramReplayFailure"
+    },
+    {
+      "src": {
+        "type": "TeacherProgramCandidate",
+        "var": "program"
+      },
+      "edge_type": "installed_as_code_shape",
+      "tgt": {
+        "type": "ShapeSignature",
+        "var": "shape"
+      },
+      "provenance": "meta:TeacherProgramCandidate-installed_as_code_shape-ShapeSignature"
+    }
+  ],
+  "rules": [
+    {
+      "name": "qwen_program_create_lesson_replay_from_digest_bound_witness",
+      "area": "learning",
+      "order": 10,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "lesson",
+          "grounded_in_evidence",
+          "evidence"
+        ],
+        [
+          "request",
+          "has_evidence",
+          "evidence"
+        ],
+        [
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "proposal",
+          "realizes_as_program",
+          "program"
+        ],
+        [
+          "program",
+          "has_independent_program_witness",
+          "witness"
+        ],
+        [
+          "lesson",
+          "requires_replay",
+          "task"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verification_policy"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "independent_witness"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "staged"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "alignment_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "aligned"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "program"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "proposed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "outcome"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "passed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "evaluator_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "evaluator_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "source_sha256"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "program"
+              },
+              "key": "source_sha256"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "lesson"
+                },
+                "edge_type": "validated_by"
+              },
+              "var_name": "prior",
+              "predicate": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "replay",
+          "LessonReplay",
+          {
+            "outcome": "passed",
+            "validation_kind": "independent_program_execution",
+            "evaluator_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "evaluator_id"
+              }
+            },
+            "source_sha256": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "source_sha256"
+              }
+            },
+            "passed_cases": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "passed_cases"
+              }
+            },
+            "total_cases": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "total_cases"
+              }
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "lesson",
+          "validated_by",
+          "replay"
+        ],
+        [
+          "set_attr",
+          "task",
+          "status",
+          "done"
+        ]
+      ]
+    },
+    {
+      "name": "qwen_program_request_codebook_install_after_lesson_adoption",
+      "area": "learning",
+      "order": 11,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "lesson",
+          "grounded_in_evidence",
+          "evidence"
+        ],
+        [
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "proposal",
+          "realizes_as_program",
+          "program"
+        ],
+        [
+          "lesson",
+          "validated_by",
+          "replay"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "adopted"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verification_policy"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "independent_witness"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "validation_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "independent_program_execution"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "program"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "proposed"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "program",
+          "status",
+          "adoption_requested"
+        ],
+        [
+          "set_attr",
+          "proposal",
+          "status",
+          "adoption_requested"
+        ]
+      ]
+    },
+    {
+      "name": "qwen_program_complete_graph_approved_installation",
+      "area": "learning",
+      "order": 11,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_self_concern",
+          "concern"
+        ],
+        [
+          "concern",
+          "promoted_to",
+          "standing"
+        ],
+        [
+          "standing",
+          "seeks_teacher",
+          "request"
+        ],
+        [
+          "request",
+          "has_evidence",
+          "evidence"
+        ],
+        [
+          "lesson",
+          "grounded_in_evidence",
+          "evidence"
+        ],
+        [
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "proposal",
+          "realizes_as_program",
+          "program"
+        ],
+        [
+          "program",
+          "installed_as_code_shape",
+          "shape"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "program"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "installation_succeeded"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "shape"
+              },
+              "key": "kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "code_write_construction"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "adopted"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "program",
+          "status",
+          "adopted"
+        ],
+        [
+          "set_attr",
+          "proposal",
+          "status",
+          "adopted"
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "status",
+          "retained"
+        ],
+        [
+          "set_attr",
+          "standing",
+          "status",
+          "resolved"
+        ],
+        [
+          "set_attr",
+          "concern",
+          "status",
+          "resolved"
+        ]
+      ]
+    },
+    {
+      "name": "qwen_program_block_candidate_failed_replay",
+      "area": "learning",
+      "order": 11,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "proposal",
+          "realizes_as_program",
+          "program"
+        ],
+        [
+          "program",
+          "has_independent_program_witness",
+          "witness"
+        ],
+        [
+          "lesson",
+          "requires_replay",
+          "task"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "outcome"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "failed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "staged"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "lesson",
+          "status",
+          "blocked"
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "unresolved_reason",
+          "program_candidate_failed_independent_replay"
+        ],
+        [
+          "set_attr",
+          "task",
+          "status",
+          "blocked"
+        ],
+        [
+          "set_attr",
+          "program",
+          "status",
+          "replay_failed"
+        ],
+        [
+          "set_attr",
+          "proposal",
+          "status",
+          "rejected"
+        ]
+      ]
+    },
+    {
+      "name": "qwen_program_record_installation_failure",
+      "area": "learning",
+      "order": 11,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "proposal",
+          "realizes_as_program",
+          "program"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "program"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "installation_failed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "adopted"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "lesson",
+          "status",
+          "adoption_failed"
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "unresolved_reason",
+          "code_write_faculty_rejected_candidate"
+        ],
+        [
+          "set_attr",
+          "proposal",
+          "status",
+          "rejected"
+        ]
+      ]
+    },
+    {
+      "name": "qwen_program_block_nonpassing_independent_replay",
+      "area": "learning",
+      "order": 11,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "proposal",
+          "realizes_as_program",
+          "program"
+        ],
+        [
+          "program",
+          "has_independent_program_witness",
+          "witness"
+        ],
+        [
+          "lesson",
+          "requires_replay",
+          "task"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "In",
+            "member": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "outcome"
+            },
+            "container": {
+              "type": "Lit",
+              "value": [
+                "failed",
+                "unsupported_by_learner"
+              ]
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "staged"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "lesson",
+          "status",
+          "blocked"
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "unresolved_reason",
+          "program_candidate_failed_or_unrepresentable"
+        ],
+        [
+          "set_attr",
+          "task",
+          "status",
+          "blocked"
+        ],
+        [
+          "set_attr",
+          "program",
+          "status",
+          "replay_failed"
+        ],
+        [
+          "set_attr",
+          "proposal",
+          "status",
+          "rejected"
+        ]
+      ]
+    },
+    {
+      "name": "qwen_program_block_repeated_evaluator_failure",
+      "area": "learning",
+      "order": 11,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "proposal",
+          "realizes_as_program",
+          "program"
+        ],
+        [
+          "program",
+          "has_program_replay_failure",
+          "failure"
+        ],
+        [
+          "lesson",
+          "requires_replay",
+          "task"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "failure"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "candidate_failed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "staged"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "lesson",
+          "status",
+          "blocked"
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "unresolved_reason",
+          "candidate_failed_independent_replay"
+        ],
+        [
+          "set_attr",
+          "task",
+          "status",
+          "blocked"
+        ],
+        [
+          "set_attr",
+          "program",
+          "status",
+          "replay_failed"
+        ]
+      ]
+    },
+    {
+      "name": "qwen_program_adopt_replayed_code_lesson",
+      "comment": "Jabberwock adopts a code-write lesson only when its promoted code concern led to the request and aligned supported Qwen evidence is backed by a complete digest-bound independent replay. The host only installs after this graph decision.",
+      "area": "learning",
+      "order": 11,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_self_concern",
+          "concern"
+        ],
+        [
+          "concern",
+          "promoted_to",
+          "standing"
+        ],
+        [
+          "standing",
+          "seeks_teacher",
+          "request"
+        ],
+        [
+          "request",
+          "has_evidence",
+          "evidence"
+        ],
+        [
+          "lesson",
+          "grounded_in_evidence",
+          "evidence"
+        ],
+        [
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "proposal",
+          "realizes_as_program",
+          "program"
+        ],
+        [
+          "program",
+          "has_independent_program_witness",
+          "witness"
+        ],
+        [
+          "lesson",
+          "validated_by",
+          "replay"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "concern"
+              },
+              "key": "kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "code_write"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "concern"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "promoted"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "standing"
+              },
+              "key": "kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "code_write"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "standing"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "processed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "question_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "generalize_code_write_capability"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "staged"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "alignment_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "aligned"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verdict"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "supported"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verification_policy"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "independent_witness"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "program"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "proposed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "outcome"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "passed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "evaluator_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "evaluator_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "source_sha256"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "program"
+              },
+              "key": "source_sha256"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "passed_cases"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "total_cases"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "outcome"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "passed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "validation_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "independent_program_execution"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "evaluator_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "evaluator_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "source_sha256"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "program"
+              },
+              "key": "source_sha256"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "lesson",
+          "status",
+          "adopted"
+        ],
+        [
+          "set_attr",
+          "standing",
+          "status",
+          "resolved"
+        ],
+        [
+          "set_attr",
+          "concern",
+          "status",
+          "resolved"
+        ]
+      ]
+    }
+  ]
+}

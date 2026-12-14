@@ -505,6 +505,42 @@ RULES.append({
     ],
 })
 
+# Qwen teacher calls are bounded asynchronous I/O. A conversation experiment's
+# dispatch request remains requested while its child process runs so the same
+# request can ingest the result on a later tick. Let one graph-selected teacher
+# request run concurrently with that child instead of serializing the entire
+# teacher negotiation behind the replay. Keep the exception narrow: any active
+# teacher action still blocks another teacher call, and this rule does not
+# release unrelated host actions alongside a running experiment.
+RULES.append({
+    "name": "supervise_release_teacher_during_experiment_dispatch_v1",
+    "area": "supervision",
+    "order": 1,
+    "latency_class": "hard_realtime",
+    "match": [["request", "scheduled_as", "task"]],
+    "where": And(
+        Eq(A("request", "status"), L("pending")),
+        Eq(A("task", "status"), L("pending")),
+        Gt(A("request", "priority"), L(0)),
+        Eq(A("request", "action"), L("teacher")),
+        node_has("HostActionRequest", "dispatch", And(
+            Eq(A("dispatch", "action"), L("dispatch")),
+            Or(Eq(A("dispatch", "status"), L("requested")),
+               Eq(A("dispatch", "status"), L("running"))),
+        )),
+        Not(node_has("HostActionRequest", "active_teacher", And(
+            Eq(A("active_teacher", "action"), L("teacher")),
+            Or(Eq(A("active_teacher", "status"), L("requested")),
+               Eq(A("active_teacher", "status"), L("running")),
+               Eq(A("active_teacher", "status"), L("io_pending"))),
+        ))),
+    ),
+    "effects": [
+        set_if("request", "status", "requested"),
+        set_if("task", "status", "host_requested"),
+    ],
+})
+
 MANIFEST = {
     "id": "cognitive_scheduler",
     "version": "1.0.1",
@@ -552,7 +588,53 @@ MANIFEST = {
     "rules": RULES,
 }
 
+PRESERVED_RUNTIME_RULES = {
+    # These rules have checked-in, deployed refinements that predate this
+    # generator's current construction. Carry their source representation
+    # forward rather than silently regenerating an older scheduler policy.
+    "ct_area_effort_tracks_live_salience",
+    "ct_ready_when_dependencies_settled",
+    "ct_shed_below_max_salience_when_queue_exceeds_capacity",
+    "supervise_ready_experiment_close",
+    "supervise_ready_experiment_close_rearm",
+    "supervise_release_after_host_receipt_v2",
+    "supervise_requested_retry",
+    "supervise_requested_retry_rearm",
+}
+
+
+def _merge_preserved_runtime_rules() -> None:
+    """Keep the scheduler's newer checked-in policy while adding new rules."""
+    if not os.path.isfile(OUT):
+        return
+    try:
+        with open(OUT, encoding="utf-8") as stream:
+            existing = json.load(stream)
+    except (OSError, ValueError):
+        return
+    existing_by_name = {
+        rule.get("name"): rule for rule in existing.get("rules", [])
+        if isinstance(rule, dict) and rule.get("name")
+    }
+    generated_by_name = {rule["name"]: rule for rule in MANIFEST["rules"]}
+    for name in PRESERVED_RUNTIME_RULES:
+        rule = existing_by_name.get(name)
+        if rule is None:
+            continue
+        if name in generated_by_name:
+            index = MANIFEST["rules"].index(generated_by_name[name])
+            MANIFEST["rules"][index] = rule
+        else:
+            MANIFEST["rules"].append(rule)
+    # Keep the existing manifest lineage/version when adding an additive rule.
+    # A fresh seed still uses the generator's defaults above.
+    for field in ("version", "description"):
+        if existing.get(field):
+            MANIFEST[field] = existing[field]
+
+
 if __name__ == "__main__":
+    _merge_preserved_runtime_rules()
     with open(OUT, "w") as f:
         json.dump(MANIFEST, f, indent=1)
     print(f"wrote {OUT} with {len(RULES)} rules")

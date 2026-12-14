@@ -1,0 +1,582 @@
+{
+  "id": "unanswered_teacher_escalation",
+  "version": "1.3.0",
+  "depends_on": [
+    "unanswered_gap",
+    "instruction_understanding"
+  ],
+  "capability_keys": [
+    "unanswered_teacher_escalation"
+  ],
+  "description": "When Jabberwock's own promoted unanswered-turn concern has exhausted ordinary conversation experiments, and the local Qwen teacher is available, the graph may ask Qwen for a reusable capability proposal. The request is minted once, linked to its originating StandingConcern, and enters the existing teacher evidence and LessonCandidate path.",
+  "microtheory": {
+    "name": "unanswered_teacher_escalation",
+    "description": "escalate an exhausted self-observed unanswered turn to a graph-selected local teacher"
+  },
+  "nodes": [],
+  "edges": [],
+  "productions": [],
+  "rules": [
+    {
+      "name": "escalate_exhausted_unanswered_concern_to_qwen",
+      "match": [
+        [
+          "agent",
+          "has_self_concern",
+          "sc"
+        ],
+        [
+          "sc",
+          "promoted_to",
+          "standing"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "agent"
+              },
+              "key": "local_qwen_teacher_enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "standing"
+              },
+              "key": "kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "unanswered"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "standing"
+              },
+              "key": "pipeline"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "experiment"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "standing"
+              },
+              "key": "experiments_exhausted"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "standing"
+                },
+                "key": "teacher_request_minted"
+              },
+              "b": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "request",
+          "TeacherRequest",
+          {
+            "status": "requested",
+            "teacher_tier": "llm",
+            "origin": "standing_concern",
+            "tool_policy": "repo_read_python_sandbox.v1",
+            "question_kind": "generalize_unanswered_capability",
+            "question_predicate": "instruction-understanding capability",
+            "question_content": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "standing"
+                },
+                "key": "about"
+              }
+            },
+            "instruction_context": "Analyze this unanswered conversation turn and Jabberwock's failure description. Propose a reusable language capability that handles the underlying grammatical or intent pattern across different wording. State assumptions, identify a small practice task with different wording, and give criteria for whether Jabberwock succeeded. Return a proposal only; do not claim that Jabberwock has learned or adopted it."
+          }
+        ],
+        [
+          "add_edge",
+          "standing",
+          "seeks_teacher",
+          "request",
+          {}
+        ],
+        [
+          "set_attr",
+          "standing",
+          "teacher_request_minted",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "escalate_exhausted_code_write_concern_to_qwen",
+      "match": [
+        [
+          "agent",
+          "has_self_concern",
+          "sc"
+        ],
+        [
+          "sc",
+          "promoted_to",
+          "standing"
+        ],
+        [
+          "standing",
+          "about_message",
+          "message"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "agent"
+              },
+              "key": "local_qwen_teacher_enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "standing"
+              },
+              "key": "kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "code_write"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "standing"
+              },
+              "key": "experiments_exhausted"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "standing"
+                },
+                "key": "teacher_request_minted"
+              },
+              "b": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "message"
+                },
+                "key": "code_write_independent_contract"
+              },
+              "b": {
+                "type": "Lit",
+                "value": "identity"
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "request",
+          "TeacherRequest",
+          {
+            "status": "requested",
+            "teacher_tier": "llm",
+            "origin": "standing_concern",
+            "tool_policy": "repo_read_python_sandbox.v1",
+            "question_kind": "generalize_code_write_capability",
+            "evaluator_id": "top_names_ties.v1",
+            "question_predicate": "code-write construction",
+            "question_content": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "standing"
+                },
+                "key": "about"
+              }
+            },
+            "request_revision": 1,
+            "instruction_context": "This is a Jabberwock programming-capability request. Preserve the exact requested function name, parameter names, and constraints from question_content. Inspect the existing code-writing, code-reading, code-write-growth, and program-synthesis paths with approved tools. Determine whether the requested behavior fits the existing ShapeSignature code_write_construction format (parameterized term and argument list). For a one-argument list of (name, score) pairs, use the supported guarded-filter operation: optional docstring; guard the requested parameter against empty input; compute max(score for _, score in <requested parameter>); and return [name for name, score in <requested parameter> if score == max_score]. Add no imports, loops, decorators, or other statements. Name the construction \"code-write construction\" and put reusable argument roles in evidence. If the requested behavior or representation differs, state the precise unsupported operation and do not provide executable code. Include varied independent boundary and tie cases. Do not claim adoption; Jabberwock decides what to retain."
+          }
+        ],
+        [
+          "add_edge",
+          "standing",
+          "seeks_teacher",
+          "request",
+          {}
+        ],
+        [
+          "set_attr",
+          "standing",
+          "teacher_request_minted",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "bind_identity_code_write_concern_to_identity_evaluator",
+      "match": [
+        [
+          "agent",
+          "has_self_concern",
+          "sc"
+        ],
+        [
+          "sc",
+          "promoted_to",
+          "standing"
+        ],
+        [
+          "standing",
+          "about_message",
+          "message"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "standing"
+              },
+              "key": "kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "code_write"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "code_write_independent_contract"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "identity"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "standing"
+                },
+                "key": "code_write_evaluator_id"
+              },
+              "b": {
+                "type": "Lit",
+                "value": "identity_passthrough.v1"
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "standing",
+          "code_write_evaluator_id",
+          "identity_passthrough.v1"
+        ]
+      ]
+    },
+    {
+      "name": "escalate_exhausted_identity_code_write_concern_to_qwen",
+      "match": [
+        [
+          "agent",
+          "has_self_concern",
+          "sc"
+        ],
+        [
+          "sc",
+          "promoted_to",
+          "standing"
+        ],
+        [
+          "standing",
+          "about_message",
+          "message"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "agent"
+              },
+              "key": "local_qwen_teacher_enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "standing"
+              },
+              "key": "kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "code_write"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "standing"
+              },
+              "key": "experiments_exhausted"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "standing"
+              },
+              "key": "code_write_evaluator_id"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "identity_passthrough.v1"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "standing"
+                },
+                "key": "identity_teacher_request_minted"
+              },
+              "b": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "code_write_independent_contract"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "identity"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "request",
+          "TeacherRequest",
+          {
+            "status": "requested",
+            "teacher_tier": "llm",
+            "origin": "standing_concern",
+            "tool_policy": "repo_read_python_sandbox.v1",
+            "question_kind": "generalize_code_write_capability",
+            "evaluator_id": "identity_passthrough.v1",
+            "question_predicate": "code-write construction",
+            "question_content": {
+              "__term__": {
+                "type": "StringConcat",
+                "parts": [
+                  {
+                    "type": "Lit",
+                    "value": "identity_passthrough.v1 repair for "
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "standing"
+                    },
+                    "key": "name"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": ": "
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "standing"
+                    },
+                    "key": "about"
+                  }
+                ]
+              }
+            },
+            "request_revision": 1,
+            "instruction_context": "Inspect the code-writing, code-reading, code-write-growth, and program-synthesis paths. The registered evaluator identity_passthrough.v1 checks exact identity behavior across integers, floats, strings, None, lists, and dictionaries. Preserve the requested function and parameter names. Propose one complete Python function with a single return of the parameter only if the existing ShapeSignature and Term reader/writer can represent it. Otherwise provide no executable candidate and state the missing operation. The evaluator cases are hidden from Qwen. Include a distinct transfer example and falsifiable criterion; do not claim adoption.",
+            "program_task_content": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "standing"
+                },
+                "key": "about"
+              }
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "standing",
+          "seeks_teacher",
+          "request",
+          {}
+        ],
+        [
+          "set_attr",
+          "standing",
+          "teacher_request_minted",
+          true
+        ],
+        [
+          "set_attr",
+          "standing",
+          "identity_teacher_request_minted",
+          true
+        ]
+      ]
+    }
+  ]
+}

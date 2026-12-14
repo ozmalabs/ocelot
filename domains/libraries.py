@@ -65,6 +65,10 @@ def _tropes():
 # --- gated structured teacher ---------------------------------------------
 
 def _llm():
+    if os.environ.get("OCELOT_TEACHER") == "arcangel":
+        from domains.qwen_teacher import QwenTeacher
+
+        return QwenTeacher()
     from domains.no_llm import no_llm
     if no_llm():
         return None                         # OZMA_NO_LLM: the remote link is skipped

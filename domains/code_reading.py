@@ -330,6 +330,14 @@ def _multi_stmt_skeleton_and_kind(em: "ast_to_term.AstTermEmitter", func_root: i
             and em._attrs(stmts[2]).get("ast_type")=="Return"
             and em.is_string_find_branch(func_root)):
         return [["ASSIGN"],["IF"],["RETURN"]], "string_find_branch"
+    # A common generalized filter construction: reject empty input, bind a
+    # derived maximum once, then filter the original sequence. The emitter
+    # independently validates every operand and branch before making Terms.
+    if (len(stmts) == 3
+            and em._attrs(stmts[0]).get("ast_type") == "If"
+            and em._attrs(stmts[1]).get("ast_type") == "Assign"
+            and em._attrs(stmts[2]).get("ast_type") == "Return"):
+        return [["GUARDED_LET_FILTER"]], "guarded_let_filter"
     if (all(em._attrs(s).get("ast_type") == "Assign" for s in stmts[:-1])
             and em._attrs(stmts[-1]).get("ast_type") == "Return"):
         return [["LET"]], "let_chain"
@@ -633,6 +641,8 @@ def _read_one(agent, em: "ast_to_term.AstTermEmitter", froot: int, name: str) ->
                 term_json = em.emit_accumulation(froot)
             elif kind == "branching_return":
                 term_json = em.emit_branching_return(froot)
+            elif kind == "guarded_let_filter":
+                term_json = em.emit_guarded_let_filter(froot)
             elif kind == "string_find_branch":
                 term_json = em.emit_string_find_branch(froot)
             else:

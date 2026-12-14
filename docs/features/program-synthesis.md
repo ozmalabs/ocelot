@@ -112,3 +112,8 @@ rejected candidates leave the parent graph unchanged and that a successful
 repair survives a checkpoint. Exclude task solutions and grader feedback from
 the authoring path. Track exact example replay separately from structural
 transfer.
+
+The [procedural learning study](PROCEDURAL_LEARNING_PLAN.md#6-broaden-a-procedure-by-expansion-or-simplification)
+extends this comparison to unchanged, simplified and expanded versions of
+one learned procedure. Measure how many new contexts each version handles
+while retaining the original skill.

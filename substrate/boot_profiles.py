@@ -44,10 +44,19 @@ CONVERSATION_SEED_ANCHORS = frozenset({
     "conversation_topic_route",
     "conversation_topic_span",
     "conversation_topic_tracking",
+    # Make the existing code-write learner available to the live conversation
+    # profile: request cues, construction codebook, and its graph-owned gap
+    # ledger. These are small anchors, not the full program-synthesis corpus.
+    "code_write_gap",
+    "code_write_constructions",
+    "code_write_request_cues",
     "first_person_routing",
     "gap_awareness",
     "inference_affordances",
     "instruction_understanding",
+    "self_curriculum_teacher_dispatch",
+    "temporal_event_pair_followup",
+    "qwen_program_learning",
     "interlocutor_shapes",
     "interlocutor_trust",
     "minting_recurrence_ledger",
@@ -83,6 +92,11 @@ CONVERSATION_SELF_IMPROVEMENT_ANCHORS = frozenset({
     # plan P2: the agent's own bad replies (production ReplyQuality, the
     # interlocutor's next-turn repair / rejection / repeat) as concerns
     "reply_feedback_gap",
+    # unresolved promoted reply fixes can ask the graph-selected teacher for
+    # a reusable capability proposal after the local repair correspondence
+    # has honestly exhausted
+    "reply_fix_gap_resolve",
+    "unanswered_teacher_escalation",
     # plan P4: variation families as held Programs (VariationOp.builder_program)
     "family_programs",
     # plan P5: operator authorship (propose-only): the mutation grammar over

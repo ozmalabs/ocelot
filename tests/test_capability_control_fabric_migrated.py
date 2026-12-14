@@ -295,6 +295,10 @@ def test_channel_practice_expands_only_evidenced_dimension_and_failure_revokes()
     assert agent.s.node(trained)["attrs"]["boundary_quanta"] == 8
     assert agent.s.node(untouched)["attrs"]["boundary_quanta"] == 4
     assert agent.s.neighbours(low, "compiles_capability_outcome") == [practiced]
+    evidence = agent.s.neighbours(state, "has_capability_channel_practice_evidence")
+    traces = agent.s.neighbours(low, "has_capability_channel_practice_trace")
+    assert len(evidence) == len(traces) == 1
+    assert agent.s.node(traces[0])["attrs"]["receipt_count"] == 1
 
     failed = _state(agent, low, scope, epoch=2)
     assert agent.tick() > 0

@@ -1926,7 +1926,7 @@ pub fn match_rule_each<F>(
         framebuffers,
         cache,
         where_jit,
-        0u64,
+        SmallVec::new(),
         &mut visit,
     );
 }
@@ -1966,7 +1966,7 @@ pub fn match_rule_each_with_initial<F>(
         framebuffers,
         cache,
         where_jit,
-        0u64,
+        SmallVec::new(),
         &mut visit,
     );
 }
@@ -2098,7 +2098,7 @@ fn extend_each<F>(
     framebuffers: Option<&crate::framebuffer::FbRegistry>,
     mut cache: Option<&mut crate::term::EvalCache>,
     where_jit: Option<&crate::jit::CompiledWhere>,
-    mut pushed: u64,
+    mut pushed: SmallVec<[u64; 2]>,
     visit: &mut F,
 ) -> bool
 where
@@ -2164,7 +2164,10 @@ where
                     // Evaluate exactly the remainder — same conjunction, each
                     // conjunct evaluated exactly once.
                     for (ci, (cidx, _)) in rule.where_conjuncts.iter().enumerate() {
-                        if pushed & (1u64 << ci.min(63)) != 0 {
+                        if pushed
+                            .get(ci / 64)
+                            .is_some_and(|word| word & (1u64 << (ci % 64)) != 0)
+                        {
                             continue;
                         }
                         let ok = match evaluate_rule_predicate(arena, *cidx, &mut env, &mut ctx, rule, interner) {
@@ -2199,7 +2202,10 @@ where
     // evaluates the where whole). See `RewriteRule::where_conjuncts`.
     if where_jit.is_none() && !rule.where_conjuncts.is_empty() {
         for (ci, (cidx, cvars)) in rule.where_conjuncts.iter().enumerate() {
-            if pushed & (1u64 << ci.min(63)) != 0 {
+            if pushed
+                .get(ci / 64)
+                .is_some_and(|word| word & (1u64 << (ci % 64)) != 0)
+            {
                 continue; // already decided at a shallower level
             }
             if cvars.is_empty() || !cvars.iter().all(|v| binding.contains_key(v)) {
@@ -2227,7 +2233,11 @@ where
             if !ok {
                 return true; // prune: continue enumeration at the caller
             }
-            pushed |= 1u64 << ci.min(63);
+            let word_index = ci / 64;
+            if pushed.len() <= word_index {
+                pushed.resize(word_index + 1, 0);
+            }
+            pushed[word_index] |= 1u64 << (ci % 64);
         }
     }
 
@@ -2343,7 +2353,7 @@ where
             framebuffers,
             cache.as_deref_mut(),
             where_jit,
-            pushed,
+            pushed.clone(),
             visit,
         );
         match prev_src {
@@ -4774,7 +4784,7 @@ fn collect_batch_bindings_parallel(
                         framebuffers,
                         None,
                         None,
-                        0,
+                        SmallVec::new(),
                         &mut |binding| {
                             local.push(binding.clone());
                             true
@@ -6913,6 +6923,44 @@ mod tests {
             with_pushdown, whole_where,
             "PUSHDOWN CHANGED THE BINDING SET — this is a bug, not an optimisation"
         );
+    }
+
+    #[test]
+    fn pushdown_tracks_conjuncts_beyond_the_first_bit_word() {
+        let mut i = Interner::new();
+        let mut a = TermArena::new();
+        let mut g = TypedGraph::new();
+        let mut rule = build_propagate_shape(&mut i, &mut a, &mut g, 12, 7);
+        let mut items = match a.get(rule.where_.unwrap()) {
+            TermNode::And { items } => items.clone(),
+            _ => panic!("fixture must use a top-level conjunction"),
+        };
+        assert_eq!(items.len(), 3);
+
+        // Put a false, single-variable guard at index 64. The 61 preceding
+        // true guards occupy indices 3 through 63. With a u64 clamped at bit
+        // 63, the false guard was mistaken for an already evaluated one.
+        let active_guard = items[0];
+        items.extend(std::iter::repeat(active_guard).take(61));
+        let c = i.intern("c");
+        let state = i.intern("state");
+        let c_var = a.add(TermNode::Var { name: c });
+        let c_state = a.add(TermNode::Attr { node: c_var, key: state });
+        let absent = a.add(TermNode::Lit {
+            value: Value::Str(i.intern("not-active")),
+        });
+        items.push(a.add(TermNode::Eq { a: c_state, b: absent }));
+        rule.where_ = Some(a.add(TermNode::And { items }));
+        rule.derive_access(&a);
+        assert_eq!(rule.where_conjuncts.len(), 65);
+
+        let with_pushdown = collect_bindings(&rule, &a, &g, &i);
+        let mut whole_where_rule = rule.clone();
+        whole_where_rule.where_conjuncts.clear();
+        let whole_where = collect_bindings(&whole_where_rule, &a, &g, &i);
+        assert!(whole_where.is_empty(), "the late false guard must reject every match");
+        assert_eq!(with_pushdown, whole_where,
+                   "pushdown skipped a guard after its 64-bit tracking word filled");
     }
 
     #[test]

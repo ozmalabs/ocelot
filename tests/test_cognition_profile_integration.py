@@ -383,6 +383,7 @@ def test_p5_planner_arbitration_receipt_chain():
     authorization = adapter.s.add_node("ActionAuthorization", {
         "status": "consumed", "request_id": attrs["request_id"],
         "source_epoch": attrs["source_epoch"], "action_key": attrs["action_key"],
+        "sink_route": attrs["sink_route"],
     })
     adapter.inner.add_edge_unchecked(action_request, "has_action_authorization", authorization)
     observation = adapter.s.add_node("ImaginedActionObservation", {
@@ -392,7 +393,7 @@ def test_p5_planner_arbitration_receipt_chain():
     })
     adapter.inner.add_edge_unchecked(action_request, "has_action_observation", observation)
     _run_to_fixpoint(adapter)
-    assert adapter.s.node(candidate)["attrs"]["grounding_status"] == "grounded"
+    assert adapter.s.node(candidate)["attrs"]["grounding_status"] == "first_action_grounded"
     assert adapter.s.node(context)["attrs"]["status"] == "committed"
     adapter.close()
 

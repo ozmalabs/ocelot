@@ -1,0 +1,16 @@
+# A finite user-service pilot. Instance 0, 1 or 2 selects the numeric variant.
+# WorkingDirectory assumes the checkout is at %h/ozma/ocelot.
+[Unit]
+Description=Ocelot local Qwen teaching pilot (variant %i)
+Requisite=arcangel.service
+After=arcangel.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/ozma/ocelot
+StateDirectory=ocelot-qwen-pilot-%i
+ExecStart=/usr/bin/python3 -m scripts.qwen_relation_batch %S/ocelot-qwen-pilot-%i --mixed --quantity --variant %i --episodes 3 --report-status
+TimeoutStartSec=31min
+TimeoutStopSec=30s
+MemoryMax=2G
+UMask=0077

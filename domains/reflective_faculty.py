@@ -3221,6 +3221,36 @@ def _compose_reply_ablation(agent, keys, tag: str) -> dict[str, Any]:
     abstains (no reply-rule summary genuinely overlaps this axis's residual),
     never a fabricated target."""
     sub0, _native0, _ag0 = _resolve_agent(agent)
+    # An independent evaluator concern has the exact failed turn and dispatch
+    # trace, but currently no rule-firing provenance. Text overlap alone can
+    # mistake a generic word in the prompt (for example "after") for the
+    # responsible reply rule and launch a harmful, unrelated ablation. Require
+    # the evaluator itself to identify the rule before testing its removal;
+    # otherwise let Qwen/code-level curriculum handle the missing consumer.
+    for key in keys:
+        match = re.fullmatch(r"promoted_self_concern_(\d+)", str(key))
+        if match is None:
+            continue
+        concern_id = int(match.group(1))
+        concern = next((node for node in sub0.nodes("SelfConcern")
+                        if int(node.value) == concern_id
+                        and sub0.has_node(node)), None)
+        if concern is None:
+            continue
+        concern_attrs = sub0.node(concern)["attrs"]
+        if concern_attrs.get("source") != "independent_evaluation":
+            continue
+        trace = concern_attrs.get("evaluation_dispatch_trace") or {}
+        traced_rule = str(concern_attrs.get("evaluation_reply_rule_name")
+                          or trace.get("reply_rule_name") or "").strip()
+        if not traced_rule:
+            return {
+                "built": False,
+                "wall": ("independent evaluation provides no reply-rule firing "
+                         "provenance for this failed turn; abstained rather than "
+                         "ablate an unrelated rule selected by text overlap"),
+            }
+        break
     axis_preds = []
     for n0 in sub0.nodes("CapabilityAxis"):
         at0 = sub0.node(n0)["attrs"]

@@ -541,7 +541,6 @@ def record_step_channels_rule():
                 "program_ref": T(V("program")),
                 "request_epoch": T(numeric("state", "request_epoch")),
                 "observed_band_quanta": T(numeric("channel", "observed_quanta")),
-                "credited": 0,
             }],
             ["add_edge", "state", "has_capability_channel_practice_evidence", "evidence"],
             ["add_edge", "evidence", "evidences_capability_residual_channel", "channel"],
@@ -947,15 +946,40 @@ def provision_channel_practice_trace_rule():
                 "channel_ref": T(V("channel")),
                 "outcome_ref": T(V("outcome")),
                 "residual_band_quanta": T(numeric("evidence", "observed_band_quanta")),
-                "receipt_count": 0,
-                "failure_receipt_count": 0,
-                "consolidated": 0,
             }],
             ["add_edge", "program", "has_capability_channel_practice_trace", "trace"],
             ["add_edge", "trace", "practices_capability_residual_channel", "channel"],
             ["add_edge", "trace", "practices_capability_outcome", "outcome"],
             ["add_edge", "trace", "verified_in_capability_context", "context"],
         ],
+    }
+
+
+def initialize_channel_practice_evidence_rule():
+    return {
+        "name": "cc_initialize_channel_practice_evidence",
+        "area": "general_cognition_learning",
+        "order": 3,
+        "latency_class": "background",
+        "batch": False,
+        "match": [["state", "has_capability_channel_practice_evidence", "evidence"]],
+        "where": Eq(A("evidence", "credited"), L(None)),
+        "effects": [["set_attr", "evidence", "credited", 0]],
+    }
+
+
+def initialize_channel_practice_trace_rule():
+    return {
+        "name": "cc_initialize_channel_practice_trace",
+        "area": "general_cognition_learning",
+        "order": 3,
+        "latency_class": "background",
+        "batch": False,
+        "match": [["program", "has_capability_channel_practice_trace", "trace"]],
+        "where": Eq(A("trace", "receipt_count"), L(None)),
+        "effects": [["set_attr", "trace", "receipt_count", 0],
+                    ["set_attr", "trace", "failure_receipt_count", 0],
+                    ["set_attr", "trace", "consolidated", 0]],
     }
 
 
@@ -994,6 +1018,8 @@ def credit_channel_practice_rule(success):
             Eq(A("state", "stage"), L("settled")),
             channel_mode(),
             verification,
+            Not(Eq(A("evidence", "credited"), L(None))),
+            Not(Eq(A("trace", "receipt_count"), L(None))),
             Eq(numeric("evidence", "credited"), ZERO),
             Eq(numeric("trace", "residual_band_quanta"),
                numeric("evidence", "observed_band_quanta")),
@@ -1424,6 +1450,8 @@ def build():
         residual_report_rule(),
         discover_coupled_authority_rule(),
         provision_channel_practice_trace_rule(),
+        initialize_channel_practice_evidence_rule(),
+        initialize_channel_practice_trace_rule(),
         credit_channel_practice_rule(True),
         credit_channel_practice_rule(False),
         compile_channel_practice_rule(),

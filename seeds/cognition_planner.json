@@ -2792,6 +2792,7 @@
             "path_kind": "origin",
             "depth": 0.0,
             "path_identity": "",
+            "path_program": [],
             "candidate_emitted": 0.0,
             "model_epoch": {
               "__term__": {
@@ -6130,6 +6131,115 @@
                   "name": "request"
                 },
                 "key": "source_epoch"
+              }
+            },
+            "path_program": {
+              "__term__": {
+                "type": "Append",
+                "seq": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "parent_arrival"
+                  },
+                  "key": "path_program"
+                },
+                "item": {
+                  "type": "Vec",
+                  "items": [
+                    {
+                      "type": "Lit",
+                      "value": "step"
+                    },
+                    {
+                      "type": "Minus",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "destination"
+                        },
+                        "key": "depth"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "transition"
+                      },
+                      "key": "action_key"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "transition"
+                      },
+                      "key": "source_state_key"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "destination"
+                      },
+                      "key": "state_key"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "transition"
+                      },
+                      "key": "future_manifold_duration"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "transition"
+                      },
+                      "key": "future_manifold_values"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "transition"
+                      },
+                      "key": "future_manifold_effort"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "transition"
+                      },
+                      "key": "future_manifold_times"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "transition"
+                      },
+                      "key": "future_manifold_widths"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "transition"
+                      },
+                      "key": "intervention_unit"
+                    }
+                  ]
+                }
               }
             },
             "action_key": {

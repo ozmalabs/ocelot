@@ -13,6 +13,9 @@ selection and mutable agent state in the graph executed by Rust. Keep Python
 responsible for mechanical I/O, construction, orchestration and external
 measurement. Keep independent evaluators outside the decision path.
 
+[Unattended local Qwen teaching](LOCAL_QWEN_TEACHING_PLAN.md) extends the
+reproducible development path with a proposed language and programming pilot.
+
 ## First review units
 
 | Priority | Change to review | Exit evidence |
@@ -140,6 +143,7 @@ old next-action paragraph from sending a developer through a completed phase.
 | [Vision](vision.md#transfer-under-changed-viewing-conditions) and [spatial reasoning](ls20-spatial.md#separate-mapping-from-navigation) | Does acquired structure survive a changed view or new layout? |
 | [Audio](audio-speech.md#streaming-and-transfer-checks) and [embodiment](humanoid.md#embodiment-transfer-in-simulation) | Can one mechanism retain useful structure with new timing and feedback? |
 | [Program synthesis](program-synthesis.md#measure-reuse-and-repair) | Does a learned construction reduce total future work? |
+| [Procedural learning](PROCEDURAL_LEARNING_PLAN.md) | Can a practised plan run locally, transfer across domains and cover more cases through simplification or expansion? |
 | [Affect](psychology-affect.md#distinguish-signal-from-behavior) | Does the representation change an actual decision under matched evidence? |
 | [Bigville](bigville.md#backend-compatibility-exercise) | Can a separate world replay the same scoped event contract? |
 | [API](OPENAI_COMPATIBLE_COW_API_PLAN.md#measure-contention-before-changing-isolation) | Can unrelated principals make progress during checkpoint I/O? |

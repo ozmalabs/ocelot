@@ -1,12 +1,16 @@
 {
  "id": "reply_fix_gap_resolve",
- "version": "1.0.0",
- "depends_on": ["gap_awareness"],
- "capability_keys": ["reply_fix_gap_resolve"],
- "description": "GROUND_CONCERN SIX KINDS, Path 2 (GROUND_CONCERN_SIX_KINDS_PREREG.md, GROUND_CONCERN_SIX_KINDS_RESULTS.md): a promoted `reply_fix` StandingConcern whose OWN `pipeline` attr is 'comprehend_first' (both real mint-site content tags -- upload_attachment_reply / upload_vision_wiring -- never trip _content_suggests_experiment) was MEASURED to fall through jabberwock_daemon._concern_tick's generic induce_concern/ground_concern fallback into the SAME inert comprehend_describe_directive_<tag> rule A25 found for prog_read. The `experiment`-pipelined sub-case (content names acting/seed/ablation vocabulary) is ALREADY correctly routed by the untouched generic branch to the genuine conversation-experiment composer and this seed does not touch it (tests/test_self_improvement_visibility_migrated.py gates that untouched behaviour). `_concern_tick` now routes a StandingConcern of this kind, ONLY on its comprehend_first sub-case, DIRECTLY into domains.reply_fix_growth.work_on_reply_fix_gap, a fixed per-tag correspondence table (the prog_read_growth._BLOCKER_RUST_NEED precedent): upload_attachment_reply closes by loading the two named seeds (conversation_attachment_route / conversation_attachment_reply) if missing -- a real, mechanical, idempotent fix, live-demonstrated in GROUND_CONCERN_SIX_KINDS_RESULTS.md; upload_vision_wiring and any other tag honestly exhaust, naming the reason precisely. `_process_reply_fix_standing` records a MECHANICAL outcome datum (reply_fix_compose_ok / reply_fix_compose_reason) onto the StandingConcern -- never a decision there. THIS seed's two rules read that datum: `resolve_reply_fix_gap` (the resolve_code_write_gap precedent) marks the original SelfConcern resolved on a genuine close; `note_reply_fix_composition_exhausted` (the note_prog_read_composition_exhausted precedent) marks the StandingConcern experiments_exhausted with the honest, specific reason otherwise. No emitter tool exists for this file (confirmed by grep across tools/*.py) -- hand-authored, the same status code_write_gap.json/prog_read_gap.json already have.",
+ "version": "1.7.0",
+ "depends_on": [
+  "gap_awareness"
+ ],
+ "capability_keys": [
+  "reply_fix_gap_resolve"
+ ],
+ "description": "A promoted comprehend_first reply_fix concern is handled by the fixed mechanical correspondences in domains.reply_fix_growth. A genuine close resolves the SelfConcern; an honest exhaustion is retained on the StandingConcern. If the reply-fix gap remains unresolved, the graph creates exactly one linked TeacherRequest for generalized capability advice. The request enters the existing graph-selected teacher dispatch, evidence, candidate and replay path; the teacher response does not itself adopt a lesson.",
  "microtheory": {
   "name": "reply_fix_gap_resolve",
-  "description": "a promoted comprehend_first-pipelined reply_fix SelfConcern resolves via a fixed per-tag correspondence close, or honestly exhausts naming why the tag can't close"
+  "description": "a promoted comprehend_first reply_fix concern closes mechanically or asks the graph-selected teacher for a reusable capability proposal"
  },
  "nodes": [],
  "edges": [],
@@ -15,69 +19,1145 @@
   {
    "name": "resolve_reply_fix_gap",
    "match": [
-    ["agent", "has_self_concern", "sc"],
-    ["sc", "promoted_to", "standing"]
+    [
+     "agent",
+     "has_self_concern",
+     "sc"
+    ],
+    [
+     "sc",
+     "promoted_to",
+     "standing"
+    ]
    ],
    "where": {
     "type": "And",
     "items": [
      {
       "type": "Eq",
-      "a": {"type": "Attr", "node": {"type": "Var", "name": "sc"}, "key": "kind"},
-      "b": {"type": "Lit", "value": "reply_fix"}
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "sc"
+       },
+       "key": "kind"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "reply_fix"
+      }
      },
      {
       "type": "Or",
       "items": [
-       {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "sc"}, "key": "status"}, "b": {"type": "Lit", "value": "noted"}},
-       {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "sc"}, "key": "status"}, "b": {"type": "Lit", "value": "promoted"}}
+       {
+        "type": "Eq",
+        "a": {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "sc"
+         },
+         "key": "status"
+        },
+        "b": {
+         "type": "Lit",
+         "value": "noted"
+        }
+       },
+       {
+        "type": "Eq",
+        "a": {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "sc"
+         },
+         "key": "status"
+        },
+        "b": {
+         "type": "Lit",
+         "value": "promoted"
+        }
+       }
       ]
      },
      {
       "type": "Eq",
-      "a": {"type": "Attr", "node": {"type": "Var", "name": "standing"}, "key": "reply_fix_compose_ok"},
-      "b": {"type": "Lit", "value": 1.0}
-     }
-    ]
-   },
-   "effects": [
-    ["set_attr", "sc", "status", "resolved"]
-   ]
-  },
-  {
-   "name": "note_reply_fix_composition_exhausted",
-   "match": [
-    ["agent", "has_self_concern", "sc"],
-    ["sc", "promoted_to", "standing"]
-   ],
-   "where": {
-    "type": "And",
-    "items": [
-     {
-      "type": "Eq",
-      "a": {"type": "Attr", "node": {"type": "Var", "name": "standing"}, "key": "kind"},
-      "b": {"type": "Lit", "value": "reply_fix"}
-     },
-     {
-      "type": "Eq",
-      "a": {"type": "Attr", "node": {"type": "Var", "name": "standing"}, "key": "reply_fix_compose_ok"},
-      "b": {"type": "Lit", "value": 0.0}
-     },
-     {
-      "type": "Not",
-      "arg": {
-       "type": "Eq",
-       "a": {"type": "Attr", "node": {"type": "Var", "name": "standing"}, "key": "experiments_exhausted"},
-       "b": {"type": "Lit", "value": true}
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "standing"
+       },
+       "key": "reply_fix_compose_ok"
+      },
+      "b": {
+       "type": "Lit",
+       "value": 1.0
       }
      }
     ]
    },
    "effects": [
-    ["set_attr", "standing", "experiments_exhausted", true],
-    ["set_attr", "standing", "exhausted_note", {"__term__":
-     {"type": "Attr", "node": {"type": "Var", "name": "standing"}, "key": "reply_fix_compose_reason"}}]
+    [
+     "set_attr",
+     "sc",
+     "status",
+     "resolved"
+    ]
    ]
+  },
+  {
+   "name": "note_reply_fix_composition_exhausted",
+   "match": [
+    [
+     "agent",
+     "has_self_concern",
+     "sc"
+    ],
+    [
+     "sc",
+     "promoted_to",
+     "standing"
+    ]
+   ],
+   "where": {
+    "type": "And",
+    "items": [
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "standing"
+       },
+       "key": "kind"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "reply_fix"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "standing"
+       },
+       "key": "reply_fix_compose_ok"
+      },
+      "b": {
+       "type": "Lit",
+       "value": 0.0
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "standing"
+        },
+        "key": "experiments_exhausted"
+       },
+       "b": {
+        "type": "Lit",
+        "value": true
+       }
+      }
+     }
+    ]
+   },
+   "effects": [
+    [
+     "set_attr",
+     "standing",
+     "experiments_exhausted",
+     true
+    ],
+    [
+     "set_attr",
+     "standing",
+     "exhausted_note",
+     {
+      "__term__": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "standing"
+       },
+       "key": "reply_fix_compose_reason"
+      }
+     }
+    ]
+   ]
+  },
+  {
+   "name": "request_teacher_for_reply_fix_with_turn_context",
+   "match": [
+    [
+     "agent",
+     "has_self_concern",
+     "sc"
+    ],
+    [
+     "sc",
+     "promoted_to",
+     "standing"
+    ],
+    [
+     "standing",
+     "about_message",
+     "message"
+    ],
+    [
+     "reply",
+     "responds_to",
+     "message"
+    ]
+   ],
+   "where": {
+    "type": "And",
+    "items": [
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "sc"
+       },
+       "key": "kind"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "reply_fix"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "standing"
+       },
+       "key": "reply_fix_compose_ok"
+      },
+      "b": {
+       "type": "Lit",
+       "value": 0.0
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "standing"
+       },
+       "key": "experiments_exhausted"
+      },
+      "b": {
+       "type": "Lit",
+       "value": true
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "message"
+       },
+       "key": "from"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "interlocutor"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "reply"
+       },
+       "key": "from"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "agent"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "reply"
+       },
+       "key": "text"
+      },
+      "b": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "message"
+       },
+       "key": "turn_reply_surface"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "reply"
+       },
+       "key": "expects_response"
+      },
+      "b": {
+       "type": "Lit",
+       "value": true
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "reply"
+        },
+        "key": "text"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       }
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "standing"
+        },
+        "key": "teacher_request_minted"
+       },
+       "b": {
+        "type": "Lit",
+        "value": true
+       }
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Exists",
+       "source": {
+        "type": "Neighbours",
+        "node": {
+         "type": "Var",
+         "name": "message"
+        },
+        "edge_type": "follows_turn"
+       },
+       "var_name": "prior_message",
+       "predicate": {
+        "type": "Lit",
+        "value": true
+       }
+      }
+     }
+    ]
+   },
+   "effects": [
+    [
+     "add_node",
+     "request",
+     "TeacherRequest",
+     {
+      "status": "requested",
+      "teacher_tier": "llm",
+      "origin": "standing_concern",
+      "tool_policy": "repo_read_python_sandbox.v1",
+      "question_kind": "generalize_reply_fix_capability",
+      "question_predicate": "reply-fix capability",
+      "question_content": {
+       "__term__": {
+        "type": "StringConcat",
+        "parts": [
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "standing"
+          },
+          "key": "about"
+         },
+         {
+          "type": "Lit",
+          "value": "\n\nOriginal user message: "
+         },
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "message"
+          },
+          "key": "text"
+         },
+         {
+          "type": "Lit",
+          "value": "\nActual failed reply: "
+         },
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "reply"
+          },
+          "key": "text"
+         }
+        ]
+       }
+      },
+      "instruction_context": "Use the exact user message and failed reply supplied with this unresolved gap. Identify the failed language or task operation, inspect relevant source only if useful, and propose one reusable capability with variable roles that works on different wording and entities. Include a concrete distinct transfer example and a falsifiable success criterion. State what remains uncertain; do not claim adoption."
+     }
+    ],
+    [
+     "add_edge",
+     "standing",
+     "seeks_teacher",
+     "request",
+     {}
+    ],
+    [
+     "set_attr",
+     "standing",
+     "teacher_request_minted",
+     true
+    ]
+   ]
+  },
+  {
+   "name": "request_teacher_for_reply_fix_without_communicative_reply",
+   "match": [
+    [
+     "agent",
+     "has_self_concern",
+     "sc"
+    ],
+    [
+     "sc",
+     "promoted_to",
+     "standing"
+    ],
+    [
+     "standing",
+     "about_message",
+     "message"
+    ],
+    [
+     "reply",
+     "responds_to",
+     "message"
+    ]
+   ],
+   "where": {
+    "type": "And",
+    "items": [
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "sc"
+       },
+       "key": "kind"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "reply_fix"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "standing"
+       },
+       "key": "reply_fix_compose_ok"
+      },
+      "b": {
+       "type": "Lit",
+       "value": 0.0
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "standing"
+       },
+       "key": "experiments_exhausted"
+      },
+      "b": {
+       "type": "Lit",
+       "value": true
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "message"
+       },
+       "key": "from"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "interlocutor"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "reply"
+       },
+       "key": "from"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "agent"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "reply"
+       },
+       "key": "terminal_outcome"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "explicit_error"
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Exists",
+       "source": {
+        "type": "InNeighbours",
+        "node": {
+         "type": "Var",
+         "name": "message"
+        },
+        "edge_type": "responds_to"
+       },
+       "var_name": "communicative_reply",
+       "predicate": {
+        "type": "And",
+        "items": [
+         {
+          "type": "Eq",
+          "a": {
+           "type": "TypeOf",
+           "node": {
+            "type": "Var",
+            "name": "communicative_reply"
+           }
+          },
+          "b": {
+           "type": "Lit",
+           "value": "Message"
+          }
+         },
+         {
+          "type": "Eq",
+          "a": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "communicative_reply"
+           },
+           "key": "expects_response"
+          },
+          "b": {
+           "type": "Lit",
+           "value": true
+          }
+         }
+        ]
+       }
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "standing"
+        },
+        "key": "teacher_request_minted"
+       },
+       "b": {
+        "type": "Lit",
+        "value": true
+       }
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Exists",
+       "source": {
+        "type": "Neighbours",
+        "node": {
+         "type": "Var",
+         "name": "message"
+        },
+        "edge_type": "follows_turn"
+       },
+       "var_name": "prior_message",
+       "predicate": {
+        "type": "Lit",
+        "value": true
+       }
+      }
+     }
+    ]
+   },
+   "effects": [
+    [
+     "add_node",
+     "request",
+     "TeacherRequest",
+     {
+      "status": "requested",
+      "teacher_tier": "llm",
+      "origin": "standing_concern",
+      "tool_policy": "repo_read_python_sandbox.v1",
+      "question_kind": "generalize_reply_fix_capability",
+      "question_predicate": "reply-fix capability",
+      "question_content": {
+       "__term__": {
+        "type": "StringConcat",
+        "parts": [
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "standing"
+          },
+          "key": "about"
+         },
+         {
+          "type": "Lit",
+          "value": "\n\nOriginal user message: "
+         },
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "message"
+          },
+          "key": "text"
+         },
+         {
+          "type": "Lit",
+          "value": "\nFailed response status: explicit_error"
+         }
+        ]
+       }
+      },
+      "instruction_context": "The learner produced no communicative reply to the exact user message supplied with this unresolved gap. Propose one reusable capability with variable roles that would help interpret and answer it; include a distinct transfer example and falsifiable success criterion. State what remains uncertain; do not claim adoption."
+     }
+    ],
+    [
+     "add_edge",
+     "standing",
+     "seeks_teacher",
+     "request",
+     {}
+    ],
+    [
+     "set_attr",
+     "standing",
+     "teacher_request_minted",
+     true
+    ]
+   ]
+  },
+  {
+   "name": "request_teacher_for_unresolved_reply_fix_gap",
+   "match": [
+    [
+     "agent",
+     "has_self_concern",
+     "sc"
+    ],
+    [
+     "sc",
+     "promoted_to",
+     "standing"
+    ]
+   ],
+   "where": {
+    "type": "And",
+    "items": [
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "standing"
+       },
+       "key": "kind"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "reply_fix"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "standing"
+       },
+       "key": "reply_fix_compose_ok"
+      },
+      "b": {
+       "type": "Lit",
+       "value": 0.0
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "standing"
+       },
+       "key": "experiments_exhausted"
+      },
+      "b": {
+       "type": "Lit",
+       "value": true
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Exists",
+       "source": {
+        "type": "Neighbours",
+        "node": {
+         "type": "Var",
+         "name": "standing"
+        },
+        "edge_type": "about_message"
+       },
+       "var_name": "source_turn",
+       "predicate": {
+        "type": "Lit",
+        "value": true
+       }
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "standing"
+        },
+        "key": "teacher_request_minted"
+       },
+       "b": {
+        "type": "Lit",
+        "value": true
+       }
+      }
+     }
+    ]
+   },
+   "effects": [
+    [
+     "add_node",
+     "request",
+     "TeacherRequest",
+     {
+      "status": "requested",
+      "teacher_tier": "llm",
+      "origin": "standing_concern",
+      "tool_policy": "repo_read_python_sandbox.v1",
+      "question_kind": "generalize_reply_fix_capability",
+      "question_predicate": "reply-fix capability",
+      "question_content": {
+       "__term__": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "standing"
+        },
+        "key": "about"
+       }
+      },
+      "instruction_context": "Study this unresolved reply-fix gap and propose a reusable capability that would help Jabberwock handle similar requests. Ground the proposal in the supplied gap, state assumptions, and provide a small replayable practice task. Do not claim adoption."
+     }
+    ],
+    [
+     "add_edge",
+     "standing",
+     "seeks_teacher",
+     "request",
+     {}
+    ],
+    [
+     "set_attr",
+     "standing",
+     "teacher_request_minted",
+     true
+    ]
+   ]
+  },
+  {
+   "name": "request_teacher_for_contextual_followup_reply_fix",
+   "match": [
+    [
+     "agent",
+     "has_self_concern",
+     "sc"
+    ],
+    [
+     "sc",
+     "promoted_to",
+     "standing"
+    ],
+    [
+     "standing",
+     "about_message",
+     "message"
+    ],
+    [
+     "reply",
+     "responds_to",
+     "message"
+    ],
+    [
+     "message",
+     "follows_turn",
+     "prior_message"
+    ],
+   [
+    "prior_message",
+    "has_temporal_order_observation",
+    "prior_observation"
+   ],
+    [
+     "prior_reply",
+     "responds_to",
+     "prior_message"
+   ],
+   [
+    "prior_reply",
+    "answers_temporal_ordering",
+    "prior_observation"
+   ]
+   ],
+   "where": {
+    "type": "And",
+    "items": [
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "sc"
+       },
+       "key": "kind"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "reply_fix"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "standing"
+       },
+       "key": "reply_fix_compose_ok"
+      },
+      "b": {
+       "type": "Lit",
+       "value": 0.0
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "standing"
+       },
+       "key": "experiments_exhausted"
+      },
+      "b": {
+       "type": "Lit",
+       "value": true
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "message"
+       },
+       "key": "from"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "interlocutor"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "reply"
+       },
+       "key": "from"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "agent"
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "standing"
+        },
+        "key": "teacher_request_minted"
+       },
+       "b": {
+        "type": "Lit",
+        "value": true
+       }
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "prior_message"
+       },
+       "key": "from"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "interlocutor"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "prior_reply"
+       },
+       "key": "from"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "agent"
+      }
+     }
+     ,
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "reply"
+       },
+       "key": "text"
+      },
+      "b": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "message"
+       },
+       "key": "turn_reply_surface"
+      }
+     }
+    ]
+   },
+   "effects": [
+    [
+     "add_node",
+     "request",
+     "TeacherRequest",
+     {
+      "status": "requested",
+      "teacher_tier": "llm",
+      "origin": "standing_concern",
+      "tool_policy": "repo_read_python_sandbox.v1",
+      "question_kind": "generalize_reply_fix_capability",
+      "question_predicate": "reply-fix capability",
+      "question_content": {
+       "__term__": {
+        "type": "StringConcat",
+        "parts": [
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "standing"
+          },
+          "key": "about"
+         },
+         {
+          "type": "Lit",
+          "value": "\n\nPrior user turn: "
+         },
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "prior_message"
+          },
+          "key": "text"
+         },
+         {
+          "type": "Lit",
+          "value": "\nPrior agent response: "
+         },
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "prior_reply"
+          },
+          "key": "text"
+         },
+         {
+          "type": "Lit",
+          "value": "\nCurrent user message: "
+         },
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "message"
+          },
+          "key": "text"
+         },
+         {
+          "type": "Lit",
+          "value": "\nActual current reply: "
+         },
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "reply"
+          },
+          "key": "text"
+         },
+         {
+          "type": "Lit",
+          "value": "\nThis specific response was flagged by the user as a failure."
+         }
+   ]
+  }
+      },
+      "instruction_context": "The failed follow-up depends on the prior dialogue. Inspect the existing implementation with read_repo_file on substrate/world_adapter.py, domains/teacher_construction_replay.py, and domains/reference_resolution.py (search_repo has repeatedly missed executable source here). Trace receive_utterance/ingest_turn, the prior TemporalOrderingObservation and its answers_temporal_ordering reply, and the graph-selected release consumer. Use the exact previous user turn, selected previous answer, and current follow-up supplied with this gap. Distinguish stored context, reference resolution, temporal reasoning, and output composition. Propose a narrow reusable graph-consumable operation and independent held-out evaluator only when the source establishes its interface; otherwise say which prerequisite is missing. Keep the proposal provisional."
+     }
+    ],
+    [
+     "add_edge",
+     "standing",
+     "seeks_teacher",
+     "request",
+     {}
+    ],
+    [
+     "set_attr",
+     "standing",
+     "teacher_request_minted",
+     true
+    ]
+   ],
+   "description": "When a user-flagged follow-up with an answered temporal event pair misses, give Qwen the exact prior user turn, selected prior answer, current follow-up and selected current reply so it can distinguish context retrieval, reference resolution, and response composition."
   }
  ]
 }

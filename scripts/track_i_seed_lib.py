@@ -148,6 +148,11 @@ def MapList(source, var_name, value):
     return {"type": "MapList", "source": source, "var_name": var_name, "value": value}
 
 
+def IndexedMap(source, item_name, index_name, value):
+    return {"type": "IndexedMap", "source": source, "item_name": item_name,
+            "index_name": index_name, "value": value}
+
+
 def FilterList(source, var_name, predicate):
     return {"type": "FilterList", "source": source, "var_name": var_name, "predicate": predicate}
 

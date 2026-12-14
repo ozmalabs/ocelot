@@ -225,7 +225,7 @@ def _concepts_with_role(sub, role: str):
 _IMPERATIVE_VERBS = {"write", "create", "implement", "compose"}
 _IMPERATIVE_LEAD_PHRASES = (
     "as an exercise,", "as another exercise,", "then", "you should",
-    "you might want to", "you may want to",
+    "finally", "you might want to", "you may want to",
 )
 _EXERCISE_NUM_RE = re.compile(r"\bExercise\s*\d+\s+", re.IGNORECASE)
 _VERB_SEARCH_WINDOW = 10
@@ -347,9 +347,27 @@ def looks_like_write_request(text: str, agent=None) -> bool:
     directive, not merely mention writing/functions in passing."""
     verbs, nouns = _request_cue_sets(agent)
     words = {raw.strip(_STRIP).lower() for raw in text.split()}
+    explicit_signature = None
     if not (bool(words & verbs) and bool(words & nouns)):
-        return False
+        # An explicit function signature is itself a structural code noun.
+        # Use that evidence only when the request names Python and an
+        # imperative write verb; ordinary mentions of writing remain outside
+        # this route.
+        requested = _requested_function_signature(text)
+        if (requested is None or "python" not in words
+                or not bool(words & verbs)):
+            return False
+        explicit_signature = requested[0]
+        nouns = set(nouns) | {requested[0].casefold()}
     imp_verbs, phrases = _imperative_cue_sets(agent)
+    if explicit_signature is not None:
+        # Parentheses are internal punctuation to the lightweight cue scanner
+        # (``identity(x`` remained one token). Space only this mechanically
+        # extracted, explicit signature so the existing imperative-head gate
+        # can see its function noun.
+        text = re.sub(
+            rf"\b{re.escape(explicit_signature)}\s*\(",
+            explicit_signature + " (", text, count=1, flags=re.IGNORECASE)
     return _has_imperative_write_lead(text, imp_verbs, phrases, nouns)
 
 
@@ -367,6 +385,67 @@ def _write_template(sub, name: str) -> dict:
                 except Exception:
                     pass
     return {}
+
+
+def _named_replayable_write_shape(sub, function_name: str,
+                                 argument_count: int) -> tuple[str, dict] | None:
+    """Bind an explicit function signature to a held, independently replayed
+    construction with the same name.
+
+    This is identity lookup, not behavior inference: semantic applicability is
+    still supplied by the learned construction, and the generated source still
+    passes the independent request-contract gate before release. It prevents a
+    generic similarity match from choosing a different function shape when a
+    user explicitly names a function already held by the learner.
+    """
+    target = str(function_name or "").casefold()
+    matches = {}
+    for node in sub.nodes("ShapeSignature"):
+        attrs = sub.node(node)["attrs"]
+        if (attrs.get("kind") != "code_write_construction"
+                or not attrs.get("evaluator_id")):
+            continue
+        identifiers = {
+            str(attrs.get("name") or "").casefold(),
+            str(attrs.get("evaluator_id") or "").casefold().split(".", 1)[0],
+        }
+        if not any(re.fullmatch(rf".*(?:^|_){re.escape(target)}(?:_|$).*", value)
+                   or value == target for value in identifiers if value):
+            continue
+        template = _write_template(sub, str(attrs.get("name") or ""))
+        if (template and isinstance(template.get("term"), dict)
+                and len(template.get("args") or []) == argument_count):
+            signature = json.dumps(template, sort_keys=True, separators=(",", ":"))
+            matches[signature] = (str(attrs.get("name") or ""), template)
+    return next(iter(matches.values())) if len(matches) == 1 else None
+
+
+def _requested_function_signature(text: str) -> tuple[str, list[str]] | None:
+    """Mechanically read a simple function signature when the request names
+    one. This supplies role names to a held Term; it does not select a
+    construction or infer the function's behavior."""
+    match = re.search(r"\b([A-Za-z_]\w*)\s*\(([^()]*)\)", text)
+    if not match:
+        return None
+    raw_args = match.group(2).strip()
+    args = [] if not raw_args else [part.strip() for part in raw_args.split(",")]
+    if any(not re.fullmatch(r"[A-Za-z_]\w*", arg) for arg in args):
+        return None
+    return match.group(1), args
+
+
+def _rename_term_vars(value: Any, renames: dict[str, str]) -> Any:
+    """Copy a Term JSON tree while grounding its free argument names to the
+    request's own parameter names. Bound comprehension/MaxOver binders stay
+    untouched because they are carried in `var_name`, not `Var.name`."""
+    if isinstance(value, list):
+        return [_rename_term_vars(item, renames) for item in value]
+    if isinstance(value, dict):
+        out = {key: _rename_term_vars(item, renames) for key, item in value.items()}
+        if out.get("type") == "Var" and out.get("name") in renames:
+            out["name"] = renames[out["name"]]
+        return out
+    return value
 
 
 def compose_function_from_request(agent, request_text: str) -> dict:
@@ -393,7 +472,13 @@ def compose_function_from_request(agent, request_text: str) -> dict:
     # construction whose `ground_template` carried no `term` at all -- an
     # impossible answer, not merely a wrong one). Same-kind collisions
     # between two write shapes remain a named, un-fixed residual.
+    requested = _requested_function_signature(request_text)
+    named = (_named_replayable_write_shape(
+        sub, requested[0], len(requested[1])) if requested is not None else None)
     winner, fit = cdr._winner(decode, kind="code_write_construction")
+    if named is not None:
+        winner = named[0]
+        fit = max(fit, 1)
     if winner is None or fit <= 0:
         return {"ok": False, "reason": "no held shape for this request",
                "tokens": tokens, "residual": decode.get("residual")}
@@ -401,8 +486,20 @@ def compose_function_from_request(agent, request_text: str) -> dict:
     if not template or not template.get("term"):
         return {"ok": False, "reason": "construction %r carries no term recipe" % winner,
                "tokens": tokens}
-    return {"ok": True, "construction": winner, "term": template["term"],
-           "args": list(template.get("args") or []), "desc": template.get("desc") or "",
+    args = list(template.get("args") or [])
+    term = template["term"]
+    function_name = "generated_function"
+    if requested is not None:
+        function_name, requested_args = requested
+        if len(requested_args) != len(args):
+            return {"ok": False,
+                    "reason": "requested signature arity does not match held construction",
+                    "tokens": tokens}
+        term = _rename_term_vars(term, dict(zip(args, requested_args)))
+        args = requested_args
+    return {"ok": True, "construction": winner, "term": term,
+           "args": args, "function_name": function_name,
+           "desc": template.get("desc") or "",
            "tokens": tokens, "shape_fit": fit}
 
 
@@ -635,7 +732,19 @@ def self_consistency_check(agent, source: str, func_name: Optional[str] = None, 
 _SAMPLE_ARGS_BY_ARITY = {2: {"a": 6, "b": 3}, 1: {"a": -4}}
 
 
-def _sample_env(args: list) -> dict:
+def _sample_env(args: list, term: dict | None = None) -> dict:
+    def has_pair_max(node: Any) -> bool:
+        if isinstance(node, dict):
+            if (node.get("type") == "MaxOver"
+                    and isinstance(node.get("value"), dict)
+                    and node["value"].get("type") == "IndexAt"):
+                return True
+            return any(has_pair_max(value) for value in node.values())
+        if isinstance(node, list):
+            return any(has_pair_max(value) for value in node)
+        return False
+    if len(args) == 1 and term is not None and has_pair_max(term):
+        return {args[0]: [("alpha", 2), ("beta", 5), ("gamma", 5)]}
     if args == ["items"]:
         return {"items": [1, 2, 3, 4]}
     preset = _SAMPLE_ARGS_BY_ARITY.get(len(args))
@@ -657,17 +766,19 @@ def write_function_from_request(agent, request_text: str, *,
     if not compose["ok"]:
         return compose
     docstring = _docstring_from_desc(compose["desc"])
-    source = write_function(agent, name, compose["args"], compose["term"],
+    function_name = compose.get("function_name") or name
+    source = write_function(agent, function_name, compose["args"], compose["term"],
                             docstring=docstring)
     _sub, native, _ag = cdr._resolve(agent)
-    sample = _sample_env(compose["args"])
+    sample = _sample_env(compose["args"], compose["term"])
     try:
         sample_result = native.evaluate(compose["term"], sample)
         sample_ok = True
     except Exception:
         sample_result = None
         sample_ok = False
-    return {"ok": True, "source": source, "construction": compose["construction"],
+    return {"ok": True, "source": source, "name": function_name,
+           "construction": compose["construction"],
            "args": compose["args"], "term": compose["term"], "desc": compose["desc"],
            "docstring": docstring, "sample_env": sample, "sample_result": sample_result,
            "sample_ok": sample_ok}

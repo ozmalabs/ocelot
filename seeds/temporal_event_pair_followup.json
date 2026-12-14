@@ -1,0 +1,265 @@
+{
+  "id": "temporal_event_pair_followup",
+  "version": "1.0.0",
+  "depends_on": [
+    "instruction_understanding"
+  ],
+  "capability_keys": [
+    "temporal_event_pair_followup"
+  ],
+  "description": "Apply a retained graph-owned construction to an anaphoric follow-up about a previously answered temporal event pair.",
+  "microtheory": {
+    "name": "temporal_event_pair_followup",
+    "description": "answer a later-event follow-up from the preceding answered temporal observation"
+  },
+  "nodes": [],
+  "edges": [],
+  "productions": [
+    {
+      "provenance": "seed:temporal_event_pair_followup:derived-observation",
+      "src": {
+        "type": "TemporalOrderingObservation",
+        "var": "x"
+      },
+      "edge_type": "derived_from_temporal_observation",
+      "tgt": {
+        "type": "TemporalOrderingObservation",
+        "var": "y"
+      }
+    },
+    {
+      "provenance": "seed:temporal_event_pair_followup:prior-user-turn",
+      "src": {
+        "type": "TemporalOrderingObservation",
+        "var": "x"
+      },
+      "edge_type": "uses_prior_user_turn",
+      "tgt": {
+        "type": "Message",
+        "var": "y"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "name": "apply_after_event_pair_followup",
+      "area": "executive",
+      "order": 2,
+      "latency_class": "hard_realtime",
+      "match": [
+        [
+          "agent",
+          "holds_learned_instruction_construction",
+          "construction"
+        ],
+        [
+          "message",
+          "has_temporal_order_observation",
+          "observation"
+        ],
+        [
+          "agent",
+          "received",
+          "message"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "construction"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "adopted"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "observation"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "pending"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "observation"
+              },
+              "key": "question"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 2
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "observation"
+                },
+                "key": "reply_minted"
+              },
+              "b": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "observation"
+              },
+              "key": "requested_order"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "later"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "construction"
+              },
+              "key": "operation"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "resolve_after_event_pair_followup"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "observation"
+              },
+              "key": "connective"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "after"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "reply",
+          "Message",
+          {
+            "from": "agent",
+            "kind": "answer",
+            "text": {
+              "__term__": {
+                "type": "StringConcat",
+                "parts": [
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "observation"
+                    },
+                    "key": "clause_a"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": " happened later. Earliest to latest: "
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "observation"
+                    },
+                    "key": "clause_b"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": ", then "
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "observation"
+                    },
+                    "key": "clause_a"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": "."
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "reply",
+          "responds_to",
+          "message"
+        ],
+        [
+          "add_edge",
+          "reply",
+          "answers_temporal_ordering",
+          "observation"
+        ],
+        [
+          "add_edge",
+          "agent",
+          "sent",
+          "reply"
+        ],
+        [
+          "set_attr",
+          "observation",
+          "status",
+          "answered"
+        ],
+        [
+          "set_attr",
+          "observation",
+          "reply_minted",
+          true
+        ]
+      ]
+    }
+  ]
+}

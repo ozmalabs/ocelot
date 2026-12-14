@@ -23,6 +23,8 @@ use crate::grammar::Grammar;
 use crate::graph::{EdgeKey, NodeID};
 use crate::jsonio::{grammar_from_json, grammar_to_json, term_from_json, term_to_json};
 use crate::persist::{decode_value, encode_value, graph_from_value, graph_to_value};
+use crate::pyo3_compat::{IntoPyCompat, PyBytesBoundCompat, PyDictBoundCompat,
+    PyFrozenSetBoundCompat, PyListBoundCompat, PySetBoundCompat, PyTupleBoundCompat};
 use crate::substrate::{
     ExperimentSnapshot as ExperimentSnapshotRs, ExperimentSnapshotBackend,
     InadmissibleEdge as InadmissibleEdgeRs, Substrate as SubstrateRs,
@@ -839,7 +841,7 @@ fn value_to_py<'py>(
         // spec row) call `float(...)` themselves, exactly the
         // "render at the comparison boundary" discipline.
         Value::Rational(n, d) => {
-            let fractions = py.import_bound("fractions")?;
+            let fractions = py.import("fractions")?;
             let frac_cls = fractions.getattr("Fraction")?;
             Ok(frac_cls.call1((*n, *d))?)
         }
@@ -1094,7 +1096,7 @@ fn pyobj_to_json(py: Python<'_>, obj: &Bound<'_, PyAny>) -> PyResult<J> {
     // float/str/list/dict uniformly without us reimplementing the JSON
     // serialiser. The wire form is JSON anyway, so the Python caller
     // already constructs JSON-shaped dicts.
-    let json_mod = py.import_bound("json")?;
+    let json_mod = py.import("json")?;
     let s: String = json_mod.call_method1("dumps", (obj,))?.extract()?;
     // serde_json's default recursion limit (128) would reject deeply-nested
     // composed Term-trees; disable it so large single-Term compositions parse.
@@ -1295,7 +1297,7 @@ fn pyobj_to_json_term(py: Python<'_>, obj: &Bound<'_, PyAny>, mode: WireMode) ->
 }
 
 fn json_to_pyobj<'py>(py: Python<'py>, j: &J) -> PyResult<Bound<'py, PyAny>> {
-    let json_mod = py.import_bound("json")?;
+    let json_mod = py.import("json")?;
     let s =
         serde_json::to_string(j).map_err(|e| PyValueError::new_err(format!("json emit: {}", e)))?;
     Ok(json_mod.call_method1("loads", (s,))?)
@@ -1606,8 +1608,10 @@ impl SearchLimitArg {
     }
 }
 
-impl<'py> FromPyObject<'py> for SearchLimitArg {
-    fn extract_bound(ob: &Bound<'py, PyAny>) -> PyResult<Self> {
+impl<'a, 'py> FromPyObject<'a, 'py> for SearchLimitArg {
+    type Error = PyErr;
+
+    fn extract(ob: pyo3::Borrowed<'a, 'py, PyAny>) -> PyResult<Self> {
         if ob.is_none() {
             Ok(Self::Unlimited)
         } else {
@@ -7036,6 +7040,9 @@ impl PySubstrate {
             let key = guard.interner.lookup(key)?;
             match guard.graph.node(node).attrs.get(&key)? {
                 Value::Str(value) => Some(guard.interner.resolve(*value).to_owned()),
+                Value::Surface(SurfaceKind::Text, value) => {
+                    Some(std::str::from_utf8(value).ok()?.to_owned())
+                }
                 _ => None,
             }
         }
@@ -7178,6 +7185,9 @@ impl PySubstrate {
             let key = guard.interner.lookup(key)?;
             match guard.graph.node(node).attrs.get(&key)? {
                 Value::Str(value) => Some(guard.interner.resolve(*value).to_owned()),
+                Value::Surface(SurfaceKind::Text, value) => {
+                    Some(std::str::from_utf8(value).ok()?.to_owned())
+                }
                 _ => None,
             }
         }
@@ -9237,10 +9247,10 @@ impl PySubstrate {
         Ok(pyo3::types::PyTuple::new_bound(
             py,
             &[
-                pyo3::IntoPy::into_py(pyo3::types::PyBytes::new_bound(py, &mb_luma_bytes), py),
-                pyo3::IntoPy::into_py(pyo3::types::PyBytes::new_bound(py, &cbp), py),
-                pyo3::IntoPy::into_py(pyo3::types::PyBytes::new_bound(py, &skip_bytes), py),
-                pyo3::IntoPy::into_py(pyo3::types::PyBytes::new_bound(py, &recon), py),
+                IntoPyCompat::into_py(pyo3::types::PyBytes::new_bound(py, &mb_luma_bytes), py),
+                IntoPyCompat::into_py(pyo3::types::PyBytes::new_bound(py, &cbp), py),
+                IntoPyCompat::into_py(pyo3::types::PyBytes::new_bound(py, &skip_bytes), py),
+                IntoPyCompat::into_py(pyo3::types::PyBytes::new_bound(py, &recon), py),
             ],
         ))
     }
@@ -9319,10 +9329,10 @@ impl PySubstrate {
         Ok(pyo3::types::PyTuple::new_bound(
             py,
             &[
-                pyo3::IntoPy::into_py(pyo3::types::PyBytes::new_bound(py, &mb_luma_bytes), py),
-                pyo3::IntoPy::into_py(pyo3::types::PyBytes::new_bound(py, &cbp), py),
-                pyo3::IntoPy::into_py(pyo3::types::PyBytes::new_bound(py, &skip_bytes), py),
-                pyo3::IntoPy::into_py(pyo3::types::PyBytes::new_bound(py, &recon), py),
+                IntoPyCompat::into_py(pyo3::types::PyBytes::new_bound(py, &mb_luma_bytes), py),
+                IntoPyCompat::into_py(pyo3::types::PyBytes::new_bound(py, &cbp), py),
+                IntoPyCompat::into_py(pyo3::types::PyBytes::new_bound(py, &skip_bytes), py),
+                IntoPyCompat::into_py(pyo3::types::PyBytes::new_bound(py, &recon), py),
             ],
         ))
     }
@@ -9638,8 +9648,8 @@ impl PySubstrate {
             let tup = pyo3::types::PyTuple::new_bound(
                 py,
                 &[
-                    pyo3::IntoPy::into_py(first_mb, py),
-                    pyo3::IntoPy::into_py(pyo3::types::PyBytes::new_bound(py, &payload), py),
+                    IntoPyCompat::into_py(first_mb, py),
+                    IntoPyCompat::into_py(pyo3::types::PyBytes::new_bound(py, &payload), py),
                 ],
             );
             out.append(tup)?;
@@ -9951,8 +9961,8 @@ impl PySubstrate {
         Ok(pyo3::types::PyTuple::new_bound(
             py,
             &[
-                pyo3::IntoPy::into_py(pyo3::types::PyBytes::new_bound(py, &mb_bytes), py),
-                pyo3::IntoPy::into_py(pyo3::types::PyBytes::new_bound(py, &recon), py),
+                IntoPyCompat::into_py(pyo3::types::PyBytes::new_bound(py, &mb_bytes), py),
+                IntoPyCompat::into_py(pyo3::types::PyBytes::new_bound(py, &recon), py),
             ],
         ))
     }
@@ -10070,9 +10080,9 @@ impl PySubstrate {
         Ok(pyo3::types::PyTuple::new_bound(
             py,
             &[
-                pyo3::IntoPy::into_py(pyo3::types::PyBytes::new_bound(py, &skip), py),
-                pyo3::IntoPy::into_py(pyo3::types::PyBytes::new_bound(py, &mvd_x), py),
-                pyo3::IntoPy::into_py(pyo3::types::PyBytes::new_bound(py, &mvd_y), py),
+                IntoPyCompat::into_py(pyo3::types::PyBytes::new_bound(py, &skip), py),
+                IntoPyCompat::into_py(pyo3::types::PyBytes::new_bound(py, &mvd_x), py),
+                IntoPyCompat::into_py(pyo3::types::PyBytes::new_bound(py, &mvd_y), py),
             ],
         ))
     }
@@ -10238,8 +10248,8 @@ impl PySubstrate {
                 let slice_tup = pyo3::types::PyTuple::new_bound(
                     py,
                     &[
-                        pyo3::IntoPy::into_py(slice.first_mb_in_slice, py),
-                        pyo3::IntoPy::into_py(payload_py, py),
+                        IntoPyCompat::into_py(slice.first_mb_in_slice, py),
+                        IntoPyCompat::into_py(payload_py, py),
                     ],
                 );
                 slices_py.append(slice_tup)?;
@@ -10247,11 +10257,11 @@ impl PySubstrate {
             let level_tup = pyo3::types::PyTuple::new_bound(
                 py,
                 &[
-                    pyo3::IntoPy::into_py(level.out_w, py),
-                    pyo3::IntoPy::into_py(level.out_h, py),
-                    pyo3::IntoPy::into_py(level.mb_w, py),
-                    pyo3::IntoPy::into_py(level.mb_h, py),
-                    pyo3::IntoPy::into_py(slices_py, py),
+                    IntoPyCompat::into_py(level.out_w, py),
+                    IntoPyCompat::into_py(level.out_h, py),
+                    IntoPyCompat::into_py(level.mb_w, py),
+                    IntoPyCompat::into_py(level.mb_h, py),
+                    IntoPyCompat::into_py(slices_py, py),
                 ],
             );
             out.append(level_tup)?;
@@ -10290,11 +10300,11 @@ impl PySubstrate {
             let tup = pyo3::types::PyTuple::new_bound(
                 py,
                 &[
-                    pyo3::IntoPy::into_py(stream.out_w, py),
-                    pyo3::IntoPy::into_py(stream.out_h, py),
-                    pyo3::IntoPy::into_py(stream.mb_w, py),
-                    pyo3::IntoPy::into_py(stream.mb_h, py),
-                    pyo3::IntoPy::into_py(payload_py, py),
+                    IntoPyCompat::into_py(stream.out_w, py),
+                    IntoPyCompat::into_py(stream.out_h, py),
+                    IntoPyCompat::into_py(stream.mb_w, py),
+                    IntoPyCompat::into_py(stream.mb_h, py),
+                    IntoPyCompat::into_py(payload_py, py),
                 ],
             );
             out.append(tup)?;
@@ -10336,11 +10346,11 @@ impl PySubstrate {
             let tup = pyo3::types::PyTuple::new_bound(
                 py,
                 &[
-                    pyo3::IntoPy::into_py(level.out_w, py),
-                    pyo3::IntoPy::into_py(level.out_h, py),
-                    pyo3::IntoPy::into_py(level.mb_w, py),
-                    pyo3::IntoPy::into_py(level.mb_h, py),
-                    pyo3::IntoPy::into_py(mb_luma_py, py),
+                    IntoPyCompat::into_py(level.out_w, py),
+                    IntoPyCompat::into_py(level.out_h, py),
+                    IntoPyCompat::into_py(level.mb_w, py),
+                    IntoPyCompat::into_py(level.mb_h, py),
+                    IntoPyCompat::into_py(mb_luma_py, py),
                 ],
             );
             out.append(tup)?;
@@ -10432,8 +10442,8 @@ impl PySubstrate {
         Ok(pyo3::types::PyTuple::new_bound(
             py,
             &[
-                pyo3::IntoPy::into_py(pyo3::types::PyBytes::new_bound(py, &mb_bytes), py),
-                pyo3::IntoPy::into_py(pyo3::types::PyBytes::new_bound(py, &recon), py),
+                IntoPyCompat::into_py(pyo3::types::PyBytes::new_bound(py, &mb_bytes), py),
+                IntoPyCompat::into_py(pyo3::types::PyBytes::new_bound(py, &recon), py),
             ],
         ))
     }
@@ -14897,7 +14907,7 @@ fn allocentric_retinal_projection(
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add(
         "InadmissibleEdge",
-        m.py().get_type_bound::<InadmissibleEdge>(),
+        m.py().get_type::<InadmissibleEdge>(),
     )?;
     m.add_class::<PyNodeID>()?;
     m.add_class::<PySubstrate>()?;

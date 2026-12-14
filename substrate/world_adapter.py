@@ -2881,7 +2881,7 @@ class WorldAdapter:
             focus = result.get("focus")
             frame = {"event": "repair", "agent": "agent",
                      "patient": focus, "intent": "request"}
-        elif route in {"goal_only", "self_report", "describe_scene",
+        elif route in {"goal_only", "code_write", "self_report", "describe_scene",
                        "concern_authored", "satisfiable", "honest_no_world"}:
             committed = result.get("goal")
             dispatch = getattr(comp, "dispatch", None) or {}
@@ -4027,7 +4027,10 @@ class WorldAdapter:
         """
         if inbound is None or not self.s.has_node(inbound):
             return
-        baseline = getattr(self, "_turn_production_receipt_baseline", set())
+        # Conversation-scoped callers may have restored the previous value as
+        # None. Treat that as an empty baseline; membership in None raises and
+        # can otherwise leave an already-selected reply pending forever.
+        baseline = getattr(self, "_turn_production_receipt_baseline", None) or set()
         for receipt in self.s.nodes("ProductionGateReceipt"):
             if int(receipt.value) in baseline:
                 continue
@@ -4534,6 +4537,8 @@ class WorldAdapter:
             ("communication_intent_arbitration",
              "retain_typed_action_force_after_native_disposition"),
             ("comprehend_instruction", "comprehend_read_instruction"),
+            ("temporal_event_pair_followup",
+             "apply_after_event_pair_followup"),
             # Specific user steering must see a named, already-filed concern
             # before the general self-concern route can claim the same
             # instruction and set the shared `comprehended` fixpoint marker.
@@ -8490,7 +8495,7 @@ class WorldAdapter:
         state = _rf.reflect("interlocutor_model", None, self.s)
         return self._surface_self_state(state)
 
-    def _write_function_reply(self, mid):
+    def _write_function_reply(self, mid, *, request_text=None):
         """CODE-3 (writing is reading reversed) — the "sanctioned surface"
         an NL code-write request flows through. `code_writing.
         looks_like_write_request` is the thin I/O-boundary classifier
@@ -8506,7 +8511,9 @@ class WorldAdapter:
         turn's reply. Returns None for any message that doesn't classify
         as a write request at all (the general path then handles it,
         byte-unchanged) — never claims a turn ShapeDecode never touched."""
-        text = self.s.node(mid)["attrs"].get("text") if self.s.has_node(mid) else None
+        text = (request_text if request_text is not None else
+                self.s.node(mid)["attrs"].get("text")
+                if self.s.has_node(mid) else None)
         if not text:
             return None
         from domains import code_writing as _cw
@@ -8534,14 +8541,38 @@ class WorldAdapter:
         if result.get("ok") and result.get("sample_ok"):
             from domains import code_write_growth as _cwg
             validate = _cwg.validate_written_function_by_running(
-                result["source"], "generated_function", result["args"],
+                result["source"], result.get("name", "generated_function"), result["args"],
                 result["sample_env"], result["sample_result"])
-        handled = bool(result.get("ok")) and (validate is None or validate["agree"])
+        # A generated body is not a usable code-writing ability until it was
+        # run against the learner's modeled sample. Previously `sample_ok=0`
+        # skipped validation, left validate=None, and still marked the
+        # request handled, hiding the gap from code_write_gap.
+        handled = bool(result.get("ok")) and bool(result.get("sample_ok")) \
+            and validate is not None and bool(validate.get("agree"))
+        independent_contract = None
+        if result.get("ok"):
+            independent_contract = _cwg.validate_request_contract(
+                result["source"], result.get("name", "generated_function"),
+                result["args"], str(text))
+            if (independent_contract is not None
+                    and not independent_contract.get("passed")):
+                handled = False
         try:
             if self.s.has_node(mid):
                 self.inner.set_attr(mid, "code_write_request", text)
                 self.inner.set_attr(mid, "code_write_outcome",
                                     "handled" if handled else "unhandled")
+                if independent_contract is not None:
+                    self.inner.set_attr(
+                        mid, "code_write_independent_contract",
+                        str(independent_contract.get("contract") or "unverified"))
+                    self.inner.set_attr(
+                        mid, "code_write_independent_contract_passed",
+                        1.0 if independent_contract.get("passed") else 0.0)
+                    if independent_contract.get("reason"):
+                        self.inner.set_attr(
+                            mid, "code_write_independent_contract_failure",
+                            str(independent_contract["reason"])[:240])
         except Exception:  # noqa: BLE001 -- a write hiccup just skips the datum
             pass
         if not result.get("ok"):
@@ -8551,6 +8582,17 @@ class WorldAdapter:
             return ("I wrote a function for that, but it disagrees with my own "
                    "prediction (%s), so I won't hand it over. I've recorded this "
                    "as a gap." % validate.get("reason", "exec vs model mismatch"))
+        if (independent_contract is not None
+                and not independent_contract.get("passed")):
+            contract = str(independent_contract.get("contract") or
+                           "requested behavior").replace("_", " ")
+            return (f"I don't hold a working {contract} code construction. "
+                    "The draft failed independent examples, so I withheld it "
+                    "and recorded the gap. A runnable example of the intended "
+                    "behavior is the next step for learning and replay.")
+        if result.get("ok") and not handled:
+            return ("I drafted a function, but could not validate it against my "
+                    "own model, so I won't hand it over. I've recorded this as a gap.")
         return "Here is the function:\n\n%s" % result["source"]
 
     def _code_example_reply(self, mid, provider_evidence=None):
@@ -9097,11 +9139,25 @@ class WorldAdapter:
         except Exception:
             self._last_interlocutor_turn = None
         mid = self.receive_utterance(text, speech_act=speech_act, speaker=speaker)
+        contextual_temporal_followup = None
+        try:
+            from domains.teacher_construction_replay import observe_question
+            contextual_temporal_followup = observe_question(self, mid, text)
+        except Exception:  # noqa: BLE001 -- unsupported surface stays on normal path
+            pass
         if getattr(self, "shadow_read", False):
             self._shadow_read_turn(mid, text)
         comp = None
-        if speech_act not in self._SOCIAL_ACTS:
-            kind = self._graph_kind_for(mid, text, speech_act=speech_act)
+        if (speech_act not in self._SOCIAL_ACTS
+                or contextual_temporal_followup is not None):
+            # A discourse opener such as "Thanks" can dominate a mixed
+            # follow-up in generic speech-act classification. When the
+            # retained temporal faculty has bound the request to one
+            # immediately preceding answered event pair, preserve the
+            # question force so acknowledgement rules do not end the turn
+            # before the graph-selected temporal answer is produced.
+            kind = ("question" if contextual_temporal_followup is not None
+                    else self._graph_kind_for(mid, text, speech_act=speech_act))
             try:
                 from domains import comprehend_text as _ct
                 language = str(self.s.node(mid)["attrs"].get("language") or "")
@@ -9162,8 +9218,79 @@ class WorldAdapter:
             mid = srs.NodeID(mid)
         if mid is None or not self.s.has_node(mid):
             return None
+        message_attrs = self.s.node(mid)["attrs"]
+        if message_attrs.get("communication_route") == \
+                "compound_bulk_faculty_composition":
+            surface = str(message_attrs.get("turn_reply_surface") or "").strip()
+            compositions = [reply for reply in self.agent_outbound_replies_to(mid)
+                            if mid in self.responds_to(reply)
+                            and self.s.node(reply)["attrs"].get(
+                                "compound_response_plan")
+                            == "per_subask_faculty_composition.v1"
+                            and str(self.s.node(reply)["attrs"].get("text") or "").strip()
+                            == surface]
+            if surface and len(compositions) == 1:
+                return surface
+        if message_attrs.get("communication_route") == \
+                "graph_selected_code_generation":
+            surface = str(message_attrs.get("turn_reply_surface") or "").strip()
+            route = next((node for node in self.inner.neighbours(
+                mid, "has_bulk_conversation_route")
+                          if self.s.has_node(node)
+                          and self.s.node(node)["attrs"].get("intent_family")
+                          == "code_generation_request"), None)
+            subtask_replies = ([node for node in self.inner.neighbours(
+                route, "has_subtask") if self.s.has_node(node)
+                and self.s.node(node)["type"] == "BulkConversationSubtask"
+                and self.s.node(node)["attrs"].get("family")
+                == "code_generation_request"
+                and str(self.s.node(node)["attrs"].get("reply") or "").strip()
+                == surface] if route is not None else [])
+            if surface and len(subtask_replies) == 1:
+                return surface
+        if message_attrs.get("communication_route") in {
+                "self_curriculum_conversation_profile",
+                "bulk_conversation_intent_preservation"}:
+            surface = str(message_attrs.get("turn_reply_surface") or "").strip()
+            released = any(
+                self.s.node(receipt)["attrs"].get("status") == "released"
+                and self.s.node(receipt)["attrs"].get("turn_message_id")
+                == int(mid.value)
+                and self.s.node(receipt)["attrs"].get("parse_back_mode")
+                == "conversation_action_graph"
+                and self.s.node(receipt)["attrs"].get("surface") == surface
+                and any(self.s.has_node(committed)
+                        and self.s.node(committed)["type"] == "Goal"
+                        and mid in self.inner.neighbours(committed, "comprehends")
+                        for committed in self.inner.neighbours(receipt, "releases"))
+                for receipt in self.s.nodes("ProductionGateReceipt")
+                if self.s.has_node(receipt) and surface)
+            if released:
+                return surface
         if self._graph_selected_explicit_error(mid):
             return "ERROR: no communicative response could be generated."
+        # A graph-selected temporal construction can answer a question whose
+        # generic parse remains ``repair`` (for example, selection-fronted
+        # wording such as "Which event came first ...?"). The temporal reply
+        # is the graph's actual answer even though it has no generic repair
+        # ProductionGateReceipt. Require the one answered observation, its
+        # uniquely linked reply, and the route stamp written by the release
+        # bridge before allowing it to outrank the earlier honest floor.
+        message_attrs = self.s.node(mid)["attrs"]
+        if message_attrs.get("communication_route") == "learned_temporal_construction":
+            observations = [node for node in self.inner.neighbours(
+                mid, "has_temporal_order_observation")
+                if self.s.has_node(node)
+                and self.s.node(node)["attrs"].get("status") == "answered"]
+            if len(observations) == 1:
+                observation = observations[0]
+                replies = [reply for reply in self.agent_outbound_replies_to(mid)
+                           if mid in self.responds_to(reply)
+                           and observation in self.inner.neighbours(
+                               reply, "answers_temporal_ordering")
+                           and str(message_attrs.get("turn_reply_surface") or "").strip()]
+                if len(replies) == 1:
+                    return str(message_attrs["turn_reply_surface"]).strip()
         interpretation_id = self.s.node(mid)["attrs"].get(
             "communication_interpretation_id")
         interpretation = (self.s.node(interpretation_id)["attrs"]
@@ -9324,16 +9451,27 @@ class WorldAdapter:
             mid = srs.NodeID(mid)
         if mid is None or not self.s.has_node(mid):
             return "unrepresented"
-        if self._graph_selected_explicit_error(mid):
+        attrs = self.s.node(mid)["attrs"]
+        bulk_conversation_released = (
+            attrs.get("communication_route") in {
+                "self_curriculum_conversation_profile",
+                "bulk_conversation_intent_preservation",
+                "compound_bulk_faculty_composition",
+                "graph_selected_code_generation"}
+            and self.graph_turn_reply(mid) is not None)
+        if self._graph_selected_explicit_error(mid) and not bulk_conversation_released:
             return "explicit_error"
+        # Later graph faculties can supersede an earlier honest-floor error
+        # on the same turn.  Respect the selected/released reply before
+        # treating any historical error Message as the turn's terminal result.
+        if self.graph_turn_reply(mid) is not None:
+            return "reply_ready"
         for reply in self.agent_outbound_replies_to(mid):
             attrs = self.s.node(reply)["attrs"]
             if (mid in self.responds_to(reply)
                     and attrs.get("terminal_outcome") == "explicit_error"
                     and str(attrs.get("text") or "").strip()):
                 return "explicit_error"
-        if self.graph_turn_reply(mid) is not None:
-            return "reply_ready"
         expectation = self.graph_turn_reply_expectation(mid)
         return expectation["status"]
 
@@ -9925,6 +10063,328 @@ class WorldAdapter:
             return released
         return None
 
+    def _release_bulk_compound_response(self, mid, route, families):
+        """Compose independently selected faculties for one multi-ask turn.
+
+        Each component must first produce its own graph commitment or its
+        own explicit limitation. The join records those components and never
+        treats a successful first answer as completion of the whole request.
+        """
+        components = []
+        component_messages = []
+        inbound_text = str(self.s.node(mid)["attrs"].get("text") or "")
+        family_set = set(families)
+
+        if "temporal_relation_query" in family_set:
+            try:
+                temporal = self.release_graph_selected_temporal_ordering_reply(mid)
+            except Exception as exc:  # record an honest component failure
+                temporal = None
+                self.inner.set_attr(
+                    mid, "compound_temporal_error",
+                    f"{type(exc).__name__}: {str(exc)[:200]}")
+            if temporal:
+                temporal_text = str(temporal).strip()
+                observations = [node for node in self.inner.neighbours(
+                    mid, "has_temporal_order_observation")
+                    if self.s.has_node(node)]
+                if len(observations) == 1:
+                    oa = self.s.node(observations[0])["attrs"]
+                    a, b = (str(oa.get("clause_a") or "").strip(),
+                            str(oa.get("clause_b") or "").strip())
+                    connective = str(oa.get("connective") or "").casefold()
+                    if (a and b and connective in {"after", "before"}
+                            and "earliest to latest:" not in temporal_text.casefold()):
+                        first, second = ((b, a) if connective == "after" else (a, b))
+                        temporal_text += (
+                            f" Earliest to latest: {first}, then {second}.")
+                components.append(("Temporal question", temporal_text))
+                component_messages.extend(
+                    node for node in self.agent_outbound_replies_to(mid)
+                    if mid in self.responds_to(node)
+                    and str(self.s.node(node)["attrs"].get("text") or "").strip()
+                    == str(temporal).strip())
+            else:
+                observations = [node for node in self.inner.neighbours(
+                    mid, "has_temporal_order_observation")
+                    if self.s.has_node(node)]
+                if len(observations) == 1:
+                    oa = self.s.node(observations[0])["attrs"]
+                    a, b = (str(oa.get("clause_a") or "").strip(),
+                            str(oa.get("clause_b") or "").strip())
+                    connective = str(oa.get("connective") or "").casefold()
+                    if a and b and connective in {"after", "before"}:
+                        first, second = ((b, a) if connective == "after" else (a, b))
+                        components.append((
+                            "Temporal question",
+                            f"Earliest to latest: {first}, then {second}."))
+                    else:
+                        components.append((
+                            "Temporal question",
+                            "I could not resolve the event ordering from the available turn evidence."))
+                else:
+                    components.append((
+                        "Temporal question",
+                        "I could not resolve the event ordering from the available turn evidence. "
+                        "Please restate the two events and whether you mean real-world or narrative order."))
+
+        if "code_generation_request" in family_set:
+            try:
+                from domains import code_writing as _cw
+
+                route_attrs = self.s.node(route)["attrs"]
+                code_clauses = route_attrs.get("code_request_clauses") or [
+                    route_attrs.get("code_request_clause") or inbound_text]
+                code_outcomes = []
+                code_surfaces = []
+                for index, raw_clause in enumerate(code_clauses, start=1):
+                    code_text = str(raw_clause or "").strip()
+                    if not code_text:
+                        continue
+                    if not _cw.looks_like_write_request(code_text, self):
+                        code_surface = (
+                            "I could not independently identify this programming request; "
+                            "please restate it with the function's expected behavior.")
+                    else:
+                        code_surface = self._write_function_reply(
+                            mid, request_text=code_text)
+                        if not code_surface:
+                            code_surface = (
+                                "I could not complete this programming request. Please provide "
+                                "a concrete input and expected output.")
+                    code_surface = str(code_surface or "").strip()
+                    code_surfaces.append(code_surface)
+                    completed = code_surface.startswith("Here is the function:")
+                    outcome = "answered_with_validated_function" if completed else "explicitly_unresolved"
+                    code_outcomes.append({
+                        "ordinal": index, "request": code_text,
+                        "outcome": outcome, "reply": code_surface})
+                    components.append((f"Programming request {index}", code_surface))
+                self.inner.set_attr(route, "code_request_outcomes", code_outcomes)
+                self.inner.set_attr(
+                    mid, "code_write_request", "\n".join(
+                        str(item["request"]) for item in code_outcomes))
+                self.inner.set_attr(
+                    mid, "code_write_outcome",
+                    "handled" if code_outcomes and all(
+                        item["outcome"] == "answered_with_validated_function"
+                        for item in code_outcomes) else "unhandled")
+            except Exception as exc:  # other selected faculties still get a response
+                self.inner.set_attr(
+                    mid, "compound_code_error",
+                    f"{type(exc).__name__}: {str(exc)[:220]}")
+                components.append((
+                    "Programming request",
+                    "I could not complete the programming part. Please provide a concrete "
+                    "input and expected output so I can retry it."))
+
+        if "arithmetic_question" in family_set:
+            try:
+                from domains.teacher_construction_replay import _arithmetic_requests
+                arithmetic = _arithmetic_requests(inbound_text)
+                if not arithmetic:
+                    raise ValueError("no bounded explicit arithmetic expression was found")
+                for index, (expression, value) in enumerate(arithmetic, start=1):
+                    components.append((f"Calculation {index}",
+                                       f"{expression} = {value}"))
+            except Exception as exc:
+                self.inner.set_attr(
+                    mid, "compound_arithmetic_error",
+                    f"{type(exc).__name__}: {str(exc)[:180]}")
+                components.append((
+                    "Calculation",
+                    "I could not safely parse that calculation; please restate the numeric expression."))
+
+        if "grounded_multi_step_instruction" in family_set:
+            try:
+                from domains.grounded_multistep import execute_grounded_multistep
+                grounded_context = list(self.s.node(route)["attrs"].get(
+                    "grounded_context_turns") or [])
+                result = execute_grounded_multistep(
+                    inbound_text,
+                    prior_turns=grounded_context,
+                    enable_context=bool(grounded_context))
+                outcomes = list(result.get("subtasks") or
+                                result.get("completed_subtasks") or [])
+                if not outcomes:
+                    raise ValueError(str(result.get("reason") or
+                                         "grounded task could not be resolved"))
+                for outcome in outcomes:
+                    components.append((
+                        f"{str(outcome.get('family') or 'Grounded subtask').replace('_', ' ').capitalize()}",
+                        str(outcome.get("reply") or "I could not complete this grounded subtask.")))
+                self.inner.set_attr(route, "grounded_multistep_outcomes", outcomes)
+                self.inner.set_attr(route, "grounded_multistep_status",
+                                    "completed" if result.get("ok") else "partial")
+            except Exception as exc:
+                self.inner.set_attr(
+                    mid, "compound_grounded_multistep_error",
+                    f"{type(exc).__name__}: {str(exc)[:200]}")
+                components.append((
+                    "Grounded multi-step response",
+                    "I could not safely complete every part from the supplied note; "
+                    "please provide each fact and requested output as a separate step."))
+
+        if "source_evidence_question" in family_set:
+            # The single-question source path releases a native reply and
+            # terminalizes the inbound turn. Calling it from a compound turn
+            # would create a second user-visible reply. Keep the subtask's
+            # limitation explicit until its source faculty exposes a compose
+            # (non-releasing) interface.
+            components.append((
+                "Source evidence",
+                "I do not yet have a grounded source location for that part; "
+                "please name the file or share an excerpt."))
+
+        if "declarative_assertion" in family_set:
+            try:
+                from domains.conversation_action import acknowledge_bulk_declarative
+                result = acknowledge_bulk_declarative(self, None, mid)
+                components.append(("Statement", str(result["reply"])))
+            except Exception as exc:
+                self.inner.set_attr(
+                    mid, "compound_assertion_error",
+                    f"{type(exc).__name__}: {str(exc)[:180]}")
+                components.append(("Statement", "I received the statement but could not process it further."))
+
+        unsupported = family_set - {
+            "temporal_relation_query", "code_generation_request",
+            "arithmetic_question", "grounded_multi_step_instruction",
+        }
+        for family in sorted(unsupported):
+            if family == "unsupported_subtask":
+                unresolved = [item for item in
+                              self.s.node(route)["attrs"].get(
+                                  "enumerated_subtasks", [])
+                              if item.get("family") == "unsupported_subtask"]
+                for item in unresolved:
+                    components.append((
+                        f"Unsupported ask {int(item.get('ordinal') or 0)}",
+                        "I could not complete this part of the request: "
+                        f"{str(item.get('request') or '').strip()}"))
+            else:
+                components.append((
+                    family.replace("_", " ").capitalize(),
+                    "I have not completed this part of the request yet; please restate it "
+                    "separately so I can route it to the right faculty."))
+
+        arithmetic_batch = (
+            "arithmetic_question" in family_set
+            and int(self.s.node(route)["attrs"].get(
+                "arithmetic_request_count") or 0) > 1)
+        grounded_batch = "grounded_multi_step_instruction" in family_set
+        if len(components) < 2 and not arithmetic_batch and not grounded_batch:
+            return None
+        route_attrs = self.s.node(route)["attrs"]
+        enumerated = list(route_attrs.get("enumerated_subtasks") or [])
+        family_positions = {}
+        for item in enumerated:
+            family_positions.setdefault(str(item.get("family") or ""), []).append(
+                int(item.get("position") or 0))
+        component_family_indices = {}
+
+        def _component_family(label):
+            folded = label.casefold()
+            if folded.startswith("temporal question"):
+                return "temporal_relation_query"
+            if folded.startswith("programming request"):
+                return "code_generation_request"
+            if folded.startswith("calculation"):
+                return "arithmetic_question"
+            if folded.startswith("grounded "):
+                return "grounded_" + folded[len("grounded "):].replace(" ", "_")
+            if folded.startswith("unsupported ask"):
+                return "unsupported_subtask"
+            if folded.startswith("source evidence"):
+                return "source_evidence_question"
+            if folded.startswith("statement"):
+                return "declarative_assertion"
+            return ""
+
+        positioned = []
+        for insertion, (label, answer) in enumerate(components):
+            family = _component_family(label)
+            index = component_family_indices.get(family, 0)
+            component_family_indices[family] = index + 1
+            positions = family_positions.get(family, [])
+            position = (positions[min(index, len(positions) - 1)]
+                        if positions else len(inbound_text) + insertion)
+            positioned.append((position, insertion, label, answer))
+        positioned.sort(key=lambda item: (item[0], item[1]))
+        components = [(label, answer) for _position, _insertion, label, answer
+                      in positioned]
+        rendered = "\n".join(f"{label}: {answer}" for label, answer in components)
+        composition = self.add_outbound(
+            rendered, kind="compound_response", source="agent", inbound=mid)
+        self.inner.set_attr(
+            composition, "compound_response_plan",
+            "per_subask_faculty_composition.v1")
+        self.inner.set_attr(
+            composition, "composition_source",
+            "separately released graph-selected faculty replies and explicit limitations")
+        for component in component_messages:
+            if self.s.has_node(component):
+                self.inner.add_edge_unchecked(composition, "composes", component)
+        self.inner.set_attr(mid, "communication_route",
+                            "compound_bulk_faculty_composition")
+        self.inner.set_attr(route, "status", "responded_per_subask")
+        self.inner.set_attr(route, "completed_families", list(families))
+        grounded_outcomes = list(route_attrs.get("grounded_multistep_outcomes") or [])
+        code_outcomes = list(route_attrs.get("code_request_outcomes") or [])
+        components_by_label = {label: answer for label, answer in components}
+        for subtask in self.inner.neighbours(route, "has_subtask"):
+            if not self.s.has_node(subtask):
+                continue
+            subtask_attrs = self.s.node(subtask)["attrs"]
+            family = str(subtask_attrs.get("family") or "")
+            request = str(subtask_attrs.get("request") or "")
+            reply = ""
+            status = "explicitly_unresolved"
+            if family.startswith("grounded_"):
+                outcome = next((item for item in grounded_outcomes
+                                if item.get("family") == family
+                                and int(item.get("ordinal") or 0)
+                                == int(next((task.get("grounded_ordinal") or 0
+                                             for task in enumerated
+                                             if int(task.get("ordinal") or 0)
+                                             == int(subtask_attrs.get("ordinal") or 0)), 0))), None)
+                if outcome is not None:
+                    reply = str(outcome.get("reply") or "")
+                    status = str(outcome.get("status") or "completed")
+            elif family == "code_generation_request":
+                outcome = next((item for item in code_outcomes
+                                if str(item.get("request") or "").casefold()
+                                == request.casefold()), None)
+                if outcome is not None:
+                    reply = str(outcome.get("reply") or "")
+                    status = str(outcome.get("outcome") or "explicitly_unresolved")
+            elif family == "arithmetic_question":
+                task = next((item for item in enumerated
+                             if int(item.get("ordinal") or 0)
+                             == int(subtask_attrs.get("ordinal") or 0)), {})
+                reply = (f"{task.get('expression')} = {task.get('value')}"
+                         if task.get("value") is not None else "")
+                status = "answered" if reply else "explicitly_unresolved"
+            elif family == "temporal_relation_query":
+                reply = next((answer for label, answer in components
+                              if label == "Temporal question"), "")
+                status = "answered" if reply and "could not" not in reply.casefold() else "explicitly_unresolved"
+            elif family == "unsupported_subtask":
+                reply = next((answer for label, answer in components
+                              if label.startswith("Unsupported ask")
+                              and request.casefold() in answer.casefold()), "")
+                status = "explicitly_unresolved"
+            self.inner.set_attr(subtask, "status", status)
+            self.inner.set_attr(subtask, "reply", reply[:2000])
+        self.inner.set_attr(route, "subask_outcomes", [
+            {key: self.s.node(node)["attrs"].get(key)
+             for key in ("ordinal", "family", "request", "status", "reply")}
+            for node in self.inner.neighbours(route, "has_subtask")
+            if self.s.has_node(node)
+        ])
+        self._form_reply_intent_for_text("inform", rendered)
+        return self._finish_turn_reply(mid, rendered, source="agent")
+
     @_trim_after_graph_terminal
     def release_graph_selected_response(self, mid):
         """Release an explicitly supported graph-selected response for a turn.
@@ -9937,10 +10397,221 @@ class WorldAdapter:
             mid = srs.NodeID(mid)
         if mid is None or not self.s.has_node(mid):
             return None
+        # The daemon's chat transport is asynchronous: it calls
+        # ingest_turn()/release_graph_selected_response(), not converse().
+        # Dispatch the selected bulk curriculum faculty at this boundary so
+        # the real socket/service path uses Jabberwock's recorded intent and
+        # the same production gate as synchronous turns.
+        inbound_attrs = self.s.node(mid)["attrs"]
+        bulk_route = None
+        try:
+            from domains.teacher_construction_replay import (
+                record_bulk_conversation_route,
+            )
+            bulk_route = record_bulk_conversation_route(self, mid)
+        except Exception as exc:  # retained lesson availability cannot break chat
+            self.inner.set_attr(
+                mid, "bulk_conversation_route_error",
+                f"{type(exc).__name__}: {str(exc)[:200]}")
+        bulk_family = (self.s.node(bulk_route)["attrs"].get("intent_family")
+                       if bulk_route is not None and self.s.has_node(bulk_route)
+                       else None)
+        bulk_families = (self.s.node(bulk_route)["attrs"].get("intent_families") or []
+                         if bulk_route is not None and self.s.has_node(bulk_route)
+                         else [])
+        if bulk_family == "source_evidence_question":
+            try:
+                grounded = self.release_graph_selected_grounded_topic_reply(mid)
+                if grounded is not None:
+                    return grounded
+                from domains import conversation_action as _ca
+                from domains import comprehend_text as _ct
+                comp = _ct.comprehend_text(
+                    self, str(inbound_attrs.get("text") or ""),
+                    kind=str(inbound_attrs.get("comp_kind") or "question"),
+                    discourse_scope=self._live_discourse_reference_scope(mid, None))
+                result = _ca.source_evidence_fallback(self, mid)
+                surface = str(result.get("reply") or "").strip()
+                released = self._release_conversation_action_reply(
+                    mid, comp, result, surface)
+                if released is not None:
+                    self.inner.set_attr(
+                        mid, "communication_route",
+                        "bulk_conversation_intent_preservation")
+                    self._form_reply_intent_for_text("request", released)
+                    return self._finish_turn_reply(mid, released, source="agent")
+            except Exception as exc:  # fallback failure remains diagnosable
+                self.inner.set_attr(
+                    mid, "bulk_conversation_consumer_error",
+                    f"{type(exc).__name__}: {str(exc)[:240]}")
+        if bulk_family == "declarative_assertion":
+            try:
+                # Let an existing native assertion/correction answer win.
+                native_reply = self.release_graph_selected_standalone_assertion_reply(mid)
+                if native_reply is None:
+                    native_reply = self.release_graph_selected_correction_reply(mid)
+                if native_reply is not None:
+                    return native_reply
+                interpretation_id = inbound_attrs.get(
+                    "communication_interpretation_id")
+                interpretation = (self.s.node(interpretation_id)["attrs"]
+                                  if interpretation_id is not None
+                                  and self.s.has_node(interpretation_id) else {})
+                if interpretation.get("cognitive_disposition") != "error":
+                    from domains import conversation_action as _ca
+                    from domains import comprehend_text as _ct
+                    comp = _ct.comprehend_text(
+                        self, str(inbound_attrs.get("text") or ""),
+                        kind=str(inbound_attrs.get("comp_kind") or "statement"),
+                        discourse_scope=self._live_discourse_reference_scope(mid, None))
+                    result = _ca.acknowledge_bulk_declarative(self, comp, mid)
+                    surface = str(result.get("reply") or "").strip()
+                    released = self._release_conversation_action_reply(
+                        mid, comp, result, surface)
+                    if released is not None:
+                        self.inner.set_attr(
+                            mid, "communication_route",
+                            "bulk_conversation_intent_preservation")
+                        self._form_reply_intent_for_text("inform", released)
+                        return self._finish_turn_reply(mid, released, source="agent")
+            except Exception as exc:  # fallback remains recoverable on next turn
+                self.inner.set_attr(
+                    mid, "bulk_conversation_consumer_error",
+                    f"{type(exc).__name__}: {str(exc)[:240]}")
+        code_request_count = (int(self.s.node(bulk_route)["attrs"].get(
+            "code_request_count") or 0)
+            if bulk_route is not None and self.s.has_node(bulk_route) else 0)
+        if bulk_family == "code_generation_request" and code_request_count <= 1:
+            try:
+                from domains import comprehend_text as _ct
+                from domains import conversation_action as _ca
+                comp = _ct.comprehend_text(
+                    self, str(inbound_attrs.get("text") or ""),
+                    kind=str(inbound_attrs.get("comp_kind") or "instruction"),
+                    discourse_scope=self._live_discourse_reference_scope(mid, None))
+                surface = self._write_function_reply(mid)
+                code_goals = [goal for goal in self.inner.neighbours(
+                    self.agent, "has_goal") if self.s.has_node(goal)
+                    and self.s.node(goal)["type"] == "Goal"
+                    and self.s.node(goal)["attrs"].get("kind") == "instruction"
+                    and mid in self.inner.neighbours(goal, "comprehends")]
+                if surface and len(code_goals) == 1:
+                    result = {"route": "code_write", "goal": code_goals[0],
+                              "goal_kind": "instruction", "reply": surface}
+                    released = self._release_conversation_action_reply(
+                        mid, comp, result, surface)
+                    if released is not None:
+                        self.inner.set_attr(
+                            mid, "communication_route",
+                            "bulk_conversation_intent_preservation")
+                        self._form_reply_intent_for_text("inform", released)
+                        return self._finish_turn_reply(mid, released, source="agent")
+                elif surface:
+                    completed = surface.startswith("Here is the function:")
+                    subtask = self.s.add_node("BulkConversationSubtask", {
+                        "operation": "bulk_conversational_intent_preservation",
+                        "family": "code_generation_request", "ordinal": 1,
+                        "request": str(inbound_attrs.get("text") or ""),
+                        "status": ("answered_with_validated_function"
+                                   if completed else "explicitly_unresolved"),
+                        "reply": surface})
+                    self.inner.add_edge_unchecked(
+                        bulk_route, "has_subtask", subtask)
+                    self.inner.set_attr(
+                        bulk_route, "code_request_outcomes", [{
+                            "ordinal": 1,
+                            "request": str(inbound_attrs.get("text") or ""),
+                            "outcome": ("answered_with_validated_function"
+                                        if completed else "explicitly_unresolved"),
+                            "reply": surface,
+                        }])
+                    self.inner.set_attr(
+                        mid, "communication_route",
+                        "graph_selected_code_generation")
+                    self.inner.set_attr(
+                        bulk_route, "status", "responded_per_subask")
+                    self.inner.set_attr(
+                        bulk_route, "completed_families",
+                        ["code_generation_request"])
+                    self._form_reply_intent_for_text("inform", surface)
+                    return self._finish_turn_reply(mid, surface, source="agent")
+            except Exception as exc:  # failures stay diagnosable and retryable
+                self.inner.set_attr(
+                    mid, "bulk_conversation_consumer_error",
+                    f"{type(exc).__name__}: {str(exc)[:240]}")
+        if (inbound_attrs.get("comp_intent") == "satisfiable:self_curriculum"
+                and inbound_attrs.get("comp_dispatch_path") == "satisfiable"):
+            try:
+                from domains import comprehend_text as _ct
+                from domains import conversation_action as _ca
+                text = str(inbound_attrs.get("text") or "")
+                comp = _ct.comprehend_text(
+                    self, text, kind=str(inbound_attrs.get("comp_kind") or "question"),
+                    discourse_scope=self._live_discourse_reference_scope(mid, None))
+                if (comp.intent != "satisfiable:self_curriculum"
+                        or (comp.dispatch or {}).get("target") != "self_curriculum"):
+                    self.inner.set_attr(mid, "conversation_action_error",
+                                        "stored curriculum intent failed revalidation")
+                    return None
+                result = _ca.satisfiable_reply(self, comp, mid)
+                if (bulk_route is not None and self.s.has_node(bulk_route)
+                        and result.get("selection") is not None):
+                    import substrate_rs as srs
+                    selection = srs.NodeID(int(result["selection"]))
+                    if self.s.has_node(selection):
+                        self.inner.add_edge_unchecked(
+                            bulk_route, "selected_batch", selection)
+                        self.inner.set_attr(
+                            bulk_route, "selected_concern_count",
+                            int(result.get("selected_count")
+                                or len(result.get("selected_concerns") or [])))
+                surface = str(result.get("reply") or "").strip()
+                released = self._release_conversation_action_reply(
+                    mid, comp, result, surface)
+                if released is None:
+                    self.inner.set_attr(
+                        mid, "conversation_action_error",
+                        str(result.get("reason") or
+                            "curriculum reply failed production gate"))
+                    return None
+                self.inner.set_attr(
+                    mid, "communication_route",
+                    "self_curriculum_conversation_profile")
+                # This is a progress receipt backed by the selected
+                # SelfCurriculumSelection, its Goal, and the production-gate
+                # receipt above. A second open-ended conceptualizer pass over
+                # that status text is optional bookkeeping; it must not delay
+                # delivery or turn a valid selection into a retry loop.
+                return self._finish_turn_reply(mid, released, source="agent")
+            except Exception as exc:  # recover next tick; retain actionable cause
+                self.inner.set_attr(mid, "conversation_action_error",
+                                    f"{type(exc).__name__}: {str(exc)[:300]}")
+                return None
         if self._terminalize_native_no_response(mid):
             return None
         if self._graph_selected_explicit_error(mid):
             return None
+        arithmetic_batch = bool(
+            bulk_route is not None and self.s.has_node(bulk_route)
+            and int(self.s.node(bulk_route)["attrs"].get(
+                "arithmetic_request_count") or 0) > 1)
+        code_batch = bool(code_request_count > 1)
+        grounded_multistep = "grounded_multi_step_instruction" in set(bulk_families)
+        if ((bulk_family == "compound_conversation_request"
+             and len(bulk_families) > 1)
+                or arithmetic_batch or code_batch or grounded_multistep):
+            try:
+                composed = self._release_bulk_compound_response(
+                    mid, bulk_route, bulk_families)
+                if composed is not None:
+                    return composed
+            except Exception as exc:  # retain a retryable diagnostic on the turn
+                self.inner.set_attr(
+                    mid, "compound_bulk_consumer_error",
+                    f"{type(exc).__name__}: {str(exc)[:240]}")
+        temporal_reply = self.release_graph_selected_temporal_ordering_reply(mid)
+        if temporal_reply is not None:
+            return temporal_reply
         interpretation_id = self.s.node(mid)["attrs"].get(
             "communication_interpretation_id")
         interpretation_attrs = (
@@ -10013,6 +10684,47 @@ class WorldAdapter:
         if native_social or incoming_social:
             return self.release_graph_selected_social_reply(mid)
         return None
+
+    def release_graph_selected_temporal_ordering_reply(self, mid):
+        """Release the answer selected by an adopted temporal construction.
+
+        The graph rule chooses the learned construction and mints the answer.
+        This boundary only verifies its observation/reply links and closes the
+        turn through the normal production path.
+        """
+        if isinstance(mid, int):
+            import substrate_rs as srs
+            mid = srs.NodeID(mid)
+        if mid is None or not self.s.has_node(mid):
+            return None
+        observations = [node for node in self.inner.neighbours(
+            mid, "has_temporal_order_observation")
+            if self.s.has_node(node)
+            and self.s.node(node)["attrs"].get("status") == "answered"]
+        if len(observations) != 1:
+            return None
+        observation = observations[0]
+        replies = [reply for reply in self.agent_outbound_replies_to(mid)
+                   if mid in self.responds_to(reply)
+                   and observation in self.inner.neighbours(
+                       reply, "answers_temporal_ordering")
+                   and str(self.s.node(reply)["attrs"].get("text") or "").strip()]
+        if len(replies) != 1:
+            return None
+        text = str(self.s.node(replies[0])["attrs"]["text"]).strip()
+        prompt = str(self.s.node(mid)["attrs"].get("text") or "")
+        observation_attrs = self.s.node(observation)["attrs"]
+        if (_re.search(r"\bearliest\b.{0,40}\blatest\b", prompt, _re.IGNORECASE)
+                and not _re.search(r"\bearliest\s+to\s+latest\s*:", text, _re.IGNORECASE)):
+            a = str(observation_attrs.get("clause_a") or "").strip()
+            b = str(observation_attrs.get("clause_b") or "").strip()
+            connective = str(observation_attrs.get("connective") or "").casefold()
+            if a and b and connective in {"after", "before"}:
+                first, second = ((b, a) if connective == "after" else (a, b))
+                text += f" Earliest to latest: {first}, then {second}."
+        self.inner.set_attr(mid, "communication_route", "learned_temporal_construction")
+        self._form_reply_intent_for_text("answer", text)
+        return self._finish_turn_reply(mid, text, source="agent")
 
     def release_graph_selected_self_account_reply(self, mid):
         """Release the self-account reply native arbitration selected
@@ -10188,6 +10900,17 @@ class WorldAdapter:
             if getattr(comp, "kind", None) != "instruction":
                 return None
             result = _ca.act_on_instruction(self, comp, mid)
+            if result.get("route") == "goal_only":
+                code_reply = self._write_function_reply(mid)
+                if code_reply is not None:
+                    result["reply"] = code_reply
+                    result["route"] = "code_write"
+                    result["served_by"] = "code_writing"
+                    if self.s.node(mid)["attrs"].get("code_write_outcome") == "unhandled":
+                        # The faculty records the gap as an observation; let
+                        # the existing code_write_gap rule decide whether to
+                        # file its SelfConcern before the response is released.
+                        self.comprehend()
             surface = str(result.get("reply") or "").strip()
             released = self._release_conversation_action_reply(
                 mid, comp, result, surface)
@@ -11122,6 +11845,32 @@ class WorldAdapter:
         self._record_live_communication_state(
             mid, comp, speech_act=speech_act, context=context)
 
+        # Dedicated Jabberwock curriculum intent: run the actual profile
+        # selector immediately after comprehension is recorded, before any
+        # generic conversational floor or reference path can terminate it.
+        # Both the typed dispatch and the graph-recorded intent must agree.
+        early_d = (getattr(comp, "dispatch", None) or {}) if comp is not None else {}
+        if (early_d.get("path") == "satisfiable"
+                and early_d.get("target") == "self_curriculum"
+                and getattr(comp, "intent", None) == "satisfiable:self_curriculum"):
+            try:
+                from domains import conversation_action as _ca
+                result = _ca.satisfiable_reply(self, comp, mid)
+                surface = str(result.get("reply") or "").strip()
+                released = self._release_conversation_action_reply(
+                    mid, comp, result, surface)
+                if released is not None:
+                    self.inner.set_attr(
+                        mid, "communication_route",
+                        "self_curriculum_conversation_profile")
+                    self._bind_live_goals_and_deliberation(mid)
+                    self._form_reply_intent_for_text("inform", released)
+                    return self._finish_turn_reply(mid, released, source="agent")
+                failure = result.get("reason") or "production gate rejected curriculum reply"
+            except Exception as exc:  # preserve recoverable evidence on the turn
+                failure = f"{type(exc).__name__}: {str(exc)[:300]}"
+            self.inner.set_attr(mid, "conversation_action_error", str(failure))
+
         self.comprehend()
         self._record_relation_concept_links(mid)
         self._refresh_communication_authority(mid, comp)
@@ -11135,6 +11884,31 @@ class WorldAdapter:
             self.s.node(interpretation_id)["attrs"]
             if interpretation_id is not None and self.s.has_node(interpretation_id)
             else {})
+        # The comprehension selected a dedicated curriculum faculty. Dispatch
+        # it before generic cognitive error/no-response handling, which can
+        # otherwise terminate an imperative even though its typed faculty is
+        # available. The faculty must supply a linked Goal for production.
+        early_dispatch = ((getattr(comp, "dispatch", None) or {})
+                          if comp is not None else {})
+        if (early_dispatch.get("path") == "satisfiable"
+                and early_dispatch.get("target") == "self_curriculum"):
+            try:
+                from domains import conversation_action as _ca
+                result = _ca.satisfiable_reply(self, comp, mid)
+                surface = str(result.get("reply") or "").strip()
+                released = self._release_conversation_action_reply(
+                    mid, comp, result, surface)
+                if released is not None:
+                    self.inner.set_attr(
+                        mid, "communication_route",
+                        "self_curriculum_conversation_profile")
+                    self._bind_live_goals_and_deliberation(mid)
+                    self._form_reply_intent_for_text("inform", released)
+                    return self._finish_turn_reply(mid, released, source="agent")
+                failure = result.get("reason") or "production gate rejected curriculum reply"
+            except Exception as exc:  # preserve a recoverable event diagnostic
+                failure = f"{type(exc).__name__}: {str(exc)[:300]}"
+            self.inner.set_attr(mid, "conversation_action_error", str(failure))
         # Topic lookup can provisionally select a generic answer before the
         # native polar-relation rule sees the same-event answer goal. Advance
         # only that typed case to a stable relation decision before release.
@@ -11649,9 +12423,66 @@ class WorldAdapter:
         # Release that exact graph response first; otherwise act_on_instruction
         # replaces the graph's honest floor/concern/clarification with its
         # generic no-world surface.
+        # A selected self-curriculum directive is a typed satisfiable faculty,
+        # even when the language parser also labels its surface as an
+        # instruction. Run that faculty before the generic instruction reply
+        # can consume the turn with an unrelated honest-floor response.
+        dispatch = (getattr(comp, "dispatch", None) or {}) if comp is not None else {}
+        if (dispatch.get("path") == "satisfiable"
+                and dispatch.get("target") == "self_curriculum"):
+            try:
+                from domains import conversation_action as _ca
+                curriculum_result = _ca.satisfiable_reply(self, comp, mid)
+                curriculum_surface = str(
+                    curriculum_result.get("reply") or "").strip()
+                released_curriculum = self._release_conversation_action_reply(
+                    mid, comp, curriculum_result, curriculum_surface)
+                if released_curriculum is not None:
+                    self.inner.set_attr(mid, "communication_route",
+                                        "self_curriculum_conversation_profile")
+                    self._bind_live_goals_and_deliberation(mid)
+                    self._form_reply_intent_for_text("inform", released_curriculum)
+                    return self._finish_turn_reply(
+                        mid, released_curriculum, source="agent")
+                failure = (curriculum_result.get("reason") or
+                           "curriculum reply failed production gate")
+            except Exception as exc:  # keep the request diagnosable and recoverable
+                failure = f"{type(exc).__name__}: {str(exc)[:300]}"
+            self.inner.set_attr(mid, "conversation_action_error", str(failure))
         instruction_reply = self._graph_reply_for(mid)
         released_instruction = self._release_graph_instruction_reply(
             mid, instruction_reply)
+        # The instruction graph may author its honest generic action-space
+        # reply before the host reaches the established code-writing faculty
+        # below. A registered code-write request is a held Jabberwock faculty,
+        # so let it render the graph-committed Goal first. The narrow request
+        # classifier lives in code_writing; unrelated instructions still take
+        # the original graph reply path.
+        code_reply = None
+        code_goal = None
+        if comp is not None and comp.kind == "instruction":
+            code_reply = self._write_function_reply(mid)
+            if code_reply is not None:
+                code_goals = [goal for goal in self.inner.neighbours(
+                    self.agent, "has_goal")
+                    if self.s.has_node(goal)
+                    and self.s.node(goal)["type"] == "Goal"
+                    and self.s.node(goal)["attrs"].get("kind") == "instruction"
+                    and mid in self.inner.neighbours(goal, "comprehends")]
+                if len(code_goals) == 1:
+                    code_goal = code_goals[0]
+        if code_reply is not None and code_goal is not None:
+            code_action = {"route": "code_write", "goal": code_goal,
+                           "goal_kind": "instruction", "reply": code_reply}
+            released_code = self._release_conversation_action_reply(
+                mid, comp, code_action, code_reply)
+            if released_code is not None:
+                if self.s.node(mid)["attrs"].get("code_write_outcome") == "unhandled":
+                    self.comprehend()
+                self.inner.set_attr(mid, "communication_route", "code_write_faculty")
+                self._bind_live_goals_and_deliberation(mid)
+                self._form_reply_intent_for_text("inform", released_code)
+                return self._finish_turn_reply(mid, released_code, source="agent")
         selected_account_faculty = bool(
             comp is not None
             and (getattr(comp, "dispatch", None) or {}).get(
@@ -11873,10 +12704,19 @@ class WorldAdapter:
                     # Reuse the existing repair faculty; do not mint an action
                     # goal from an unresolved referent.
                     conversation_action_result = _ca.ask_back(self, comp, mid)
-            except Exception:
+            except Exception as exc:
                 # A failed action/repair faculty is not allowed to fabricate a
                 # conversational acknowledgement. The normal graph path below
                 # remains responsible for exposing the explicit error floor.
+                # Preserve the concrete failure on the inbound Message so an
+                # unattended curriculum can distinguish a routing gap from an
+                # evaluator or teacher failure and recover the right seam.
+                try:
+                    self.inner.set_attr(
+                        mid, "conversation_action_error",
+                        f"{type(exc).__name__}: {str(exc)[:180]}")
+                except Exception:
+                    pass
                 conversation_action_result = None
         # The unhandled-instruction rule fires only after the mechanical
         # instruction outcome is written and the graph gets its next pass.
@@ -13739,6 +14579,56 @@ class WorldAdapter:
                 Surface(kind="text", payload=")"),
             )),
             binding_pattern=["source", "var_name", "acc_name", "init", "body"])
+        # Ordered list operators are the expression-level representation of
+        # Python list comprehensions. Keep the binder in the Term itself so
+        # generated source follows the candidate's graph-owned variable role.
+        self.install_render_rule(
+            language, "IndexAt",
+            template=Cat(items=(
+                Render(term=Slot(name="seq")),
+                Surface(kind="text", payload="["),
+                Render(term=Slot(name="index")),
+                Surface(kind="text", payload="]"),
+            )),
+            binding_pattern=["seq", "index"])
+        self.install_render_rule(
+            language, "FilterList",
+            template=Cat(items=(
+                Surface(kind="text", payload="["),
+                Slot(name="var_name"),
+                Surface(kind="text", payload=" for "),
+                Slot(name="var_name"),
+                Surface(kind="text", payload=" in "),
+                Render(term=Slot(name="source")),
+                Surface(kind="text", payload=" if "),
+                Render(term=Slot(name="predicate")),
+                Surface(kind="text", payload="]"),
+            )),
+            binding_pattern=["source", "var_name", "predicate"])
+        self.install_render_rule(
+            language, "MapList",
+            template=Cat(items=(
+                Surface(kind="text", payload="["),
+                Render(term=Slot(name="value")),
+                Surface(kind="text", payload=" for "),
+                Slot(name="var_name"),
+                Surface(kind="text", payload=" in "),
+                Render(term=Slot(name="source")),
+                Surface(kind="text", payload="]"),
+            )),
+            binding_pattern=["source", "var_name", "value"])
+        self.install_render_rule(
+            language, "MaxOver",
+            template=Cat(items=(
+                Surface(kind="text", payload="max(("),
+                Render(term=Slot(name="value")),
+                Surface(kind="text", payload=" for "),
+                Slot(name="var_name"),
+                Surface(kind="text", payload=" in "),
+                Render(term=Slot(name="source")),
+                Surface(kind="text", payload="), default=None)"),
+            )),
+            binding_pattern=["source", "var_name", "value"])
         return lang_id
 
     def seed_rust_renderer(self,

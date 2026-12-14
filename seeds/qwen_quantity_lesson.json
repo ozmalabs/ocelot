@@ -1,0 +1,240 @@
+{
+  "id": "qwen_quantity_lesson",
+  "version": "1.0.0",
+  "self_load_only": true,
+  "description": "Validate a provisional quantity against a counted world observation.",
+  "depends_on": [
+    "program_synthesis_grounding"
+  ],
+  "productions": [
+    {
+      "provenance": "seed:qwen_quantity_lesson:has_quantity_lesson",
+      "src": {
+        "type": "Agent",
+        "var": "agent"
+      },
+      "edge_type": "has_quantity_lesson",
+      "tgt": {
+        "type": "QuantityLesson",
+        "var": "lesson"
+      }
+    },
+    {
+      "provenance": "seed:qwen_quantity_lesson:counted_in",
+      "src": {
+        "type": "QuantityLesson",
+        "var": "lesson"
+      },
+      "edge_type": "counted_in",
+      "tgt": {
+        "type": "QuantityCountObservation",
+        "var": "witness"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "name": "qwen_quantity_adopt",
+      "area": "learning",
+      "order": 0,
+      "match": [
+        [
+          "agent",
+          "has_quantity_lesson",
+          "lesson"
+        ],
+        [
+          "lesson",
+          "counted_in",
+          "witness"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "proposed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "token"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "token"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "value"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "count"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "quantity",
+          "SynthesisQuantityLexeme",
+          {
+            "token": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "token"
+              }
+            },
+            "value": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "count"
+              }
+            },
+            "source": "observed_quantity_lesson"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_synthesis_quantity_lexeme",
+          "quantity"
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "status",
+          "adopted"
+        ]
+      ]
+    },
+    {
+      "name": "qwen_quantity_reject",
+      "area": "learning",
+      "order": 0,
+      "match": [
+        [
+          "agent",
+          "has_quantity_lesson",
+          "lesson"
+        ],
+        [
+          "lesson",
+          "counted_in",
+          "witness"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "proposed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "token"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "token"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "lesson"
+                },
+                "key": "value"
+              },
+              "b": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "count"
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "lesson",
+          "status",
+          "rejected"
+        ]
+      ]
+    }
+  ]
+}

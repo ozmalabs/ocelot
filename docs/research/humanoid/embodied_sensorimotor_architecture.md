@@ -1,5 +1,19 @@
 # Embodied sensorimotor architecture
 
+## Learned sequences and delegated control
+
+The [motor composer](../../../scripts/gen_embodied_motor_program_seed.py)
+selects effectors that act together. The [trajectory rules](../../../scripts/gen_embodied_program_trajectory_seed.py)
+consider paths through programs over time. The [humanoid controller](../../../scripts/gen_humanoid_adaptation_seed.py)
+learns transitions from verified outcomes and can prepare and release a
+successor. These mechanisms provide a starting point for testing whether a
+whole skill can run locally.
+
+The [procedural learning plan](../../features/PROCEDURAL_LEARNING_PLAN.md)
+proposes withdrawing higher-order planning after practice. Sensory updates,
+local prediction, viability checks and recovery interrupts stay active
+throughout. The test measures which decisions still need deliberation.
+
 ## Outcome
 
 The ground, aerial, and humanoid controllers now share one graph-native

@@ -445,6 +445,20 @@ class AstTermEmitter:
             self.parts.append("Lit")
             return {"type": "Lit", "value": a.get("value")}
 
+        # List literals use Vec for their contents and MapList's ordered
+        # result type for Python's list value (Vec itself is tuple-valued in
+        # the native algebra). The identity map preserves order and duplicates.
+        if t == "List":
+            elements = self._children_of_field(nid, "elts")
+            binder = "__ocelot_literal_item"
+            self.parts.append("MapList")
+            return {
+                "type": "MapList",
+                "source": {"type": "Vec", "items": [self.emit_term(x) for x in elements]},
+                "var_name": binder,
+                "value": {"type": "Var", "name": binder},
+            }
+
         # Name -> Var (the bound iteration variable / parameter)
         if t == "Name":
             name = a.get("id")
@@ -516,6 +530,12 @@ class AstTermEmitter:
             self.parts.append("IfThenElse")
             return {"type": "IfThenElse", "cond": self.emit_term(test),
                     "then": self.emit_term(body), "other": self.emit_term(orelse)}
+
+        # Ordered, one-clause list comprehensions map directly to the native
+        # list operators. Tuple targets are projections from each source row;
+        # names are scoped only while emitting the predicate and element.
+        if t == "ListComp":
+            return self._emit_list_comp(nid)
 
         # Call -> a held leaf (UseTool), a sum-fold (Sum), or a faculty sub-tree.
         if t == "Call":
@@ -590,6 +610,13 @@ class AstTermEmitter:
         if fname == "sum":
             return self._emit_sum_fold(args)
 
+        # max(<generator over a bound iterable>) is the native MaxOver
+        # operator. Like sum's existing generator mapping, the AST is only
+        # translated; empty-input behavior remains Python max()'s error and
+        # callers must express any empty case explicitly.
+        if fname == "max":
+            return self._emit_max_over(args)
+
         # a held leaf-quantity Call (betti_number, ...) -> the held UseTool leaf.
         if fname in self.held_leaves:
             tool = self.held_leaves[fname]
@@ -618,6 +645,108 @@ class AstTermEmitter:
         raise EmitError(f"Call to {fname!r} is neither a held leaf, the sum-fold, "
                         f"nor an emitted faculty (un-translatable: the held DSL "
                         f"lacks a leaf for it — the named residual)")
+
+    def _generator_target_bindings(self, target: int, binder: str) -> Dict[str, Dict[str, Any]]:
+        attrs = self._attrs(target)
+        kind = attrs.get("ast_type")
+        if kind == "Name":
+            name = str(attrs.get("id") or "")
+            if not name:
+                raise EmitError("comprehension target has no name")
+            return {name: {"type": "Var", "name": binder}}
+        if kind == "Tuple":
+            elements = self._children_of_field(target, "elts")
+            if not elements:
+                raise EmitError("empty tuple comprehension target")
+            out = {}
+            for index, element in enumerate(elements):
+                if self._attrs(element).get("ast_type") != "Name":
+                    raise EmitError("nested or starred comprehension targets are outside the bounded map")
+                name = str(self._attrs(element).get("id") or "")
+                if not name or name in out:
+                    raise EmitError("comprehension tuple target has missing or duplicate names")
+                out[name] = {"type": "IndexAt", "seq": {"type": "Var", "name": binder},
+                             "index": {"type": "Lit", "value": index}}
+            return out
+        raise EmitError("comprehension target must be a name or flat tuple of names")
+
+    def _emit_list_comp(self, nid: int) -> Dict[str, Any]:
+        clauses = self._children_of_field(nid, "generators")
+        if len(clauses) != 1:
+            raise EmitError("list comprehension must have exactly one generator clause")
+        clause = clauses[0]
+        source_nid = self._child_by_field(clause, "iter")
+        target_nid = self._child_by_field(clause, "target")
+        if source_nid is None or target_nid is None:
+            raise EmitError("list comprehension has an incomplete generator")
+        source = self.emit_term(source_nid)
+        binder = "__ocelot_item"
+        index = 0
+        while binder in self._bound_names or binder in self._name_terms:
+            index += 1
+            binder = f"__ocelot_item_{index}"
+        bindings = self._generator_target_bindings(target_nid, binder)
+        elt = self._child_by_field(nid, "elt")
+        if elt is None:
+            raise EmitError("list comprehension has no element expression")
+        filters = self._children_of_field(clause, "ifs")
+        old_terms, old_types, old_values, old_bound = (
+            self._name_terms, self._name_types, self._name_values, self._bound_names)
+        self._name_terms = dict(old_terms)
+        self._name_types = dict(old_types)
+        self._name_values = dict(old_values)
+        self._bound_names = set(old_bound) | set(bindings) | {binder}
+        self._name_terms.update(bindings)
+        try:
+            predicate_terms = [self.emit_term(item) for item in filters]
+            value = self.emit_term(elt)
+        finally:
+            self._name_terms, self._name_types, self._name_values, self._bound_names = (
+                old_terms, old_types, old_values, old_bound)
+        if predicate_terms:
+            predicate = (predicate_terms[0] if len(predicate_terms) == 1 else
+                         {"type": "And", "items": predicate_terms})
+            source = {"type": "FilterList", "source": source,
+                      "var_name": binder, "predicate": predicate}
+        self.parts.append("MapList")
+        return {"type": "MapList", "source": source,
+                "var_name": binder, "value": value}
+
+    def _emit_max_over(self, args: List[int]) -> Dict[str, Any]:
+        if len(args) != 1 or self._attrs(args[0]).get("ast_type") != "GeneratorExp":
+            raise EmitError("max(...) requires one generator expression")
+        gen = args[0]
+        clauses = self._children_of_field(gen, "generators")
+        if len(clauses) != 1:
+            raise EmitError("max generator must have exactly one clause")
+        clause = clauses[0]
+        source_nid = self._child_by_field(clause, "iter")
+        target_nid = self._child_by_field(clause, "target")
+        value_nid = self._child_by_field(gen, "elt")
+        if source_nid is None or target_nid is None or value_nid is None:
+            raise EmitError("max generator is incomplete")
+        source = self.emit_term(source_nid)
+        binder = "__ocelot_max_item"
+        index = 0
+        while binder in self._bound_names or binder in self._name_terms:
+            index += 1
+            binder = f"__ocelot_max_item_{index}"
+        bindings = self._generator_target_bindings(target_nid, binder)
+        old_terms, old_types, old_values, old_bound = (
+            self._name_terms, self._name_types, self._name_values, self._bound_names)
+        self._name_terms = dict(old_terms)
+        self._name_types = dict(old_types)
+        self._name_values = dict(old_values)
+        self._bound_names = set(old_bound) | set(bindings) | {binder}
+        self._name_terms.update(bindings)
+        try:
+            value = self.emit_term(value_nid)
+        finally:
+            self._name_terms, self._name_types, self._name_values, self._bound_names = (
+                old_terms, old_types, old_values, old_bound)
+        self.parts.append("MaxOver")
+        return {"type": "MaxOver", "source": source, "var_name": binder,
+                "value": value, "default": None}
 
     def _emit_module_helper(self, name: str, args: List[int], call_nid: int) -> Dict[str, Any]:
         if self._children_of_field(call_nid, "keywords"):
@@ -838,6 +967,80 @@ class AstTermEmitter:
             body_term = {"type": "Let", "name": name,
                         "value": self.emit_term(value_nid), "body": body_term}
         return body_term
+
+    def emit_guarded_let_filter(self, func_root: int) -> Dict[str, Any]:
+        """Translate `if not items: return []; max_score = max(...); return [...]`
+        as an empty-input branch around a Let-bound filter. This deliberately
+        supports only a one-argument guard and a single derived binding; all
+        structure is rechecked here rather than trusting the coarse reader
+        skeleton."""
+        stmts = self.body_statements(func_root)
+        if len(stmts) != 3 or [self._attrs(s).get("ast_type") for s in stmts] != ["If", "Assign", "Return"]:
+            raise EmitError("guarded filter requires exactly [If, Assign, Return]")
+        guard, assign, ret = stmts
+        test = self._child_by_field(guard, "test")
+        args_node = self._child_by_field(func_root, "args")
+        parameters = (self._children_of_field(args_node, "args")
+                      if args_node is not None else [])
+        if len(parameters) != 1:
+            raise EmitError("guarded filter requires exactly one input parameter")
+        input_name = self._attrs(parameters[0]).get("arg")
+        if (not isinstance(input_name, str) or not input_name.isidentifier()
+                or self._attrs(test).get("ast_type") != "UnaryOp:Not"
+                or self._attrs(self._child_by_field(test, "operand")).get("id") != input_name):
+            raise EmitError("guarded filter must test its input parameter for emptiness")
+        guard_body = self._children_of_field(guard, "body")
+        if (len(guard_body) != 1
+                or self._attrs(guard_body[0]).get("ast_type") != "Return"
+                or self._children_of_field(guard, "orelse")):
+            raise EmitError("empty-input guard must contain only `return []`")
+        empty_value = self._child_by_field(guard_body[0], "value")
+        if (self._attrs(empty_value).get("ast_type") != "List"
+                or self._children_of_field(empty_value, "elts")):
+            raise EmitError("empty-input guard must return an empty list")
+        targets = self._children_of_field(assign, "targets")
+        if len(targets) != 1 or self._attrs(targets[0]).get("ast_type") != "Name":
+            raise EmitError("maximum binding must assign one plain name")
+        max_name = self._attrs(targets[0]).get("id")
+        max_call = self._child_by_field(assign, "value")
+        if (self._attrs(max_call).get("ast_type") != "Call"
+                or self._attrs(self._child_by_field(max_call, "func")).get("id") != "max"
+                or len(self._children_of_field(max_call, "args")) != 1
+                or self._children_of_field(max_call, "keywords")):
+            raise EmitError("maximum binding must be max(one generator expression)")
+        gen = self._children_of_field(max_call, "args")[0]
+        if self._attrs(gen).get("ast_type") != "GeneratorExp":
+            raise EmitError("maximum must be computed from a generator expression")
+        returned = self._child_by_field(ret, "value")
+        if self._attrs(returned).get("ast_type") != "ListComp":
+            raise EmitError("guarded maximum binding must return a list comprehension")
+        comp = self._children_of_field(returned, "generators")
+        filters = (self._children_of_field(comp[0], "ifs") if len(comp) == 1 else [])
+        if len(comp) != 1 or len(filters) != 1:
+            raise EmitError("filter must have one generator and one predicate")
+        predicate = filters[0]
+        pred_ops = self._children_of_field(predicate, "ops")
+        pred_left = self._child_by_field(predicate, "left")
+        pred_rights = self._children_of_field(predicate, "comparators")
+        if (self._attrs(predicate).get("ast_type") != "Compare"
+                or len(pred_ops) != 1 or self._attrs(pred_ops[0]).get("ast_type") != "Eq"
+                or len(pred_rights) != 1
+                or self._attrs(pred_left).get("id") is None
+                or self._attrs(pred_rights[0]).get("id") != max_name):
+            raise EmitError("filter predicate must compare its score to the bound maximum")
+        # Let provides the lexical binding for the maximum. IfThenElse keeps
+        # Python's empty-list behavior explicit in the native algebra.
+        self.parts.extend(["IfThenElse", "Let"])
+        return {
+            "type": "IfThenElse",
+            "cond": {"type": "Not", "arg": {"type": "Var", "name": input_name}},
+            "then": self.emit_term(empty_value),
+            "other": {
+                "type": "Let", "name": max_name,
+                "value": self.emit_term(max_call),
+                "body": self.emit_term(returned),
+            },
+        }
 
     def emit_accumulation(self, func_root: int) -> Dict[str, Any]:
         """The accumulation idiom: `acc = <init>` ; `for x in <iterable>:

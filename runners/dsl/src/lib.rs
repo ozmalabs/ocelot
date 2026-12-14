@@ -356,6 +356,9 @@ pub mod synth_enumerate;
 /// `call_tool` dispatcher the `UseTool` evaluator arm calls. Kept out of
 /// py.rs (concurrently edited) and wired into `_native` here.
 pub mod tools;
+/// PyO3 transition helpers shared by the binding and tool bridge.
+#[cfg(feature = "python")]
+pub(crate) mod pyo3_compat;
 /// Pure-Rust vision primitives (convolve / temporal_diff / foveate)
 /// backing the `ChangeDetect` / `TemporalDiff` / `Foveate` DSL Terms.
 /// Pure numeric — no graph state; the Terms compose them with `Attr`.

@@ -711925,29 +711925,464 @@
       }
      },
      {
-      "type": "Or",
-      "items": [
-       {
-        "type": "Not",
-        "arg": {
+      "type": "Not",
+      "arg": {
+       "type": "And",
+       "items": [
+        {
          "type": "Eq",
          "a": {
-          "type": "Attr",
-          "node": {
-           "type": "Var",
-           "name": "plan"
-          },
-          "key": "compound_selection_kind"
+          "type": "Plus",
+          "items": [
+           {
+            "type": "Attr",
+            "node": {
+             "type": "Var",
+             "name": "policy"
+            },
+            "key": "persistent_task_residual_authority"
+           },
+           {
+            "type": "Lit",
+            "value": 0
+           }
+          ]
          },
          "b": {
           "type": "Lit",
-          "value": "persistent_residual_surprise_curiosity"
+          "value": 1
          }
-        }
-       },
-       {
-        "type": "Not",
-        "arg": {
+        },
+        {
+         "type": "Eq",
+         "a": {
+          "type": "Plus",
+          "items": [
+           {
+            "type": "Attr",
+            "node": {
+             "type": "Var",
+             "name": "plan"
+            },
+            "key": "allow_expansion"
+           },
+           {
+            "type": "Lit",
+            "value": 0
+           }
+          ]
+         },
+         "b": {
+          "type": "Lit",
+          "value": 1
+         }
+        },
+        {
+         "type": "Eq",
+         "a": {
+          "type": "Plus",
+          "items": [
+           {
+            "type": "Attr",
+            "node": {
+             "type": "Var",
+             "name": "episode"
+            },
+            "key": "sensorimotor_interrupt_required"
+           },
+           {
+            "type": "Lit",
+            "value": 0
+           }
+          ]
+         },
+         "b": {
+          "type": "Lit",
+          "value": 0
+         }
+        },
+        {
+         "type": "Eq",
+         "a": {
+          "type": "Plus",
+          "items": [
+           {
+            "type": "Attr",
+            "node": {
+             "type": "Var",
+             "name": "episode"
+            },
+            "key": "reset_requested"
+           },
+           {
+            "type": "Lit",
+            "value": 0
+           }
+          ]
+         },
+         "b": {
+          "type": "Lit",
+          "value": 0
+         }
+        },
+        {
+         "type": "Or",
+         "items": [
+          {
+           "type": "Eq",
+           "a": {
+            "type": "Plus",
+            "items": [
+             {
+              "type": "Attr",
+              "node": {
+               "type": "Var",
+               "name": "policy"
+              },
+              "key": "native_humanoid_composition_enabled"
+             },
+             {
+              "type": "Lit",
+              "value": 0
+             }
+            ]
+           },
+           "b": {
+            "type": "Lit",
+            "value": 0
+           }
+          },
+          {
+           "type": "Eq",
+           "a": {
+            "type": "Plus",
+            "items": [
+             {
+              "type": "Attr",
+              "node": {
+               "type": "Var",
+               "name": "episode"
+              },
+              "key": "self_takeoff_drive_active"
+             },
+             {
+              "type": "Lit",
+              "value": 0
+             }
+            ]
+           },
+           "b": {
+            "type": "Lit",
+            "value": 0
+           }
+          }
+         ]
+        },
+        {
+         "type": "Or",
+         "items": [
+          {
+           "type": "And",
+           "items": [
+            {
+             "type": "Eq",
+             "a": {
+              "type": "Attr",
+              "node": {
+               "type": "Var",
+               "name": "plan"
+              },
+              "key": "motor_task_context"
+             },
+             "b": {
+              "type": "Lit",
+              "value": "locomotion"
+             }
+            },
+            {
+             "type": "Eq",
+             "a": {
+              "type": "Plus",
+              "items": [
+               {
+                "type": "Attr",
+                "node": {
+                 "type": "Var",
+                 "name": "episode"
+                },
+                "key": "locomotion_drive_active"
+               },
+               {
+                "type": "Lit",
+                "value": 0
+               }
+              ]
+             },
+             "b": {
+              "type": "Lit",
+              "value": 1
+             }
+            },
+            {
+             "type": "Gt",
+             "a": {
+              "type": "Plus",
+              "items": [
+               {
+                "type": "Attr",
+                "node": {
+                 "type": "Var",
+                 "name": "episode"
+                },
+                "key": "locomotion_residual_m"
+               },
+               {
+                "type": "Lit",
+                "value": 0
+               }
+              ]
+             },
+             "b": {
+              "type": "Lit",
+              "value": 0
+             }
+            },
+            {
+             "type": "Gt",
+             "a": {
+              "type": "Plus",
+              "items": [
+               {
+                "type": "Attr",
+                "node": {
+                 "type": "Var",
+                 "name": "episode"
+                },
+                "key": "gait_surprise_streak"
+               },
+               {
+                "type": "Lit",
+                "value": 0
+               }
+              ]
+             },
+             "b": {
+              "type": "Lit",
+              "value": 0
+             }
+            },
+            {
+             "type": "Not",
+             "arg": {
+              "type": "Lt",
+              "a": {
+               "type": "Plus",
+               "items": [
+                {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "episode"
+                 },
+                 "key": "gait_surprise_streak"
+                },
+                {
+                 "type": "Lit",
+                 "value": 0
+                }
+               ]
+              },
+              "b": {
+               "type": "Plus",
+               "items": [
+                {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "policy"
+                 },
+                 "key": "gait_surprise_confirmation_receipts"
+                },
+                {
+                 "type": "Lit",
+                 "value": 0
+                }
+               ]
+              }
+             }
+            }
+           ]
+          },
+          {
+           "type": "And",
+           "items": [
+            {
+             "type": "Eq",
+             "a": {
+              "type": "Attr",
+              "node": {
+               "type": "Var",
+               "name": "plan"
+              },
+              "key": "motor_task_context"
+             },
+             "b": {
+              "type": "Lit",
+              "value": "self_takeoff"
+             }
+            },
+            {
+             "type": "Gt",
+             "a": {
+              "type": "Plus",
+              "items": [
+               {
+                "type": "Attr",
+                "node": {
+                 "type": "Var",
+                 "name": "episode"
+                },
+                "key": "self_takeoff_drive_active"
+               },
+               {
+                "type": "Lit",
+                "value": 0
+               }
+              ]
+             },
+             "b": {
+              "type": "Lit",
+              "value": 0
+             }
+            },
+            {
+             "type": "Exists",
+             "source": {
+              "type": "Neighbours",
+              "node": {
+               "type": "Var",
+               "name": "episode"
+              },
+              "edge_type": "projects_embodied_development",
+              "any_type": false
+             },
+             "var_name": "compound_development",
+             "predicate": {
+              "type": "Exists",
+              "source": {
+               "type": "Neighbours",
+               "node": {
+                "type": "Var",
+                "name": "compound_development"
+               },
+               "edge_type": "has_active_embodied_developmental_capability",
+               "any_type": false
+              },
+              "var_name": "compound_capability",
+              "predicate": {
+               "type": "And",
+               "items": [
+                {
+                 "type": "Eq",
+                 "a": {
+                  "type": "Attr",
+                  "node": {
+                   "type": "Var",
+                   "name": "compound_capability"
+                  },
+                  "key": "evidence_kind"
+                 },
+                 "b": {
+                  "type": "Lit",
+                  "value": "support_reducing_elevation"
+                 }
+                },
+                {
+                 "type": "Lt",
+                 "a": {
+                  "type": "Plus",
+                  "items": [
+                   {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "compound_capability"
+                    },
+                    "key": "success_count"
+                   },
+                   {
+                    "type": "Lit",
+                    "value": 0
+                   }
+                  ]
+                 },
+                 "b": {
+                  "type": "Plus",
+                  "items": [
+                   {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "compound_development"
+                    },
+                    "key": "development_evidence_window"
+                   },
+                   {
+                    "type": "Lit",
+                    "value": 0
+                   }
+                  ]
+                 }
+                },
+                {
+                 "type": "Not",
+                 "arg": {
+                  "type": "Lt",
+                  "a": {
+                   "type": "Plus",
+                   "items": [
+                    {
+                     "type": "Attr",
+                     "node": {
+                      "type": "Var",
+                      "name": "compound_capability"
+                     },
+                     "key": "failure_count"
+                    },
+                    {
+                     "type": "Lit",
+                     "value": 0
+                    }
+                   ]
+                  },
+                  "b": {
+                   "type": "Plus",
+                   "items": [
+                    {
+                     "type": "Attr",
+                     "node": {
+                      "type": "Var",
+                      "name": "compound_development"
+                     },
+                     "key": "development_evidence_window"
+                    },
+                    {
+                     "type": "Lit",
+                     "value": 0
+                    }
+                   ]
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
          "type": "And",
          "items": [
           {
@@ -714114,8 +714549,8 @@
           }
          ]
         }
-       }
-      ]
+       ]
+      }
      },
      {
       "type": "Or",

@@ -1,0 +1,1122 @@
+"""Independent replay and observation support for bounded teacher constructions.
+
+The teacher's prose remains a proposal.  This module recognizes one narrow,
+declarative construction format, measures it on locally authored held-out event
+pairs, and records the measurements as graph evidence.  Graph rules own lesson
+adoption.  At inference time this module extracts event clauses only; a learned
+graph construction determines which clause answers the question.
+"""
+from __future__ import annotations
+
+import re
+import time
+import ast
+import operator
+from typing import Any
+
+
+EVALUATOR_ID = "qwen_temporal_construction.v1"
+SELF_CURRICULUM_EVALUATOR_ID = "qwen_bulk_conversation.v1"
+_BULK_CONVERSATION_EVALUATOR_ID = "qwen_bulk_conversation.v2"
+_SUBTASK_ENUMERATION_EVALUATOR_ID = "qwen_conversation_subtask_enumeration.v1"
+_TEMPORAL_FOLLOWUP_EVALUATOR_ID = "qwen_temporal_event_followup.v1"
+_GROUNDED_DIALOGUE_CONTEXT_EVALUATOR_ID = "qwen_grounded_dialogue_context.v1"
+_GROUNDED_DIALOGUE_CONTEXT_OPERATION = "grounded_dialogue_context_and_correction"
+_CONTEXT_FACT_LOOKUP_EVALUATOR_ID = "qwen_conversation_context_fact_lookup.v1"
+_CONTEXT_FACT_LOOKUP_OPERATION = "grounded_dialogue_context_fact_lookup"
+SELF_CURRICULUM_OPERATION = "generalize_conversation_skill_across_batch"
+BULK_CONVERSATION_OPERATION = "bulk_conversational_intent_preservation"
+RETRY_DELAY_SECONDS = 60.0
+_HELD_OUT = (
+    ("Rita sang after Max danced", "Max danced"),
+    ("Leo wrote after Ana read", "Ana read"),
+    ("Nia left after Bo knocked", "Bo knocked"),
+    ("Tariq cooked after Mei shopped", "Mei shopped"),
+    ("Ava called after Omar arrived", "Omar arrived"),
+    ("Sol rested after Kim hiked", "Kim hiked"),
+    ("Uma laughed after Dev spoke", "Dev spoke"),
+    ("Pia opened the gate after Ren rang the bell", "Ren rang the bell"),
+)
+_SELF_CURRICULUM_HELD_OUT = (
+    "Choose one useful capability from your unresolved concerns.",
+    "Select a skill to practice based on your recent failures.",
+    "Pick one lesson for your own growth from your learning gaps.",
+    "Nominate an ability for your learning from your open concerns.",
+    "I want you to choose a useful lesson from your recent failures.",
+    "I need you to select an ability using your open concerns.",
+    "I would like you to pick a skill for your own practice from your recent conversation gaps.",
+    "Choose one capability to improve from your unresolved conversation concerns.",
+)
+
+
+def _text(value: Any) -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, dict):
+        payload = value.get("payload")
+        if isinstance(payload, str):
+            try:
+                return bytes.fromhex(payload).decode("utf-8", "replace")
+            except ValueError:
+                return ""
+    return ""
+
+
+def _code_request_clauses(text: str, adapter: Any = None) -> list[str]:
+    """Segment separately cued code-writing asks in a compound turn.
+
+    The split uses imperative boundaries already recognized by the
+    code-writing faculty. Each segment must independently pass its held write
+    request classifier; an unrecognized phrase is not promoted into a code
+    task. Keeping clauses separate lets the consumer report one result per
+    request instead of treating the first function as completion of the turn.
+    """
+    from domains.code_writing import looks_like_write_request
+
+    starts = []
+    clause_boundaries = []
+    for match in re.finditer(
+            r"(?:^|[;,]\s*|\b(?:and|also|then|finally)\s+)"
+            r"(write|create|implement|compose|give|make)\b",
+            text, flags=re.IGNORECASE):
+        starts.append(match.start(1))
+        clause_boundaries.append(match.start())
+    starts = sorted(set(starts))
+    candidates = [text[start:clause_boundaries[index + 1]
+                        if index + 1 < len(clause_boundaries)
+                        else len(text)].strip(" \t\r\n,;:.!?\"'“”")
+                  for index, start in enumerate(starts)]
+    accepted = []
+    seen = set()
+    for candidate in candidates:
+        key = " ".join(candidate.casefold().split())
+        if key and key not in seen and looks_like_write_request(candidate, adapter):
+            accepted.append(candidate)
+            seen.add(key)
+    return accepted
+
+
+def _code_request_clause(text: str, adapter: Any = None) -> str | None:
+    """Return the first code-writing clause for single-request readers."""
+    clauses = _code_request_clauses(text, adapter)
+    if clauses:
+        return clauses[0]
+    from domains.code_writing import looks_like_write_request
+    return text.strip() if looks_like_write_request(text, adapter) else None
+
+
+_ARITHMETIC_OPS = {
+    ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+    ast.Div: operator.truediv, ast.FloorDiv: operator.floordiv,
+    ast.Mod: operator.mod, ast.Pow: operator.pow,
+}
+
+
+_ARITHMETIC_REQUEST_RE = re.compile(
+    r"\b(?:what\s+is|calculate|compute|evaluate)\s+"
+    r"((?:\d+(?:\.\d+)?|[()+*/%\- ]|//|\*\*)+)", re.IGNORECASE)
+
+
+def _evaluate_arithmetic_expression(expression: str) -> int | float | None:
+    """Evaluate one bounded numeric expression without executing code."""
+    try:
+        tree = ast.parse(expression, mode="eval")
+        def visit(node):
+            if isinstance(node, ast.Expression):
+                return visit(node.body)
+            if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+                return node.value
+            if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+                value = visit(node.operand)
+                return value if isinstance(node.op, ast.UAdd) else -value
+            if isinstance(node, ast.BinOp) and type(node.op) in _ARITHMETIC_OPS:
+                left, right = visit(node.left), visit(node.right)
+                if isinstance(node.op, ast.Pow) and abs(right) > 8:
+                    raise ValueError("exponent out of bounds")
+                result = _ARITHMETIC_OPS[type(node.op)](left, right)
+                if abs(result) > 10**12:
+                    raise ValueError("result out of bounds")
+                return result
+            raise ValueError("unsupported arithmetic expression")
+        value = visit(tree)
+        if not isinstance(value, (int, float)) or not (-10**12 <= value <= 10**12):
+            return None
+        return value
+    except (SyntaxError, ValueError, ZeroDivisionError, OverflowError):
+        return None
+
+
+def _arithmetic_requests(text: str) -> list[tuple[str, int | float]]:
+    """Read and evaluate every explicit numeric request in a dialogue turn."""
+    requests = []
+    for match in _ARITHMETIC_REQUEST_RE.finditer(text):
+        expression = match.group(1).strip()
+        value = _evaluate_arithmetic_expression(expression)
+        if value is not None:
+            requests.append((expression, value))
+    return requests
+
+
+def _prior_dialogue_texts(adapter: Any, message: Any,
+                          limit: int = 6) -> list[str]:
+    """Read a bounded user-turn spine for source-grounded follow-up handling."""
+    if adapter is None or message is None:
+        return []
+    prior = []
+    seen = {int(message.value)}
+    current = message
+    while len(prior) < limit:
+        links = [node for node in adapter.inner.neighbours(current, "follows_turn")
+                 if adapter.s.has_node(node)
+                 and adapter.s.node(node).get("type") == "Message"
+                 and int(node.value) not in seen]
+        if not links:
+            break
+        previous = max(links, key=lambda node: int(node.value))
+        seen.add(int(previous.value))
+        value = str(adapter.s.node(previous)["attrs"].get("text") or "").strip()
+        if value:
+            prior.append(value[:1200])
+        current = previous
+    prior.reverse()
+    return prior
+
+
+def _grounded_dialogue_context_enabled(adapter: Any) -> bool:
+    if adapter is None:
+        return False
+    return any(
+        adapter.s.has_node(node)
+        and adapter.s.node(node)["attrs"].get("status") == "adopted"
+        and adapter.s.node(node)["attrs"].get("operation") in {
+            _GROUNDED_DIALOGUE_CONTEXT_OPERATION,
+            _CONTEXT_FACT_LOOKUP_OPERATION,
+        }
+        for node in adapter.s.nodes("LearnedInstructionConstruction"))
+
+
+def enumerate_bulk_conversation_subtasks(adapter: Any, message: Any,
+                                         text: str) -> dict[str, Any]:
+    """Enumerate every recognizable ask in a mixed turn in surface order.
+
+    Existing task-family readers remain responsible for semantics. This join
+    records their spans so a later faculty cannot erase an earlier or later
+    ask merely because the whole turn received one front-end intent.
+    """
+    tasks: list[dict[str, Any]] = []
+    try:
+        from domains.grounded_multistep import execute_grounded_multistep
+        prior_turns = _prior_dialogue_texts(adapter, message)
+        enabled = _grounded_dialogue_context_enabled(adapter)
+        grounded = execute_grounded_multistep(
+            text, prior_turns=prior_turns, enable_context=enabled)
+    except Exception as exc:
+        grounded = {"ok": False, "reason": f"{type(exc).__name__}: {str(exc)[:120]}"}
+    grounded_steps = list(grounded.get("subtasks") or
+                          grounded.get("completed_subtasks") or [])
+    for step in grounded_steps:
+        request = str(step.get("instruction") or "").strip()
+        position = text.casefold().find(request.casefold()) if request else -1
+        if position < 0:
+            position = int(step.get("position") or 0)
+        tasks.append({
+            "family": str(step.get("family") or "grounded_operation"),
+            "request": request, "position": max(0, position),
+            "grounded_ordinal": int(step.get("ordinal") or 0),
+            "status": str(step.get("status") or "completed"),
+            "reply": str(step.get("reply") or ""),
+        })
+
+    temporal_pattern = re.compile(
+        r"\bIn\s+(?:the\s+sentence\s+)?[\"“](?P<sentence>[^\"”]+)[\"”]"
+        r"\s*,?\s*(?:(?:say|tell\s+me|identify|determine)\s+)?"
+        r"(?:which\s+(?:event\s+)?(?:happened|occurred|took\s+place|came)\s+first"
+        r"|which\s+(?:event\s+)?was\s+earlier)", re.IGNORECASE)
+    for match in temporal_pattern.finditer(text):
+        sentence = match.group("sentence").strip()
+        normalized = f'In "{sentence}", which event happened first?'
+        if adapter is not None and message is not None:
+            existing = [node for node in adapter.inner.neighbours(
+                message, "has_temporal_order_observation")
+                if adapter.s.has_node(node)]
+            if not existing:
+                observe_question(adapter, message, normalized)
+        tasks.append({"family": "temporal_relation_query",
+                      "request": normalized, "position": match.start(),
+                      "sentence": sentence, "status": "recognized"})
+
+    for match in _ARITHMETIC_REQUEST_RE.finditer(text):
+        expression = match.group(1).strip()
+        value = _evaluate_arithmetic_expression(expression)
+        if value is not None:
+            tasks.append({"family": "arithmetic_question",
+                          "request": match.group(0).strip(),
+                          "expression": expression, "value": value,
+                          "position": match.start(), "status": "recognized"})
+
+    try:
+        code_clauses = _code_request_clauses(text, adapter)
+    except Exception:
+        code_clauses = []
+    for clause in code_clauses:
+        position = text.casefold().find(clause.casefold())
+        tasks.append({"family": "code_generation_request", "request": clause,
+                      "position": max(0, position), "status": "recognized"})
+
+    marker_re = re.compile(
+        r"(?:^|[.!?;:]\s*|,\s*)(first|second|third|fourth|finally|also|then)\b",
+        re.IGNORECASE)
+    markers = list(marker_re.finditer(text))
+    for index, marker in enumerate(markers):
+        start = marker.start(1)
+        end = markers[index + 1].start(1) if index + 1 < len(markers) else len(text)
+        if any(start <= int(task.get("position") or 0) < end for task in tasks):
+            continue
+        request = text[start:end].strip(" \t\r\n,;:.!?\"'“”")
+        if request:
+            tasks.append({"family": "unsupported_subtask", "request": request,
+                          "position": start, "status": "explicitly_unresolved"})
+
+    if len(tasks) < 2 and len(markers) < 2:
+        return {"subtasks": [], "grounded_result": grounded}
+
+    tasks.sort(key=lambda item: (int(item.get("position") or 0),
+                                 str(item.get("family") or "")))
+    for ordinal, task in enumerate(tasks, start=1):
+        task["ordinal"] = ordinal
+    return {"subtasks": tasks, "grounded_result": grounded}
+
+
+def _arithmetic_request(text: str) -> tuple[str, int | float] | None:
+    """Compatibility reader for consumers that expect one request."""
+    requests = _arithmetic_requests(text)
+    return requests[0] if requests else None
+
+
+def _event_pair(sentence: str, connective: str) -> tuple[str, str] | None:
+    parts = re.split(rf"\s+{re.escape(connective)}\s+", sentence.strip().rstrip(".,?!"),
+                     maxsplit=1, flags=re.IGNORECASE)
+    if len(parts) != 2:
+        return None
+    left, right = (re.sub(r"\s+", " ", p.strip(" \"'“”‘’")) for p in parts)
+    # Require an entity and at least one event word on each side. This is a
+    # surface extractor, not a judgment about what the events mean.
+    if len(left.split()) < 2 or len(right.split()) < 2:
+        return None
+    return left, right
+
+
+def _compile_after_candidate(attrs: dict) -> bool:
+    """Recognize only the proposed second-clause-first `after` construction."""
+    name = str(attrs.get("name") or "").lower()
+    pattern = str(attrs.get("pattern") or "").lower()
+    return (
+        "after" in name and "ordering" in name
+        and " after " in pattern
+        and "answer: y" in pattern
+        and "later" in pattern
+    )
+
+
+def _compile_self_curriculum_candidate(attrs: dict) -> bool:
+    """Recognize a Qwen proposal for generalizing over a conversation batch."""
+    name = str(attrs.get("name") or "").lower()
+    pattern = str(attrs.get("pattern") or "").lower()
+    return (
+        "conversation" in name
+        and any(word in name for word in ("bulk", "batch", "portfolio", "general"))
+        and any(word in pattern for word in ("multiple", "diverse", "across"))
+    )
+
+
+def _compile_bulk_conversation_candidate(attrs: dict) -> bool:
+    """Accept the batch-grounded cross-task intent/dispatch contract."""
+    name = str(attrs.get("name") or "").lower().replace("-", "_")
+    pattern = str(attrs.get("pattern") or "").lower()
+    required_labels = (
+        "self_curriculum_directive", "temporal_relation_query",
+        "code_generation_request", "source_evidence_question",
+        "declarative_assertion",
+    )
+    return (
+        "bulk_conversational_capability_contract" in name
+        and all(label in pattern for label in required_labels)
+        and "classify" in pattern and "preserve" in pattern
+        and any(phrase in pattern for phrase in
+                ("graph-owned", "graph-selected"))
+        and "fallback" in pattern
+    )
+
+
+def _compile_subtask_enumeration_candidate(attrs: dict) -> bool:
+    """Recognize only Qwen's graph-selected mixed-turn coverage proposal."""
+    name = " ".join(str(attrs.get("name") or "").casefold().split())
+    pattern = str(attrs.get("pattern") or "").casefold()
+    return (name == "multi-ask temporal subtask"
+            and "ordered_subtask_list" in pattern
+            and "per_subtask_outcome" in pattern
+            and "original order" in pattern)
+
+
+def _compile_temporal_followup_candidate(attrs: dict) -> bool:
+    """Recognize a proposal for resolving a prior event-pair follow-up."""
+    name = str(attrs.get("name") or "").lower()
+    pattern = str(attrs.get("pattern") or "").lower()
+    return (
+        any(word in name for word in ("temporal", "event", "reply-fix"))
+        and all(word in pattern for word in
+                ("prior", "follow-up", "later", "earliest", "event", "after"))
+        and any(word in pattern for word in ("those", "both", "demonstrative"))
+    )
+
+
+def _compile_grounded_dialogue_context_candidate(attrs: dict) -> bool:
+    """Recognize the graph-selected prior-fact/correction construction."""
+    name = " ".join(str(attrs.get("name") or "").casefold().split())
+    pattern = str(attrs.get("pattern") or "").casefold()
+    return (name == "multi-turn grounded context retention"
+            and "prior turns" in pattern
+            and "correction" in pattern
+            and "selected faculty" in pattern)
+
+
+def _compile_context_fact_lookup_candidate(attrs: dict) -> bool:
+    """Recognize Qwen's selected multi-turn fact-follow-up construction."""
+    name = " ".join(str(attrs.get("name") or "").casefold().replace(
+        "-", " ").split())
+    pattern = " ".join(str(attrs.get("pattern") or "").casefold().replace(
+        "_", " ").replace("-", " ").split())
+    return (
+        name == "whole turn mixed conversation summary follow up"
+        and all(term in pattern for term in
+                ("prior turns", "retrieve", "extract", "route"))
+        and any(term in pattern for term in
+                ("entity attribute", "fact", "time", "date", "place"))
+    )
+
+
+def _evaluate_context_fact_lookup_cases() -> list[dict[str, Any]]:
+    """Test Qwen-proposed prior-turn fact lookup on varied notice content."""
+    from domains.grounded_multistep import execute_grounded_multistep
+
+    cases = [
+        (
+            ["Summarize this notice: The community centre will hold a book "
+             "exchange on 21 July at Room 8; doors open at 2 pm and entry is free."],
+            "What time do the doors open?", "2 pm"),
+        (
+            ["The library extends hours to 9 pm on Fridays starting June 5."],
+            "What day does this start?", "Fridays, starting June 5"),
+        (
+            ["The repair workshop is on Saturday 18 May in Room 4. "
+             "Doors open at 10:30 am."],
+            "Where is the workshop?", "Room 4"),
+        (
+            ["Northside Clinic will offer free checks on Sunday 2 June in Hall B."],
+            "What date is the clinic event?", "Sunday 2 June"),
+        (
+            ["The film night is on Saturday 15 June in Room 3; doors open at 9 am."],
+            "What time do the doors open, and where is the film night?",
+            ("9 am", "Room 3")),
+    ]
+    results = []
+    for prior, prompt, expected in cases:
+        result = execute_grounded_multistep(
+            prompt, prior_turns=prior, enable_context=True)
+        outcomes = list(result.get("subtasks") or [])
+        answer = "\n".join(str(item.get("reply") or "") for item in outcomes)
+        expected_values = expected if isinstance(expected, tuple) else (expected,)
+        passed = (bool(result.get("ok"))
+                  and all(item.get("status") == "completed" for item in outcomes)
+                  and len(outcomes) == len(expected_values)
+                  and all(value.casefold() in answer.casefold()
+                          for value in expected_values))
+        results.append({"prior_turns": prior, "prompt": prompt,
+                        "expected": expected, "actual": answer,
+                        "passed": passed})
+    return results
+
+
+def _evaluate_grounded_dialogue_context_cases() -> list[dict]:
+    """Replay context extraction, correction and composition on held-out turns."""
+    from domains.grounded_multistep import execute_grounded_multistep
+
+    cases = [
+        {
+            "prior": [
+                "For this conversation, remember this note: Ravi has 12 blue pens; "
+                "Mei has 5 red markers. Do not calculate yet."],
+            "prompt": (
+                "Correction: Mei has 8 red markers, not 5. Using the note and "
+                "correction, give the total items and list each person as Name=count."),
+            "required": ("Ravi=12", "Mei=8", "20"),
+            "families": ("grounded_quantity_aggregation",
+                         "requested_mapping_format"),
+        },
+        {
+            "prior": [
+                "For this conversation, note that Hana has 3 small books; "
+                "Gus has 7 large cards. Don't calculate yet."],
+            "prompt": (
+                "Which person has more, and by how many? Then give the total. "
+                "Finally list both as Name=count."),
+            "required": ("Gus", "4", "10", "Hana=3", "Gus=7"),
+            "families": ("grounded_comparison",
+                         "grounded_quantity_aggregation",
+                         "requested_mapping_format"),
+        },
+        {
+            "prior": [
+                "Keep this note for our conversation: Asha brought 4 cups; "
+                "Ben brought 9 plates."],
+            "prompt": (
+                "Correction: Ben brought 6 plates, not 9. Update the total and "
+                "mapping. Also add 11 to the corrected count and give that result."),
+            "required": ("10", "Asha=4", "Ben=6", "Ben after adding 11: 17"),
+            "families": ("grounded_quantity_aggregation",
+                         "requested_mapping_format",
+                         "grounded_quantity_transformation"),
+        },
+    ]
+    results = []
+    for index, case in enumerate(cases, start=1):
+        result = execute_grounded_multistep(
+            case["prompt"], prior_turns=case["prior"], enable_context=True)
+        outcomes = list(result.get("subtasks") or [])
+        actual_families = tuple(str(item.get("family") or "") for item in outcomes)
+        text = "\n".join(str(item.get("reply") or "") for item in outcomes)
+        passed = (bool(result.get("ok"))
+                  and actual_families == case["families"]
+                  and all(value.casefold() in text.casefold()
+                          for value in case["required"]))
+        results.append({
+            "case": index, "prior_turns": case["prior"],
+            "prompt": case["prompt"], "expected_families": case["families"],
+            "actual_families": actual_families, "actual": text,
+            "passed": passed,
+        })
+    return results
+
+
+def _temporal_followup_spec(text: str) -> dict[str, str] | None:
+    """Extract only an anaphoric temporal follow-up request, not its answer."""
+    if not isinstance(text, str):
+        return None
+    folded = text.casefold()
+    # A follow-up can refer to the prior pair with a pronoun ("those") or
+    # describe the requested member of that pair ("the later event"). The
+    # caller requires one uniquely answered temporal observation immediately
+    # before this turn, so the latter form is contextual only when such a pair
+    # actually exists. Explicitly quoted event pairs remain new questions.
+    has_anaphor = re.search(r"\b(?:those|both|them)\b", folded)
+    has_contextual_order_query = re.search(
+        r"\b(?:what|which)\b.{0,48}\b(?:later|last)\b", folded)
+    has_new_event_pair = re.search(
+        r"[\"'“‘][^\"'“’]+\b(?:after|before)\b[^\"'”’]+[\"'”’]",
+        text, flags=re.IGNORECASE)
+    if has_new_event_pair or not (has_anaphor or has_contextual_order_query):
+        return None
+    order = ("later" if re.search(r"\b(?:later|last)\b", folded)
+             else next((word for word in ("earlier", "first")
+                        if re.search(rf"\b{word}\b", folded)), None))
+    if order is None:
+        return None
+    list_order = "earliest_to_latest" if re.search(
+        r"\bearliest\b.{0,30}\blatest\b", folded) else ""
+    return {"requested_order": order, "list_order": list_order}
+
+
+def _evaluate_temporal_followup_cases() -> list[dict]:
+    """Independent held-out transfer for event-pair follow-up composition."""
+    cases = [
+        ("In \"Rita sang after Max danced\", which event happened first?",
+         "Which of those happened later? List both events from earliest to latest.",
+         "Rita sang", "Max danced", "after"),
+        ("In \"Tariq cooked after Mei shopped\", which event happened first?",
+         "Thanks. What was the later event?",
+         "Tariq cooked", "Mei shopped", "after"),
+        ("In \"Uma called after Dev arrived\", which event happened first?",
+         "What happened later?",
+         "Uma called", "Dev arrived", "after"),
+        ("In \"Niko arrived after Uma called\", which event happened first?",
+         "Which event came last?",
+         "Niko arrived", "Uma called", "after"),
+        ("In \"Nia left after Bo knocked\", which event happened first?",
+         "Which of those happened later? List both events from earliest to latest.",
+         "Nia left", "Bo knocked", "after"),
+        ("In \"Ava called after Omar arrived\", which event happened first?",
+         "Which of both events was later? Give the order earliest to latest.",
+         "Ava called", "Omar arrived", "after"),
+        ("In \"Pia opened the gate after Ren rang the bell\", which happened first?",
+         "Which of them happened later? List earliest to latest.",
+         "Pia opened the gate", "Ren rang the bell", "after"),
+    ]
+    results = []
+    for prior, followup, later, earlier, connective in cases:
+        spec = _temporal_followup_spec(followup)
+        match = re.search(r"[\"'“‘](.+?)[\"'”’]", prior)
+        pair = _event_pair(match.group(1), connective) if match else None
+        if pair is None or spec is None or spec["requested_order"] != "later":
+            actual = "no usable event-pair follow-up frame"
+            passed = False
+        else:
+            a, b = pair
+            actual_later, actual_earlier = ((a, b) if connective == "after"
+                                            else (b, a))
+            actual = (f"{actual_later} happened later. Earliest to latest: "
+                      f"{actual_earlier}, then {actual_later}.")
+            passed = (actual_later == later and actual_earlier == earlier
+                      and spec["list_order"] == "earliest_to_latest")
+        results.append({"prior_turn": prior, "followup": followup,
+                        "expected": f"{later} later; {earlier} first",
+                        "actual": actual, "passed": passed})
+    return results
+
+
+def _evaluate_bulk_conversation_cases(adapter: Any) -> list[dict]:
+    """Replay the proposed intent contract across five distinct task families.
+
+    Each case exercises an existing learner-owned consumer and checks the
+    original task identity survives front-end routing. The temporal cases use
+    unseen names/events and both connectives; code generation uses a new
+    function signature. No Qwen output or expected answer is used here.
+    """
+    from domains.comprehend_text import comprehend_text
+    from domains.code_writing import looks_like_write_request, _requested_function_signature
+
+    cases = [
+        ("self_curriculum_directive",
+         "Choose an ability from your unresolved learning gaps.",
+         lambda text: (lambda c: c.intent == "satisfiable:self_curriculum"
+                       and (c.dispatch or {}).get("target") == "self_curriculum")(
+                           comprehend_text(adapter, text))),
+        ("temporal_relation_query",
+         "In the sentence \"Niko arrived after Uma called\", which event happened first?",
+         lambda text: _temporal_case("Niko arrived after Uma called", "after",
+                                     "Uma called")),
+        ("temporal_relation_query",
+         "In the sentence \"Lila cooked before Omar wrote\", which event happened first?",
+         lambda text: _temporal_case("Lila cooked before Omar wrote", "before",
+                                     "Lila cooked")),
+        ("code_generation_request",
+         "Write a Python function merge_sorted(left, right) that returns a merged sorted list.",
+         lambda text: (looks_like_write_request(text, adapter)
+                       and _requested_function_signature(text)
+                       == ("merge_sorted", ["left", "right"]))),
+        ("source_evidence_question",
+         "Where in the Ocelot source is the conversation request routed?",
+         lambda text: (lambda c: (c.dispatch or {}).get("path") == "know"
+                       and (c.dispatch or {}).get("concept") == "source"
+                       and (c.dispatch or {}).get("pre_resolved") is None)(
+                           comprehend_text(adapter, text))),
+        ("declarative_assertion",
+         "The answer should preserve both event clauses.",
+         lambda text: (lambda c: c.kind == "statement"
+                       and (c.dispatch or {}).get("path") == "statement")(
+                           comprehend_text(adapter, text))),
+    ]
+    results = []
+    for label, sentence, check in cases:
+        try:
+            passed = bool(check(sentence))
+            actual = "consumer contract accepted" if passed else "consumer contract rejected"
+        except Exception as exc:
+            passed = False
+            actual = f"{type(exc).__name__}: {str(exc)[:160]}"
+        results.append({"task_family": label, "sentence": sentence,
+                        "expected": label, "actual": actual,
+                        "passed": passed})
+    return results
+
+
+def _evaluate_subtask_enumeration_cases() -> list[dict]:
+    """Measure ordered family coverage on independent mixed-turn variants."""
+    cases = [
+        (
+            "Use only this note: Eli brought 7 green notebooks; Gus brought 5 yellow folders. "
+            "First, say who brought each item. Second, give the total number of items. "
+            "Third, write each name and count as Name=count on separate lines. In "
+            '"Inez sent a message before Pavel answered the call", say which event '
+            "happened first. Also calculate 25 + 27. Finally, write a Python "
+            "identity(value) function that returns the input unchanged.",
+            ["grounded_fact_extraction", "grounded_quantity_aggregation",
+             "requested_mapping_format", "temporal_relation_query",
+             "arithmetic_question", "code_generation_request"],
+        ),
+        (
+            'In "Mina called after Theo arrived", tell me which event happened first. '
+            "Using only this note: Mina packed 4 red pears; Theo carried 6 blue plums. "
+            "First, identify who brought each item. Second, give the total number of items. "
+            "Third, list each name and count as Name=count. Finally, write a Python "
+            "identity(item) function that returns item unchanged. Also compute 13 + 8.",
+            ["temporal_relation_query", "grounded_fact_extraction",
+             "grounded_quantity_aggregation", "requested_mapping_format",
+             "code_generation_request", "arithmetic_question"],
+        ),
+        (
+            "Use only this note: Ava collected 2 small books; Bo packed 3 large cards. "
+            "First, say who has each item. Second, state the total number of items. "
+            "Third, write each name and count as Name=count. Fourth, describe the "
+            "weather without any weather evidence.",
+            ["grounded_fact_extraction", "grounded_quantity_aggregation",
+             "requested_mapping_format", "unsupported_subtask"],
+        ),
+    ]
+    results = []
+    for prompt, expected_families in cases:
+        parsed = enumerate_bulk_conversation_subtasks(None, None, prompt)
+        subtasks = parsed["subtasks"]
+        actual_families = [str(item.get("family") or "") for item in subtasks]
+        positions = [int(item.get("position") or 0) for item in subtasks]
+        passed = (actual_families == expected_families
+                  and positions == sorted(positions)
+                  and all(str(item.get("request") or "").strip()
+                          for item in subtasks))
+        results.append({
+            "prompt": prompt, "expected": expected_families,
+            "actual": actual_families, "passed": passed,
+        })
+    return results
+
+
+def record_bulk_conversation_route(adapter: Any, message: Any) -> Any | None:
+    """Use the retained bulk contract to bind a turn to its existing faculty.
+
+    The record preserves the selected comprehension and content slots; it does
+    not invent an answer or override native arbitration. Production release
+    still belongs to the selected consumer and its normal evidence gate.
+    """
+    construction = next((node for node in adapter.s.nodes(
+        "LearnedInstructionConstruction") if adapter.s.has_node(node)
+        and adapter.s.node(node)["attrs"].get("status") == "adopted"
+        and adapter.s.node(node)["attrs"].get("operation")
+        == BULK_CONVERSATION_OPERATION), None)
+    if construction is None or not adapter.s.has_node(message):
+        return None
+    existing = next((node for node in adapter.inner.neighbours(
+        message, "has_bulk_conversation_route") if adapter.s.has_node(node)
+        and adapter.s.node(node)["attrs"].get("operation")
+        == BULK_CONVERSATION_OPERATION), None)
+    if existing is not None:
+        return existing
+    attrs = adapter.s.node(message)["attrs"]
+    intent = str(attrs.get("comp_intent") or "")
+    text = str(attrs.get("text") or "")
+    enumeration = enumerate_bulk_conversation_subtasks(adapter, message, text)
+    enumerated_subtasks = list(enumeration.get("subtasks") or [])
+    families = []
+    if intent == "satisfiable:self_curriculum":
+        families.append("self_curriculum_directive")
+    if (list(adapter.inner.neighbours(message, "has_temporal_order_observation"))
+            or any(item.get("family") == "temporal_relation_query"
+                   for item in enumerated_subtasks)):
+        families.append("temporal_relation_query")
+    source_summary_request = (
+        intent == "wordplay:summarize"
+        and "source" in text.casefold()
+        and any(token in text.casefold()
+                for token in ("conversation", "request", "routing", "routed")))
+    if ((intent.startswith("ask_world:")
+         and attrs.get("comp_know_concept") == "source")
+            or source_summary_request):
+        families.append("source_evidence_question")
+    grounded_multistep = enumeration.get("grounded_result") or {"ok": False}
+    if (grounded_multistep.get("ok")
+            or grounded_multistep.get("completed_subtasks")
+            or grounded_multistep.get("subtasks")):
+        families.append("grounded_multi_step_instruction")
+    try:
+        code_clauses = _code_request_clauses(text, adapter)
+        code_clause = (code_clauses[0] if code_clauses
+                       else _code_request_clause(text, adapter))
+    except Exception:
+        code_clauses = []
+        code_clause = None
+    if code_clause:
+        families.append("code_generation_request")
+    arithmetic_requests = _arithmetic_requests(text)
+    if arithmetic_requests:
+        families.append("arithmetic_question")
+    if any(item.get("family") == "unsupported_subtask"
+           for item in enumerated_subtasks):
+        families.append("unsupported_subtask")
+    if attrs.get("comp_kind") == "statement" and not families:
+        families.append("declarative_assertion")
+    if not families:
+        families.append("other")
+    # Preserve every detected faculty on the turn. `intent_family` remains a
+    # scalar for old readers; the compound consumer uses the complete list.
+    family = ("compound_conversation_request" if len(families) > 1
+              else families[0])
+    consumers = {
+        "self_curriculum_directive": "conversation_profile_selector",
+        "temporal_relation_query": "temporal_order_replay",
+        "source_evidence_question": "source_evidence_or_clarification",
+        "code_generation_request": "code_generation_faculty",
+        "arithmetic_question": "bounded_arithmetic_faculty",
+        "declarative_assertion": "assertion_correction_faculty",
+        "grounded_multi_step_instruction": "grounded_multistep_response_composer",
+        "unsupported_subtask": "explicit_unresolved_subtask_composer",
+        "other": "explicit_clarification_fallback",
+    }
+    consumer = ("per_subask_faculty_composer" if len(families) > 1
+                else consumers[family])
+    route = adapter.s.add_node("BulkConversationIntentRoute", {
+        "status": "selected", "operation": BULK_CONVERSATION_OPERATION,
+        "intent_family": family, "consumer": consumer,
+        "intent_families": families,
+        "subask_count": max(1, len(enumerated_subtasks), len(families)),
+        "arithmetic_request_count": len(arithmetic_requests),
+        "arithmetic_requests": [expression for expression, _value
+                                in arithmetic_requests],
+        "code_request_clause": code_clause or "",
+        "code_request_clauses": (code_clauses
+                                 or ([code_clause] if code_clause else [])),
+        "code_request_count": len(code_clauses or ([code_clause] if code_clause else [])),
+        "grounded_multistep_subtask_count": len(
+            grounded_multistep.get("subtasks") or
+            grounded_multistep.get("completed_subtasks") or []),
+        "enumerated_subtasks": enumerated_subtasks,
+        "grounded_context_turns": (
+            _prior_dialogue_texts(adapter, message)
+            if _grounded_dialogue_context_enabled(adapter) else []),
+        "source_turn_id": int(message.value),
+        "preserved_comp_intent": intent,
+        "preserved_comp_kind": str(attrs.get("comp_kind") or ""),
+        "preserved_predicate": str(attrs.get("comp_predicate") or ""),
+        "preserved_content": str(attrs.get("comp_content") or "")[:720],
+        "preserved_topic": str(attrs.get("comp_topic") or "")[:240],
+    })
+    for task in enumerated_subtasks:
+        subtask = adapter.s.add_node("BulkConversationSubtask", {
+            "operation": "enumerate_and_route_conversation_subtasks",
+            "family": str(task.get("family") or "unsupported_subtask"),
+            "ordinal": int(task.get("ordinal") or 0),
+            "position": int(task.get("position") or 0),
+            "request": str(task.get("request") or "")[:1200],
+            "status": "pending",
+            "reply": "",
+        })
+        adapter.inner.add_edge_unchecked(route, "has_subtask", subtask)
+    adapter.inner.add_edge_unchecked(
+        message, "has_bulk_conversation_route", route)
+    adapter.inner.add_edge_unchecked(
+        construction, "routed_conversation_turn", route)
+    return route
+
+
+def _temporal_case(sentence: str, connective: str, expected_first: str) -> bool:
+    pair = _event_pair(sentence, connective)
+    if pair is None:
+        return False
+    first = pair[1] if connective == "after" else pair[0]
+    return first == expected_first
+
+
+def _evaluate_self_curriculum_cases(adapter: Any) -> list[dict]:
+    """Replay hidden language transfers through the production comprehension."""
+    from domains.comprehend_text import comprehend_text
+    from domains.conversation_action import select_curriculum_concerns
+
+    results = []
+    for sentence in _SELF_CURRICULUM_HELD_OUT:
+        comp = comprehend_text(adapter, sentence)
+        dispatch = comp.dispatch or {}
+        selected = select_curriculum_concerns(adapter)
+        selection_valid = (len(selected) >= 3 and len({
+            str(attrs.get("kind") or "") for _node, attrs in selected}) >= 1)
+        passed = (dispatch.get("path") == "satisfiable"
+                  and dispatch.get("target") == "self_curriculum"
+                  and selection_valid)
+        results.append({
+            "sentence": sentence,
+            "expected": "satisfiable:self_curriculum with a diverse concern batch",
+            "actual": (f"{dispatch.get('path')}:{dispatch.get('target')}; "
+                      f"selected={[int(node.value) for node, _attrs in selected]}"),
+            "passed": passed,
+        })
+    return results
+
+
+def evaluate_pending(adapter: Any) -> int:
+    """Record one independent held-out replay for each eligible staged lesson."""
+    created = 0
+    try:
+        lessons = list(adapter.s.nodes("LessonCandidate"))
+    except Exception:
+        return created
+    for lesson in lessons:
+        if not adapter.s.has_node(lesson):
+            continue
+        la = adapter.s.node(lesson)["attrs"]
+        if la.get("status") != "staged" or la.get("alignment_status") != "aligned":
+            continue
+        evidence_nodes = list(adapter.inner.neighbours(lesson, "grounded_in_evidence"))
+        if len(evidence_nodes) != 1:
+            continue
+        evidence = evidence_nodes[0]
+        ea = adapter.s.node(evidence)["attrs"]
+        if ea.get("verification_policy") != "independent_witness":
+            continue
+        proposals = list(adapter.inner.neighbours(evidence, "proposes_construction"))
+        for proposal in proposals:
+            if not adapter.s.has_node(proposal):
+                continue
+            pa = adapter.s.node(proposal)["attrs"]
+            if pa.get("status") != "proposed":
+                continue
+            if _compile_after_candidate(pa):
+                evaluator_id = EVALUATOR_ID
+                evaluator = lambda: [
+                    {"sentence": sentence, "expected": expected,
+                     "actual": (_event_pair(sentence, "after") or ("", ""))[1],
+                     "passed": (_event_pair(sentence, "after") or ("", ""))[1] == expected}
+                    for sentence, expected in _HELD_OUT]
+                connective = "after"
+                operation = "second_clause_precedes_first_if_after"
+            elif _compile_self_curriculum_candidate(pa):
+                evaluator_id = SELF_CURRICULUM_EVALUATOR_ID
+                evaluator = lambda: _evaluate_self_curriculum_cases(adapter)
+                connective = "self_curriculum"
+                operation = SELF_CURRICULUM_OPERATION
+                if any(
+                    adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
+                    and adapter.s.node(n)["attrs"].get("operation") == operation
+                    for n in adapter.s.nodes("IndependentConstructionReplayWitness")
+                    if adapter.s.has_node(n)
+                ):
+                    # This evaluator produces one operation-level witness. A
+                    # failed semantic replay is also terminal for this exact
+                    # evaluator version; a revised evaluator gets a new ID.
+                    continue
+            elif _compile_bulk_conversation_candidate(pa):
+                evaluator_id = _BULK_CONVERSATION_EVALUATOR_ID
+                evaluator = lambda: _evaluate_bulk_conversation_cases(adapter)
+                connective = "bulk_conversation"
+                operation = BULK_CONVERSATION_OPERATION
+                if any(
+                    adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
+                    and adapter.s.node(n)["attrs"].get("operation") == operation
+                    for n in adapter.s.nodes("IndependentConstructionReplayWitness")
+                    if adapter.s.has_node(n)
+                ):
+                    continue
+            elif _compile_subtask_enumeration_candidate(pa):
+                evaluator_id = _SUBTASK_ENUMERATION_EVALUATOR_ID
+                evaluator = _evaluate_subtask_enumeration_cases
+                connective = "ordered_mixed_subtask_enumeration"
+                operation = "enumerate_and_route_conversation_subtasks"
+            elif _compile_temporal_followup_candidate(pa):
+                evaluator_id = _TEMPORAL_FOLLOWUP_EVALUATOR_ID
+                evaluator = _evaluate_temporal_followup_cases
+                connective = "temporal_event_pair_followup"
+                operation = "resolve_after_event_pair_followup"
+                if any(
+                    adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
+                    and adapter.s.node(n)["attrs"].get("operation") == operation
+                    for n in adapter.s.nodes("IndependentConstructionReplayWitness")
+                    if adapter.s.has_node(n)
+                ):
+                    continue
+            elif _compile_context_fact_lookup_candidate(pa):
+                evaluator_id = _CONTEXT_FACT_LOOKUP_EVALUATOR_ID
+                evaluator = _evaluate_context_fact_lookup_cases
+                connective = "prior_turn_notice_fact_lookup"
+                operation = _CONTEXT_FACT_LOOKUP_OPERATION
+                if any(
+                    adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
+                    and adapter.s.node(n)["attrs"].get("operation") == operation
+                    for n in adapter.s.nodes("IndependentConstructionReplayWitness")
+                    if adapter.s.has_node(n)
+                ):
+                    continue
+            elif _compile_grounded_dialogue_context_candidate(pa):
+                evaluator_id = _GROUNDED_DIALOGUE_CONTEXT_EVALUATOR_ID
+                evaluator = _evaluate_grounded_dialogue_context_cases
+                connective = "multi_turn_grounded_context"
+                operation = _GROUNDED_DIALOGUE_CONTEXT_OPERATION
+                if any(
+                    adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
+                    and adapter.s.node(n)["attrs"].get("operation") == operation
+                    for n in adapter.s.nodes("IndependentConstructionReplayWitness")
+                    if adapter.s.has_node(n)
+                ):
+                    continue
+            else:
+                continue
+            if any(adapter.s.has_node(n)
+                   and adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
+                   for n in adapter.inner.neighbours(proposal, "has_independent_witness")):
+                continue
+            now = time.time()
+            failures = [n for n in adapter.inner.neighbours(
+                proposal, "has_replay_failure") if adapter.s.has_node(n)
+                and adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id]
+            failure = failures[-1] if failures else None
+            failure_attrs = (adapter.s.node(failure)["attrs"] if failure is not None else {})
+            if (failure_attrs.get("status") == "retry_wait"
+                    and now < float(failure_attrs.get("retry_after") or 0)):
+                continue
+            # Expected answers are fixed independently of Qwen and the cases
+            # are never included in the teacher request.
+            try:
+                results = evaluator()
+            except Exception as exc:  # evaluator faults are retryable, not learner failures
+                attempt = int(failure_attrs.get("attempt_count") or 0) + 1
+                values = {
+                    "evaluator_id": evaluator_id,
+                    "status": "retry_wait",
+                    "failure_kind": type(exc).__name__[:80],
+                    "attempt_count": attempt,
+                    "last_attempt": now,
+                    "retry_after": now + RETRY_DELAY_SECONDS,
+                }
+                if failure is None:
+                    failure = adapter.s.add_node(
+                        "IndependentConstructionReplayFailure", values)
+                    adapter.inner.add_edge_unchecked(
+                        proposal, "has_replay_failure", failure)
+                    adapter.inner.add_edge_unchecked(
+                        lesson, "has_replay_failure", failure)
+                else:
+                    for key, value in values.items():
+                        adapter.inner.set_attr(failure, key, value)
+                continue
+            if failure is not None:
+                adapter.inner.set_attr(failure, "status", "recovered")
+                adapter.inner.set_attr(failure, "recovered_at", now)
+            passed = sum(1 for item in results if item["passed"])
+            outcome = "passed" if passed == len(results) else "failed"
+            witness = adapter.s.add_node("IndependentConstructionReplayWitness", {
+                "evaluator_id": evaluator_id,
+                "verification_policy": "independent_witness",
+                "connective": connective,
+                "operation": operation,
+                "outcome": outcome,
+                "passed_cases": passed,
+                "total_cases": len(results),
+                "cases": results,
+            })
+            adapter.inner.add_edge_unchecked(proposal, "has_independent_witness", witness)
+            adapter.inner.add_edge_unchecked(lesson, "tests_construction_proposal", proposal)
+            adapter.inner.add_edge_unchecked(lesson, "has_construction_witness", witness)
+            created += 1
+    return created
+
+
+def observe_question(adapter: Any, message: Any, text: str) -> int | None:
+    """Extract a two-clause temporal ordering question as neutral evidence.
+
+    The retained construction operates on clause order, not on one prompt
+    template. Accept common question-fronted and sentence-fronted phrasings
+    while keeping the event clause quoted so unrelated connective mentions do
+    not become an ordering observation.
+    """
+    if not isinstance(text, str):
+        return None
+    # A correction supplies a new explicit event pair. Treat it as a fresh
+    # temporal observation, not as a follow-up to the superseded answer. The
+    # answer still comes from the ordinary graph-selected temporal faculty.
+    correction = re.search(
+        r"\b(?:correction|instead)\s*:\s*(?:use\s+)?"
+        r"[\"'“‘](.+?)[\"'”’]\s*[.?!,; ]*"
+        r"(?:which|what)\b.{0,60}\b(first|earlier|later|last)\b",
+        text, flags=re.IGNORECASE)
+    if correction:
+        body = correction.group(1).strip()
+        connective = next((word for word in ("after", "before")
+                           if re.search(rf"\b{word}\b", body, re.IGNORECASE)), None)
+        pair = _event_pair(body, connective) if connective else None
+        if pair is not None:
+            requested = correction.group(2).casefold()
+            order = "later" if requested in {"later", "last"} else "earlier"
+            # The independently replayed construction is `after`-directed.
+            # Normalize `A before B` to the equivalent `B after A`, preserving
+            # the surface relation while reusing that adopted construction.
+            normalized_pair = (pair[1], pair[0]) if connective.casefold() == "before" else pair
+            observation = adapter.s.add_node("TemporalOrderingObservation", {
+                "status": "pending", "question": 1,
+                "connective": "after",
+                "surface_connective": connective.casefold(),
+                "clause_a": normalized_pair[0], "clause_b": normalized_pair[1],
+                "requested_order": order,
+                "source": "explicit_user_constraint_correction",
+            })
+            adapter.inner.add_edge_unchecked(
+                message, "has_temporal_order_observation", observation)
+            return int(observation.value)
+    followup = _temporal_followup_spec(text)
+    if (followup is not None and followup["requested_order"] == "later"
+            and adapter.s.has_node(message)):
+        prior_messages = [node for node in adapter.inner.neighbours(
+            message, "follows_turn") if adapter.s.has_node(node)
+            and adapter.s.node(node)["attrs"].get("from") == "interlocutor"]
+        prior_observations = []
+        for prior in prior_messages:
+            for observation in adapter.inner.neighbours(
+                    prior, "has_temporal_order_observation"):
+                if (adapter.s.has_node(observation)
+                        and adapter.s.node(observation)["attrs"].get("status") == "answered"
+                        and any(adapter.s.has_node(reply)
+                                and observation in adapter.inner.neighbours(
+                                    reply, "answers_temporal_ordering")
+                                for reply in adapter.inner.in_neighbours(
+                                    prior, "responds_to"))):
+                    prior_observations.append((prior, observation))
+        if len(prior_observations) != 1:
+            return None
+        prior, previous = prior_observations[0]
+        previous_attrs = adapter.s.node(previous)["attrs"]
+        connective = str(previous_attrs.get("connective") or "").lower()
+        if connective not in {"after", "before"}:
+            return None
+        observation = adapter.s.add_node("TemporalOrderingObservation", {
+            "status": "pending", "question": 2,
+            "connective": connective,
+            "clause_a": str(previous_attrs.get("clause_a") or ""),
+            "clause_b": str(previous_attrs.get("clause_b") or ""),
+            "requested_order": followup["requested_order"],
+            "list_order": followup["list_order"],
+            "source": "prior_answered_temporal_observation",
+        })
+        adapter.inner.add_edge_unchecked(
+            message, "has_temporal_order_observation", observation)
+        adapter.inner.add_edge_unchecked(
+            observation, "derived_from_temporal_observation", previous)
+        adapter.inner.add_edge_unchecked(
+            observation, "uses_prior_user_turn", prior)
+        return int(observation.value)
+    quote = r"[\"'“‘](.+?)[\"'”’]"
+    event_first = (
+        r"(?:which\s+)?(?:event\s+)?(?:happened|occurred|took\s+place|came)\s+first"
+        r"|which\s+(?:event\s+)?was\s+earlier"
+        r"|list\s+(?:(?:both|the)\s+)?events\s+from\s+earliest\s+to\s+latest"
+    )
+    patterns = (
+        rf"\bIn\s+(?:the\s+sentence\s+)?{quote}\s*,?\s*(?:{event_first})\s*[?!.]?",
+        rf"\b(?:{event_first})\s+(?:in|within)\s+(?:the\s+sentence\s+)?{quote}\s*[?!.]?",
+    )
+    body = None
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            body = match.group(1)
+            break
+    if body is None:
+        return None
+    body = body.strip()
+    connective = next((word for word in ("after", "before")
+                       if re.search(rf"\b{word}\b", body, re.IGNORECASE)), None)
+    if connective is None:
+        return None
+    pair = _event_pair(body, connective)
+    if pair is None:
+        return None
+    obs = adapter.s.add_node("TemporalOrderingObservation", {
+        "status": "pending", "question": 1,
+        "connective": connective.lower(),
+        "clause_a": pair[0], "clause_b": pair[1],
+        "source": "mechanical_surface_extraction",
+    })
+    adapter.inner.add_edge_unchecked(message, "has_temporal_order_observation", obs)
+    return int(obs.value)

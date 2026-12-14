@@ -263,6 +263,49 @@ class Filter(Term):
 
 @_register
 @dataclass(frozen=True)
+class FilterList(Term):
+    """Ordered, duplicate-preserving list filter used by Python list comprehensions."""
+    source: Term
+    var_name: str
+    predicate: Term
+
+    def evaluate(self, env, G):
+        return [item for item in self.source.evaluate(env, G)
+                if self.predicate.evaluate({**env, self.var_name: item}, G)]
+
+
+@_register
+@dataclass(frozen=True)
+class MapList(Term):
+    """Ordered, duplicate-preserving list map used by Python list comprehensions."""
+    source: Term
+    var_name: str
+    value: Term
+
+    def evaluate(self, env, G):
+        return [self.value.evaluate({**env, self.var_name: item}, G)
+                for item in self.source.evaluate(env, G)]
+
+
+@_register
+@dataclass(frozen=True)
+class IndexAt(Term):
+    """Python-style sequence indexing with negative indices."""
+    seq: Term
+    index: Term
+
+    def evaluate(self, env, G):
+        seq = self.seq.evaluate(env, G)
+        index = int(self.index.evaluate(env, G))
+        if index < 0:
+            index += len(seq)
+        if index < 0 or index >= len(seq):
+            return None
+        return seq[index]
+
+
+@_register
+@dataclass(frozen=True)
 class MapNeighbours(Term):
     """Flat-map: the union of out-neighbours (via ``edge_type``) over
     every node in ``source`` (a set-valued Term). Lets traversal chain

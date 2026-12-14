@@ -205,7 +205,7 @@ def _has_seed(sub, seed_id: str) -> bool:
     return False
 
 
-def ensure_program_synthesis(sub, native, ag_node) -> None:
+def ensure_program_synthesis(sub, native, ag_node, *, load_bigrams=True) -> None:
     """Install the program_synthesis seed + the write codebook + the request
     cue Concepts, normalise write-shape triggers, board the P3 bigrams.
     All idempotent (Seed-marker guard, the `_ensure_shape_decode_loop`
@@ -247,7 +247,8 @@ def ensure_program_synthesis(sub, native, ag_node) -> None:
     ensure_program_synthesis_opgrammar(sub, native, ag_node)
     _normalise_triggers(sub)
     _normalise_fold_marks(sub)
-    ensure_construction_bigrams(sub)
+    if load_bigrams:
+        ensure_construction_bigrams(sub)
     pr.ensure_exemplar_store(sub, native, ag_node)
 
 

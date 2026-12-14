@@ -294,3 +294,59 @@ def test_supervisory_weaning_removes_routine_llm_and_reopens_on_surprise_and_cor
     agent.tick()
     assert agent.s.node(metrics)["attrs"]["mode"] == "blocking"
     assert agent.s.node(metrics)["attrs"]["llm_corrections"] == 1
+
+
+def test_local_teacher_relation_requires_matching_world_observation(tmp_path):
+    agent = _fresh()
+    _instruction(agent, predicate="calibrate", content="sensor")
+    agent.tick()
+    request = agent.s.nodes("TeacherRequest")[0]
+    evidence = agent.s.add_node("TeacherEvidence", {
+        "verdict": "corrected", "lesson_key": "calibration",
+        "verification_policy": "independent_witness",
+    })
+    agent.inner.add_edge_unchecked(request, "has_evidence", evidence)
+
+    def propose(predicate):
+        proposal = agent.s.add_node("TeacherRelationCandidate", {
+            "subject": "calibrate", "object": "sensor", "predicate": predicate,
+            "status": "proposed",
+        })
+        agent.inner.add_edge_unchecked(evidence, "proposes_relation", proposal)
+        return proposal
+
+    wrong = propose("damages")
+    right = propose("adjusts")
+    agent.tick()
+    assert not agent.s.nodes("LessonReplay")
+    assert not agent.s.nodes("Goal")
+    lesson = agent.s.nodes("LessonCandidate")[0]
+
+    observation = agent.s.add_node("LessonRelationObservation", {
+        "subject": "calibrate", "object": "sensor", "predicate": "adjusts",
+        "exclusive_predicate": True,
+    })
+    agent.inner.add_edge_unchecked(lesson, "observed_relation", observation)
+    agent.tick()
+    assert agent.s.node(wrong)["attrs"]["status"] == "rejected"
+    assert agent.s.node(right)["attrs"]["status"] == "adopted"
+    assert agent.s.node(lesson)["attrs"]["status"] == "adopted"
+    assert _attrs(agent, "LessonReplay") == [{
+        "outcome": "passed", "validation_kind": "independent_relation_observation",
+    }]
+
+    checkpoint = tmp_path / "observed.graph"
+    agent.save(checkpoint)
+    restored = WorldAdapter.load(checkpoint)
+    assert restored.s.node(right)["attrs"]["status"] == "adopted"
+    assert restored.s.node(wrong)["attrs"]["status"] == "rejected"
+
+    repeat = _instruction(restored, predicate="calibrate", content="sensor")
+    unseen = _instruction(restored, predicate="calibrate", content="unseen sensor")
+    restored.tick()
+    activated = {
+        message for goal in restored.s.nodes("Goal")
+        for message in restored.inner.neighbours(goal, "comprehends")
+    }
+    assert repeat in activated
+    assert unseen not in activated

@@ -152,6 +152,26 @@ Measurable automaticity includes:
 - survival under novel contexts, perturbation, and concurrent scopes;
 - explicit re-escalation after failure or devaluation.
 
+### From a compiled outcome to a learned procedure
+
+An outcome describes what should be achieved. A procedure specifies how to
+achieve it from current observations. A lower achieved order alone cannot
+establish that execution of a multistep procedure has transferred.
+
+The [procedural learning proposal](../../features/PROCEDURAL_LEARNING_PLAN.md)
+would link a compiled outcome to a verified executable graph. Each invocation
+would own its current bindings and progress. The scope could then run a
+familiar procedure locally while higher orders remain available for other
+work. A failed prediction would identify the affected step and scope for
+revaluation. End-to-end delegation remains an experimental question.
+
+The same procedure could serve multiple domains through local bindings to
+observations and actions. Each context must earn its own execution authority.
+The graph could broaden a procedure by dropping incidental dependencies or
+adding a branch for a recurring exception. The [transfer study](../../features/PROCEDURAL_LEARNING_PLAN.md#5-reuse-a-learned-procedure-across-domains)
+tests whether the source procedure contributes to a new task and whether
+revisions preserve the contexts where it already worked.
+
 ## Full-body scaling requirement
 
 Nothing in the seed names limbs, joints, motors, or a fixed action width. The

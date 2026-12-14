@@ -7733,13 +7733,18 @@ def close_motor_program_rule():
                 P0("episode", "request_seq"),
             ),
             Eq(A("primary", "token"), A("plan", "primary_token")),
-            Or(
-                Not(Eq(
-                    A("plan", "compound_selection_kind"),
-                    L("persistent_residual_surprise_curiosity"),
-                )),
-                Not(compound_curiosity_can_expand()),
-            ),
+            Not(And(
+                Eq(PI0("policy", "persistent_task_residual_authority"), L(1)),
+                Eq(PI0("plan", "allow_expansion"), L(1)),
+                Eq(PI0("episode", "sensorimotor_interrupt_required"), L(0)),
+                Eq(PI0("episode", "reset_requested"), L(0)),
+                Or(
+                    Eq(PI0("policy", "native_humanoid_composition_enabled"), L(0)),
+                    Eq(PI0("episode", "self_takeoff_drive_active"), L(0)),
+                ),
+                persistent_compound_curiosity_residual(),
+                compound_curiosity_can_expand(),
+            )),
             Or(
                 And(
                     native_humanoid_composition_enabled(),

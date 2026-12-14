@@ -7,6 +7,11 @@ payload through ``learn_from_teacher`` nor composes an outgoing utterance.
 """
 from __future__ import annotations
 
+import hashlib
+import json
+import os
+import time
+from pathlib import Path
 from copy import copy
 from typing import Any, Mapping
 
@@ -23,6 +28,20 @@ _LOCAL_TIERS = {"dictionary", "wikipedia"}
 _GRAPH_EVIDENCE_VERDICTS = {
     "supported", "corrected", "ambiguous", "unknown", "insufficient", "unavailable",
 }
+MAX_ASYNC_QWEN_ATTEMPTS = 2
+ASYNC_QWEN_RETRY_DELAY_SECONDS = 60.0
+_REQUEST_IDENTITY_FIELDS = (
+    "teacher_tier", "question_kind", "question_predicate", "question_content",
+    "request_revision", "evaluator_id",
+    "instruction_context", "tool_policy", "local_speech_act", "local_dispatch_path", "local_intent",
+    "local_topic", "origin",
+)
+
+
+def _request_fingerprint(attrs: Mapping[str, Any]) -> str:
+    identity = {key: attrs.get(key) for key in _REQUEST_IDENTITY_FIELDS}
+    payload = json.dumps(identity, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def _attrs(adapter: Any, node: Any) -> dict[str, Any]:
@@ -87,6 +106,7 @@ def _questions_from_request(attrs: Mapping[str, Any]) -> tuple[str, TeacherQuest
             "predicate": predicate,
             "content": content,
             "question_kind": str(attrs.get("question_kind") or ""),
+            "evaluator_id": str(attrs.get("evaluator_id") or ""),
             "speech_act": str(attrs.get("local_speech_act") or ""),
             "dispatch_path": str(attrs.get("local_dispatch_path") or ""),
             "intent": str(attrs.get("local_intent") or ""),
@@ -155,6 +175,8 @@ def _shadow_evidence_attrs(tier: str, request_attrs: Mapping[str, Any],
     return {
         "status": "received",
         "teacher_tier": tier,
+        "question_kind": str(request_attrs.get("question_kind") or ""),
+        "request_revision": int(request_attrs.get("request_revision") or 1),
         "verdict": evidence.verdict,
         "lesson_key": _lesson_key(tier, request_attrs),
         "evidence_schema": "interpretation_shadow.v1",
@@ -208,9 +230,14 @@ def _evidence_attrs(tier: str, request_attrs: Mapping[str, Any], evidence: Mappi
     return {
         "status": "received",
         "teacher_tier": tier,
+        "teacher_source": str(evidence.get("teacher_source") or tier),
+        "question_kind": str(request_attrs.get("question_kind") or ""),
+        "request_revision": int(request_attrs.get("request_revision") or 1),
         "verdict": verdict,
         "lesson_key": _lesson_key(tier, request_attrs),
         "evidence_schema": "teacher_evidence.v1",
+        **({"verification_policy": "independent_witness"}
+           if evidence.get("verification_policy") else {}),
         "semantic_differences": list(evidence["semantic_differences"]),
         "candidate_concepts": list(evidence["candidate_concepts"]),
         "candidate_relations": list(evidence["candidate_relations"]),
@@ -224,7 +251,9 @@ def _evidence_attrs(tier: str, request_attrs: Mapping[str, Any], evidence: Mappi
 
 
 def _materialize_candidates(adapter: Any, evidence_node: Any, tier: str,
-                            evidence: Mapping[str, Any]) -> None:
+                            evidence: Mapping[str, Any], *,
+                            question_kind: str = "",
+                            request_revision: int = 1) -> None:
     """Make evidence candidates queryable without adopting any of them.
 
     These proposal types intentionally are not ``Concept``, ``Frame``, or
@@ -255,11 +284,32 @@ def _materialize_candidates(adapter: Any, evidence_node: Any, tier: str,
             })
             adapter.inner.add_edge_unchecked(node, "has_slot_candidate", slot_node)
     for candidate in evidence["candidate_constructions"]:
+        pattern = candidate["pattern"]
         node = adapter.s.add_node("TeacherConstructionCandidate", {
             "status": "proposed", "teacher_tier": tier,
-            "name": candidate["name"], "pattern": candidate["pattern"],
+            "name": candidate["name"], "pattern": pattern,
         })
         adapter.inner.add_edge_unchecked(evidence_node, "proposes_construction", node)
+        # Keep the exact bounded source and digest as a provisional graph
+        # artifact so replay can bind its witness to the bytes Jabberwock
+        # later considers for adoption.
+        if (question_kind == "generalize_code_write_capability"
+                and candidate["name"] == "code-write construction"
+                and isinstance(pattern, str)):
+            source = pattern.strip()
+            encoded = source.encode("utf-8")
+            if 0 < len(encoded) <= 16_384:
+                program = adapter.s.add_node("TeacherProgramCandidate", {
+                    "status": "proposed", "language": "python",
+                    "source": source,
+                    "source_sha256": hashlib.sha256(encoded).hexdigest(),
+                    "source_bytes": len(encoded),
+                    "request_revision": max(1, min(int(request_revision), 1_000_000)),
+                    "teacher_source": str(evidence.get("teacher_source") or tier),
+                })
+                adapter.inner.add_edge_unchecked(
+                    evidence_node, "proposes_program", program)
+                adapter.inner.add_edge_unchecked(node, "realizes_as_program", program)
     for candidate in evidence.get("lexical_categories", []):
         node = adapter.s.add_node("TeacherLexicalCategoryCandidate", {
             "status": "proposed", "teacher_tier": tier,
@@ -274,6 +324,14 @@ def _libraries(adapter: Any) -> Mapping[str, Any]:
 
 
 def _remote_teacher(adapter: Any) -> Any | None:
+    from domains.no_llm import no_llm
+
+    if no_llm():
+        return None
+    if os.environ.get("OCELOT_TEACHER") == "arcangel":
+        from domains.qwen_teacher import QwenTeacher
+
+        return QwenTeacher()
     transport = getattr(adapter, "_teacher_transport", None)
     if transport is not None:
         return transport
@@ -322,22 +380,176 @@ def _resolve_tier(adapter: Any, tier: str, local_subject: str,
             evidence = teacher.ask(structured_question)
             if not isinstance(evidence, TeacherEvidence):
                 return _unavailable_evidence(tier)
-            return {
-                "verdict": evidence.verdict,
-                "semantic_differences": evidence.semantic_differences,
-                "candidate_concepts": evidence.candidate_concepts,
-                "candidate_relations": evidence.candidate_relations,
-                "candidate_frames": evidence.candidate_frames,
-                "candidate_constructions": evidence.candidate_constructions,
-                "lexical_categories": (),
-                "missing_assumptions": evidence.missing_assumptions,
-                "clarification_propositions": evidence.clarification_propositions,
-                "evidence": evidence.evidence,
-            }
+            return _remote_payload(teacher, evidence)
     except Exception:
         # Do not serialize exception text: it can contain provider internals.
         return _unavailable_evidence(tier)
     return _unavailable_evidence(tier)
+
+
+def _remote_payload(teacher: Any, evidence: TeacherEvidence) -> dict[str, Any]:
+    """Convert a teacher reply to plain values off the graph-owner thread."""
+    from domains.qwen_teacher import MODEL as QWEN_MODEL, QwenTeacher
+
+    is_local_qwen = isinstance(teacher, QwenTeacher)
+    payload = {
+        "verdict": evidence.verdict,
+        "teacher_source": (f"arcangel:{QWEN_MODEL}" if is_local_qwen
+                           else type(teacher).__name__),
+        # This is assigned from the actual transport instance, not an ambient
+        # environment flag. Qwen's own statement can never witness itself.
+        "verification_policy": ("independent_witness" if is_local_qwen
+                                else None),
+        "semantic_differences": list(evidence.semantic_differences),
+        "candidate_concepts": list(evidence.candidate_concepts),
+        "candidate_relations": list(evidence.candidate_relations),
+        "candidate_frames": list(evidence.candidate_frames),
+        "candidate_constructions": list(evidence.candidate_constructions),
+        "lexical_categories": [],
+        "missing_assumptions": list(evidence.missing_assumptions),
+        "clarification_propositions": list(evidence.clarification_propositions),
+        "evidence": list(evidence.evidence),
+    }
+    receipts = getattr(teacher, "last_tool_receipts", None)
+    if isinstance(receipts, list):
+        payload["tool_receipts"] = receipts[:3]
+    return payload
+
+
+def _ask_remote(teacher: Any, question: TeacherQuestion,
+                tool_policy: str | None = None) -> dict[str, Any]:
+    """Perform external teacher I/O using only an immutable question value."""
+    from domains.qwen_teacher import QwenTeacher
+    if isinstance(teacher, QwenTeacher) and tool_policy == "repo_read_python_sandbox.v1":
+        from domains.qwen_toolkit import execute_tool
+        evidence = teacher.ask_with_tools(question, execute_tool)
+    else:
+        evidence = teacher.ask(question)
+    if not isinstance(evidence, TeacherEvidence):
+        raise TypeError("teacher returned an invalid evidence value")
+    return _remote_payload(teacher, evidence)
+
+
+def start_async_qwen(adapter: Any, request_id: int, executor: Any) -> dict[str, Any] | None:
+    """Start Qwen for one graph-selected request without touching the graph in the worker.
+
+    The caller is the daemon's graph-owner thread and must already hold its
+    agent lock. A result is only staged here; `commit_async_qwen` later checks
+    request identity and commits it on that same owner thread.
+    """
+    selected = _selected_teacher_requests(adapter)
+    request = next((node for node in adapter.s.nodes("TeacherRequest")
+                    if int(node.value) == int(request_id)), None)
+    if request is None or request not in selected:
+        return None
+    attrs = _attrs(adapter, request)
+    if attrs.get("status") != "requested" or attrs.get("teacher_tier") != "llm":
+        return None
+    attempts = max(0, int(attrs.get("teacher_attempt_count") or 0))
+    if attempts >= MAX_ASYNC_QWEN_ATTEMPTS:
+        payload = _unavailable_evidence("llm")
+        payload["teacher_source"] = "arcangel:qwen4-35b-a3b"
+        payload["verification_policy"] = "independent_witness"
+        payload["failure_kind"] = "attempt_limit_after_restart"
+        evidence = adapter.s.add_node(
+            "TeacherEvidence", _evidence_attrs("llm", attrs, payload))
+        adapter.inner.add_edge_unchecked(request, "has_evidence", evidence)
+        adapter.inner.set_attr(request, "status", "unavailable")
+        adapter.inner.set_attr(request, "teacher_io_token", None)
+        adapter.inner.set_attr(request, "failure_kind", "attempt_limit_after_restart")
+        return None
+    teacher = _remote_teacher(adapter)
+    if teacher is None:
+        return None
+    _subject, question = _questions_from_request(attrs)
+    fingerprint = _request_fingerprint(attrs)
+    from domains.qwen_teacher import QwenTeacher
+    journal_dir = os.environ.get("OCELOT_QWEN_JOURNAL_DIR")
+    if isinstance(teacher, QwenTeacher) and journal_dir:
+        teacher.call_journal_path = str(
+            Path(journal_dir) / f"teacher-{int(request.value)}-{fingerprint[:16]}.jsonl")
+    tool_policy = attrs.get("tool_policy")
+    future = executor.submit(_ask_remote, teacher, question, tool_policy)
+    attempt = attempts + 1
+    adapter.inner.set_attr(request, "teacher_attempt_count", attempt)
+    adapter.inner.set_attr(request, "status", "running")
+    return {
+        "host_action_pending": True, "pending_kind": "teacher",
+        "request_id": int(request.value), "request_fingerprint": fingerprint,
+        "future": future,
+    }
+
+
+def commit_async_qwen(adapter: Any, request_id: int, fingerprint: str,
+                      token: str, result: Mapping[str, Any] | None,
+                      error: Exception | None = None) -> str:
+    """Commit a completed Qwen result on the graph-owner thread if still current."""
+    request = next((node for node in adapter.s.nodes("TeacherRequest")
+                    if int(node.value) == int(request_id)), None)
+    if request is None or not _has_node(adapter, request):
+        return "stale"
+    attrs = _attrs(adapter, request)
+    if (attrs.get("status") != "running"
+            or attrs.get("teacher_io_token") != token
+            or _request_fingerprint(attrs) != fingerprint):
+        return "stale"
+    unavailable_result = (not isinstance(result, Mapping)
+                          or result.get("verdict") == "unavailable")
+    if (error is not None or unavailable_result) and int(
+            attrs.get("teacher_attempt_count") or 0) < MAX_ASYNC_QWEN_ATTEMPTS:
+        retry_count = max(0, int(attrs.get("teacher_retry_count") or 0)) + 1
+        adapter.inner.set_attr(request, "status", "requested")
+        adapter.inner.set_attr(request, "teacher_io_token", None)
+        adapter.inner.set_attr(request, "teacher_retry_count", retry_count)
+        adapter.inner.set_attr(request, "teacher_retry_after",
+                               time.time() + ASYNC_QWEN_RETRY_DELAY_SECONDS)
+        failure_kind = (type(error).__name__ if error is not None
+                        else "unavailable_evidence")
+        adapter.inner.set_attr(request, "failure_kind", failure_kind[:80])
+        return "retry_wait"
+    if error is not None or not isinstance(result, Mapping):
+        payload = _unavailable_evidence("llm")
+        payload["teacher_source"] = "arcangel:qwen4-35b-a3b"
+        payload["verification_policy"] = "independent_witness"
+        payload["failure_kind"] = type(error).__name__ if error is not None else "invalid_result"
+    else:
+        payload = dict(result)
+    evidence = adapter.s.add_node(
+        "TeacherEvidence", _evidence_attrs("llm", attrs, payload))
+    adapter.inner.add_edge_unchecked(request, "has_evidence", evidence)
+    for receipt in payload.get("tool_receipts", [])[:3]:
+        if not isinstance(receipt, Mapping):
+            continue
+        name = str(receipt.get("tool_name") or "")[:80]
+        status = str(receipt.get("status") or "unknown")[:32]
+        args_digest = str(receipt.get("arguments_sha256") or "")
+        output_digest = str(receipt.get("output_sha256") or "")
+        if (not name or len(args_digest) != 64 or len(output_digest) != 64
+                or any(ch not in "0123456789abcdef" for ch in args_digest + output_digest)):
+            continue
+        tool_receipt = adapter.s.add_node("TeacherToolReceipt", {
+            "tool_name": name, "status": status,
+            "arguments_sha256": args_digest,
+            "output_sha256": output_digest,
+            "output_bytes": max(0, min(int(receipt.get("output_bytes") or 0), 32_000)),
+            "elapsed_ms": max(0, min(int(receipt.get("elapsed_ms") or 0), 600_000)),
+            "access_policy": str(receipt.get("access_policy") or "")[:80],
+            "teacher_source": "arcangel:qwen4-35b-a3b",
+        })
+        adapter.inner.add_edge_unchecked(evidence, "has_tool_receipt", tool_receipt)
+    _materialize_candidates(
+        adapter, evidence, "llm", payload,
+        question_kind=str(attrs.get("question_kind") or ""),
+        request_revision=int(attrs.get("request_revision") or 1))
+    status = "completed" if payload.get("verdict") != "unavailable" else "unavailable"
+    adapter.inner.set_attr(request, "status", status)
+    adapter.inner.set_attr(request, "teacher_io_token", None)
+    adapter.inner.set_attr(request, "teacher_retry_after", None)
+    if error is not None:
+        adapter.inner.set_attr(request, "failure_kind", type(error).__name__)
+    else:
+        adapter.inner.set_attr(request, "failure_kind", None)
+    return status
 
 
 def _resolve_shadow(adapter: Any, attrs: Mapping[str, Any]) \
@@ -364,13 +576,15 @@ def _resolve_shadow(adapter: Any, attrs: Mapping[str, Any]) \
     return result if isinstance(result, ShadowInterpretationEvidence) else None
 
 
-def scan_and_teach(adapter: Any) -> int:
+def scan_and_teach(adapter: Any, *, only_request: Any = None) -> int:
     """Serve graph-selected teacher requests and attach evidence nodes.
 
     The daemon owns HostActionRequest/HostActionReceipt state. This function
     owns only TeacherRequest status and its ``has_evidence`` graph product.
     """
     selected = _selected_teacher_requests(adapter)
+    if only_request is not None:
+        selected.intersection_update({only_request})
     if not selected:
         return 0
     completed = 0
@@ -398,7 +612,10 @@ def scan_and_teach(adapter: Any) -> int:
         result = _resolve_tier(adapter, tier, local_subject, structured_question)
         evidence = adapter.s.add_node("TeacherEvidence", _evidence_attrs(tier, request_attrs, result))
         adapter.inner.add_edge_unchecked(request, "has_evidence", evidence)
-        _materialize_candidates(adapter, evidence, tier, result)
+        _materialize_candidates(
+            adapter, evidence, tier, result,
+            question_kind=str(request_attrs.get("question_kind") or ""),
+            request_revision=int(request_attrs.get("request_revision") or 1))
         adapter.inner.set_attr(request, "status", "completed" if result["verdict"] != "unavailable" else "unavailable")
         completed += 1
     return completed

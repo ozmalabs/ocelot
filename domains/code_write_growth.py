@@ -61,6 +61,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 from typing import Any, Optional
 
 from domains import code_reading as cdr
@@ -143,6 +144,69 @@ def validate_written_function_by_running(source: str, name: str, args: list,
         return {"ran": False, "agree": False,
                "reason": "%s: %s" % (type(e).__name__, e)}
     return {"ran": True, "agree": got == expected, "observed": got, "expected": expected}
+
+
+def validate_request_contract(source: str, name: str, args: list,
+                              request_text: str) -> dict | None:
+    """Check a small, explicit set of natural-language code contracts.
+
+    These checks are independent of the ShapeDecode term, avoiding the
+    previous self-consistency trap where generated code was compared only to
+    the same possibly misselected construction. Unrecognized contracts return
+    None and remain subject to the normal codebook/replay path.
+    """
+    text = " ".join(str(request_text or "").lower().split())
+    is_identity = (
+        len(args) == 1
+        and ("identity" in str(name).lower()
+             or "same value" in text or "unchanged" in text
+             or "return itself" in text)
+    )
+    is_sort = (
+        len(args) == 1 and "sort" in text
+        and any(word in text for word in ("list", "items", "numbers"))
+    )
+    is_double = (
+        len(args) == 1
+        and any(re.search(pattern, text) for pattern in (
+            r"\b(?:twice|two times)\s+" + re.escape(args[0]) + r"\b",
+            r"\b2\s*\*\s*" + re.escape(args[0]) + r"\b",
+            r"\b" + re.escape(args[0]) + r"\s*\*\s*2\b",
+        ))
+    )
+    if not (is_identity or is_sort or is_double):
+        return None
+    contract = ("identity" if is_identity else
+                "ascending_sort" if is_sort else "scalar_double")
+    namespace: dict = {}
+    try:
+        exec(source, namespace)  # noqa: S102 -- isolated generated function check
+        function = namespace.get(name)
+        if not callable(function):
+            return {"supported": True, "passed": False,
+                    "contract": contract,
+                    "reason": "generated function is missing"}
+        samples = ([0, -7, 3.5, "ocelot", None, [], [1, 2]] if is_identity
+                   else ([[3, -1, 3, 0], [], [2], [5, 1, 4]] if is_sort
+                         else [0, 1, -3, 2.5]))
+        for sample in samples:
+            try:
+                actual = function(sample)
+            except Exception as exc:
+                return {"supported": True, "passed": False,
+                        "contract": contract,
+                        "reason": f"{type(exc).__name__}: {str(exc)[:160]}"}
+            expected = sample if is_identity else sorted(sample) if is_sort else sample * 2
+            if actual != expected:
+                return {"supported": True, "passed": False,
+                        "contract": contract,
+                        "reason": f"input {sample!r}: expected {expected!r}, got {actual!r}"}
+    except Exception as exc:
+        return {"supported": True, "passed": False,
+                "contract": contract,
+                "reason": f"{type(exc).__name__}: {str(exc)[:160]}"}
+    return {"supported": True, "passed": True,
+            "contract": contract}
 
 
 # --------------------------------------------------------------------------- #
@@ -238,6 +302,7 @@ def teach_write_shape_from_example(agent, example_source: str, *,
                                    seeds_dir=None,
                                    lesson_source: Optional[str] = None,
                                    contract_examples: Optional[list] = None,
+                                   prepare_only: bool = False,
                                    adequacy_receipt: Optional[dict] = None,
                                    require_adequacy_receipt: bool = False,
                                    provider_evidence: Optional[dict] = None) -> dict:
@@ -281,6 +346,8 @@ def teach_write_shape_from_example(agent, example_source: str, *,
     refused."""
     if not isinstance(require_adequacy_receipt, bool):
         return {"ok": False, "reason": "require_adequacy_receipt must be boolean"}
+    if not isinstance(prepare_only, bool):
+        return {"ok": False, "reason": "prepare_only must be boolean"}
     strict_provider_auth = bool(getattr(agent, "require_authenticated_code_examples", False))
     if strict_provider_auth and (not isinstance(provider_evidence, dict) or
             not {"request", "audit_rows", "receipt"}.issubset(provider_evidence)):
@@ -296,7 +363,22 @@ def teach_write_shape_from_example(agent, example_source: str, *,
     desc = reading.get("what_does") or ("computed by %s" % reading["name"])
 
     _sub, native, _ag = cdr._resolve(agent)
-    sample_env = cw._sample_env(args)
+    # Task-specific independent cases often carry the real input shape (for
+    # example, a list of (name, score) pairs). Use the first such input for
+    # the initial Term/render agreement check instead of an unrelated generic
+    # sample that may not satisfy the function's domain.
+    if contract_examples is not None:
+        if (not isinstance(contract_examples, list) or not contract_examples
+                or not isinstance(contract_examples[0], dict)
+                or set(contract_examples[0]) != {"inputs", "expected"}
+                or not isinstance(contract_examples[0]["inputs"], dict)
+                or set(contract_examples[0]["inputs"]) != set(args)):
+            return {"ok": False,
+                    "reason": "contract_examples must begin with a valid task input",
+                    "reading": reading}
+        sample_env = dict(contract_examples[0]["inputs"])
+    else:
+        sample_env = cw._sample_env(args)
     try:
         model_result = native.evaluate(term, sample_env)
     except Exception as e:  # noqa: BLE001
@@ -314,9 +396,6 @@ def teach_write_shape_from_example(agent, example_source: str, *,
 
     contract_check = None
     if contract_examples is not None:
-        if not isinstance(contract_examples, list) or not contract_examples:
-            return {"ok": False, "reason": "contract_examples must be a non-empty list",
-                    "reading": reading, "validate": check}
         namespace: dict = {}
         try:
             exec(written_source, namespace)  # noqa: S102 -- isolated candidate validation
@@ -425,13 +504,24 @@ def teach_write_shape_from_example(agent, example_source: str, *,
                 "reading": reading, "validate": check,
                 "contract_validation": contract_check, "candidate_id": candidate_id}
 
+    tokens = _trigger_tokens(request_text, reading["name"], agent)
+    shape_name = "taught_%s" % reading["name"]
+    if prepare_only:
+        # Independent replay can inspect the exact term, rendered function,
+        # and task contracts without widening the live write codebook. The
+        # graph's later adoption decision calls this routine again with the
+        # default prepare_only=False.
+        return {"ok": True, "shape": shape_name, "tokens": tokens,
+                "reading": reading, "term": term, "args": args,
+                "desc": desc, "written_source": written_source,
+                "validate": check, "contract_validation": contract_check,
+                "candidate_id": candidate_id}
+
     # IDENTIFIER GROUNDING (item 4): the example's own arg names + function
     # name are unknown identifier words worth grounding through the teacher
     # chain, exactly like any other unknown word.
     ground_identifier_words(agent, [reading["name"]] + args)
 
-    tokens = _trigger_tokens(request_text, reading["name"], agent)
-    shape_name = "taught_%s" % reading["name"]
     result = _teach_shape(agent, shape_name=shape_name, tokens=tokens, desc=desc,
                           term=term, args=args, taught_from="example",
                           taught_for=request_text, lesson_source=lesson_source,

@@ -38,6 +38,9 @@ HTTP API (fixed contract — a companion web UI is built against this exactly):
                                ingest an uploaded file (text/image/pdf/audio/…) into the
                                graph via domains.file_ingest.ingest_file; returns kind,
                                preview, message_id, and type-specific counts.
+    POST /api/learning/conversation-evaluation -> retain a bounded independent
+                               Qwen-free dialogue panel and derive learner-owned
+                               reply-quality concerns from failed cases.
     GET  /api/status          -> {"ok": true, "uptime_s", "ticks", "node_count",
                                   "last_checkpoint_ts", "booted_from"}
     GET  /api/runtime/status  -> host-only liveness snapshot; never takes AGENT_LOCK,
@@ -166,6 +169,7 @@ import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
 import time
+import traceback
 import urllib.parse
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -646,7 +650,13 @@ def boot(ckpt_dir: Path, seeds: str, *, strict_profile: bool = False,
             raise RuntimeError(
                 "conversation checkpoint has no recoverable connected seed "
                 "scope; refusing full-seed reconciliation")
-        reconcile_seed_ids = {str(seed_id) for seed_id in loaded_seed_ids}
+        # Include newly added conversation anchors when upgrading an existing
+        # conversation checkpoint. Existing profile members remain scoped by
+        # the checkpoint; this admits intentional profile growth without a
+        # full-seed reconciliation.
+        from substrate.boot_profiles import CONVERSATION_SEED_ANCHORS
+        reconcile_seed_ids = ({str(seed_id) for seed_id in loaded_seed_ids}
+                              | set(CONVERSATION_SEED_ANCHORS))
 
     # SEED-ON-RESUME RECONCILIATION: a checkpoint captures the seed RULES that
     # existed when it was saved; seed edits made since (a new seed file, or a
@@ -779,6 +789,35 @@ def boot(ckpt_dir: Path, seeds: str, *, strict_profile: bool = False,
     if booted_from == "seeds":
         _stamp_checkpoint_seed_profile(adapter, seeds)
 
+    if seeds == "conversation":
+        # Policy nodes are intentionally runtime state, but their declarative
+        # eligibility must follow the current seed on checkpoint resume.
+        # Preserve counters while applying only authored policy fields.
+        try:
+            from substrate.seed_loader import manifest_for
+            policy_manifest = manifest_for("self_promotion")
+            authored = next((row.get("attrs", {}) for row in
+                             policy_manifest.get("nodes", [])
+                             if row.get("type") == "SelfPromotionPolicy"
+                             and row.get("attrs", {}).get("name") == "self_promotion"), None)
+            live = next((node for node in adapter.s.nodes("SelfPromotionPolicy")
+                         if adapter.s.node(node)["attrs"].get("name") == "self_promotion"), None)
+            if authored and live is not None:
+                live_attrs = adapter.s.node(live)["attrs"]
+                for key in ("eligible_kinds", "enabled", "max_promotions", "description"):
+                    value = authored.get(key)
+                    if value is not None and live_attrs.get(key) != value:
+                        adapter.inner.set_attr(live, key, value)
+        except Exception as e:  # policy migration must not prevent profile boot
+            log(f"self-promotion policy reconcile skipped ({type(e).__name__})")
+        try:
+            from domains.qwen_program_replay import load_saved_code_write_shapes
+            restored = load_saved_code_write_shapes(adapter)
+            if restored:
+                log(f"learner-codebook: restored {restored} profile code shape(s)")
+        except Exception as e:  # a local learned artifact cannot prevent boot
+            log(f"learner-codebook restore skipped ({type(e).__name__})")
+
     auto_appr.ensure_policy_node(adapter)
     auto_appr.clear_pause_on_boot(adapter)
     try:
@@ -844,6 +883,11 @@ _REFRESHABLE_SEEDS = frozenset({
     "conversation_capability_reply", "movement_affordances", "inference_affordances",
     "conversation_reply",
     "conversation_topic_reply", "conversation_honest_floor", "conversation_self_reply",
+    "instruction_understanding",
+    # This graph-owned request rule evolves with the negotiated Qwen curriculum
+    # contract, so edited prompt context must replace the checkpoint copy.
+    "self_curriculum_teacher_dispatch",
+    "qwen_program_learning",
     "conversation_attachment_route", "conversation_attachment_reply",
     "conversation_upload_text_detect",
     "upload_foveated_text",
@@ -864,6 +908,7 @@ _REFRESHABLE_SEEDS = frozenset({
     "reading_reform_ingest",
     "proposition_capture",
     "code_write_gap",
+    "reply_fix_gap_resolve", "unanswered_teacher_escalation",
     "curriculum_study",
     # Embodied bootstrap and instruction bridges are actively evolved graph
     # rules. A resumed cognition must receive their canonical current bodies,
@@ -1072,7 +1117,7 @@ def _ensure_supervisory_scheduler(adapter: WorldAdapter) -> int:
     return len(missing)
 
 
-def _async_cycle_budget(adapter: WorldAdapter):
+def _async_cycle_budget(adapter: WorldAdapter, cached_budget=None):
     """Read the single graph-authored asynchronous rewrite quantum.
 
     This intentionally performs no fallback selection.  A missing or
@@ -1081,9 +1126,22 @@ def _async_cycle_budget(adapter: WorldAdapter):
     value is adjusted by cognitive supervision.
     """
     try:
-        budgets = [node for node in adapter.s.nodes("AsyncDaemonCycleBudget")
-                   if adapter.s.has_node(node)
-                   and adapter.s.node(node)["attrs"].get("status") == "active"]
+        if cached_budget is None:
+            _trace_native_tick("budget_before_nodes")
+            budget_nodes = list(adapter.s.nodes("AsyncDaemonCycleBudget"))
+            _trace_native_tick("budget_after_nodes")
+        else:
+            budget_nodes = [cached_budget] if adapter.s.has_node(cached_budget) else []
+        budgets = []
+        for node in budget_nodes:
+            _trace_native_tick("budget_before_has_node")
+            if not adapter.s.has_node(node):
+                continue
+            _trace_native_tick("budget_after_has_node")
+            attrs = adapter.s.node(node)["attrs"]
+            _trace_native_tick("budget_after_node_attrs")
+            if attrs.get("status") == "active":
+                budgets.append(node)
     except Exception:  # noqa: BLE001 -- compatibility with partial/chat graphs
         return None, None
     if len(budgets) != 1:
@@ -1162,6 +1220,16 @@ class DaemonState:
         self.last_tick_mono: float | None = None
         self.last_tick_error: str = ""
         self.node_count_snapshot = adapter.s.node_count()
+        self.async_cycle_budget, self.async_cycle_quantum = _async_cycle_budget(adapter)
+        self.async_cycle_budget_checked_at = time.monotonic()
+        try:
+            self.auto_approve_snapshot = auto_appr.policy_status(adapter)
+        except Exception:  # noqa: BLE001 -- cached status is best effort
+            self.auto_approve_snapshot = {
+                "enabled": False, "paused_until_restart": False,
+                "installs_this_hour": 0,
+            }
+        self.auto_approve_snapshot_at = time.monotonic()
         self.host_actions_completed = 0
         self.last_host_action = ""
         self.last_host_action_outcome = ""
@@ -1172,6 +1240,13 @@ class DaemonState:
             max_workers=4, thread_name_prefix="topic-search-io")
         self.pending_search_host_actions: dict[int, dict] = {}
         _recover_interrupted_search_io(adapter)
+        # Local Qwen calls run from immutable graph-request snapshots. Their
+        # results are committed only by the daemon owner thread.
+        self.teacher_io_executor = ThreadPoolExecutor(
+            max_workers=1, thread_name_prefix="local-qwen-io")
+        self.pending_teacher_host_actions: dict[int, dict] = {}
+        _cancel_unversioned_conversation_curriculum_requests(adapter)
+        _recover_interrupted_teacher_io(adapter)
         # Optional external body/simulator transducer.  It is host capability,
         # never policy: the graph must still author and schedule the exact
         # EmbodiedExternalTrialRequest before this callable is invoked.
@@ -1230,21 +1305,83 @@ def _recover_interrupted_search_io(adapter: WorldAdapter) -> None:
                 native.set_attr(task, "status", "host_requested")
 
 
+def _recover_interrupted_teacher_io(adapter: WorldAdapter) -> None:
+    """Requeue local teacher calls whose process-local futures died at restart."""
+    sub, native = adapter.s, adapter.inner
+    for req in list(sub.nodes("TeacherRequest")):
+        if not native.has_node(req):
+            continue
+        attrs = sub.node(req)["attrs"]
+        if attrs.get("status") == "running" and attrs.get("teacher_io_token"):
+            native.set_attr(req, "status", "requested")
+            native.set_attr(req, "teacher_io_token", None)
+    for host in list(sub.nodes("HostActionRequest")):
+        if not native.has_node(host):
+            continue
+        attrs = sub.node(host)["attrs"]
+        if (attrs.get("action") != "teacher" or attrs.get("status") != "io_pending"
+                or not attrs.get("teacher_io_token")):
+            continue
+        native.set_attr(host, "status", "requested")
+        native.set_attr(host, "teacher_io_token", None)
+        for task in native.neighbours(host, "scheduled_as"):
+            if native.has_node(task):
+                native.set_attr(task, "status", "host_requested")
+
+
+def _cancel_unversioned_conversation_curriculum_requests(
+        adapter: WorldAdapter) -> int:
+    """Cancel requests from the first selector-rule version that backfilled
+    every historical selection. Only versioned, one-opened-concern selections
+    are eligible for the current graph-owned Qwen handoff.
+    """
+    sub, native = adapter.s, adapter.inner
+    valid_contract = "jabberwock_selection_to_teacher.v1"
+    cancelled = 0
+    for request in list(sub.nodes("TeacherRequest")):
+        if not native.has_node(request):
+            continue
+        attrs = sub.node(request)["attrs"]
+        if (attrs.get("origin") != "jabberwock_selected_conversation_curriculum"
+                or attrs.get("status") not in {"requested", "running"}):
+            continue
+        selections = [source for source in native.in_neighbours(
+            request, "seeks_teacher") if native.has_node(source)
+            and sub.node(source)["type"] == "SelfCurriculumSelection"]
+        if any(sub.node(selection)["attrs"].get("teacher_dispatch_contract")
+               == valid_contract for selection in selections):
+            continue
+        native.set_attr(request, "status", "cancelled")
+        native.set_attr(request, "teacher_io_token", None)
+        native.set_attr(request, "failure_kind",
+                        "superseded_unversioned_curriculum_selection")
+        for host in list(sub.nodes("HostActionRequest")):
+            if not native.has_node(host):
+                continue
+            host_attrs = sub.node(host)["attrs"]
+            if (host_attrs.get("action") != "teacher"
+                    or host_attrs.get("source") != request
+                    or host_attrs.get("status") not in {
+                        "requested", "running", "io_pending"}):
+                continue
+            native.set_attr(host, "status", "cancelled")
+            native.set_attr(host, "teacher_io_token", None)
+            for task in native.neighbours(host, "scheduled_as"):
+                if native.has_node(task):
+                    native.set_attr(task, "status", "cancelled")
+        cancelled += 1
+    return cancelled
+
+
 def _status_dict(state: DaemonState) -> dict:
-    with AGENT_LOCK:
-        node_count = state.adapter.s.node_count()
-        try:
-            aa = auto_appr.policy_status(state.adapter)
-        except Exception:  # noqa: BLE001 -- status must never 500 on this
-            aa = {"enabled": False, "paused_until_restart": False, "installs_this_hour": 0}
     return {
         "ok": True,
         "uptime_s": round(time.monotonic() - state.start_mono, 3),
         "ticks": state.ticks,
-        "node_count": node_count,
+        "node_count": state.node_count_snapshot,
         "last_checkpoint_ts": state.last_checkpoint_ts,
         "booted_from": state.booted_from,
-        "auto_approve": aa,
+        "auto_approve": dict(state.auto_approve_snapshot),
     }
 
 
@@ -1285,11 +1422,6 @@ def _debug_page(query: dict[str, list[str]]) -> tuple[int, int]:
                                                      integer("limit", _DEBUG_PAGE_DEFAULT)))
 
 
-def _debug_graph_snapshot(adapter: WorldAdapter) -> dict:
-    """Raw, read-only substrate export. Caller holds AGENT_LOCK."""
-    return _debug_json_safe(adapter.inner.graph_to_dict())
-
-
 def _debug_json_safe(value):
     """Lossless-enough JSON projection for graph debugging, never mutation."""
     if value is None or isinstance(value, (str, int, float, bool)):
@@ -1306,30 +1438,38 @@ def _debug_json_safe(value):
 
 
 def debug_graph_summary(adapter: WorldAdapter) -> dict:
-    graph = _debug_graph_snapshot(adapter)
     types: dict[str, int] = {}
-    for node in graph.get("nodes", []):
+    nodes = list(adapter.s.nodes())
+    edge_ids: set[tuple[int, str, int]] = set()
+    for node_id in nodes:
+        node = adapter.s.node(node_id)
         node_type = str(node.get("type") or "")
         types[node_type] = types.get(node_type, 0) + 1
+        for edge in adapter.inner.incident_edges(node_id):
+            if edge["src"] == int(node_id.value):
+                edge_ids.add((int(edge["src"]), str(edge["type"]), int(edge["tgt"])))
     return {
         "ok": True,
         "read_only": True,
-        "node_count": len(graph.get("nodes", [])),
-        "edge_count": len(graph.get("edges", [])),
+        "node_count": len(nodes),
+        "edge_count": len(edge_ids),
         "rule_count": len(adapter.inner.export_rules()),
-        "next_id": graph.get("next_id"),
+        "next_id": max((int(node_id.value) for node_id in nodes), default=-1) + 1,
         "node_types": dict(sorted(types.items())),
     }
 
 
 def debug_graph_nodes(adapter: WorldAdapter, query: dict[str, list[str]]) -> dict:
-    graph = _debug_graph_snapshot(adapter)
     node_type = (query.get("type") or [""])[0]
-    nodes = [node for node in graph.get("nodes", [])
-             if not node_type or node.get("type") == node_type]
+    nodes = list(adapter.s.nodes(node_type or None))
     offset, limit = _debug_page(query)
+    page = []
+    for node_id in nodes[offset:offset + limit]:
+        node = adapter.s.node(node_id)
+        page.append({"id": int(node_id.value), "type": node.get("type"),
+                     "attrs": _debug_json_safe(dict(node.get("attrs") or {}))})
     return {"ok": True, "read_only": True, "total": len(nodes),
-            "offset": offset, "limit": limit, "nodes": nodes[offset:offset + limit]}
+            "offset": offset, "limit": limit, "nodes": page}
 
 
 def debug_graph_node(adapter: WorldAdapter, node_id: str) -> dict | None:
@@ -1337,36 +1477,61 @@ def debug_graph_node(adapter: WorldAdapter, node_id: str) -> dict | None:
         wanted = int(node_id)
     except (TypeError, ValueError):
         return None
-    graph = _debug_graph_snapshot(adapter)
-    node = next((item for item in graph.get("nodes", []) if item.get("id") == wanted), None)
-    if node is None:
+    node_id = next((item for item in adapter.s.nodes()
+                    if int(item.value) == wanted), None)
+    if node_id is None:
         return None
-    edges = [edge for edge in graph.get("edges", [])
-             if edge.get("src") == wanted or edge.get("tgt") == wanted]
-    return {"ok": True, "read_only": True, "node": node, "edges": edges}
+    node = adapter.s.node(node_id)
+    edges = adapter.inner.incident_edges(node_id)
+    return {"ok": True, "read_only": True,
+            "node": {"id": wanted, "type": node.get("type"),
+                     "attrs": _debug_json_safe(dict(node.get("attrs") or {}))},
+            "edges": _debug_json_safe(edges)}
 
 
 def debug_graph_edges(adapter: WorldAdapter, query: dict[str, list[str]]) -> dict:
-    graph = _debug_graph_snapshot(adapter)
     edge_type = (query.get("type") or [""])[0]
     source = (query.get("source") or [""])[0]
     target = (query.get("target") or [""])[0]
-    edges = list(graph.get("edges", []))
-    if edge_type:
-        edges = [edge for edge in edges if edge.get("type") == edge_type]
+    offset, limit = _debug_page(query)
     if source:
         try:
-            edges = [edge for edge in edges if edge.get("src") == int(source)]
+            source_id = int(source)
         except ValueError:
-            edges = []
+            source_id = -1
     if target:
         try:
-            edges = [edge for edge in edges if edge.get("tgt") == int(target)]
+            target_id = int(target)
         except ValueError:
-            edges = []
-    offset, limit = _debug_page(query)
-    return {"ok": True, "read_only": True, "total": len(edges),
-            "offset": offset, "limit": limit, "edges": edges[offset:offset + limit]}
+            target_id = -1
+    if source:
+        candidates = [node_id for node_id in adapter.s.nodes()
+                      if int(node_id.value) == source_id]
+    elif target:
+        candidates = [node_id for node_id in adapter.s.nodes()
+                      if int(node_id.value) == target_id]
+    else:
+        candidates = adapter.s.nodes()
+    count = 0
+    page: list[dict] = []
+    seen: set[tuple[int, str, int]] = set()
+    for candidate_id in candidates:
+        node_id = int(candidate_id.value)
+        for edge in adapter.inner.incident_edges(candidate_id):
+            src, kind, tgt = int(edge["src"]), str(edge["type"]), int(edge["tgt"])
+            key = (src, kind, tgt)
+            if (key in seen or (source and src != source_id)
+                    or (target and tgt != target_id)
+                    or (edge_type and kind != edge_type)):
+                continue
+            seen.add(key)
+            if source and src != node_id:
+                continue
+            count += 1
+            if offset <= count - 1 < offset + limit:
+                page.append(_debug_json_safe(edge))
+    return {"ok": True, "read_only": True, "total": count,
+            "offset": offset, "limit": limit, "edges": page}
 
 
 def debug_graph_rules(adapter: WorldAdapter, query: dict[str, list[str]]) -> dict:
@@ -2001,15 +2166,28 @@ def _experiment_for_axis(adapter: WorldAdapter, axis):
     return None
 
 
-def _author_rule_present(adapter: WorldAdapter, tag: str) -> bool:
+def _author_rule_names(adapter: WorldAdapter) -> set[str]:
+    """Read installed rule names once for status rendering, never once per concern."""
+    try:
+        return {str(rule.get("name")) for rule in adapter.inner.export_rules()
+                if isinstance(rule, dict) and rule.get("name")}
+    except Exception:  # noqa: BLE001 -- status must survive rule export failures
+        return set()
+
+
+def _author_rule_present(adapter: WorldAdapter, tag: str,
+                         rule_names: set[str] | None = None) -> bool:
     name = "author_experiment_from_residual_" + str(tag)
+    if rule_names is not None:
+        return name in rule_names
     try:
         return any(r.get("name") == name for r in adapter.inner.export_rules())
     except Exception:  # noqa: BLE001
         return False
 
 
-def _pipeline_stage(adapter: WorldAdapter, standing_status: str, key: str | None):
+def _pipeline_stage(adapter: WorldAdapter, standing_status: str, key: str | None,
+                    rule_names: set[str] | None = None):
     """Mechanical stage label + optional blocker message for the UI."""
     if standing_status == "pending":
         return "pending_grounding", None
@@ -2017,7 +2195,7 @@ def _pipeline_stage(adapter: WorldAdapter, standing_status: str, key: str | None
         return "processed", None
     axis = _axis_for_capability_key(adapter, key)
     has_world = _agent_knows_game(adapter)
-    author = _author_rule_present(adapter, key)
+    author = _author_rule_present(adapter, key, rule_names)
     exp = _experiment_for_axis(adapter, axis)
     if axis is None:
         return "processed_no_axis", "standing concern processed but no CapabilityAxis"
@@ -2090,6 +2268,7 @@ def list_self_improvement(adapter: WorldAdapter) -> dict:
     """Mechanical read of the promoted-concern -> experiment pipeline."""
     items = []
     with AGENT_LOCK:
+        author_rules = _author_rule_names(adapter)
         has_world = _agent_knows_game(adapter)
         try:
             scs = list(adapter.s.nodes("SelfConcern"))
@@ -2135,7 +2314,8 @@ def list_self_improvement(adapter: WorldAdapter) -> dict:
                     replay_verdict = sat.get("replay_verdict")
                     replay_note = sat.get("replay_note")
             key = standing_name if standing_name else None
-            stage, blocker = _pipeline_stage(adapter, standing_status or "", key)
+            stage, blocker = _pipeline_stage(
+                adapter, standing_status or "", key, author_rules)
             if standing_pipeline == "comprehend_first" and not _standing_relations_include_test(adapter, key or ""):
                 if standing_status == "pending":
                     stage, blocker = "pending_grounding", None
@@ -2168,7 +2348,8 @@ def list_self_improvement(adapter: WorldAdapter) -> dict:
                 "replay_note": replay_note,
                 "capability_key": key,
                 "capability_axis_id": _nid_value(axis) if axis is not None else None,
-                "author_rule": ("author_experiment_from_residual_" + key) if key and _author_rule_present(adapter, key) else None,
+                "author_rule": ("author_experiment_from_residual_" + key)
+                if key and _author_rule_present(adapter, key, author_rules) else None,
                 "stage": stage,
                 "blocker": blocker,
                 "experiment_id": _nid_value(exp) if exp is not None else None,
@@ -2185,6 +2366,39 @@ def list_self_improvement(adapter: WorldAdapter) -> dict:
     items.sort(key=lambda e: -int(e["self_concern_id"]))
     return {"items": items, "has_world": has_world, "experiment_count": exp_count,
             "experiment_game": _EXPERIMENT_GAME}
+
+
+def _self_improvement_digest(adapter: WorldAdapter) -> tuple:
+    """Cheap graph-only change key for monitor polling; never exports native rules."""
+    digest = []
+    with AGENT_LOCK:
+        try:
+            concerns = list(adapter.s.nodes("SelfConcern"))
+        except Exception:  # noqa: BLE001
+            return ()
+        for concern in concerns:
+            if not adapter.s.has_node(concern):
+                continue
+            attrs = adapter.s.node(concern)["attrs"]
+            if attrs.get("status") != "promoted":
+                continue
+            try:
+                standings = list(adapter.inner.neighbours(concern, "promoted_to"))
+            except Exception:  # noqa: BLE001
+                standings = []
+            standing_states = []
+            for standing in standings:
+                if not adapter.s.has_node(standing):
+                    continue
+                values = adapter.s.node(standing)["attrs"]
+                standing_states.append((
+                    _nid_value(standing), values.get("status"),
+                    values.get("replay_verdict"), values.get("replay_note"),
+                    values.get("experiment_id"), values.get("experiment_status"),
+                    values.get("experiment_outcome"),
+                ))
+            digest.append((_nid_value(concern), tuple(standing_states)))
+    return tuple(digest)
 
 
 def _concern_title(attrs: dict, from_text: str | None) -> str:
@@ -2525,6 +2739,9 @@ def promote_self_concern(adapter: WorldAdapter, id_str: str) -> dict:
             "about": str(content),
             "kind": kind,
             "pipeline": pipeline,
+            "evaluation_dimension": a.get("evaluation_dimension"),
+            "evaluation_checkpoint_sha256": a.get(
+                "evaluation_checkpoint_sha256"),
         })
         adapter.inner.add_edge_unchecked(sc, "promoted_to", standing)
         # Preserve the flagged turn link for reply_fix (replay context for humans).
@@ -3842,7 +4059,7 @@ def _voice_tick(state: DaemonState, voice_ctx: "VoiceCtx | None") -> None:
 
 # --- graph-selected host actions ---------------------------------------------
 
-def _teacher_tick(adapter: WorldAdapter) -> None:
+def _teacher_tick(adapter: WorldAdapter, state: DaemonState) -> Any:
     """Optional structured-teacher mechanism supplied by the teacher slice.
 
     The dispatch label and the ``TeacherRequest`` demand are graph data in the
@@ -3850,10 +4067,342 @@ def _teacher_tick(adapter: WorldAdapter) -> None:
     the same sense as the existing composer dispatch registry.
     """
     try:
-        from domains.teacher_dispatch import scan_and_teach
+        from domains.teacher_dispatch import scan_and_teach, start_async_qwen
     except ImportError:
+        return None
+    request = state.active_host_action_source
+    if (request is not None and adapter.inner.has_node(request)
+            and adapter.s.node(request)["type"] == "TeacherRequest"):
+        _ground_conversation_teacher_request(adapter, request)
+        pending = start_async_qwen(
+            adapter, int(request.value), state.teacher_io_executor)
+        if pending is not None:
+            return pending
+        # Only service the request selected by this exact host action.
+        return scan_and_teach(adapter, only_request=request)
+    return None
+
+
+def _ground_conversation_teacher_request(adapter: WorldAdapter, request: Any) -> None:
+    """Give Qwen current graph evidence and the real consumer boundary.
+
+    Jabberwock still selects the predicate and request. This transport-side
+    enrichment prevents a standing concern's old prose from masquerading as
+    the latest replay and points the teacher at the consumer that actually
+    handles compound turns.
+    """
+    native = adapter.inner
+    if not native.has_node(request):
         return
-    scan_and_teach(adapter)
+    attrs = adapter.s.node(request)["attrs"]
+    if (attrs.get("question_kind") != "generalize_reply_fix_capability"
+            or attrs.get("teacher_tier") != "llm"):
+        return
+    dimension = " ".join(str(attrs.get("question_predicate") or "").split())
+    if not dimension:
+        return
+    origin = str(attrs.get("origin") or "")
+    if origin not in {"standing_concern",
+                      "jabberwock_selected_conversation_curriculum"}:
+        return
+
+    # A promoted standing concern can outlive several newer panel runs. Use
+    # the latest matching independent evaluation as the Qwen evidence source.
+    concern = next((node for node in reversed(list(adapter.s.nodes("SelfConcern")))
+                    if native.has_node(node)
+                    and adapter.s.node(node)["attrs"].get("source")
+                    == "independent_evaluation"
+                    and " ".join(str(adapter.s.node(node)["attrs"].get(
+                        "evaluation_dimension") or "").split()) == dimension
+                    and adapter.s.node(node)["attrs"].get("status")
+                    in {"noted", "promoted"}), None)
+    unresolved_prior_teacher_answers = []
+    if concern is not None and origin == "standing_concern":
+        concern_hash = str(adapter.s.node(concern)["attrs"].get(
+            "evaluation_checkpoint_sha256") or "")
+        for selection in adapter.s.nodes("SelfCurriculumSelection"):
+            if not native.has_node(selection):
+                continue
+            sa = adapter.s.node(selection)["attrs"]
+            if (sa.get("status") != "selected"
+                    or " ".join(str(sa.get(
+                        "selected_evaluation_dimension") or "").split()) != dimension
+                    or str(sa.get("selected_evaluation_checkpoint_sha256") or "")
+                    != concern_hash):
+                continue
+            selected_requests = [node for node in native.neighbours(
+                selection, "seeks_teacher") if native.has_node(node)
+                and adapter.s.node(node)["type"] == "TeacherRequest"
+                and adapter.s.node(node)["attrs"].get("origin")
+                == "jabberwock_selected_conversation_curriculum"]
+            for selected_request in selected_requests:
+                for evidence in native.neighbours(
+                        selected_request, "has_evidence"):
+                    if (not native.has_node(evidence)
+                            or adapter.s.node(evidence)["type"] != "TeacherEvidence"):
+                        continue
+                    evidence_attrs = adapter.s.node(evidence)["attrs"]
+                    verdict = str(evidence_attrs.get("verdict") or "")
+                    assumptions = evidence_attrs.get("missing_assumptions") or []
+                    if verdict in {"ambiguous", "partial", "inconclusive",
+                                   "needs_clarification"} or assumptions:
+                        unresolved_prior_teacher_answers.append({
+                            "request_id": int(selected_request.value),
+                            "evidence_id": int(evidence.value),
+                            "verdict": verdict,
+                            "missing_assumptions": [str(value)[:320]
+                                                    for value in assumptions[:5]],
+                            "evidence": [str(value)[:320]
+                                         for value in (evidence_attrs.get("evidence") or [])[:4]],
+                            "candidate_constructions": [
+                                str(value.get("name") or "")[:120]
+                                for value in (evidence_attrs.get(
+                                    "candidate_constructions") or [])[:4]
+                                if isinstance(value, dict)],
+                        })
+            def selected_request_requires_followup(req):
+                """Do not suppress a graph-owned clarification after ambiguity."""
+                request_attrs = adapter.s.node(req)["attrs"]
+                request_status = request_attrs.get("status")
+                if request_status in {"running", "dispatched", "io_pending"}:
+                    # Keep the standing request queued while the selected call
+                    # is in flight. The scheduler serializes teacher calls;
+                    # this hook runs again before the queued request is sent,
+                    # when the first call's verdict and assumptions are known.
+                    return True
+                if request_status == "requested":
+                    # The selected request is queued ahead of this duplicate;
+                    # there is no result to clarify yet.
+                    return False
+                evidences = [node for node in native.neighbours(
+                    req, "has_evidence") if native.has_node(node)
+                    and adapter.s.node(node)["type"] == "TeacherEvidence"]
+                if request_status != "completed" or not evidences:
+                    return True
+                # A completed but ambiguous answer (or one carrying unresolved
+                # assumptions) is not duplicate coverage: Jabberwock's
+                # standing-concern path may ask Qwen a bounded clarification.
+                unresolved_verdicts = {"ambiguous", "partial", "inconclusive",
+                                       "needs_clarification"}
+                return any(
+                    adapter.s.node(evidence)["attrs"].get("verdict")
+                    in unresolved_verdicts
+                    or bool(adapter.s.node(evidence)["attrs"].get(
+                        "missing_assumptions"))
+                    for evidence in evidences)
+
+            if selected_requests and not any(
+                    selected_request_requires_followup(node)
+                    for node in selected_requests):
+                native.set_attr(request, "status", "cancelled")
+                native.set_attr(
+                    request, "failure_kind",
+                    "duplicate_standing_request_after_selected_curriculum")
+                native.set_attr(request, "duplicate_of_teacher_request",
+                                int(selected_requests[-1].value))
+                return
+    context = str(attrs.get("instruction_context") or "").strip()
+    # The graph's alignment rule binds a proposal to the selected
+    # Interpretation by exact predicate/name. Later clarification turns used
+    # to drop that constraint: Qwen could correctly resolve the technical
+    # assumptions but rename the operation (for example, the selected
+    # "whole-turn mixed conversation summary follow-up" became
+    # "grounded_followup_route"), leaving every candidate blocked. Preserve
+    # Jabberwock's chosen curriculum label on all rounds while allowing Qwen
+    # to describe the implementation contract in the pattern.
+    alignment_marker = "Jabberwock's exact selected-construction name contract:"
+    if alignment_marker not in context:
+        context += (
+            "\n\n" + alignment_marker + " For any candidate_constructions "
+            "entry, set name to this exact selected predicate, character for "
+            f"character: {dimension}. Put the narrower operation and runtime "
+            "details in pattern; do not rename the candidate to an internal "
+            "helper label. If no executable candidate can satisfy this selected "
+            "dimension at the inspected consumer, return an empty candidate "
+            "list and explain the blocker. Keep verdict ambiguous or unknown "
+            "when assumptions remain unresolved; exact naming does not make "
+            "unsupported behavior supported."
+        )
+    if concern is not None:
+        ca = adapter.s.node(concern)["attrs"]
+        current_text = str(ca.get("content") or "").strip()
+        if current_text:
+            native.set_attr(request, "question_content", current_text[:2400])
+            native.set_attr(request, "evaluation_checkpoint_sha256",
+                            str(ca.get("evaluation_checkpoint_sha256") or ""))
+            native.set_attr(request, "evaluation_batch_id",
+                            int(ca.get("latest_evaluation_batch_id") or 0))
+
+        # Attach the independent evaluator's exact case, including prior turns.
+        # The concise SelfConcern prose is useful for selection but is not enough
+        # for Qwen to distinguish a lost-context failure from a single-turn gap.
+        batch_id = int(ca.get("latest_evaluation_batch_id") or 0)
+        case_key = str(ca.get("evaluation_case_key") or "")
+        if batch_id and case_key:
+            batch_node = srs.NodeID(batch_id)
+            if (native.has_node(batch_node)
+                    and adapter.s.node(batch_node)["type"]
+                    == "ConversationEvaluationBatch"):
+                for case_node in native.neighbours(batch_node, "contains_case"):
+                    if (not native.has_node(case_node)
+                            or adapter.s.node(case_node)["type"]
+                            != "ConversationEvaluationCase"):
+                        continue
+                    case_attrs = adapter.s.node(case_node)["attrs"]
+                    if case_attrs.get("case_key") != case_key:
+                        continue
+                    evaluator_attrs = adapter.s.node(batch_node)["attrs"]
+                    evidence_context = {
+                        "source": "independent_qwen_free_dialogue_evaluation",
+                        "batch_id": batch_id,
+                        "case_id": int(case_node.value),
+                        "evaluator_revision": evaluator_attrs.get(
+                            "evaluator_revision", ""),
+                        "checkpoint_sha256": evaluator_attrs.get(
+                            "checkpoint_sha256", ""),
+                        "dimension": case_attrs.get("dimension", ""),
+                        "scenario": case_attrs.get("scenario", ""),
+                        "prior_turn": str(case_attrs.get("prior_turn") or "")[:600],
+                        "prior_turns": [str(value)[:600] for value in
+                                        (case_attrs.get("prior_turns") or [])[:4]],
+                        "prompt": str(case_attrs.get("prompt") or "")[:1200],
+                        "actual_reply": str(case_attrs.get("reply") or "")[:1200],
+                        "observed_failure": case_attrs.get("failure", ""),
+                        "passed": bool(case_attrs.get("passed")),
+                        "dispatch_trace": case_attrs.get("dispatch_trace") or {},
+                    }
+                    marker = "Attached independent Qwen-free evaluation case:"
+                    if marker not in context:
+                        context += ("\n\n" + marker + " " + json.dumps(
+                            evidence_context, ensure_ascii=False, separators=(",", ":"))
+                            + "\nThis is observed evaluator evidence, not an expected answer. "
+                            "Use the prior turns when diagnosing any multi-turn case.")
+                    # Let Qwen compare Jabberwock's selected gap with a few
+                    # independent failures from the same batch. This exposes
+                    # shared dispatch defects (for example, many task families
+                    # falling through to a generic acknowledgement) without
+                    # replacing Jabberwock's chosen curriculum target.
+                    siblings = []
+                    selected_route = ((case_attrs.get("dispatch_trace") or {})
+                                      .get("parse", {}).get("communication_route"))
+                    seen_dimensions = {str(case_attrs.get("dimension") or "")}
+                    for sibling_node in native.neighbours(
+                            batch_node, "contains_case"):
+                        if (not native.has_node(sibling_node)
+                                or sibling_node == case_node
+                                or adapter.s.node(sibling_node)["type"]
+                                != "ConversationEvaluationCase"):
+                            continue
+                        sibling = adapter.s.node(sibling_node)["attrs"]
+                        sibling_dimension = str(sibling.get("dimension") or "")
+                        if (sibling.get("passed")
+                                or not sibling_dimension
+                                or sibling_dimension in seen_dimensions):
+                            continue
+                        trace = sibling.get("dispatch_trace") or {}
+                        parse = trace.get("parse") or {}
+                        siblings.append({
+                            "dimension": sibling_dimension[:120],
+                            "scenario": str(sibling.get("scenario") or "")[:80],
+                            "failure": str(sibling.get("failure") or "")[:160],
+                            "prior_turns": [str(value)[:300] for value in
+                                            (sibling.get("prior_turns") or [])[:2]],
+                            "prior_turn": str(sibling.get("prior_turn") or "")[:300],
+                            "prompt": str(sibling.get("prompt") or "")[:400],
+                            "actual_reply": str(sibling.get("reply") or "")[:300],
+                            "dispatch_trace": {
+                                "reply_from": str(trace.get("reply_from") or "")[:40],
+                                "comp_kind": str(parse.get("comp_kind") or "")[:60],
+                                "comp_intent": str(parse.get("comp_intent") or "")[:100],
+                                "communication_route": str(
+                                    parse.get("communication_route") or "")[:100],
+                            },
+                            "same_route": bool(selected_route and
+                                parse.get("communication_route") == selected_route),
+                        })
+                        seen_dimensions.add(sibling_dimension)
+                    def sibling_relevance(item):
+                        dimension = item["dimension"].casefold()
+                        has_prior_context = bool(
+                            item["prior_turn"] or item["prior_turns"])
+                        is_dialogue_update = any(token in dimension for token in (
+                            "follow-up", "followup", "refinement", "preference update"))
+                        return (
+                            not item["same_route"],
+                            not has_prior_context,
+                            not is_dialogue_update,
+                            dimension,
+                        )
+                    # Prior-turn updates and refinements are more informative
+                    # for reusable dialogue learning than arbitrary families
+                    # that happen to sort first alphabetically.
+                    siblings.sort(key=sibling_relevance)
+                    siblings = siblings[:4]
+                    sibling_marker = "Related failures from this same independent panel batch:"
+                    if siblings and sibling_marker not in context:
+                        context += (
+                            "\n\n" + sibling_marker + " " + json.dumps(
+                                siblings, ensure_ascii=False, separators=(",", ":"))
+                            + "\nThese are observed outcomes, not expected answers. "
+                            "Prioritize shared dialogue structure, especially prior-turn "
+                            "context, updates, and refinements, when comparing these "
+                            "task families and dispatch traces for a reusable runtime "
+                            "weakness. Keep the selected dimension "
+                            "as the learning target unless the evidence supports a "
+                            "reusable cross-family improvement; state which sibling "
+                            "failures that improvement does and does not cover.")
+                    break
+
+    if unresolved_prior_teacher_answers:
+        bounded_prior = json.dumps(unresolved_prior_teacher_answers[-2:], ensure_ascii=False)
+        marker = "Prior Jabberwock-selected Qwen answer requiring clarification:"
+        if marker not in context:
+            context += (
+                "\n\n" + marker + " " + bounded_prior + "\n"
+                "This standing request is a follow-up because the prior evidence "
+                "was ambiguous or left assumptions unresolved. Inspect the exact "
+                "matching code path or artifact with the permitted repository tools, "
+                "answer each listed assumption directly, and state what evidence "
+                "changed your verdict. Do not merely restate the earlier proposal."
+            )
+    marker = "Current production consumer boundary:"
+    if marker not in context:
+        context += (
+            "\n\nCurrent production consumer boundary: inspect "
+            "domains/teacher_construction_replay.py:record_bulk_conversation_route "
+            "and substrate/world_adapter.py:_release_bulk_compound_response, "
+            "which dispatches each recorded request to its selected faculty and "
+            "records an explicit outcome for unsupported items. Inspect the "
+            "latest independent evaluation attached to this request before "
+            "inferring that an item was silently dropped. Distinguish a missing "
+            "runtime coverage behavior from a genuinely unavailable task skill. "
+            "Propose the smallest executable improvement at the actual consumer; "
+            "a label, checklist, or evaluator alone is not an adopted ability. "
+            "Keep all proposals provisional until Jabberwock's independent "
+            "cross-variant replay and post-reload Qwen-free transfer pass."
+        )
+    if (dimension.casefold().startswith("multi-ask code request:")
+            and "The selected item is already enumerated" not in context):
+        context += (
+            "\n\nFor a multi-ask code subskill, the current route already "
+            "enumerates the selected request: "
+            "domains/teacher_construction_replay.py:_code_request_clauses "
+            "and record_bulk_conversation_route store each code clause; "
+            "substrate/world_adapter.py:_release_bulk_compound_response loops "
+            "over them and calls _write_function_reply for each. The latest "
+            "independent replay reports identity was generated and the second "
+            "double_value request received an explicit 'no held shape' result. "
+            "Treat that as evidence that routing/accounting works but a needed "
+            "code construction may be absent. Inspect "
+            "domains/code_writing.py:write_function_from_request and the held "
+            "code-write Term shapes. State whether the existing representation "
+            "can express a reusable arithmetic transform such as y * 2; if so, "
+            "give its exact function signature, Term operation, bounded source, "
+            "and independent value-based replay cases. If not, identify the "
+            "smallest representation change needed. Do not propose another "
+            "request counter as a fix for missing code behavior."
+        )
+    native.set_attr(request, "instruction_context", context[:6500])
 
 
 def _embodied_trial_tick(state: DaemonState) -> None:
@@ -3936,7 +4485,7 @@ def _host_action_handlers(state: DaemonState, world_ctx):
         "close": lambda: _close_tick(adapter),
         "steer": lambda: _steer_tick(adapter, state),
         "study": lambda: _study_tick(adapter),
-        "teacher": lambda: _teacher_tick(adapter),
+        "teacher": lambda: _teacher_tick(adapter, state),
         "embodied_trial": lambda: _embodied_trial_tick(state),
         "auto_approve": lambda: _auto_approve_tick(adapter),
         "collapse": lambda: _collapse_tick(adapter),
@@ -4193,6 +4742,132 @@ def _complete_pending_search_host_actions(state: DaemonState) -> int:
     return completed
 
 
+def _complete_pending_teacher_host_actions(state: DaemonState) -> int:
+    """Commit local-teacher results on the sole graph-owner thread."""
+    from domains.teacher_dispatch import commit_async_qwen
+
+    adapter, sub, native = state.adapter, state.adapter.s, state.adapter.inner
+    completed = 0
+    for host_id, pending in list(state.pending_teacher_host_actions.items()):
+        future = pending["future"]
+        if not future.done():
+            continue
+        host = srs.NodeID(host_id)
+        request = srs.NodeID(pending["request_id"])
+        host_live = native.has_node(host)
+        request_live = native.has_node(request)
+        host_attrs = sub.node(host)["attrs"] if host_live else {}
+        request_attrs = sub.node(request)["attrs"] if request_live else {}
+        host_current = (host_live and host_attrs.get("status") == "io_pending"
+                        and host_attrs.get("teacher_io_token") == pending["host_token"])
+        request_current = (request_live and request_attrs.get("status") == "running"
+                           and request_attrs.get("teacher_io_token") == pending["host_token"])
+        outcome, error_text = "done", ""
+        result, error = None, None
+        try:
+            result = future.result()
+        except Exception as exc:  # noqa: BLE001 -- convert transport failure to evidence
+            error = exc
+            error_text = f"{type(exc).__name__}: local teacher request failed"
+        if host_current and request_current:
+            status = commit_async_qwen(
+                adapter, pending["request_id"], pending["request_fingerprint"],
+                pending["host_token"], result, error,
+            )
+            if status == "stale":
+                outcome, error_text = "failed", "teacher result superseded before commit"
+                if (native.has_node(request)
+                        and sub.node(request)["attrs"].get(
+                            "teacher_io_token") == pending["host_token"]):
+                    native.set_attr(request, "status", "requested")
+                    native.set_attr(request, "teacher_io_token", None)
+            elif error is not None:
+                outcome = "failed"
+        else:
+            # A removed or superseded graph request must not receive a late
+            # answer. Release only graph nodes still carrying our exact token.
+            outcome, error_text = "failed", "teacher result superseded before commit"
+            if request_live and request_attrs.get("teacher_io_token") == pending["host_token"]:
+                native.set_attr(request, "status", "requested")
+                native.set_attr(request, "teacher_io_token", None)
+            if host_live and host_attrs.get("teacher_io_token") == pending["host_token"]:
+                native.set_attr(host, "status", "requested")
+        if host_live and host_attrs.get("teacher_io_token") == pending["host_token"]:
+            native.set_attr(host, "status", outcome)
+            native.set_attr(host, "teacher_io_token", None)
+            for task in pending["tasks"]:
+                if native.has_node(task):
+                    native.set_attr(task, "status", outcome)
+            receipt = sub.add_node("HostActionReceipt", {
+                "action": "teacher", "status": outcome,
+                "urgency": _int_attr(pending["attrs"], "urgency"),
+                "residual": _int_attr(pending["attrs"], "residual"),
+                "estimated_cost": _int_attr(pending["attrs"], "estimated_cost"),
+                "deadline": _int_attr(pending["attrs"], "deadline"),
+                "logical_time": int(state.ticks), "error": error_text,
+            })
+            native.add_edge_unchecked(host, "has_receipt", receipt)
+            state.host_actions_completed += 1
+            state.last_host_action = "teacher"
+            state.last_host_action_outcome = outcome
+            completed += 1
+        del state.pending_teacher_host_actions[host_id]
+    return completed
+
+
+def _release_due_teacher_retries(adapter: WorldAdapter) -> int:
+    """Requeue graph-selected Qwen work after its bounded backoff."""
+    from domains.teacher_dispatch import MAX_ASYNC_QWEN_ATTEMPTS
+
+    sub, native = adapter.s, adapter.inner
+    now = time.time()
+    released = 0
+    hosts = list(sub.nodes("HostActionRequest"))
+    for teacher_request in list(sub.nodes("TeacherRequest")):
+        if not native.has_node(teacher_request):
+            continue
+        attrs = sub.node(teacher_request)["attrs"]
+        retry_host = None
+        for host in hosts:
+            if not native.has_node(host):
+                continue
+            host_attrs = sub.node(host)["attrs"]
+            if (host_attrs.get("action") == "teacher"
+                    and host_attrs.get("source") == teacher_request
+                    and host_attrs.get("status") == "failed"):
+                retry_host = host
+        # One-time migration for the live reply-fix request that failed before
+        # attempt metadata existed. Keep this limited to that graph-selected
+        # curriculum kind; historical code-writing pilot failures stay intact.
+        if (retry_host is not None
+                and attrs.get("status") == "unavailable"
+                and attrs.get("teacher_tier") == "llm"
+                and attrs.get("question_kind") == "generalize_reply_fix_capability"
+                and int(attrs.get("teacher_attempt_count") or 0) == 0
+                and attrs.get("failure_kind") == "TeacherTransportError"):
+            native.set_attr(teacher_request, "status", "requested")
+            native.set_attr(teacher_request, "teacher_attempt_count", 1)
+            native.set_attr(teacher_request, "teacher_retry_count", 1)
+            native.set_attr(teacher_request, "teacher_retry_after", now)
+            attrs = sub.node(teacher_request)["attrs"]
+        if (attrs.get("status") != "requested"
+                or attrs.get("teacher_tier") != "llm"
+                or int(attrs.get("teacher_attempt_count") or 0) >= MAX_ASYNC_QWEN_ATTEMPTS
+                or int(attrs.get("teacher_retry_count") or 0) < 1
+                or float(attrs.get("teacher_retry_after") or 0) > now):
+            continue
+        if retry_host is None:
+            continue
+        native.set_attr(retry_host, "status", "requested")
+        native.set_attr(retry_host, "teacher_io_token", None)
+        for task in native.neighbours(retry_host, "scheduled_as"):
+            if native.has_node(task):
+                native.set_attr(task, "status", "requested")
+        native.set_attr(teacher_request, "teacher_retry_after", None)
+        released += 1
+    return released
+
+
 def _execute_host_action_requests(state: DaemonState, world_ctx=None) -> int:
     """Execute graph-requested host work and write a receipt for every request.
 
@@ -4210,7 +4885,9 @@ def _execute_host_action_requests(state: DaemonState, world_ctx=None) -> int:
     adapter = state.adapter
     sub, native = adapter.s, adapter.inner
     handlers = _host_action_handlers(state, world_ctx)
-    completed = _complete_pending_search_host_actions(state)
+    _release_due_teacher_retries(adapter)
+    completed = (_complete_pending_search_host_actions(state)
+                 + _complete_pending_teacher_host_actions(state))
     for request in list(sub.nodes("HostActionRequest")):
         if not native.has_node(request):
             continue
@@ -4242,6 +4919,23 @@ def _execute_host_action_requests(state: DaemonState, world_ctx=None) -> int:
                             native.set_attr(task, "status", "host_requested")
                     continue
                 if isinstance(result, dict) and result.get("host_action_pending"):
+                    if result.get("pending_kind") == "teacher":
+                        host_token = f"teacher:{int(request.value)}:{time.monotonic_ns()}"
+                        teacher_request = srs.NodeID(result["request_id"])
+                        native.set_attr(request, "status", "io_pending")
+                        native.set_attr(request, "teacher_io_token", host_token)
+                        if native.has_node(teacher_request):
+                            native.set_attr(teacher_request, "teacher_io_token", host_token)
+                        for task in tasks:
+                            if native.has_node(task):
+                                native.set_attr(task, "status", "io_pending")
+                        state.pending_teacher_host_actions[int(request.value)] = {
+                            "action": action, "attrs": receipt_attrs, "tasks": tasks,
+                            "request_id": int(result["request_id"]),
+                            "request_fingerprint": result["request_fingerprint"],
+                            "future": result["future"], "host_token": host_token,
+                        }
+                        continue
                     host_token = f"host:{int(request.value)}:{time.monotonic_ns()}"
                     native.set_attr(request, "status", "io_pending")
                     native.set_attr(request, "search_io_token", host_token)
@@ -4286,6 +4980,12 @@ _IDLE_KEEPALIVE_S = 1.0  # tick at least this often even with no explicit signal
                           # so time-independent reflex/dispatch work can still progress
 
 
+def _trace_native_tick(stage: str) -> None:
+    """Opt-in boundary trace for isolating native tick-thread crashes."""
+    if os.environ.get("OCELOT_NATIVE_TICK_TRACE") == "1":
+        log(f"native tick trace: {stage}")
+
+
 def tick_loop(state: DaemonState, stop: threading.Event, hz: float,
               dispatch_every: int, runs_dir: str, fetch_every: int = 0,
               browse_every: int = 0, voice_ctx: "VoiceCtx | None" = None,
@@ -4326,14 +5026,41 @@ def tick_loop(state: DaemonState, stop: threading.Event, hz: float,
             state.tick_active = True
             progressed = 0
             try:
-                budget, quantum = _async_cycle_budget(state.adapter)
+                # If the boot graph has no budget node, retain the documented
+                # legacy tick contract instead of rescanning an absent node
+                # type on every idle cycle. A present graph-selected budget
+                # is refreshed by its stable node id below.
+                if (state.async_cycle_budget is not None
+                        and time.monotonic() - state.async_cycle_budget_checked_at >= 2.0):
+                    _trace_native_tick("before_async_budget_refresh")
+                    (state.async_cycle_budget,
+                     state.async_cycle_quantum) = _async_cycle_budget(
+                        state.adapter, state.async_cycle_budget)
+                    state.async_cycle_budget_checked_at = time.monotonic()
+                    _trace_native_tick("after_async_budget_refresh")
+                budget, quantum = (state.async_cycle_budget,
+                                   state.async_cycle_quantum)
                 if quantum is None:
+                    _trace_native_tick("before_adapter_tick")
                     progressed = state.adapter.tick()
+                    _trace_native_tick("after_adapter_tick")
                 else:
+                    _trace_native_tick("before_adapter_tick_bounded")
                     progressed = state.adapter.tick(max_steps=quantum)
+                    _trace_native_tick("after_adapter_tick_bounded")
                     _record_async_cycle_consumption(
                         state.adapter, budget, quantum, progressed
                     )
+                # A staged teacher construction already represents a graph-
+                # selected replay task. This evaluator only records independent
+                # outcomes; graph rules decide whether the lesson is adopted.
+                try:
+                    _trace_native_tick("before_teacher_construction_replay")
+                    from domains.teacher_construction_replay import evaluate_pending
+                    evaluate_pending(state.adapter)
+                    _trace_native_tick("after_teacher_construction_replay")
+                except Exception as exc:  # keep the unattended learner recoverable
+                    log(f"teacher construction replay deferred: {type(exc).__name__}")
                 # ``run_cycle(default)`` prioritises the default-mode
                 # schedule and can defer a newly ingested instruction rule
                 # population indefinitely.  A pending turn is graph evidence
@@ -4344,7 +5071,6 @@ def tick_loop(state: DaemonState, stop: threading.Event, hz: float,
                     progressed += int(
                         state.adapter.settle_post_comprehension_authority(
                             list(state.pending_turns)))
-                    import substrate_rs as srs
                     completed_turns = []
                     for turn_id, text in state.pending_turns.items():
                         reply = state.adapter.release_graph_selected_response(
@@ -4375,17 +5101,52 @@ def tick_loop(state: DaemonState, stop: threading.Event, hz: float,
                                              reply_from="agent")
                     for turn_id in completed_turns:
                         state.pending_turns.pop(turn_id, None)
+                # Programming replay records evidence only. The seed graph
+                # decides whether that evidence authorizes codebook install;
+                # this host call executes only the resulting adoption request.
+                try:
+                    _trace_native_tick("before_program_replay")
+                    from domains.qwen_program_replay import (
+                        apply_adoptions_pending, evaluate_pending,
+                    )
+                    if evaluate_pending(state.adapter):
+                        progressed += int(state.adapter.comprehend())
+                    if apply_adoptions_pending(state.adapter):
+                        progressed += int(state.adapter.comprehend())
+                    _trace_native_tick("after_program_replay")
+                except Exception as exc:  # an evaluator failure stays local
+                    log(f"Qwen program replay deferred: {type(exc).__name__}: {exc}")
+                # Graph narration shares the tick owner's native graph access;
+                # monitor threads only publish already-cached status.
+                try:
+                    _trace_native_tick("before_narration")
+                    _narrate_tick(state)
+                    _trace_native_tick("after_narration")
+                except Exception as exc:  # narration is optional and recoverable
+                    log(f"self-improvement narration deferred: {type(exc).__name__}")
                 state.last_tick_error = ""
             except Exception as e:  # noqa: BLE001 -- never let one bad tick kill the loop
                 state.last_tick_error = f"{type(e).__name__}: {e}"
                 log(f"tick error (continuing): {e}")
+                if os.environ.get("OCELOT_NATIVE_TICK_TRACE") == "1":
+                    log("tick exception traceback:\n" + traceback.format_exc())
             finally:
                 state.tick_active = False
                 state.last_tick_mono = time.monotonic()
+                _trace_native_tick("before_node_count_snapshot")
                 state.node_count_snapshot = state.adapter.s.node_count()
+                _trace_native_tick("after_node_count_snapshot")
+                if time.monotonic() - state.auto_approve_snapshot_at >= 5.0:
+                    try:
+                        state.auto_approve_snapshot = auto_appr.policy_status(
+                            state.adapter)
+                        state.auto_approve_snapshot_at = time.monotonic()
+                    except Exception:  # noqa: BLE001 -- retain last known snapshot
+                        pass
             state.ticks += 1
         last_tick = now
         with AGENT_LOCK:
+            _trace_native_tick("before_host_actions")
             if evaluation_action_client is None:
                 completed = _execute_host_action_requests(state, world_ctx)
             else:
@@ -4394,6 +5155,7 @@ def tick_loop(state: DaemonState, stop: threading.Event, hz: float,
                 from evaluation.p0a.graph_proposals import execute_evaluation_graph_proposals
                 completed = execute_evaluation_graph_proposals(
                     state.adapter, evaluation_action_client, logical_time=state.ticks)
+            _trace_native_tick("after_host_actions")
             # Voice is an external queue: draining it on a wake is mechanical
             # event handling, not a graph-cognitive periodic policy.
             if voice_ctx is not None and evaluation_action_client is None:
@@ -4432,53 +5194,39 @@ def tick_loop(state: DaemonState, stop: threading.Event, hz: float,
                     if state.adapter.inner.has_node(task):
                         state.adapter.inner.set_attr(task, "status", "host_requested")
         state.pending_search_host_actions.clear()
+        for host_id, pending in list(state.pending_teacher_host_actions.items()):
+            pending["future"].cancel()
+            request = srs.NodeID(pending["request_id"])
+            if (state.adapter.inner.has_node(request)
+                    and state.adapter.s.node(request)["attrs"].get(
+                        "teacher_io_token") == pending["host_token"]):
+                state.adapter.inner.set_attr(request, "status", "requested")
+                state.adapter.inner.set_attr(request, "teacher_io_token", None)
+            host = srs.NodeID(host_id)
+            if (state.adapter.inner.has_node(host)
+                    and state.adapter.s.node(host)["attrs"].get(
+                        "teacher_io_token") == pending["host_token"]):
+                state.adapter.inner.set_attr(host, "status", "requested")
+                state.adapter.inner.set_attr(host, "teacher_io_token", None)
+                for task in state.adapter.inner.neighbours(host, "scheduled_as"):
+                    if state.adapter.inner.has_node(task):
+                        state.adapter.inner.set_attr(task, "status", "host_requested")
+        state.pending_teacher_host_actions.clear()
     state.search_io_executor.shutdown(wait=False, cancel_futures=True)
+    state.teacher_io_executor.shutdown(wait=False, cancel_futures=True)
     state.runtime_state = "stopped"
     log("tick loop stopped")
 
 
 def monitor_loop(state: DaemonState, stop: threading.Event,
                  status_every: float = 5.0, session_every: float = 2.0) -> None:
-    """Publishes periodic `status` SSE events and `session_update` events on
-    Experiment status changes (a mechanical before/after diff of list_sessions,
-    not a decision)."""
+    """Publish cached status only; native graph reads stay on owner threads."""
     last_status = 0.0
-    last_session = 0.0
     while not stop.is_set():
         now = time.monotonic()
         if now - last_status >= status_every:
             last_status = now
             state.publish_event({"type": "status", **_status_dict(state)})
-        if now - last_session >= session_every:
-            last_session = now
-            try:
-                sessions = list_sessions(state.adapter)
-            except Exception:  # noqa: BLE001
-                sessions = []
-            for sess in sessions:
-                sid = sess["id"]
-                prev = state._sessions_prev.get(sid)
-                if prev != sess["status"]:
-                    state._sessions_prev[sid] = sess["status"]
-                    state.publish_event({"type": "session_update", "id": sid,
-                                         "status": sess["status"]})
-            try:
-                pipe = list_self_improvement(state.adapter)
-                digest = tuple((i["self_concern_id"], i["stage"], i["experiment_id"])
-                               for i in pipe.get("items") or [])
-                if digest != state._improvement_prev:
-                    state._improvement_prev = digest
-                    state.publish_event({"type": "self_improvement_update", **pipe})
-            except Exception:  # noqa: BLE001
-                pass
-            # Autonomy narration: a concluded pipeline transition (Experiment
-            # done/failed, Adoption minted, promoted concern processed) becomes
-            # ONE agent-initiated chat turn per pass — mechanical read of
-            # un-narrated nodes, marker on the node so a restart never repeats.
-            try:
-                _narrate_tick(state)
-            except Exception:  # noqa: BLE001
-                pass
         stop.wait(0.5)
 
 
@@ -4767,6 +5515,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._enroll(state)
         if path == "/api/ingest":
             return self._ingest(state)
+        if path == "/api/learning/conversation-evaluation":
+            return self._ingest_conversation_evaluation(state)
         if path.startswith("/api/proposals/") and path.endswith("/approve"):
             pid_str = path[len("/api/proposals/"):-len("/approve")]
             return self._approve_proposal(state, pid_str)
@@ -4877,6 +5627,34 @@ class Handler(BaseHTTPRequestHandler):
                 state.publish_event({"type": "self_concern_update",
                                      "id": str(result["concern_id"]),
                                      "status": "noted"})
+        return self._json(result, 200 if result.get("ok") else 400)
+
+    def _ingest_conversation_evaluation(self, state: DaemonState) -> None:
+        length = int(self.headers.get("Content-Length", 0) or 0)
+        if length <= 0 or length > 512_000:
+            return self._json({"ok": False, "error": "report must be between 1 byte and 512 KB"}, 413)
+        raw = self.rfile.read(length)
+        try:
+            payload = json.loads(raw)
+        except Exception:
+            return self._json({"ok": False, "error": "bad json"}, 400)
+        try:
+            from domains.conversation_panel_ingest import ingest
+            with AGENT_LOCK:
+                result = ingest(state.adapter, payload)
+        except Exception as exc:  # a bad report cannot interrupt the daemon
+            return self._json({"ok": False,
+                               "error": f"{type(exc).__name__}: {str(exc)[:240]}"}, 500)
+        if result.get("ok"):
+            state.dirty.set()
+            state.publish_event({"type": "conversation_evaluation_update",
+                                 "batch_id": result.get("batch_id"),
+                                 "concern_ids": result.get("concern_ids", []),
+                                 "duplicate": result.get("duplicate", False)})
+            for concern_id in result.get("concern_ids", []):
+                state.publish_event({"type": "self_concern_update",
+                                     "id": str(concern_id), "status": "noted",
+                                     "source": "independent_evaluation"})
         return self._json(result, 200 if result.get("ok") else 400)
 
     def _enroll(self, state: DaemonState) -> None:
@@ -5043,6 +5821,8 @@ class Handler(BaseHTTPRequestHandler):
                 status = auto_appr.policy_status(state.adapter)
         except Exception as e:  # noqa: BLE001
             return self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+        state.auto_approve_snapshot = dict(status)
+        state.auto_approve_snapshot_at = time.monotonic()
         state.publish_event({"type": "auto_approve_update", **status})
         return self._json({"ok": True, **status})
 
@@ -5149,11 +5929,19 @@ def main() -> int:
                     help="deprecated compatibility flag; graph requests concern work")
     ap.add_argument("--steer-every", type=int, default=0,
                     help="deprecated compatibility flag; graph requests steering work")
-    ap.add_argument("--no-llm", action="store_true",
+    llm_mode = ap.add_mutually_exclusive_group()
+    llm_mode.add_argument("--no-llm", action="store_true",
                     help="hard kill-switch for hosted-LLM assistance: sets OZMA_NO_LLM=1 "
                          "before any teacher chain is constructed (domains/no_llm.py), so "
                          "every LLM link is skipped and chains fall through to their "
                          "honest-miss paths; an attempted hosted call raises loudly")
+    llm_mode.add_argument("--local-qwen", action="store_true",
+                    help="explicitly enable graph-requested local Qwen assistance via "
+                         "Arcangel; teacher I/O is asynchronous, Qwen evidence remains "
+                         "untrusted, and no hosted OpenAI teacher is attached")
+    ap.add_argument("--qwen-journal-dir",
+                    default=os.path.expanduser("~/.local/state/jabberwock-local-qwen/teacher-calls"),
+                    help="per-request local Qwen call journal directory")
     ap.add_argument("--study-every", type=int, default=0,
                     help="deprecated compatibility flag; graph requests study work")
     ap.add_argument("--close-every", type=int, default=0,
@@ -5224,6 +6012,16 @@ def main() -> int:
         os.environ["OZMA_NO_LLM"] = "1"
         log("OZMA_NO_LLM=1 — hosted-LLM assistance disabled for this run "
             "(teacher chains fall through to their non-LLM links / honest miss)")
+    elif args.local_qwen:
+        # This is a separate, explicit opt-in profile. Only graph-selected
+        # TeacherRequests use the Qwen transport; hosted teachers are not
+        # attached, and the normal production --no-llm profile is unchanged.
+        os.environ.pop("OZMA_NO_LLM", None)
+        os.environ["OCELOT_TEACHER"] = "arcangel"
+        qwen_journal_dir = Path(args.qwen_journal_dir).expanduser()
+        qwen_journal_dir.mkdir(parents=True, exist_ok=True)
+        os.environ["OCELOT_QWEN_JOURNAL_DIR"] = str(qwen_journal_dir)
+        log("local Qwen enabled for graph-selected teacher requests only")
 
     log(f"booting (ckpt-dir={ckpt_dir}, interval={args.interval}s, tick={args.tick_hz}Hz, "
         f"seeds={args.seeds})")
@@ -5231,6 +6029,11 @@ def main() -> int:
         ckpt_dir, args.seeds,
         strict_profile=args.strict_seed_profile_checkpoints,
         content_manifest=args.conversation_content_manifest)
+    # Capability observation for graph policies. Local-Qwen escalation is
+    # available only in the explicitly opted-in service; this prevents a
+    # persisted concern from creating unusable LLM work in no-LLM profiles.
+    adapter.s.set_attr(adapter.agent, "local_qwen_teacher_enabled",
+                       1 if args.local_qwen else 0)
     # Wave 2 (Deep-Reader): set explicitly AFTER boot/load either way, since
     # `WorldAdapter.load()` (the resume path) bypasses `__init__` and always
     # restores `shadow_read=False` — the CLI flag is the single source of
@@ -5271,7 +6074,8 @@ def main() -> int:
 
     if args.attach_libraries:
         try:
-            rep = _attach_default_libraries(adapter, enable_llm=not args.no_llm)
+            rep = _attach_default_libraries(
+                adapter, enable_llm=not args.no_llm and not args.local_qwen)
             log(f"libraries attached: teachers={rep['teachers']}, "
                 f"structured_teacher={rep['teacher']}, skipped={rep['skipped']}")
         except Exception as e:  # noqa: BLE001 -- reference data dirs may be absent

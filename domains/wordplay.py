@@ -11,8 +11,9 @@ DISCIPLINE (CLAUDE.md). This is a BOUNDARY CLASSIFIER over GROUNDED reference
 signals — the same admissible class as `domains/function_word_reference` and
 `domains/comprehend_text`:
 
-  * known-ness / part-of-speech / gloss come from Wiktionary
-    (`wiktionary_reference`, a real reference slab), NOT a hand-authored list;
+    * known-ness / part-of-speech / gloss come from Wiktionary
+    (`wiktionary_reference`) or the learner's corpus-derived `VocabEntry`
+    graph, NOT a hand-authored word list;
   * the derivational-affix meanings are a CLOSED reference table — a morphology
     fact about a handful of suffixes (-ation names an act, -ify makes a verb,
     -ous makes an adjective), the same closed-class-reference shape as
@@ -64,6 +65,37 @@ def _gloss(low: str) -> Optional[str]:
         return _wikt.wiktionary_gloss(low, "en")
     except Exception:
         return None
+
+
+def _grounded_vocabulary_entry(low: str, substrate=None) -> Optional[dict]:
+    """Read the agent's corpus-derived vocabulary when Wiktionary is sparse.
+
+    The conversation profile carries Brown/persona-chat `VocabEntry` nodes.
+    `vocabulary_base.lookup` uses those held nodes when available and the same
+    generated seed as a no-graph fallback. This prevents a missing dictionary
+    entry from turning ordinary vocabulary into a playful coinage.
+    """
+    try:
+        from domains.vocabulary_base import lookup
+        return lookup(low, substrate)
+    except Exception:
+        return None
+
+
+def _is_grounded_ordinary_derivative(low: str, substrate=None) -> bool:
+    """Reject a productive-affix reading when a grounded base explains it."""
+    if _grounded_vocabulary_entry(low, substrate):
+        return True
+    candidates = []
+    # English -ability/-ibility commonly derives from a held adjective whose
+    # spelling is not recoverable by simply stripping -ity (capable ->
+    # capability, flexible -> flexibility). Require a corpus-grounded base.
+    if low.endswith("ability") and len(low) > len("ability"):
+        candidates.append(low[:-len("ability")] + "able")
+    if low.endswith("ibility") and len(low) > len("ibility"):
+        candidates.append(low[:-len("ibility")] + "ible")
+    return any(_grounded_vocabulary_entry(candidate, substrate)
+               for candidate in candidates)
 
 
 def _is_function(low: str) -> bool:
@@ -252,7 +284,8 @@ def _blend_analysis(low: str, in_definition_request: bool) -> Optional[dict]:
 
 
 def detect_coinage(token: str, *, sentence_initial: bool = False,
-                   in_definition_request: bool = False) -> Optional[dict]:
+                   in_definition_request: bool = False,
+                   substrate=None) -> Optional[dict]:
     """Classify one TOKEN as a playful coinage. Returns an analysis dict
     (kind='affix' | 'blend' | 'nonce') or None when it is NOT a coinage:
       * a function / politeness word              -> None
@@ -276,6 +309,11 @@ def detect_coinage(token: str, *, sentence_initial: bool = False,
         return None                          # a pure proper noun (Zanzibar)
     if known:
         return _blend_analysis(low, in_definition_request)
+    # Missing Wiktionary data is not evidence of a nonce word. Prefer the
+    # learner's corpus-derived vocabulary and its regular -ability/-ibility
+    # bases before attempting a shape-inferred playful gloss.
+    if _is_grounded_ordinary_derivative(low, substrate):
+        return None
     return _affix_analysis(low)              # OOV -> morphological reading
 
 
@@ -290,7 +328,12 @@ def _is_definition_request(text: str) -> bool:
     return False
 
 
-def find_coinage(text: str) -> Optional[dict]:
+def is_definition_request(text: str) -> bool:
+    """Whether the utterance explicitly asks for a word meaning."""
+    return _is_definition_request(text)
+
+
+def find_coinage(text: str, substrate=None) -> Optional[dict]:
     """Scan a sentence and return the FIRST token that is a playful coinage
     (with its analysis), else None. The leading verb / function / self words
     fall through detect_coinage; a real proper noun or opaque unknown returns
@@ -299,7 +342,8 @@ def find_coinage(text: str) -> Optional[dict]:
     defreq = _is_definition_request(text)
     for i, raw in enumerate(toks):
         analysis = detect_coinage(raw, sentence_initial=(i == 0),
-                                  in_definition_request=defreq)
+                                  in_definition_request=defreq,
+                                  substrate=substrate)
         if analysis:
             return analysis
     return None

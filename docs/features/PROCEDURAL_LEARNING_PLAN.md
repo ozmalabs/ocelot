@@ -1,0 +1,2523 @@
+# Learning executable procedures from deliberate plans
+
+Proposed 2026-12-13. This engineering plan extends the
+[development backlog](DEVELOPMENT_PLAN.md). The [cognition build plan](../research/engine_substrate/COGNITION_BUILD_PLAN_20261010.md)
+governs scientific sequencing and evidence gates. No new runtime behaviour or
+experimental result is claimed here.
+
+## Hypothesis
+
+Cognition can turn the parts of a solution that repeatedly work into a
+procedure that a lower order can execute. A subsequent plan can invoke that
+procedure as one operation. The amount of deliberation saved should be
+measurable even after charging for learning, lookup, feedback and repair.
+
+### Scope priority
+
+The remaining objective is reusable, revisable procedure structure. A procedure
+must carry across domains by matching roles and causal relations rather than
+surface labels; it must also admit evidence-backed simplification and
+expansion so the same learned structure can cover a wider set of situations.
+Motor delegation is an important application and comparison, but completing
+motor-specific parity is not a substitute for cross-domain reuse and procedure
+revision. Keep those two capabilities as the primary completion gates.
+
+For example, a driver can decide where to turn while lane keeping continuously
+adjusts steering to perceived drift. A changed destination should leave lane
+keeping intact. An unfamiliar steering response should recruit help for that
+control problem. “Local” means the relevant authority scope can continue
+without a higher-order decision on every step. It implies no particular
+processor, thread or anatomical location.
+
+### Research basis and limits
+
+- [Taatgen and Lee (2003)](https://pubmed.ncbi.nlm.nih.gov/12916582/) model
+  skill acquisition by combining production rules. This gives a computational
+  precedent for learning executable structure.
+- [Kawai et al. (2015)](https://pubmed.ncbi.nlm.nih.gov/25892304/) found
+  different dependencies for learning and executing a trained rat motor
+  skill. This motivates withdrawing the teaching mechanism after acquisition.
+  It does not establish a universal neural compiler.
+- [Engström et al. (2017)](https://pubmed.ncbi.nlm.nih.gov/28186421/) report
+  selective effects of cognitive load across driving subtasks. Measure both
+  the practised task and competing work.
+- [Online planning of sequential actions (2026)](https://pubmed.ncbi.nlm.nih.gov/42270469/)
+  reviews preparation of future actions during execution. Preserve local
+  anticipation and test whether higher-order search is still needed.
+- [Diedrichsen and Kornysheva (2015)](https://pubmed.ncbi.nlm.nih.gov/25746123/)
+  review hierarchical motor chunks and their flexible reuse in novel
+  sequences. This supports testing a reusable intermediate program whose
+  boundary and parameters can vary, rather than treating an entire practiced
+  sequence as indivisible. Transfer is context sensitive: [motor sequence
+  transfer experiments](https://pmc.ncbi.nlm.nih.gov/articles/PMC4656827/)
+  show that changing superficial task context can disrupt transfer. Source
+  similarity alone is therefore insufficient; evaluate target-local boundaries,
+  constraints and outcomes, and include unrelated-source controls.
+
+## Proposed graph contract
+
+Keep the [M-by-N capability model](../research/engine_substrate/capability_collapse.md).
+Use Rust-evaluated graph rules for construction, selection, learning and
+execution. Python may emit seeds, transduce observations and measure runs.
+The evaluator must never supply a branch, skill boundary or correct action.
+
+| Object | Responsibility |
+|---|---|
+| Plan candidate | Describe a possible route. Retain the source request, model epoch and path arrivals. Imagination grants no authority. |
+| Verified history | Join each issued step to its actual observation and unique receipt. Keep corrections, interruptions and departures from the proposed route. |
+| Procedure definition | Link a versioned graph of operations to the intended outcome, entry conditions, parameter roles, expected changes, branch guards, termination and resource limits. Retain source goal identity and goal-state lineage for evaluation without treating either identifier as a transferable semantic label. |
+| Invocation | Bind current objects, body, goal, scope and epoch. Own the current step, pending receipt, remaining budget and return point. Concurrent calls share no mutable cursor. |
+| Capability evidence | Qualify a specific version within the evidenced context and channel boundaries. Retain source histories, counterexamples and dependencies for repair. |
+
+Keep existing scalar outcome compilation working. A procedure may implement a
+`CapabilityOutcome` for a given scope. A link to that outcome alone cannot
+authorize an action. Start with an opt-in consumer and preserve existing
+behaviour when it is disabled or no qualified procedure matches.
+
+On invocation, validate current bindings and authority. Prepare a successor
+using fresh observations. Release through the existing action gate. Advance
+once on a matching receipt, then check completion before selecting another
+step. A familiar deviation can take a verified local branch. An unknown
+deviation, expired deadline or changed goal cancels pending release and
+reports the residual and last verified state to the owning scope. Existing
+recovery interrupts take priority. A verified failure revokes the affected
+qualification. Preserve the old definition for diagnosis and require fresh
+evidence before activating a repaired version.
+
+## Implementation sequence
+
+Each numbered unit should be independently reviewable. Start with the
+smallest test that can disprove the need for new machinery.
+
+### Active execution order
+
+The remaining work is limited to cross-domain procedure reuse and
+evidence-backed procedure widening or simplification. The earlier
+motor-delegation framing is context for why executable procedures matter; it
+is not an additional completion gate for this plan. Execute the remaining work
+in this order:
+
+1. **Make target bindings evidence-derived.** Infer role bindings from target
+   observations and verified effects. Require compatible entry/effect,
+   timing, intervention units and authority. For ambiguity, run a bounded
+   information-seeking probe only when it is authorized; otherwise abstain.
+2. **Prove reuse across domains.** Evaluate source-assisted and independent
+   learning on the same held-out target contexts, including unrelated-source
+   controls. Count acquisition, adaptation, lookup, execution and recovery
+   work. Include interior reuse between target-specific prefix and suffix.
+3. **Transfer revisions.** Qualify expansion branches from distinct source
+   domains, bind and verify them in a held-out third domain, and test against
+   the immutable parent, independent rediscovery and unrelated sources.
+4. **Measure wider coverage safely.** Compare expansion and simplification on
+   a frozen, multi-domain context set. Record newly covered contexts, retained
+   callers, abstentions, false activations and regressions. Keep revisions
+   inactive unless the evidence supports wider use without unacceptable
+   regressions; preserve rollback to the parent.
+5. **Estimate when reuse pays.** Repeat matched trials until cumulative work
+   can establish a reuse break-even point, or report that the evidence remains
+   insufficient. Do not substitute projected costs for a paired control.
+
+The checkboxes below are implementation and evidence tasks under this order.
+Completed synthetic fixtures are intermediate evidence, not grounds to claim
+general transfer or broad coverage.
+
+### 0. Establish the baseline
+
+- [x] Record revision, working-tree changes, native engine provenance, seed
+  hashes and exact test outcomes. Reproduce the four previously observed
+  humanoid failures involving persistent surprise and curiosity about
+  untried pairs. Trace selection and receipt attribution before changing
+  expectations. Complete the capability suites and record timeouts separately.
+- [x] Trace one successful plan through actual release, receipt, qualification
+  and later recall. Record missing links. If a working path already exists,
+  exercise it in unit 1 before extending the schema.
+
+#### Baseline result, 2026-12-13
+
+The working tree at `ed2615501bdb78e447368d28eb50856c85118ef4` already had
+unrelated edits. They were left untouched. The native engine artifact existed.
+The baseline artifacts were:
+
+| Artifact | SHA-256 |
+|---|---|
+| `seeds/cognition_planner.json` | `da88ffd8bdc953f34807849965452a4191a9c1f4d87d1bb7e2cfcaf912ece99f` |
+| `seeds/capability_collapse.json` | `fc4987f429e72b30ec040b4feb9de6dba832dc35aa712ba050c6dcf3e4a05551` |
+| `seeds/imagined_candidate_arbitration.json` | `84a9f98363304ab9c019a48189c667c05a847932ad9e5cf09c2322d70913ad98` |
+| `seeds/humanoid_adaptation.json` | `f556855d6cc30c5c3a8411d9c273a783aeaea720330033d698772c287928a6f2` |
+| `seeds/observed_sequence_learning.json` | `2a70e6d382e5f520f21f4240be8cc95d33276302d9375030cececabb45725fdf` |
+| `runners/dsl/python/substrate_rs/_native.abi3.so` | `3ceb5431062c788528f566579a176567082d916ab4c713d5669624b0c9f80983` |
+
+The engine provenance tests passed (10). The cognition planner and embodied
+program trajectory tests passed (50). The humanoid motor program suite initially
+had 38 passes and four failures. The two persistent-surprise cases failed to
+compose a two-member program. The two curiosity cases failed to compose the
+unprobed pair. Inspection traced all four to
+`ha_abs_close_motor_program_at_synthesis_fixpoint`: it could close a singleton
+before the graph's persistent-curiosity rules selected an eligible candidate.
+The close rule now defers only when configured curiosity authority, persistent
+residual, expansion permission and a compatible candidate all exist. The four
+failing cases then passed, and the full humanoid suite passed (42). This
+establishes a causal issue in motor expansion. It does not show cross-domain
+procedure reuse.
+
+The first capability collapse/control-fabric session stalled without a live
+pytest process and was stopped without a result. A later bounded run completed
+15 of 17 tests, then hung in
+`test_channel_practice_expands_only_evidenced_dimension_and_failure_revokes`.
+An isolated run and a 100-step native rules report traced unbounded progress to
+`cc_credit_channel_practice_success`: updating `credited` changed an
+`AddNodeIfAbsent` identity key, so every subsequent pass created duplicate
+evidence and practice traces. The mutable counter fields are now excluded from
+deduplication keys and initialized once. A regression assertion pins one
+evidence node, one trace and one receipt. The full pair now passes (17). An
+unrelated collected process returned `5 passed, 12 deselected` after 29m56s;
+its command is unavailable and is not counted as suite evidence.
+
+Source inspection and passing tests establish more than separate mechanisms.
+The opt-in `imagined_candidate_arbitration` seed reopens a current feasible
+planner candidate, creates a `SystemTwoDecisionRevision` and an
+`ActionRequest` for its first action. A matching authorization and verified
+observation can ground that candidate and commit its cognitive context. The
+`test_p5_planner_arbitration_receipt_chain` fixture exercises this handoff.
+This establishes candidate-to-first-action grounding in a synthetic fixture.
+
+The inspected chain does not establish execution and receipt verification for
+every step in the candidate's path, nor a learned procedure qualification
+that is later recalled and invoked as a unit. The motor sequence lifecycle
+does learn successor transitions from verified receipts, but no inspected
+fixture connects those transitions to the planner candidate's full path.
+Capability collapse compiles verified outcomes to lower-order capability
+programs, but the inspected tests do not establish that a procedure graph is
+what gets qualified and recalled. At baseline, the demonstrated boundary was
+first-action arbitration and grounding. The unresolved boundary then was
+whole-path receipt-backed acquisition, qualification, and subsequent recall.
+The production sink completes an authorized `ActionRequest`, marks a
+successful emission and assigns its `sink_receipt_id` in the native runtime
+(`runners/dsl/src/py.rs`). Grounding rules can require the matching request,
+authorization, source epoch, receipt ID and expected observed state. The
+existing integration fixture supplies this matching receipt and observation
+explicitly. This is consistent with the documented G3 boundary:
+`ActionAuthorization` is a matching single-use token required by native
+dispatch, with stop inhibition checked before sink invocation
+(`COGNITION_BUILD_P5_PREREG.md`, P5.E4.3). The imagined-arbitration seed
+intentionally does not create that token. Authorization is therefore a
+separate dispatch dependency, not a missing procedure-learning rule.
+
+The Phase 0 trace is now complete for the narrow native three-domain path
+described under unit 5: planner trials dispatch through G3 sinks, unique
+receipts and observations produce acquired procedures, two independent target
+histories qualify a binding, and the recalled target procedure completes
+through native sinks. This closes the baseline's missing-link inventory for
+that path. It does not establish broad cross-domain transfer or show that a
+source procedure improves target learning; those remain the active execution
+gaps in units 5 and 6.
+
+The baseline diagnostic
+`test_arbitration_grounding_does_not_advance_second_path_step` originally
+confirmed that arbitration retained both transitions but issued only the first
+request. Its updated assertion now confirms that a second request is emitted
+only after the first receipt is verified.
+
+At baseline, source review called for extending the arbitration fixture before
+changing runtime code. The following Phase 1 work supplies a partial synthetic
+receipt trace. Keep the four humanoid failures separate unless a later trace
+demonstrates they affect procedure invocation.
+
+#### Phase 1 progress, 2026-12-13
+
+The opt-in arbitration seed now closes each candidate's terminal arrival over
+its parent arrivals, creates a candidate-bound `ProcedureInvocation`, and
+issues a successor `ActionRequest` only after the current request has matching
+consumed authorization, sink receipt and verified expected-state observation.
+The generated request follows the child arrival on that candidate's path and
+records its step index and parent receipt. A changed source/model/goal/manifold
+snapshot withholds the next request. A verified but unexpected successor halts
+the invocation. The terminal receipt marks the candidate `whole_path_grounded`
+only when the ordered step count reaches the terminal depth. Each verified
+advance now moves the invocation's `current_path_arrival` edge and replaces its
+pending-action edge; terminal completion clears the final pending edge.
+
+The two-step linear fixture exercises both receipt handoffs and terminal
+qualification. It also confirms that the second request remains selected until
+its own receipt arrives and that a changed goal cancels it. The full planner
+suite passed (39), the process-lifting and process-transfer suites passed (14),
+the full humanoid program suite passed (42), and the cognition-profile
+integration suite passed (70). This is an opt-in graph fixture, not yet proof
+of production
+dispatch through unique reflex/sink resolution, a branching world, learned
+procedure extraction, or later recall. Two tied candidates have separate
+invocation nodes and cursors. Replaying the first receipt after the cursor
+advances leaves the second request as the only pending action. Explicit
+out-of-order receipt injection, withheld-request timeout, and procedure reuse
+remain open. Do not promote this partial trace to procedure
+qualification.
+
+The first request and every successor now also require a unique reflex for the
+action key; the action request retains that reflex's sink route. Missing or
+ambiguous initial reflexes block the candidate, while an ambiguous successor
+halts its invocation without moving the cursor. The planner suite now passes
+(42), cognition-profile integration passes (70), and engine provenance passes
+(10); `git diff --check` is clean. The regenerated arbitration seed hash is
+`2f50e4ebe63a3276f9e129d68eed2a9d06178a0b8158cdbfd0cf68021148a954`.
+
+An attempted end-to-end `fire_reflexes` fixture did not pass the native
+authorization route and was removed rather than counted as evidence. The
+verified boundary remains graph-level handoff with synthetic matching
+authorization/receipt fixtures. Actual native dispatch of an invoked procedure
+is still open alongside branching-world acquisition, learning, qualification,
+and later recall. The user's scope clarification remains central to units 5
+and 6: treat procedures as executable programs and focus the remaining work on
+cross-domain reuse plus evidence-backed expansion and simplification. Do not
+reopen the basic claim that practiced motor plans can execute without
+step-by-step deliberation; establish the missing transfer and widening links.
+
+Whole-path qualification now also creates a `ProcedureDefinition` candidate
+with ordered `ProcedureStep` nodes. Each extracted step retains its action key,
+sink route, precondition and expected state, source request and receipt, plus
+duration, projected values/times/widths, effort, and intervention unit from
+the path's model transition. The ordered program term retains those fields and
+the source-local operation labels. The candidate remains `unassessed`; this is
+an evidence-preserving bridge into the program representation, not
+qualification or cross-domain reuse. Duplicate terminal observations now
+leave the completed step count unchanged and `add_node_if_absent` keeps both
+the definition and its steps unique.
+
+`ProcessLiftingPolicy` now also forms an inactive `ProcedureProgramFamily`
+proposal from two receipt-verified procedure definitions when their source
+models and tasks differ and their program lengths match. Its native
+`AntiUnifyWitness` retains common sequence structure and abstracts differing
+operation/effect labels. The family stores both the common template and the
+two source-specific substitution witnesses, so target rebinding can be checked
+against retained evidence. Same-model, mismatched-arity and broken-feedback
+controls abstain.
+The existing process-lifting and exact process-transfer suites pass (16
+total).
+This extends proposal formation only: the family cannot execute, infer a
+target binding, or claim a transfer benefit. A new same-arity negative control
+also breaks the input/effect handoff in one source and in a third-domain
+target; neither family nor target binding is proposed. This confirms that the
+current relation gate rejects a broken receipt-chain shape, but it does not
+resolve positional matching or richer semantic compatibility. Target-side
+binding, fresh
+invocation and receipt verification, a source-disabled causal control, and
+evidence-backed expansion/simplification remain required.
+
+Extracted procedures now also carry a role program alongside the source-local
+program: each ordered step names its action, input state and effect state, and
+whether its input depends on the preceding receipt. A further relation records
+whether the previous effect matches the current input. Whole-path verified
+planner histories set `feedback_chain_status` only after their path receipts
+confirm that continuity. The source-local program and detailed `ProcedureStep`
+nodes remain intact. `ProcedureProgramFamily` anti-unification operates on the
+role program, preserving relation labels while abstracting domain-specific
+action and state names. The process-lifting rules propose a
+`ProcedureProgramBinding` when a whole-path receipt-verified procedure from a
+third model matches that structure. A qualification rule requires two
+receipt-verified procedures from different tasks in the target model, both
+matching the family roles. It records both histories and marks the binding
+execution-eligible and executable; same-task repeats do not qualify it. Tests
+cover third-model alignment, source-model rejection, incompatible arity,
+feedback continuity, same-task abstention and two-task qualification. The
+expansion lifecycle now also carries a held-out-qualified guarded revision
+through a distinct-domain family binding, two independent target histories,
+recovery dispatch, verified resume and parent completion. This cross-domain
+expansion composition still uses fixture-supplied revision evidence and
+graph-level receipts. The expanded revision's verified main path also seeds a
+second inactive family; that family qualifies two tasks in a fourth domain
+and its binding executes both target operations to completion using
+graph-level matching authorization and receipt fixtures. The guarded recovery
+extension remains local to the original expanded target. The native
+sink-backed expansion evaluation remains separate. The family proposal rule
+now also accepts an immutable simplification
+or expansion revision as a source exemplar when its evidence status records
+held-out receipt verification. A test confirms a simplified version can seed
+an inactive family with a different domain's procedure. Its derived local
+branch remains outside the shared main-path template and is dispatched under
+the target's own guard and receipt checks. The family stores source version IDs,
+evidence statuses, and the explicit `main_path_role_program_only` scope; it
+marks revision extensions as not transferred. Tests check this lineage for
+both simplified and expanded source revisions.
+
+A generic graph invocation consumer now accepts a parent `ProcedureCallRequest`
+bound to a qualified target program. It checks the requested entry and goal,
+requires a unique reflex for each operation, and emits ordinary `ActionRequest`
+nodes through the existing G3 gate. It advances only when authorization,
+request ID, action, sink route, epoch, sink receipt and observation agree, and
+when the observed effect equals the next step's input. It completes on the
+terminal effect; a verified mismatch or unresolved successor halts the call.
+It abstains on mismatched entry/goal bindings and halts on unresolved
+successors, unexpected effects, or duplicate receipt evidence. An end-to-end
+test dispatched both actions through registered native sinks and completed
+from their receipts. Controls verified that mismatched authorization and
+duplicate observations do not advance the cursor. Planner, embodied trajectory,
+response inhibition, process lifting and process transfer suites pass together
+(94 tests) against the rebuilt native extension.
+
+The end-to-end transfer fixture now lets graph rules form a family from two
+distinct source models, align and qualify a target binding from two target
+tasks, then dispatch that target program through native G3 receipts. Its
+source and target procedure histories are constructed as receipt-verified
+graph fixtures; they are not themselves acquired by running source-domain
+trials in this test. A repeated-counterexample rule also proposes an
+unassessed guarded-recovery-branch revision after two receipt-verified wrong
+effects at the same step and unexpected state in distinct task contexts. It
+retains both contexts and receipts, leaves the parent immutable, and requires
+held-out success evidence before promotion. A single failure does not propose
+an edit. Expansion promotion now checks that the held-out branch uses the same
+guarded counterexample state and returns to the parent's expected successor
+state. It creates an immutable candidate carrying a separate guarded recovery
+program and makes a local binding eligible only after receipt, coverage,
+constraint and regression gates pass. During execution, a matching verified
+unexpected state dispatches the recovery action; only its matching receipt and
+resume state advance the original program. A different unexpected state still
+halts the call. The native expansion evaluation compares the parent and
+expanded program in normal and blocked contexts: the parent solves the normal
+case and fails in the blocked case; the expanded program solves both. It
+checks a third, unmatched-state control, derives evaluation evidence from
+consumed authorizations, unique native receipts and observed target-world
+effects. The false-activation count records whether the recovery branch actually
+ran on the unmatched state, rather than inferring it from eventual goal
+failure. It promotes only after those measures pass, then exercises the
+promoted branch through the graph invocation rules and native sinks, including
+resume and terminal completion. The source repeated-counterexample histories
+and the recovery branch's held-out record remain fixture inputs in this test.
+Actual multi-domain acquisition now has a separate narrow integration path,
+but it has not yet been joined to expansion or evaluated across a frozen
+multi-domain suite. No result yet shows that a source procedure improved
+target learning or performance against a source-disabled control.
+
+A newer acquisition integration test closes the fixture-only source-history
+gap for one narrow three-domain path. It plans and runs two different source
+programs plus two independent target tasks through native G3 sinks, observes
+the effects from each small world, and lets receipt-gated planner rules extract
+the four `ProcedureDefinition` records. It preserves each step's request,
+consumed authorization, observation and sink receipt when importing those
+acquired histories into the transfer graph. The two source models form the
+family, the two target tasks qualify a binding, and the target program then
+runs to completion through its registered native sinks. This is acquisition
+and executable reuse evidence, not a source-disabled learning comparison or a
+measure of causal target benefit. It also exposed and fixed procedure IDs that
+collided when separate tasks produced the same action path: extracted IDs now
+include source model and task request identity as well as path identity.
+
+The simplification path proposes removing a step only after two distinct
+receipt-verified ablation contexts preserve entry, goal and constraints. It
+constructs a renumbered program, rebases the retained first operation's input
+to the original entry state, and recomputes feedback relations. The rebase is
+covered by ablation evidence: removing preparation changes the expected
+input, while two native sink contexts show the retained operation succeeds
+directly from the original entry. Held-out native sink runs then verify the
+revision and a no-target control. The proposal rule now also requires direct
+links from each ablation record to an emitted terminal action, its consumed
+authorization, and its verified goal observation, with request, epoch and
+receipt values matching across those nodes. Opaque receipt strings alone
+cannot trigger a revision, and the terminal receipt must occur in the nonempty
+ablation receipt list. Each ablation record links every action in its path;
+the rule requires those links to match the complete receipt list, and checks
+each action's authorization and observation against its request, epoch,
+receipt and expected effect. The terminal observation must reach the goal.
+The native evaluation executes and checks every action before creating these
+links. A repeated-context native control confirms that the lexicographically
+first evidence ID represents that context and only one proposal results.
+Opaque-receipt and missing-intermediate-action controls both abstain. The
+previous fixture-only positive test was replaced by this native integration
+evidence. A separate
+gate creates an immutable, non-executable candidate version only after a
+held-out evaluation record reports multiple receipt-verified cases, preserved
+coverage and constraints, and zero regressions or false activations. Tests
+reject one-context and weak-coverage evidence, check the transformed program,
+and verify that the parent remains unchanged. These tests supply evaluation
+records as graph fixtures; the system does not yet run the frozen evaluation
+suite itself. After this review, a passing held-out record also creates a
+local `ProcedureProgramBinding` for that immutable revision, with a linked
+qualification and receipt-history count. The binding is eligible for the
+generic call consumer without a cross-domain family edge; the executor accepts
+both whole-path-qualified originals and held-out-qualified revisions. In the
+native cross-domain call fixture, registered sinks now apply action-keyed
+transitions to a target world state; the subsequent observations are read from
+that resulting state rather than copied from expected effects. Matching native
+dispatch receipts and observations still gate each advancement. The
+process-lifting tests pass (10), and the combined planner, embodied trajectory,
+response inhibition, process lifting and process transfer suites pass (97)
+against the isolated rebuilt native extension. The workspace extension was
+restored afterward. A follow-up test calls the simplified version through
+that local binding, checks its emitted actions, supplies their matching
+consumed authorizations and verified receipts, and confirms completion. This
+establishes local revision recall and execution in a graph fixture. A dedicated
+evaluation integration test now runs both parent and
+proposed programs through native G3 sinks in two distinct held-out contexts.
+It reads observed effects from a target world, verifies consumed authorizations
+and unique sink receipts, compares coverage and constraints, and checks a
+no-target negative control does not reach the goal. It derives and attaches
+the held-out evaluation record from those runs, then verifies the promotion
+and local qualification rules create the revised version. The test sequences
+the candidate's ordinary `ActionRequest` steps in an isolated evaluator. It
+then acquires two source procedures in distinct models and an independent
+target history through planner trials and native sinks, imports their
+definitions with receipt-linked steps, authorizations and observations, and
+lets graph rules form the family and qualify its binding to the simplified
+revision. The `use_index` and `locate` actions consume matching authorizations
+and complete on native receipts and observed target effects. This joins native source
+acquisition, native held-out simplification, planner-extracted target
+qualification and native cross-domain invocation in one test. The parent
+procedure definition remains a fixture, but two distinct-context step
+ablations now execute through native G3 sinks. Their consumed authorizations,
+unique receipts and observed goal effects generate the `ProcedureAblationEvidence`
+nodes that trigger the proposal rule. This closes the fixture-evidence gap for
+proposing the simplification, while parent acquisition and the complete
+training-to-revision lifecycle remain open. This is sink-backed smoke evidence
+in small deterministic worlds, not the frozen multi-domain evaluation suite.
+A separate negative
+case supplies a passing-looking evaluation with only one receipt-verified
+history for two held-out cases; it creates neither a candidate version nor a
+local binding. The promotion gate therefore checks the count of verified
+histories against the held-out case count, in addition to the coverage,
+constraint, regression and false-activation fields, and requires at least two
+distinct held-out context IDs. A passing-looking evaluation with repeated
+context IDs is also rejected. The revision lifecycle
+test also composes that local binding with a distinct witnessed procedure
+family. It confirms family alignment creates a separate binding for the same
+revised version and independently qualifies it from another target-task
+history; the local binding remains family-free. This caught and fixed
+deduplication that previously treated any binding to a procedure as a duplicate
+and thereby blocked family-specific transfer. Both bindings can now coexist
+with distinct evidence and qualification scopes. The lower-level simplification
+unit test also runs parent and proposed terms against four deterministic held-out simulator
+cases and derives coverage, constraints, regressions, false activations and
+unique step-receipt counts from those runs before constructing the evaluation
+record. Those unit-test simulator receipts are not native G3 receipts; the
+dedicated sink-backed integration test supplies stronger native evidence for
+this narrow revision case.
+
+At this checkpoint the generated `imagined_candidate_arbitration` seed hash
+was `159acc8b73e7f0659d02e52a07ea0ba83549ee34739d76c3c62646ac93b54248`;
+the generated `process_lifting` seed hash was
+`e394ab772c5f51d3011e76f6c3bbb906a337f48e9fa5dbfcd8f28300a296fae5`.
+After adding full receipt-linked ablation traces, context evidence
+deduplication and entry rebinding, the focused native simplification and
+forged or incomplete trace controls pass (3), and the full
+planner, process-lifting and process-transfer suites pass (67) against the
+isolated rebuilt native extension. The workspace extension was restored to
+SHA-256 `a0246dbc28f8b21e92bc138d3dff4a69a8f5affad8f839596387e872fe9401f`.
+The profile-generalization and incompatible-unit controls then passed, and the
+same three suites passed (68). A witnessed difference in source duration and
+effort profiles can generalize; identical source profiles do not authorize an
+unwitnessed profile change, and the target must retain the shared unit.
+Cross-domain acquisition and execution now have a native sink-backed
+integration test. Its source histories are acquired through actual planner
+trials, and its target call runs through the generic procedure executor. An
+opt-in, default-off qualification route now accepts two distinct source models
+plus one whole-path receipt-verified target history; the existing two-target-
+history route remains the default. With the opt-in route, the target binding
+executes in a second target task using native actions and receipts. The
+source-disabled control has the same one target history but no family or
+binding, so a procedure call remains pending. An independent target-only
+planner trial solves the five-action target task with positive planner
+expansions; family-enabled invocation dispatches the same five target actions,
+including a two-step bound segment, with no planner request. This is evidence
+that source families can support earlier target procedure reuse and avoid
+replanning on that call. It does not yet show lower total learning cost. The
+source-assisted path pays for two source acquisitions and one target-local
+acquisition before reuse; the target-only comparison pays for two target
+acquisitions. The test
+then runs three separate target tasks through the same qualified binding and
+three independent target-only planner trials, all with native receipts. Source
+acquisition, target training, reuse and query work are reported separately.
+Across those stages, source-assisted transfer now uses 27 native action
+releases because it acquires three-step and four-step source procedures;
+target-only learning plus three queries uses 25. The three delegated calls
+use no planner expansions; the three planner trials have positive expansions.
+Planner expansions and action releases remain separate work measures. This
+two-release disadvantage in this small fixture does not show lower total work
+on a common cost scale or establish a reuse break-even point. The source-assisted
+route also retains one target-local history. In the integration test, the two
+source procedures, steps, requests, authorizations and observations are removed
+from the graph before the target history is imported. The family retains its
+witness, source models/tasks/versions and the source request/receipt ID sets; it
+still qualifies the target, and its binding completes three calls. The
+source-disabled control with the same target history has no family or binding.
+The retained manifest contains one request ID and receipt ID per source step;
+the source-free integration fixture asserts those sets before deleting the
+source traces. Synthetic definitions without linked step records remain usable
+in unit fixtures, but do not provide this lineage-strength evidence.
+Whole-path family induction still requires equal step counts and retains its
+timing-generalizing behavior. The native acquisition integration now uses
+three-step and four-step source procedures and verifies a two-step segment
+family inside a five-step target. It removes the source definitions and linked
+action evidence before importing target history; the family manifests still
+qualify the target, whose bound segment executes through native receipts. The
+two-step segment path requires complete unique source request/receipt manifests,
+verified adjacent steps, and linked state transitions. It first prefers an
+exact duration/effort/unit overlap. If none exists, a fallback can anti-unify
+duration and effort while preserving units, but only for positive profiles
+whose within-segment duration and effort ratios agree across the source pair,
+and only when one compatible overlap exists. It retains inclusive source
+profile ranges and those relative-profile constraints. Target windows must
+fall within those ranges and preserve the witnessed ratios. Out-of-range,
+wrong-shape and ambiguous target controls abstain. The native integration now
+acquires three-step and four-step sources with differing profiles, removes
+their traces, qualifies a five-step target from its receipt-verified history,
+and executes the reused two-step segment through native receipts. The family
+stays non-executable pending target qualification. Segment induction now
+supports lengths two through five, with a policy limit on maximum length and
+per-source start windows. The defaults cap search at 16 start positions per
+source, or 256 source-window pairs per length/profile lane. A test sets the
+window limit to one and confirms that a matching core beginning after that
+window is not considered. For each profile lane, induction promotes only a
+unique longest source overlap; a four-step family supersedes its nested shorter
+matches, while equal-length ambiguity abstains. A deterministic graph fixture
+adds a unique five-step overlap from differently named source domains. Their
+durations scale by 1x and 2x while preserving relative profile; a third-domain
+target at 1.5x qualifies its interior window from one locally verified history.
+The five-step family retains source trace lengths, and the binding records the
+unique target offset. Generalized three-step
+families retain per-position source ranges and relative duration/effort shape
+checks during target alignment. The generalized three-step fixture confirms a
+target profile inside those bounds. Lengths above five and search-budget
+scaling beyond the fixed cap remain open. Promoting evidence-backed expansions
+or simplifications into wider cross-domain families remains open.
+The regenerated `process_lifting` seed, including bounded profile fallback,
+passes the cognition planner, process-lifting and process-transfer suites
+together (77 tests). The native unequal-length-source integration exercises
+the variable-profile branch; graph fixtures separately cover bounded profile
+generalization, wrong relative-profile shapes and ambiguous overlaps.
+A reusable binding can now serve three calls in the same adapter: after a
+verified receipt, the executor removes
+the completed action from the agent's live dispatch queue while preserving its
+links from the call and invocation. This prevents stale requests from blocking
+the same reflex on a later call. More target contexts and a justified common
+work measure are needed before claiming net efficiency.
+Recovery branch execution now has native
+sink-backed held-out runs in the toy target world, though its triggering
+counterexamples and branch description remain fixture inputs. Family alignment
+now scans normalized contiguous windows and requires exactly one receipt-linked
+role match. Role profiles retain observed duration, effort and intervention
+unit. A positive native integration fixture uses a distinctive two-step profile
+to locate the source family inside a five-step target; an ambiguous
+repeated-profile control still abstains. A second ambiguity control repeats a
+generalized two-step profile in a longer target and also abstains. The bound
+call executes only the matched segment between target-dispatched prefix and
+suffix actions. The
+executor checks matched entry and terminal states and advances only on matching
+native sink receipts and observed effects. This demonstrates partial
+subprocedure execution in a small deterministic world.
+
+The role witness can generalize duration and effort values that differ across
+the two verified source procedures: a regression test binds a third procedure
+with new values. A control whose two sources show identical profiles rejects
+the same changed target profile, confirming that variation must be supported
+by source evidence. Repeating the generalized profile twice in one target also
+prevents binding. This is structural anti-unification, not an inferred safe
+range, so target-local qualification remains necessary. Unit compatibility
+currently requires the source exemplars and target to agree. The mechanism
+does not infer semantic roles from raw observations or establish transfer for
+unordered tasks. Broader tests should compare unrelated and fresh-source
+conditions, measure target learning separately, and verify that expanded or
+simplified revisions widen held-out coverage without regressing prior callers.
+Acquisition and call work are reported separately; lower cumulative work and
+amortization remain unestablished.
+
+Role induction still abstracts action, state and consequence values by
+position, and source structure has not yet predicted a target action before
+the target has produced a complete receipt-verified local trace in a frozen
+held-out task. Unit 5 now has positive partial-reuse execution and an ambiguity
+abstention control, but still needs observation-grounded role bindings,
+bounded profile-generalization and authority controls, an unordered-target
+abstention control, and a source-disabled target-learning comparison. The matched
+source-disabled planner comparison establishes per-call delegation only, not
+that source evidence reduces the target's learning work. Unit 6 has sink-backed
+smoke evaluations for expansion and simplification, and the simplified
+revision can be qualified and recalled;
+it still needs one frozen lifecycle showing a revision promoted from held-out
+evidence, wider cross-domain coverage, and no regressions in prior callers.
+Empirical gains in coverage or cost remain untested.
+
+The native reflex authorization and action authorization readers now accept
+text-valued DSL surfaces as well as scalar strings. Generated request IDs are
+text surfaces, so the scalar-only reader prevented native authorization when
+the request and one-use authorization otherwise matched. The workspace's
+pre-existing native extension was left untouched; test runs against the updated
+Rust behavior used an isolated build temporarily copied into place and then
+restored. The installed artifact and Rust source must be kept in sync when
+deploying or running tests.
+
+The end-to-end result advances the baseline trace through native dispatch,
+receipt-backed extraction, cross-domain binding and subprocedure execution for
+a linear candidate. Reduced cumulative work and broad held-out benefit remain
+unproven.
+
+Regenerated opt-in seed hashes after these changes:
+
+| Artifact | SHA-256 |
+|---|---|
+| `seeds/imagined_candidate_arbitration.json` | `159acc8b73e7f0659d02e52a07ea0ba83549ee34739d76c3c62646ac93b54248` |
+| `seeds/process_lifting.json` | `d45168d8e9aaad5c92a0183a41b0fd69097661bc831200535428981ab02918d4` |
+| `seeds/humanoid_adaptation.json` | `e51e5b89754857c7ccf3056c2d60e6c15904d45b5a14c3c168aed9ce9b81d41f` |
+| `seeds/capability_collapse.json` | `bef7ade696584b652d828d90aad1e81bae4722a1111ce892430e8692a1e12a69` |
+
+The capability evidence-key defect above is fixed, and all 17 capability
+collapse/control-fabric tests pass. The later-recall link for the narrow native
+three-domain path is now documented in the Phase 0 trace above; the broader
+cross-domain benefit and cost gates remain open under units 5 and 6.
+
+#### Baseline recheck, 2026-12-14
+
+All four baseline commands were rerun against the current worktree. Results:
+engine provenance: 9 passed, 1 skipped; cognition planner and embodied
+trajectory: 63 passed; capability collapse and control fabric: 17 passed;
+humanoid motor programs: 42 passed. The humanoid rerun reproduces the fixed
+42-pass result, with none of the four original failures. These are baseline
+regression checks, not evidence of broad cross-domain transfer.
+
+```sh
+python -m pytest -q tests/test_engine_provenance_migrated.py
+python -m pytest -q tests/test_cognition_multistep_planner_migrated.py tests/test_embodied_program_trajectory_migrated.py
+python -m pytest -q tests/test_capability_collapse_migrated.py tests/test_capability_control_fabric_migrated.py
+python -m pytest -q tests/test_humanoid_motor_program_migrated.py
+```
+
+Exit with the baseline recorded above, the candidate-to-receipt path mapped,
+and the capability suite either completed or explicitly diagnosed as
+intractable. Resolve the scope of the four humanoid failures before using
+them to motivate changes. The deterministic fixture can proceed independently
+once its receipt and qualification path is understood.
+
+### 1. Demonstrate the handoff in a branching world
+
+- [ ] Add `tests/test_procedural_learning_migrated.py`. Use opaque operations
+  and a shared first step A. Only after A does the world expose which of B
+  or C reaches the goal. Vary object identities and reverse branch order.
+  The agent must discover the routes through experience.
+- [ ] Trace `ImaginedPlanCandidate` through `has_terminal_path_arrival`,
+  `parent_path_arrival` and `via_transition` in the
+  [planner](../../scripts/gen_cognition_planner_seed.py). Correlate actual
+  decisions and receipts by request, scope, step and epoch. Reject imagined,
+  stale, duplicated and out-of-order evidence.
+- [ ] Add an invocation record bound to one candidate, its terminal arrival,
+  and the current path arrival. The first request starts at the root arrival.
+  After a matching authorization, sink receipt and observed successor,
+  advance only to the child arrival whose `parent_path_arrival` is the
+  current arrival. Derive each request's action key and expected successor
+  from that arrival's transition and destination. Resolve the action key to
+  exactly one available reflex and preserve its sink route for G3 dispatch.
+  Keep each invocation cursor independent. A missing/ambiguous reflex,
+  stale epoch, duplicate receipt, wrong observation or withheld request must
+  halt that invocation without advancing it.
+- [ ] Mark the candidate first-action-grounded after the first matching
+  receipt. Set whole-path grounded and eligible for qualification only after
+  the observed arrival equals the candidate's terminal arrival. Verify that
+  action count, ordered receipt chain and path depth agree. A failed terminal
+  result retains the history as a failed attempt and cannot qualify the
+  procedure.
+- [ ] Add the smallest graph rules needed to derive a candidate from executed
+  histories. Learn the discriminating observation from differing outcomes.
+  Keep the candidate inactive while testing predictions on later examples.
+
+Exit when both branches have independently verified histories, an unobserved
+branch remains unqualified, and a deliberate correction appears in the
+learned graph even when absent from the original plan.
+
+### 2. Compile and withdraw higher-order planning
+
+- [ ] Extend [capability collapse](../../scripts/gen_capability_collapse_seed.py)
+  with the procedure binding and invocation state. Reuse practice counts,
+  distinct contexts, consolidation and revaluation. Regenerate affected seeds
+  and test reproducibility and disabled-mode parity.
+- [ ] Fork the same trained checkpoint. Block higher-order expansion in the
+  tested scope. Record attempted and completed expansions, program versions,
+  branch choices, action releases and receipts. Disable the learned binding
+  in a separate fork to test causal dependence.
+
+Exit when both familiar branches succeed with zero higher-order expansions,
+the trace proves that feedback determines the branch, and removing the
+binding removes the advantage. If the baseline already solves both branches
+locally, redesign the fixture before claiming transfer.
+
+### 3. Interrupt, repair and compose
+
+- [ ] Change the goal between preparation and release, withhold a receipt,
+  then separately introduce an unfamiliar consequence. Check cancellation,
+  bounded waiting and resumption from observed state. Test that an unrelated
+  concurrent scope continues and that conflicting scopes arbitrate release.
+- [ ] Restore planning, repair the affected branch and requalify it. Revoke
+  dependent callers when their required guarantees change. Test two calls
+  with different bindings, a bounded retry loop and nested budget exhaustion.
+
+  Failure reporting groundwork is now present: a receipt-verified effect
+  mismatch halts the invocation and creates a non-executable
+  `ProcedureFailureReport` containing the failed step/action, expected effect,
+  last observed state, receipt, procedure version, optional parent version,
+  and higher-order recovery owner. A regression test checks the report and
+  confirms a single mismatch does not propose a repaired branch. This gives
+  planning a concrete residual to repair. Verified failure now revokes the
+  binding and qualification, rejects new calls, and cancels selected actions
+  from sibling invocations while halting those invocations. Already-emitted
+  sibling actions retain their receipt path so their outcomes remain
+  observable. Automatic parent fallback, retry bounds,
+  interruption/resumption and dependent-caller discovery beyond the direct
+  binding remain open.
+
+Exit when no stale action escapes, the unaffected branch retains its evidence,
+and a new parent plan uses the repaired child without expanding its internals.
+
+### 4. Establish delegation in embodied and cognitive tasks
+
+- [ ] Compare the generic invocation path with the existing
+  [humanoid sequence rules](../../scripts/gen_humanoid_adaptation_seed.py)
+  for preparation, timing, eligibility and invalidation. Extract only shared
+  behaviour after parity tests. Preserve body-specific feedback and
+  [latency tiers](../research/humanoid/motor_stack_latency_tiers.md).
+- [ ] Run a simulated steering task with a concurrent independent goal and a
+  changed steering response. Use the [prior Racecar results](../research/humanoid/embodied_nonholonomic_control_v2_results.md)
+  as a design warning. Exercising a new mechanism did not establish improved
+  progress in that comparison.
+- [ ] Repeat on a nonmotor task such as composing learned arithmetic
+  procedures over fresh operands. Use the same invocation and evidence rules.
+  Check that the acquired operation is called by a new parent problem.
+
+Exit with separate verdicts for motor delegation, cognitive reuse and cost.
+Running the same learning rules in two domains establishes portability of
+the machinery. Transfer requires a learned procedure from one to contribute
+to success in the other.
+
+### 5. Reuse a learned procedure across domains
+
+Start the small transfer fixture after unit 2. Use unit 3 for nested calls
+and later revisions. Follow the [reuse and repair study](program-synthesis.md#measure-reuse-and-repair)
+and the [expansion criterion](DEVELOPMENT_PLAN.md#expansion-criterion).
+
+#### Existing transfer machinery to reconcile
+
+The repository already has opt-in process transfer mechanisms. `process_lifting`
+forms a structural family from two distinct-domain commutator schemas using an
+anti-unification witness. Its current unseen-target rule is restricted to a
+larger domain of the same kind, requires an exact native fingerprint, and is
+disabled by default. `process_transfer` composes a source schema with a typed
+bijection and adopts it only after fresh native target verification. Their
+tests cover those transfer mechanisms, while the new acquisition integration
+test connects receipt-verified source procedures to target-task qualification
+and generic invocation in one narrow path. These are usable building blocks
+and initial transfer evidence, not evidence that general learned procedures
+already transfer. The broader cross-domain mechanism should preserve their
+source lineage, local verification and opt-in gates while replacing operator
+and domain-name restrictions with explicit roles, causal relations, feedback,
+constraints and target bindings.
+
+Source audit found one incomplete trust check in the segment-family path:
+native acquisition creates `ProcedureStep -> ActionRequest` and the action's
+authorization and observation edges, but segment induction currently counts
+the copied request/receipt ID fields without requiring those links. Therefore
+the current rules did not independently establish that every candidate
+segment's receipt labels resolved to one consumed authorization and verified
+observation. Correlated existence predicates now require a unique emitted
+action, consumed authorization and verified observation per step, with matching
+request, receipt, epoch, action, route and observed effect. A forged-ID test
+without those graph links produces no candidate.
+
+The bounded-search failure was in the native matcher, not the segment rule:
+predicate pushdown tracked checked `where` clauses in a 64-bit mask and mapped
+every index above 63 to bit 63. The segment rule has 69 clauses, so later cap
+checks could be skipped after an earlier clause set that bit. Pushdown now uses
+a multiword bitset. A 65-clause parity test compares pushdown with whole-`where`
+evaluation and passes; the rebuilt native extension then passes the bounded
+late-window control. The simplification promotion test exposed a second
+overlooked condition: its continuity check inspected the `input_from_previous`
+flag instead of `previous_effect_matches_input`. It now checks the latter, so
+the first retained step can correctly have no previous receipt while still
+requiring verified effect/input continuity. The native held-out simplification
+test passes after the correction. The planner, process-lifting, process-transfer
+and engine-provenance suites now pass together (88 passed, 1 skipped). The
+complete Rust library suite passes as well (927 passed, 4 ignored).
+
+- [x] Preserve the qualified source program and extract a candidate with
+  roles for observations, actions and desired consequences. Keep causal
+  dependencies, ordering, feedback, termination and required constraints.
+  Index candidates by these relationships. The current role representation
+  retains the receipt-linked input/effect chain, observed duration, effort and
+  unit, plus the projected effect-value and effect-width channel counts; the
+  family rule abstracts action and state labels while preserving that effect
+  shape. Target alignment
+  scans contiguous windows after rebasing local indices and the external-entry
+  boundary, and abstains unless there is exactly one match. A native-acquisition
+  control confirms ambiguous repeated-profile windows do not bind. The family
+  also generalizes duration and effort values that differ across the two
+  source exemplars, while retaining the common intervention unit. The family
+  still aligns roles positionally; domain names and matching tokens must confer
+  no advantage in the broader evaluator.
+- [x] Extract a unique shared contiguous role segment from receipt-verified
+  source procedures with different prefixes, suffixes or lengths. The two-step
+  segment path preserves full step manifests, aligns a third-domain
+  target at an interior offset, and abstains on repeated overlaps. A native
+  sink-backed integration acquires three-step and four-step sources, removes
+  their definitions and action evidence after retaining the family, qualifies
+  a target from its verified history, then executes the shared two-step core
+  inside a five-step target with receipts. The family remains inactive until
+  that target qualification. Both the native path and a separate graph fixture
+  exercise duration/effort generalization across differently sized sources;
+  out-of-range, wrong-shape and ambiguous matches abstain.
+- [ ] Infer bindings from target observations and locally verified action
+  effects. Reject incompatible timing, units or authority. An ambiguous match
+  can propose a bounded probe or abstain. In the current narrow path, a target
+  qualifies its binding from two target-task histories by default; an opt-in
+  source-assisted route now uses two distinct source models plus one verified
+  target history. The alignment rule searches contiguous windows and requires
+  a unique match. A distinctive-profile fixture demonstrates a two-step match
+  inside a five-step target, while repeated-profile windows abstain. The
+  executor runs only the matched segment; the target dispatches its prefix and
+  suffix and resumes after the receipt-verified terminal effect. Live
+  observation-driven role inference, target-derived profile bounds, authority
+  checks, bounded probing and semantic abstention remain open. The source-
+  assisted route still requires complete target-local history. The native
+  amortization test reuses one source family in two held-out target models and
+  measures lower acquisition/adaptation work than independent learning. A
+  separate control forms a valid two-step source family with the same causal
+  sequence but an incompatible intervention unit; the target receives no
+  binding from it. A matched timing/state chain with a different projected
+  effect-channel shape is also rejected.
+- [x] Generalize duration and effort across a unique two-step segment while
+  preserving intervention units and the witnessed relative-profile shape. The
+  native integration uses complete source receipt manifests, different source
+  lengths and a target with another profile; target profiles must remain
+  within source-derived ranges, and out-of-range or ambiguous windows abstain.
+- [x] Extend segment induction beyond two steps with a bounded, configurable
+  search window and unique longest-match selection; test nested and ambiguous
+  overlaps. Lengths two through eight are enumerated with exact and
+  profile-generalized rules. The default cap is 16 start positions per source
+  and each profile lane is limited to 256 source-window pairs per length.
+  Exact four-step, generalized three-step, and five- through eight-step
+  generalized cross-domain fixtures pass. The longer cases use distinct source
+  prefixes and suffixes, different action names in source A, source B and target,
+  and renamed state labels around the shared causal/profile structure. The target
+  binding selects the unique longest match at offset one. Seven- and eight-step
+  cases are verified in separate held-out fixtures. A late-window
+  negative confirms that an override of one start position excludes a shared
+  segment beginning at index one. A seven-step source under an explicit
+  six-step cap produces no candidate or family longer than six; the capped
+  path abstains rather than guaranteeing a shorter partial family. The full
+  related suite passes (101 passed, 1 skipped), and `git diff --check` is clean.
+  The generated process-lifting seed SHA-256 is
+  `c9dadcfa07c1637851422aa552402298bb50c8de79a9adf5fc56039201f96ad9`.
+  Search above eight steps remains open. A separate seven-step case keeps the
+  shared-invariant policy enabled: two receipt-linked source procedures share
+  one typed `CapabilityInvariant`, and the renamed target qualifies from its
+  full local receipt history only when its `CapabilityOutcome` preserves that
+  invariant. A same-shape target linked to a different typed invariant remains
+  an inactive candidate for that source family. These typed links are supplied
+  by the fixture, so the test verifies enforcement but not semantic correctness
+  of the invariant labels.
+- [x] Preserve revision-to-step lineage when a main path is unchanged.
+  Expansion inheritance now requires exact action, precondition, effect and
+  full-profile agreement with the parent instruction, plus linked source action,
+  consumed authorization and verified observation agreement on request, receipt
+  and epoch. A mismatch control withholds only that step. For simplification,
+  unchanged retained steps are copied with rebased indices only when those same
+  semantics and linked receipt evidence match. The modified first instruction
+  is grounded from two distinct held-out native contexts, each with matching
+  operation, precondition, expected effect, consumed authorization, observation,
+  request, receipt and epoch. The integration fixture verifies the complete
+  two-step manifest and its parent lineage.
+- [x] Retain a changed guarded expansion branch as a separate step only after
+  two distinct blocked-state held-out contexts verify its action, guard input,
+  resume effect, consumed authorizations, observations and receipts. The native
+  comparison now includes two blocked contexts, a normal case and an unmatched
+  guard control. The branch remains separate from the unchanged main path.
+- [ ] Transfer expanded branch structure across domains only when source
+  exemplars witness compatible guard and resume roles. Ground other changed
+  instructions with held-out per-step evidence, then test complete revision
+  manifests in a held-out domain against parent, fresh-learning and unrelated-
+  source controls. Preserve source versions and prior families for rollback;
+  keep widened families inactive until target success, prior-caller regression
+  bounds and failure revocation all pass.
+  The graph now forms an inactive branch family from two distinct source
+  models, each with two blocked-state contexts whose evidence links resolve
+  through an emitted action, consumed authorization and verified observation
+  to distinct requests and receipts, and the evidence names the exact source
+  version and branch index. The stored source and target request/receipt/epoch
+  anchors must resolve to their checked action evidence. Source and target
+  revisions now carry an explicit `transfer_partition_role`
+  copied from their held-out evaluation record. Family induction accepts only
+  `source_witness` revisions; target qualification accepts only
+  `target_held_out` revisions. The integration asserts that the target model
+  cannot enter its own source family. Source branches with durations 1.0 and
+  1.5 form inclusive duration bounds; a held-out target at 1.25 qualifies,
+  while duration 3.0 is rejected. Effort and intervention unit remain exact,
+  and each branch rejoins its own main path. With
+  `branch_transfer_enabled` opted in, it can
+  qualify a target revision's separately witnessed branch from one locally
+  verified target context, since the source family supplies repetition across
+  two domains. Its guard/resume roles and profile must align with the source
+  family, and its resume state must rejoin
+  the next main-path input. A negative control with evidence labels but no
+  authorization/observation links forms no family. A fully receipt-shaped
+  target branch with a mismatched duration or intervention unit is also
+  rejected after matching native one-context receipt evidence. A binding is not
+  formed from source witnesses alone. The single-context target then completes
+  a graph invocation through locally rebound operations `inspect_cell`,
+  `recover_target` and `locate_cell`, with a distinct verified receipt at each
+  step. This establishes the
+  guarded qualification path, one-context target binding and bounded duration
+  generalization in a deterministic fixture; broad branch-role generalization
+  and comparative target benefit remain unproven. A second target model now
+  uses renamed operations and states (`inspect_record`, `repair_record`,
+  `locate_record`). Its single receipt-verified local recovery witness qualifies
+  through the same source branch family. A normal record context completes
+  through the main path without recovery activation; two blocked-context graph
+  invocations complete with six distinct native receipts. This extends
+  branch-family transfer and execution across a second target domain; the local
+  operation is still supplied by target evidence, and the family supplies
+  guard/resume role alignment. The partition role must be
+  assigned by the frozen evaluation split; the graph propagates and enforces that label but
+  does not independently detect a mislabeled split.
+
+  Branch-family transfer now retains one typed capability invariant shared by
+  both source revisions and requires the target procedure to link to that exact
+  node. Target qualification also requires a target-local
+  `CapabilityOutcome` that preserves the same invariant node; a matching ID or
+  `implements_capability_invariant` edge alone is insufficient. The native
+  expansion and simplification fixtures now verify that promoted revisions
+  qualify through their immutable parent's invariant and outcome links without
+  copying those links onto the revision. A target outcome preserving a
+  conflicting invariant cannot qualify it. The parent outcome itself must
+  still come from domain-grounded acquisition; the branch fixture constructs
+  that source evidence directly.
+
+  The held-out record-domain fixture now compares the unchanged parent and the
+  transferred expansion on one normal and two blocked contexts. The parent
+  succeeds in 1/3 contexts with four native actions; the transferred revision
+  succeeds in 3/3 with eight actions, adding two blocked contexts, with no
+  regression or false branch activation and two recovery dispatches. It uses
+  one target-local branch witness after two source-model witnesses. A separate
+  source family matches the target's guard/resume structure and profile but
+  points to a different invariant; it forms a structural family and does not
+  bind the target. These are deterministic fixture results. Independent
+  rediscovery cost, a broader frozen target population and cumulative
+  acquisition/adaptation/rollback work remain open.
+
+  The same held-out record cases now carry explicit unrelated-source control
+  fields in their evaluation record. The unrelated family matches the source
+  family's operation profile but has a different typed invariant; it produces
+  zero target bindings and is rejected before execution on all three frozen
+  contexts. This measures early rejection, not execution against a successful
+  unrelated source. Independent rediscovery and cumulative work remain open.
+
+  Target branch qualification now permits a recovery guard equal to the
+  nominal main-path input. This supports no-effect failures where the attempted
+  main-path action leaves the world unchanged. Runtime branch dispatch still
+  requires a verified effect mismatch at the current step, so the branch cannot
+  run before the action fails. The native fixture now exercises a complete
+  no-effect invocation: `inspect_cell` leaves `cells-start` unchanged, the
+  verified mismatch dispatches `recover_ambiguous_target` from that state, and
+  the procedure resumes and completes at `locate_item`. A one-context,
+  receipt-consistent target witness qualifies through the source family; the
+  normal record-domain caller remains a no-activation control. Broader held-out
+  evaluation must still measure false activations across frozen contexts.
+
+  The qualified record-domain branch binding and its family relation now also
+  survive a native graph checkpoint round trip before invocation. This closes
+  the persistence check for the binding/family state; the broader revision
+  lifecycle still needs one joined evaluation that charges source retention,
+  acquisition, adaptation and caller rollback together.
+
+  A receipt-verified failure during a transferred recovery action now revokes
+  that target procedure's `ProcedureBranchProgramBinding` and records the
+  failing receipt. The parent procedure binding is halted and revoked by the
+  existing mismatch path, while the shared branch family and another target's
+  qualification remain usable. A graph-rule test verifies the failed call,
+  invocation, both target-specific revocations and sibling preservation. This
+  closes target-local failure revocation; it does not establish a rollback
+  transaction that restores a prior revision or family after broader
+  regression.
+
+  **Next execution order:** compare the transferred revision on frozen target
+  families against the unchanged parent, independent rediscovery and a same-
+  shape unrelated-source family.
+  Keep expansion and simplification proposals on the same parent and case set
+  so coverage gains, regressions, false activations, required local edits and
+  cumulative work can be compared directly. Do not promote a widened revision
+  until source/target separation and those controls pass. The earlier
+  profile-range prototype exposed the original contamination; the explicit
+  partition gate now prevents it in the branch-family path.
+- [x] Trace the source version, retained operations, target bindings and
+  receipts through actual execution. The current integration test traces
+  source versions, source metadata retained in the family, target binding and
+  native receipts. It removes both source procedures and their receipt-linked
+  step/action records before importing the target history. The family's stored
+  witness and source receipt/request manifest still qualify the binding, and
+  three calls complete. The source-disabled control lacks the family and
+  remains pending with the same target history. Broader target-learning effects
+  remain open.
+- [x] Test partial reuse inside a longer target procedure. The target must
+  retain its own prefix and suffix while invoking a source-derived subprogram
+  at a verified entry state; its continuation must wait for the subprogram's
+  terminal receipt and observed effect. The integration fixture covers a
+  target-specific prefix, source-derived segment and target-specific suffix,
+  with an ambiguity control. Compare against whole-task rediscovery and
+  unrelated sources, and require abstention when only action count or
+  positional shape matches.
+
+  The native amortization fixture now carries the same generalized source
+  family into two held-out target models with different operation and state
+  names. Each target contributes one locally verified training history and
+  completes through its own prefix, reused segment and suffix. Across these two
+  target domains, source acquisition plus target adaptation costs 17 native
+  actions and 17 planner expansions; independent learning costs 20 of each.
+  Each full invocation costs five native actions in both conditions. This is a
+  small deterministic break-even result after reusing the two-source family
+  across two targets. The unrelated-family control rejects an intervention-
+  unit mismatch. Semantically unrelated sources that also satisfy all current
+  role, profile and effect-shape constraints, frozen context families and run-to-run
+  variation remain untested, so this is not general transfer evidence.
+
+  A new surface-renaming control makes that limit explicit. A source family
+  from audio-like and chemistry-like tasks aligns with a cell target despite
+  disjoint operation and state labels, because the causal sequence and unit
+  match. One target history leaves the binding at
+  `target_alignment_candidate`; a second distinct target task qualifies it.
+  This verifies label-independent reuse and the two-history evidence gate. It
+  is a positive structural-transfer control, not a semantic unrelated-source
+  negative. The graph schema does not encode enough task meaning to distinguish
+  two programs that are identical in causal roles, profiles and effect shape.
+  To test semantic source relevance, the next evaluator must keep task-family
+  identity and target outcomes private from induction, then compare the matched
+  source with a same-shape source from a different hidden task family, source-
+  disabled learning and independent rediscovery on identical held-out contexts.
+
+  The first blinded red-team fixture confirmed the failure mode in a
+  deterministic transition evaluator. A follow-up now repeats the
+  `stale-reading` condition through native Ocelot G3 execution. Hidden condition
+  state and family labels remain in test-local evaluator state, not graph
+  attributes. The target-qualified two-action binding emits its first action,
+  receives a real sink receipt and verified observation, then halts when the
+  observed intermediate effect differs from the stored program. Ocelot records
+  a `ProcedureFailureReport` and revokes that binding's qualification. This
+  confirms native mismatch detection and the safety response to an overbroad
+  structural transfer.
+
+  In the earlier blinded evaluator, hidden labels classified the audio-like,
+  chemistry-like and cell-localization task families separately and remained
+  only in test-side metadata. With `source_assisted_target_qualification_enabled`,
+  the two unrelated structural
+  sources plus one successful target history still create an executable
+  binding. On a held-out target transition, the learned two-action program
+  fails after the first effect changes; the evaluator's reference repair inserts
+  a target-specific step and reaches the goal. This demonstrates that the
+  current source-assisted qualification rule treats structural resemblance as
+  sufficient to reduce target evidence, even when the evaluator says the
+  source task families are unrelated. The fixture's held-out transitions are
+  evaluator-side: both `warmup-required` and `stale-reading` defeat the
+  two-action bound program, while evaluator-specified repair sequences succeed
+  in three and four actions. Those repair sequences are not generated by an
+  independent planner. Only the stale-reading mismatch/revocation now runs
+  through native G3 receipts; the warmup condition and repair comparison remain
+  evaluator-side. This is a native negative screen, not a frozen transfer
+  benchmark. Its test now asserts the source-assisted policy is disabled before
+  it explicitly opts in for the negative demonstration.
+
+  The native acquisition/reuse test now also evaluates one hidden archive
+  stale-reading perturbation against both the source-assisted binding and a
+  locally qualified procedure learned from two archive histories. Each arm
+  encounters the same mismatched intermediate effect through a real G3 receipt;
+  both calls fail and both bindings are revoked. The source route's call begins
+  at the reused segment after its target-specific prefix, while the independent
+  route executes the whole task, so their one-versus-two action counts are not
+  an execution-cost comparison. They establish equal failure detection on this
+  perturbation, not wider generalization. The separate nominal acquisition
+  comparison still records 17 versus 20 training actions/expansions, while
+  cumulative nominal acquisition-plus-reuse work is 27 versus 25; no overall
+  efficiency claim follows.
+  Keep source-assisted qualification disabled by default; before enabling it
+  for execution, require a separate target-held-out transfer assessment with
+  source-relevance labels hidden from the graph, matched source-disabled and
+  genuinely independent-rediscovery arms, and prior-caller regression checks.
+
+  Acquired procedures now retain the planner's `source_goal_id` and
+  `source_goal_state_key`; complete and segment family snapshots carry both
+  source outcome fields forward after source histories are removed. This makes
+  outcome lineage auditable alongside task, receipt and request lineage. The
+  identifiers remain context-specific and are not treated as semantic
+  equivalence; the blinded unrelated-source failure remains unresolved. The
+  focused acquisition, revision comparison and simplified-source tests pass.
+
+  **Implemented and verified:** planner goal states may carry a
+  `capability_invariant_id`; acquisition copies it to the procedure only when
+  the goal links to a `CapabilityOutcome` that preserves a typed
+  `CapabilityInvariant` with the same ID. The acquired procedure retains
+  explicit edges to both the typed invariant and its outcome. A native negative
+  control puts the ID on the goal state without either typed graph link;
+  acquisition retains no invariant ID or outcome edge. Receipt-verified
+  acquired procedures retain the validated lineage. Source families now retain
+  the one typed invariant node shared by both source procedures before source
+  definitions are removed; one-target qualification requires the target's
+  independently acquired procedure to link to that exact node. A same-ID,
+  conflicting-description control forms only a structural family and does not
+  qualify the target. The opt-in
+  source-assisted qualification rule now requires both source procedures to
+  share the same typed invariant node and the target procedure to link to that
+  node. A native planner acquisition
+  test links its goal to a `CapabilityOutcome` that preserves a typed
+  `CapabilityInvariant`, then verifies the transferred procedure family and
+  target-domain native invocation. The blinded unrelated-source control uses
+  different source and target IDs and remains an inactive alignment candidate.
+  Structural families without grounded outcome IDs remain proposals; the
+  two-target-history route remains available. This is an explicit shared-label
+  gate, not learned semantic alignment: provenance and correctness of the
+  invariant label still depend on the domain grounding it.
+
+  The same outcome-lineage check now gates generic `ProcedureProgramFamily`
+  transfer. A target must link an outcome that preserves the source family's
+  invariant, either directly or through its immutable revision parent. The
+  acquired third-domain control and native expansion/simplification fixtures
+  exercise the local and inherited paths. Setting
+  `require_shared_capability_invariant_for_transfer` to zero remains an
+  explicit structural-only mode; it does not provide semantic source
+  relevance.
+
+  Validation: focused native transfer, ungrounded-label, missing-invariant and
+  unrelated-source controls passed; the related planner, lifting, transfer and
+  engine provenance suites passed (`94 passed, 1 skipped`). `git diff --check`
+  is clean. Generated seed SHA-256 values are
+  `imagined_candidate_arbitration.json`:
+  `b885964f8e5bf034d08cf130a82837cde53bf2e519500df281fc09f253dca9e7` and
+  `process_lifting.json`:
+  `3787c7e1026ed101e4a961b856c8329475e9569a5b1b62986770761ff0ec88a5`.
+
+  A dedicated missing-invariant negative control creates two structural
+  source exemplars and one target history with no grounded outcome label.
+  Enabling source-assisted qualification leaves it at
+  `target_alignment_candidate` with no qualification edge. This isolates the
+  one-target route; the unrelated-source test also retains a distinct-label
+  negative control. Both controls pass.
+
+  Remaining evaluation: compare semantic-label provenance across independently
+  grounded domains and establish that labels are assigned consistently from
+  outcomes rather than copied from task naming or evaluator annotations.
+  Keep source-assisted qualification disabled by default until those controls
+  and broader domain evaluations pass; do not claim unrestricted cross-domain
+  reuse from identifier equality alone.
+
+  A negative control uses two independent candidate comparisons that share no
+  causal state transition. Although each operation is individually plausible,
+  the first comparison's effect does not satisfy the next operation's
+  precondition. The linear family abstains and creates no target binding. This
+  checks that a sequence match cannot silently treat an unordered collection
+  as a discardable ordered interval; it does not yet demonstrate transfer of
+  an explicitly unordered procedure or infer the required set semantics. The
+  target-alignment test and the full related planner, process-lifting and
+  process-transfer suites pass (77 tests); `git diff --check` is clean.
+
+For example, a simulated positioning task could teach the agent to bracket
+a target, test the midpoint and retain the half containing the target.
+In a sorted-record lookup task, a probe reads a record and the bounds are
+indices. The transferable part is how a comparison changes the next probe.
+The evaluator knows the correspondence. The graph must discover it. Include
+an unordered collection where the same comparison cannot justify discarding
+half the candidates.
+
+Exit when a traced source procedure improves held-out target performance
+at fixed work or reduces work at matched performance against fresh,
+unrelated-source and source-disabled controls. Report unchanged reuse,
+rebinding, partial reuse and independent rediscovery separately.
+
+### 6. Broaden a procedure by expansion or simplification
+
+Treat the following as competing revisions of the same immutable parent.
+Propose edits from training histories and counterexamples. Test each on the
+same frozen cases before promoting a version.
+
+| Revision | Evidence to seek | Example |
+|---|---|---|
+| Rebind unchanged | Existing relations hold with new local operations | Bind a spatial probe to a record read. |
+| Simplify | A specific assumption or operation can be removed while preserving the required effect | Replace a fixed starting interval with observed bounds, or remove a redundant return to origin when absolute probes are available. |
+| Expand | A reproducible failure identifies a missing condition or subprocedure | Add a discrete progress check when rounding a midpoint would repeat the previous probe. |
+| Retain a specialist | A proposed common rule breaks a previously supported case | Keep separate probe implementations under a shared interval update. |
+
+- [ ] Compare successful variants to find common structure. Test proposed
+  removals individually. Preserve mandatory authority, viability, evidence
+  and termination checks across every revision.
+- [ ] Localise failures to a binding, step or missing branch. Try a local
+  adaptation before changing the shared definition. Bound edit search and
+  count failed proposals. Re-run simplification after expansion.
+- [ ] Record each edit, its motivating evidence, parent and dependent callers.
+  Requalify changed behaviour and test checkpoint reload, delayed source
+  retention and rollback. Feed the accepted version back into retrieval.
+- [ ] Measure whether revisions widen use and procedure composition works
+  across domains. For each candidate, report retained and newly covered
+  context families, partial matches, required expansions, simplifications,
+  abstentions, false activations and regressions to prior callers. Compare
+  cumulative acquisition, adaptation, execution and recovery work against
+  unchanged-parent and independent-learning controls; repeat use enough to
+  estimate any reuse break-even point. Include a target task that embeds the
+  procedure between target-specific prefix and suffix operations; count it as
+  partial reuse only if the reused subprogram starts and returns on its
+  receipt-verified entry/effect boundary. A cross-domain binding must preserve
+  causal and constraint roles, and locally verify each adapted operation.
+
+Current evidence is narrower than the exit criterion. The simplification
+candidate has a sink-backed, two-context parent/revision comparison and a
+no-target negative control; its local binding is separately invoked. Across
+the two successful contexts, the parent emits six native actions and the
+simplified revision emits four, with the same observed outcomes. This saves one
+action per invocation; it does not charge acquisition, ablation or promotion
+work. A separate native prior-caller context requires the warmup: the parent
+succeeds, while the simplified program fails at its first action. Receipt-linked
+failure evidence records that regression, and a broader promotion attempt with
+`regression_count = 1` produces no revision; the immutable parent remains
+available. This verifies the regression gate for one caller, but does not yet
+route calls between the specialist and generalized version or establish a
+regression margin over a frozen caller set. The ablation proposal now checks
+the rewritten role's `previous_effect_matches_input` field, allowing the first
+retained operation to have no predecessor while requiring continuity from the
+next operation onward. The
+expanded candidate has normal, blocked and unmatched-guard native sink cases,
+followed by graph execution through recovery and resume, now including
+cross-domain family qualification of the expanded target revision. Across
+normal and blocked contexts, the parent emits three actions and succeeds in
+one context; the revision emits five actions and succeeds in both. Its recovery
+branch fires once on the blocked state, stays inactive on the normal and
+unmatched states, and costs two additional actions in the blocked case. These
+are deterministic smoke cases. Expansion triggers and branch descriptions are
+fixture inputs. The first paired screen now spans two surface-renamed target
+domains, but neither revision path has yet been evaluated across a broader
+frozen population or preserved prior callers under a measured regression
+margin. Keep both mechanisms opt-in until those gates are complete.
+
+The remaining branch-reuse gap now has a graph-derived independent-learning
+control. With independent branch qualification explicitly enabled, a target
+procedure qualifies its own guarded recovery step from two distinct local
+contexts, each linked to an emitted action, consumed authorization and verified
+observation. The resulting binding records two target-local histories, zero
+source histories and no procedure-family edge. If more than two independent
+contexts exist, it selects the first canonical pair and remains qualified as
+evidence accumulates; reversed pair ordering cannot emit a duplicate binding.
+A negative control reuses the same task-context label for distinct receipt
+records and remains unqualified. A native G3 fixture acquires three independent branch histories with
+consumed authorizations and unique receipts, qualifies without a source family,
+then runs held-out normal and blocked calls through the ordinary invocation
+lifecycle. Independent learning succeeds in 3/3 contexts, dispatches the branch
+twice, and uses eight held-out invocation actions. Its three complete native
+task traces each use inspect, guarded recovery and finish (nine training
+actions), for seventeen actions in this record-domain fixture. The parent
+succeeds in 1/3 contexts with four actions; the transferred branch succeeds in
+3/3 with eight invocation actions.
+
+The cross-domain branch family uses two source exemplars. Each contributes two
+native G3 blocked-task traces of three actions, for twelve source task actions.
+Each target domain contributes one three-action blocked-context adaptation
+trace. The lifecycle now qualifies and runs three targets with distinct action
+and state vocabularies: cell, record and specimen assay. Across those targets,
+source acquisition costs 12 actions, target adaptation costs 9, and the
+subsequent held-out invocations cost 24, for 45 distinct actions total. Each
+revision succeeds in all three held-out contexts per target; the parent
+succeeds in one of three, with no observed regression or false branch
+activation. All 45 actions have unique receipts.
+
+An accounting audit separated the first cell adaptation trace from held-out
+execution; an earlier summary had counted those same three actions in both
+categories. Corrected observed transfer work for cell and record is 12 source
+actions, 6 adaptation actions and 16 later held-out actions, or 34 total. The
+independent branch control now measures 17 actions in record, cell and
+specimen assay, using the same normal and two blocked held-out contexts in each
+domain. The three-domain independent arm totals 51 native actions: nine full
+training actions and eight held-out actions per domain. The matched transfer
+arm totals 45: twelve source actions, nine target adaptation actions and 24
+held-out actions. Both cover the same three domains and held-out context
+families; the independent revisions and transfer revisions each succeed in
+all nine held-out cases. This measures six fewer native actions for transfer
+at three target domains. The measured two-domain cases tie at 34 actions each;
+the three-domain cases are 45 for transfer and 51 for independent learning.
+Thus the first measured positive action saving occurs at the third target.
+This is only an action-count break-even result: family construction/search,
+proposal work, rollback, broader held-out populations, unrelated-source
+execution outcomes and prior-caller margins remain uncharged or unevaluated.
+
+The independent specimen-assay arm derives a target-local branch binding from
+three distinct blocked histories, each with a native G3 receipt, consumed
+authorization and verified observation. It has no procedure-family edge. Its
+held-out normal and two blocked calls complete with two, three and three
+actions; the parent succeeds only in the normal context. The paired evaluation
+record compares these 17 actions to the three-domain transferred total of 45.
+The arms use the same declared domain and context-family set, but run in
+separate deterministic fixtures. This is a matched action-count comparison,
+not a single randomized or independently repeated trial. A separate
+same-profile unrelated-source family is now checked against all three target
+procedures; the typed invariant gate yields zero bindings in cell, record and
+specimen assay. This verifies rejection before execution, not outcomes from
+running an unrelated procedure. Family discovery/proposal cost remains
+uncharged. Keep source-assisted transfer opt-in pending those costs and broader
+held-out evidence.
+
+#### Execution checkpoint, 2026-12-14
+
+The remaining objective is cross-domain procedure reuse and evidence-backed
+expansion/simplification. The focused native fixtures
+`test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`,
+`test_expansion_promotion_and_recovery_use_native_heldout_receipts`, and
+`test_expansion_and_simplification_compete_on_one_frozen_native_context_set`
+remain green. After adding the planner/proposal graph link, the full planner and
+process-lifting modules pass together (83 passed).
+
+Keep two cost results distinct. The interior-segment amortization fixture
+acquires source procedures and target histories through planner-backed trials,
+then compares source-assisted learning against independent learning. Its
+recorded acquisition cost is 17 native actions and 17 planner expansions for
+source-assisted learning, versus 20 and 20 for independent learning, across
+two targets; each matched invocation costs five native actions per target.
+This is the available acquisition-cost evidence for procedure reuse. The
+three-domain branch-revision fixture instead starts from fixture-supplied
+revision definitions and manually records native source and target receipts.
+Its 12 source, 9 adaptation and 24 held-out actions (45 total) demonstrate
+held-out branch transfer, but do not price graph discovery or proposal of
+those revisions. Treating the latter as zero-cost discovery would be invalid.
+
+The next execution unit is to extend the planner-to-revision proof into
+cross-domain, source-assisted learning:
+
+1. **Complete for the native lifecycle fixture:** connect the revision
+   proposal to a solved planner request whose start and goal are the verified
+   counterexample and the parent's expected resume state. Gate promotion on
+   the matched planned operation, and record the planner expansion. The
+   planner/proposal/promotion chain now passes in the held-out native test.
+   A new process-lifting rule links only one solved candidate when its start
+   and goal exactly match the observed counterexample and resume state. The
+   promotion rule requires this link and rejects branch evaluations whose
+   action differs from the planner candidate. The end-to-end integration
+   records one planner expansion. A second graph rule materializes the
+   immutable, non-executable expansion candidate from the complete ordered
+   planner path, including each operation profile and state boundary. The
+   paired four-domain evaluator consumes this graph-created
+   candidate. In this fixture, proposal acquisition is six distinct
+   receipt-backed failure/ablation actions plus one planner expansion; the
+   parent procedure itself is still fixture supplied, so this is not full
+   acquisition cost. The composition rule now requires the simplification to
+   come from a receipt-verified candidate and the expansion from the uniquely
+   solved planner route, with both revisions pointing to the same parent.
+2. Acquire source procedures from verified task traces, adapt them in a
+   held-out target from target-local receipts, then evaluate parent, expanded,
+   simplified, expanded-then-simplified, independent rediscovery and
+   unrelated-source controls on the same frozen contexts. Graph rules now
+   materialize the simplified candidate and compose it with the expanded
+   candidate, preserving and rebasing the guarded branch. The expansion
+   materializer now retains multi-step planner paths as inert candidates;
+   promotion remains limited to one-step recovery until invocation supports a
+   receipt-gated branch cursor. The
+   cross-domain branch-family fixture still constructs its source definitions
+   in Python (`create_source_branch`) and uses explicit domain operation/state
+   bindings. Replace that source construction with planner-acquired procedures
+   and measured graph revisions before claiming end-to-end cross-domain cost.
+3. Charge source acquisition, search/proposal, target adaptation, held-out
+   execution, recovery and rollback. Report coverage and prior-caller
+   regressions by context family; keep ambiguous and unrelated cases as
+   abstentions or explicit false-activation checks.
+4. Repeat matched trials across a third held-out domain. Promote only when the
+   revised procedure widens coverage without exceeding the predeclared
+   regression margin, and report cumulative reuse break-even if observed.
+
+The process-lifting source and seed are consistent at SHA-256
+`c51ea70f5b7e550c026f7dd5eea675f999c17ba64d109a07b079cff55d63f342`.
+
+This checkpoint does not mark the cross-domain or revision exit gates
+complete. Existing fixtures establish transfer and revision behavior under
+explicit bindings; they do not yet establish that the system can discover,
+propose and revise the useful structure at a measured total cost.
+
+#### Remaining implementation focus, 2026-12-14
+
+The remaining gap is procedure generalization in two connected forms:
+
+1. **Reuse across domains:** infer target operation and state roles from
+   target-local observations and receipt-verified effects. Source operation
+   names, state labels and task identifiers must not become transferable
+   bindings. The evidence-gated native integration now acquires two source
+   procedures in two domains, induces their roles from repeated receipt-linked
+   effects, qualifies and invokes a planner-acquired target procedure in a
+   third domain, and rejects use after a source effect is disputed. The
+   transfer-off and incompatible-invariant controls also run. This is a narrow
+   three-domain path. It still needs paired frozen-context measurement against
+   independent rediscovery, plus full acquisition, adaptation, invocation and
+   recovery cost accounting.
+2. **Widen or simplify safely:** derive expansion or ablation proposals from
+   verified counterexamples and successful histories, then compare versions
+   with the immutable parent over frozen new contexts and existing callers.
+   Expansion must add supported coverage within the declared regression
+   margin. Simplification must preserve callers that still need removed
+   operations. Keep specialist and generalized versions when neither safely
+   subsumes the other. Candidate and promotion rules, multi-step branch
+   transfer, and a frozen-context expansion/simplification evaluator exist;
+   their remaining gap is integration with acquired, receipt-induced source
+   procedures and a matched multi-domain evaluation that charges all learning
+   and recovery work.
+
+The immediate slice is to join planner-acquired, receipt-induced procedures
+to the existing expansion/simplification candidate lifecycle. Preserve the
+immutable parent, derive proposed structure from observed counterexamples or
+ablations, and evaluate each resulting revision on the same frozen contexts
+and prior callers in source-assisted, independent, unrelated-source and
+transfer-disabled arms. Charge acquisition, induction, search, proposal,
+promotion, target qualification, invocation, recovery and rollback. This is
+the active execution goal; motor delegation remains scientific context, not a
+separate completion gate.
+
+The first target-role inference slice is implemented. The new graph rule
+materializes a target branch step from a target-linked emitted action, consumed
+authorization, matching receipt, and verified observed effect. It takes the
+target operation key from that action and the branch's entry/effect states from
+the request and observation. A second receipt-verified action in the same
+context with a different operation but the same guard and effect makes the
+mapping ambiguous, so the rule abstains. The alternative must itself have a
+matching consumed authorization and receipt-linked verified observation.
+
+The native three-domain branch fixture now lets the graph infer the target
+operation and local guard/effect boundary for the cell, record and
+specimen-assay targets before family alignment. Those inferred branch steps
+then qualify through the same witnessed family and execute through the
+existing invocation lifecycle. Their source families, parent programs and
+operation profiles are still fixture supplied. The ambiguity test requires
+abstention when two distinct operations have equally receipt-verified effects.
+The planner, process-lifting, process-transfer and engine-provenance suites
+pass (`102 passed, 1 skipped`). The regenerated
+`seeds/process_lifting.json` hash is
+`9b0013d6f6374edb3827be9bcbdafcc6ad76279d2c7b109259fc263260a127c8`.
+This closes the fixture-authored target branch binding gap for these three
+domains. It is not yet source-procedure acquisition or full semantic
+correspondence: the target task supplies candidate action/profile observations,
+and ambiguous inputs abstain instead of actively probing. Next, derive the
+source branch revisions from acquired procedures and graph proposals, then
+charge source acquisition, target adaptation, revision construction, held-out
+execution and recovery together. The wider coverage and regression gates for
+expansion/simplification remain open.
+
+The source branch steps are now also materialized by graph rules. For an
+expanded source, two distinct task contexts must agree on the local action,
+guard, resume effect and operation profile, and each must have a separate
+consumed authorization, unique receipt and verified observation. Simplified
+sources use the same check and must link the inferred branch to the matching
+parent branch step. The cross-domain family integration no longer constructs
+those source branch `ProcedureStep` nodes directly in Python; it checks that
+the graph-derived steps retain both receipts, and rejects the unverified
+source and simplified source without inherited lineage. The planner,
+process-lifting, process-transfer and engine-provenance suites remain green
+(`102 passed, 1 skipped`). This derives revision branch roles from evidence,
+including source revisions, but the source procedure definitions and their
+parent program terms in this branch-family fixture are still fixture-supplied.
+Graph rule construction and matching costs are not included in the
+native-action totals.
+
+A separate native integration now connects planner-acquired source
+definitions to graph-built expansion candidates, receipt-gated promoted
+revisions, source branch-family formation and third-domain target binding.
+Repeated native receipt-verified effect mismatches now create the expansion
+proposals in graph rules; the counterexample guard comes from the observed
+failure state and the resume state comes from the procedure's expected effect.
+The failure worlds and their observed outcomes remain deterministic fixture
+conditions.
+
+This integration records 21 unique native actions: seven to acquire the two
+source procedures, four to detect the repeated failures that motivate the two
+proposals, four to verify their expansion branches in two contexts each, five
+to acquire the third-domain target procedure, and one to adapt its local
+branch. The two source expansion plans each use one planner expansion; base
+acquisition planner expansions are retained separately in the evaluation
+record. This is a deterministic lifecycle and cost trace, not a paired
+efficiency result. Rule graph work, independent target learning and repeated
+held-out populations remain uncharged or unevaluated. Expansion/simplification
+coverage and regression gates remain open.
+
+At this checkpoint, the integration stopped at an eligible target branch
+binding and did not invoke the adapted revision. The later three-domain native
+lifecycle fixture below closes that invocation gap for its tested contexts;
+the 21-action construction/adaptation count above remains a separate earlier
+checkpoint and must not be treated as target execution evidence.
+
+For revision generalization, separate safe widening from specialization. An
+expansion must add held-out context families while retaining prior callers
+within a predeclared regression margin. A simplification that removes a needed
+operation remains a specialist with an applicability boundary instead of
+replacing the broader parent. The 16-context evaluator demonstrates this
+tradeoff under fixture-defined role mappings; learned cross-domain role
+alignment, multi-step expansion planning and repeated independent
+generalization remain exit gates.
+
+Runtime qualification now recognizes a verified local binding
+while branch transfer is enabled, so enabling cross-domain reuse no longer
+blocks the independent control. The planner and process-lifting modules pass
+together after the planner/proposal and candidate-materialization changes
+(`83 passed`). The broader planner, process-lifting, process-transfer and
+engine-provenance suites pass as well (`101 passed, 1 skipped`). At that
+checkpoint, the process-lifting seed hash was
+`716660b26d8c4acf627f447bced9ad92637de2b491736229e65e352e3243a94d`; the
+later source-revision checkpoint below records the regenerated seed.
+
+Expansion and simplification are now compared as candidate versions of the
+same immutable parent on sixteen native-sink contexts across cell-like,
+record-like, archive-like and specimen-assay domains. Each domain has easy,
+warmup-required, blocked and combined warmup-plus-blocked contexts, with
+distinct operation and state labels. All runs carry consumed authorizations
+and verified receipts. The parent covers eight contexts in 40 actions;
+simplification covers the four easy contexts, regresses all four
+warmup-required callers, and uses 20 actions; expansion covers all sixteen,
+adds the four blocked and four combined contexts, has no regression or false
+recovery activation, and uses 56 actions with eight recovery dispatches. This
+tests whether the added branch handles the interaction of a prerequisite and a
+recovery condition across four surface vocabularies, while exposing both the
+cost of recovery and the regression caused by simplification. The evaluator
+also composes the simplification with the expanded branch: the combined
+candidate covers the four easy and four blocked-only contexts, regresses all
+four warmup-required callers and all four combined contexts, and uses 28
+actions with four recovery dispatches and no false activations. That result is
+a useful specialist, not a replacement for the expanded version across the
+full case set.
+The simplified program is read from a graph-generated proposal based on two
+distinct-context native ablation traces, including the rebased entry
+precondition. The expansion guard is read from a graph-generated proposal
+based on two distinct-context native failure receipts. The paired evaluator
+now runs a `CognitionPlanRequest` from the blocked counterexample to the
+parent's expected resume state. It takes the expanded branch operation from
+the planner candidate's `first_action_key`, requires a solved plan and records
+the request ID and planner `expanded_count` in the evaluation. The planner
+consumes one graph search expansion in this deterministic case. A new graph
+rule attaches that unique plan candidate to the expansion proposal only when
+its start and goal states exactly match the proposal's counterexample and
+resume states. Promotion requires this linked solved request and checks that
+the evaluated recovery operation matches the planned operation. The native
+held-out lifecycle test exercises planning, proposal attachment,
+receipt-backed evaluation and immutable version promotion together. A second
+rule materializes an inert expansion candidate from the full ordered plan and the
+paired four-domain evaluator consumes it. Another rule materializes a
+simplification candidate from the ablation proposal; a composition rule then
+combines the simplified main path with the expanded candidate's recovery
+branch and rebases its step index. All three candidate definitions in the
+16-context paired evaluator are now graph-created and remain non-executable.
+The evaluator still explicitly maps action and state roles to four surface
+domains. It records six distinct
+receipt-backed proposal actions and one planner expansion, separately from the
+expanded candidate's 56 held-out actions. The source parent is still fixture
+supplied. Multi-step recovery programs are now materialized in planner order,
+but remain inert because runtime dispatch and promotion have not yet been
+extended beyond a single recovery action.
+A separate rule now preserves an expanded parent's recovery metadata
+through a later simplification, rebases its main-step index, and grounds the
+retained branch only from two distinct held-out native receipt runs. Promotion
+is rejected if simplification removes the main step whose failure owns the
+branch. The graph-rule test covers that positive rebase and negative control;
+the paired evaluator interprets the composed candidate's stored program and
+branch under all sixteen contexts. It does not choose paths by revision label.
+Both proposal IDs and all four target-domain IDs are attached to the paired
+evaluation record. Operation/state aliases are explicit
+fixture bindings, so the result does not establish learned semantic alignment,
+acquisition cost, independent rediscovery performance, or prior-caller margins
+across a broader frozen population.
+
+Simplification promotion now requires an explicit `source_witness` or
+`target_held_out` role from the held-out evaluation and copies it into the
+immutable revision. General procedure and segment family induction accepts
+revision sources only when they carry `source_witness`. A cross-domain graph
+fixture forms a family from two simplified revision versions with distinct
+model/task lineage and receipt-linked steps, while excluding a third
+`target_held_out` revision. This proves revised programs can enter retrieval
+without mixing the held-out target into their source family. A native sink-backed
+fixture now carries this further: each source is a two-step simplification of
+its own three-step parent, and both source revisions have `source_witness`
+lineage plus linked consumed authorizations and receipts. A one-history,
+third-domain target is explicitly `target_held_out`; source-assisted
+qualification records two source histories and one target-local history while
+keeping that target out of the source family. The bound target then runs its
+locally rebound operations through the graph call path, and completes on native
+sink receipts and observed effects. This closes the fixture-level path from
+receipt-backed simplified source revisions to third-domain execution. It does
+not establish that the simplifications themselves were learned by the graph,
+that they improve target outcomes over independent rediscovery, or that reuse
+is robust across frozen multi-domain families. A new continuation of that
+native test adds three target models with distinct action and state names. With
+the opt-in source-assisted qualification policy enabled, the graph qualifies
+each procedure from two source histories and one target-local history, then
+each binding completes two calls. All 12 invocation actions have distinct
+native receipts. The measured acquisition control charges four actions to
+acquire the two source procedures and six to acquire the three target
+histories, for ten total. Those five acquisitions cost ten graph-planner
+expansions. An independent-learning control actually acquires two
+receipt-verified target histories for each of the three models, costing 12
+actions and 12 planner expansions. Both arms then execute the same two calls
+per target through native G3 sinks; each completes with 12 distinct action
+receipts, so the measured acquisition-plus-execution totals are 22 versus 24
+actions. The independent-local qualification is now graph-derived from those
+two verified target histories, without a `ProcedureProgramFamily`. Its rule requires a
+unique normalized role alignment and linked emitted actions, consumed
+authorizations and verified observations for every step. A negative control
+with one unverified observation produces no binding. After charging source
+acquisition, the opt-in route uses two fewer training actions and two fewer
+planner expansions in this fixture. Both arms use graph-derived qualification
+and native invocation. The task histories and
+transitions remain deterministic; source-assisted qualification remains
+opt-in, and the result does not establish semantic transfer across unrelated
+same-shape procedures.
+
+The paired fixture now also records graph growth and native rule rewrite
+steps. Receipt and procedure learning traces add 40 nodes/80 edges for the
+source-assisted arm's two sources plus three target histories. The
+independent arm adds 48 nodes/96 edges for those same three target histories
+plus the three additional histories. Candidate construction and receipt
+learning apply 140 rewrite steps in the source-assisted package set and 168
+in the independent package set. The import/qualification phase adds 53
+nodes/69 edges and three rewrite steps for source-assisted construction; its
+incremental independent phase adds 51 nodes/96 edges and three rewrite steps
+after the shared target histories are already in the graph. Both invocation
+phases add 48 nodes/84 edges and apply 18 rewrite steps across 12 calls.
+
+The shared-substrate graph snapshots above are phase-specific, not a paired
+total: the independent phase reuses the first target histories and does not
+replay their graph import and qualification in independent-only mode. The
+earlier combined graph totals and claim of 18 extra source-assisted nodes/five
+extra edges were invalid and are withdrawn. A separate matched-baseline check
+now loads the same three target histories into fresh substrates before
+measuring the additional evidence and qualification. Adding the two source
+packages to the source-assisted substrate costs 25 nodes/39 edges and three
+rewrite steps; adding the second receipt-verified history for each target to
+the independent substrate costs 33 nodes/42 edges and one rewrite step. Both
+arms qualify all three targets. This isolates incremental graph work after the
+shared baseline, while the total acquisition comparison above still includes
+the initial target histories. Rewrite steps count native rule applications,
+not CPU time, memory or lookup latency. Planner candidate construction before
+the receipt-learning snapshot is separately represented by the
+candidate-construction rewrite count and planner expansion count.
+
+An expanded version now retains its parent's receipt-linked step records when
+its linear main-path program and step count are unchanged. A focused test checks
+that a revision with a changed main path inherits none of those records. The
+new guarded recovery branch remains separate and needs its own receipts before
+it can be qualified. Cross-domain branch-family qualification now checks the
+evidence-to-request-to-authorization/observation chain and shared profile. Two
+source models with repeated receipts qualify one target-local receipt context;
+the target cannot enter its own source family, and out-of-range duration and
+wrong-unit controls abstain. The family remains opt-in. A second held-out
+target model with renamed actions/states now qualifies its own locally evidenced
+branch, completes two blocked-context invocations through that shared family,
+and abstains from recovery on a normal main-path caller. The fixture does not
+establish the full held-out coverage and prior-caller gates above. The planner,
+process-lifting, process-transfer and engine-provenance suites pass together
+(93 passed, 1 skipped), including branch rebasing after simplification and the
+rejected guarded-step removal.
+
+The branch-family rules now also admit a simplified revision of an expanded
+source or target, but only when the candidate links to its expanded parent,
+retains the parent's specific recovery branch, and carries the
+`simplified_parent_branch_two_context_native_receipts` provenance. A mixed
+source-family fixture combines one simplified expansion with one expanded
+source, and a separate target fixture shows that an expanded-then-simplified
+target can qualify only with its inherited branch and target-local verified
+receipt. The focused native held-out branch test passes; the complete related
+suite remains at 93 passed, 1 skipped. This closes a composition gap between
+revision and cross-domain reuse at the fixture/rule level. It still does not
+show the system learning the semantic correspondence, nor satisfy frozen
+population coverage, false-activation and prior-caller margins, or break-even
+gates. Keep source-assisted family transfer opt-in.
+
+A negative source control now supplies a simplified-branch provenance label
+and two valid native receipt contexts but omits both the parent-revision edge
+and inherited-branch edge. It is excluded from the source family. This pins
+lineage as a required link in the transfer proof rather than trusting a
+provenance string. The focused integration test passes with this control; the
+broader suite is being rerun after the addition.
+
+### Verified failure revokes target qualification
+
+A receipt-verified mismatch now marks the affected `ProcedureProgramBinding`
+and its `ProcedureBindingQualification` as `revoked_verified_failure`, clears
+both execution eligibility flags, and leaves the immutable procedure version
+and a non-executable `ProcedureFailureReport` for diagnosis. A new call through
+that binding reaches the explicit `rejected_revoked_binding` terminal state
+without creating an invocation or action. Calls already active when the failure
+is observed have selected actions cancelled and removed from dispatch, and the
+call and invocation are halted. An action already emitted remains auditable
+through its matching receipt and observation. Repeated verified failures from
+distinct task contexts can still inform an offline guarded expansion proposal.
+Human/held-out approval and fresh qualification of the revised version remain
+open.
+
+The focused lifecycle test covers qualification revocation, rejection of a new
+call, cancellation and queue removal for a selected sibling action, and
+retention of repeated emitted failure receipts for offline expansion. The
+native cross-domain transfer test now also runs a held-out stale-reading
+condition: a receipt-verified mismatch generates a failure report and revokes
+the diagnostic binding while leaving the successful nominal binding intact.
+The generic source-assisted one-target rule now accepts a held-out revision
+target only when its explicit target-held-out partition and verified revision
+status are present. It verifies every target step against emitted action,
+consumed authorization, verified observation, request, receipt, epoch, action
+and expected-effect lineage before qualifying. The target's shared invariant
+and preserving outcome may be inherited through its immutable revision parent;
+identifier equality and a revision label alone do not qualify it. Source
+procedures remain subject to the same receipt-chain validation. These checks
+reduce the risk that a malformed local history or a label-only revision can
+serve as the one target example, but do not establish that its semantic label
+is correct.
+
+The planner and process-lifting suites pass together after the proposal/planner
+link change (83 passed). The broader planner, process-lifting, process-transfer
+and engine-provenance suite previously passed (101 passed, 1 skipped) before
+this checkpoint's graph-rule addition; rerun it after the next source-acquisition
+changes.
+
+Latest regenerated seed SHA-256 values:
+
+| Artifact | SHA-256 |
+|---|---|
+| `seeds/cognition_planner.json` | `d031bbbd120d577a0e9f147ceaa00e541628dde8e30e6bee82d7f704e0a4efbf` |
+| `seeds/imagined_candidate_arbitration.json` | `06c2be89462907a1bd96e448714b729b209a3caadc9a05708795973fb7cc4db6` |
+| `seeds/process_lifting.json` | `41a4be3645a341d50e2714289b252a209ccd5daaad3cc78d07526c7c9b25ac12` |
+| `runners/dsl/python/substrate_rs/_native.abi3.so` | `3302ab1fbc9a77e3dbc20376b39ba5c6e6c5eccf01ff08a3fd3cb18cbc60c2f8` |
+
+#### Planner-path generalization checkpoint, 2026-12-14
+
+Each `CognitionPlanPathArrival` now carries the ordered, profiled step program
+for its complete path. The expansion candidate materializer consumes that
+program, checks its first guard and final effect against the counterexample
+and resume states, and keeps the result non-executable. Promotion compares the
+planned and evaluated operation/state sequences and currently accepts one
+recovery step only. A two-step graph fixture confirms multi-step candidate
+materialization and non-promotion. This establishes planning and candidate
+representation for wider recovery procedures, not multi-step runtime execution
+or held-out success.
+
+The planner, process-lifting, process-transfer and engine-provenance suites
+passed after the prior change (`102 passed, 1 skipped`). A receipt-gated branch
+cursor is now implemented: it dispatches planned recovery actions in order,
+checks each intermediate state, and resumes the parent only after the final
+branch effect. A verified branch failure halts that invocation and revokes
+only the target-specific branch qualification, preserving the independently
+qualified parent binding. The process-lifting suite passes (`35 passed`), and
+the regenerated seed SHA-256 is
+`13a7fdac848c910b406f263afc79523e44e49672c4e3f8c5b75faf363ad2894c`.
+
+#### Acquired revision invocation checkpoint, 2026-12-14
+
+Expanded revisions can now inherit a full main-path binding from their parent
+when the parent has an independently qualified whole-path binding, the
+revision preserves the exact ordered program and role program, and the
+revision has a separately qualified target branch. The inherited binding is
+distinct from any shorter family-segment binding, so a partial match cannot
+stand in for the complete parent path.
+
+The planner-acquired source-revision fixture now invokes the expanded archive
+revision through that full-path binding. A normal target run completes in five
+native actions. A blocked run takes the target-local recovery action, verifies
+its receipt and observed resume state, continues the parent path, and completes
+in six actions. The fixture charges those eleven invocation actions alongside
+the previous 21 acquisition, proposal, planning, source-revision and target
+adaptation actions, for 32 recorded native actions total. It also checks
+unique request IDs across every action in both calls; dynamic numeric step
+indices are now serialized into IDs instead of disappearing during string
+composition. The process-lifting
+suite's separate two-step cursor case verifies an intermediate receipt,
+dispatches the next branch action, and resumes the parent after the final
+effect; that case injects a wider target branch term after qualification and
+therefore tests runtime mechanics, not evidence for promoting a learned
+multi-step branch.
+
+#### Branch-trace promotion checkpoint, 2026-12-14
+
+Expansion promotion now validates the branch trace from the evidence graph,
+instead of trusting the evaluation summary alone. For every planned branch
+step it requires one distinct-context evidence record per actual branch
+dispatch. Each record must link to one emitted action request with a consumed
+authorization and a verified procedure observation whose request, receipt,
+epoch and resulting state match that action. Every step must cover the same
+dispatch contexts, and the action request's own task-context ID must equal the
+evidence record's context ID. Each context must also appear in the evaluation's
+declared held-out context list. The total evidence count must match the branch
+length times the dispatch count. Held-out cases where the guard correctly does
+not activate are accounted for by the evaluation's false-activation check;
+they do not need fabricated branch-step receipts.
+
+The one-step acquired expansion fixture and a two-step graph-rule fixture now
+exercise this gate. The latter supplies three of four required step/context
+receipts and confirms that the revision remains unpromoted; after adding the
+fourth receipt, it promotes with the complete two-step branch term. This is
+evidence for the promotion rule and graph representation, not native
+multi-step branch execution or cross-domain transfer of the expanded branch.
+The two-step fixture also misattributes its final action to another context;
+the complete evidence count still does not promote until that action's
+context is corrected.
+
+Simplification promotion now has a matching full-trace gate for its retained
+linear program. Every proposed main-path step needs an emitted action,
+consumed authorization and verified observation in every held-out context,
+with the same context set across all steps. Separate recovery-branch evidence
+does not substitute for main-path evidence, and each action's task-context ID
+must match its step-evidence context. The native simplification test confirms
+that first-step-only receipts keep a two-step revision unpromoted; a
+misattributed second-step action also keeps it unpromoted. The test also moves
+both actions and evidence to a consistent context outside the evaluation's
+held-out partition; promotion remains withheld. Promotion succeeds only after
+the full traces are attributed to declared held-out contexts. This validates a
+two-step simplification trace and the gate, not broad simplification transfer.
+
+Both revision types still need broader frozen caller coverage and
+prior-caller regression checks before qualification can widen. The acquired
+fixture is deterministic; its 32-action total is not a paired efficiency
+estimate, and broader repeated held-out benefit and graph/search cost remain
+open. The regenerated process-lifting seed SHA-256 is
+`7efcd5992c7c30563d7ed87a4e430494ff7ea7a058ecd6928331225812562331`.
+The planner, process-lifting, process-transfer and engine-provenance suites
+pass against this seed (`102 passed, 1 skipped`).
+
+#### Frozen revision graph-cost checkpoint, 2026-12-14
+
+The same 16-context, four-domain parent/simplified/expanded/composed
+comparison now records graph size alongside action and planner counts. From
+the snapshot before failure and ablation evidence is collected until the
+non-executable revision candidates are materialized, construction adds 45
+nodes and 79 edges. That interval includes six proposal-motivating native
+actions plus their receipts/evidence, one planner expansion and graph-built
+revision candidates. Evaluating all four variants over the frozen set adds
+432 nodes and 288 edges; the 144 native actions account for those request,
+authorization and observation nodes. The graph contains 525 nodes and 415
+edges at the held-out execution snapshot.
+
+These counts make graph storage and per-action trace growth visible in this
+fixture, but they do not measure rule-evaluation CPU, peak memory, seed
+baseline cost, or repeated learning/lookup amortization. The results remain
+deterministic and fixture-bound; no broader generalization claim follows from
+the graph counts. The related suites pass (`102 passed, 1 skipped`), and
+`git diff --check` is clean.
+
+#### Cross-domain reuse cost update, 2026-12-14
+
+The source-assisted versus independent-learning fixture now measures graph
+growth on fresh substrates initialized with the same three target histories.
+Adding the two source packages and qualifying the targets adds 25 nodes/39
+edges and three native rule rewrites. Adding one additional local history per
+target and qualifying independently adds 33 nodes/42 edges and one rewrite.
+Both routes qualify all three targets. The full acquisition comparison remains
+10 versus 12 native actions and planner expansions. This matched incremental
+comparison isolates the cost of supplying reusable source evidence versus
+replicating target experience; it does not include lookup latency or runtime
+CPU and does not establish broad generalization. In this deterministic
+fixture, source reuse reduces action/planning work while the independent
+qualification delta applies fewer rule rewrites. The planner,
+process-lifting, process-transfer and engine-provenance suites pass
+(`102 passed, 1 skipped`).
+
+The active next step is to remove fixture-authored main-path bindings and
+revision structures from the source-assisted lifecycle, then compare the
+result against independent rediscovery and unrelated-source controls on the
+same held-out contexts. Preserve the graph-inferred branch mapping and its
+ambiguous-case abstention. Keep wider qualification inactive until repeated
+held-out expansion and simplification trials establish coverage and
+prior-caller regression margins.
+
+#### Cross-domain invocation checkpoint, 2026-12-14
+
+The three-domain native lifecycle test now invokes graph-inferred target
+branches through ordinary procedure calls. It verifies the branch action is
+selected only in the blocked contexts, the parent path resumes after the
+verified branch receipt, and the goal is completed. Across the cell, record
+and specimen-assay targets, the fixture reports nine successful revision
+calls, six newly covered blocked contexts, zero regressions and zero false
+activations, with 24 held-out action receipts. The corresponding parent
+control reaches its goal in only the normal context in each domain. Source
+training, adaptation and held-out work totals 45 native actions; all receipts
+are unique. This is stronger than an eligible binding: it is execution
+evidence for branch transfer and resumption.
+
+This does not close the generalization gate. The branch proposals, some target
+revision definitions, and the main-path bindings used for invocation remain
+fixture-authored. The comparison does not pair complete source-assisted
+learning with independent rediscovery and unrelated-source execution on the
+same three-domain context set. The immediate implementation target is to
+derive those structures from planner-acquired histories and graph rules, use
+the resulting qualified main-path binding directly, and record full paired
+acquisition/adaptation/invocation cost. Then repeat the frozen coverage and
+regression comparison for expansion and simplification.
+
+The next narrow implementation slice is to connect this transfer path to
+planner-acquired and promoted revisions, then evaluate it repeatedly against
+independent learning and unrelated-source controls on frozen contexts.
+Preserve the distinct parent insertion index and branch-local cursor, and keep
+the one-step path unchanged while this opt-in capability is evaluated.
+
+#### Multi-step branch transfer checkpoint, 2026-12-14
+
+Cross-domain branch families are now represented per branch position. Source
+procedures must have the same branch length, every source position must link
+to the ordered branch term when present, and each source's two distinct
+receipt contexts must cover every position. A target receives one
+family-qualified binding per branch position only when its receipt evidence
+covers every position in one shared target context. The target's parent
+insertion index is no longer compared to a branch-local position index.
+Receipt validation now also requires the linked action request and evidence
+record to carry the same task-context ID.
+
+A two-step cross-domain fixture creates two position families and two
+target-qualified bindings, then invokes both transferred actions through
+native G3 sinks and resumes the target's parent path. A negative target whose
+two locally verified steps come from different contexts receives no
+bindings. The existing one-step three-domain branch fixture remains green.
+The first sequence-level fixture still uses graph-authored source receipt
+records. A second integration fixture now builds two source revisions through
+the expansion planner-candidate and held-out promotion rules, executes every
+branch position in two source contexts through native G3 sinks, grounds the
+promoted positions, forms two branch families from those promoted revisions,
+and transfers both positions into a third-domain target. The target executes
+the branch through native sinks and resumes the parent procedure. This closes
+the promotion-to-family-to-target-invocation seam with native branch receipts.
+
+The integration fixture supplies the transition models and assembles the
+parent `ProcedureDefinition` records directly, but the cognition planner
+searches those models to produce the parent and recovery path programs. The
+test checks seven planner requests reach `solved` with nonzero expansion
+counts. Each source parent then executes its two-step path through native G3
+sinks; the resulting receipt-linked `ProcedureStep` lineage is retained on
+the promoted revision. The held-out recovery traces are native G3 executions
+of the planner-produced path. This exercises route discovery over a supplied
+model, not autonomous acquisition of the model or the procedure graph. The
+fixture also includes a fully promoted but unit-incompatible source, which
+forms no branch family, and a target with branch transfer disabled, which
+receives no binding. For the no-family comparator, the planner searches the
+target-local transition model and executes the resulting route in two contexts
+through native sinks, producing four distinct receipts.
+
+The paired promoted sources dispatch eight native branch actions across their
+two positions and two contexts, plus four native parent-path actions; the
+transferred target executes two branch actions, while the two-context no-family
+route executes four. The no-family comparator covers two contexts while the
+transferred invocation covers one, so these counts are not a matched
+efficiency result. They are also not total learning cost: the transition models
+are supplied, and proposal work, adaptation and recovery are not fully charged.
+
+The held-out promotion path accepts a two-step recovery branch only after it
+has one receipt-linked action record per branch position in both held-out
+contexts, with position indices, distinct request/receipt identities and
+verified authorization and observation links. The revision retains the ordered
+branch program. Expanded and simplified grounding now creates one `ProcedureStep`
+per branch-local position and requires the two evidence records for that
+position to agree. Expanded grounding pairs contexts through the evaluation's
+held-out context positions, preventing symmetric evidence joins from creating
+duplicate steps. A regression assertion verifies the promoted two-step fixture
+has exactly positions 0 and 1, with the expected operations. The fixture now
+also declares the native held-out execution provenance required by the rule.
+Transfer checks now preserve both coordinates explicitly: `revision_step_index`
+must equal the revision's parent insertion point, while `branch_program_index`
+must equal the local branch position. The integration fixture uses this split
+when promoting source evidence, forming families and binding the target.
+Simplifying an expanded procedure is now exercised with a two-step retained
+branch and receipts for both steps in both held-out contexts; the resulting
+revision grounds exactly those two branch positions. Simplification lineage
+step IDs also serialize numeric indices explicitly so multiple retained steps
+cannot collide on the same generated ID.
+
+This closes the planner-search-to-promotion-to-grounding-to-transfer seam over
+fixture-supplied transition models, and exercises unrelated-source and
+disabled-family abstention. The target branch fixture now also compares the
+full transferred call with full independent planner rediscovery across the
+same two held-out contexts: both reach the target goal with eight distinct
+native action receipts. That ties execution cost in this fixture but does not
+show a gain. The transition models and some parent procedure structure remain
+fixture-supplied, so the comparison does not yet measure acquisition or prove
+that reuse improves total work. Next, derive those models and paths from live
+experience, and charge complete acquisition, proposal, promotion, adaptation,
+invocation and recovery work in both arms.
+
+The focused multi-step transfer test passes after pairing complete target
+calls with independent planner execution on the same two held-out contexts
+(`1 passed`). The planner, process-lifting, process-transfer and
+engine-provenance suites pass on the updated tree (`103 passed, 1 skipped`).
+The regenerated
+`seeds/process_lifting.json` SHA-256 is
+`cec11c7bc9ff9b65ec8a4cf039474d750bf4c1d3d4b6818ce05b4c78daa41c07`.
+The next gate is the controlled experiment above. Continue to charge
+acquisition, proposal, adaptation, invocation and recovery work, and repeat
+expansion/simplification coverage and prior-caller regression measurements.
+
+#### Focused execution goal, 2026-12-14
+
+The remaining goal is specifically to make learned procedures reusable across
+domains and to make expansion or simplification generalize their use safely.
+Motor delegation, routine one-domain acquisition and basic procedure
+invocation are supporting infrastructure; they are not reasons to broaden the
+remaining scope. Treat the work as two coupled deliverables:
+
+1. **Cross-domain reuse:** derive the source procedure and its role/effect
+   bindings from receipt-verified experience, qualify it in a different
+   domain, and compare it with independent rediscovery on identical frozen
+   contexts. Include unrelated-source and transfer-disabled controls. Charge
+   all source acquisition, target adaptation, lookup, invocation and recovery
+   work.
+2. **Wider revision:** learn expansion and simplification proposals from
+   receipt-backed counterexamples/ablations, then test each immutable revision
+   against its parent on the same multi-domain context families. Report newly
+   covered contexts, retained callers, regressions, false activations,
+   abstentions, work and rollback behavior. Test a third domain without
+   hand-editing the revision structure.
+
+The multi-step promotion-to-transfer integration now pairs complete transferred
+calls with independent planner execution on the same two held-out contexts.
+Both arms reach the target goal with eight unique native action receipts. This
+ties execution cost in the fixture but does not satisfy either deliverable:
+transition models and some procedure structure remain supplied, and neither
+arm charges complete learning and adaptation work. Keep any rule or runtime
+change opt-in until the full paired evidence passes the predeclared coverage
+and prior-caller regression margins. If the graph cannot infer a role or
+revision without fixture-authored answers, record an abstention and treat that
+missing inference as the implementation gap rather than filling it in from
+the test.
+
+#### Acquisition-to-transfer implementation sequence
+
+Use Ocelot's existing evidence lanes instead of making one kind of evidence
+stand in for another. `gen_process_induction_seed.py` learns categorical
+effects from funded action and outcome receipts across distinct objects,
+retains counterexamples, and materializes a `TransitionHypothesis` with a
+`TransitionModelReceipt`. The cognition planner's
+`adapt_native_model_transition` path instead consumes audited manifold
+candidates and requires a verified future projection. An observed categorical
+effect supports a symbolic role transition; it is not itself a physical
+feasibility receipt.
+
+Implement the remaining work in these increments:
+
+1. **Acquire symbolic procedure structure from experience.** Build source and
+   target traces from native action and outcome receipts. Let the existing
+   induction rules infer typed effects from independent observations and
+   counterexamples. Materialize ordered procedure roles from those effects
+   plus the verified action sequence; do not encode the expected role mapping
+   in the scored test. Preserve the observed transition evidence on every
+   resulting step.
+2. **Keep physical planning qualified.** Where a procedure requires continuous
+   state or motor feasibility, feed learned transitions through the existing
+   generative world model and cognition manifold projection/audit path before
+   adding planner transitions. A categorical hypothesis alone must not satisfy
+   `verified_receipt` or authorize a sink dispatch. Add an explicit symbolic
+   planning evidence mode only if an end-to-end test shows a need for planning
+   over categorical effects; keep its output advisory until separately
+   qualified.
+3. **Induce cross-domain roles.** Form procedure families from acquired role
+   programs of distinct source domains. Bind target-local verified roles only
+   when the mapping is unique and compatible in effect, timing, units and
+   authority. Test ambiguous mappings, unrelated sources and disabled
+   transfer; abstention is expected when evidence cannot resolve the mapping.
+4. **Learn wider revisions and transfer them.** Derive expansion from repeated
+   held-out failures and simplification from repeated ablations. Promote each
+   immutable candidate only after native receipt-backed evaluation. Form a
+   revision family from independent source domains, then test a third domain
+   without fixture-authored branch structure. Compare each revision with the
+   parent on the same frozen context families and report prior-caller
+   regression.
+5. **Run the paired cost trial.** For source-assisted reuse and independent
+   rediscovery, use identical target starts, held-out contexts, budgets and
+   success criteria. Charge source observations, induction, planner search,
+   proposal, promotion, target binding, lookup, invocation, recovery and
+   rollback. Repeat until cumulative work establishes break-even or the result
+   remains inconclusive.
+
+The next concrete gate is increment 1: replace fixture-authored transition
+lists and role assembly in the multi-step integration with receipt-derived
+induction output, then connect acquired role programs to the existing
+promotion and family rules. Keep the full-route paired fixture as an execution
+control while this acquisition path is added.
+
+For that gate, the adapter from native procedure execution into
+`TransitionObservation` must retain the action request, consumed authorization,
+sink receipt, verified outcome, task context and source epoch. Induction must
+require the existing distinct-object/episode support and retain observed
+counterexamples; a single successful procedure call cannot create a reusable
+effect. The resulting typed effect hypotheses should be linked to the
+corresponding receipt-grounded `ProcedureStep`s and the `role_program_term`
+should be derived from those steps. Tests must show that removing the observed
+effect evidence prevents family formation or target qualification, and that
+disputed effects do not remain eligible sources. This gate covers symbolic
+procedure structure only; continuous or motor planning still needs the
+separate audited manifold path above.
+
+#### Source-epoch generalization checkpoint, 2026-12-14
+
+Process induction previously required two supporting observations to have the
+same `source_epoch`, included that epoch in hypothesis identity, and required
+predictions to occur at that same epoch. This prevented otherwise matching
+evidence from separate executions from consolidating. The opt-in induction
+rules now aggregate support across source epochs while keeping owner, action,
+object type, feature, before/after values, `model_epoch` and `frame_epoch`
+fixed. Hypothesis matching is scoped by model and frame epoch; the
+`source_epoch` on a hypothesis retains the first witness's provenance, while
+each supporting observation and its action/outcome receipts remain individually
+linked. Existing hypothesis nodes also match by their typed effect and
+model/frame fields, preventing duplicate hypotheses when an older graph carries
+the former epoch-qualified identity. Prediction can use the hypothesis at a
+later source epoch within the same model/frame, and a conflicting later
+observation disputes the hypothesis and retires its transition view. No change
+was made to the cognition planner's manifold feasibility requirements.
+
+The new tests cover support from source epochs 3, 7 and 9 without minting a
+duplicate hypothesis, a prediction at epoch 11, and a conflicting observation
+at a later epoch. A negative control confirms observations from different
+model epochs do not pool. The induction,
+observed-model, target-learning, curriculum, world-experiment and
+process-lifting suites pass (`82 passed`). The regenerated
+`seeds/process_induction.json` SHA-256 is
+`fd190cfebcd2274da2768bb81f496c75383009c7ba19f76c83d6957c11fb4723`.
+This enables temporal accumulation for symbolic effects; it does not by itself
+establish cross-domain transfer.
+
+#### Receipt-to-procedure evidence bridge, 2026-12-14
+
+Verified procedure actions can now be adapted into the existing induction
+contract. The adapter requires an emitted procedure-binding action, task and
+call context, a consumed matching authorization, and a verified observation
+with the same request, source epoch and sink receipt. It retains the procedure
+version, step/branch position, precondition, actual observed state and model
+and frame epochs. Unexpected verified outcomes are retained as observations so
+they can challenge an induced effect instead of being silently dropped. The
+same procedure version, task identity and source call are retained on each
+transition record.
+
+The acquisition path now handles the earlier point in the lifecycle too:
+receipt-verified deliberate planner actions can become transition
+observations before a `ProcedureDefinition` exists. The planner request ID is
+retained as task context, the predecessor comes from the path arrival, and the
+effect comes from the actual verified observation. This avoids making
+procedure execution a prerequisite for learning the first procedure. The
+adapter still requires a consumed authorization, matching action/request and
+source epoch, and a nonempty sink receipt. The resulting transition can later
+be attached to the acquired `ProcedureStep`; all agreeing independent
+observations for that supported effect are retained as step evidence.
+
+Induced hypotheses can be linked back to main-path or recovery-branch steps
+only when at least two supporting observations agree, match the same owner,
+procedure version, model and frame, and match that step's operation,
+precondition and expected effect. The link is evidence metadata; it does not
+change dispatch or authorize a procedure. Synthetic integration tests check
+pre-procedure capture and the main-path link with both independent source
+observations. The induction, lifting and multi-step planner suites pass
+(`99 passed`); after tightening planner-context and epoch matching, the
+induction suite plus the procedure-step linking test pass (`15 passed`).
+`git diff --check` is clean. The first combined run exposed
+drift between the already-modified arbitration generator and its seed;
+regenerating the seed from the generator resolved the parity failure. Current
+seed hashes are:
+
+| Seed | SHA-256 |
+|---|---|
+| `process_induction.json` | `91acc3290b2d0dc5e1a50eab211af4b11dabed2225a2ed6de3c84b32c1b86b16` |
+| `process_lifting.json` | `12263ba4b59dfe8df3483870a1692884f01bb1b7971917e613f014e0cf6adec5` |
+| `imagined_candidate_arbitration.json` | `b5767c3bd0a14637371dbd9b536485bd5156650c4487cdd48353040a8c8b4b23` |
+
+This connects receipted effects to procedure steps and can gate transfer. In
+the evidence-gated path below, the role term is now materialized from the
+ordered `ProcedureStep` graph; the prior path-derived term is retained as
+`path_role_program_term` for lineage and comparison.
+
+The deliberate-planner capture test now uses two distinct task contexts with
+matching action/effect observations and obtains one hypothesis with support
+count two. The step-link test then retains both independent observations on a
+matching acquired step. The native acquisition package and family-formation
+gate now use those observations, as recorded in the next checkpoint. The
+evidence-gated path also uses the induced step graph as the transfer role
+term.
+
+#### Acquisition evidence gates family transfer, 2026-12-14
+
+The native acquired-procedure integration now packages every planner action's
+transition observation and its action/outcome receipts alongside the acquired
+definition and source steps. The evidence is imported into an induction-enabled
+graph with separate `ModelLearningPolicy` and process-lifting controls. A new
+`require_induced_effect_evidence_for_transfer` policy flag gates complete
+procedure families and contiguous segment candidates on every transferred step
+having a candidate effect hypothesis with at least two supports and both
+matching observations linked to that step. The flag defaults off to preserve
+existing opt-in fixtures; the evidence-gated integration enables it explicitly.
+
+The test first supplies one native planner-acquired history per source domain;
+no matching family forms. It then adds a second independently receipted task
+history per domain. Induction forms supported effects for each source step,
+the acquired step nodes retain both supporting observations, and a
+cross-domain family forms from the two distinct source models. This is a
+deterministic, native-receipt integration result, not a broad held-out
+generalization or cost-benefit result. The test then adds a later
+receipt-backed counterexample through an approved induction request. The
+effect hypothesis becomes disputed, dependent families change to
+`disputed_source_effect`, and the actual target-qualified archive binding is
+revoked with both execution flags cleared. A subsequent call through that
+binding does not complete or emit procedure actions. This verifies safe
+rejection after source evidence is contradicted; recovery or relearning and
+requalification remain open. The evidence-gated graph imports one independently
+planner-acquired target history from a third (archive) domain and qualifies it
+from two source-domain histories plus that single local trace. It invokes the
+resulting binding through the native
+`ProcedureCallRequest` path: both archive actions run through registered sinks,
+consume matching authorizations, produce receipts and verified observations,
+and complete at the expected state. This is a narrow three-domain
+cross-domain reuse result; it is not broad held-out generalization or a cost
+comparison. The successful invocation runs before the later counterexample;
+the no-dispatch rejection runs after invalidation.
+With source-assisted qualification disabled in a parallel graph, the family
+still forms but archive bindings qualify only from two independent archive
+task histories and carry local-qualification records. This confirms the control
+can use target rediscovery while preventing a one-history source-assisted
+qualification; it does not by itself compare completion cost on matched
+contexts.
+When the evidence gate is enabled, the
+role term is rebuilt from the sorted, receipt-linked steps, including action,
+entry/effect state, sequential feedback relation, operation profile and effect
+signature. The original path-derived role term is retained for audit. The
+existing target adaptation/evaluation costs are still incomplete.
+
+This integration exposed two acquisition data issues. Successor planner action
+request IDs omitted the task request ID, so later-task receipts collided during
+induction deduplication; IDs now include the revision request ID. Also,
+multiple graph matches could emit duplicate transition records for one action;
+the adapters now use find-or-create effects keyed by their observation and
+receipt attributes. The three regenerated seeds match their generators, and
+the process-induction, process-lifting and multi-step planner suites pass
+(`99 passed`); `git diff --check` is clean.
+
+| Seed | SHA-256 |
+|---|---|
+| `process_induction.json` | `7f6fe3d6268a4a204b16f8f12d6618dc4dd69e765420380012875acf44119f2c` |
+| `process_lifting.json` | `1b9f37a7c9bbae477c6aa830bea817ed6f65900d650ab973d444b6cceabd5d78` |
+| `imagined_candidate_arbitration.json` | `5c6ece2c9d9b53b976e8e21220c8695a6c075f2e1ce9f6a7b99c000c69df0d40` |
+
+Disputed evidence can no longer seed or sustain a candidate family while the
+evidence gate is enabled. The current integration also exercises an actual
+target-qualified archive binding, native sink-backed invocation, and no
+dispatch after a later receipt-backed contradiction. A parallel transfer-off
+graph qualifies the archive procedures from two independent local histories.
+The unrelated-source control now adds two repeated histories in each of two
+other source models. Their receipts form a source family with a distinct
+capability invariant, but the single-history archive target receives no
+target-qualified binding from it. Still open: paired frozen-context coverage
+for transferred versus independently learned procedures; deriving expansion
+and simplification proposals without
+fixture-authored revision structure; wider coverage and prior-caller
+regression margins; and cumulative work. The fixture does not justify
+promoting a generalized procedure by default.
+
+#### Context provenance correction, 2026-12-14
+
+The full-route pairing assertion exposed that procedure-generated `ActionRequest`
+nodes did not retain their parent call's `task_context_id`. The context was
+already present on the call and used in failure reports, but was dropped on
+initial dispatch, ordinary successor dispatch, recovery-branch dispatch,
+multi-step branch continuation and parent resumption. All five graph effects
+now propagate the call context. This keeps every native receipt attributable
+to the held-out world used by the paired evaluation and makes downstream
+context-family qualification possible. It does not alter operation selection
+or grant authority.
+
+The multi-step integration asserts both arms' emitted actions cover exactly
+the same two held-out context IDs and that every transferred action has one
+consumed authorization and one verified observation. The focused planner,
+process-lifting, process-transfer and engine-provenance suites pass
+(`103 passed, 1 skipped`); `git diff --check` is clean. The regenerated
+`seeds/process_lifting.json` SHA-256 is
+`362eaaab8f84492260365104826f2a1df4e883993e213196669afa82421adbe7`.
+Receipt-derived model and role acquisition remains open as described above.
+
+#### Distinct-binding expansion evidence checkpoint, 2026-12-14
+
+The acquired-procedure integration now executes two failing archive calls in
+separate held-out contexts through distinct qualified bindings. Both calls
+produce native receipt-backed `ProcedureFailureReport` nodes with matching
+residual step, expected effect and observed counterexample, and each failed
+binding is revoked. This confirms that failure evidence can be retained across
+independent routes to the same procedure.
+
+The existing proposal rule consolidates repeated receipt-verified failures
+through the same binding. Both archive failures above use distinct bindings,
+so they require an additional consolidation rule. The new graph rule pools two
+failure reports only when procedure, residual step, expected and observed
+effects match while binding, task context and receipt identities differ. It
+creates one non-executable proposal, links both reports and attaches the exact
+failed procedure through the first report's provenance edge. Stable report
+ordering and a proposal-ID guard prevent symmetric or additional report pairs
+from duplicating the proposal. The native acquired-procedure integration
+asserts these links and checks the binding pair covers the transferred and
+independently qualified routes.
+
+The proposal now reaches the existing cognition planner and planned-candidate
+materializer. The integration solves a native graph-planner request from
+`archive-stale` to `archive-mid`, links its candidate to the proposal and
+materializes an inert expansion candidate whose recovery program is the
+planner's route. The test supplies a one-edge feasible transition, so this
+verifies the handoff and candidate construction. The planner emitted two
+candidate nodes with the same
+`/repair_archive` path identity; attachment now checks that there is exactly
+one distinct path and chooses one canonical node. This preserves abstention
+when genuinely different paths are available.
+
+The acquired expansion now completes its native held-out promotion gate. A
+matched evaluator runs the receipt-derived parent procedure through a normal
+case and two stale-reading cases, then runs the planner-derived recovery
+revision on the same cases. The parent succeeds in one context; the revision
+succeeds in all three, taking the recovery branch only in the two matching
+stale contexts. An unmatched-state control does not take the branch. Across
+expanded cases, native receipts verify 17 action dispatches; two distinct
+branch contexts provide authorization, receipt and observation evidence. The
+graph creates a held-out candidate revision and grounds its recovery step from
+those contexts. This demonstrates report consolidation, planner handoff,
+candidate materialization, native branch evaluation and promotion in one
+acquired-procedure lifecycle.
+
+The evaluation remains a controlled single-domain integration: its recovery
+planner transition and test sink are explicitly supplied, and the procedure
+revision is still inert after promotion. Third-domain transfer of this
+acquired revision, semantic unrelated-source controls, frozen prior-caller
+coverage and complete cumulative work are still open. Simplification also
+needs the same acquired-procedure evidence path and broader regression checks.
+
+The acquired expansion integration passes, and the process-induction,
+process-lifting and multi-step planner suites pass together (`99 passed`). The
+regenerated `seeds/process_lifting.json` SHA-256 is
+`a21ae4214accf7aee59b760e254bd38e38c06a796fe8fafeb5e33afc9bd87d1a`;
+`git diff --check` is clean for the changed generator, seed, test and plan.
+
+#### Parent insertion and branch-program index checkpoint, 2026-12-14
+
+The acquired archive revision inserts its recovery branch at parent step 1,
+while the recovery program itself has one step at branch-program index 0. This
+case exposed a coordinate mismatch in local branch qualification: it compared
+`recovery_branch_step_index` with the branch's `branch_step_index`, even though
+the former locates the branch in the parent path and the latter indexes the
+branch program. Target branch materialization now stores both coordinates
+separately: `step_index` is the parent insertion point, while
+`branch_step_index` comes from held-out evidence. Local qualification matches
+`revision_step_index` to the insertion point and `branch_program_index` to the
+branch step index. The native acquired integration asserts both values and
+qualifies the revision's branch from two receipt-backed contexts. Existing
+independent local-branch fixtures now also declare their branch-program index
+explicitly.
+
+The process-induction, process-lifting and multi-step planner suites pass
+together (`99 passed`); `git diff --check` is clean. The regenerated
+`seeds/process_lifting.json` SHA-256 is
+`3f5b9fbfe6b8df6723996d659acef9b3607fce1f22c276ecaad2a80025069c67`.
+This fixes nonzero insertion-point qualification; transfer of this acquired
+revision to a third domain remains open.
+
+#### Graph-derived third-domain revision transfer, 2026-12-14
+
+The earlier third-domain fixture created its target revision directly, which
+left the connection between acquisition and family qualification untested. It
+now uses the graph lifecycle. Two source domains produce branch revisions from
+receipt-verified failures, planner routes and native branch runs. The archive
+target is acquired independently, fails through its local procedure path in two
+distinct contexts, receives a recovery route from the cognition planner, and
+is promoted from two target-held-out native branch histories. The graph then
+aligns that promoted target revision to the source branch family and qualifies
+it for native invocation. The target definition and branch step are no longer
+authored by the test fixture.
+
+This closes the family-to-target lifecycle gap for one branch position and one
+target-local route. It does not yet transfer an already expanded source
+revision onward as a new source witness, establish the effect of source-family
+guidance against matched independent rediscovery, or test unrelated-family and
+ambiguous-target controls in this same acquired lifecycle. The evaluator's
+coverage and constraint fields are still supplied by the controlled harness,
+and its one-edge source and target recovery routes do not charge planner search
+or graph work. The native action accounting now includes source and target
+acquisition, failure discovery, branch evidence and invocation: 35 unique
+receipt-backed actions across this fixture.
+
+Next, carry an acquired revision into an independent domain and evaluate it as
+a source witness only after fresh held-out receipts there; then test transfer
+to a further target against independent rediscovery, unrelated sources and
+transfer-disabled controls. Keep planner and consolidation work in the cost
+comparison. In parallel, run the simplification proposal lifecycle on an
+acquired procedure with a genuinely redundant step, then test the immutable
+candidate against its parent across frozen context families and prior callers.
+
+The revised acquired-source/third-domain integration passes with the complete
+process-induction, process-lifting and multi-step planner suites (`99 passed`);
+`git diff --check` is clean for the generator, seed and test changes. The
+process-lifting seed remains reproducible at SHA-256
+`3f5b9fbfe6b8df6723996d659acef9b3607fce1f22c276ecaad2a80025069c67`.
+
+#### Acquired-procedure simplification checkpoint, 2026-12-14
+
+The native archive acquisition now also feeds its actual receipt-verified
+definition into the simplification lifecycle. Two distinct held-out ablation
+contexts omit the acquired `prepare_archive` operation and execute
+`inspect_archive` directly from the procedure entry. Every retained action has
+a consumed authorization, a unique sink receipt and a verified observation.
+The graph proposes removal of step 0, rebases the first retained input to
+`s0`, and materializes an inert simplified candidate. Paired native runs show
+the candidate succeeds in both optional-warmup contexts and saves two native
+actions. A third prior-caller control requires warmup: the parent succeeds and
+the shortened program fails. The evaluation records this regression, and the
+graph correctly declines to create a held-out revision. The candidate remains
+inert.
+
+This establishes receipt-backed proposal and ablation for an acquired
+procedure, plus evidence that the promotion gate rejects a known regression.
+It does not establish a simplification that safely widens applicability. The
+next step is to represent the context condition for the redundant operation,
+or preserve the parent path where that condition does not hold, then compare
+both versions across frozen context families and prior callers. Also transfer
+an acquired simplified revision through a source family rather than relying
+on the separate synthetic simplified-source fixtures.
+
+The acquired expansion, graph-derived third-domain transfer, acquired
+simplification proposal and regression rejection pass with the process
+induction, process lifting and multi-step planner suites (`99 passed`).
+`git diff --check` is clean for the generator, seed and test changes; the
+process-lifting seed SHA-256 remains
+`3f5b9fbfe6b8df6723996d659acef9b3607fce1f22c276ecaad2a80025069c67`.
+
+#### Safe parent fallback for a shortened first step, 2026-12-14
+
+The acquired ablation showed that the shortened first action can be useful in
+one context family and state-preserving in another. A new opt-in online rule
+restarts the immutable parent from the original entry and goal after a
+simplified revision's first action fails, but only when the call permits
+fallback, the matching receipt and observation certify no state change and no
+external effect, and exactly one executable parent binding is qualified for
+that entry and goal. It preserves the failed call and links a new fallback
+call to it; unknown side effects, later-step failures, disabled fallback and
+ambiguous parent bindings do not retry.
+
+The focused runtime test verifies fallback completion through native parent
+action receipts and four abstention conditions. The acquired archive
+simplification remains unpromoted because its wider comparison includes a
+warmup-required regression. The next gate is to connect this fallback to a
+graph-qualified acquired simplified candidate and evaluate the combined
+variant against the parent on the same optional and warmup-required families.
+Only then should the shorter route become eligible for broader reuse.
+
+The process-induction, process-lifting and multi-step planner suites pass on
+this change (`103 passed`). The generated process-lifting seed SHA-256 is
+`9d6f6e708632838b6b6788804e1d39fab4ecff1563443941a85d32e17f690e36`;
+`git diff --check` is clean for the generator, seed and tests.
+
+Exit when the revision succeeds in additional held-out context families
+while retaining prior competence within frozen margins and respecting the
+same constraints. Report coverage by family, false activations, abstentions,
+graph size, total work and invocation cost. A smaller graph with unchanged
+coverage demonstrates compression. A larger graph that only memorises
+training exceptions earns no wider qualification. Reserve a third domain
+for testing whether the revised procedure transfers again without further
+structural edits. Separately establish cumulative benefit after charging for
+source acquisition and target adaptation, and report the number of successful
+reuses needed to break even. Keep the feature opt-in pending evidence.
+
+## Evaluation and decision rule
+
+Before scored runs, freeze training and held-out contexts, perturbations,
+seeds, sample size, budgets, success margins and analysis. Pair runs by world
+and starting state. Preserve failures and charge consolidation and recovery.
+
+| Comparison | Question |
+|---|---|
+| Full planning versus existing recall versus delegated execution | Does the learned procedure reduce deliberation beyond current memory? |
+| Fixed action replay versus observation-dependent execution | Does a changed intermediate observation alter the correct action? |
+| Planner withdrawn with binding enabled versus disabled | Is the acquired procedure causally responsible for success? |
+| Single versus concurrent task | Is cognitive capacity freed without sacrificing either task? |
+| Familiar versus perturbed, then repaired | Does escalation target the failing scope and decline again after relearning? |
+| Matched source versus fresh, unrelated and disabled source | Does a specific learned procedure contribute to target learning? |
+| Unchanged parent versus simplified, expanded and combined revisions | Which edits widen applicability and at what cost to existing callers? |
+
+Report success, violations, higher-order calls and expansions, total graph
+work, elapsed time, secondary-task performance, interruption latency and
+repair trials. Plot cumulative work from first training through reuse and
+report the break-even point if reached. A lower order with unchanged total
+work supports delegation only. Claim efficiency only if cumulative work
+falls at matched performance. Report cross-domain transfer and wider
+coverage independently under units 5 and 6. On regression, disable the new binding and rerun the existing
+path against the same checkpoint.
