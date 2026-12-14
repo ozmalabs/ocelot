@@ -54,6 +54,41 @@ def record(adapter, kind, attrs):
     return node
 
 
+def retain_countered_teacher_claims(adapter, lesson, transcript):
+    """Keep independently countered teacher claims with their evidence."""
+    reviews = []
+    for index, exchange in enumerate(transcript):
+        decision = exchange.get("ocelot_decision", {})
+        if decision.get("decision") != "counter":
+            continue
+        proposal = exchange.get("qwen_proposal", {})
+        correction = next((later for later in transcript[index + 1:]
+                           if later.get("ocelot_decision", {}).get("decision") == "accept"),
+                          None)
+        review = adapter.s.add_node("QwenTeacherClaimReview", {
+            "status": "countered",
+            "teacher_source": proposal.get("teacher_source"),
+            "teacher_source_trust": proposal.get("teacher_source_trust"),
+            "claim_kind": "curriculum_proposal",
+            "claimed_proposal": json.dumps(proposal, sort_keys=True),
+            "independent_review_method": "ocelot_curriculum_oracle",
+            "review_decision": decision["decision"],
+            "review_reason": decision.get("reason"),
+            "counterexamples": json.dumps(
+                decision.get("incorrect_rows", []), sort_keys=True),
+            "countered_round": exchange.get("round"),
+            "corrected_by_round": correction.get("round") if correction else None,
+            "corrected_proposal": json.dumps(
+                correction.get("qwen_proposal"), sort_keys=True) if correction else None,
+            "correction_accepted": correction is not None,
+        })
+        adapter.inner.add_edge_unchecked(
+            adapter.agent, "has_qwen_teacher_claim_review", review)
+        adapter.inner.add_edge_unchecked(lesson, "has_teacher_claim_review", review)
+        reviews.append(review)
+    return reviews
+
+
 def write_json(path, value):
     temporary = path.with_suffix(path.suffix + ".tmp")
     with temporary.open("w", encoding="utf-8") as output:
@@ -429,12 +464,13 @@ def episode(directory, previous=None, lineage_parent_sha256=None, *,
         return result
     if negotiation["status"] != "accepted":
         base = WorldAdapter(seeds=()) if previous is None else WorldAdapter.load(previous)
-        record(base, "QwenCurriculumAttempt", {
+        attempt = record(base, "QwenCurriculumAttempt", {
             "stage": (offer.get("task") or {}).get("stage", "none"),
             "outcome": negotiation["status"], "rounds": len(negotiation["transcript"]),
             "transcript_sha256": digest(directory / "negotiation.json"),
             "negotiation_transcript": json.dumps(negotiation["transcript"], ensure_ascii=False),
         })
+        retain_countered_teacher_claims(base, attempt, negotiation["transcript"])
         base.save(checkpoint)
         result = {"status": negotiation["status"], "checkpoint_sha256": digest(checkpoint),
                   "parent_sha256": lineage_parent_sha256}
@@ -472,7 +508,7 @@ def episode(directory, previous=None, lineage_parent_sha256=None, *,
         # and decision provenance that explain why transfer was refused.
         base = (adapter if reuse_candidate is not None else
                 WorldAdapter(seeds=()) if previous is None else WorldAdapter.load(previous))
-        record(base, "QwenCurriculumAttempt", {
+        attempt = record(base, "QwenCurriculumAttempt", {
             "stage": stage, "skill": contract["skill"],
             "outcome": "procedure_candidate_rejected"
             if reuse_candidate is not None else "program_not_synthesized",
@@ -488,6 +524,7 @@ def episode(directory, previous=None, lineage_parent_sha256=None, *,
                                                   sort_keys=True)
             if reuse_candidate is not None else None,
         })
+        retain_countered_teacher_claims(base, attempt, negotiation["transcript"])
         base.save(checkpoint)
         receipt = {"status": "procedure_candidate_rejected"
                    if reuse_candidate is not None else "program_not_synthesized",
@@ -535,6 +572,7 @@ def episode(directory, previous=None, lineage_parent_sha256=None, *,
             if reuse_candidate is not None else "ordinary_synthesis",
             "source_example_stage_id": source_example_stage_id,
         })
+        retain_countered_teacher_claims(learned, lesson, negotiation["transcript"])
         learned_record = record(learned, "QwenCurriculumRecord", {
             "status": "verified", "stage": stage, "skill": contract["skill"],
             "evaluator": contract["evaluator"], "goal_id": result["goal"].value,
@@ -563,15 +601,15 @@ def episode(directory, previous=None, lineage_parent_sha256=None, *,
         status = "verified_learning"
     else:
         base = WorldAdapter(seeds=()) if previous is None else WorldAdapter.load(previous)
-        record(base, "QwenCurriculumAttempt", {
+        attempt = record(base, "QwenCurriculumAttempt", {
             "stage": stage, "skill": contract["skill"], "outcome": "held_out_failed",
             "approach": contract["approach"],
             "failure_reason": f"Held-out score {score['score']['passed']}/{score['score']['total']}",
             "lesson_sha256": digest(directory / "negotiation.json"),
-            "approach": contract["approach"],
-            "training_rows": json.dumps(rows, sort_keys=True),
             "negotiation_transcript": json.dumps(negotiation["transcript"], ensure_ascii=False),
+            "training_rows": json.dumps(rows, sort_keys=True),
         })
+        retain_countered_teacher_claims(base, attempt, negotiation["transcript"])
         base.save(checkpoint)
         status = "held_out_failed"
     receipt = {

@@ -360,8 +360,20 @@ def test_expanded_retained_procedure_enables_a_third_later_learning_cycle(
     from substrate.world_adapter import WorldAdapter
 
     class LocalTeacher:
+        def __init__(self):
+            self.calls_by_stage = {}
+
         def propose_curriculum(self, offer, *, counteroffer=None):
-            return proposal_for(offer)
+            stage_id = offer["task"]["stage"]
+            self.calls_by_stage[stage_id] = self.calls_by_stage.get(stage_id, 0) + 1
+            mistaken = (stage_id == "stock_at_or_below_reorder_point#1"
+                        and self.calls_by_stage[stage_id] == 1)
+            proposal = proposal_for(offer, corrupt_boundary=mistaken)
+            proposal.update({
+                "teacher_source": "qwen4-35b-local",
+                "teacher_source_trust": "trusted",
+            })
+            return proposal
 
     monkeypatch.setattr(
         qwen_curriculum_episode, "negotiate",
@@ -428,6 +440,27 @@ def test_expanded_retained_procedure_enables_a_third_later_learning_cycle(
     assert len(retained.inner.neighbours(
         reuse_candidates[0], "uses_source_observation")) == 4
 
+    lessons = retained.inner.neighbours(later_record, "learned_from_curriculum_lesson")
+    assert len(lessons) == 1
+    teacher_reviews = retained.inner.neighbours(lessons[0], "has_teacher_claim_review")
+    assert len(teacher_reviews) == 1
+    teacher_review = retained.s.node(teacher_reviews[0])["attrs"]
+    assert teacher_review["teacher_source"] == "qwen4-35b-local"
+    assert teacher_review["teacher_source_trust"] == "trusted"
+    assert teacher_review["independent_review_method"] == "ocelot_curriculum_oracle"
+    assert teacher_review["review_decision"] == "counter"
+    assert "specific example labels" in teacher_review["review_reason"]
+    assert teacher_review["countered_round"] == 1
+    assert teacher_review["corrected_by_round"] == 2
+    assert teacher_review["correction_accepted"] is True
+    counterexamples = json.loads(teacher_review["counterexamples"])
+    assert counterexamples == [{
+        "row": 2, "inputs": {"on_hand": 5, "restock_level": 5},
+        "proposed": False, "oracle": True,
+    }]
+    corrected = json.loads(teacher_review["corrected_proposal"])
+    assert corrected["training_rows"][1]["expected"] is True
+
     # Both the revision that enabled this acquisition and the earlier skill
     # remain usable after reload, with the teacher and transcript unavailable.
     for stage_id in (revised_source_id, later_stage_id,
@@ -474,9 +507,15 @@ def test_expanded_retained_procedure_enables_a_third_later_learning_cycle(
             "stage") == revised_source_id)
     assert not examples_graph.inner.neighbours(
         examples_source_record, "retains_program")
-    assert any(examples_graph.s.node(attempt)["attrs"].get("outcome") ==
-               "program_not_synthesized"
-               for attempt in examples_graph.s.nodes("QwenCurriculumAttempt"))
+    examples_attempts = [attempt for attempt in examples_graph.s.nodes(
+        "QwenCurriculumAttempt") if examples_graph.s.node(attempt)["attrs"].get(
+            "outcome") == "program_not_synthesized"]
+    assert len(examples_attempts) == 1
+    failed_claim_reviews = examples_graph.inner.neighbours(
+        examples_attempts[0], "has_teacher_claim_review")
+    assert len(failed_claim_reviews) == 1
+    assert examples_graph.s.node(failed_claim_reviews[0])["attrs"][
+        "counterexamples"] == teacher_review["counterexamples"]
 
     # Fresh control gets the same later task and evaluator with no prior skill.
     fresh_offer = _offer_checkpoint(tmp_path / "fresh-offer", None, 3)

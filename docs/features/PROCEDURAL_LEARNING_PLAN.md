@@ -4194,12 +4194,14 @@ tests/test_procedure_relational_accounting.py`
 `python -m py_compile scripts/qwen_curriculum_episode.py
 tests/test_qwen_curriculum_loop.py` and `git diff --check` also passed.
 
-The unrelated-source and relational suites remain separate controls, and
-trusted-teacher replay remains separate from the three-cycle teaching episode.
-Carry those into the acquired multi-domain revision arms with teacher
-withdrawal, unrelated-source and source-disabled ablations before claiming
-compounding development. Keep the measured consequence record distinct from
-decision inputs; no planner-weight experiment was run here.
+The unrelated-source and relational suites remain separate controls. The
+mistaken-teacher construction replay remains separate, while a curriculum
+proposal challenge is now part of the three-cycle teaching experiment; neither
+is yet integrated into the acquired native multi-domain revision arms. Carry
+teacher withdrawal, unrelated-source and source-disabled ablations into those
+arms before claiming compounding development. Keep the measured consequence
+record distinct from decision inputs; no planner-weight experiment was run
+here.
 
 The older 2026-12-14 and 2026-12-15 command records above preserve their
 original test selector. `test_native_learner_rejects_retained_procedure_when_relation_changes`
@@ -4207,3 +4209,40 @@ is absent from the current checkout; the current extant comparator fixture
 tests supported boolean-complement transfer instead. Treat the older rejection
 result as historical and do not count it as current unrelated-relation
 abstention evidence.
+
+#### Retain a trusted teacher's counterexample during compounding, 2026-12-15
+
+The third-cycle teaching comparison now gives the local teacher one wrong
+equality label while marking its source as trusted. Ocelot's curriculum oracle
+counters the specific row, records the proposed and oracle labels, and accepts
+the corrected proposal on the second round. The retained target lesson links
+a `QwenTeacherClaimReview` containing the trust label, original claim, review
+reason, counterexample, correction and round lineage. The source-assisted,
+examples-only and fresh arms receive the same two-round teacher exchange. The
+examples-only arm's later synthesis gap still retains the counterexample on
+its `QwenCurriculumAttempt`; the reused-procedure arm passes held-out replay
+without teacher or transcript access, and all three acquired programs remain
+usable.
+
+Countered claims are now retained against successful lessons and against
+curriculum, procedure-rejection and held-out-failure attempts. This preserves
+the evidence when a lesson is refused or fails as well as when corrected
+teaching succeeds. It does not treat trust, agreement or correction as the
+verdict; the independent curriculum oracle's row-level evidence does that.
+
+Validation:
+`python -m pytest -q
+tests/test_qwen_curriculum_loop.py tests/test_teacher_construction_judgement.py
+tests/test_procedure_relational_accounting.py`
+-> `19 passed in 7.52s`. The compounding test additionally verifies the exact
+equality counterexample, corrected second-round label, persisted trusted-source
+review node on both the successful lesson and failed examples-only attempt,
+and teacher-off held-out reuse. Python compilation and `git diff --check`
+passed.
+
+This integrates independent challenge with a three-acquisition Qwen program
+sequence, not with the separate acquired native `ProcedureDefinition`
+cross-domain revision graph. The local teacher is a controlled test double and
+the oracle is the current curriculum evaluator; live Qwen trust calibration,
+teacher-withdrawal experiments in the native lifecycle, and full human/teacher
+work accounting remain open.
