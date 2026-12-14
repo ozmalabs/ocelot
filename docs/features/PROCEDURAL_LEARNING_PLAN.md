@@ -4399,9 +4399,20 @@ the covered contexts. Keep transfer policy opt-in pending broader matched
 cross-domain and developmental evidence; the run does not establish wider
 applicability or production activation.
 
-The developmental checks from the linked teaching plan remain a separate
-required evidence arm: show that a reused acquired procedure improves later
-learning, that Jabberwock can reject a trusted but mistaken teacher while
-preserving independent judgement, and that compression retains relational
-consequences as evidence distinct from decision weights. None of those outcomes
-is established by the present retention fixtures.
+The standalone developmental controls were rerun in the current checkout:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_qwen_curriculum_loop.py::test_expanded_retained_procedure_enables_a_third_later_learning_cycle
+tests/test_teacher_construction_judgement.py
+tests/test_procedure_relational_accounting.py`
+-> `11 passed in 3.98s`. The local curriculum sequence shows an acquired and
+expanded program reused on another learning task, retains a counterexample to
+a trusted teacher's claim, and tests relational accounting separately from
+decision weights.
+
+These results remain separate from the acquired native cross-domain
+`ProcedureDefinition` lifecycle. The next integration gate is to connect that
+qualified acquired revision to the later-learning episode and carry the same
+revision lineage through selective withdrawal, examples-only, fresh,
+unrelated-source, mistaken-teacher and relational-consequence controls. Keep
+decision weights outside consequence evidence; do not claim a planner-weight
+effect until a real weight input affects planner choice.
