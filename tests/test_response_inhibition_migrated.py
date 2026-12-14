@@ -234,6 +234,49 @@ def test_sink_failure_consumes_authorization_without_retry():
     assert adapter.s.node(authorization)["attrs"]["status"] == "consumed"
 
 
+def test_required_authority_scope_is_checked_at_native_dispatch_boundary():
+    adapter, request, authorization, _stop, _reflex, log = _world_case(stopped=False)
+    adapter.inner.set_attr(request, "authority_scope_required", True)
+    adapter.inner.set_attr(request, "authority_scope_token", "control:arm")
+    adapter.inner.set_attr(authorization, "authority_scope_token", "control:arm")
+    assert adapter.fire_reflexes() == ["advance"]
+    assert log == ["sink"]
+    assert adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+    adapter.close()
+
+
+def test_required_authority_scope_withholds_missing_or_mismatched_authorization():
+    for request_scope, authorization_scope, expected_reason, ambiguous in (
+            (None, "control:arm", "missing_authority_scope", False),
+            ("control:arm", None, "invalid_authorization", False),
+            ("control:arm", "control:leg", "invalid_authorization", False),
+            ("control:arm", "control:arm", "invalid_authorization", True)):
+        adapter, request, authorization, _stop, _reflex, log = _world_case(stopped=False)
+        adapter.inner.set_attr(request, "authority_scope_required", True)
+        if request_scope is not None:
+            adapter.inner.set_attr(request, "authority_scope_token", request_scope)
+        if authorization_scope is not None:
+            adapter.inner.set_attr(authorization, "authority_scope_token", authorization_scope)
+        if ambiguous:
+            duplicate = adapter.s.add_node("ActionAuthorization", {
+                "status": "pending", "request_id": "move-native",
+                "source_epoch": 4.0, "action_key": "advance", "sink_route": "count",
+                "authority_scope_token": "control:arm",
+            })
+            adapter.inner.add_edge_unchecked(request, "has_action_authorization", duplicate)
+        else:
+            duplicate = None
+        assert adapter.fire_reflexes() == []
+        assert log == []
+        attrs = adapter.s.node(request)["attrs"]
+        assert attrs["status"] == "withheld"
+        assert attrs["terminal_reason"] == expected_reason
+        assert adapter.s.node(authorization)["attrs"]["status"] == "revoked"
+        if duplicate is not None:
+            assert adapter.s.node(duplicate)["attrs"]["status"] == "revoked"
+        adapter.close()
+
+
 def _world_action_case(*, stopped=False):
     adapter = WorldAdapter(seeds=())
     adapter.inner.load_seed_manifest(build_seed(), adapter.agent)

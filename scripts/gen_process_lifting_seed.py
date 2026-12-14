@@ -162,6 +162,44 @@ def _measured_profile_coverage(policy, procedure):
               Eq(Count(measured), Count(steps)))
 
 
+def _authority_scope_step_gate(policy, step):
+    """Require one receipt-linked target action with matching scoped authority."""
+    action = "authority_scope_action"
+    authorization = "authority_scope_authorization"
+    scoped_action = Exists(
+        N(step, "derived_from_action_request"), action,
+        And(Eq(A(action, "request_id"), A(step, "source_request_id")),
+            Eq(A(action, "sink_receipt_id"), A(step, "source_receipt_id")),
+            Eq(A(action, "authority_scope_token"),
+               A(step, "authority_scope_token")),
+            Eq(Count(N(action, "has_action_authorization")), L(1)),
+            Exists(N(action, "has_action_authorization"), authorization,
+                   And(Eq(A(authorization, "status"), L("consumed")),
+                       Eq(A(authorization, "request_id"), A(action, "request_id")),
+                       Eq(A(authorization, "action_key"), A(action, "action_key")),
+                       Eq(A(authorization, "sink_route"), A(action, "sink_route")),
+                       Eq(A(authorization, "source_epoch"), A(action, "source_epoch")),
+                       Eq(A(authorization, "authority_scope_token"),
+                          A(action, "authority_scope_token"))))))
+    return Or(Eq(A(policy, "require_authority_scope_for_transfer"), L(0.0)),
+              And(Not(Eq(A(step, "authority_scope_token"), L(None))),
+                  Not(Eq(A(step, "authority_scope_token"), L(""))),
+                  scoped_action))
+
+
+def _authority_scope_window_coverage(policy, procedure, start, length):
+    steps = FilterList(
+        N(procedure, "has_procedure_step"), "authority_scope_window_step",
+        And(Gt(A("authority_scope_window_step", "step_index"), start),
+            Lte(A("authority_scope_window_step", "step_index"),
+                {"type": "Plus", "items": [start, length]})))
+    covered = FilterList(
+        steps, "authority_scoped_step",
+        _authority_scope_step_gate(policy, "authority_scoped_step"))
+    return Or(Eq(A(policy, "require_authority_scope_for_transfer"), L(0.0)),
+              And(Eq(Count(steps), length), Eq(Count(covered), Count(steps))))
+
+
 def _relational_information_gate(policy, evaluation):
     """Keep consequence observations separate from decision weights."""
     evidence = N(evaluation, "has_relational_consequence_evidence")
@@ -1922,6 +1960,8 @@ def procedure_target_alignment_rule():
          ["agent", "has_procedure_definition", "target"]],
         And(policy_on(),
             _measured_profile_coverage("pol", "target"),
+            _authority_scope_window_coverage(
+                "pol", "target", match_start, A("family", "step_count")),
             Or(Eq(A("pol", "require_measured_action_profiles_for_transfer"), L(0.0)),
                Eq(A("target", "role_program_provenance"),
                   L("sink_measured_action_profiles"))),
@@ -2369,6 +2409,9 @@ def procedure_target_qualification_from_family_rule():
                    Eq(A("target", "transfer_partition_role"), L("target_held_out")))),
             Eq(A("target", "feedback_chain_status"), L("verified")),
             _measured_profile_coverage("pol", "target"),
+            _authority_scope_window_coverage(
+                "pol", "target", A("binding", "matched_target_start_index"),
+                A("binding", "matched_target_step_count")),
             target_role_alignment,
             _verified_procedure_history("target", "family_target"),
             Eq(A("target", "source_model_id"), A("binding", "target_model_id")),
@@ -2491,6 +2534,27 @@ def _procedure_step(index):
     return IndexAt(A("target", "program_term"), index)
 
 
+def _procedure_step_record(index):
+    steps = N("target", "has_procedure_step")
+    matching = FilterList(
+        steps, "scoped_main_step",
+        Eq(A("scoped_main_step", "step_index"),
+           {"type": "Plus", "items": [index, L(1)]}))
+    return IndexAt(matching, L(0))
+
+
+def _procedure_branch_step_record(index):
+    steps = N("target", "has_recovery_branch_step")
+    matching = FilterList(
+        steps, "scoped_branch_step",
+        Eq(A("scoped_branch_step", "branch_step_index"), index))
+    return IndexAt(matching, L(0))
+
+
+def _computed_attr(node, key):
+    return {"type": "Attr", "node": node, "key": key}
+
+
 def _binding_window_start(binding):
     stored = A(binding, "matched_target_start_index")
     return IfThenElse(is_none(stored), L(0), stored)
@@ -2562,6 +2626,7 @@ def initialize_bound_procedure_call_rule():
     window_count = _binding_window_count("binding", "target")
     last_index = _binding_window_end("binding", "target")
     first = _procedure_step(first_index)
+    first_scope_step = _procedure_step_record(first_index)
     operation = _step_field(first, 2)
     last = _procedure_step(last_index)
     return rule(
@@ -2611,6 +2676,10 @@ def initialize_bound_procedure_call_rule():
             "source_epoch": T(A("call", "source_epoch")),
             "action_key": T(operation),
             "sink_route": T(A("reflex", "response")),
+            "authority_scope_required": T(Eq(
+                A("pol", "require_authority_scope_for_transfer"), L(1.0))),
+            "authority_scope_token": T(_computed_attr(
+                first_scope_step, "authority_scope_token")),
             "precondition_state_key": T(_step_field(first, 3)),
             "expected_state_key": T(_step_field(first, 4)),
             "procedure_step_index": T(first_index)}],
@@ -2660,6 +2729,7 @@ def abstain_bound_procedure_call_on_state_binding_mismatch_rule():
 def advance_bound_procedure_call_rule():
     next_index = {"type": "Plus", "items": [A("invocation", "current_step_index"), L(1)]}
     next_step = _procedure_step(next_index)
+    next_scope_step = _procedure_step_record(next_index)
     next_operation = _step_field(next_step, 2)
     valid_receipt = And(
         Eq(A("invocation", "status"), L("active")),
@@ -2710,6 +2780,10 @@ def advance_bound_procedure_call_rule():
             "source_epoch": T(A("action", "source_epoch")),
             "action_key": T(next_operation),
             "sink_route": T(A("reflex", "response")),
+            "authority_scope_required": T(Eq(
+                A("pol", "require_authority_scope_for_transfer"), L(1.0))),
+            "authority_scope_token": T(_computed_attr(
+                next_scope_step, "authority_scope_token")),
             "precondition_state_key": T(_step_field(next_step, 3)),
             "expected_state_key": T(_step_field(next_step, 4)),
             "procedure_step_index": T(next_index)}],
@@ -2774,6 +2848,7 @@ def halt_bound_procedure_before_unresolved_successor_rule():
 
 def issue_guarded_recovery_branch_rule():
     branch_step = IndexAt(A("target", "recovery_branch_program_term"), L(0))
+    branch_scope_step = _procedure_branch_step_record(L(0))
     last_branch_step = IndexAt(
         A("target", "recovery_branch_program_term"),
         {"type": "Minus", "a": Count(A("target", "recovery_branch_program_term")),
@@ -2852,6 +2927,10 @@ def issue_guarded_recovery_branch_rule():
             "task_context_id": T(A("call", "task_context_id")),
             "source_epoch": T(A("action", "source_epoch")),
             "action_key": T(branch_action),
+            "authority_scope_required": T(Eq(
+                A("pol", "require_authority_scope_for_transfer"), L(1.0))),
+            "authority_scope_token": T(_computed_attr(
+                branch_scope_step, "authority_scope_token")),
             "sink_route": T(A("reflex", "response")),
             "precondition_state_key": T(_step_field(branch_step, 3)),
             "expected_state_key": T(_step_field(branch_step, 4)),
@@ -2876,6 +2955,7 @@ def continue_guarded_recovery_branch_rule():
     current_step = IndexAt(A("target", "recovery_branch_program_term"),
                            A("invocation", "recovery_branch_cursor"))
     next_step = IndexAt(A("target", "recovery_branch_program_term"), next_cursor)
+    next_scope_step = _procedure_branch_step_record(next_cursor)
     next_operation = _step_field(next_step, 2)
     valid_receipt = And(
         Eq(A("invocation", "status"), L("active")),
@@ -2930,6 +3010,10 @@ def continue_guarded_recovery_branch_rule():
             "task_context_id": T(A("call", "task_context_id")),
             "source_epoch": T(A("action", "source_epoch")),
             "action_key": T(next_operation), "sink_route": T(A("reflex", "response")),
+            "authority_scope_required": T(Eq(
+                A("pol", "require_authority_scope_for_transfer"), L(1.0))),
+            "authority_scope_token": T(_computed_attr(
+                next_scope_step, "authority_scope_token")),
             "precondition_state_key": T(_step_field(next_step, 3)),
             "expected_state_key": T(_step_field(next_step, 4)),
             "procedure_step_index": T(A("invocation", "current_step_index")),
@@ -2952,6 +3036,7 @@ def resume_parent_after_guarded_recovery_branch_rule():
     last_branch_step = IndexAt(A("target", "recovery_branch_program_term"), last_cursor)
     next_index = {"type": "Plus", "items": [A("invocation", "current_step_index"), L(1)]}
     next_step = _procedure_step(next_index)
+    next_scope_step = _procedure_step_record(next_index)
     next_operation = _step_field(next_step, 2)
     valid_receipt = And(
         Eq(A("invocation", "status"), L("active")),
@@ -3005,6 +3090,10 @@ def resume_parent_after_guarded_recovery_branch_rule():
             "task_context_id": T(A("call", "task_context_id")),
             "source_epoch": T(A("action", "source_epoch")),
             "action_key": T(next_operation), "sink_route": T(A("reflex", "response")),
+            "authority_scope_required": T(Eq(
+                A("pol", "require_authority_scope_for_transfer"), L(1.0))),
+            "authority_scope_token": T(_computed_attr(
+                next_scope_step, "authority_scope_token")),
             "precondition_state_key": T(_step_field(next_step, 3)),
             "expected_state_key": T(_step_field(next_step, 4)),
             "procedure_step_index": T(next_index)}],
@@ -5207,6 +5296,7 @@ def build():
             "independent_branch_qualification_enabled": 0.0,
             "require_induced_effect_evidence_for_transfer": 0.0,
             "require_measured_action_profiles_for_transfer": 0.0,
+            "require_authority_scope_for_transfer": 0.0,
             "require_relational_information_accounting": 0.0,
         }}],
         "edges": [{"src": {"role": "agent_root"}, "type": "has_process_lifting_policy",

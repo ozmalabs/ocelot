@@ -471,12 +471,14 @@ def test_receipt_verified_procedures_form_inactive_cross_model_family():
 
 
 def test_transfer_can_require_sink_measured_profiles_for_source_and_target_roles():
-    def run_target_profile(target_profile=None):
+    def run_target_profile(target_profile=None, authority_scope_mode="off"):
         agent = _procedure_family_agent()
         policy = agent.nodes("ProcessLiftingPolicy")[0]
         agent.s.set_attr(policy, "source_assisted_target_qualification_enabled", 1.0)
         agent.s.set_attr(policy, "require_shared_capability_invariant_for_transfer", 0.0)
         agent.s.set_attr(policy, "require_measured_action_profiles_for_transfer", 1.0)
+        agent.s.set_attr(policy, "require_authority_scope_for_transfer",
+                         1.0 if authority_scope_mode != "off" else 0.0)
 
         programs = [
             ("source-a", "model-a", "task-a", [
@@ -523,6 +525,28 @@ def test_transfer_can_require_sink_measured_profiles_for_source_and_target_roles
                     agent, procedure, step, epoch=float(20 + history_index))
                 action = agent.s.neighbours(step, "derived_from_action_request")[0]
                 action_attrs = agent.attrs(action)
+                if model_id == "model-target" and authority_scope_mode != "off":
+                    scope_token = f"target-local:{instruction[2]}"
+                    if not (authority_scope_mode == "missing" and step_index == 2):
+                        agent.s.set_attr(step, "authority_scope_token", scope_token)
+                        agent.s.set_attr(action, "authority_scope_token", scope_token)
+                        authorization = agent.s.neighbours(
+                            action, "has_action_authorization")[0]
+                        agent.s.set_attr(
+                            authorization, "authority_scope_token",
+                            "wrong-target-scope" if authority_scope_mode == "mismatch"
+                            and step_index == 2 else scope_token)
+                        if authority_scope_mode == "ambiguous" and step_index == 2:
+                            duplicate_auth = agent.s.add_node("ActionAuthorization", {
+                                "status": "consumed",
+                                "request_id": action_attrs["request_id"],
+                                "action_key": action_attrs["action_key"],
+                                "sink_route": action_attrs["sink_route"],
+                                "source_epoch": action_attrs["source_epoch"],
+                                "authority_scope_token": scope_token,
+                            })
+                            agent.s.add_edge(action, "has_action_authorization",
+                                             duplicate_auth, {})
                 profile_observation = agent.s.add_node(
                     "ProcedureActionProfileObservation", {
                         "status": "verified", "evidence_origin": "native_sink_measurement",
@@ -580,6 +604,72 @@ def test_transfer_can_require_sink_measured_profiles_for_source_and_target_roles
     assert not [binding for binding in mismatch_agent.nodes("ProcedureProgramBinding")
                 if mismatch_agent.attrs(binding).get("target_model_id") == "model-target" and
                 mismatch_agent.attrs(binding).get("status") == "target_qualified"]
+
+    scoped_agent, scoped_definitions, scoped_families, scoped_bindings = \
+        run_target_profile(expected_profiles, authority_scope_mode="matched")
+    assert len(scoped_families) == 1
+    assert len(scoped_bindings) == 1
+    scoped_target = scoped_definitions[2]
+    scoped_steps = sorted(scoped_agent.s.neighbours(scoped_target, "has_procedure_step"),
+                          key=lambda step: scoped_agent.attrs(step)["step_index"])
+    assert [scoped_agent.attrs(step)["authority_scope_token"] for step in scoped_steps] == [
+        "target-local:prep_target", "target-local:read_target",
+        "target-local:close_target"]
+
+    for scope_mode in ("missing", "mismatch", "ambiguous"):
+        rejected_agent, _definitions, rejected_families, rejected_bindings = \
+            run_target_profile(expected_profiles, authority_scope_mode=scope_mode)
+        assert len(rejected_families) == 1
+        assert not rejected_bindings
+        assert not [binding for binding in rejected_agent.nodes("ProcedureProgramBinding")
+                    if rejected_agent.attrs(binding).get("target_model_id") == "model-target" and
+                    rejected_agent.attrs(binding).get("status") == "target_qualified"]
+
+
+def test_scoped_procedure_call_carries_target_scope_into_native_request():
+    agent = _procedure_family_agent()
+    policy = agent.nodes("ProcessLiftingPolicy")[0]
+    agent.s.set_attr(policy, "require_authority_scope_for_transfer", 1.0)
+    target = agent.s.add_node("ProcedureDefinition", {
+        "procedure_id": "scoped-target", "version_id": "scoped-target:v1",
+        "status": "candidate", "source_model_id": "target-model",
+        "evidence_status": "whole_path_receipt_verified", "step_count": 1,
+        "program_term": [("step", 0, "inspect", "entry", "goal", 1.0,
+                           [[0.0]], [1.0], [[0.0]], [1.0], "unit")],
+    })
+    agent.s.add_edge(agent.ag, "has_procedure_definition", target, {})
+    step = agent.s.add_node("ProcedureStep", {
+        "step_index": 1, "authority_scope_token": "scope:target-inspection",
+    })
+    agent.s.add_edge(target, "has_procedure_step", step, {})
+    family = agent.s.add_node("ProcedureProgramFamily", {
+        "family_id": "scoped-family", "status": "witnessed_candidate",
+    })
+    binding = agent.s.add_node("ProcedureProgramBinding", {
+        "binding_id": "scoped-binding", "status": "target_qualified",
+        "execution_eligible": True, "executable": True,
+    })
+    agent.s.add_edge(binding, "binds_procedure_family", family, {})
+    agent.s.add_edge(binding, "has_target_procedure", target, {})
+    agent.s.add_edge(agent.ag, "has_procedure_program_binding", binding, {})
+    reflex = agent.s.add_node("Reflex", {
+        "name": "inspect", "response": "scope:inspect",
+    })
+    agent.s.add_edge(agent.ag, "has_reflex", reflex, {})
+    call = agent.s.add_node("ProcedureCallRequest", {
+        "call_id": "scoped-call", "status": "pending", "source_epoch": 3.0,
+        "entry_state_key": "entry", "goal_state_key": "goal",
+    })
+    agent.s.add_edge(agent.ag, "has_procedure_call_request", call, {})
+    agent.s.add_edge(call, "calls_through_binding", binding, {})
+    for _ in range(3):
+        agent.s.tick(1000)
+
+    actions = agent.s.neighbours(call, "has_action_request")
+    assert len(actions) == 1
+    request_attrs = agent.attrs(actions[0])
+    assert request_attrs["authority_scope_required"] is True
+    assert request_attrs["authority_scope_token"] == "scope:target-inspection"
 
 
 def _target_branch_history(agent, target, *, request_id, operation,

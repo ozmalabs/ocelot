@@ -7102,6 +7102,35 @@ impl PySubstrate {
             return false;
         }
 
+        let authority_scope_required = guard.interner.lookup("authority_scope_required")
+            .and_then(|key| guard.graph.node(request).attrs.get(&key))
+            .is_some_and(|value| match value {
+                Value::Bool(required) => *required,
+                Value::Int(required) => *required > 0,
+                Value::Float(required) => *required >= 0.5,
+                _ => false,
+            });
+        let required_scope = if authority_scope_required {
+            let Some(scope) = text_attr(&guard, request, "authority_scope_token")
+                .filter(|scope| !scope.is_empty()) else {
+                    if let Some(auth_edge) = guard.interner.lookup("has_action_authorization") {
+                        for authorization in guard.graph.neighbours(request, Some(auth_edge)) {
+                            if text_attr(&guard, authorization, "status").as_deref()
+                                == Some("pending")
+                            {
+                                write_text(&mut guard, authorization, "status", "revoked");
+                            }
+                        }
+                    }
+                    write_text(&mut guard, request, "status", "withheld");
+                    write_text(&mut guard, request, "terminal_reason", "missing_authority_scope");
+                    return false;
+                };
+            Some(scope)
+        } else {
+            None
+        };
+
         let Some(auth_edge) = guard.interner.lookup("has_action_authorization") else {
             write_text(&mut guard, request, "status", "withheld");
             write_text(&mut guard, request, "terminal_reason", "missing_authorization");
@@ -7114,6 +7143,11 @@ impl PySubstrate {
             .filter(|auth| text_attr(&guard, *auth, "sink_route").as_deref() == Some(&sink_route))
             .filter(|auth| number_attr(&guard, *auth, "source_epoch")
                 .is_some_and(|epoch| (epoch - source_epoch).abs() <= f64::EPSILON))
+            .filter(|auth| match required_scope.as_ref() {
+                Some(scope) => text_attr(&guard, *auth, "authority_scope_token").as_ref()
+                    == Some(scope),
+                None => true,
+            })
             .collect();
         if authorizations.len() != 1 {
             if let Some(edge) = guard.interner.lookup("has_action_authorization") {

@@ -3944,3 +3944,43 @@ relational consequence cases into the same acquired cross-domain revision
 comparison, retaining separate ablations and the existing relational/weight
 separation. Do not count these focused pass totals as completion of the
 integrated developmental gate.
+
+#### Opt-in target authority-scope gate, 2026-12-15
+
+Added `require_authority_scope_for_transfer`, default off. When enabled, a
+target procedure can align and qualify for family transfer only when every
+step in the reused target window has one nonempty target-local authority-scope
+token, and its stored action request and unique consumed authorization name
+that same token. The token is copied from the target step onto each
+procedure-call action request. At the native reflex dispatch
+boundary, a request marked `authority_scope_required` is withheld and its
+pending authorization revoked if the request scope is missing or if the unique
+authorization does not match it. Existing dispatch remains unchanged when the
+flag is off or absent. Scope identity is local to the target; no source-domain
+scope is transferred as authority.
+
+The focused target-binding fixture qualifies a fully scoped third-domain
+target, withholds qualification when one target step lacks scope, and withholds
+it when one consumed authorization has a different scope or has ambiguous
+duplicate authorizations. Runtime tests verify the target token reaches the
+call request and native dispatch accepts a match but refuses missing or
+mismatched authorization. Validation:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_process_lifting.py tests/test_response_inhibition_migrated.py
+tests/test_action_profile_observation.py tests/test_engine_provenance_migrated.py`
+-> `73 passed, 1 skipped in 27.76s`.
+
+The acquired four-domain lifecycle was rerun with the new policy disabled:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
+-> `1 passed in 362.63s`. The scope gate therefore preserves that existing
+acquired path under its default-off setting.
+
+This closes the opt-in graph and native-dispatch enforcement slice. Its
+acquisition fixture explicitly supplies target-local tokens on the verified
+target request and consumed authorization; it does not yet prove the live
+planner or authority-scope graph derives and attaches those tokens to acquired
+target histories. The gate therefore remains disabled in the acquired
+cross-domain lifecycle. Next, close that evidence-production link, then
+integrate later-skill acquisition, mistaken-trusted-teacher judgment and the
+paired relational-consequence case into the acquired revision comparison.
