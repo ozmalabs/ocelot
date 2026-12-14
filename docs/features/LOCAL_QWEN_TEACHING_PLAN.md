@@ -14,6 +14,64 @@ This is growth in Jabberwock's own retained capabilities, not a Qwen weight
 update. Logs and checks help it notice whether a lesson helped, diagnose
 mistakes and choose what to do next. They are subordinate to useful learning.
 
+## Developmental requirements — 2026-12-14
+
+Jabberwock is intended to develop as a non-human cognitive entity. Ocelot
+is its engine. The milestone is self-sustaining critical mass: capabilities
+Jabberwock acquires help it acquire further capabilities without a developer
+designing every lesson or supplying each missing operation. Language opens
+access to other minds and external knowledge. Human resemblance, agreement
+with the developer and reproduction of teacher answers are not objectives.
+These requirements guide the existing work; they confer no new results.
+
+### Immediate priority: useful conversation and independent inquiry
+
+Keep the current broad conversation goal and its complete mixed-family,
+held-out, teacher-off reload and regression checks. Do not optimize a single
+panel answer. When an attempted repair repeats without addressing the failure,
+trace the first missing link: interpretation, selected concern, evidence,
+usable operation, replay, adoption or retained use. Distinguish a routing
+fault from a missing skill. A rejected lesson can be the correct outcome.
+
+* Let Jabberwock identify and revisit questions from its own history. It
+  may challenge a teacher, developer, prior belief or foundational theory,
+  including Graphic Equalisation. Test paired cases where a trusted source is
+  correct and mistaken. Reward neither deference nor contrarianism: assess
+  the evidence, uncertainty, counterexample and subsequent revision. Separate
+  factual disagreement from different priorities given the same facts.
+* As comprehension permits, use existing graph-directed research, search,
+  fetch, browse, grounding and study paths for material beyond a supplied
+  syllabus. Trace which are actually reachable in the running profile before
+  adding machinery. Qwen4 35B is the current interchangeable teacher; it need
+  not be present for every acquisition. Keep choices in the Rust-executed
+  graph, I/O in adapters and scoring outside the learner. Preserve host limits.
+* Follow one self-identified gap through independently chosen material to
+  a source-linked, testable claim or procedure. Preserve contrary evidence
+  and unresolved questions across reload. Test a new application and a case
+  where it should not apply without teacher, source, transcript or cache.
+  Distinguish remembering a fact from learning how to use it.
+
+### Shared evidence with procedural learning
+
+Use the [procedural plan](PROCEDURAL_LEARNING_PLAN.md) to test whether a
+retained operation helps acquire a different skill. Record who identified
+the gap, what the teacher or developer supplied, what the learner changed,
+and which later choice changed as a result. Compare matched checkpoint
+copies with procedure reuse available, selectively disabled and examples
+alone. Keep engine, budgets and evaluation fixed. Count failed attempts,
+teacher use and human interventions per retained gain. One success is a
+mechanism demonstration; look for repeated benefit across unfamiliar tasks
+without loss of earlier competence before claiming self-sustaining growth.
+
+Apply the distinction in GE Paper 11, *Relational Information Accounting*,
+to both learner actions and our interventions in the learner. For a proposed
+change, identify whose options, dependencies and costs change before weighing
+the alternatives. When investigating a faulty lesson, compare targeted
+withdrawal with restoring an older checkpoint: what unrelated experience,
+commitments or open investigations would each preserve or lose? Equal scores
+do not establish continuity. Record uncertainties rather than assuming that
+human similarity, agreement or replacement settles the question.
+
 ## Review findings
 
 The repository already contains several mechanisms that can drive this loop:
@@ -2697,3 +2755,73 @@ that is reached, report narrow retained skills as components and state that
 bulk conversational capability remains incomplete. The current 0/4 complete
 mixed-family score is the clearest immediate composition gate; the 3/32
 family-level result also requires broader ordinary conversation capability.
+
+### Developmental inquiry reachability audit (2026-12-14)
+
+The project owner's developmental requirements ask for self-directed,
+evidence-based inquiry beyond a supplied syllabus, including the ability to
+challenge a teacher or developer without rewarding either deference or
+contrarianism. I traced the currently running conversation profile before
+adding inquiry machinery.
+
+The live profile has the graph rules `search_request_from_answer_topic` and
+`select_verified_search_candidate`; the daemon also has mechanical
+`FetchRequest`, `BrowseRequest`, and `StudyRequest` supervisors. At the time of
+inspection, there were no `SearchRequest`, `FetchRequest`, `BrowseRequest`, or
+`StudyRequest` nodes and no `ResearchAgenda` nodes. The conversation profile
+does not anchor `research_agenda_dispatch` or `curriculum_study`; the former
+is only a `GapRouteCue`/`Program` data seed, while `domains.research_agenda`
+is driven by a separate CLI rather than the live conversation loop. The
+existing search rule can serve user-directed `answer_topic` goals, but this
+does not demonstrate Jabberwock initiating an inquiry from its own unresolved
+questions or selecting independent reading material.
+
+Thus external search and host dispatch mechanisms exist, but self-directed
+reading is not yet shown to be reachable in the live profile. Do not count the
+presence of Python modules or scheduler rules as this capability. The next
+development slice should connect a graph-owned question from Jabberwock's
+own unresolved dialogue or retained belief to source selection and bounded
+reading, while keeping the question and source choices in graph rules and
+leaving network I/O in the existing adapters. It should retain source-linked
+claims, contrary evidence, uncertainty, and open questions across reload.
+Evaluate paired claims where a trusted source is correct and mistaken, and
+separate factual disagreement from different preferences over the same facts.
+Then test whether a retained inquiry procedure helps Jabberwock acquire a
+distinct later capability, with matched checkpoint copies for procedure reuse,
+selective withdrawal, and examples alone. These are open requirements; no
+new inquiry capability or independent judgement is claimed here.
+
+**Live update:** Experiment `110307` has since ended refuted: it removed
+`iu_apply_retained_after_ordering_construction`, changed none of 14 flagged
+replies, caused 11 regressions and four broken fixes, and had quality delta
+`-0.2268`. Jabberwock then started Experiment `110448` for the whole-turn
+mixed code-follow-up gap. Its current delta removes
+`reply_attachment_from_decoded_text`, another rule with no firing provenance
+in the evaluator's dispatch trace. That child is running; preserve it. The
+repetition confirms the active daemon has not loaded the source-level
+provenance guard. The experiment results are selection evidence, not acquired
+conversation skill.
+
+The current experiment lineage also shows why curriculum arbitration must
+remain graph-owned but evidence-sensitive. Experiment `110184` ended refuted
+after removing `iu_apply_retained_after_ordering_construction`: it changed
+none of 14 flagged replies, caused 11 regressions and four broken fixes, and
+had quality delta -0.2268. Jabberwock then started Experiment `110307` for a
+related rewrite-refinement concern with the same unrelated rule removal. Its
+child was still running at the time of this audit. Preserve it and do not
+restart the service until its graph result is terminal. The source now
+requires exact reply-rule firing provenance for independent-evaluation
+ablations; that guard is not loaded in the long-running daemon. On the next
+safe reload, verify the guard causes Jabberwock to abstain from this unrelated
+ablation and use its selected Qwen lesson path instead.
+
+The selected broad-conversation lesson is not yet retained. The live graph
+shows `TeacherRequest 109600` received supported initial evidence, while
+clarification `109666` is ambiguous with an exactly named candidate;
+clarification `109685` returned corrected evidence but renamed its proposed
+construction `grounded_followup_route`. `LessonCandidate 109663` and
+`109706` remain blocked with `no_aligned_teacher_proposal`, and no replay or
+adoption is linked. Preserve the exact-name decision boundary: resolve the
+lesson through a graph-selected bounded clarification with the selected name
+and a supported/corrected verdict, then independently replay it. This teacher
+analysis is not yet learned ability or broad dialogue growth.
