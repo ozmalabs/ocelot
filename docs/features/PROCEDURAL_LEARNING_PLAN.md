@@ -198,11 +198,14 @@ transitions; no evidence yet shows they were inferred from the participant
 relation or affected the planner's choice. The relational promotion fixture
 still uses its simulated procedure trace rather than the generated planner
 trace, and the pair is not integrated into the acquired 16-context comparison.
-A separate sink-channel fixture holds the relational fact constant while
-recording two different action choices and decision-weight signatures; it
-confirms the measured consequence remains separate on both. It does not show a
-live planner changing its choice when its decision weights change, so that
-decision-level comparison remains open.
+A separate native receipt-path fixture now sends a generated multi-step
+planner trace through both G3 action requests and records relational
+consequences from each sink result. It does not yet connect that executed trace
+to promotion evidence. A separate sink-channel fixture holds the relational
+fact constant while recording two different action choices and decision-weight
+signatures; it confirms the measured consequence remains separate on both. It
+does not show a live planner changing its choice when its decision weights
+change, so that decision-level comparison remains open.
 
 The checkboxes below are implementation and evidence tasks under this order.
 Completed synthetic fixtures are intermediate evidence, not grounds to claim
@@ -3888,3 +3891,25 @@ This proves transport of a modeled projection through the planner's action
 handoff, not that Jabberwock inferred the relation from experience or used it
 to select an action. The acquired revision comparison still needs to consume
 the generated trace and pair it with the sink-observed consequences.
+
+#### Planner trace paired with sink observations, 2026-12-15
+
+Extended the native receipt-verified planner-path fixture so its two-step path
+has a relation projection on the first modeled transition. The generated trace
+survives candidate construction, decision revision and both action requests.
+Each action is authorized and fired through the native G3 sink path; each
+receipt-linked `ProcedureActionProfileObservation` records the sink's
+relational facts and actual consequence. The test checks that the first
+projection remains attached to the successor action while the sink continues
+to report its observed consequence.
+
+Validation:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_receipt_verified_procedure_path_uses_native_g3_sinks`
+-> `1 passed in 0.81s`.
+
+This joins planner-path trace transport and actual sink observation in one
+multi-step execution. The relation projection is still placed on the modeled
+transition by the fixture, and the simplification promotion evidence path
+remains separate; this does not show relation inference, changed planner
+choice, or relationally gated promotion using this same execution.

@@ -8447,9 +8447,13 @@ def test_ambiguous_successor_reflex_halts_without_advancing_cursor():
 
 def test_receipt_verified_procedure_path_uses_native_g3_sinks():
     from scripts.gen_response_inhibition_seed import build_seed as build_inhibition_seed
+    from substrate.world_adapter import ActionObservationResult
 
     adapter, request, _context, _policy = _imagined_arbitration_case([
-        ("s0", "prepare", "middle", 2), ("middle", "finish", "goal", 2),
+        ("s0", "prepare", "middle", 2, 2.0, 1.0, "joule",
+         ("last-accessible-unit", "participant-depends"),
+         ("learner-acquires-resource", "participant-loses-option")),
+        ("middle", "finish", "goal", 2),
     ])
     summary = adapter.inner.load_seed_manifest(build_inhibition_seed(), adapter.agent)
     assert summary["rules_skipped"] == [], summary
@@ -8457,13 +8461,22 @@ def test_receipt_verified_procedure_path_uses_native_g3_sinks():
     adapter.inner.set_attr(policy, "enabled", 1.0)
 
     emitted = []
+    relational_fact = ("last-accessible-unit", "participant-depends")
+    relational_consequence = (
+        "learner-acquires-resource", "participant-loses-option")
+
     def sink(current):
         requests = [node for node in current.inner.neighbours(
             current.agent, "has_action_request")
                     if current.s.node(node)["attrs"].get("status") == "dispatching"]
         assert len(requests) == 1, [current.s.node(node)["attrs"] for node in
                                     current.inner.neighbours(current.agent, "has_action_request")]
-        emitted.append(current.s.node(requests[0])["attrs"]["action_key"])
+        action_key = current.s.node(requests[0])["attrs"]["action_key"]
+        emitted.append(action_key)
+        return ActionObservationResult(
+            observed_state_key="middle" if action_key == "prepare" else "goal",
+            observed_relational_fact_signature=relational_fact,
+            observed_relational_consequence_signature=relational_consequence)
 
     adapter.register_reflex_response("procedure_sink:prepare", sink)
     adapter.register_reflex_response("procedure_sink:finish", sink)
@@ -8474,6 +8487,8 @@ def test_receipt_verified_procedure_path_uses_native_g3_sinks():
     action_request = adapter.inner.neighbours(revision, "has_action_request")[0]
     expected_state = "middle"
     attrs = adapter.s.node(action_request)["attrs"]
+    assert attrs["planner_relational_projection_trace"][0] == (
+        relational_fact, relational_consequence)
     authorization = adapter.s.add_node("ActionAuthorization", {
         "status": "pending", "request_id": attrs["request_id"],
         "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
@@ -8490,6 +8505,14 @@ def test_receipt_verified_procedure_path_uses_native_g3_sinks():
     assert adapter.s.node(authorization)["attrs"]["status"] == "consumed"
     receipt_id = adapter.s.node(action_request)["attrs"]["sink_receipt_id"]
     assert receipt_id.startswith(f"reflex-sink:{attrs['action_key']}:")
+    first_profile = adapter.inner.neighbours(
+        action_request, "has_action_profile_observation")
+    assert len(first_profile) == 1
+    first_profile_attrs = adapter.s.node(first_profile[0])["attrs"]
+    assert first_profile_attrs["sink_receipt_id"] == receipt_id
+    assert first_profile_attrs["observed_relational_fact_signature"] == relational_fact
+    assert first_profile_attrs["observed_relational_consequence_signature"] == \
+        relational_consequence
     observation = adapter.s.add_node("ImaginedActionObservation", {
         "status": "verified", "action_request_id": attrs["request_id"],
         "sink_receipt_id": receipt_id, "source_epoch": attrs["source_epoch"],
@@ -8515,6 +8538,14 @@ def test_receipt_verified_procedure_path_uses_native_g3_sinks():
     assert adapter.s.node(second)["attrs"]["status"] == "emitted"
     assert adapter.s.node(authorization)["attrs"]["status"] == "consumed"
     receipt_id = adapter.s.node(second)["attrs"]["sink_receipt_id"]
+    assert adapter.s.node(second)["attrs"]["planner_relational_projection_trace"] == \
+        adapter.s.node(action_request)["attrs"]["planner_relational_projection_trace"]
+    second_profile = adapter.inner.neighbours(second, "has_action_profile_observation")
+    assert len(second_profile) == 1
+    second_profile_attrs = adapter.s.node(second_profile[0])["attrs"]
+    assert second_profile_attrs["sink_receipt_id"] == receipt_id
+    assert second_profile_attrs["observed_relational_consequence_signature"] == \
+        relational_consequence
     observation = adapter.s.add_node("ImaginedActionObservation", {
         "status": "verified", "action_request_id": attrs["request_id"],
         "sink_receipt_id": receipt_id, "source_epoch": attrs["source_epoch"],
