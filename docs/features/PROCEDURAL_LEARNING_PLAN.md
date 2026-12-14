@@ -174,7 +174,11 @@ explicit comparison disposition. An evaluator must mark whether compression
 preserved the parent procedure's relational consequences. A retained
 `counterexample` can remain receipt-verified and auditable, but it cannot
 contribute to complete relational accounting or satisfy the qualification
-gate. Decision-weight signatures remain separately recorded. The focused
+gate. The fact and consequence signatures must also match both linked native
+G3 observations, and the parent and candidate consequence signatures must be
+equal for preservation. A mismatched observation or lost consequence thus
+blocks completion even if the evaluator label says `preserved`.
+Decision-weight signatures remain separately recorded. The focused
 counterexample regression passes. The native held-out promotion fixture now
 links relational records to actual parent and candidate G3 actions in two
 paired contexts, varies only the participant dependency, holds decision

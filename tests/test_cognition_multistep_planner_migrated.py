@@ -9074,6 +9074,9 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
                 "last-accessible-unit", "no-participant-dependency")
             consequence = ("learner-acquires-resource", "participant-loses-option") \
                 if dependent else ("learner-acquires-resource", "no-participant-option-loss")
+            candidate_consequence = (
+                ("learner-acquires-resource", "participant-consequence-erased")
+                if relational_case == "counterexample" and dependent else consequence)
             evidence = adapter.s.add_node("ProcedureRelationalConsequenceEvidence", {
                 "evidence_id": f"native-ria:{context_id}",
                 "status": "pending", "evidence_origin": "native_g3_relational_observation",
@@ -9093,7 +9096,7 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
                 "learner_continuity_signature": "prior-capabilities-retained",
                 "replacement_or_rollback_effects": ["parent-definition-retained"],
                 "parent_consequence_signature": consequence,
-                "candidate_consequence_signature": consequence,
+                "candidate_consequence_signature": candidate_consequence,
                 "parent_observed_state_key": "goal",
                 "candidate_observed_state_key": "goal",
                 "decision_weight_signature": "weights-fixed",
@@ -9105,6 +9108,12 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
                 evaluation, "has_relational_consequence_evidence", evidence)
             for role, run in (("parent", parent_run), ("candidate", revision_run)):
                 action = run["ablation_action_requests"][-1]
+                observation = adapter.inner.neighbours(
+                    action, "has_procedure_action_observation")[0]
+                adapter.inner.set_attr(observation, "relational_fact_signature", relation)
+                adapter.inner.set_attr(
+                    observation, "relational_consequence_signature",
+                    consequence if role == "parent" else candidate_consequence)
                 adapter.inner.add_edge_unchecked(
                     evidence, f"has_{role}_action_request", action)
     def add_program_step_evidence(step_index, context_id, run):

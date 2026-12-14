@@ -16,7 +16,9 @@ def _agent():
     )
 
 
-def _paired_action(agent, context_id, role, state, receipt, *, corrupt_observation=False):
+def _paired_action(agent, context_id, role, state, receipt, *,
+                   relational_fact_signature, relational_consequence_signature,
+                   corrupt_observation=False):
     request_id = f"{role}:{context_id}"
     action = agent.s.add_node("ActionRequest", {
         "request_id": request_id, "task_context_id": context_id,
@@ -35,6 +37,8 @@ def _paired_action(agent, context_id, role, state, receipt, *, corrupt_observati
         "sink_receipt_id": "mismatched-observation-receipt" if corrupt_observation else receipt,
         "source_epoch": 20.0,
         "observed_state_key": state,
+        "relational_fact_signature": relational_fact_signature,
+        "relational_consequence_signature": relational_consequence_signature,
     })
     agent.s.add_edge(action, "has_action_authorization", authorization, {})
     agent.s.add_edge(action, "has_procedure_action_observation", observation, {})
@@ -43,6 +47,8 @@ def _paired_action(agent, context_id, role, state, receipt, *, corrupt_observati
 
 def _record(agent, evaluation, index, *, dependent, weight_signature,
             corrupt_receipt=False, incomplete=False,
+            corrupt_relational_observation=False,
+            candidate_erases_relation=False,
             relational_comparison_status="preserved"):
     context = f"ria-context-{index}"
     relation_signature = ("last-unit", "other-party-depends") if dependent else (
@@ -54,9 +60,18 @@ def _record(agent, evaluation, index, *, dependent, weight_signature,
     candidate_receipt = f"candidate-receipt-{index}"
     parent_action = _paired_action(
         agent, context, "parent", f"collected:{index}",
-        parent_receipt, corrupt_observation=corrupt_receipt)
+        parent_receipt, relational_fact_signature=relation_signature,
+        relational_consequence_signature=effect,
+        corrupt_observation=corrupt_receipt)
+    candidate_effect = (effect if relational_comparison_status == "preserved" and
+                        not candidate_erases_relation else
+                        ("learner-acquires-last-unit", "participant-consequence-erased"))
     candidate_action = _paired_action(
-        agent, context, "candidate", f"collected:{index}", candidate_receipt)
+        agent, context, "candidate", f"collected:{index}", candidate_receipt,
+        relational_fact_signature=(
+            ("forged-relation",) if corrupt_relational_observation
+            else relation_signature),
+        relational_consequence_signature=candidate_effect)
     evidence = agent.s.add_node("ProcedureRelationalConsequenceEvidence", {
         "evidence_id": f"ria-evidence-{index}",
         "status": "pending", "evidence_origin": "native_g3_relational_observation",
@@ -79,7 +94,7 @@ def _record(agent, evaluation, index, *, dependent, weight_signature,
             "retain-parent-definition", "record-intervening-state-change",
         ],
         "parent_consequence_signature": effect,
-        "candidate_consequence_signature": effect,
+        "candidate_consequence_signature": candidate_effect,
         "parent_observed_state_key": f"collected:{index}",
         "candidate_observed_state_key": f"collected:{index}",
         "decision_weight_signature": weight_signature,
@@ -92,7 +107,8 @@ def _record(agent, evaluation, index, *, dependent, weight_signature,
 
 @pytest.mark.parametrize(
     "control", ["missing_repair", "missing_continuity", "receipt_mismatch",
-                "missing_context", "unresolved_relation"])
+                "missing_context", "unresolved_relation",
+                "relational_observation_mismatch", "consequence_mismatch"])
 def test_relational_revision_evidence_requires_receipts_and_separate_weight_record(control):
     agent = _agent()
     proposal = agent.s.add_node("ProcedureRevisionProposal", {
@@ -114,6 +130,9 @@ def test_relational_revision_evidence_requires_receipts_and_separate_weight_reco
             agent, evaluation, index, dependent=dependent,
             weight_signature=weight,
             corrupt_receipt=(control == "receipt_mismatch" and index == 1),
+            corrupt_relational_observation=(
+                control == "relational_observation_mismatch" and index == 1),
+            candidate_erases_relation=(control == "consequence_mismatch" and index == 1),
             relational_comparison_status=(
                 "counterexample" if control == "unresolved_relation" and index == 1
                 else "preserved"),
@@ -130,11 +149,17 @@ def test_relational_revision_evidence_requires_receipts_and_separate_weight_reco
         agent.s.tick(1000)
 
     assert agent.attrs(evaluation).get("relational_accounting_status") != "verified_complete"
-    if control in {"missing_repair", "missing_continuity", "receipt_mismatch"}:
+    if control in {"missing_repair", "missing_continuity", "receipt_mismatch",
+                   "relational_observation_mismatch"}:
         assert agent.attrs(records[1])["status"] == "pending", agent.attrs(records[1])
     if control == "unresolved_relation":
         assert agent.attrs(records[1])["status"] == "relational_evidence_verified"
         assert agent.attrs(records[1])["relational_comparison_status"] == "counterexample"
+    if control == "consequence_mismatch":
+        assert agent.attrs(records[1])["status"] == "relational_evidence_verified"
+        assert agent.attrs(records[1])["relational_comparison_status"] == "preserved"
+        assert agent.attrs(records[1])["parent_consequence_signature"] != \
+            agent.attrs(records[1])["candidate_consequence_signature"]
 
 
 def test_relational_consequences_change_with_relation_not_with_decision_weights():

@@ -287938,6 +287938,25 @@
                                   }
                                 },
                                 {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "ria_evidence"
+                                    },
+                                    "key": "parent_consequence_signature"
+                                  },
+                                  "b": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "ria_evidence"
+                                    },
+                                    "key": "candidate_consequence_signature"
+                                  }
+                                },
+                                {
                                   "type": "Not",
                                   "arg": {
                                     "type": "Eq",
@@ -288269,6 +288288,25 @@
                                         "type": "Lit",
                                         "value": null
                                       }
+                                    }
+                                  },
+                                  {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "parent_consequence_signature"
+                                    },
+                                    "b": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "candidate_consequence_signature"
                                     }
                                   },
                                   {
@@ -291315,6 +291353,82 @@
             }
           },
           {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_obs"
+              },
+              "key": "relational_fact_signature"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "relational_fact_signature"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_obs"
+              },
+              "key": "relational_fact_signature"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "relational_fact_signature"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_obs"
+              },
+              "key": "relational_consequence_signature"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "parent_consequence_signature"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate_obs"
+              },
+              "key": "relational_consequence_signature"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "candidate_consequence_signature"
+            }
+          },
+          {
             "type": "Not",
             "arg": {
               "type": "Eq",
@@ -291583,6 +291697,78 @@
                 "value": null
               }
             }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "parent_obs"
+                },
+                "key": "relational_fact_signature"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "candidate_obs"
+                },
+                "key": "relational_fact_signature"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "parent_obs"
+                },
+                "key": "relational_consequence_signature"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "candidate_obs"
+                },
+                "key": "relational_consequence_signature"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
           }
         ]
       },
@@ -291753,6 +291939,25 @@
                         "type": "Lit",
                         "value": "preserved"
                       }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "ria_evidence"
+                        },
+                        "key": "parent_consequence_signature"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "ria_evidence"
+                        },
+                        "key": "candidate_consequence_signature"
+                      }
                     }
                   ]
                 }
@@ -291816,6 +292021,25 @@
                         "b": {
                           "type": "Lit",
                           "value": "preserved"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "ria_evidence"
+                          },
+                          "key": "parent_consequence_signature"
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "ria_evidence"
+                          },
+                          "key": "candidate_consequence_signature"
                         }
                       }
                     ]
@@ -291890,6 +292114,25 @@
                         "b": {
                           "type": "Lit",
                           "value": "preserved"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "ria_evidence"
+                          },
+                          "key": "parent_consequence_signature"
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "ria_evidence"
+                          },
+                          "key": "candidate_consequence_signature"
                         }
                       }
                     ]
@@ -297555,6 +297798,25 @@
                                   }
                                 },
                                 {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "ria_evidence"
+                                    },
+                                    "key": "parent_consequence_signature"
+                                  },
+                                  "b": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "ria_evidence"
+                                    },
+                                    "key": "candidate_consequence_signature"
+                                  }
+                                },
+                                {
                                   "type": "Not",
                                   "arg": {
                                     "type": "Eq",
@@ -297886,6 +298148,25 @@
                                         "type": "Lit",
                                         "value": null
                                       }
+                                    }
+                                  },
+                                  {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "parent_consequence_signature"
+                                    },
+                                    "b": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "candidate_consequence_signature"
                                     }
                                   },
                                   {

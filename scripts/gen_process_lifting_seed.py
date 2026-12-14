@@ -152,6 +152,8 @@ def _relational_information_gate(policy, evaluation):
             not_none(A("ria_evidence", "feasible_repairs")),
             not_none(A("ria_evidence", "unknowns")),
             not_none(A("ria_evidence", "decision_weight_signature")),
+            Eq(A("ria_evidence", "parent_consequence_signature"),
+               A("ria_evidence", "candidate_consequence_signature")),
             not_none(A("ria_evidence", "learner_continuity_signature")),
             not_none(A("ria_evidence", "replacement_or_rollback_effects"))))
     complete = And(
@@ -208,6 +210,14 @@ def verify_relational_consequence_evidence_rule():
             Eq(A("candidate_action", "request_id"), A("candidate_obs", "action_request_id")),
             Eq(A("parent_obs", "observed_state_key"), A("evidence", "parent_observed_state_key")),
             Eq(A("candidate_obs", "observed_state_key"), A("evidence", "candidate_observed_state_key")),
+            Eq(A("parent_obs", "relational_fact_signature"),
+               A("evidence", "relational_fact_signature")),
+            Eq(A("candidate_obs", "relational_fact_signature"),
+               A("evidence", "relational_fact_signature")),
+            Eq(A("parent_obs", "relational_consequence_signature"),
+               A("evidence", "parent_consequence_signature")),
+            Eq(A("candidate_obs", "relational_consequence_signature"),
+               A("evidence", "candidate_consequence_signature")),
             not_none(A("evidence", "relational_fact_signature")),
             not_none(A("evidence", "parent_consequence_signature")),
             not_none(A("evidence", "candidate_consequence_signature")),
@@ -222,7 +232,11 @@ def verify_relational_consequence_evidence_rule():
             not_none(A("evidence", "decision_weight_signature")),
             not_none(A("evidence", "learner_continuity_signature")),
             not_none(A("evidence", "replacement_or_rollback_effects")),
-            not_none(A("evidence", "relational_comparison_status"))),
+            not_none(A("evidence", "relational_comparison_status")),
+            not_none(A("parent_obs", "relational_fact_signature")),
+            not_none(A("candidate_obs", "relational_fact_signature")),
+            not_none(A("parent_obs", "relational_consequence_signature")),
+            not_none(A("candidate_obs", "relational_consequence_signature"))),
         [["set_attr", "evidence", "status", "relational_evidence_verified"]],
         batch=False)
 
@@ -233,7 +247,9 @@ def summarize_relational_consequence_evidence_rule():
                        And(Eq(A("ria_evidence", "status"),
                               L("relational_evidence_verified")),
                            Eq(A("ria_evidence", "relational_comparison_status"),
-                              L("preserved"))))
+                              L("preserved")),
+                           Eq(A("ria_evidence", "parent_consequence_signature"),
+                              A("ria_evidence", "candidate_consequence_signature"))))
     context_ids = MapSet(valid, "ria_context", A("ria_context", "target_context_id"))
     context_indexes = MapSet(valid, "ria_context", A("ria_context", "target_context_index"))
     return rule(
