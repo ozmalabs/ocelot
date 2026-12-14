@@ -528,21 +528,21 @@ def test_transfer_can_require_sink_measured_profiles_for_source_and_target_roles
                 if model_id == "model-target" and authority_scope_mode != "off":
                     scope_token = f"target-local:{instruction[2]}"
                     if not (authority_scope_mode == "missing" and step_index == 2):
-                        agent.s.set_attr(step, "authority_scope_token", scope_token)
+                        agent.s.set_attr(action, "authority_scope_required", True)
                         agent.s.set_attr(action, "authority_scope_token", scope_token)
                         scope = agent.s.add_node("ControlAuthorityScope", {
                             "scope_token": scope_token,
                             "scope_id": f"target-scope:{step_index}",
                         })
                         if authority_scope_mode != "missing_scope_link":
-                            agent.s.add_edge(step, "has_authority_scope", scope, {})
+                            agent.s.add_edge(action, "has_authority_scope", scope, {})
                         if authority_scope_mode == "duplicate_scope":
                             duplicate_scope = agent.s.add_node("ControlAuthorityScope", {
                                 "scope_token": scope_token,
                                 "scope_id": f"target-scope-duplicate:{step_index}",
                             })
                             agent.s.add_edge(
-                                step, "has_authority_scope", duplicate_scope, {})
+                                action, "has_authority_scope", duplicate_scope, {})
                         authorization = agent.s.neighbours(
                             action, "has_action_authorization")[0]
                         agent.s.set_attr(

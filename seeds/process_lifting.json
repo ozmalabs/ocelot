@@ -661,6 +661,18 @@
       }
     },
     {
+      "provenance": "seed:process_lifting:has_authority_scope:ActionRequest:ControlAuthorityScope",
+      "src": {
+        "type": "ActionRequest",
+        "var": "src"
+      },
+      "edge_type": "has_authority_scope",
+      "tgt": {
+        "type": "ControlAuthorityScope",
+        "var": "tgt"
+      }
+    },
+    {
       "provenance": "seed:process_lifting:has_procedure_action_observation:ActionRequest:ProcedureActionObservation",
       "src": {
         "type": "ActionRequest",
@@ -316997,6 +317009,379 @@
           "target",
           "role_program_provenance",
           "receipt_verified_target_history"
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "pl_materialize_step_authority_scope_from_g3_receipt",
+      "area": "memory_consolidation",
+      "order": 38,
+      "latency_class": "background",
+      "comment": "Attach a graph-resolved authority scope to an acquired step only when its source action and consumed authorization match the stored receipt lineage.",
+      "match": [
+        [
+          "agent",
+          "has_procedure_definition",
+          "procedure"
+        ],
+        [
+          "procedure",
+          "has_procedure_step",
+          "step"
+        ],
+        [
+          "step",
+          "derived_from_action_request",
+          "action"
+        ],
+        [
+          "action",
+          "has_authority_scope",
+          "scope"
+        ],
+        [
+          "action",
+          "has_action_authorization",
+          "authorization"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "emitted"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "authority_scope_required"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "authorization"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "consumed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "step"
+              },
+              "key": "source_request_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "request_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "step"
+              },
+              "key": "source_receipt_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "sink_receipt_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "step"
+              },
+              "key": "source_epoch"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "source_epoch"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "authorization"
+              },
+              "key": "request_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "request_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "authorization"
+              },
+              "key": "action_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "action_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "authorization"
+              },
+              "key": "sink_route"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "sink_route"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "authorization"
+              },
+              "key": "source_epoch"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "source_epoch"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "authority_scope_token"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "scope"
+              },
+              "key": "scope_token"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "authorization"
+              },
+              "key": "authority_scope_token"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "scope"
+              },
+              "key": "scope_token"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "action"
+                },
+                "edge_type": "has_action_authorization",
+                "any_type": false
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "action"
+                },
+                "edge_type": "has_authority_scope",
+                "any_type": false
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "step"
+                },
+                "edge_type": "has_authority_scope",
+                "any_type": false
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "scope"
+                },
+                "key": "scope_token"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "scope"
+                },
+                "key": "scope_token"
+              },
+              "b": {
+                "type": "Lit",
+                "value": ""
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_edge",
+          "step",
+          "has_authority_scope",
+          "scope",
+          {}
+        ],
+        [
+          "set_attr",
+          "step",
+          "authority_scope_token",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "scope"
+              },
+              "key": "scope_token"
+            }
+          }
         ]
       ],
       "batch": false

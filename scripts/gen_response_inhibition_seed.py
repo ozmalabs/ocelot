@@ -50,6 +50,8 @@ def build_seed():
              "edge_type": "has_action_stop", "tgt": {"type": "ActionStopEvent", "var": "stop"}},
             {"provenance": "response_inhibition:request_auth", "src": {"type": "ActionRequest", "var": "req"},
              "edge_type": "has_action_authorization", "tgt": {"type": "ActionAuthorization", "var": "auth"}},
+            {"provenance": "response_inhibition:request_scope", "src": {"type": "ActionRequest", "var": "req"},
+             "edge_type": "has_authority_scope", "tgt": {"type": "ControlAuthorityScope", "var": "scope"}},
             {"provenance": "response_inhibition:agent_policy", "src": {"type": "Agent", "var": "ag"},
              "edge_type": "has_response_inhibition_policy", "tgt": {"type": "ResponseInhibitionPolicy", "var": "policy"}},
         ],

@@ -239,25 +239,39 @@ def test_required_authority_scope_is_checked_at_native_dispatch_boundary():
     adapter.inner.set_attr(request, "authority_scope_required", True)
     adapter.inner.set_attr(request, "authority_scope_token", "control:arm")
     adapter.inner.set_attr(authorization, "authority_scope_token", "control:arm")
+    scope = adapter.s.add_node("ControlAuthorityScope", {
+        "scope_id": "control-arm", "scope_token": "control:arm",
+    })
     assert adapter.fire_reflexes() == ["advance"]
     assert log == ["sink"]
     assert adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+    assert adapter.inner.neighbours(request, "has_authority_scope") == [scope]
     adapter.close()
 
 
 def test_required_authority_scope_withholds_missing_or_mismatched_authorization():
-    for request_scope, authorization_scope, expected_reason, ambiguous in (
-            (None, "control:arm", "missing_authority_scope", False),
-            ("control:arm", None, "invalid_authorization", False),
-            ("control:arm", "control:leg", "invalid_authorization", False),
-            ("control:arm", "control:arm", "invalid_authorization", True)):
+    for request_scope, authorization_scope, expected_reason, ambiguous_auth, scope_mode in (
+            (None, "control:arm", "missing_authority_scope", False, "missing"),
+            ("control:arm", None, "invalid_authorization", False, "matched"),
+            ("control:arm", "control:leg", "invalid_authorization", False, "matched"),
+            ("control:arm", "control:arm", "invalid_authorization", True, "matched"),
+            ("control:arm", "control:arm", "unresolved_authority_scope", False, "missing"),
+            ("control:arm", "control:arm", "unresolved_authority_scope", False, "duplicate")):
         adapter, request, authorization, _stop, _reflex, log = _world_case(stopped=False)
         adapter.inner.set_attr(request, "authority_scope_required", True)
         if request_scope is not None:
             adapter.inner.set_attr(request, "authority_scope_token", request_scope)
+            if scope_mode != "missing":
+                adapter.s.add_node("ControlAuthorityScope", {
+                    "scope_id": "control-arm", "scope_token": request_scope,
+                })
+            if scope_mode == "duplicate":
+                adapter.s.add_node("ControlAuthorityScope", {
+                    "scope_id": "control-arm-duplicate", "scope_token": request_scope,
+                })
         if authorization_scope is not None:
             adapter.inner.set_attr(authorization, "authority_scope_token", authorization_scope)
-        if ambiguous:
+        if ambiguous_auth:
             duplicate = adapter.s.add_node("ActionAuthorization", {
                 "status": "pending", "request_id": "move-native",
                 "source_epoch": 4.0, "action_key": "advance", "sink_route": "count",
@@ -274,6 +288,7 @@ def test_required_authority_scope_withholds_missing_or_mismatched_authorization(
         assert adapter.s.node(authorization)["attrs"]["status"] == "revoked"
         if duplicate is not None:
             assert adapter.s.node(duplicate)["attrs"]["status"] == "revoked"
+        assert adapter.inner.neighbours(request, "has_authority_scope") == []
         adapter.close()
 
 

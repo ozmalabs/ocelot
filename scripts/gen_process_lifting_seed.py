@@ -2138,6 +2138,40 @@ def _verified_procedure_history(procedure, label):
                Eq(Count(invalid_steps), L(0)))
 
 
+def materialize_step_authority_scope_from_receipt_rule():
+    """Carry the G3-resolved scope onto a step only from its consumed receipt."""
+    return rule(
+        "pl_materialize_step_authority_scope_from_g3_receipt",
+        OFFLINE_AREA, 38,
+        "Attach a graph-resolved authority scope to an acquired step only when its source action and consumed authorization match the stored receipt lineage.",
+        [["agent", "has_procedure_definition", "procedure"],
+         ["procedure", "has_procedure_step", "step"],
+         ["step", "derived_from_action_request", "action"],
+         ["action", "has_authority_scope", "scope"],
+         ["action", "has_action_authorization", "authorization"]],
+        And(Eq(A("action", "status"), L("emitted")),
+            Eq(A("action", "authority_scope_required"), L(True)),
+            Eq(A("authorization", "status"), L("consumed")),
+            Eq(A("step", "source_request_id"), A("action", "request_id")),
+            Eq(A("step", "source_receipt_id"), A("action", "sink_receipt_id")),
+            Eq(A("step", "source_epoch"), A("action", "source_epoch")),
+            Eq(A("authorization", "request_id"), A("action", "request_id")),
+            Eq(A("authorization", "action_key"), A("action", "action_key")),
+            Eq(A("authorization", "sink_route"), A("action", "sink_route")),
+            Eq(A("authorization", "source_epoch"), A("action", "source_epoch")),
+            Eq(A("action", "authority_scope_token"), A("scope", "scope_token")),
+            Eq(A("authorization", "authority_scope_token"),
+               A("scope", "scope_token")),
+            Eq(Count(N("action", "has_action_authorization")), L(1)),
+            Eq(Count(N("action", "has_authority_scope")), L(1)),
+            Eq(Count(N("step", "has_authority_scope")), L(0)),
+            Not(Eq(A("scope", "scope_token"), L(None))),
+            Not(Eq(A("scope", "scope_token"), L("")))),
+        [["add_edge", "step", "has_authority_scope", "scope", {}],
+         ["set_attr", "step", "authority_scope_token", T(A("scope", "scope_token"))]],
+        batch=False)
+
+
 def materialize_measured_procedure_step_profile_rule():
     """Replace only projected profile fields backed by a receipt-linked sink reading."""
     return rule(
@@ -5358,6 +5392,7 @@ def build():
             ("ProcedureExecutionInvocation", "has_pending_action", "ActionRequest"),
             ("ActionRequest", "has_procedure_execution", "ProcedureExecutionInvocation"),
             ("ActionRequest", "has_action_authorization", "ActionAuthorization"),
+            ("ActionRequest", "has_authority_scope", "ControlAuthorityScope"),
             ("ActionRequest", "has_procedure_action_observation", "ProcedureActionObservation"),
             ("ActionRequest", "has_action_profile_observation", "ProcedureActionProfileObservation"),
             ("ActionRequest", "has_parent_action_receipt", "ProcedureActionObservation"),
@@ -5425,6 +5460,7 @@ def build():
                   procedure_target_alignment_rule(), procedure_target_qualification_rule(),
                   qualify_local_procedure_from_independent_histories_rule(),
                   materialize_target_role_program_from_receipts_rule(),
+                  materialize_step_authority_scope_from_receipt_rule(),
                   procedure_target_qualification_from_family_rule(),
                   inherit_qualified_parent_path_to_expansion_revision_rule(),
                   initialize_bound_procedure_call_rule(),

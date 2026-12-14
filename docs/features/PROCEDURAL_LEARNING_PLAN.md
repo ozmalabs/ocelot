@@ -4271,3 +4271,42 @@ by the test graph, not derived from a live authority-scope model. The test
 does not close the required held-out third-domain comparisons or integrate
 the later-learning and teacher-withdrawal arms. Keep qualification opt-in and
 continue with those cross-domain reuse and revision comparisons in plan order.
+
+#### Resolve scope tokens to graph evidence at G3, 2026-12-15
+
+The native dispatch boundary now treats an authority-scope token as a lookup
+key, not as the scope evidence itself. When a request requires scoped
+authority, G3 resolves the token to exactly one `ControlAuthorityScope` node,
+checks the request's single-use authorization as before, and attaches the scope
+node to the emitted `ActionRequest`. A missing or ambiguous graph scope
+withholds the request and revokes its pending authorization. Existing requests
+that do not require scoped authority keep the prior path.
+
+An opt-in process-lifting rule now carries this G3 edge and token onto an
+acquired `ProcedureStep` only when its source request, receipt, epoch, consumed
+authorization, action, route and scope all agree. The target-profile test now
+starts from the request's scope edge and verifies that the step link is
+materialized; missing, mismatched, duplicate or ambiguous scope evidence still
+prevents target qualification. The native dispatch tests cover one matching
+scope, no matching node, and duplicate nodes.
+
+Validation: Rust `cargo check --manifest-path runners/dsl/Cargo.toml
+--features pyo3/extension-module` passed. With the rebuilt extension,
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_response_inhibition_migrated.py tests/test_process_lifting.py`
+passed (`61 passed in 213.92s`). Python compilation, deterministic seed
+regeneration and `git diff --check` passed. After tightening the receipt rule
+to require the G3 scope-required marker and unique matching authorization, the
+Rust check and the four focused scope tests passed again (`4 passed in 9.22s`).
+The tests used a locally rebuilt debug extension; the tracked extension
+artifact was restored afterward.
+
+This closes the missing request-to-scope graph association when the action
+producer already supplies a required scope token and a graph-owned scope node.
+The token and node are still supplied by the caller/authority model; this work
+does not make the planner infer or originate authority. The acquired
+cross-domain lifecycle has not yet run with
+`require_authority_scope_for_transfer` enabled end to end. Next, feed
+caller-owned scope nodes through its actual acquisition, target alignment,
+invocation, revision and fallback arms, and compare that treatment with the
+same lifecycle under the default-off policy before widening qualification.

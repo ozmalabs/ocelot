@@ -20,7 +20,7 @@
 
 use crate::checker::ConsistencyChecker;
 use crate::grammar::Grammar;
-use crate::graph::{EdgeKey, NodeID};
+use crate::graph::{Attrs, EdgeKey, NodeID};
 use crate::jsonio::{grammar_from_json, grammar_to_json, term_from_json, term_to_json};
 use crate::persist::{decode_value, encode_value, graph_from_value, graph_to_value};
 use crate::pyo3_compat::{IntoPyCompat, PyBytesBoundCompat, PyDictBoundCompat,
@@ -7131,6 +7131,48 @@ impl PySubstrate {
             None
         };
 
+        // A token is only a selector. Resolve it to one current graph-owned
+        // authority scope before the request can cross the sink boundary.
+        // The edge is retained on the request so acquired procedure steps can
+        // inherit the same evidence from their receipt-linked action.
+        let authority_scope_node = if let Some(scope_token) = required_scope.as_ref() {
+            let Some(scope_type) = guard.interner.lookup("ControlAuthorityScope") else {
+                if let Some(auth_edge) = guard.interner.lookup("has_action_authorization") {
+                    for authorization in guard.graph.neighbours(request, Some(auth_edge)) {
+                        if text_attr(&guard, authorization, "status").as_deref()
+                            == Some("pending")
+                        {
+                            write_text(&mut guard, authorization, "status", "revoked");
+                        }
+                    }
+                }
+                write_text(&mut guard, request, "status", "withheld");
+                write_text(&mut guard, request, "terminal_reason", "missing_authority_scope_type");
+                return false;
+            };
+            let scopes: Vec<NodeID> = guard.graph.nodes_of_type(scope_type).into_iter()
+                .filter(|scope| text_attr(&guard, *scope, "scope_token").as_deref()
+                    == Some(scope_token.as_str()))
+                .collect();
+            if scopes.len() != 1 {
+                if let Some(auth_edge) = guard.interner.lookup("has_action_authorization") {
+                    for authorization in guard.graph.neighbours(request, Some(auth_edge)) {
+                        if text_attr(&guard, authorization, "status").as_deref()
+                            == Some("pending")
+                        {
+                            write_text(&mut guard, authorization, "status", "revoked");
+                        }
+                    }
+                }
+                write_text(&mut guard, request, "status", "withheld");
+                write_text(&mut guard, request, "terminal_reason", "unresolved_authority_scope");
+                return false;
+            }
+            Some(scopes[0])
+        } else {
+            None
+        };
+
         let Some(auth_edge) = guard.interner.lookup("has_action_authorization") else {
             write_text(&mut guard, request, "status", "withheld");
             write_text(&mut guard, request, "terminal_reason", "missing_authorization");
@@ -7179,6 +7221,27 @@ impl PySubstrate {
                 write_text(&mut guard, stop, "status", "withheld");
             }
             return false;
+        }
+
+        if let Some(scope) = authority_scope_node {
+            let Some(scope_edge) = guard.interner.lookup("has_authority_scope") else {
+                write_text(&mut guard, request, "status", "withheld");
+                write_text(&mut guard, request, "terminal_reason", "missing_authority_scope_edge");
+                write_text(&mut guard, authorization, "status", "revoked");
+                return false;
+            };
+            let linked_scopes = guard.graph.neighbours(request, Some(scope_edge));
+            let scope_link_ok = if linked_scopes.is_empty() {
+                guard.graph.insert_edge(request, scope_edge, scope, Attrs::new()).is_ok()
+            } else {
+                linked_scopes.len() == 1 && linked_scopes[0] == scope
+            };
+            if !scope_link_ok {
+                write_text(&mut guard, request, "status", "withheld");
+                write_text(&mut guard, request, "terminal_reason", "invalid_authority_scope_edge");
+                write_text(&mut guard, authorization, "status", "revoked");
+                return false;
+            }
         }
 
         write_text(&mut guard, authorization, "status", "consumed");

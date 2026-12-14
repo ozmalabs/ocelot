@@ -67,6 +67,18 @@
       }
     },
     {
+      "provenance": "response_inhibition:request_scope",
+      "src": {
+        "type": "ActionRequest",
+        "var": "req"
+      },
+      "edge_type": "has_authority_scope",
+      "tgt": {
+        "type": "ControlAuthorityScope",
+        "var": "scope"
+      }
+    },
+    {
       "provenance": "response_inhibition:agent_policy",
       "src": {
         "type": "Agent",
