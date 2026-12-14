@@ -138,6 +138,7 @@ def _relational_information_gate(policy, evaluation):
     valid = FilterList(
         evidence, "ria_evidence",
         And(Eq(A("ria_evidence", "status"), L("relational_evidence_verified")),
+            Eq(A("ria_evidence", "relational_comparison_status"), L("preserved")),
             not_none(A("ria_evidence", "target_context_id")),
             not_none(A("ria_evidence", "relational_fact_signature")),
             not_none(A("ria_evidence", "parent_consequence_signature")),
@@ -220,7 +221,8 @@ def verify_relational_consequence_evidence_rule():
             not_none(A("evidence", "unknowns")),
             not_none(A("evidence", "decision_weight_signature")),
             not_none(A("evidence", "learner_continuity_signature")),
-            not_none(A("evidence", "replacement_or_rollback_effects"))),
+            not_none(A("evidence", "replacement_or_rollback_effects")),
+            not_none(A("evidence", "relational_comparison_status"))),
         [["set_attr", "evidence", "status", "relational_evidence_verified"]],
         batch=False)
 
@@ -228,8 +230,10 @@ def verify_relational_consequence_evidence_rule():
 def summarize_relational_consequence_evidence_rule():
     evidence = N("evaluation", "has_relational_consequence_evidence")
     valid = FilterList(evidence, "ria_evidence",
-                       Eq(A("ria_evidence", "status"),
-                          L("relational_evidence_verified")))
+                       And(Eq(A("ria_evidence", "status"),
+                              L("relational_evidence_verified")),
+                           Eq(A("ria_evidence", "relational_comparison_status"),
+                              L("preserved"))))
     context_ids = MapSet(valid, "ria_context", A("ria_context", "target_context_id"))
     context_indexes = MapSet(valid, "ria_context", A("ria_context", "target_context_index"))
     return rule(

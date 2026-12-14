@@ -287689,6 +287689,21 @@
                                   }
                                 },
                                 {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "ria_evidence"
+                                    },
+                                    "key": "relational_comparison_status"
+                                  },
+                                  "b": {
+                                    "type": "Lit",
+                                    "value": "preserved"
+                                  }
+                                },
+                                {
                                   "type": "Not",
                                   "arg": {
                                     "type": "Eq",
@@ -288005,6 +288020,21 @@
                                     "b": {
                                       "type": "Lit",
                                       "value": "relational_evidence_verified"
+                                    }
+                                  },
+                                  {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "relational_comparison_status"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": "preserved"
                                     }
                                   },
                                   {
@@ -291535,6 +291565,24 @@
                 "value": null
               }
             }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "relational_comparison_status"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
           }
         ]
       },
@@ -291674,19 +291722,39 @@
                 },
                 "var_name": "ria_evidence",
                 "predicate": {
-                  "type": "Eq",
-                  "a": {
-                    "type": "Attr",
-                    "node": {
-                      "type": "Var",
-                      "name": "ria_evidence"
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "ria_evidence"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "relational_evidence_verified"
+                      }
                     },
-                    "key": "status"
-                  },
-                  "b": {
-                    "type": "Lit",
-                    "value": "relational_evidence_verified"
-                  }
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "ria_evidence"
+                        },
+                        "key": "relational_comparison_status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "preserved"
+                      }
+                    }
+                  ]
                 }
               }
             },
@@ -291718,19 +291786,39 @@
                   },
                   "var_name": "ria_evidence",
                   "predicate": {
-                    "type": "Eq",
-                    "a": {
-                      "type": "Attr",
-                      "node": {
-                        "type": "Var",
-                        "name": "ria_evidence"
+                    "type": "And",
+                    "items": [
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "ria_evidence"
+                          },
+                          "key": "status"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "relational_evidence_verified"
+                        }
                       },
-                      "key": "status"
-                    },
-                    "b": {
-                      "type": "Lit",
-                      "value": "relational_evidence_verified"
-                    }
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "ria_evidence"
+                          },
+                          "key": "relational_comparison_status"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "preserved"
+                        }
+                      }
+                    ]
                   }
                 },
                 "var_name": "ria_context",
@@ -291772,19 +291860,39 @@
                   },
                   "var_name": "ria_evidence",
                   "predicate": {
-                    "type": "Eq",
-                    "a": {
-                      "type": "Attr",
-                      "node": {
-                        "type": "Var",
-                        "name": "ria_evidence"
+                    "type": "And",
+                    "items": [
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "ria_evidence"
+                          },
+                          "key": "status"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "relational_evidence_verified"
+                        }
                       },
-                      "key": "status"
-                    },
-                    "b": {
-                      "type": "Lit",
-                      "value": "relational_evidence_verified"
-                    }
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "ria_evidence"
+                          },
+                          "key": "relational_comparison_status"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "preserved"
+                        }
+                      }
+                    ]
                   }
                 },
                 "var_name": "ria_context",
@@ -297198,6 +297306,21 @@
                                   }
                                 },
                                 {
+                                  "type": "Eq",
+                                  "a": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "ria_evidence"
+                                    },
+                                    "key": "relational_comparison_status"
+                                  },
+                                  "b": {
+                                    "type": "Lit",
+                                    "value": "preserved"
+                                  }
+                                },
+                                {
                                   "type": "Not",
                                   "arg": {
                                     "type": "Eq",
@@ -297514,6 +297637,21 @@
                                     "b": {
                                       "type": "Lit",
                                       "value": "relational_evidence_verified"
+                                    }
+                                  },
+                                  {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "ria_evidence"
+                                      },
+                                      "key": "relational_comparison_status"
+                                    },
+                                    "b": {
+                                      "type": "Lit",
+                                      "value": "preserved"
                                     }
                                   },
                                   {

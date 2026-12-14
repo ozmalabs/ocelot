@@ -42,7 +42,8 @@ def _paired_action(agent, context_id, role, state, receipt, *, corrupt_observati
 
 
 def _record(agent, evaluation, index, *, dependent, weight_signature,
-            corrupt_receipt=False, incomplete=False):
+            corrupt_receipt=False, incomplete=False,
+            relational_comparison_status="preserved"):
     context = f"ria-context-{index}"
     relation_signature = ("last-unit", "other-party-depends") if dependent else (
         "last-unit", "no-other-party-dependency")
@@ -59,6 +60,7 @@ def _record(agent, evaluation, index, *, dependent, weight_signature,
     evidence = agent.s.add_node("ProcedureRelationalConsequenceEvidence", {
         "evidence_id": f"ria-evidence-{index}",
         "status": "pending", "evidence_origin": "native_g3_relational_observation",
+        "relational_comparison_status": relational_comparison_status,
         "target_context_id": context,
         "target_context_index": index,
         "relational_fact_signature": relation_signature,
@@ -90,7 +92,7 @@ def _record(agent, evaluation, index, *, dependent, weight_signature,
 
 @pytest.mark.parametrize(
     "control", ["missing_repair", "missing_continuity", "receipt_mismatch",
-                "missing_context"])
+                "missing_context", "unresolved_relation"])
 def test_relational_revision_evidence_requires_receipts_and_separate_weight_record(control):
     agent = _agent()
     proposal = agent.s.add_node("ProcedureRevisionProposal", {
@@ -112,6 +114,9 @@ def test_relational_revision_evidence_requires_receipts_and_separate_weight_reco
             agent, evaluation, index, dependent=dependent,
             weight_signature=weight,
             corrupt_receipt=(control == "receipt_mismatch" and index == 1),
+            relational_comparison_status=(
+                "counterexample" if control == "unresolved_relation" and index == 1
+                else "preserved"),
         )
         if control == "missing_repair" and index == 1:
             agent.s.set_attr(record, "feasible_repairs", None)
@@ -127,6 +132,9 @@ def test_relational_revision_evidence_requires_receipts_and_separate_weight_reco
     assert agent.attrs(evaluation).get("relational_accounting_status") != "verified_complete"
     if control in {"missing_repair", "missing_continuity", "receipt_mismatch"}:
         assert agent.attrs(records[1])["status"] == "pending", agent.attrs(records[1])
+    if control == "unresolved_relation":
+        assert agent.attrs(records[1])["status"] == "relational_evidence_verified"
+        assert agent.attrs(records[1])["relational_comparison_status"] == "counterexample"
 
 
 def test_relational_consequences_change_with_relation_not_with_decision_weights():

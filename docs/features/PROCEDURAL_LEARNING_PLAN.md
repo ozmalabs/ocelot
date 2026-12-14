@@ -161,6 +161,25 @@ in this order:
    can establish a reuse break-even point, or report that the evidence remains
    insufficient. Do not substitute projected costs for a paired control.
 
+### Developmental evidence status — 2026-12-14
+
+The acquired simplification comparison above remains the primary revision
+sequence. The teaching-plan reload comparison and independent teacher-claim
+judgment fixtures currently test developmental properties separately; they
+have not yet been integrated into the acquired multi-domain revision arms.
+Do not combine their pass counts or describe the combined milestone as met.
+
+Relational accounting now distinguishes receipt-verified records from the
+explicit comparison disposition. An evaluator must mark whether compression
+preserved the parent procedure's relational consequences. A retained
+`counterexample` can remain receipt-verified and auditable, but it cannot
+contribute to complete relational accounting or satisfy the qualification
+gate. Decision-weight signatures remain separately recorded. The focused
+counterexample regression passes; the acquired revision comparison still
+needs the paired last-accessible-resource case through planner, parent and
+revised procedure, including the decision point and withheld qualification
+when a material distinction is lost.
+
 The checkboxes below are implementation and evidence tasks under this order.
 Completed synthetic fixtures are intermediate evidence, not grounds to claim
 general transfer or broad coverage.
