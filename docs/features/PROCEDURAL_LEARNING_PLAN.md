@@ -2575,19 +2575,24 @@ also passes. The regenerated process-lifting seed SHA-256 is
 This is evidence for source-witness requalification and fourth-domain branch
 binding for a one-step recovery branch in the controlled fixture. Multi-step
 requalification is now gated on complete receipt evidence at every position,
-but its onward family binding and runtime execution remain untested. This does
-not establish receipt-ID coordination for
-concurrent or imported graph lineages that reuse an epoch. It does not yet
-compare onward reuse with matched independent rediscovery, unrelated-source
-and transfer-disabled controls, or charge all earlier source acquisition and
-graph work. It does not establish a reuse break-even point or broad procedure
-coverage. Nor does it establish that acquired procedures improve later
+and a multi-step integration now exercises the whole chain: a two-step source
+revision is requalified in fresh contexts, joins a distinct-domain source
+family, binds both positions on a held-out target, and completes target calls
+through the authorization/observation path. The same fixture has an
+independent local-planner baseline in the target call contexts, an unrelated
+source, and transfer-disabled target. Fresh requalification evidence in this
+fixture is graph-constructed receipt evidence; the sequence is not yet an
+end-to-end live teaching run. This does not establish receipt-ID coordination
+for concurrent or imported graph lineages that reuse an epoch. The comparison
+does not charge all fresh witness, source acquisition and graph work, so it
+cannot establish a reuse break-even point or broad procedure coverage. Nor
+does it establish that acquired procedures improve later
 learning, preserve independent judgement under contradictory evidence, or
 retain relational consequences independently of decision weights through
 compression. Next, connect this multi-step requalification to onward family
-binding and execution; add matched onward controls and full work accounting;
-then connect the acquired simplification plus verified parent fallback to the
-same frozen caller set. Continue the teaching-stream later-learning,
+binding and execution in the teaching stream; improve the matched controls and
+full work accounting; then connect the acquired simplification plus verified
+parent fallback to the same frozen caller set. Continue the teaching-stream later-learning,
 independent-judgement and paired relational-information tests in this same
 reuse/revision order. Keep all revisions opt-in until those comparisons
 support wider qualification.

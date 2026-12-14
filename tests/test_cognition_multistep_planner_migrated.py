@@ -9723,6 +9723,92 @@ def test_multi_step_branch_family_transfers_each_receipt_verified_position():
                     adapter.inner.set_attr(step, "source_epoch", 1.0)
         return definition
 
+    def requalify_multistep_source(revision, contexts):
+        revision_attrs = adapter.s.node(revision)["attrs"]
+        previous_id = revision_attrs["revision_evaluation_id"]
+        previous = next(
+            node for node in adapter.s.nodes("ProcedureRevisionEvaluation")
+            if adapter.s.node(node)["attrs"].get("evaluation_id") == previous_id)
+        adapter.inner.set_attr(revision, "transfer_partition_role", "target_held_out")
+        adapter.inner.set_attr(previous, "transfer_partition_role", "target_held_out")
+        proposal = adapter.s.add_node("ProcedureRevisionProposal", {
+            "proposal_id": f"{revision_attrs['procedure_id']}:fresh-requalification",
+        })
+        adapter.inner.add_edge_unchecked(
+            adapter.agent, "has_procedure_revision_proposal", proposal)
+        adapter.inner.add_edge_unchecked(proposal, "produced_revision", revision)
+        adapter.inner.add_edge_unchecked(proposal, "has_revision_evaluation", previous)
+        witness = adapter.s.add_node("ProcedureRevisionEvaluation", {
+            "evaluation_id": f"{revision_attrs['procedure_id']}:fresh-multistep-witness",
+            "status": "held_out_evaluation_passed", "held_out_case_count": 2,
+            "transfer_partition_role": "source_witness",
+            "receipt_verified_history_count": 2,
+            "target_context_pair": contexts,
+            "all_receipts_verified": True, "coverage_preserved": True,
+            "constraints_preserved": True, "regression_count": 0,
+            "false_activation_count": 0,
+            "recovery_branch_step_index": revision_attrs[
+                "recovery_branch_step_index"],
+            "recovery_branch_dispatch_count": 2,
+            "evidence_origin": "native_g3_held_out_execution",
+        })
+        adapter.inner.add_edge_unchecked(proposal, "has_revision_evaluation", witness)
+        branches = sorted(
+            adapter.inner.neighbours(revision, "has_recovery_branch_step"),
+            key=lambda node: adapter.s.node(node)["attrs"]["branch_step_index"])
+        assert len(branches) == len(revision_attrs["recovery_branch_program_term"])
+        for branch in branches:
+            branch_attrs = adapter.s.node(branch)["attrs"]
+            for context_index, context in enumerate(contexts):
+                request_id = (f"{revision_attrs['procedure_id']}:{context}:fresh:"
+                              f"{branch_attrs['branch_step_index']}")
+                receipt_id = f"fresh-receipt:{request_id}"
+                epoch = 70.0 + context_index * 10 + branch_attrs["branch_step_index"]
+                action = adapter.s.add_node("ActionRequest", {
+                    "status": "emitted", "request_id": request_id,
+                    "task_context_id": context,
+                    "action_key": branch_attrs["operation_key"],
+                    "sink_route": f"fixture:{branch_attrs['operation_key']}",
+                    "source_epoch": epoch, "sink_receipt_id": receipt_id,
+                    "precondition_state_key": branch_attrs["precondition_state_key"],
+                    "expected_state_key": branch_attrs["expected_state_key"],
+                })
+                authorization = adapter.s.add_node("ActionAuthorization", {
+                    "status": "consumed", "request_id": request_id,
+                    "action_key": branch_attrs["operation_key"],
+                    "sink_route": f"fixture:{branch_attrs['operation_key']}",
+                    "source_epoch": epoch,
+                })
+                observation = adapter.s.add_node("ProcedureActionObservation", {
+                    "status": "verified", "action_request_id": request_id,
+                    "sink_receipt_id": receipt_id, "source_epoch": epoch,
+                    "observed_state_key": branch_attrs["expected_state_key"],
+                })
+                evidence = adapter.s.add_node("ProcedureRevisionStepEvidence", {
+                    "evidence_id": f"fresh-evidence:{request_id}",
+                    "procedure_version_id": revision_attrs["version_id"],
+                    "revision_step_index": revision_attrs[
+                        "recovery_branch_step_index"],
+                    "branch_program_index": branch_attrs["branch_step_index"],
+                    "evidence_role": "recovery_branch", "task_context_id": context,
+                    "status": "receipt_verified_step_success",
+                })
+                for parent, edge, child in (
+                        (action, "has_action_authorization", authorization),
+                        (action, "has_procedure_action_observation", observation),
+                        (evidence, "has_step_action_request", action),
+                        (branch, "has_revision_step_evidence", evidence),
+                        (witness, "has_revision_step_evidence", evidence)):
+                    adapter.inner.add_edge_unchecked(parent, edge, child)
+        _run_to_fixpoint(adapter)
+        assert adapter.s.node(revision)["attrs"]["transfer_partition_role"] == \
+            "source_witness"
+        assert adapter.s.node(revision)["attrs"]["source_witness_context_pair"] == \
+            contexts
+        assert all(adapter.s.node(branch)["attrs"]["evidence_contexts"] == contexts
+                   for branch in branches)
+        return revision
+
     native_source_dispatch_counts = {}
 
     def promote_native_branch_source(procedure_id, model_id, task_id, operations, contexts,
@@ -9988,10 +10074,12 @@ def test_multi_step_branch_family_transfers_each_receipt_verified_position():
                     "native:source-branch:") for evidence in evidence_nodes)
         return promoted[0]
 
-    promote_native_branch_source("source-a", "domain-a", "task-a", [
+    source_a_revision = promote_native_branch_source("source-a", "domain-a", "task-a", [
         ("repair_a", "a-guard", "a-middle"),
         ("verify_a", "a-middle", "a-resume"),
     ], ("source-a-blocked-1", "source-a-blocked-2"))
+    source_a_revision = requalify_multistep_source(
+        source_a_revision, ("source-a-fresh-1", "source-a-fresh-2"))
     promote_native_branch_source("source-b", "domain-b", "task-b", [
         ("repair_b", "b-guard", "b-middle"),
         ("verify_b", "b-middle", "b-resume"),
@@ -10020,6 +10108,12 @@ def test_multi_step_branch_family_transfers_each_receipt_verified_position():
     }
     assert all(set(adapter.s.node(family)["attrs"]["source_version_ids"]) ==
                expected_promoted_sources for family in families)
+    for family in families:
+        attrs = adapter.s.node(family)["attrs"]
+        source_a_index = attrs["source_version_ids"].index(
+            adapter.s.node(source_a_revision)["attrs"]["version_id"])
+        assert tuple(attrs["source_branch_evidence_context_pairs"][source_a_index]) == \
+            ("source-a-fresh-1", "source-a-fresh-2")
     assert not [family for family in adapter.s.nodes("ProcedureBranchProgramFamily")
                 if "source-unrelated:planner-expansion:held-out:v1" in
                 adapter.s.node(family)["attrs"].get("source_version_ids", ())]
