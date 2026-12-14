@@ -3546,10 +3546,9 @@ tests/test_process_lifting.py
 tests/test_cognition_multistep_planner_migrated.py::test_simplified_first_step_falls_back_to_unique_parent_only_after_verified_no_change
 -q` -> `44 passed in 23.11s`.
 
-This is a lineage guard for the fallback runtime. It does not qualify the
-acquired simplification candidate, establish its fallback on the frozen 16
-contexts, or show that a parent remains executable after its own binding is
-revoked. Those remain open in the next acquired comparison.
+This is a lineage guard for the fallback runtime. At that point it did not
+qualify the acquired simplification candidate or establish fallback on the
+frozen 16 contexts; those remained open for the next comparison.
 
 The rollback control now also starts with the immutable parent's binding
 already revoked and ineligible. It confirms that the caller records the
@@ -3567,3 +3566,37 @@ tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_
 -q` -> `1 passed in 139.83s`. The acquired expansion contexts and receipt
 checks remain green. This regression run does not add an acquired
 simplification/fallback comparison to those contexts.
+
+#### Runtime fallback for an acquired simplification, 2026-12-14
+
+The graph-proposed archive simplification now exercises the production
+verified-no-change fallback rule. Its source-family binding and its separate
+independent-local binding each encounter the warmup-required archive context.
+The shortened first action has a consumed authorization and a verified native
+receipt, but the observed state is unchanged with `verified_none`. The runtime
+retains that contextual failure and starts the independently qualified local
+whole-parent binding from the same entry. The parent completes its three steps;
+each composed run has four distinct receipts, and both parent and simplified
+bindings remain qualified. The target already had several source-family
+bindings, including partial-path matches, so fallback selects the unique
+independently qualified local whole-parent binding and requires the same
+target model.
+
+Fallback starts a new source epoch and advances the network mode epoch with
+it, so the repeated `inspect_archive` action receives a distinct native
+receipt. On the same warmup-required archive task, the parent-only run succeeds
+with three actions, the shortened action alone fails after one verified
+no-change action, and the source-family and independent-local composed runs
+each recover in four actions. The eight composed receipts are distinct.
+Focused runtime and process-lifting regression checks pass (`45 passed in
+23.92s`). The full acquired lifecycle, including both fallback arms and
+parent qualification provenance checks, passes (`1 passed in 140.13s`). The
+process-lifting seed JSON was regenerated from
+the updated rule generator.
+
+This connects an acquired simplification candidate to safe runtime fallback
+in one target domain. It does not yet apply the candidate family or equivalent
+acquired simplifications to the frozen four-domain, 16-context set. It also
+does not provide matched parent-versus-shortcut-versus-fallback costs across
+that set, unrelated-source fallback execution, or rollback after a parent
+failure. Keep the broader revision gate open.

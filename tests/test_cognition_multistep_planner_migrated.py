@@ -1457,7 +1457,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
      ledger_target, specimen_target) = simplified_transfer_definitions
     simplified_transfer_mode = simplified_transfer_assembly.s.nodes(
         "NetworkModeState")[0]
-    active_native_world = {"state": "s0", "effects": {}}
+    active_native_world = {"state": "s0", "effects": {},
+                           "no_change_actions": set(),
+                           "last_side_effect_status": "unknown"}
 
     def simplified_source_sink(current):
         dispatching = [node for node in current.inner.neighbours(
@@ -1466,8 +1468,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         assert len(dispatching) == 1
         attrs = current.s.node(dispatching[0])["attrs"]
         transition = (active_native_world["state"], attrs["action_key"])
+        if (active_native_world["state"] == "s0" and
+                attrs["action_key"] in active_native_world["no_change_actions"]):
+            active_native_world["last_side_effect_status"] = "verified_none"
+            return
         assert transition in active_native_world["effects"], transition
         active_native_world["state"] = active_native_world["effects"][transition]
+        active_native_world["last_side_effect_status"] = "verified_effect"
 
     simplified_sink_actions = (
         "prepare_space", "probe_space", "finish_space",
@@ -1534,6 +1541,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                                       rebase_first=False):
         active_native_world["state"] = "s0"
         active_native_world["effects"] = effects_by_model[model_id]
+        active_native_world["no_change_actions"] = set()
         simplified_transfer_assembly.inner.set_attr(
             simplified_transfer_mode, "epoch", float(epoch))
         executed = []
@@ -1834,6 +1842,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     simplified_transfer_assembly.inner.add_edge_unchecked(
         archive_proposal, "has_revision_evaluation", archive_evaluation)
     settle_revision_graph("target_archive_heldout_promotion")
+    archive_simplification_parent = archive_target
     archive_revision_id = archive_proposal_attrs["proposal_id"] + ":held-out:v1"
     archive_target = next(revision for revision in simplified_transfer_assembly.s.nodes(
         "ProcedureDefinition") if simplified_transfer_assembly.s.node(revision)[
@@ -1953,6 +1962,198 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             simplified_transfer_assembly.s.node(archive_target)["attrs"]["source_task_id"],
             simplified_transfer_assembly.s.node(independent_archive_revision)[
                 "attrs"]["source_task_id"]}
+
+    # Exercise the graph-qualified acquired simplification through the runtime
+    # fallback rule. Its first action is a verified no-change in a warmup
+    # context; the immutable acquired parent must restart from the same entry.
+    archive_parent_id = simplified_transfer_assembly.s.node(
+        archive_simplification_parent)["attrs"]["procedure_id"]
+    archive_parent_bindings_for_fallback = [
+        binding for binding in simplified_transfer_assembly.s.nodes(
+            "ProcedureProgramBinding")
+        if simplified_transfer_assembly.s.node(binding)["attrs"].get(
+            "target_procedure_id") == archive_parent_id and
+        simplified_transfer_assembly.s.node(binding)["attrs"].get(
+            "target_model_id") == "archive-model" and
+        simplified_transfer_assembly.s.node(binding)["attrs"].get(
+            "binding_status") == "independently_qualified_local_procedure" and
+        simplified_transfer_assembly.s.node(binding)["attrs"].get(
+            "status") == "target_qualified" and
+        simplified_transfer_assembly.s.node(binding)["attrs"].get(
+            "execution_eligible") is True and
+        simplified_transfer_assembly.s.node(binding)["attrs"].get(
+            "executable") is True]
+    assert len(archive_parent_bindings_for_fallback) == 1, {
+        "parent": simplified_transfer_assembly.s.node(
+            archive_simplification_parent)["attrs"],
+        "bindings": [simplified_transfer_assembly.s.node(binding)["attrs"]
+                     for binding in simplified_transfer_assembly.s.nodes(
+                         "ProcedureProgramBinding")
+                     if simplified_transfer_assembly.s.node(binding)["attrs"].get(
+                         "target_procedure_id") == archive_parent_id],
+    }
+    archive_parent_fallback_binding = archive_parent_bindings_for_fallback[0]
+    archive_parent_fallback_qualifications = simplified_transfer_assembly.inner.neighbours(
+        archive_parent_fallback_binding, "has_binding_qualification")
+    assert len(archive_parent_fallback_qualifications) == 1
+    archive_parent_fallback_qualification = simplified_transfer_assembly.s.node(
+        archive_parent_fallback_qualifications[0])["attrs"]
+    assert archive_parent_fallback_qualification["status"] == \
+        "qualified_from_independent_target_histories"
+    assert archive_parent_fallback_qualification["target_local_history_count"] == 2
+    assert archive_parent_fallback_qualification["source_history_count"] == 0
+    archive_parent_fallback_attrs = simplified_transfer_assembly.s.node(
+        archive_simplification_parent)["attrs"]
+    assert [step[2] for step in archive_parent_fallback_attrs[
+        "program_term"]] == ["prepare_archive", "inspect_archive", "report_archive"]
+
+    def invoke_acquired_archive_simplification_fallback(
+            revision_binding, call_id, epoch):
+        active_native_world.update(
+            state="s0", effects=effects_by_model["archive-model"],
+            no_change_actions={"inspect_archive"})
+        simplified_transfer_assembly.inner.set_attr(
+            simplified_transfer_mode, "epoch", float(epoch))
+        call = simplified_transfer_assembly.s.add_node("ProcedureCallRequest", {
+            "call_id": call_id, "status": "pending", "task_context_id": call_id,
+            "source_epoch": float(epoch), "entry_state_key": "s0",
+            "goal_state_key": "goal", "allow_parent_fallback_on_no_change": True,
+        })
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            simplified_transfer_assembly.agent, "has_procedure_call_request", call)
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            call, "calls_through_binding", revision_binding)
+        _run_to_fixpoint(simplified_transfer_assembly)
+        actions = []
+        first = next(action for action in simplified_transfer_assembly.inner.neighbours(
+            call, "has_action_request")
+                     if simplified_transfer_assembly.s.node(action)["attrs"].get(
+                         "status") == "selected")
+        first_attrs = simplified_transfer_assembly.s.node(first)["attrs"]
+        assert first_attrs["action_key"] == "inspect_archive"
+        authorization = simplified_transfer_assembly.s.add_node(
+            "ActionAuthorization", {
+                "status": "pending", "request_id": first_attrs["request_id"],
+                "action_key": first_attrs["action_key"],
+                "sink_route": first_attrs["sink_route"],
+                "source_epoch": float(epoch),
+            })
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            first, "has_action_authorization", authorization)
+        assert simplified_transfer_assembly.fire_reflexes() == ["inspect_archive"]
+        emitted = simplified_transfer_assembly.s.node(first)["attrs"]
+        observation = simplified_transfer_assembly.s.add_node(
+            "ProcedureActionObservation", {
+                "status": "verified", "action_request_id": emitted["request_id"],
+                "sink_receipt_id": emitted["sink_receipt_id"],
+                "source_epoch": float(epoch), "observed_state_key": "s0",
+                "side_effect_status": "verified_none",
+            })
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            first, "has_procedure_action_observation", observation)
+        actions.append(first)
+        _run_to_fixpoint(simplified_transfer_assembly)
+        assert simplified_transfer_assembly.s.node(call)["attrs"]["status"] == \
+            "recovered_by_parent_fallback", {
+                "call": simplified_transfer_assembly.s.node(call)["attrs"],
+                "action": simplified_transfer_assembly.s.node(first)["attrs"],
+                "observation": simplified_transfer_assembly.s.node(observation)["attrs"],
+                "invocations": [simplified_transfer_assembly.s.node(invocation)["attrs"]
+                                for invocation in simplified_transfer_assembly.inner.neighbours(
+                                    call, "has_procedure_execution")],
+                "reports": [simplified_transfer_assembly.s.node(report)["attrs"]
+                            for report in simplified_transfer_assembly.s.nodes(
+                                "ProcedureFailureReport")
+                            if simplified_transfer_assembly.s.node(report)["attrs"].get(
+                                "call_id") == call_id],
+            }
+        assert simplified_transfer_assembly.s.node(authorization)["attrs"][
+            "status"] == "consumed"
+        assert simplified_transfer_assembly.s.node(observation)["attrs"][
+            "side_effect_status"] == "verified_none"
+        failure_reports = [report for report in simplified_transfer_assembly.s.nodes(
+            "ProcedureFailureReport")
+            if simplified_transfer_assembly.s.node(report)["attrs"].get(
+                "call_id") == call_id]
+        assert len(failure_reports) == 1
+        fallback_calls = [candidate for candidate in simplified_transfer_assembly.s.nodes(
+            "ProcedureCallRequest")
+            if simplified_transfer_assembly.s.node(candidate)["attrs"].get(
+                "parent_fallback_from_call_id") == call_id]
+        assert len(fallback_calls) == 1
+        fallback_call = fallback_calls[0]
+        assert simplified_transfer_assembly.s.node(fallback_call)["attrs"][
+            "source_epoch"] == float(epoch) + 1.0, simplified_transfer_assembly.s.node(
+                fallback_call)["attrs"]
+        assert simplified_transfer_assembly.inner.neighbours(
+            fallback_call, "calls_through_binding") == [
+                archive_parent_fallback_binding]
+        while simplified_transfer_assembly.s.node(fallback_call)["attrs"][
+                "status"] == "running":
+            selected = [action for action in simplified_transfer_assembly.inner.neighbours(
+                fallback_call, "has_action_request")
+                        if simplified_transfer_assembly.s.node(action)["attrs"].get(
+                            "status") == "selected"]
+            assert len(selected) == 1
+            action = selected[0]
+            attrs = simplified_transfer_assembly.s.node(action)["attrs"]
+            auth = simplified_transfer_assembly.s.add_node("ActionAuthorization", {
+                "status": "pending", "request_id": attrs["request_id"],
+                "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
+                "source_epoch": attrs["source_epoch"],
+            })
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                action, "has_action_authorization", auth)
+            fired_parent = simplified_transfer_assembly.fire_reflexes()
+            assert fired_parent == [attrs["action_key"]], {
+                "fired": fired_parent,
+                "action_epoch": attrs.get("source_epoch"),
+                "fallback_epoch": simplified_transfer_assembly.s.node(
+                    fallback_call)["attrs"].get("source_epoch"),
+                "mode_epoch": simplified_transfer_assembly.s.node(
+                    simplified_transfer_mode)["attrs"].get("epoch"),
+                "authorization_epoch": simplified_transfer_assembly.s.node(
+                    auth)["attrs"].get("source_epoch"),
+            }
+            emitted_parent = simplified_transfer_assembly.s.node(action)["attrs"]
+            parent_observation = simplified_transfer_assembly.s.add_node(
+                "ProcedureActionObservation", {
+                    "status": "verified",
+                    "action_request_id": emitted_parent["request_id"],
+                    "sink_receipt_id": emitted_parent["sink_receipt_id"],
+                    "source_epoch": emitted_parent["source_epoch"],
+                    "observed_state_key": active_native_world["state"],
+                    "side_effect_status": active_native_world[
+                        "last_side_effect_status"],
+                })
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                action, "has_procedure_action_observation", parent_observation)
+            assert simplified_transfer_assembly.s.node(auth)["attrs"][
+                "status"] == "consumed"
+            actions.append(action)
+            _run_to_fixpoint(simplified_transfer_assembly)
+        assert simplified_transfer_assembly.s.node(fallback_call)["attrs"][
+            "status"] == "completed"
+        assert active_native_world["state"] == "goal"
+        assert [simplified_transfer_assembly.s.node(action)["attrs"]["action_key"]
+                for action in actions] == [
+                    "inspect_archive", "prepare_archive", "inspect_archive",
+                    "report_archive"]
+        assert simplified_transfer_assembly.s.node(
+            archive_parent_fallback_binding)["attrs"]["status"] == "target_qualified"
+        assert simplified_transfer_assembly.s.node(revision_binding)["attrs"][
+            "status"] == "target_qualified"
+        return {
+            "call_id": call_id, "revision_binding_id": simplified_transfer_assembly.s.node(
+                revision_binding)["attrs"]["binding_id"],
+            "fallback_binding_id": simplified_transfer_assembly.s.node(
+                archive_parent_fallback_binding)["attrs"]["binding_id"],
+            "native_action_count": len(actions),
+            "receipts": tuple(simplified_transfer_assembly.s.node(action)["attrs"][
+                "sink_receipt_id"] for action in actions),
+            "contextual_failure_retained": True,
+            "parent_binding_preserved": True,
+        }
 
     # Unrelated-source control: native acquired procedures have the same
     # two-step shape after simplification, but a different intervention unit.
@@ -2201,6 +2402,114 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert simplified_transfer_assembly.s.node(ledger_source_qualification)["attrs"][
         "target_local_history_count"] == 1
 
+    acquired_simplification_fallback_runs = [
+        invoke_acquired_archive_simplification_fallback(
+            binding, f"acquired-simplification-fallback:{arm}", 108.0 + index * 10.0)
+        for index, (arm, binding) in enumerate((
+            ("source-family", simplified_archive_bindings[0]),
+            ("independent-local", independent_local_binding)))
+    ]
+    assert [run["native_action_count"] for run in
+            acquired_simplification_fallback_runs] == [4, 4]
+    assert all(len(run["receipts"]) == len(set(run["receipts"])) == 4
+               and run["contextual_failure_retained"]
+               and run["parent_binding_preserved"]
+               for run in acquired_simplification_fallback_runs)
+    assert len({receipt for run in acquired_simplification_fallback_runs
+                for receipt in run["receipts"]}) == 8
+
+    def invoke_acquired_archive_parent(call_id, epoch):
+        active_native_world.update(
+            state="s0", effects=effects_by_model["archive-model"],
+            no_change_actions={"inspect_archive"})
+        simplified_transfer_assembly.inner.set_attr(
+            simplified_transfer_mode, "epoch", float(epoch))
+        call = simplified_transfer_assembly.s.add_node("ProcedureCallRequest", {
+            "call_id": call_id, "status": "pending", "task_context_id": call_id,
+            "source_epoch": float(epoch), "entry_state_key": "s0",
+            "goal_state_key": "goal",
+        })
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            simplified_transfer_assembly.agent, "has_procedure_call_request", call)
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            call, "calls_through_binding", archive_parent_fallback_binding)
+        _run_to_fixpoint(simplified_transfer_assembly)
+        actions = []
+        while simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "running":
+            selected = [action for action in simplified_transfer_assembly.inner.neighbours(
+                call, "has_action_request")
+                        if simplified_transfer_assembly.s.node(action)["attrs"].get(
+                            "status") == "selected"]
+            assert len(selected) == 1
+            action = selected[0]
+            attrs = simplified_transfer_assembly.s.node(action)["attrs"]
+            auth = simplified_transfer_assembly.s.add_node("ActionAuthorization", {
+                "status": "pending", "request_id": attrs["request_id"],
+                "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
+                "source_epoch": attrs["source_epoch"],
+            })
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                action, "has_action_authorization", auth)
+            assert simplified_transfer_assembly.fire_reflexes() == [attrs["action_key"]]
+            emitted = simplified_transfer_assembly.s.node(action)["attrs"]
+            observation = simplified_transfer_assembly.s.add_node(
+                "ProcedureActionObservation", {
+                    "status": "verified", "action_request_id": emitted["request_id"],
+                    "sink_receipt_id": emitted["sink_receipt_id"],
+                    "source_epoch": emitted["source_epoch"],
+                    "observed_state_key": active_native_world["state"],
+                    "side_effect_status": active_native_world[
+                        "last_side_effect_status"],
+                })
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                action, "has_procedure_action_observation", observation)
+            assert simplified_transfer_assembly.s.node(auth)["attrs"][
+                "status"] == "consumed"
+            actions.append(action)
+            _run_to_fixpoint(simplified_transfer_assembly)
+        assert simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "completed"
+        assert active_native_world["state"] == "goal"
+        assert [simplified_transfer_assembly.s.node(action)["attrs"]["action_key"]
+                for action in actions] == [
+                    "prepare_archive", "inspect_archive", "report_archive"]
+        receipts = tuple(simplified_transfer_assembly.s.node(action)["attrs"][
+            "sink_receipt_id"] for action in actions)
+        assert len(receipts) == len(set(receipts)) == 3
+        return {"context_id": call_id, "native_action_count": len(actions),
+                "receipts": receipts}
+
+    acquired_parent_only_run = invoke_acquired_archive_parent(
+        "acquired-simplification-parent-only", 128.0)
+    assert acquired_parent_only_run["native_action_count"] == 3
+    acquired_fallback_evaluation = simplified_transfer_assembly.s.add_node(
+        "ProcedureRevisionEvaluation", {
+            "evaluation_id": "acquired-archive-simplification-parent-fallback",
+            "comparison_kind": "acquired_simplification_runtime_fallback",
+            "target_model_id": "archive-model",
+            "parent_procedure_id": archive_parent_id,
+            "revision_procedure_id": simplified_transfer_assembly.s.node(
+                archive_target)["attrs"]["procedure_id"],
+            "parent_context_id": acquired_parent_only_run["context_id"],
+            "fallback_context_ids": tuple(run["call_id"] for run in
+                                           acquired_simplification_fallback_runs),
+            "parent_success_count": 1,
+            "simplified_only_success_count": 0,
+            "verified_no_change_fallback_success_count": 2,
+            "parent_native_action_count": acquired_parent_only_run[
+                "native_action_count"],
+            "simplified_only_native_action_count": 2,
+            "composed_native_action_count": sum(run["native_action_count"] for run in
+                                                 acquired_simplification_fallback_runs),
+            "distinct_fallback_receipt_count": len({
+                receipt for run in acquired_simplification_fallback_runs
+                for receipt in run["receipts"]}),
+            "contextual_failure_count": 2,
+            "parent_binding_preserved": True,
+            "evidence_origin": "native_acquired_simplification_runtime_fallback",
+        })
+    assert simplified_transfer_assembly.s.node(acquired_fallback_evaluation)[
+        "attrs"]["distinct_fallback_receipt_count"] == 8
+
     # Invoke the source-qualified target revision in two frozen contexts. Each
     # step must still pass through the native sink, consumed authorization,
     # and a verified observation before the call can advance.
@@ -2208,6 +2517,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     for context_index, context_id in enumerate(("archive-frozen-a", "archive-frozen-b")):
         active_native_world["state"] = "s0"
         active_native_world["effects"] = effects_by_model["archive-model"]
+        active_native_world["no_change_actions"] = set()
         epoch = 110.0 + context_index
         simplified_transfer_assembly.inner.set_attr(
             simplified_transfer_mode, "epoch", epoch)
@@ -2278,6 +2588,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             graph_rule_progress_steps = 0
             active_native_world["state"] = "s0"
             active_native_world["effects"] = effects_by_model[model_id]
+            active_native_world["no_change_actions"] = set()
             epoch = epoch_base + context_index
             simplified_transfer_assembly.inner.set_attr(
                 simplified_transfer_mode, "epoch", epoch)
@@ -2632,6 +2943,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     for context_index, context_id in enumerate(("archive-frozen-a", "archive-frozen-b")):
         active_native_world["state"] = "s0"
         active_native_world["effects"] = effects_by_model["archive-model"]
+        active_native_world["no_change_actions"] = set()
         epoch = 115.0 + context_index
         simplified_transfer_assembly.inner.set_attr(
             simplified_transfer_mode, "epoch", epoch)
@@ -2723,6 +3035,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         assert independent_expansions > 0
         active_native_world["state"] = "s0"
         active_native_world["effects"] = effects_by_model["archive-model"]
+        active_native_world["no_change_actions"] = set()
         epoch = 120.0 + context_index
         simplified_transfer_assembly.inner.set_attr(
             simplified_transfer_mode, "epoch", epoch)
@@ -8782,9 +9095,8 @@ def test_simplified_first_step_falls_back_to_unique_parent_only_after_verified_n
                       if adapter.s.node(node)["attrs"].get(
                           "parent_fallback_from_call_id") == "fallback-shortcut-call"]
     assert bool(fallback_calls) is expect_fallback
-    expected_binding_status = (
-        "target_qualified" if expect_fallback or mismatched_parent_model else
-        "revoked_verified_failure")
+    expected_binding_status = "target_qualified" if expect_fallback else \
+        "revoked_verified_failure"
     assert adapter.s.node(simplified_binding)["attrs"]["status"] == \
         expected_binding_status
     # The contextual counterexample remains recorded even when a uniquely
@@ -8801,6 +9113,8 @@ def test_simplified_first_step_falls_back_to_unique_parent_only_after_verified_n
 
     assert adapter.s.node(call)["attrs"]["status"] == "recovered_by_parent_fallback"
     fallback_call = fallback_calls[0]
+    assert adapter.s.node(fallback_call)["attrs"]["source_epoch"] == 51.0
+    assert adapter.s.node(mode)["attrs"]["epoch"] == 51.0
     assert adapter.inner.neighbours(fallback_call, "calls_through_binding") == [parent_binding]
     assert adapter.inner.neighbours(fallback_call, "recovers_failed_call") == [call]
     for expected_operation in ("prepare_parent", "inspect_parent"):

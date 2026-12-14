@@ -277972,6 +277972,40 @@
                           "type": "Var",
                           "name": "fallback_parent_binding"
                         },
+                        "key": "target_model_id"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "binding"
+                        },
+                        "key": "target_model_id"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "fallback_parent_binding"
+                        },
+                        "key": "binding_status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "independently_qualified_local_procedure"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "fallback_parent_binding"
+                        },
                         "key": "status"
                       },
                       "b": {
@@ -279702,6 +279736,40 @@
                                   "type": "Var",
                                   "name": "fallback_parent_binding"
                                 },
+                                "key": "target_model_id"
+                              },
+                              "b": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "binding"
+                                },
+                                "key": "target_model_id"
+                              }
+                            },
+                            {
+                              "type": "Eq",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "fallback_parent_binding"
+                                },
+                                "key": "binding_status"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": "independently_qualified_local_procedure"
+                              }
+                            },
+                            {
+                              "type": "Eq",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "fallback_parent_binding"
+                                },
                                 "key": "status"
                               },
                               "b": {
@@ -280786,6 +280854,11 @@
           "parent"
         ],
         [
+          "agent",
+          "has_network_mode_state",
+          "mode"
+        ],
+        [
           "call",
           "has_action_request",
           "action"
@@ -281231,6 +281304,21 @@
                 "type": "Var",
                 "name": "parent_binding"
               },
+              "key": "binding_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "independently_qualified_local_procedure"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_binding"
+              },
               "key": "execution_eligible"
             },
             "b": {
@@ -281251,6 +281339,25 @@
             "b": {
               "type": "Lit",
               "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent_binding"
+              },
+              "key": "target_model_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "binding"
+              },
+              "key": "target_model_id"
             }
           },
           {
@@ -281324,6 +281431,25 @@
           {
             "type": "Eq",
             "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "call"
+              },
+              "key": "source_epoch"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "mode"
+              },
+              "key": "epoch"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
               "type": "Count",
               "source": {
                 "type": "FilterList",
@@ -281357,6 +281483,40 @@
                           "name": "parent"
                         },
                         "key": "procedure_id"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_parent_binding"
+                        },
+                        "key": "target_model_id"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "binding"
+                        },
+                        "key": "target_model_id"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_parent_binding"
+                        },
+                        "key": "binding_status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "independently_qualified_local_procedure"
                       }
                     },
                     {
@@ -281730,12 +281890,21 @@
             },
             "source_epoch": {
               "__term__": {
-                "type": "Attr",
-                "node": {
-                  "type": "Var",
-                  "name": "call"
-                },
-                "key": "source_epoch"
+                "type": "Plus",
+                "items": [
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "call"
+                    },
+                    "key": "source_epoch"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": 1.0
+                  }
+                ]
               }
             },
             "entry_state_key": {
@@ -281791,6 +281960,30 @@
           "recovers_failed_call",
           "call",
           {}
+        ],
+        [
+          "set_attr",
+          "mode",
+          "epoch",
+          {
+            "__term__": {
+              "type": "Plus",
+              "items": [
+                {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "call"
+                  },
+                  "key": "source_epoch"
+                },
+                {
+                  "type": "Lit",
+                  "value": 1.0
+                }
+              ]
+            }
+          }
         ],
         [
           "set_attr",

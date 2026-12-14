@@ -11,7 +11,7 @@ if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
 from track_i_seed_lib import (  # noqa: E402
-    A, And, Count, Covers, Eq, Exists, Gt, Gte, IfThenElse, IndexAt, IndexedMap, L, Lte, Lt, MapList, MapSet, Max,
+    A, And, Count, Covers, Eq, Exists, Gt, Gte, IfThenElse, IndexAt, IndexedMap, L, Lte, Lt, MapList, MapSet, Max, Plus,
     N, Not, OFFLINE_AREA, ONLINE_AREA, Or, FilterList,
     PAntiUnifyWitness, PFingerprint, PLiftInstantiate, PSupport, StringConcat,
     ToJsonString, T, V, Vec,
@@ -2854,6 +2854,8 @@ def halt_failed_bound_procedure_rule():
                A("parent", "procedure_id")),
             Eq(A("fallback_parent_binding", "target_model_id"),
                A("binding", "target_model_id")),
+            Eq(A("fallback_parent_binding", "binding_status"),
+               L("independently_qualified_local_procedure")),
             Eq(A("fallback_parent_binding", "status"), L("target_qualified")),
             Eq(A("fallback_parent_binding", "execution_eligible"), L(True)),
             Eq(A("fallback_parent_binding", "executable"), L(True))))
@@ -3069,6 +3071,10 @@ def retry_parent_after_verified_no_change_revision_failure_rule():
         N("agent", "has_procedure_program_binding"), "candidate_parent_binding",
         And(Eq(A("candidate_parent_binding", "target_procedure_id"),
                A("parent", "procedure_id")),
+            Eq(A("candidate_parent_binding", "target_model_id"),
+               A("binding", "target_model_id")),
+            Eq(A("candidate_parent_binding", "binding_status"),
+               L("independently_qualified_local_procedure")),
             Eq(A("candidate_parent_binding", "status"), L("target_qualified")),
             Eq(A("candidate_parent_binding", "execution_eligible"), L(True)),
             Eq(A("candidate_parent_binding", "executable"), L(True))))
@@ -3082,6 +3088,7 @@ def retry_parent_after_verified_no_change_revision_failure_rule():
          ["invocation", "uses_procedure_binding", "binding"],
          ["invocation", "executes_target_procedure", "target"],
          ["target", "revises_procedure", "parent"],
+         ["agent", "has_network_mode_state", "mode"],
          ["call", "has_action_request", "action"],
          ["invocation", "has_pending_action", "action"],
          ["action", "has_action_authorization", "authorization"],
@@ -3114,6 +3121,8 @@ def retry_parent_after_verified_no_change_revision_failure_rule():
             Not(Eq(A("observation", "observed_state_key"),
                    A("action", "expected_state_key"))),
             Eq(A("parent_binding", "status"), L("target_qualified")),
+            Eq(A("parent_binding", "binding_status"),
+               L("independently_qualified_local_procedure")),
             Eq(A("parent_binding", "execution_eligible"), L(True)),
             Eq(A("parent_binding", "executable"), L(True)),
             Eq(A("parent_binding", "target_model_id"),
@@ -3122,6 +3131,7 @@ def retry_parent_after_verified_no_change_revision_failure_rule():
             Eq(A("parent", "feedback_chain_status"), L("verified")),
             Eq(A("parent", "entry_state_key"), A("call", "entry_state_key")),
             Eq(A("parent", "goal_state_key"), A("call", "goal_state_key")),
+            Eq(A("call", "source_epoch"), A("mode", "epoch")),
             Eq(Count(qualified_parent_bindings), L(1)),
             Not(existing),
             Not(_duplicate_bound_receipt_authorization()),
@@ -3129,7 +3139,7 @@ def retry_parent_after_verified_no_change_revision_failure_rule():
         [["add_node_if_absent", "fallback_call", "ProcedureCallRequest", {
             "call_id": T(fallback_call_id), "status": "pending",
             "task_context_id": T(A("call", "task_context_id")),
-            "source_epoch": T(A("call", "source_epoch")),
+            "source_epoch": T(Plus(A("call", "source_epoch"), L(1.0))),
             "entry_state_key": T(A("call", "entry_state_key")),
             "goal_state_key": T(A("call", "goal_state_key")),
             "parent_fallback_from_call_id": T(A("call", "call_id")),
@@ -3137,6 +3147,7 @@ def retry_parent_after_verified_no_change_revision_failure_rule():
          ["add_edge", "agent", "has_procedure_call_request", "fallback_call", {}],
          ["add_edge", "fallback_call", "calls_through_binding", "parent_binding", {}],
          ["add_edge", "fallback_call", "recovers_failed_call", "call", {}],
+         ["set_attr", "mode", "epoch", T(Plus(A("call", "source_epoch"), L(1.0)))],
          ["set_attr", "call", "status", "recovered_by_parent_fallback"],
          ["set_attr", "call", "parent_fallback_call_id", T(fallback_call_id)]],
         batch=False)
@@ -3149,6 +3160,10 @@ def retain_state_preserving_simplification_failure_for_parent_fallback_rule():
         N("agent", "has_procedure_program_binding"), "fallback_parent_binding",
         And(Eq(A("fallback_parent_binding", "target_procedure_id"),
                A("parent", "procedure_id")),
+            Eq(A("fallback_parent_binding", "target_model_id"),
+               A("binding", "target_model_id")),
+            Eq(A("fallback_parent_binding", "binding_status"),
+               L("independently_qualified_local_procedure")),
             Eq(A("fallback_parent_binding", "status"), L("target_qualified")),
             Eq(A("fallback_parent_binding", "execution_eligible"), L(True)),
             Eq(A("fallback_parent_binding", "executable"), L(True))))
