@@ -3290,6 +3290,16 @@ advantage for source transfer. The held-out revision and fresh source witness
 still have synthetic evidence assembly in parts of the lifecycle; broad
 regression and fully paired cumulative work remain open.
 
+The next parent/revision coverage comparison must use a whole-task parent
+binding. An exploratory call through the only currently qualified binding for
+the imported ledger parent matched a two-step window, while the expanded
+revision call covers the four-step task. Its successful execution therefore
+cannot be counted as parent coverage for the same caller, and this binding is
+not a valid immutable-parent control. The acquired expansion's coverage gate
+remains open until the graph derives and executes a full-width parent binding
+on the same frozen caller contexts; do not infer new coverage or absence of
+regression from task-context labels alone.
+
 #### Unrelated acquired branch-family control, 2026-12-14
 
 Added a branch-family negative control using separately acquired red and blue
