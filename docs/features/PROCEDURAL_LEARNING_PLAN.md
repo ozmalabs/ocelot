@@ -2542,6 +2542,9 @@ evaluation must link exactly those two branch records. Overlapping old
 contexts are an explicit negative control and leave the revision
 `target_held_out`. Passing fresh evidence changes its transfer role and updates
 the branch's canonical source receipt anchor to a receipt from the new pair.
+Branch-family formation now requires a requalified source revision to use both
+contexts from that exact fresh pair at each qualified branch position; an old
+and new context cannot be mixed to satisfy the family witness.
 
 In the acquired lifecycle test, the freshly requalified archive revision joins
 a branch family with a distinct source model. That family then qualifies a
@@ -2560,7 +2563,7 @@ replay uses source epoch 5 while the first acquired ledger history uses epoch
 reuse the same local epoch. The process-induction, process-lifting and
 multi-step planner suites pass together (`103 passed`); the focused acquired
 lifecycle test also passes. The regenerated process-lifting seed SHA-256 is
-`c2c912f490bbdaf5260f07418c1ed8c6c299333401ade9372435518263615407`, and
+`236afb892aaffee0b1fd9fe5dea55b6cf5d108914aedde8fa9cdbecf780bfe5d`, and
 `git diff --check` is clean.
 
 This is evidence for source-witness requalification and fourth-domain branch

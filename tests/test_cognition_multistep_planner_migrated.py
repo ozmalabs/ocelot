@@ -3710,6 +3710,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                                   "family_id") in ledger_family_ids]
     assert any(target_revision in branch_adapter.inner.neighbours(
         family, "has_source_procedure") for family in onward_source_families)
+    archive_witness_family = next(
+        family for family in onward_source_families
+        if target_version_id in branch_adapter.s.node(family)["attrs"][
+            "source_version_ids"])
+    archive_source_index = branch_adapter.s.node(archive_witness_family)["attrs"][
+        "source_version_ids"].index(target_version_id)
+    assert tuple(branch_adapter.s.node(archive_witness_family)["attrs"][
+        "source_branch_evidence_context_pairs"][archive_source_index]) == tuple(
+            target_revision_attrs["source_witness_context_pair"])
     import_package(branch_adapter, independent_ledger_history)
     _run_to_fixpoint(branch_adapter)
     ledger_main_bindings = [binding for binding in

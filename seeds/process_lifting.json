@@ -300269,6 +300269,44 @@
             }
           },
           {
+            "type": "Lt",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence_a1"
+              },
+              "key": "task_context_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence_a2"
+              },
+              "key": "task_context_id"
+            }
+          },
+          {
+            "type": "Lt",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence_b1"
+              },
+              "key": "task_context_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence_b2"
+              },
+              "key": "task_context_id"
+            }
+          },
+          {
             "type": "Eq",
             "a": {
               "type": "Count",
@@ -300806,6 +300844,120 @@
                 "name": "branch_b"
               },
               "key": "branch_step_index"
+            }
+          },
+          {
+            "type": "IfThenElse",
+            "cond": {
+              "type": "Not",
+              "arg": {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "a"
+                  },
+                  "key": "source_witness_evaluation_id"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": null
+                }
+              }
+            },
+            "then": {
+              "type": "Eq",
+              "a": {
+                "type": "Vec",
+                "items": [
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "evidence_a1"
+                    },
+                    "key": "task_context_id"
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "evidence_a2"
+                    },
+                    "key": "task_context_id"
+                  }
+                ]
+              },
+              "b": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "a"
+                },
+                "key": "source_witness_context_pair"
+              }
+            },
+            "other": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "IfThenElse",
+            "cond": {
+              "type": "Not",
+              "arg": {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "b"
+                  },
+                  "key": "source_witness_evaluation_id"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": null
+                }
+              }
+            },
+            "then": {
+              "type": "Eq",
+              "a": {
+                "type": "Vec",
+                "items": [
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "evidence_b1"
+                    },
+                    "key": "task_context_id"
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "evidence_b2"
+                    },
+                    "key": "task_context_id"
+                  }
+                ]
+              },
+              "b": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "b"
+                },
+                "key": "source_witness_context_pair"
+              }
+            },
+            "other": {
+              "type": "Lit",
+              "value": true
             }
           },
           {
@@ -303368,6 +303520,55 @@
                       "name": "branch_b"
                     },
                     "key": "source_request_id"
+                  }
+                ]
+              }
+            },
+            "source_branch_evidence_context_pairs": {
+              "__term__": {
+                "type": "Vec",
+                "items": [
+                  {
+                    "type": "Vec",
+                    "items": [
+                      {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "evidence_a1"
+                        },
+                        "key": "task_context_id"
+                      },
+                      {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "evidence_a2"
+                        },
+                        "key": "task_context_id"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Vec",
+                    "items": [
+                      {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "evidence_b1"
+                        },
+                        "key": "task_context_id"
+                      },
+                      {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "evidence_b2"
+                        },
+                        "key": "task_context_id"
+                      }
+                    ]
                   }
                 ]
               }
