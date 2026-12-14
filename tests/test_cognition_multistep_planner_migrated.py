@@ -806,6 +806,139 @@ def test_candidate_is_blocked_without_exactly_one_first_reflex(available):
     adapter.close()
 
 
+def test_multistep_source_witness_requires_receipts_for_each_position_and_context():
+    from scripts.gen_process_lifting_seed import build as build_process_lifting_seed
+    from scripts.gen_process_schema_seed import build as build_process_schema_seed
+    from substrate.world_adapter import WorldAdapter
+
+    adapter = WorldAdapter(seeds=())
+    for seed in (build_process_schema_seed(), build_process_lifting_seed()):
+        summary = adapter.inner.load_seed_manifest(seed, adapter.agent)
+        assert summary["rules_skipped"] == [], summary
+    policy = adapter.s.nodes("ProcessLiftingPolicy")[0]
+    adapter.inner.set_attr(policy, "enabled", 1.0)
+
+    version_id = "multi-witness:v2"
+    revision = adapter.s.add_node("ProcedureDefinition", {
+        "procedure_id": "multi-witness", "version_id": version_id,
+        "status": "candidate", "revision_kind": "expand_guarded_recovery_branch",
+        "evidence_status": "revision_held_out_receipts_verified",
+        "feedback_chain_status": "verified", "transfer_partition_role": "target_held_out",
+        "revision_evaluation_id": "multi-witness:prior",
+        "recovery_branch_step_index": 0,
+        "recovery_branch_guard_state": "stale",
+        "recovery_branch_resume_state": "ready",
+        "recovery_branch_program_term": [
+            ["step", 0, "repair_a", "stale", "mid", 1.0, [[0.0]], [1.0],
+             [[0.0]], [1.0], "cell"],
+            ["step", 1, "repair_b", "mid", "ready", 1.0, [[0.0]], [1.0],
+             [[0.0]], [1.0], "cell"],
+        ],
+    })
+    adapter.inner.add_edge_unchecked(adapter.agent, "has_procedure_definition", revision)
+    proposal = adapter.s.add_node("ProcedureRevisionProposal", {
+        "proposal_id": "multi-witness:proposal",
+    })
+    adapter.inner.add_edge_unchecked(adapter.agent, "has_procedure_revision_proposal", proposal)
+    adapter.inner.add_edge_unchecked(proposal, "produced_revision", revision)
+    prior = adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "multi-witness:prior",
+        "status": "held_out_evaluation_passed",
+        "transfer_partition_role": "target_held_out",
+        "target_context_pair": ("old-a", "old-b"),
+    })
+    witness = adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "multi-witness:fresh",
+        "status": "held_out_evaluation_passed", "held_out_case_count": 2,
+        "transfer_partition_role": "source_witness",
+        "receipt_verified_history_count": 2,
+        "target_context_pair": ("fresh-a", "fresh-b"),
+        "all_receipts_verified": True, "coverage_preserved": True,
+        "constraints_preserved": True, "regression_count": 0,
+        "false_activation_count": 0, "recovery_branch_step_index": 0,
+        "recovery_branch_dispatch_count": 2,
+    })
+    adapter.inner.add_edge_unchecked(proposal, "has_revision_evaluation", prior)
+    adapter.inner.add_edge_unchecked(proposal, "has_revision_evaluation", witness)
+
+    operations = (("repair_a", "stale", "mid"), ("repair_b", "mid", "ready"))
+    steps = []
+    for index, (operation, precondition, effect) in enumerate(operations):
+        step = adapter.s.add_node("ProcedureStep", {
+            "step_id": f"{version_id}:branch:{index}", "branch_step_index": index,
+            "binding_status": "source_local_verified", "operation_key": operation,
+            "precondition_state_key": precondition, "expected_state_key": effect,
+            "source_request_id": f"old-request-{index}",
+            "source_receipt_id": f"old-receipt-{index}", "source_epoch": 1.0,
+        })
+        adapter.inner.add_edge_unchecked(revision, "has_recovery_branch_step", step)
+        steps.append(step)
+
+    missing_witness_evidence = None
+    for index, (step, (operation, precondition, effect)) in enumerate(zip(steps, operations)):
+        for context in ("fresh-a", "fresh-b"):
+            request_id = f"multi-witness:{context}:{index}"
+            receipt_id = f"receipt:{request_id}"
+            epoch = float(10 + index * 2 + (context == "fresh-b"))
+            action = adapter.s.add_node("ActionRequest", {
+                "status": "emitted", "request_id": request_id,
+                "task_context_id": context, "action_key": operation,
+                "sink_route": f"fixture:{operation}", "source_epoch": epoch,
+                "sink_receipt_id": receipt_id,
+                "precondition_state_key": precondition,
+                "expected_state_key": effect,
+            })
+            authorization = adapter.s.add_node("ActionAuthorization", {
+                "status": "consumed", "request_id": request_id,
+                "action_key": operation, "sink_route": f"fixture:{operation}",
+                "source_epoch": epoch,
+            })
+            observation = adapter.s.add_node("ProcedureActionObservation", {
+                "status": "verified", "action_request_id": request_id,
+                "sink_receipt_id": receipt_id, "source_epoch": epoch,
+                "observed_state_key": effect,
+            })
+            evidence = adapter.s.add_node("ProcedureRevisionStepEvidence", {
+                "evidence_id": f"evidence:{request_id}",
+                "procedure_version_id": version_id, "revision_step_index": 0,
+                "branch_program_index": index, "evidence_role": "recovery_branch",
+                "task_context_id": context,
+                "status": "receipt_verified_step_success",
+            })
+            for parent, edge, child in (
+                    (action, "has_action_authorization", authorization),
+                    (action, "has_procedure_action_observation", observation),
+                    (evidence, "has_step_action_request", action),
+                    (step, "has_revision_step_evidence", evidence)):
+                adapter.inner.add_edge_unchecked(parent, edge, child)
+            if index == 1 and context == "fresh-b":
+                missing_witness_evidence = evidence
+            else:
+                adapter.inner.add_edge_unchecked(
+                    witness, "has_revision_step_evidence", evidence)
+
+    _run_to_fixpoint(adapter)
+    assert adapter.s.node(revision)["attrs"]["transfer_partition_role"] == "target_held_out"
+    adapter.inner.add_edge_unchecked(
+        witness, "has_revision_step_evidence", missing_witness_evidence)
+    _run_to_fixpoint(adapter)
+    revision_attrs = adapter.s.node(revision)["attrs"]
+    assert revision_attrs["transfer_partition_role"] == "source_witness", {
+        "revision": revision_attrs,
+        "witness": adapter.s.node(witness)["attrs"],
+        "witness_evidence": [adapter.s.node(node)["attrs"] for node in
+                             adapter.inner.neighbours(witness,
+                                                      "has_revision_step_evidence")],
+        "branches": [adapter.s.node(step)["attrs"] for step in steps],
+    }
+    assert revision_attrs["source_witness_context_pair"] == ("fresh-a", "fresh-b")
+    for step in steps:
+        attrs = adapter.s.node(step)["attrs"]
+        assert attrs["evidence_contexts"] == ("fresh-a", "fresh-b")
+        assert attrs["source_receipt_id"].startswith("receipt:multi-witness:fresh-")
+    adapter.close()
+
+
 def test_matching_observation_after_sink_receipt_grounds_candidate():
     adapter, request, context, _policy = _imagined_arbitration_case([
         ("s0", "prepare", "middle", 2), ("middle", "finish", "goal", 2),

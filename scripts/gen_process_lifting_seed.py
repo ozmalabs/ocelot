@@ -837,6 +837,41 @@ def _branch_receipt_conditions(evidence, action, authorization, observation, ste
     )
 
 
+def _branch_context_has_native_receipt(procedure, branch, context, suffix):
+    """Require one branch position's fresh-context evidence to resolve to G3."""
+    evidence = f"{suffix}_branch_evidence"
+    action = f"{suffix}_branch_action"
+    authorization = f"{suffix}_branch_authorization"
+    observation = f"{suffix}_branch_observation"
+    return Exists(
+        N(branch, "has_revision_step_evidence"), evidence,
+        And(Eq(A(evidence, "task_context_id"), context),
+            Eq(A(evidence, "evidence_role"), L("recovery_branch")),
+            Eq(A(evidence, "procedure_version_id"), A(procedure, "version_id")),
+            Eq(A(evidence, "revision_step_index"),
+               A(procedure, "recovery_branch_step_index")),
+            Eq(A(evidence, "branch_program_index"),
+               A(branch, "branch_step_index")),
+            Exists(
+                N(evidence, "has_step_action_request"), action,
+                And(Exists(
+                    N(action, "has_action_authorization"), authorization,
+                    Exists(
+                        N(action, "has_procedure_action_observation"), observation,
+                        And(*_branch_receipt_conditions(
+                            evidence, action, authorization, observation, branch))))))))
+
+
+def _all_branch_positions_have_context_receipts(procedure, evaluation, slot, suffix):
+    context = IndexAt(A(evaluation, "target_context_pair"), L(slot))
+    branch_var = f"{suffix}_covered_branch"
+    covered = FilterList(
+        N(procedure, "has_recovery_branch_step"), branch_var,
+        _branch_context_has_native_receipt(
+            procedure, branch_var, context, f"{suffix}_{slot}"))
+    return Eq(Count(covered), Count(N(procedure, "has_recovery_branch_step")))
+
+
 def _branch_source_receipt_anchor(step, action_a, action_b):
     """Tie the step's stored lineage to one of its independently checked contexts."""
     def matches(action):
@@ -4065,8 +4100,17 @@ def qualify_target_revision_as_source_witness_rule():
             Gt(A("witness", "held_out_case_count"), L(1)),
             Eq(A("witness", "receipt_verified_history_count"),
                A("witness", "held_out_case_count")),
+            Gt(Count(N("revision", "has_recovery_branch_step")), L(0)),
+            Eq(Count(N("revision", "has_recovery_branch_step")),
+               Count(A("revision", "recovery_branch_program_term"))),
             Eq(Count(N("witness", "has_revision_step_evidence")),
-               A("witness", "held_out_case_count")),
+               {"type": "Times", "items": [
+                   A("witness", "held_out_case_count"),
+                   Count(N("revision", "has_recovery_branch_step"))]}),
+            _all_branch_positions_have_context_receipts(
+                "revision", "witness", 0, "fresh_a"),
+            _all_branch_positions_have_context_receipts(
+                "revision", "witness", 1, "fresh_b"),
             Eq(A("witness", "recovery_branch_dispatch_count"),
                A("witness", "held_out_case_count")),
             Eq(A("witness", "all_receipts_verified"), L(True)),
@@ -4082,10 +4126,7 @@ def qualify_target_revision_as_source_witness_rule():
                  "container": A("prior", "target_context_pair")})), L(0)),
             Eq(A("witness", "recovery_branch_step_index"),
                A("revision", "recovery_branch_step_index")),
-            Eq(Count(N("revision", "has_recovery_branch_step")), L(1)),
-            Eq(Count(A("revision", "recovery_branch_program_term")), L(1)),
             Eq(A("branch", "binding_status"), L("source_local_verified")),
-            Eq(A("branch", "branch_step_index"), L(0)),
             Eq(A("evidence_a", "task_context_id"),
                IndexAt(A("witness", "target_context_pair"), L(0))),
             Eq(A("evidence_b", "task_context_id"),
@@ -4100,7 +4141,8 @@ def qualify_target_revision_as_source_witness_rule():
                           A("revision", "version_id")),
                        Eq(A("linked_witness_a", "revision_step_index"),
                           A("revision", "recovery_branch_step_index")),
-                       Eq(A("linked_witness_a", "branch_program_index"), L(0)))),
+            Eq(A("linked_witness_a", "branch_program_index"),
+               A("branch", "branch_step_index")))),
             Exists(N("witness", "has_revision_step_evidence"), "linked_witness_b",
                    And(Eq(A("linked_witness_b", "task_context_id"),
                           A("evidence_b", "task_context_id")),
@@ -4111,7 +4153,8 @@ def qualify_target_revision_as_source_witness_rule():
                           A("revision", "version_id")),
                        Eq(A("linked_witness_b", "revision_step_index"),
                           A("revision", "recovery_branch_step_index")),
-                       Eq(A("linked_witness_b", "branch_program_index"), L(0)))),
+            Eq(A("linked_witness_b", "branch_program_index"),
+               A("branch", "branch_step_index")))),
             Eq(A("evidence_a", "evidence_role"), L("recovery_branch")),
             Eq(A("evidence_b", "evidence_role"), L("recovery_branch")),
             Eq(A("evidence_a", "procedure_version_id"), A("revision", "version_id")),
@@ -4120,8 +4163,10 @@ def qualify_target_revision_as_source_witness_rule():
                A("revision", "recovery_branch_step_index")),
             Eq(A("evidence_b", "revision_step_index"),
                A("revision", "recovery_branch_step_index")),
-            Eq(A("evidence_a", "branch_program_index"), L(0)),
-            Eq(A("evidence_b", "branch_program_index"), L(0)),
+            Eq(A("evidence_a", "branch_program_index"),
+               A("branch", "branch_step_index")),
+            Eq(A("evidence_b", "branch_program_index"),
+               A("branch", "branch_step_index")),
             Not(Eq(A("evidence_a", "task_context_id"),
                    A("evidence_b", "task_context_id"))),
             Eq(A("evidence_a", "status"), L("receipt_verified_step_success")),
