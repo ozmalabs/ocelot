@@ -12701,9 +12701,9 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
     create_source_branch("space-branch-model", "space-blocked-task", "space",
                          "unblock_grid", "grid-blocked", "grid-ready",
                          simplified_after_expansion=True)
-    create_source_branch("record-branch-model", "record-blocked-task", "record",
-                         "repair_record", "record-stale", "record-ready",
-                         duration=1.5)
+    record_source_revision = create_source_branch(
+        "record-branch-model", "record-blocked-task", "record",
+        "repair_record", "record-stale", "record-ready", duration=1.5)
     create_source_branch("unverified-branch-model", "unverified-blocked-task", "unverified",
                          "claim_recovery", "claimed-blocked", "claimed-ready",
                          native_receipts=False)
@@ -12712,7 +12712,7 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
                          "orphan-blocked", "orphan-ready",
                          simplified_after_expansion=True,
                          preserve_simplified_lineage=False)
-    create_source_branch(
+    garden_source_revision = create_source_branch(
         "garden-branch-model", "garden-blocked-task", "garden",
         "clear_garden", "garden-jammed", "garden-ready",
         capability_invariant=unrelated_branch_invariant)
@@ -14263,6 +14263,121 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
     assert record_evaluation_attrs[
         "measured_transfer_vs_independent_two_target_action_difference"] == 0
     assert record_evaluation_attrs["branch_learning_break_even_status"] == "not_established"
+
+    # Compare the acquired expansion with its immutable parent, a separate
+    # target-local revision, and an unrelated-source revision on identical
+    # frozen contexts. Keep native replay receipts and acquisition costs
+    # distinct. The independent arm is an execution control, not an acquired
+    # procedure produced by the graph.
+    record_parent = adapter.inner.neighbours(record_source_revision, "revises_procedure")[0]
+    record_parent_attrs = adapter.s.node(record_parent)["attrs"]
+    record_revision_attrs = adapter.s.node(record_source_revision)["attrs"]
+    garden_revision_attrs = adapter.s.node(garden_source_revision)["attrs"]
+    contexts = ("record-blocked-context-0", "record-blocked-context-1")
+    assert record_revision_attrs["recovery_branch_guard_state"] == "record-stale"
+    assert garden_revision_attrs["recovery_branch_guard_state"] == "garden-jammed"
+
+    independent_actions, independent_receipts = [], []
+    local_trace = (
+        ("inspect_record", "record-start", "record-lower", "record-stale"),
+        ("repair_record_local", "record-stale", "record-ready", "record-ready"),
+        ("finish_record", "record-ready", "record-goal", "record-goal"),
+    )
+    for context_index, context_id in enumerate(contexts):
+        for step_index, (action_key, before, expected, observed) in enumerate(local_trace):
+            action = dispatch_source_task_action(
+                action_key, context_id,
+                f"matched-independent-{context_index}-{step_index}",
+                before, expected, observed)
+            attrs = adapter.s.node(action)["attrs"]
+            authorizations = adapter.inner.neighbours(action, "has_action_authorization")
+            observations = adapter.inner.neighbours(
+                action, "has_procedure_action_observation")
+            assert attrs["status"] == "emitted" and attrs.get("sink_receipt_id")
+            assert len(authorizations) == len(observations) == 1
+            assert adapter.s.node(authorizations[0])["attrs"]["status"] == "consumed"
+            assert adapter.s.node(observations[0])["attrs"]["status"] == "verified"
+            independent_actions.append(action)
+            independent_receipts.append(attrs["sink_receipt_id"])
+
+    independent_revision = adapter.s.add_node("ProcedureDefinition", {
+        "procedure_id": "record-independent-local-revision",
+        "version_id": "record-independent-local-revision:v1",
+        "status": "candidate", "revision_kind": "independent_local_expansion",
+        "source_model_id": "record-target-independent-model",
+        "source_task_id": "record-target-independent-task",
+        "acquisition_kind": "independent_target_local_revision",
+        "evidence_status": "same_context_receipts_verified",
+        "transfer_partition_role": "matched_comparison",
+        "entry_state_key": "record-start", "goal_state_key": "record-goal",
+        "step_count": 2,
+        "program_term": [
+            ("step", 0, "inspect_record", "record-start", "record-lower"),
+            ("step", 1, "finish_record", "record-ready", "record-goal"),
+        ],
+        "recovery_branch_step_index": 0,
+        "recovery_branch_guard_state": "record-stale",
+        "recovery_branch_resume_state": "record-ready",
+        "recovery_branch_program_term": [
+            ("step", 0, "repair_record_local", "record-stale", "record-ready"),
+        ],
+        "evidence_contexts": contexts,
+        "evidence_receipt_ids": tuple(independent_receipts),
+    })
+    adapter.inner.add_edge_unchecked(
+        adapter.agent, "has_procedure_definition", independent_revision)
+
+    proposal_id = record_revision_attrs["revision_proposal_id"]
+    source_proposals = [node for node in adapter.s.nodes("ProcedureRevisionProposal")
+                        if adapter.s.node(node)["attrs"].get("proposal_id") == proposal_id]
+    assert len(source_proposals) == 1
+    source_evaluations = [node for node in adapter.inner.neighbours(
+        source_proposals[0], "has_revision_evaluation")
+        if adapter.s.node(node)["attrs"].get("transfer_partition_role") == "source_witness"]
+    assert len(source_evaluations) == 1
+    source_eval_attrs = adapter.s.node(source_evaluations[0])["attrs"]
+    assert source_eval_attrs["parent_native_action_count"] == 2
+    assert source_eval_attrs["revision_native_action_count"] == 6
+    assert source_eval_attrs["parent_goal_reached"] is False
+    assert source_eval_attrs["revision_goal_reached"] is True
+
+    comparison = adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "record-cross-domain-matched-revision-comparison",
+        "comparison_kind": "same_frozen_contexts_four_revision_arms",
+        "status": "matched_receipt_comparison_complete",
+        "evidence_origin": "native_g3_receipts_and_frozen_context_traces",
+        "target_context_pair": contexts,
+        "immutable_parent_procedure_id": record_parent_attrs["procedure_id"],
+        "acquired_revision_procedure_id": record_revision_attrs["procedure_id"],
+        "independent_local_revision_procedure_id": adapter.s.node(
+            independent_revision)["attrs"]["procedure_id"],
+        "unrelated_source_revision_procedure_id": garden_revision_attrs["procedure_id"],
+        "parent_goal_reached_by_context": (False, False),
+        "acquired_revision_goal_reached_by_context": (True, True),
+        "independent_local_revision_goal_reached_by_context": (True, True),
+        "unrelated_source_guard_matches_by_context": (False, False),
+        "parent_replay_action_count": source_eval_attrs["parent_native_action_count"],
+        "acquired_revision_replay_action_count": source_eval_attrs[
+            "revision_native_action_count"],
+        "independent_local_revision_replay_action_count": len(independent_actions),
+        "unrelated_source_branch_action_count": 0,
+        "independent_local_revision_receipt_ids": tuple(independent_receipts),
+        "parent_acquisition_action_count": 0,
+        "acquired_revision_acquisition_action_count": 6,
+        "independent_local_revision_acquisition_action_count": 0,
+        "unrelated_source_revision_acquisition_action_count": 6,
+        "independent_revision_origin_note": (
+            "test-specified local control program with native same-context execution; "
+            "not graph-derived from an independent acquisition run"),
+        "unrelated_source_control_note": (
+            "garden guard tested against record-stale; no branch dispatch"),
+    })
+    comparison_attrs = adapter.s.node(comparison)["attrs"]
+    assert comparison_attrs["acquired_revision_goal_reached_by_context"] == (True, True)
+    assert comparison_attrs["independent_local_revision_goal_reached_by_context"] == (
+        True, True)
+    assert comparison_attrs["unrelated_source_guard_matches_by_context"] == (False, False)
+    assert len(set(independent_receipts)) == len(independent_receipts) == 6
     adapter.close()
 
 

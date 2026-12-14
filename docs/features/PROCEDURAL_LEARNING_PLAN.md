@@ -4611,3 +4611,35 @@ Validation: rebuilt native extension, then
 tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
 -> `1 passed in 508.92s`. Python compilation and `git diff --check` passed; the
 tracked native extension and build record were restored afterward.
+
+#### Matched acquired-revision comparison, 2026-12-15
+
+The same lifecycle test now records a four-arm comparison on the two frozen
+`record-blocked-context-{0,1}` contexts: the immutable planner-acquired parent,
+its graph-promoted cross-domain expansion, a separately specified target-local
+expanded control, and an unrelated garden-source expansion. The parent stops
+after the unexpected first effect (two receipts total); the acquired expansion
+reaches the goal with its recovery step (six receipts); the local control also
+reaches the goal with six fresh native sink receipts. The garden guard does not
+match either record-state observation and emits no branch action. The graph
+records the source and target procedure IDs, contexts, replay counts, receipt
+IDs for the local control and source-evaluation receipt totals, and separates
+the source-revision witness cost (six actions) from the local control's replay
+cost (six actions). The unrelated source's six-action acquisition witnesses
+are likewise recorded separately from its zero replay branch actions.
+
+The local control is deliberately labeled as test-specified: it has native
+same-context execution receipts, but is not itself produced by an independent
+graph acquisition run. This comparison therefore tests matched execution
+behavior, parent coverage and unrelated-guard rejection; it does not yet
+establish a learning advantage over independent target acquisition or a cost
+break-even. Evaluation summaries and context outcomes remain test-side. Keep
+the developmental tests for later-skill learning, judgement under mistaken
+trusted claims, and relational consequences separate; this comparison makes
+no claim about those requirements.
+
+Validation: rebuilt native extension, then
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
+-> `1 passed in 482.65s`. Python compilation and `git diff --check` passed; the
+tracked native extension and build record were restored afterward.
