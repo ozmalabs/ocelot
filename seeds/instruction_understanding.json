@@ -6850,7 +6850,7 @@
             "container": {
               "type": "Lit",
               "value": [
-                "qwen_temporal_construction.v1",
+                "qwen_temporal_construction.v2",
                 "qwen_self_curriculum_construction.v1",
                 "qwen_bulk_conversation.v1",
                 "qwen_bulk_conversation.v2",
@@ -8937,6 +8937,7 @@
           true
         ]
       ]
-    }
+    },
+    {"name":"iu_reject_counterexample_contradicted_teacher_construction","area":"learning","order":11,"latency_class":"soft_realtime","match":[["lesson","grounded_in_evidence","evidence"],["lesson","tests_construction_proposal","proposal"],["lesson","has_construction_witness","witness"],["lesson","requires_replay","task"]],"where":{"type":"And","items":[{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"evidence"},"key":"verification_policy"},"b":{"type":"Lit","value":"independent_witness"}},{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"lesson"},"key":"status"},"b":{"type":"Lit","value":"staged"}},{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"lesson"},"key":"alignment_status"},"b":{"type":"Lit","value":"aligned"}},{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"evaluator_id"},"b":{"type":"Lit","value":"qwen_temporal_construction.v2"}},{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"outcome"},"b":{"type":"Lit","value":"failed"}},{"type":"Gt","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"counterexample_count"},"b":{"type":"Lit","value":0}},{"type":"Not","arg":{"type":"Exists","source":{"type":"Neighbours","node":{"type":"Var","name":"lesson"},"edge_type":"has_construction_witness"},"var_name":"passing_witness","predicate":{"type":"And","items":[{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"passing_witness"},"key":"evaluator_id"},"b":{"type":"Lit","value":"qwen_temporal_construction.v2"}},{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"passing_witness"},"key":"outcome"},"b":{"type":"Lit","value":"passed"}}]}}}]},"effects":[["set_attr","lesson","status","rejected"],["set_attr","lesson","unresolved_reason","independent_witness_counterexample"],["set_attr","proposal","status","rejected_by_counterexample"],["set_attr","task","status","done"]]}
   ]
 }

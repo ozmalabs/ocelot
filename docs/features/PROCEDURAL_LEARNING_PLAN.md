@@ -2720,3 +2720,31 @@ are a preliminary translation of the plan's stated requirements rather than
 a verified implementation of that paper. Independent judgment against a
 trusted teacher's mistaken claim and procedure-enabled later learning remain
 open; the live teaching lineage and its edits remain preserved.
+
+#### Candidate-semantics teacher challenge, 2026-12-14
+
+The first construction replay implementation had an authority flaw: it checked
+that a teacher proposal looked like an `after` construction, then scored a
+fixed, correct second-clause answer. A reversed proposal could therefore earn
+a passing witness. The replay now reads the proposed clause-role mapping and
+executes that candidate on held-out event pairs. Its evaluator identity is
+versioned as `qwen_temporal_construction.v2`; the graph no longer accepts the
+earlier v1 witness for new lesson adoption. Underspecified mappings abstain.
+
+The graph retains a passing construction only after the v2 independent witness
+reports all cases passed. A failed v2 witness carrying counterexamples marks
+the lesson and proposal rejected, closes the replay task, and preserves the
+candidate, evaluator, reason and failed cases. The paired graph integration
+uses the same trusted teacher identity for both claims: the supported mapping
+passes 8/8 and is adopted; the reversed claim passes 0/8, retains eight
+counterexamples and is rejected without a `LessonReplay`. The construction
+judgment, instruction-understanding and teacher-dispatch suites pass (`14
+passed`).
+
+This closes one bounded independent-judgment test, not general epistemic
+judgment. The fixture supplies both claims and uses a task-specific held-out
+evaluator; no live Qwen challenge episode or broader source/counterevidence
+revision is established. The already adopted production construction carries
+historical v1 replay provenance and is left intact in the live lineage; it has
+not been requalified under v2. Later-learning benefit, cumulative work and the
+full relational case remain separate open gates.

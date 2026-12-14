@@ -15,7 +15,7 @@ import operator
 from typing import Any
 
 
-EVALUATOR_ID = "qwen_temporal_construction.v1"
+EVALUATOR_ID = "qwen_temporal_construction.v2"
 SELF_CURRICULUM_EVALUATOR_ID = "qwen_bulk_conversation.v1"
 _BULK_CONVERSATION_EVALUATOR_ID = "qwen_bulk_conversation.v2"
 _SUBTASK_ENUMERATION_EVALUATOR_ID = "qwen_conversation_subtask_enumeration.v1"
@@ -307,16 +307,44 @@ def _event_pair(sentence: str, connective: str) -> tuple[str, str] | None:
     return left, right
 
 
-def _compile_after_candidate(attrs: dict) -> bool:
-    """Recognize only the proposed second-clause-first `after` construction."""
+def _compile_after_candidate(attrs: dict) -> str | None:
+    """Read the candidate's claimed earlier-clause slot for `after`.
+
+    Returning the candidate's semantics is essential: a replay that checks a
+    fixed correct answer independently of the proposed program cannot detect
+    a trusted teacher's confidently stated but reversed rule.
+    """
     name = str(attrs.get("name") or "").lower()
     pattern = str(attrs.get("pattern") or "").lower()
-    return (
-        "after" in name and "ordering" in name
-        and " after " in pattern
-        and "answer: y" in pattern
-        and "later" in pattern
-    )
+    if not ("after" in name and "ordering" in name and " after " in pattern):
+        return None
+    operation = " ".join(str(attrs.get(key) or "").casefold().replace("-", "_")
+                          for key in ("operation", "operation_id", "rule"))
+    if "first_clause_precedes_second_if_after" in operation:
+        return "x"
+    if "second_clause_precedes_first_if_after" in operation:
+        return "y"
+    # Proposals without a machine-readable operation must state which role
+    # answers the earlier/first query. Unknown or underspecified mappings
+    # abstain and cannot receive a witness.
+    if (re.search(r"\banswer\s*:\s*x\b", pattern)
+            and re.search(r"\b(?:earlier|first)\b", pattern)):
+        return "x"
+    if (re.search(r"\banswer\s*:\s*y\b", pattern)
+            and re.search(r"\b(?:earlier|first)\b", pattern)):
+        return "y"
+    return None
+
+
+def _evaluate_after_candidate(earlier_slot: str) -> list[dict]:
+    """Execute the proposed role mapping on independent held-out pairs."""
+    results = []
+    for sentence, expected in _HELD_OUT:
+        pair = _event_pair(sentence, "after")
+        actual = pair[0 if earlier_slot == "x" else 1] if pair else ""
+        results.append({"sentence": sentence, "expected": expected,
+                        "actual": actual, "passed": actual == expected})
+    return results
 
 
 def _compile_self_curriculum_candidate(attrs: dict) -> bool:
@@ -1023,15 +1051,13 @@ def evaluate_pending(adapter: Any) -> int:
             pa = adapter.s.node(proposal)["attrs"]
             if pa.get("status") != "proposed":
                 continue
-            if _compile_after_candidate(pa):
+            after_slot = _compile_after_candidate(pa)
+            if after_slot is not None:
                 evaluator_id = EVALUATOR_ID
-                evaluator = lambda: [
-                    {"sentence": sentence, "expected": expected,
-                     "actual": (_event_pair(sentence, "after") or ("", ""))[1],
-                     "passed": (_event_pair(sentence, "after") or ("", ""))[1] == expected}
-                    for sentence, expected in _HELD_OUT]
+                evaluator = lambda: _evaluate_after_candidate(after_slot)
                 connective = "after"
-                operation = "second_clause_precedes_first_if_after"
+                operation = ("first_clause_precedes_second_if_after" if after_slot == "x"
+                             else "second_clause_precedes_first_if_after")
             elif _compile_self_curriculum_candidate(pa):
                 evaluator_id = SELF_CURRICULUM_EVALUATOR_ID
                 evaluator = lambda: _evaluate_self_curriculum_cases(adapter)
@@ -1155,9 +1181,16 @@ def evaluate_pending(adapter: Any) -> int:
                 "verification_policy": "independent_witness",
                 "connective": connective,
                 "operation": operation,
+                "candidate_name": str(pa.get("name") or ""),
+                "candidate_pattern": str(pa.get("pattern") or ""),
                 "outcome": outcome,
                 "passed_cases": passed,
                 "total_cases": len(results),
+                "counterexample_count": len([item for item in results
+                                              if not item["passed"]]),
+                "failure_reason": (None if outcome == "passed"
+                                   else "candidate_semantics_failed_heldout_replay"),
+                "counterexamples": [item for item in results if not item["passed"]],
                 "cases": results,
             })
             adapter.inner.add_edge_unchecked(proposal, "has_independent_witness", witness)
