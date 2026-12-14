@@ -1943,19 +1943,21 @@ process-lifting, process-transfer and engine-provenance suites pass
 
 #### Revision and promotion graph-cost slice, 2026-12-14
 
-The acquired simplification fixture now measures graph changes and rule
-progress at each revision closure, separating source-procedure discovery and
-fresh-witness promotion from target archive revision and independent archive
-rediscovery. Across the two source domains, proposal, held-out promotion and
-fresh-witness closures together required 24 rule-progress steps and added 24
-nodes/83 edges in six fixpoint calls. The source-assisted target archive's
-proposal and held-out promotion required 9 steps and added 13 nodes/39 edges
-in two calls. The independent archive history's proposal, held-out promotion
-and follow-up qualification required 10 steps and added 15 nodes/44 edges in
-three calls; the follow-up qualification call made no changes.
+The acquired simplification fixture measures graph changes and rule progress
+at each revision closure, separating source-procedure discovery and fresh-
+witness promotion from target archive revision and independent archive
+rediscovery. With three target domains present in the shared graph, the two
+source domains' proposal, held-out promotion and fresh-witness closures
+together required 25 rule-progress steps and added 41 nodes/136 edges in six
+fixpoint calls. The source-assisted archive target's proposal and held-out
+promotion required 9 steps and added 19 nodes/57 edges in two calls. The
+independent archive history's proposal, held-out promotion and follow-up
+qualification required 10 steps and added 21 nodes/62 edges in three calls.
 
 These are closure-local deltas in the shared fixture graph, not isolated
-substrate replays or a full cost comparison. Native actions that create the
+substrate replays or a full cost comparison. The added target domain causes
+cross-phase rule firings and graph growth; the node/edge totals cannot be
+assigned solely to the named procedure. Native actions that create the
 ablation and held-out evidence, planner/search work, family lookup, execution,
 recovery, memory/CPU and live teaching-stream effects are not all represented
 by these counts. In particular, the source discovery cost is paid before the
@@ -3225,3 +3227,34 @@ this measured acquisition slice. Invocation graph work remains equal at six
 rule-progress steps, 16 nodes and 32 edges per two calls. No break-even claim
 is supported; the evidence instead shows a small acquisition-cost disadvantage
 for the source-assisted pair before revision-discovery work is counted.
+
+#### Simplified-family use in a third acquired target domain, 2026-12-14
+
+Extended the same two-source simplified family to a separately acquired
+specimen-domain procedure with different operation keys and state labels. The
+graph derives a qualified binding for the third target domain. On the same two
+frozen specimen contexts, source-assisted invocation completes both steps
+through native sinks, consumed fresh authorizations, unique receipts and
+verified observations. A second independently acquired target history
+qualifies a local binding, which completes the same contexts with the same
+two actions per call. Both invocation arms use zero planner expansions. The
+same specimen history remains unqualified when source-assisted transfer is
+disabled, and the unrelated red/blue source family does not qualify it.
+
+The marginal specimen-domain count is six native actions for source-assisted
+use (two target-acquisition actions and four invocation actions), versus
+eight for independent local qualification (the same target history, a second
+two-action history and four invocation actions). Across two calls per arm,
+invocation graph work is equal: six rule-progress steps, 16 nodes and 32 edges.
+These are marginal counts; source discovery, prior archive/ledger trials,
+revision promotion, acquisition graph work, teacher/developer effort,
+consolidation, recovery and rollback are not included. This third-domain
+extension therefore demonstrates additional transfer coverage, not a
+break-even result or general safe widening.
+
+Validation from the current checkout:
+`PYTHONPATH=runners/dsl/python python -m pytest
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain -q`
+-> `1 passed`. Wider frozen-context regression margins, live procedure-enabled
+later learning, independent judgment and relational-consequence accounting
+remain open.
