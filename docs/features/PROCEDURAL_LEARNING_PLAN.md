@@ -2553,12 +2553,11 @@ steps, 2 ledger failure records and 2 ledger branch adaptations), plus one
 planner expansion. After an independent ledger replay establishes its parent
 path binding, both the ordinary four-step call and the guarded five-action
 call complete through the native authorization and observation path. Across
-the full onward phase there are 23 action events, with 23 distinct
-`(request_id, sink_receipt_id)` pairs but 19 raw receipt IDs: the two separately
-initialized ledger acquisition graphs emitted four matching IDs at the same
-local epoch. This fixture collision is recorded as an unresolved receipt
-namespace issue; it prevents claiming globally unique receipt identifiers
-across imported graphs. The process-induction, process-lifting and
+the full onward phase there are 23 action events with distinct raw receipt IDs
+and distinct `(request_id, sink_receipt_id)` pairs. The independent ledger
+replay uses source epoch 5 while the first acquired ledger history uses epoch
+4; this prevents the receipt collisions observed when two isolated histories
+reuse the same local epoch. The process-induction, process-lifting and
 multi-step planner suites pass together (`103 passed`); the focused acquired
 lifecycle test also passes. The regenerated process-lifting seed SHA-256 is
 `c2c912f490bbdaf5260f07418c1ed8c6c299333401ade9372435518263615407`, and
@@ -2567,15 +2566,15 @@ lifecycle test also passes. The regenerated process-lifting seed SHA-256 is
 This is evidence for source-witness requalification and fourth-domain branch
 binding for a one-step recovery branch in the controlled fixture. Longer
 recovery branches still need complete per-step fresh witness evidence before
-they can be requalified. It does not yet compare onward reuse with matched
-independent rediscovery, unrelated-source and transfer-disabled controls, or
-charge all earlier source acquisition and graph work. It does not establish a
-reuse break-even point or broad procedure coverage. Next, resolve receipt-ID
-collisions across imported graph lineages, add the matched onward controls and
-full work accounting, test multi-step witness requalification, then connect
-the acquired simplification plus verified parent fallback to the same frozen
-caller set. Keep all revisions opt-in until those comparisons support wider
-qualification.
+they can be requalified. This does not establish receipt-ID coordination for
+concurrent or imported graph lineages that reuse an epoch. It does not yet
+compare onward reuse with matched independent rediscovery, unrelated-source
+and transfer-disabled controls, or charge all earlier source acquisition and
+graph work. It does not establish a reuse break-even point or broad procedure
+coverage. Next, add the matched onward controls and full work accounting, test
+multi-step witness requalification, then connect the acquired simplification
+plus verified parent fallback to the same frozen caller set. Keep all
+revisions opt-in until those comparisons support wider qualification.
 
 Exit when the revision succeeds in additional held-out context families
 while retaining prior competence within frozen margins and respecting the

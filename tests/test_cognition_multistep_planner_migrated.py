@@ -111,7 +111,7 @@ def _graph_planner(transitions, *, enabled=True, remaining=16.0, depth_limit=8.0
                    request_id="plan-1", start_state_key="s0",
                    goal_state_key="goal", adapter=None, mode=None,
                    transition_id_prefix="t", reuse_manifold_context=False,
-                   intervention_unit="joule"):
+                   intervention_unit="joule", source_epoch=4.0):
     from substrate.world_adapter import WorldAdapter
     from scripts.gen_cognition_planner_seed import build_seed
     from scripts.gen_thinking_budget_seed import build as build_budget_seed
@@ -163,10 +163,11 @@ def _graph_planner(transitions, *, enabled=True, remaining=16.0, depth_limit=8.0
     adapter.inner.set_attr(budget, "remaining", remaining)
     adapter.inner.set_attr(budget, "capacity", remaining)
     if mode is None:
-        mode = adapter.s.add_node("NetworkModeState", {"epoch": 4.0, "mode": "awake"})
+        mode = adapter.s.add_node("NetworkModeState", {
+            "epoch": float(source_epoch), "mode": "awake"})
         adapter.inner.add_edge_unchecked(adapter.agent, "has_network_mode_state", mode)
     else:
-        adapter.inner.set_attr(mode, "epoch", 4.0)
+        adapter.inner.set_attr(mode, "epoch", float(source_epoch))
     start = adapter.s.add_node("CognitionPlanState", {
         "state_key": start_state_key, "owner_id": "owner-1", "model_id": model_id,
         "model_epoch": 2.0,
@@ -179,7 +180,8 @@ def _graph_planner(transitions, *, enabled=True, remaining=16.0, depth_limit=8.0
         "projection_version": 1.0, "uncertainty": 0.0,
     })
     request = adapter.s.add_node("CognitionPlanRequest", {
-        "request_id": request_id, "status": "pending", "source_epoch": 4.0,
+        "request_id": request_id, "status": "pending",
+        "source_epoch": float(source_epoch),
         "owner_id": "owner-1", "start_state_id": start_state_key,
         "model_id": model_id, "model_epoch": 2.0, "goal_id": goal_id,
         "goal_epoch": 3.0, "manifold_id": "manifold-1", "manifold_epoch": 5.0,
@@ -676,23 +678,23 @@ def test_graph_planner_accepts_native_p4_projection_receipt():
 def _imagined_arbitration_case(transitions, *, reflexes=None, model_id="model-1",
                                goal_id="goal-1", request_id="plan-1",
                                start_state_key="s0", goal_state_key="goal",
-                               required_horizon=2.0):
+                               required_horizon=2.0, source_epoch=4.0):
     from scripts.gen_imagined_candidate_arbitration_seed import build_seed
 
     adapter, request, _budget = _graph_planner(
         transitions, required_horizon=required_horizon, model_id=model_id,
         goal_id=goal_id, request_id=request_id, start_state_key=start_state_key,
-        goal_state_key=goal_state_key)
+        goal_state_key=goal_state_key, source_epoch=source_epoch)
     planner_rule_steps = _run_to_fixpoint(adapter)
     context = adapter.s.add_node("DualProcessContext", {
-        "status": "escalated", "epoch": 4.0,
+        "status": "escalated", "epoch": float(source_epoch),
         "active_model_id": model_id, "active_goal_id": goal_id,
     })
     escalation = adapter.s.add_node("SystemTwoEscalation", {
-        "status": "requested", "epoch": 4.0, "reason": "candidate_reopen",
+        "status": "requested", "epoch": float(source_epoch), "reason": "candidate_reopen",
     })
     policy = adapter.s.add_node("ImaginedArbitrationPolicy", {
-        "enabled": 1.0, "current_source_epoch": 4.0,
+        "enabled": 1.0, "current_source_epoch": float(source_epoch),
         "current_model_id": model_id, "current_model_epoch": 2.0,
         "current_goal_id": goal_id, "current_goal_epoch": 3.0,
         "current_manifold_id": "manifold-1", "current_manifold_epoch": 5.0,
@@ -876,12 +878,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     from substrate.world_adapter import WorldAdapter
 
     def acquire(model_id, goal_id, request_id, operations, ground_outcome=True,
-                outcome_invariant_id="shared-locate-result"):
+                outcome_invariant_id="shared-locate-result", source_epoch=4.0):
         transitions = [(operation[1], operation[0], operation[2], 2, *operation[3:])
                        for operation in operations]
         adapter, request, _context, _policy = _imagined_arbitration_case(
             transitions, model_id=model_id, goal_id=goal_id, request_id=request_id,
-            required_horizon=max(5.0, max(float(operation[3]) for operation in operations)))
+            required_horizon=max(5.0, max(float(operation[3]) for operation in operations)),
+            source_epoch=source_epoch)
         goal_state = adapter.inner.neighbours(request, "has_goal_state")[0]
         adapter.inner.set_attr(
             goal_state, "capability_invariant_id", outcome_invariant_id)
@@ -1085,7 +1088,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         [("prepare_ledger", "s0", "ledger-entry", 1.0, 1.0),
          ("inspect_ledger", "ledger-entry", "ledger-mid", 3.0, 1.5),
          ("process_ledger", "ledger-mid", "ledger-core-done", 9.0, 1.5),
-         ("finish_ledger", "ledger-core-done", "goal", 1.0, 1.0)])
+         ("finish_ledger", "ledger-core-done", "goal", 1.0, 1.0)],
+        source_epoch=5.0)
     independent_archive_histories = [
         acquire("archive-model", "archive-goal", f"archive-task-independent-{suffix}",
                 [("prepare_archive", "s0", "archive-entry", 1.0, 1.0),
@@ -3864,10 +3868,11 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
           for step in independent_ledger_history["steps"])]
     assert len(invocation_receipts) == len(ledger_program) * 2 + 1
     assert len(complete_onward_receipts) == 23
-    assert len(set(complete_onward_receipts)) == 19
+    assert len(set(complete_onward_receipts)) == 23
     raw_receipt_id_collision_count = (
         len(complete_onward_receipts) - len(set(complete_onward_receipts)))
-    assert raw_receipt_id_collision_count == 4
+    assert raw_receipt_id_collision_count == 0
+    assert independent_ledger_history["definition"]["source_epoch"] == 5.0
     complete_onward_actions = [*onward_witness_actions, *ledger_failure_actions,
                                *ledger_adaptation_actions,
                                *(step["action"] for step in onward_target_history["steps"]),
