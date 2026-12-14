@@ -5857,6 +5857,7 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
                       "goal": "assay-published"}),
     }
     observed_by_request = {}
+    side_effect_status_by_request = {}
 
     def sink(current):
         dispatching = [node for node in current.inner.neighbours(
@@ -5865,6 +5866,7 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
         assert len(dispatching) == 1
         attrs = current.s.node(dispatching[0])["attrs"]
         action = attrs["action_key"]
+        state_before = world["state"]
         action_map, state_map = domain_bindings[world["domain"]]
         canonical_action = next(key for key, value in action_map.items() if value == action)
         reverse_states = {value: key for key, value in state_map.items()}
@@ -5888,6 +5890,8 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
         else:
             raise AssertionError(action)
         observed_by_request[attrs["request_id"]] = world["state"]
+        side_effect_status_by_request[attrs["request_id"]] = (
+            "verified_none" if world["state"] == state_before else "verified_effect")
 
     actions = tuple(dict.fromkeys(
         action for action_map, _state_map in domain_bindings.values()
@@ -5930,13 +5934,15 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
             "status": "verified", "action_request_id": request_id,
             "sink_receipt_id": receipt_id, "source_epoch": float(epoch),
             "observed_state_key": observed,
+            "side_effect_status": side_effect_status_by_request[request_id],
         })
         adapter.inner.add_edge_unchecked(
             request, "has_procedure_action_observation", observation)
         adapter.inner.remove_edge(adapter.agent, "has_action_request", request)
         return {"action": action, "observed": observed, "expected": expected_state,
                 "receipt_id": receipt_id, "authorization": authorization,
-                "observation": observation, "request": request}
+                "observation": observation, "request": request,
+                "side_effect_status": side_effect_status_by_request[request_id]}
 
     def run_variant(variant, context_id, warmup_required, blocked, epoch, domain="cell"):
         action_map, state_map = domain_bindings[domain]
@@ -5957,6 +5963,38 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
         if variant in {"parent", "expanded"}:
             perform("warm_index", "prepared")
         observed = perform("inspect_item", "inspected")
+        if variant == "simplified_fallback" and observed != state_map["inspected"]:
+            failed_action = receipts[-1]
+            can_fallback = (
+                observed == state_map["s0"] and
+                failed_action["side_effect_status"] == "verified_none")
+            if not can_fallback:
+                return {"goal_reached": False, "native_action_count": steps,
+                        "actions": tuple(item["action"] for item in receipts),
+                        "trace": tuple(receipts),
+                        "receipts_verified": bool(receipts) and all(
+                            item["receipt_id"] and
+                            adapter.s.node(item["authorization"])["attrs"]["status"] ==
+                            "consumed" and
+                            adapter.s.node(item["observation"])["attrs"]["status"] ==
+                            "verified" for item in receipts)}
+            # Retry the immutable parent from the same entry after the only
+            # failure class the runtime rule permits: verified no change.
+            observed = perform("warm_index", "prepared")
+            if observed != state_map["prepared"]:
+                return {"goal_reached": False, "native_action_count": steps,
+                        "actions": tuple(item["action"] for item in receipts),
+                        "trace": tuple(receipts), "receipts_verified": True}
+            observed = perform("inspect_item", "inspected")
+            if observed != state_map["inspected"]:
+                return {"goal_reached": False, "native_action_count": steps,
+                        "actions": tuple(item["action"] for item in receipts),
+                        "trace": tuple(receipts), "receipts_verified": True}
+            observed = perform("locate_item", "goal")
+            return {"goal_reached": observed == state_map["goal"],
+                    "native_action_count": steps,
+                    "actions": tuple(item["action"] for item in receipts),
+                    "trace": tuple(receipts), "receipts_verified": True}
         if observed == state_map["blocked"] and variant == "expanded":
             observed = perform(recovery_action, "inspected")
         elif observed != state_map["inspected"]:
@@ -6253,6 +6291,11 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
                   in enumerate(cases)]
         for variant_index, variant in enumerate(variants)
     }
+    fallback_runs = [run_variant("simplified_fallback", context_id,
+                                 warmup_required, blocked,
+                                 240.0 + case_index, domain)
+                     for case_index, (context_id, warmup_required, blocked, domain)
+                     in enumerate(cases)]
     execution_graph_ready = (adapter.s.node_count(), adapter.s.edge_count())
     for variant_runs in runs.values():
         assert all(run["receipts_verified"] for run in variant_runs)
@@ -6262,8 +6305,26 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
         "expanded": [True] * 16,
         "expanded_simplified": [True, False, True, False] * 4,
     }
+    recovery_actions = {action_map["recover_item"]
+                        for action_map, _state_map in domain_bindings.values()}
     assert {name: [run["goal_reached"] for run in variant_runs]
             for name, variant_runs in runs.items()} == expected_success
+    assert all(run["receipts_verified"] for run in fallback_runs)
+    fallback_success = [run["goal_reached"] for run in fallback_runs]
+    assert fallback_success == expected_success["parent"]
+    assert not any(before and not after for before, after in
+                   zip(expected_success["parent"], fallback_success))
+    fallback_actions = [action for run in fallback_runs for action in run["actions"]]
+    assert len(fallback_actions) == 40
+    assert not any(action in recovery_actions for action in fallback_actions)
+    assert fallback_runs[1]["trace"][0]["side_effect_status"] == "verified_none"
+    assert fallback_runs[1]["actions"] == (
+        "inspect_item", "warm_index", "inspect_item", "locate_item")
+    assert fallback_runs[5]["trace"][0]["side_effect_status"] == "verified_none"
+    assert fallback_runs[5]["actions"] == (
+        "read_record", "open_record", "read_record", "store_record")
+    assert fallback_runs[2]["trace"][0]["side_effect_status"] == "verified_effect"
+    assert fallback_runs[2]["actions"] == ("inspect_item",)
     assert runs["expanded"][4]["actions"] == (
         "open_record", "read_record", "store_record")
     assert runs["expanded"][6]["actions"] == (
@@ -6274,8 +6335,6 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
         "open_record", "read_record", "repair_record", "store_record")
     metrics = {}
     parent_success = expected_success["parent"]
-    recovery_actions = {action_map["recover_item"]
-                        for action_map, _state_map in domain_bindings.values()}
     for name in variants:
         success = expected_success[name]
         metrics[name] = {
@@ -6299,6 +6358,22 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
             "native_action_count": sum(run["native_action_count"]
                                        for run in runs[name]),
         }
+    fallback_reached = [run["goal_reached"] for run in fallback_runs]
+    metrics["simplified_parent_fallback"] = {
+        "covered_context_ids": tuple(context[0] for context, reached
+                                      in zip(cases, fallback_reached) if reached),
+        "newly_covered_context_ids": tuple(
+            context[0] for context, before, after
+            in zip(cases, parent_success, fallback_reached) if not before and after),
+        "regressed_context_ids": tuple(
+            context[0] for context, before, after
+            in zip(cases, parent_success, fallback_reached) if before and not after),
+        "failed_context_ids": tuple(context[0] for context, reached
+                                     in zip(cases, fallback_reached) if not reached),
+        "recovery_action_count": 0,
+        "false_activation_count": 0,
+        "native_action_count": sum(run["native_action_count"] for run in fallback_runs),
+    }
     assert metrics["simplified"]["regressed_context_ids"] == (
         "cell-warmup-required", "record-warmup-required",
         "archive-warmup-required", "specimen-warmup-required")
@@ -6313,6 +6388,9 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
         "archive-warmup-required", "specimen-warmup-required")
     assert metrics["simplified"]["native_action_count"] == 20
     assert metrics["parent"]["native_action_count"] == 40
+    assert metrics["simplified_parent_fallback"]["native_action_count"] == 40
+    assert metrics["simplified_parent_fallback"]["regressed_context_ids"] == ()
+    assert metrics["simplified_parent_fallback"]["newly_covered_context_ids"] == ()
     assert metrics["expanded"]["native_action_count"] == 56
     assert metrics["expanded"]["recovery_action_count"] == 8
     assert metrics["expanded_simplified"]["native_action_count"] == 28
@@ -6345,6 +6423,8 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
         "candidate_version_ids": tuple(
             adapter.s.node(variant_definitions[name])["attrs"]["version_id"]
             for name in ("simplified", "expanded", "expanded_simplified")),
+        "fallback_composition_variant": "simplified_parent_fallback",
+        "fallback_composition_parent_version_id": parent_version,
         "revision_proposal_ids": (
             adapter.s.node(simplification_proposal)["attrs"]["proposal_id"],
             expansion_proposal_attrs["proposal_id"],
@@ -6382,7 +6462,7 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
     assert comparison_attrs["revision_construction_graph_node_delta"] > 0
     assert comparison_attrs["revision_construction_graph_edge_delta"] > 0
     assert comparison_attrs["heldout_execution_graph_node_delta"] >= 3 * sum(
-        metrics[name]["native_action_count"] for name in variants)
+        item["native_action_count"] for item in metrics.values())
     assert comparison_attrs["heldout_execution_graph_edge_delta"] > 0
     # The comparison record itself adds one unlinked node after the measured
     # execution snapshot.

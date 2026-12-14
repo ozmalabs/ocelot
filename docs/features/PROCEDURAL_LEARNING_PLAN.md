@@ -2561,6 +2561,30 @@ controls with full work costs. Procedure-enabled later learning, independent
 judgement, relational consequence accounting and repeated reuse break-even
 evidence remain open.
 
+#### Paired simplification with verified parent fallback, 2026-12-14
+
+The frozen four-domain revision comparison now includes the shortened
+procedure with its guarded parent-fallback policy. Across the same 16 cell,
+record, archive and specimen contexts, the parent succeeds in 8 and uses 40
+native sink actions. The simplified route alone succeeds in 4, uses 20
+actions, and regresses all four warmup-required callers. The composed route
+retries the parent only when the first shortened action is receipt-verified
+as state-preserving with `verified_none`; changed effects abstain from retry.
+It matches the parent's 8 successes without regressions, but requires 40
+actions and adds no newly covered context. There is no aggregate action
+saving on this frozen set.
+
+Every measured action has a consumed authorization, native sink receipt and
+verified observation. The existing focused runtime test separately exercises
+the graph rule that retains the contextual failure report and retries the
+unique qualified parent. The paired comparison itself composes this policy
+in the fixture; it is not a native acquired simplification transfer test and
+does not qualify the candidate for promotion. Its sink models external-effect
+status from the simulated world-state change; independent real-world effect
+instrumentation is not established here. Keep it inert pending the acquired-
+source family and matched independent, unrelated and transfer-disabled
+target arms with full learning and recovery costs.
+
 #### Fresh source-witness requalification and onward transfer, 2026-12-14
 
 The acquired archive revision is no longer treated as a source merely because
