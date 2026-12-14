@@ -205,6 +205,29 @@ def _authority_scope_window_coverage(policy, procedure, start, length):
               And(Eq(Count(steps), length), Eq(Count(covered), Count(steps))))
 
 
+def _authority_scope_branch_gate(policy, branch, evidence, action, authorization):
+    """Require branch evidence to retain its receipt's exact G3 authority scope."""
+    scope = "branch_authority_scope"
+    valid = Exists(
+        N(branch, "has_authority_scope"), scope,
+        And(Eq(Count(N(branch, "has_authority_scope")), L(1)),
+            Eq(Count(N(action, "has_authority_scope")), L(1)),
+            Eq(A(action, "status"), L("emitted")),
+            Eq(A(action, "authority_scope_required"), L(True)),
+            Eq(A(authorization, "status"), L("consumed")),
+            Eq(A(evidence, "task_context_id"), A(action, "task_context_id")),
+            Eq(A(evidence, "status"), L("receipt_verified_step_success")),
+            Eq(A(authorization, "request_id"), A(action, "request_id")),
+            Eq(A(authorization, "action_key"), A(action, "action_key")),
+            Eq(A(authorization, "sink_route"), A(action, "sink_route")),
+            Eq(A(authorization, "source_epoch"), A(action, "source_epoch")),
+            Eq(A(action, "authority_scope_token"), A(scope, "scope_token")),
+            Eq(A(branch, "authority_scope_token"), A(scope, "scope_token")),
+            Eq(A(authorization, "authority_scope_token"), A(scope, "scope_token")),
+            Not(Eq(A(action, "sink_receipt_id"), L(None)))))
+    return Or(Eq(A(policy, "require_authority_scope_for_transfer"), L(0.0)), valid)
+
+
 def _relational_information_gate(policy, evaluation):
     """Keep consequence observations separate from decision weights."""
     evidence = N(evaluation, "has_relational_consequence_evidence")
@@ -1372,6 +1395,10 @@ def procedure_branch_family_rule():
             *_branch_receipt_conditions("evidence_a2", "action_a2", "auth_a2", "observation_a2", "branch_a"),
             *_branch_receipt_conditions("evidence_b1", "action_b1", "auth_b1", "observation_b1", "branch_b"),
             *_branch_receipt_conditions("evidence_b2", "action_b2", "auth_b2", "observation_b2", "branch_b"),
+            _authority_scope_branch_gate("pol", "branch_a", "evidence_a1", "action_a1", "auth_a1"),
+            _authority_scope_branch_gate("pol", "branch_a", "evidence_a2", "action_a2", "auth_a2"),
+            _authority_scope_branch_gate("pol", "branch_b", "evidence_b1", "action_b1", "auth_b1"),
+            _authority_scope_branch_gate("pol", "branch_b", "evidence_b2", "action_b2", "auth_b2"),
             Not(existing)),
         [["add_node_if_absent", "family", "ProcedureBranchProgramFamily", {
             "family_id": T(family_id),
@@ -1566,6 +1593,8 @@ def align_target_to_branch_family_rule():
             Eq(A("target_branch", "required_effort"), IndexAt(A("family", "branch_profile"), L(0))),
             Eq(A("target_branch", "intervention_unit"), IndexAt(A("family", "branch_profile"), L(1))),
             *_branch_receipt_conditions("target_evidence_a", "target_action_a", "target_auth_a", "target_observation_a", "target_branch"),
+            _authority_scope_branch_gate(
+                "pol", "target_branch", "target_evidence_a", "target_action_a", "target_auth_a"),
             Not(Eq(A("target_branch", "precondition_state_key"),
                    A("target_branch", "expected_state_key"))),
             IfThenElse(Eq(A("family", "branch_index"), L(0)),
@@ -1895,6 +1924,10 @@ def qualify_local_branch_from_independent_histories_rule():
                 "evidence_a", "action_a", "auth_a", "observation_a", "branch"),
             *_branch_receipt_conditions(
                 "evidence_b", "action_b", "auth_b", "observation_b", "branch"),
+            _authority_scope_branch_gate(
+                "pol", "branch", "evidence_a", "action_a", "auth_a"),
+            _authority_scope_branch_gate(
+                "pol", "branch", "evidence_b", "action_b", "auth_b"),
             Eq(A("branch", "precondition_state_key"),
                A("target", "recovery_branch_guard_state")),
             Not(Eq(A("branch", "precondition_state_key"),
@@ -2169,6 +2202,42 @@ def materialize_step_authority_scope_from_receipt_rule():
             Not(Eq(A("scope", "scope_token"), L("")))),
         [["add_edge", "step", "has_authority_scope", "scope", {}],
          ["set_attr", "step", "authority_scope_token", T(A("scope", "scope_token"))]],
+        batch=False)
+
+
+def materialize_branch_authority_scope_from_receipt_rule():
+    """Carry scoped G3 authority onto a revision branch from its receipt evidence."""
+    return rule(
+        "pl_materialize_branch_authority_scope_from_g3_receipt",
+        OFFLINE_AREA, 39,
+        "Attach the branch's graph-resolved authority scope only from a scoped emitted action, consumed authorization and matching branch-context receipt evidence.",
+        [["agent", "has_procedure_definition", "procedure"],
+         ["procedure", "has_recovery_branch_step", "branch"],
+         ["branch", "has_revision_step_evidence", "evidence"],
+         ["evidence", "has_step_action_request", "action"],
+         ["action", "has_authority_scope", "scope"],
+         ["action", "has_action_authorization", "authorization"]],
+        And(Eq(A("action", "status"), L("emitted")),
+            Eq(A("action", "authority_scope_required"), L(True)),
+            Eq(A("authorization", "status"), L("consumed")),
+            Eq(A("evidence", "status"), L("receipt_verified_step_success")),
+            Eq(A("evidence", "task_context_id"), A("action", "task_context_id")),
+            Eq(A("action", "sink_receipt_id"), A("branch", "source_receipt_id")),
+            Eq(A("action", "request_id"), A("branch", "source_request_id")),
+            Eq(A("action", "source_epoch"), A("branch", "source_epoch")),
+            Eq(A("authorization", "request_id"), A("action", "request_id")),
+            Eq(A("authorization", "action_key"), A("action", "action_key")),
+            Eq(A("authorization", "sink_route"), A("action", "sink_route")),
+            Eq(A("authorization", "source_epoch"), A("action", "source_epoch")),
+            Eq(A("action", "authority_scope_token"), A("scope", "scope_token")),
+            Eq(A("authorization", "authority_scope_token"), A("scope", "scope_token")),
+            Eq(Count(N("action", "has_action_authorization")), L(1)),
+            Eq(Count(N("action", "has_authority_scope")), L(1)),
+            Eq(Count(N("branch", "has_authority_scope")), L(0)),
+            Not(Eq(A("scope", "scope_token"), L(None))),
+            Not(Eq(A("scope", "scope_token"), L("")))),
+        [["add_edge", "branch", "has_authority_scope", "scope", {}],
+         ["set_attr", "branch", "authority_scope_token", T(A("scope", "scope_token"))]],
         batch=False)
 
 
@@ -5461,6 +5530,7 @@ def build():
                   qualify_local_procedure_from_independent_histories_rule(),
                   materialize_target_role_program_from_receipts_rule(),
                   materialize_step_authority_scope_from_receipt_rule(),
+                  materialize_branch_authority_scope_from_receipt_rule(),
                   procedure_target_qualification_from_family_rule(),
                   inherit_qualified_parent_path_to_expansion_revision_rule(),
                   initialize_bound_procedure_call_rule(),

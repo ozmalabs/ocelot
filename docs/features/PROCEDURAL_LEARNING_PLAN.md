@@ -4339,3 +4339,23 @@ revision qualification and rollback are not established. Next, carry the
 same acquired scope provenance through those revision/fallback arms, then
 repeat the frozen multi-domain qualification and regression comparison before
 considering wider activation.
+
+#### Carry authority scope into guarded revision evidence, 2026-12-15
+
+Revision branches now have a separate receipt-lineage rule that copies a scope
+edge onto a branch step only when its stored source request, sink receipt and
+epoch match the emitted G3 action, and the consumed authorization and action
+share that scope token. Cross-domain branch-family construction requires each
+source branch's distinct receipt contexts to agree with its retained scope;
+held-out alignment and independent local qualification apply the same
+conditional scope check. The policy remains default-off.
+
+The focused branch fixture verifies scope materialization from the branch's
+own receipt. Local qualification controls verify a matching branch/action/
+authorization scope qualifies, while missing scope evidence and a token
+mismatch abstain. The complete process-lifting suite passes (`46 passed`),
+including the existing default-off controls. This establishes the graph rule
+and its local positive/negative behavior; it does not yet demonstrate an
+acquired cross-domain branch family with scope enabled through qualification,
+invocation, revision failure and parent fallback. That matched lifecycle is
+still required before claiming scope-gated revision transfer.

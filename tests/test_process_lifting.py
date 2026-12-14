@@ -770,6 +770,125 @@ def test_target_branch_role_is_inferred_from_receipt_and_ambiguity_abstains():
     assert not agent.s.neighbours(ambiguous, "has_recovery_branch_step")
 
 
+def test_target_branch_keeps_g3_scope_only_from_its_receipt_lineage():
+    agent = _procedure_family_agent()
+    target = agent.s.add_node("ProcedureDefinition", {
+        "procedure_id": "scoped-target-branch", "version_id": "target-branch:v1",
+        "status": "candidate", "revision_kind": "expand_guarded_recovery_branch",
+        "transfer_partition_role": "target_held_out",
+        "recovery_branch_step_index": 0,
+        "recovery_branch_guard_state": "target-blocked",
+        "recovery_branch_resume_state": "target-ready",
+    })
+    agent.s.add_edge(agent.ag, "has_procedure_definition", target, {})
+    action, evidence = _target_branch_history(
+        agent, target, request_id="scoped-branch-request",
+        operation="target_specific_recovery", context_id="scoped-branch-context")
+    scope = agent.s.add_node("ControlAuthorityScope", {
+        "scope_id": "target-branch-control", "scope_token": "scope:target-branch",
+    })
+    authorization = agent.s.neighbours(action, "has_action_authorization")[0]
+    for node, key, value in (
+        (action, "task_context_id", "scoped-branch-context"),
+        (action, "authority_scope_required", True),
+        (action, "authority_scope_token", "scope:target-branch"),
+        (authorization, "authority_scope_token", "scope:target-branch"),
+    ):
+        agent.s.set_attr(node, key, value)
+    agent.s.add_edge(action, "has_authority_scope", scope, {})
+
+    for _ in range(5):
+        agent.s.tick(1000)
+
+    branch_steps = agent.s.neighbours(target, "has_recovery_branch_step")
+    assert len(branch_steps) == 1
+    branch = branch_steps[0]
+    assert agent.s.neighbours(branch, "has_revision_step_evidence") == [evidence]
+    assert agent.s.neighbours(branch, "has_authority_scope") == [scope]
+    assert agent.attrs(branch)["authority_scope_token"] == "scope:target-branch"
+
+
+@pytest.mark.parametrize("scope_mode, qualifies", [
+    ("matching", True), ("missing", False), ("mismatched", False),
+])
+def test_local_branch_qualification_respects_enabled_authority_scope(scope_mode, qualifies):
+    agent = _procedure_family_agent()
+    policy = agent.nodes("ProcessLiftingPolicy")[0]
+    agent.s.set_attr(policy, "independent_branch_qualification_enabled", 1.0)
+    agent.s.set_attr(policy, "require_authority_scope_for_transfer", 1.0)
+    target = agent.s.add_node("ProcedureDefinition", {
+        "procedure_id": f"scope-local-{scope_mode}", "version_id": f"scope-local-{scope_mode}:v1",
+        "status": "candidate", "revision_kind": "expand_guarded_recovery_branch",
+        "evidence_status": "revision_held_out_receipts_verified",
+        "feedback_chain_status": "verified", "recovery_branch_step_index": 0,
+        "recovery_branch_guard_state": "blocked", "recovery_branch_resume_state": "ready",
+        "program_term": [("step", 0, "continue", "ready", "goal", 1.0,
+                           [[0.0]], [1.0], [[0.0]], [1.0], "joule"),
+                          ("step", 1, "finish", "ready", "goal", 1.0,
+                           [[0.0]], [1.0], [[0.0]], [1.0], "joule")],
+    })
+    agent.s.add_edge(agent.ag, "has_procedure_definition", target, {})
+    branch = agent.s.add_node("ProcedureStep", {
+        "step_id": f"scope-local-{scope_mode}:branch", "step_index": 1,
+        "branch_step_index": 0, "binding_status": "source_local_verified",
+        "provenance": "guarded_expansion_branch_two_context_native_receipts",
+        "operation_key": "recover", "precondition_state_key": "blocked",
+        "expected_state_key": "ready", "effect_duration": 1.0,
+        "required_effort": [1.0], "intervention_unit": "joule",
+        "source_request_id": "scope-local-a", "source_receipt_id": "scope-receipt-a",
+        "source_epoch": 4.0,
+    })
+    agent.s.add_edge(target, "has_recovery_branch_step", branch, {})
+    branch_scope = agent.s.add_node("ControlAuthorityScope", {
+        "scope_id": "scope-local", "scope_token": "scope:local",
+    })
+    if scope_mode != "missing":
+        agent.s.add_edge(branch, "has_authority_scope", branch_scope, {})
+        agent.s.set_attr(branch, "authority_scope_token", "scope:local")
+    for suffix, context in (("a", "context-a"), ("b", "context-b")):
+        token = "scope:other" if scope_mode == "mismatched" and suffix == "b" else "scope:local"
+        request_id = f"scope-local-{suffix}"
+        receipt_id = f"scope-receipt-{suffix}"
+        action = agent.s.add_node("ActionRequest", {
+            "status": "emitted", "request_id": request_id, "task_context_id": context,
+            "action_key": "recover", "sink_route": "native:recover", "source_epoch": 4.0,
+            "sink_receipt_id": receipt_id, "precondition_state_key": "blocked",
+            "expected_state_key": "ready", "authority_scope_required": True,
+            "authority_scope_token": token,
+        })
+        authorization = agent.s.add_node("ActionAuthorization", {
+            "status": "consumed", "request_id": request_id, "action_key": "recover",
+            "sink_route": "native:recover", "source_epoch": 4.0,
+            "authority_scope_token": token,
+        })
+        observation = agent.s.add_node("ProcedureActionObservation", {
+            "status": "verified", "action_request_id": request_id,
+            "sink_receipt_id": receipt_id, "source_epoch": 4.0,
+            "observed_state_key": "ready",
+        })
+        evidence = agent.s.add_node("ProcedureRevisionStepEvidence", {
+            "evidence_id": f"scope-evidence-{suffix}", "procedure_version_id": f"scope-local-{scope_mode}:v1",
+            "revision_step_index": 0, "branch_program_index": 0,
+            "evidence_role": "recovery_branch", "task_context_id": context,
+            "status": "receipt_verified_step_success",
+        })
+        agent.s.add_edge(action, "has_action_authorization", authorization, {})
+        agent.s.add_edge(action, "has_procedure_action_observation", observation, {})
+        agent.s.add_edge(evidence, "has_step_action_request", action, {})
+        agent.s.add_edge(branch, "has_revision_step_evidence", evidence, {})
+        if scope_mode != "missing":
+            action_scope = agent.s.add_node("ControlAuthorityScope", {
+                "scope_id": f"action-scope-{suffix}", "scope_token": token,
+            })
+            agent.s.add_edge(action, "has_authority_scope", action_scope, {})
+    for _ in range(4):
+        agent.s.tick(1000)
+    bindings = agent.s.neighbours(agent.ag, "has_procedure_branch_program_binding")
+    scoped_bindings = [node for node in bindings if agent.attrs(node).get(
+        "target_procedure_id") == f"scope-local-{scope_mode}"]
+    assert bool(scoped_bindings) is qualifies
+
+
 def test_simplified_revision_sources_respect_transfer_partition():
     agent = _procedure_family_agent()
     policy = agent.nodes("ProcessLiftingPolicy")[0]
