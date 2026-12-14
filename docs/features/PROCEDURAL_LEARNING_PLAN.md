@@ -3630,3 +3630,20 @@ four-domain, 16-context suite. The wider coverage, regression, fallback and
 break-even gates remain open. The developmental checks for later learning,
 independent judgment and relational consequences also remain separate fixture
 evidence rather than outcomes integrated into this acquired lifecycle.
+
+The next attempt to extend this family into target-specific prefixes exposed
+an evidence boundary. In a temporary acquired cell parent with an added
+`prepare_cell` step, the family produced no target binding for the full parent;
+the lifecycle stopped at the binding assertion before invocation. The family
+source is the verified two-step simplified procedure, while the target is a
+three-step parent. The current qualification rule aligns a family to a unique
+contiguous role window on a verified `ProcedureDefinition`, but this parent
+alone did not satisfy its matching constraints. Do not create a shortened
+binding by relabeling the parent or bypassing the graph. First acquire and
+qualify the target's own simplified revision from receipt-backed omission and
+held-out evidence, then test source-family and independent-local qualification
+of that revision and its immutable parent's runtime fallback. The exploratory
+package changes were reverted; the committed four-domain simplified-family
+test remains unchanged. The diagnostic run failed at the expected binding
+assertion (`1 failed in 1.74s`); after reverting the experiment, that acquired
+lifecycle passed again (`1 passed in 144.03s`).
