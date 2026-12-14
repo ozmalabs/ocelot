@@ -3026,3 +3026,41 @@ consolidation, and recovery work before making a break-even claim. Retest prior
 callers. Procedure-enabled later learning in the teaching stream, independent
 judgment, and relational consequences kept separate from decision weights
 through compression remain open developmental gates.
+
+#### Target-binding gate audit and focused rerun, 2026-12-14
+
+The active order's target-binding requirement is implemented in the native
+path: `pl_align_verified_target_procedure_to_family` derives a unique
+contiguous role window from the target's receipt-verified procedure history;
+the family matcher checks compatible entry/effect and feedback relations.
+The role window retains operation profile and intervention unit. Generalized
+families additionally bound duration and effort profiles. Qualification is
+separate from alignment and, when
+`require_shared_capability_invariant_for_transfer` is enabled, requires the
+same grounded capability invariant on both source procedures and the target.
+Ambiguous windows abstain. The matcher does not infer bindings from source
+names or a positional task-role table. Its limit is that these are symbolic
+effect roles; continuous feasibility still requires the separately documented
+manifold evidence path.
+
+Reran the frozen expansion/simplification comparison and full process-lifting
+module from the current checkout:
+```bash
+PYTHONPATH=runners/dsl/python python -m pytest \
+  tests/test_cognition_multistep_planner_migrated.py::test_expansion_and_simplification_compete_on_one_frozen_native_context_set \
+  tests/test_process_lifting.py -q
+```
+Result: `40 passed in 25.31s`.
+This confirms existing one-target-domain matched invocation and revision
+controls in this checkout. It does not close the next gate: paired use across
+distinct target domains with acquisition, adaptation, graph, teacher,
+consolidation, invocation, recovery and rollback work charged per arm. The
+teaching-stream procedure-enabled later-learning probe, trusted-teacher
+judgment challenge, and live relational-consequence accounting remain
+separate developmental requirements; no evidence was added for them here.
+
+Next: extend the acquired simplified-family comparison to a second held-out
+target domain under the same frozen-context controls, then repeat the pair
+until cumulative charged work can establish break-even or is reported
+inconclusive. Keep the transferred revisions opt-in and retest their prior
+callers.
