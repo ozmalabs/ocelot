@@ -1013,7 +1013,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     from substrate.world_adapter import WorldAdapter
 
     def acquire(model_id, goal_id, request_id, operations, ground_outcome=True,
-                outcome_invariant_id="shared-locate-result", source_epoch=4.0):
+                outcome_invariant_id="shared-locate-result", source_epoch=4.0,
+                required_horizon=None):
         intervention_unit = operations[0][5] if len(operations[0]) > 5 else "joule"
         assert all((operation[5] if len(operation) > 5 else "joule") == intervention_unit
                    for operation in operations)
@@ -1021,7 +1022,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                        for operation in operations]
         adapter, request, _context, _policy = _imagined_arbitration_case(
             transitions, model_id=model_id, goal_id=goal_id, request_id=request_id,
-            required_horizon=max(5.0, max(float(operation[3]) for operation in operations)),
+            required_horizon=(required_horizon if required_horizon is not None else
+                              max(5.0, max(float(operation[3]) for operation in operations))),
             source_epoch=source_epoch, intervention_unit=intervention_unit)
         goal_state = adapter.inner.neighbours(request, "has_goal_state")[0]
         adapter.inner.set_attr(
@@ -1384,6 +1386,16 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         [("prepare_archive", "s0", "archive-entry", 1.0, 1.0),
          ("inspect_archive", "archive-entry", "archive-mid", 3.0, 1.5),
          ("report_archive", "archive-mid", "goal", 1.0, 1.0)])
+    ledger_simplification_target = acquire(
+        "ledger-model", "ledger-goal", "ledger-task-simplification-target",
+        [("inspect_ledger", "s0", "ledger-mid", 3.0, 1.5),
+         ("report_ledger", "ledger-mid", "goal", 1.0, 1.0)],
+        required_horizon=4.0)
+    independent_ledger_simplification_target = acquire(
+        "ledger-model", "ledger-goal", "ledger-task-independent-simplification",
+        [("inspect_ledger", "s0", "ledger-mid", 3.0, 1.5),
+         ("report_ledger", "ledger-mid", "goal", 1.0, 1.0)],
+        source_epoch=5.0, required_horizon=4.0)
     independent_archive_simplification_target = acquire(
         "archive-model", "archive-goal", "archive-task-independent-simplification",
         [("prepare_archive", "s0", "archive-entry", 1.0, 1.0),
@@ -1407,7 +1419,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     # simplified family match in the independent archive domain.
     simplified_transfer_assembly, simplified_transfer_definitions = assemble(
         [space_repeat, records_simplification_source, archive_simplification_target,
-         independent_archive_simplification_target, *unrelated_simplification_sources])
+         independent_archive_simplification_target, *unrelated_simplification_sources,
+         ledger_simplification_target])
     simplified_transfer_policy = simplified_transfer_assembly.s.nodes(
         "ProcessLiftingPolicy")[0]
     simplified_transfer_assembly.inner.set_attr(
@@ -1416,7 +1429,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         simplified_transfer_policy, "require_shared_capability_invariant_for_transfer",
         0.0)
     (space_parent, records_parent, archive_target, independent_archive_parent,
-     unrelated_red_parent, unrelated_blue_parent) = simplified_transfer_definitions
+     unrelated_red_parent, unrelated_blue_parent,
+     ledger_target) = simplified_transfer_definitions
     simplified_transfer_mode = simplified_transfer_assembly.s.nodes(
         "NetworkModeState")[0]
     active_native_world = {"state": "s0", "effects": {}}
@@ -1435,6 +1449,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "prepare_space", "probe_space", "finish_space",
         "open_records", "normalize_records", "read_record", "finish_record",
         "prepare_archive", "inspect_archive", "report_archive",
+        "prepare_ledger", "inspect_ledger", "report_ledger",
         "prepare_red", "inspect_red", "finish_red",
         "prepare_blue", "inspect_blue", "finish_blue")
     for action_key in simplified_sink_actions:
@@ -1464,6 +1479,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             ("s0", "prepare_archive"): "archive-entry",
             ("archive-entry", "inspect_archive"): "archive-mid",
             ("archive-mid", "report_archive"): "goal",
+        },
+        "ledger-model": {
+            ("s0", "inspect_ledger"): "ledger-mid",
+            ("ledger-mid", "report_ledger"): "goal",
+            ("s0", "prepare_ledger"): "ledger-entry",
+            ("ledger-entry", "inspect_ledger"): "ledger-mid",
+            ("ledger-mid", "report_ledger"): "goal",
         },
         "unrelated-red-model": {
             ("s0", "prepare_red"): "red-entry",
@@ -2062,6 +2084,41 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "status"] == "target_qualified"
     assert simplified_transfer_assembly.s.node(simplified_archive_bindings[0])["attrs"][
         "target_model_id"] == "archive-model"
+    simplified_ledger_bindings = [
+        binding for binding in simplified_transfer_assembly.s.nodes(
+            "ProcedureProgramBinding")
+        if simplified_transfer_assembly.s.node(binding)["attrs"].get("family_id") ==
+        simplified_transfer_assembly.s.node(simplified_source_family)["attrs"].get(
+            "family_id") and
+        simplified_transfer_assembly.s.node(binding)["attrs"].get(
+            "target_procedure_id") == simplified_transfer_assembly.s.node(
+                ledger_target)["attrs"].get("procedure_id")]
+    assert len(simplified_ledger_bindings) == 1, {
+        "family": {key: simplified_transfer_assembly.s.node(simplified_source_family)[
+            "attrs"].get(key) for key in ("profile_mode", "program_template",
+                                          "intervention_units", "duration_bounds",
+                                          "effort_bounds")},
+        "ledger_target": {key: simplified_transfer_assembly.s.node(ledger_target)[
+            "attrs"].get(key) for key in ("role_program_term", "step_count",
+                                          "evidence_status", "feedback_chain_status")},
+        "bindings": [simplified_transfer_assembly.s.node(binding)["attrs"]
+                     for binding in simplified_transfer_assembly.s.nodes(
+                         "ProcedureProgramBinding")
+                     if simplified_transfer_assembly.s.node(binding)["attrs"].get(
+                         "target_procedure_id") == simplified_transfer_assembly.s.node(
+                             ledger_target)["attrs"].get("procedure_id")],
+    }
+    assert simplified_transfer_assembly.s.node(simplified_ledger_bindings[0])["attrs"][
+        "status"] == "target_qualified"
+    assert simplified_transfer_assembly.s.node(simplified_ledger_bindings[0])["attrs"][
+        "target_model_id"] == "ledger-model"
+    assert simplified_transfer_assembly.s.node(simplified_ledger_bindings[0])["attrs"][
+        "binding_status"] == "source_family_plus_one_target_history", \
+        simplified_transfer_assembly.s.node(simplified_ledger_bindings[0])["attrs"]
+    ledger_source_qualification = simplified_transfer_assembly.inner.neighbours(
+        simplified_ledger_bindings[0], "has_binding_qualification")[0]
+    assert simplified_transfer_assembly.s.node(ledger_source_qualification)["attrs"][
+        "target_local_history_count"] == 1
 
     # Invoke the source-qualified target revision in two frozen contexts. Each
     # step must still pass through the native sink, consumed authorization,
@@ -2127,6 +2184,93 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "receipts": tuple(receipts), "planner_expansions": 0,
         })
     assert len(simplified_invocation_runs) == 2
+
+    # Reuse the same acquired family in a second, held-out target domain. The
+    # target's operation and state labels differ, and execution still needs a
+    # fresh single-use authorization and receipt for each step.
+    def invoke_ledger_binding(binding, call_prefix, epoch_base):
+        runs = []
+        for context_index, context_id in enumerate(("ledger-frozen-a", "ledger-frozen-b")):
+            active_native_world["state"] = "s0"
+            active_native_world["effects"] = effects_by_model["ledger-model"]
+            epoch = epoch_base + context_index
+            simplified_transfer_assembly.inner.set_attr(
+                simplified_transfer_mode, "epoch", epoch)
+            call = simplified_transfer_assembly.s.add_node("ProcedureCallRequest", {
+                "call_id": f"{call_prefix}:{context_id}",
+                "task_context_id": context_id, "status": "pending",
+                "source_epoch": epoch, "entry_state_key": "s0", "goal_state_key": "goal",
+            })
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                simplified_transfer_assembly.agent, "has_procedure_call_request", call)
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                call, "calls_through_binding", binding)
+            _run_to_fixpoint(simplified_transfer_assembly)
+            executed = []
+            while simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "running":
+                selected = [action for action in simplified_transfer_assembly.inner.neighbours(
+                    call, "has_action_request")
+                    if simplified_transfer_assembly.s.node(action)["attrs"].get(
+                        "status") == "selected"]
+                assert len(selected) == 1
+                action = selected[0]
+                attrs = simplified_transfer_assembly.s.node(action)["attrs"]
+                authorization = simplified_transfer_assembly.s.add_node(
+                    "ActionAuthorization", {
+                        "status": "pending", "request_id": attrs["request_id"],
+                        "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
+                        "source_epoch": epoch,
+                    })
+                simplified_transfer_assembly.inner.add_edge_unchecked(
+                    action, "has_action_authorization", authorization)
+                assert simplified_transfer_assembly.fire_reflexes() == [attrs["action_key"]]
+                emitted = simplified_transfer_assembly.s.node(action)["attrs"]
+                assert simplified_transfer_assembly.s.node(authorization)["attrs"][
+                    "status"] == "consumed"
+                observation = simplified_transfer_assembly.s.add_node(
+                    "ProcedureActionObservation", {
+                        "status": "verified", "action_request_id": emitted["request_id"],
+                        "sink_receipt_id": emitted["sink_receipt_id"],
+                        "source_epoch": epoch,
+                        "observed_state_key": active_native_world["state"],
+                    })
+                simplified_transfer_assembly.inner.add_edge_unchecked(
+                    action, "has_procedure_action_observation", observation)
+                executed.append(action)
+                _run_to_fixpoint(simplified_transfer_assembly)
+            assert simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "completed"
+            assert active_native_world["state"] == "goal"
+            assert [simplified_transfer_assembly.s.node(action)["attrs"]["action_key"]
+                    for action in executed] == ["inspect_ledger", "report_ledger"]
+            receipts = [simplified_transfer_assembly.s.node(action)["attrs"][
+                "sink_receipt_id"] for action in executed]
+            assert len(receipts) == len(set(receipts)) == 2
+            runs.append({"context_id": context_id, "native_actions": len(executed),
+                         "receipts": tuple(receipts), "planner_expansions": 0})
+        return runs
+
+    ledger_invocation_runs = invoke_ledger_binding(
+        simplified_ledger_bindings[0], "simplified-family-ledger", 112.0)
+    assert [run["context_id"] for run in ledger_invocation_runs] == [
+        "ledger-frozen-a", "ledger-frozen-b"]
+    independent_ledger_target = import_package(
+        simplified_transfer_assembly, independent_ledger_simplification_target)
+    _run_to_fixpoint(simplified_transfer_assembly)
+    ledger_local_binding = next(binding for binding in
+        simplified_transfer_assembly.s.nodes("ProcedureProgramBinding")
+        if simplified_transfer_assembly.s.node(binding)["attrs"].get(
+            "target_procedure_id") == simplified_transfer_assembly.s.node(
+                ledger_target)["attrs"].get("procedure_id") and
+        simplified_transfer_assembly.s.node(binding)["attrs"].get("binding_status") ==
+        "independently_qualified_local_procedure")
+    ledger_local_invocation_runs = invoke_ledger_binding(
+        ledger_local_binding, "independent-local-ledger", 117.0)
+    assert [run["context_id"] for run in ledger_invocation_runs] == [
+        run["context_id"] for run in ledger_local_invocation_runs]
+    assert all(run["native_actions"] == 2 and run["planner_expansions"] == 0
+               for run in ledger_invocation_runs + ledger_local_invocation_runs)
+    assert all(len(run["receipts"]) == len(set(run["receipts"])) == 2
+               for run in ledger_invocation_runs + ledger_local_invocation_runs)
 
     independent_local_invocation_runs = []
     for context_index, context_id in enumerate(("archive-frozen-a", "archive-frozen-b")):
@@ -2357,7 +2501,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     # With source-assisted qualification disabled, the same acquired target
     # history remains present but the two source domains cannot qualify it.
     disabled_simplification_assembly, disabled_simplification_definitions = assemble(
-        [space_repeat, records_simplification_source, archive_simplification_target],
+        [space_repeat, records_simplification_source, archive_simplification_target,
+         ledger_simplification_target],
         source_assisted_target_qualification=False)
     _run_to_fixpoint(disabled_simplification_assembly)
     disabled_target_id = disabled_simplification_assembly.s.node(
@@ -2368,6 +2513,70 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "target_procedure_id") == disabled_target_id and
         disabled_simplification_assembly.s.node(binding)["attrs"].get("status") ==
         "target_qualified"]
+    disabled_ledger_id = disabled_simplification_assembly.s.node(
+        disabled_simplification_definitions[3])["attrs"]["procedure_id"]
+    assert not [binding for binding in disabled_simplification_assembly.s.nodes(
+        "ProcedureProgramBinding")
+        if disabled_simplification_assembly.s.node(binding)["attrs"].get(
+            "target_procedure_id") == disabled_ledger_id and
+        disabled_simplification_assembly.s.node(binding)["attrs"].get("status") ==
+        "target_qualified"]
+    additional_domain_cost = {
+        "target_model_id": "ledger-model",
+        "frozen_context_ids": tuple(run["context_id"]
+                                     for run in ledger_invocation_runs),
+        "target_acquisition_native_actions": len(ledger_simplification_target["steps"]),
+        "independent_second_history_native_actions":
+            len(independent_ledger_simplification_target["steps"]),
+        "source_assisted_invocation_native_actions": sum(
+            run["native_actions"] for run in ledger_invocation_runs),
+        "independent_local_invocation_native_actions": sum(
+            run["native_actions"] for run in ledger_local_invocation_runs),
+        "source_assisted_invocation_planner_expansions": sum(
+            run["planner_expansions"] for run in ledger_invocation_runs),
+        "independent_local_invocation_planner_expansions": sum(
+            run["planner_expansions"] for run in ledger_local_invocation_runs),
+        "source_assisted_counted_native_actions":
+            len(ledger_simplification_target["steps"]) + sum(
+                run["native_actions"] for run in ledger_invocation_runs),
+        "independent_local_counted_native_actions":
+            len(ledger_simplification_target["steps"]) +
+            len(independent_ledger_simplification_target["steps"]) + sum(
+                run["native_actions"] for run in ledger_local_invocation_runs),
+        "transfer_disabled_qualified_binding_count": sum(
+            disabled_simplification_assembly.s.node(binding)["attrs"].get("status") ==
+            "target_qualified"
+            for binding in disabled_simplification_assembly.s.nodes(
+                "ProcedureProgramBinding")
+            if disabled_simplification_assembly.s.node(binding)["attrs"].get(
+                "target_procedure_id") == disabled_ledger_id),
+        "matched_independent_revision_arm_present": False,
+        "full_work_accounting_complete": False,
+    }
+    assert additional_domain_cost["frozen_context_ids"] == (
+        "ledger-frozen-a", "ledger-frozen-b")
+    assert additional_domain_cost["target_acquisition_native_actions"] == 2
+    assert additional_domain_cost["independent_second_history_native_actions"] == 2
+    assert additional_domain_cost["source_assisted_invocation_native_actions"] == 4
+    assert additional_domain_cost["independent_local_invocation_native_actions"] == 4
+    assert additional_domain_cost["source_assisted_invocation_planner_expansions"] == 0
+    assert additional_domain_cost["independent_local_invocation_planner_expansions"] == 0
+    assert additional_domain_cost["source_assisted_counted_native_actions"] == 6
+    assert additional_domain_cost["independent_local_counted_native_actions"] == 8
+    assert additional_domain_cost["transfer_disabled_qualified_binding_count"] == 0
+    assert additional_domain_cost["matched_independent_revision_arm_present"] is False
+    assert additional_domain_cost["full_work_accounting_complete"] is False
+    cumulative_two_domain_native_actions = {
+        "source_assisted": partial_cost_comparison[
+            "source_assisted_total_counted_native_actions"] +
+            additional_domain_cost["source_assisted_counted_native_actions"],
+        "independent_local": partial_cost_comparison[
+            "independent_local_total_counted_native_actions"] +
+            additional_domain_cost["independent_local_counted_native_actions"],
+    }
+    assert cumulative_two_domain_native_actions == {
+        "source_assisted": 69, "independent_local": 46,
+    }
 
     evidence_assembly, _evidence_sources = assemble(
         acquired[:2], require_induced_evidence=True)

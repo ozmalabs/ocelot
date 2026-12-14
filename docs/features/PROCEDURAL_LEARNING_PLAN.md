@@ -3037,11 +3037,16 @@ The role window retains operation profile and intervention unit. Generalized
 families additionally bound duration and effort profiles. Qualification is
 separate from alignment and, when
 `require_shared_capability_invariant_for_transfer` is enabled, requires the
-same grounded capability invariant on both source procedures and the target.
+same grounded capability invariant on both source procedures and the target;
+that invariant is outcome compatibility evidence, not an authority grant.
 Ambiguous windows abstain. The matcher does not infer bindings from source
-names or a positional task-role table. Its limit is that these are symbolic
-effect roles; continuous feasibility still requires the separately documented
-manifold evidence path.
+names or a positional task-role table. Procedure bindings do not carry or
+transfer dispatch authority: each invocation action still needs a fresh,
+request-specific single-use authorization matching its action, sink route and
+epoch at the native G3 gate. This protects dispatch boundaries, but the
+procedure family does not yet compare a richer authority-scope identity if a
+caller requires one. These are symbolic effect roles; continuous feasibility
+still requires the separately documented manifold evidence path.
 
 Reran the frozen expansion/simplification comparison and full process-lifting
 module from the current checkout:
@@ -3064,3 +3069,38 @@ target domain under the same frozen-context controls, then repeat the pair
 until cumulative charged work can establish break-even or is reported
 inconclusive. Keep the transferred revisions opt-in and retest their prior
 callers.
+
+#### Simplified-family reuse in a second acquired target domain, 2026-12-14
+
+Extended the native acquired simplification comparison with a separately
+planner-acquired ledger-domain target whose operation and state labels differ
+from the archive target. The same two-source simplified family obtains a
+source-assisted binding from one ledger history. Its two-step procedure then
+completes in two frozen ledger contexts through native sinks, fresh consumed
+authorizations, unique receipts and verified observations. A transfer-disabled
+copy with the same one ledger history receives no qualified binding. A second
+independently acquired ledger history qualifies a local binding; that binding
+also completes both matched contexts with two native actions per call.
+
+Counted ledger-domain work is six native actions for source-assisted use (two
+target-acquisition actions plus four invocation actions) and eight for local
+rediscovery (the same target history, a second two-action history, and four
+invocation actions). Both invocation paths use zero planner expansions. Across
+the archive and ledger target calls in this fixture, cumulative counted native
+actions are 69 source-assisted versus 46 for independent local qualification.
+The marginal saving in this second domain does not repay earlier source and
+revision acquisition in this trial. Graph firings, teacher/developer work,
+consolidation and recovery remain uncharged; these figures do not establish
+break-even. Prior callers and broader multi-domain context families still need
+regression evaluation.
+
+Validation from the current checkout:
+`PYTHONPATH=runners/dsl/python python -m pytest
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
+tests/test_process_lifting.py -q` -> `40 passed in 36.69s`.
+This advances cross-domain reuse of an acquired simplification. The ledger
+target procedure itself is acquired locally rather than simplified locally;
+the transferred structure is the simplification family. It does not establish
+transfer of a target-derived revision into a third domain or wide coverage.
+The independent-judgment challenge, developmental later-learning test and live
+relational-consequence accounting remain open.
