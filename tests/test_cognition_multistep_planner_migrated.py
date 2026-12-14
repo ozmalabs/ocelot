@@ -14280,8 +14280,8 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
     independent_actions, independent_receipts = [], []
     local_trace = (
         ("inspect_record", "record-start", "record-lower", "record-stale"),
-        ("repair_record_local", "record-stale", "record-ready", "record-ready"),
-        ("finish_record", "record-ready", "record-goal", "record-goal"),
+        ("repair_record", "record-stale", "record-ready", "record-ready"),
+        ("locate_record", "record-ready", "record-goal", "record-goal"),
     )
     for context_index, context_id in enumerate(contexts):
         for step_index, (action_key, before, expected, observed) in enumerate(local_trace):
@@ -14300,32 +14300,16 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             independent_actions.append(action)
             independent_receipts.append(attrs["sink_receipt_id"])
 
-    independent_revision = adapter.s.add_node("ProcedureDefinition", {
-        "procedure_id": "record-independent-local-revision",
-        "version_id": "record-independent-local-revision:v1",
-        "status": "candidate", "revision_kind": "independent_local_expansion",
-        "source_model_id": "record-target-independent-model",
-        "source_task_id": "record-target-independent-task",
-        "acquisition_kind": "independent_target_local_revision",
-        "evidence_status": "same_context_receipts_verified",
-        "transfer_partition_role": "matched_comparison",
-        "entry_state_key": "record-start", "goal_state_key": "record-goal",
-        "step_count": 2,
-        "program_term": [
-            ("step", 0, "inspect_record", "record-start", "record-lower"),
-            ("step", 1, "finish_record", "record-ready", "record-goal"),
-        ],
-        "recovery_branch_step_index": 0,
-        "recovery_branch_guard_state": "record-stale",
-        "recovery_branch_resume_state": "record-ready",
-        "recovery_branch_program_term": [
-            ("step", 0, "repair_record_local", "record-stale", "record-ready"),
-        ],
-        "evidence_contexts": contexts,
-        "evidence_receipt_ids": tuple(independent_receipts),
-    })
-    adapter.inner.add_edge_unchecked(
-        adapter.agent, "has_procedure_definition", independent_revision)
+    independent_revision = record_target
+    assert adapter.s.node(independent_revision)["attrs"]["source_model_id"] == \
+        "record-domain-target-model"
+    assert adapter.s.node(independent_revision)["attrs"]["evidence_status"] == \
+        "revision_held_out_receipts_verified"
+    assert adapter.s.node(record_branch_binding)["attrs"]["status"] == "target_qualified"
+    independent_branch = adapter.inner.neighbours(
+        independent_revision, "has_recovery_branch_step")
+    assert len(independent_branch) == 1
+    assert adapter.s.node(independent_branch[0])["attrs"]["operation_key"] == "repair_record"
 
     proposal_id = record_revision_attrs["revision_proposal_id"]
     source_proposals = [node for node in adapter.s.nodes("ProcedureRevisionProposal")
@@ -14364,11 +14348,11 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
         "independent_local_revision_receipt_ids": tuple(independent_receipts),
         "parent_acquisition_action_count": 0,
         "acquired_revision_acquisition_action_count": 6,
-        "independent_local_revision_acquisition_action_count": 0,
+        "independent_local_revision_acquisition_action_count": 3,
         "unrelated_source_revision_acquisition_action_count": 6,
         "independent_revision_origin_note": (
-            "test-specified local control program with native same-context execution; "
-            "not graph-derived from an independent acquisition run"),
+            "target-local record revision with graph-inferred branch and qualified binding; "
+            "its original local acquisition used three native actions"),
         "unrelated_source_control_note": (
             "garden guard tested against record-stale; no branch dispatch"),
     })

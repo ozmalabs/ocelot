@@ -4616,8 +4616,8 @@ tracked native extension and build record were restored afterward.
 
 The same lifecycle test now records a four-arm comparison on the two frozen
 `record-blocked-context-{0,1}` contexts: the immutable planner-acquired parent,
-its graph-promoted cross-domain expansion, a separately specified target-local
-expanded control, and an unrelated garden-source expansion. The parent stops
+its graph-promoted cross-domain expansion, the independently qualified local
+record revision, and an unrelated garden-source expansion. The parent stops
 after the unexpected first effect (two receipts total); the acquired expansion
 reaches the goal with its recovery step (six receipts); the local control also
 reaches the goal with six fresh native sink receipts. The garden guard does not
@@ -4628,18 +4628,21 @@ the source-revision witness cost (six actions) from the local control's replay
 cost (six actions). The unrelated source's six-action acquisition witnesses
 are likewise recorded separately from its zero replay branch actions.
 
-The local control is deliberately labeled as test-specified: it has native
-same-context execution receipts, but is not itself produced by an independent
-graph acquisition run. This comparison therefore tests matched execution
-behavior, parent coverage and unrelated-guard rejection; it does not yet
-establish a learning advantage over independent target acquisition or a cost
-break-even. Evaluation summaries and context outcomes remain test-side. Keep
-the developmental tests for later-skill learning, judgement under mistaken
-trusted claims, and relational consequences separate; this comparison makes
-no claim about those requirements.
+The local control is the existing target-local record revision: its recovery
+step is graph-inferred from a native sink receipt and its branch binding is
+qualified. The matched replay uses that revision's `inspect_record`,
+`repair_record` and `locate_record` operations with role-mapped state labels;
+its original local acquisition used three native actions. Thus the comparison
+now includes a genuinely independent local branch qualification. It still
+does not establish a learning advantage or cost break-even: the source
+evaluation summaries and frozen context outcomes remain test-side, and the
+local revision's main path was fixture-authored. Keep the developmental tests
+for later-skill learning, judgement under mistaken trusted claims, and
+relational consequences separate; this comparison makes no claim about those
+requirements.
 
 Validation: rebuilt native extension, then
 `PYTHONPATH=runners/dsl/python python -m pytest -q
 tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
--> `1 passed in 482.65s`. Python compilation and `git diff --check` passed; the
+-> `1 passed in 484.63s`. Python compilation and `git diff --check` passed; the
 tracked native extension and build record were restored afterward.
