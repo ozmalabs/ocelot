@@ -3290,15 +3290,22 @@ advantage for source transfer. The held-out revision and fresh source witness
 still have synthetic evidence assembly in parts of the lifecycle; broad
 regression and fully paired cumulative work remain open.
 
-The next parent/revision coverage comparison must use a whole-task parent
-binding. An exploratory call through the only currently qualified binding for
-the imported ledger parent matched a two-step window, while the expanded
-revision call covers the four-step task. Its successful execution therefore
-cannot be counted as parent coverage for the same caller, and this binding is
-not a valid immutable-parent control. The acquired expansion's coverage gate
-remains open until the graph derives and executes a full-width parent binding
-on the same frozen caller contexts; do not infer new coverage or absence of
-regression from task-context labels alone.
+The immutable-parent comparison now selects the independently qualified local
+binding whose matched window starts at step zero and spans the parent's full
+four-step program. An earlier exploratory selection had taken the first
+qualified binding, which was only a two-step family window and could not serve
+as a whole-task control. On the same two frozen ledger contexts, the parent
+completes the ordinary route in four actions and fails verified-effect
+checking after one action when the first effect is blocked. The expanded
+revision retains the ordinary route in four actions and recovers the blocked
+context in five actions. Both its independently qualified local branch and
+source-family branch complete that recovered call. The paired fixture
+therefore records one retained parent caller, one newly covered caller and no
+regression in these two contexts. The comparison adds five parent-control
+receipts; the full onward lifecycle now has 33 unique action receipts. This is
+bounded evidence from one acquired target and two contexts, not a broad
+multi-domain coverage qualification; false activation, abstention and
+regression counts across the frozen multi-domain suite remain open.
 
 #### Unrelated acquired branch-family control, 2026-12-14
 

@@ -5507,6 +5507,26 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             target_revision_attrs["source_witness_context_pair"])
     import_package(branch_adapter, independent_ledger_history)
     _run_to_fixpoint(branch_adapter)
+    ledger_parent_id = branch_adapter.s.node(ledger_parent)["attrs"]["procedure_id"]
+    ledger_parent_step_count = branch_adapter.s.node(ledger_parent)["attrs"]["step_count"]
+    ledger_parent_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        ledger_parent_id and
+        branch_adapter.s.node(binding)["attrs"].get("status") == "target_qualified" and
+        branch_adapter.s.node(binding)["attrs"].get("binding_status") ==
+        "independently_qualified_local_procedure" and
+        branch_adapter.s.node(binding)["attrs"].get("matched_target_start_index") == 0 and
+        branch_adapter.s.node(binding)["attrs"].get("matched_target_step_count") ==
+        ledger_parent_step_count]
+    assert len(ledger_parent_bindings) == 1, {
+        "parent_procedure_id": ledger_parent_id,
+        "parent_step_count": ledger_parent_step_count,
+        "procedure_bindings": [branch_adapter.s.node(binding)["attrs"] for binding in
+                               branch_adapter.s.nodes("ProcedureProgramBinding")
+                               if branch_adapter.s.node(binding)["attrs"].get(
+                                   "target_procedure_id") == ledger_parent_id],
+    }
     ledger_main_bindings = [binding for binding in
         branch_adapter.s.nodes("ProcedureProgramBinding")
         if branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
@@ -5584,7 +5604,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             branch_adapter.s.node(reflex)["attrs"]["response"], ledger_sink)
 
     def invoke_ledger(call_id, epoch, block_first, *, qualification_mode,
-                      task_context_id):
+                      task_context_id, path_binding=None, expected_status="completed"):
         active_branch_binding = (ledger_bindings[0] if qualification_mode ==
                                  "source_family" else ledger_local_branch_bindings[0])
         all_ledger_branch_bindings = (*ledger_bindings,
@@ -5598,19 +5618,29 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 branch_binding, "execution_eligible", active)
             branch_adapter.inner.set_attr(branch_binding, "executable", active)
         branch_adapter.inner.set_attr(branch_mode, "epoch", float(epoch))
+        selected_binding = path_binding if path_binding is not None else ledger_main_bindings[0]
+        selected_program = branch_adapter.s.node(
+            branch_adapter.inner.neighbours(selected_binding, "has_target_procedure")[0]
+        )["attrs"]["program_term"]
+        binding_attrs = branch_adapter.s.node(selected_binding)["attrs"]
+        program_start = int(binding_attrs.get("matched_target_start_index", 0))
+        program_count = int(binding_attrs.get("matched_target_step_count",
+                                             len(selected_program)))
         call = branch_adapter.s.add_node("ProcedureCallRequest", {
             "call_id": call_id, "status": "pending",
             "task_context_id": task_context_id,
-            "source_epoch": float(epoch), "entry_state_key": ledger_program[0][3],
-            "goal_state_key": ledger_program[-1][4],
+            "source_epoch": float(epoch),
+            "entry_state_key": selected_program[program_start][3],
+            "goal_state_key": selected_program[program_start + program_count - 1][4],
         })
         branch_adapter.inner.add_edge_unchecked(
             branch_adapter.agent, "has_procedure_call_request", call)
         branch_adapter.inner.add_edge_unchecked(
-            call, "calls_through_binding", ledger_main_bindings[0])
+            call, "calls_through_binding", selected_binding)
         for _ in range(25):
             _run_to_fixpoint(branch_adapter)
-            if branch_adapter.s.node(call)["attrs"].get("status") == "completed":
+            if branch_adapter.s.node(call)["attrs"].get("status") in {
+                    "completed", "failed_verified_effect_mismatch"}:
                 break
             selected = [action for action in branch_adapter.inner.neighbours(
                 call, "has_action_request")
@@ -5641,7 +5671,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             })
             branch_adapter.inner.add_edge_unchecked(
                 action, "has_procedure_action_observation", observation)
-        assert branch_adapter.s.node(call)["attrs"]["status"] == "completed", {
+        assert branch_adapter.s.node(call)["attrs"]["status"] == expected_status, {
             "call": branch_adapter.s.node(call)["attrs"],
             "actions": [branch_adapter.s.node(action)["attrs"] for action in
                         branch_adapter.inner.neighbours(call, "has_action_request")],
@@ -5665,9 +5695,29 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "target_qualified"
     assert branch_adapter.s.node(ledger_local_branch_bindings[0])["attrs"][
         "status"] == "inactive_matched_control"
+    parent_normal_actions = invoke_ledger(
+        "ledger-parent-normal", 113.0, False, qualification_mode="source_family",
+        task_context_id="ledger-frozen-normal", path_binding=ledger_parent_bindings[0])
+    parent_blocked_actions = invoke_ledger(
+        "ledger-parent-blocked", 114.0, True, qualification_mode="source_family",
+        task_context_id="ledger-frozen-recovered", path_binding=ledger_parent_bindings[0],
+        expected_status="failed_verified_effect_mismatch")
     assert len(normal_ledger_actions) == len(ledger_program)
     assert len(recovered_ledger_actions) == len(ledger_program) + 1
     assert len(recovered_ledger_source_actions) == len(ledger_program) + 1
+    assert len(parent_normal_actions) == ledger_parent_step_count
+    assert len(parent_blocked_actions) == 1
+    acquired_parent_success_contexts = ("ledger-frozen-normal",)
+    acquired_revision_success_contexts = ("ledger-frozen-normal",
+                                          "ledger-frozen-recovered")
+    acquired_newly_covered_contexts = tuple(context for context in
+        acquired_revision_success_contexts
+        if context not in acquired_parent_success_contexts)
+    acquired_retained_contexts = tuple(context for context in
+        acquired_parent_success_contexts
+        if context in acquired_revision_success_contexts)
+    assert acquired_newly_covered_contexts == ("ledger-frozen-recovered",)
+    assert acquired_retained_contexts == ("ledger-frozen-normal",)
     assert all(any(branch_adapter.s.node(action)["attrs"].get("procedure_branch") is True
                    for action in actions)
                for actions in (recovered_ledger_actions,
@@ -5704,13 +5754,18 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     invocation_receipts = [branch_adapter.s.node(action)["attrs"]["sink_receipt_id"]
                            for action in (*normal_ledger_actions,
                                           *recovered_ledger_actions,
-                                          *recovered_ledger_source_actions)]
+                                          *recovered_ledger_source_actions,
+                                          *parent_normal_actions,
+                                          *parent_blocked_actions)]
     complete_onward_receipts = [*marginal_receipts, *invocation_receipts,
         *(step["action"]["sink_receipt_id"]
           for step in independent_ledger_history["steps"])]
-    assert len(invocation_receipts) == len(ledger_program) * 3 + 2
-    assert len(complete_onward_receipts) == 28
-    assert len(set(complete_onward_receipts)) == 28
+    assert len(invocation_receipts) == sum(map(len, (
+        normal_ledger_actions, recovered_ledger_actions,
+        recovered_ledger_source_actions, parent_normal_actions, parent_blocked_actions)))
+    assert len(complete_onward_receipts) == 28 + len(parent_normal_actions) + \
+        len(parent_blocked_actions)
+    assert len(set(complete_onward_receipts)) == len(complete_onward_receipts)
     raw_receipt_id_collision_count = (
         len(complete_onward_receipts) - len(set(complete_onward_receipts)))
     assert raw_receipt_id_collision_count == 0
@@ -5720,6 +5775,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                                *(step["action"] for step in onward_target_history["steps"]),
                                *normal_ledger_actions, *recovered_ledger_actions,
                                *recovered_ledger_source_actions,
+                               *parent_normal_actions, *parent_blocked_actions,
                                *(step["action"] for step in independent_ledger_history["steps"])]
     scoped_receipt_events = [(
         action.get("request_id"), action.get("sink_receipt_id"))
@@ -5741,6 +5797,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "ledger_local_recovery_invocation_action_count": len(recovered_ledger_actions),
         "ledger_source_family_recovery_invocation_action_count": len(
             recovered_ledger_source_actions),
+        "ledger_parent_normal_control_action_count": len(parent_normal_actions),
+        "ledger_parent_blocked_control_action_count": len(parent_blocked_actions),
+        "acquired_revision_parent_success_contexts": acquired_parent_success_contexts,
+        "acquired_revision_success_contexts": acquired_revision_success_contexts,
+        "acquired_revision_newly_covered_contexts": acquired_newly_covered_contexts,
+        "acquired_revision_retained_contexts": acquired_retained_contexts,
+        "acquired_revision_regressions": (),
         "ledger_local_recovery_qualification_basis": "independently_qualified_local_branch",
         "ledger_source_recovery_qualification_basis": "source_family_binding_only",
         "ledger_planner_expansion_count": 1,
