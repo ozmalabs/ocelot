@@ -2201,6 +2201,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     def invoke_ledger_binding(binding, call_prefix, epoch_base):
         runs = []
         for context_index, context_id in enumerate(("ledger-frozen-a", "ledger-frozen-b")):
+            graph_size_before = (simplified_transfer_assembly.s.node_count(),
+                                 simplified_transfer_assembly.s.edge_count())
+            graph_rule_progress_steps = 0
             active_native_world["state"] = "s0"
             active_native_world["effects"] = effects_by_model["ledger-model"]
             epoch = epoch_base + context_index
@@ -2215,7 +2218,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 simplified_transfer_assembly.agent, "has_procedure_call_request", call)
             simplified_transfer_assembly.inner.add_edge_unchecked(
                 call, "calls_through_binding", binding)
-            _run_to_fixpoint(simplified_transfer_assembly)
+            graph_rule_progress_steps += _run_to_fixpoint(simplified_transfer_assembly)
             executed = []
             while simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "running":
                 selected = [action for action in simplified_transfer_assembly.inner.neighbours(
@@ -2247,7 +2250,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 simplified_transfer_assembly.inner.add_edge_unchecked(
                     action, "has_procedure_action_observation", observation)
                 executed.append(action)
-                _run_to_fixpoint(simplified_transfer_assembly)
+                graph_rule_progress_steps += _run_to_fixpoint(
+                    simplified_transfer_assembly)
             assert simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "completed"
             assert active_native_world["state"] == "goal"
             assert [simplified_transfer_assembly.s.node(action)["attrs"]["action_key"]
@@ -2255,8 +2259,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             receipts = [simplified_transfer_assembly.s.node(action)["attrs"][
                 "sink_receipt_id"] for action in executed]
             assert len(receipts) == len(set(receipts)) == 2
-            runs.append({"context_id": context_id, "native_actions": len(executed),
-                         "receipts": tuple(receipts), "planner_expansions": 0})
+            graph_size_after = (simplified_transfer_assembly.s.node_count(),
+                                simplified_transfer_assembly.s.edge_count())
+            runs.append({
+                "context_id": context_id, "native_actions": len(executed),
+                "receipts": tuple(receipts), "planner_expansions": 0,
+                "graph_rule_progress_steps": graph_rule_progress_steps,
+                "graph_node_delta": graph_size_after[0] - graph_size_before[0],
+                "graph_edge_delta": graph_size_after[1] - graph_size_before[1],
+            })
         return runs
 
     ledger_invocation_runs = invoke_ledger_binding(
@@ -2546,6 +2557,18 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             run["planner_expansions"] for run in ledger_invocation_runs),
         "independent_local_invocation_planner_expansions": sum(
             run["planner_expansions"] for run in ledger_local_invocation_runs),
+        "source_assisted_invocation_graph_rule_progress_steps": sum(
+            run["graph_rule_progress_steps"] for run in ledger_invocation_runs),
+        "independent_local_invocation_graph_rule_progress_steps": sum(
+            run["graph_rule_progress_steps"] for run in ledger_local_invocation_runs),
+        "source_assisted_invocation_graph_node_delta": sum(
+            run["graph_node_delta"] for run in ledger_invocation_runs),
+        "independent_local_invocation_graph_node_delta": sum(
+            run["graph_node_delta"] for run in ledger_local_invocation_runs),
+        "source_assisted_invocation_graph_edge_delta": sum(
+            run["graph_edge_delta"] for run in ledger_invocation_runs),
+        "independent_local_invocation_graph_edge_delta": sum(
+            run["graph_edge_delta"] for run in ledger_local_invocation_runs),
         "source_assisted_counted_native_actions":
             len(ledger_simplification_target["steps"]) + sum(
                 run["native_actions"] for run in ledger_invocation_runs),
@@ -2571,6 +2594,14 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert additional_domain_cost["independent_local_invocation_native_actions"] == 4
     assert additional_domain_cost["source_assisted_invocation_planner_expansions"] == 0
     assert additional_domain_cost["independent_local_invocation_planner_expansions"] == 0
+    assert additional_domain_cost[
+        "source_assisted_invocation_graph_rule_progress_steps"] == 6
+    assert additional_domain_cost[
+        "independent_local_invocation_graph_rule_progress_steps"] == 6
+    assert additional_domain_cost["source_assisted_invocation_graph_node_delta"] == 16
+    assert additional_domain_cost["independent_local_invocation_graph_node_delta"] == 16
+    assert additional_domain_cost["source_assisted_invocation_graph_edge_delta"] == 32
+    assert additional_domain_cost["independent_local_invocation_graph_edge_delta"] == 32
     assert additional_domain_cost["source_assisted_counted_native_actions"] == 6
     assert additional_domain_cost["independent_local_counted_native_actions"] == 8
     assert additional_domain_cost["transfer_disabled_qualified_binding_count"] == 0

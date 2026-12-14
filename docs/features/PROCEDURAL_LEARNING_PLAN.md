@@ -3159,3 +3159,24 @@ Validation from the current checkout:
  tests/test_process_lifting.py -q` -> `41 passed in 37.08s`.
 The broader acquired held-out coverage and cross-domain regression margins,
 full work accounting, and break-even remain open.
+
+#### Ledger invocation graph-work accounting, 2026-12-14
+
+The matched two-domain ledger trial now samples the native fixpoint helper's
+rule-progress steps and graph size around each transferred and independently
+qualified invocation. Across two calls per arm, both paths produce six
+rule-progress steps, 16 graph nodes and 32 edges, in addition to the already
+recorded four sink actions and zero planner expansions. Thus the two-action
+marginal saving for source-assisted acquisition is a saved second local
+history; there is no measured graph-work or invocation-work saving in this
+pair. The graph deltas cover calls, action requests, authorizations and
+observations; they do not include source acquisition, induction, revision
+discovery, family formation, target adaptation, teacher/human work,
+consolidation, recovery or rollback.
+
+Validation from the current checkout:
+`PYTHONPATH=runners/dsl/python python -m pytest
+ tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
+ tests/test_process_lifting.py -q` -> `40 passed in 38.31s`.
+The action-only cumulative comparison remains inconclusive on break-even and
+must not be read as a total-work advantage.
