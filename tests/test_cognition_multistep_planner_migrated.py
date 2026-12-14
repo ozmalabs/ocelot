@@ -2435,7 +2435,6 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert third_domain_cost["source_assisted_counted_native_actions"] == 6
     assert third_domain_cost["independent_local_counted_native_actions"] == 8
     assert third_domain_cost["full_work_accounting_complete"] is False
-
     independent_local_invocation_runs = []
     for context_index, context_id in enumerate(("archive-frozen-a", "archive-frozen-b")):
         active_native_world["state"] = "s0"
@@ -2851,6 +2850,17 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     }
     assert cumulative_two_domain_native_actions == {
         "source_assisted": 69, "independent_local": 46,
+    }
+    cumulative_three_domain_counted_native_actions = {
+        "source_assisted": cumulative_two_domain_native_actions[
+            "source_assisted"] +
+            third_domain_cost["source_assisted_counted_native_actions"],
+        "independent_local": cumulative_two_domain_native_actions[
+            "independent_local"] +
+            third_domain_cost["independent_local_counted_native_actions"],
+    }
+    assert cumulative_three_domain_counted_native_actions == {
+        "source_assisted": 75, "independent_local": 54,
     }
 
     evidence_assembly, _evidence_sources = assemble(

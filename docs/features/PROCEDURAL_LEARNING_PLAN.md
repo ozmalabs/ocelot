@@ -3246,11 +3246,14 @@ use (two target-acquisition actions and four invocation actions), versus
 eight for independent local qualification (the same target history, a second
 two-action history and four invocation actions). Across two calls per arm,
 invocation graph work is equal: six rule-progress steps, 16 nodes and 32 edges.
+Across the three measured target domains, cumulative counted native actions
+are 75 source-assisted versus 54 independent-local. The source-assisted arm
+has not reached action-count break-even in this observed set.
 These are marginal counts; source discovery, prior archive/ledger trials,
 revision promotion, acquisition graph work, teacher/developer effort,
 consolidation, recovery and rollback are not included. This third-domain
 extension therefore demonstrates additional transfer coverage, not a
-break-even result or general safe widening.
+full-work break-even result or general safe widening.
 
 Validation from the current checkout:
 `PYTHONPATH=runners/dsl/python python -m pytest
