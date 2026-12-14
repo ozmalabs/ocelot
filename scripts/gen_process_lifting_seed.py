@@ -2601,6 +2601,8 @@ def inherit_qualified_parent_path_to_expansion_revision_rule():
             Eq(A("parent_binding", "matched_target_start_index"), L(0)),
             Eq(A("parent_binding", "matched_target_step_count"), A("parent", "step_count")),
             Eq(A("revision", "step_count"), A("parent", "step_count")),
+            _authority_scope_window_coverage(
+                "pol", "revision", L(0), A("revision", "step_count")),
             Eq(A("revision", "program_term"), A("parent", "program_term")),
             Eq(A("revision", "role_program_term"), A("parent", "role_program_term")),
             Eq(A("revision", "entry_state_key"), A("parent", "entry_state_key")),
@@ -5178,21 +5180,46 @@ def ground_simplified_recovery_step_rule():
         batch=False)
 
 
-def retain_expanded_main_path_receipts_rule():
-    existing = Exists(N("version", "has_procedure_step"), "old_step",
-                      Eq(V("old_step"), V("step")))
+def retain_expanded_main_path_receipts_rule(imagined_observation=False):
+    observation_edge = ("has_action_observation" if imagined_observation else
+                        "has_procedure_action_observation")
     program_index = {"type": "Minus", "a": A("step", "step_index"), "b": L(1)}
     program_step = IndexAt(A("parent", "program_term"), program_index)
+    rule_name = ("pl_retain_parent_receipt_steps_on_expanded_main_path_from_imagined_observation"
+                 if imagined_observation else
+                 "pl_retain_parent_receipt_steps_on_expanded_main_path")
+    profile_count = Count(N("source_action", "has_action_profile_observation"))
+    measured_profile = Exists(
+        N("source_action", "has_action_profile_observation"), "source_profile",
+        And(Eq(A("source_profile", "status"), L("verified")),
+            Eq(A("source_profile", "evidence_origin"), L("native_sink_measurement")),
+            Eq(A("source_profile", "action_request_id"), A("source_action", "request_id")),
+            Eq(A("source_profile", "sink_receipt_id"), A("source_action", "sink_receipt_id")),
+            Eq(A("source_profile", "source_epoch"), A("source_action", "source_epoch")),
+            Eq(A("source_profile", "observed_state_key"), A("step", "expected_state_key")),
+            Eq(A("source_profile", "observed_duration"), A("step", "effect_duration")),
+            Eq(A("source_profile", "observed_effort"), A("step", "required_effort")),
+            Eq(A("source_profile", "observed_intervention_unit"),
+               A("step", "intervention_unit"))))
+    profile_matches = Or(
+        And(Eq(profile_count, L(0)),
+            Eq(A("step", "effect_duration"), _step_field(program_step, 5)),
+            Eq(A("step", "effect_values"), _step_field(program_step, 6)),
+            Eq(A("step", "required_effort"), _step_field(program_step, 7)),
+            Eq(A("step", "intervention_unit"), _step_field(program_step, 10))),
+        And(Eq(profile_count, L(1)), measured_profile))
+    existing = Exists(N("version", "has_procedure_step"), "old_step",
+                      Eq(V("old_step"), V("step")))
     return rule(
-        "pl_retain_parent_receipt_steps_on_expanded_main_path", OFFLINE_AREA, 49,
-        "Retain the parent's exact receipt-linked main-path steps on an expanded revision whose linear program is unchanged; the new guarded recovery branch remains separate and is not claimed to have those receipts.",
+        rule_name, OFFLINE_AREA, 49,
+        "Retain the parent's exact receipt-linked main-path steps on an expanded revision whose linear program is unchanged; compare action and state bindings while preserving the same measured step record, and keep the new guarded branch separate.",
         [["agent", "has_process_lifting_policy", "pol"],
          ["agent", "has_procedure_definition", "version"],
          ["version", "revises_procedure", "parent"],
          ["parent", "has_procedure_step", "step"],
          ["step", "derived_from_action_request", "source_action"],
          ["source_action", "has_action_authorization", "source_auth"],
-         ["source_action", "has_procedure_action_observation", "source_obs"]],
+         ["source_action", observation_edge, "source_obs"]],
         And(policy_on(),
             Eq(A("version", "status"), L("candidate")),
             Eq(A("version", "revision_kind"), L("expand_guarded_recovery_branch")),
@@ -5203,12 +5230,7 @@ def retain_expanded_main_path_receipts_rule():
             Eq(A("step", "operation_key"), _step_field(program_step, 2)),
             Eq(A("step", "precondition_state_key"), _step_field(program_step, 3)),
             Eq(A("step", "expected_state_key"), _step_field(program_step, 4)),
-            Eq(A("step", "effect_duration"), _step_field(program_step, 5)),
-            Eq(A("step", "effect_values"), _step_field(program_step, 6)),
-            Eq(A("step", "required_effort"), _step_field(program_step, 7)),
-            Eq(A("step", "effect_times"), _step_field(program_step, 8)),
-            Eq(A("step", "effect_widths"), _step_field(program_step, 9)),
-            Eq(A("step", "intervention_unit"), _step_field(program_step, 10)),
+            profile_matches,
             Eq(A("source_action", "status"), L("emitted")),
             Eq(A("source_action", "request_id"), A("step", "source_request_id")),
             Eq(A("source_action", "action_key"), A("step", "operation_key")),
@@ -5574,6 +5596,7 @@ def build():
                   align_target_to_branch_family_rule(),
                   qualify_local_branch_from_independent_histories_rule(),
                   retain_expanded_main_path_receipts_rule(),
+                  retain_expanded_main_path_receipts_rule(imagined_observation=True),
                   retain_unchanged_simplified_step_lineage_rule(),
                   retain_unchanged_simplified_step_lineage_rule(imagined_observation=True),
                   qualify_simplified_version_for_recall_rule(),

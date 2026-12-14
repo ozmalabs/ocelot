@@ -1205,11 +1205,28 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             observation = adapter.inner.neighbours(source_action, "has_action_observation")[0]
             profile_observation = adapter.inner.neighbours(
                 source_action, "has_action_profile_observation")[0]
+            action_scopes = adapter.inner.neighbours(source_action, "has_authority_scope")
+            if scope_authority:
+                assert len(action_scopes) == 1, {
+                    "action": source_action_attrs,
+                    "authorization": adapter.s.node(auth)["attrs"],
+                    "scope_nodes": adapter.s.nodes("ControlAuthorityScope"),
+                }
             scope_nodes = adapter.inner.neighbours(step, "has_authority_scope")
             if scope_authority:
-                assert len(scope_nodes) == 1
+                assert len(scope_nodes) == 1, {
+                    "step": step_attrs, "action": source_action_attrs,
+                    "authorization": adapter.s.node(auth)["attrs"],
+                    "action_scope_ids": action_scopes,
+                    "scope_attrs": [adapter.s.node(scope)["attrs"]
+                                    for scope in adapter.s.nodes("ControlAuthorityScope")],
+                }
                 step_scope_attrs = dict(adapter.s.node(scope_nodes[0])["attrs"])
                 assert step_scope_attrs["scope_token"] == step_attrs["authority_scope_token"]
+                assert action_scopes == scope_nodes, {
+                    "step": step_attrs, "action": source_action_attrs,
+                    "action_scope_ids": action_scopes,
+                }
             else:
                 step_scope_attrs = None
             package["steps"].append({
@@ -1264,12 +1281,14 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         acquire("space-model", "space-goal", "space-task",
                 [("prepare_space", "s0", "space-entry", 1.0, 1.0),
                  ("probe_space", "space-entry", "space-mid", 2.0, 1.0),
-                 ("finish_space", "space-mid", "goal", 6.0, 1.0)]),
+                 ("finish_space", "space-mid", "goal", 6.0, 1.0)],
+                scope_authority=True),
         acquire("records-model", "records-goal", "records-task",
                 [("open_records", "s0", "records-entry", 1.0, 1.0),
                  ("normalize_records", "records-entry", "records-ready", 1.0, 1.0),
                  ("read_record", "records-ready", "record-mid", 4.0, 2.0),
-                 ("finish_record", "record-mid", "goal", 12.0, 2.0)]),
+                 ("finish_record", "record-mid", "goal", 12.0, 2.0)],
+                scope_authority=True),
         acquire("cell-model", "cell-goal", "cell-task-a",
                 [("prepare_cell", "s0", "cell-entry", 1.0, 1.0),
                  ("inspect_cell", "cell-entry", "cell-mid", 3.0, 1.5),
@@ -1298,7 +1317,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
          ("inspect_archive", "archive-entry", "archive-mid", 3.0, 1.5),
          ("locate_archive", "archive-mid", "archive-core-done", 9.0, 1.5),
          ("verify_archive", "archive-core-done", "archive-verified", 1.0, 1.0),
-         ("report_archive", "archive-verified", "goal", 1.0, 1.0)])
+         ("report_archive", "archive-verified", "goal", 1.0, 1.0)],
+        scope_authority=True)
     onward_target_history = acquire(
         "ledger-model", "ledger-goal", "ledger-task-onward-transfer",
         [("prepare_ledger", "s0", "ledger-entry", 1.0, 1.0),
@@ -1318,7 +1338,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                  ("inspect_archive", "archive-entry", "archive-mid", 3.0, 1.5),
                  ("locate_archive", "archive-mid", "archive-core-done", 9.0, 1.5),
                  ("verify_archive", "archive-core-done", "archive-verified", 1.0, 1.0),
-                 ("report_archive", "archive-verified", "goal", 1.0, 1.0)])
+                 ("report_archive", "archive-verified", "goal", 1.0, 1.0)],
+                scope_authority=True)
         for suffix in ("a", "b")
     ]
     baseline_query = acquire(
@@ -6314,6 +6335,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     branch_adapter, branch_parents = assemble(acquired[:2])
     branch_policy = branch_adapter.s.nodes("ProcessLiftingPolicy")[0]
     branch_adapter.inner.set_attr(branch_policy, "branch_transfer_enabled", 1.0)
+    branch_adapter.inner.set_attr(branch_policy, "require_authority_scope_for_transfer", 1.0)
     branch_mode = branch_adapter.inner.neighbours(
         branch_adapter.agent, "has_network_mode_state")[0]
 
@@ -6497,10 +6519,21 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 branch_adapter.s.node(reflex)["attrs"]["response"], apply_branch_effect)
         branch_adapter.inner.set_attr(branch_mode, "epoch", float(epoch))
         request_id = f"{context_id}:{operation}"
+        scope_token = f"authority:branch:{version_id}"
+        scope = next((node for node in branch_adapter.s.nodes("ControlAuthorityScope")
+                      if branch_adapter.s.node(node)["attrs"].get("scope_token") ==
+                      scope_token), None)
+        if scope is None:
+            scope = branch_adapter.s.add_node("ControlAuthorityScope", {
+                "scope_id": scope_token, "scope_token": scope_token,
+                "procedure_version_id": version_id,
+            })
         action = branch_adapter.s.add_node("ActionRequest", {
             "request_id": request_id, "status": "selected", "action_key": operation,
             "task_context_id": context_id,
             "sink_route": route, "source_epoch": float(epoch),
+            "authority_scope_required": True,
+            "authority_scope_token": scope_token,
             "precondition_state_key": guard, "expected_state_key": resume,
             "effect_duration": duration, "effect_values": [[0.0]],
             "required_effort": [1.0], "effect_times": [[0.0]],
@@ -6511,6 +6544,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         authorization = branch_adapter.s.add_node("ActionAuthorization", {
             "status": "pending", "request_id": request_id, "action_key": operation,
             "sink_route": route, "source_epoch": float(epoch),
+            "authority_scope_token": scope_token,
         })
         branch_adapter.inner.add_edge_unchecked(
             action, "has_action_authorization", authorization)
@@ -6518,6 +6552,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         action_attrs = branch_adapter.s.node(action)["attrs"]
         assert action_attrs["status"] == "emitted"
         assert branch_adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+        assert branch_adapter.inner.neighbours(action, "has_authority_scope") == [scope]
         observed_state = world_state["state"] if world_state is not None else resume
         assert observed_state == resume
         observation = branch_adapter.s.add_node("ProcedureActionObservation", {
@@ -6855,11 +6890,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         branch_adapter.s.node(node)["attrs"].get("status") == "target_qualified" and
         branch_adapter.s.node(node)["attrs"].get("binding_status") ==
         "expanded_parent_path_qualified"]
-    assert len(target_main_bindings) == 1, {
-        "bindings": [branch_adapter.s.node(node)["attrs"] for node in
-                     branch_adapter.s.nodes("ProcedureProgramBinding")],
-        "target": branch_adapter.s.node(target_revision)["attrs"],
-    }
+    assert len(target_main_bindings) == 1
     target_main_binding = target_main_bindings[0]
     archive_parent_id = branch_adapter.s.node(target_parent)["attrs"]["procedure_id"]
     archive_parent_steps = branch_adapter.s.node(target_parent)["attrs"]["step_count"]
@@ -6992,17 +7023,28 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                                                       block_first, warmup_required,
                                                       target_warmup_state.get(
                                                           attrs["task_context_id"], False))
-            authorization = branch_adapter.s.add_node("ActionAuthorization", {
+            authorization_attrs = {
                 "status": "pending", "request_id": attrs["request_id"],
                 "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
                 "source_epoch": attrs["source_epoch"],
-            })
+            }
+            if attrs.get("authority_scope_required"):
+                assert attrs.get("authority_scope_token")
+                authorization_attrs["authority_scope_token"] = \
+                    attrs["authority_scope_token"]
+            authorization = branch_adapter.s.add_node(
+                "ActionAuthorization", authorization_attrs)
             branch_adapter.inner.add_edge_unchecked(
                 action, "has_action_authorization", authorization)
             assert branch_adapter.fire_reflexes() == [attrs["action_key"]]
             emitted = branch_adapter.s.node(action)["attrs"]
             assert emitted["status"] == "emitted"
             assert branch_adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+            if attrs.get("authority_scope_required"):
+                action_scopes = branch_adapter.inner.neighbours(action, "has_authority_scope")
+                assert len(action_scopes) == 1
+                assert branch_adapter.s.node(action_scopes[0])["attrs"]["scope_token"] == \
+                    attrs["authority_scope_token"]
             observed_state = target_worlds[attrs["request_id"]][0]
             observation = branch_adapter.s.add_node("ProcedureActionObservation", {
                 "status": "verified", "action_request_id": attrs["request_id"],

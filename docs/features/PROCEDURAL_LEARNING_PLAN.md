@@ -4365,3 +4365,29 @@ receipt-linked evidence; they do not yet run the acquired multi-domain branch
 revision with scoped G3 actions through invocation, revision failure and
 parent fallback. The larger matched lifecycle remains required before
 claiming scope-gated revision transfer.
+
+#### Acquired scope-gated expansion retention check, 2026-12-15
+
+The acquisition fixture now also creates authority-scoped planner actions,
+and the guarded expansion inherits parent main-path receipts only when the
+revision window has complete matching authority scopes. A focused unit fixture
+checks retention from `ImaginedActionObservation` evidence and the
+process-lifting suite passes (`52 passed`).
+
+The acquired cross-domain lifecycle does not yet pass with scope-gated
+expansion. Using a release-built native extension, it reaches the held-out
+archive revision after source-family and target qualification, but no
+`ProcedureStep` nodes are retained on that revision, so the expected
+`expanded_parent_path_qualified` binding is absent (`1 failed in 251.83s`).
+Parent steps are present with matching action, receipt, consumed authorization,
+scope, observation, and native profile evidence. The next step is to isolate
+which revision-to-parent retention predicate fails, then rerun the full
+acquired lifecycle through invocation, failed-revision rollback, and parent
+fallback. Keep scope-gated transfer opt-in until that lifecycle passes.
+
+The developmental checks from the linked teaching plan remain a separate
+required evidence arm: show that a reused acquired procedure improves later
+learning, that Jabberwock can reject a trusted but mistaken teacher while
+preserving independent judgement, and that compression retains relational
+consequences as evidence distinct from decision weights. None of those outcomes
+is established by the present retention fixtures.

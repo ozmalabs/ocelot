@@ -3129,6 +3129,74 @@ def test_expanded_revision_retains_receipts_only_for_unchanged_main_path():
     assert parent_steps[1] in agent.s.neighbours(mismatched_evidence, "has_procedure_step")
 
 
+def test_expanded_revision_retains_scoped_planner_steps_with_imagined_receipts():
+    agent = _procedure_family_agent()
+    policy = agent.nodes("ProcessLiftingPolicy")[0]
+    agent.s.set_attr(policy, "require_authority_scope_for_transfer", 1.0)
+    program = [("step", 0, "inspect", "start", "goal", 1.0,
+                [[0.0]], [1.0], [[0.0]], [1.0], "unit")]
+    scope = agent.s.add_node("ControlAuthorityScope", {
+        "scope_id": "parent-step-scope", "scope_token": "scope:parent-step",
+    })
+    action = agent.s.add_node("ActionRequest", {
+        "status": "emitted", "request_id": "parent-request",
+        "action_key": "inspect", "sink_route": "native:inspect",
+        "source_epoch": 3.0, "sink_receipt_id": "parent-receipt",
+        "authority_scope_required": True, "authority_scope_token": "scope:parent-step",
+    })
+    authorization = agent.s.add_node("ActionAuthorization", {
+        "status": "consumed", "request_id": "parent-request", "action_key": "inspect",
+        "sink_route": "native:inspect", "source_epoch": 3.0,
+        "authority_scope_token": "scope:parent-step",
+    })
+    observation = agent.s.add_node("ImaginedActionObservation", {
+        "status": "verified", "action_request_id": "parent-request",
+        "sink_receipt_id": "parent-receipt", "source_epoch": 3.0,
+        "observed_state_key": "goal",
+    })
+    parent = agent.s.add_node("ProcedureDefinition", {
+        "procedure_id": "scoped-planner-parent", "version_id": "scoped-planner-parent:v1",
+        "status": "candidate", "evidence_status": "whole_path_receipt_verified",
+        "feedback_chain_status": "verified", "source_model_id": "model-a",
+        "source_task_id": "task-a", "step_count": 1, "program_term": program,
+    })
+    step = agent.s.add_node("ProcedureStep", {
+        "step_id": "scoped-planner-parent:step:1", "step_index": 1,
+        "binding_status": "source_local_verified", "operation_key": "inspect",
+        "precondition_state_key": "start", "expected_state_key": "goal",
+        "effect_duration": 1.0, "effect_values": [[0.0]],
+        "required_effort": [1.0], "intervention_unit": "unit",
+        "source_request_id": "parent-request", "source_receipt_id": "parent-receipt",
+        "source_epoch": 3.0, "authority_scope_token": "scope:parent-step",
+    })
+    revision = agent.s.add_node("ProcedureDefinition", {
+        "procedure_id": "scoped-planner-expansion", "version_id": "scoped-planner-expansion:v1",
+        "status": "candidate", "revision_kind": "expand_guarded_recovery_branch",
+        "evidence_status": "revision_held_out_receipts_verified",
+        "feedback_chain_status": "verified", "source_model_id": "model-a",
+        "source_task_id": "task-a", "step_count": 1, "program_term": program,
+    })
+    for source, edge, target in (
+        (agent.ag, "has_procedure_definition", parent),
+        (agent.ag, "has_procedure_definition", revision),
+        (revision, "revises_procedure", parent),
+        (parent, "has_procedure_step", step),
+        (step, "derived_from_action_request", action),
+        (step, "has_authority_scope", scope),
+        (action, "has_authority_scope", scope),
+        (action, "has_action_authorization", authorization),
+        (action, "has_action_observation", observation),
+    ):
+        agent.s.add_edge(source, edge, target, {})
+
+    for _ in range(4):
+        agent.s.tick(1000)
+
+    assert agent.s.neighbours(revision, "has_procedure_step") == [step]
+    assert agent.s.neighbours(step, "has_authority_scope") == [scope]
+    assert agent.attrs(step)["authority_scope_token"] == "scope:parent-step"
+
+
 def test_target_alignment_rejects_same_source_and_incompatible_structure():
     same_source = _procedure_family_agent()
     _procedure_definition(same_source, "spatial-a", "spatial-model", "spatial-task-a",
