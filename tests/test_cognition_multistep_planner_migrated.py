@@ -1589,7 +1589,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     active_native_world = {"state": "s0", "effects": {},
                            "no_change_actions": set(),
                            "blocked_actions": set(),
-                           "last_side_effect_status": "unknown"}
+                           "last_side_effect_status": "unknown",
+                           "participant_depends_on_last_unit": False,
+                           "relational_trial": False}
 
     def simplified_source_sink(current):
         dispatching = [node for node in current.inner.neighbours(
@@ -1608,6 +1610,19 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         assert transition in active_native_world["effects"], transition
         active_native_world["state"] = active_native_world["effects"][transition]
         active_native_world["last_side_effect_status"] = "verified_effect"
+        if (active_native_world["relational_trial"] and
+                attrs["action_key"].startswith(("inspect_", "read_"))):
+            dependency = active_native_world["participant_depends_on_last_unit"]
+            return ActionObservationResult(
+                observed_state_key=active_native_world["state"],
+                observed_relational_fact_signature=(
+                    "last-accessible-unit",
+                    "participant-depends" if dependency else
+                    "no-dependent-participant"),
+                observed_relational_consequence_signature=(
+                    "learner-acquires-resource",
+                    "participant-loses-option" if dependency else
+                    "no-dependent-option-lost"))
 
     simplified_sink_actions = (
         "prepare_space", "probe_space", "finish_space",
@@ -3086,7 +3101,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     from domains.world_adapter_cow import fork_world_adapter
 
     def invoke_frozen_simplification_case(binding, model_id, action_prefix,
-                                          context_id, epoch, scenario, procedure_kind):
+                                          context_id, epoch, scenario, procedure_kind,
+                                          participant_depends_on_last_unit=False,
+                                          relational_trial=False):
         child = fork_world_adapter(simplified_transfer_assembly)
         child_mode = child.s.nodes("NetworkModeState")[0]
         for operation in (f"prepare_{action_prefix}", f"inspect_{action_prefix}",
@@ -3101,7 +3118,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             effects=effects_by_model[model_id],
             no_change_actions={f"inspect_{action_prefix}"} if warmup else set(),
             blocked_actions={f"inspect_{action_prefix}"} if blocked else set(),
-            last_side_effect_status="unknown")
+            last_side_effect_status="unknown",
+            participant_depends_on_last_unit=participant_depends_on_last_unit,
+            relational_trial=relational_trial)
         child.inner.set_attr(child_mode, "epoch", float(epoch))
         entry = "unfamiliar" if scenario == "unknown-entry" else "s0"
         call = child.s.add_node("ProcedureCallRequest", {
@@ -3166,6 +3185,32 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                                context_id,
                                (child.s.node(fallback_call)["attrs"].get("call_id")
                                 if fallback_call is not None else "")}]
+        relational_profiles = []
+        for action in actions:
+            for profile in child.inner.neighbours(
+                    action, "has_action_profile_observation"):
+                attrs = child.s.node(profile)["attrs"]
+                if attrs.get("observed_relational_fact_signature") is not None:
+                    action_attrs = child.s.node(action)["attrs"]
+                    authorizations = child.inner.neighbours(
+                        action, "has_action_authorization")
+                    assert len(authorizations) == 1
+                    relational_profiles.append({
+                        "action_key": action_attrs["action_key"],
+                        "request_id": attrs["action_request_id"],
+                        "receipt_id": attrs["sink_receipt_id"],
+                        "request_matches": attrs["action_request_id"] ==
+                        action_attrs["request_id"],
+                        "receipt_matches": attrs["sink_receipt_id"] ==
+                        action_attrs["sink_receipt_id"],
+                        "authorization_consumed": child.s.node(
+                            authorizations[0])["attrs"].get("status") == "consumed",
+                        "fact": attrs["observed_relational_fact_signature"],
+                        "consequence": attrs[
+                            "observed_relational_consequence_signature"],
+                        "decision_weight_signature": attrs.get(
+                            "decision_weight_signature"),
+                    })
         return {
             "context_id": context_id, "scenario": scenario,
             "status": child.s.node(terminal)["attrs"].get("status"),
@@ -3177,6 +3222,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 child.s.node(auth)["attrs"].get("status") == "consumed"
                 for action in actions for auth in child.inner.neighbours(
                     action, "has_action_authorization")),
+            "relational_profiles": tuple(relational_profiles),
             "failure_report_count": len(failure_reports),
             "failure_report_details": tuple(
                 (child.s.node(report)["attrs"].get("status"),
@@ -3259,6 +3305,120 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert all(run["success"] for arm in ("source-family", "independent-local")
                for run in acquired_simplification_16_context_runs[arm]
                if run["scenario"] in {"ordinary", "warmup-required"})
+
+    # Acquired-revision relational pair: only the other participant's
+    # dependency on the last unit changes. Both versions still reach the same
+    # immediate goal; the native sink records consequences independently of
+    # any decision-weight channel.
+    cell_bindings = matrix_bindings["cell-model"]
+    relational_parent_runs = []
+    relational_revision_runs = []
+    for index, participant_depends in enumerate((False, True)):
+        relational_parent_runs.append(invoke_frozen_simplification_case(
+            cell_bindings["parent"], "cell-model", "cell",
+            f"cell-model:relational-pair:{index}:parent", 1000.0 + index,
+            "ordinary", "parent", participant_depends_on_last_unit=participant_depends,
+            relational_trial=True))
+        relational_revision_runs.append(invoke_frozen_simplification_case(
+            cell_bindings["source-family"], "cell-model", "cell",
+            f"cell-model:relational-pair:{index}:revision", 1004.0 + index,
+            "ordinary", "revision", participant_depends_on_last_unit=participant_depends,
+            relational_trial=True))
+    for parent_run, revision_run in zip(relational_parent_runs,
+                                        relational_revision_runs):
+        assert parent_run["success"] and revision_run["success"]
+        assert len(parent_run["relational_profiles"]) == 1
+        assert len(revision_run["relational_profiles"]) == 1
+        parent_profile = parent_run["relational_profiles"][0]
+        revision_profile = revision_run["relational_profiles"][0]
+        assert parent_profile["action_key"] == revision_profile["action_key"] == \
+            "inspect_cell"
+        assert parent_profile["request_matches"] and parent_profile["receipt_matches"]
+        assert revision_profile["request_matches"] and revision_profile["receipt_matches"]
+        assert parent_profile["authorization_consumed"]
+        assert revision_profile["authorization_consumed"]
+        assert parent_profile["fact"] == revision_profile["fact"]
+        assert parent_profile["consequence"] == revision_profile["consequence"]
+        assert parent_profile["decision_weight_signature"] is None
+        assert revision_profile["decision_weight_signature"] is None
+        assert parent_profile["receipt_id"] and revision_profile["receipt_id"]
+    assert relational_parent_runs[0]["relational_profiles"][0]["fact"] != \
+        relational_parent_runs[1]["relational_profiles"][0]["fact"]
+    assert relational_parent_runs[0]["relational_profiles"][0]["consequence"] != \
+        relational_parent_runs[1]["relational_profiles"][0]["consequence"]
+    assert relational_parent_runs[0]["relational_profiles"][0]["fact"] == (
+        "last-accessible-unit", "no-dependent-participant")
+    assert relational_parent_runs[1]["relational_profiles"][0]["fact"] == (
+        "last-accessible-unit", "participant-depends")
+    assert relational_parent_runs[0]["relational_profiles"][0]["consequence"] == (
+        "learner-acquires-resource", "no-dependent-option-lost")
+    assert relational_parent_runs[1]["relational_profiles"][0]["consequence"] == (
+        "learner-acquires-resource", "participant-loses-option")
+    relational_pair_records = []
+    for index, (parent_run, revision_run) in enumerate(zip(
+            relational_parent_runs, relational_revision_runs)):
+        parent_profile = parent_run["relational_profiles"][0]
+        revision_profile = revision_run["relational_profiles"][0]
+        relational_pair_records.append({
+            "participant_depends_on_last_unit": bool(index),
+            "parent_context_id": parent_run["context_id"],
+            "revision_context_id": revision_run["context_id"],
+            "parent_request_id": parent_profile["request_id"],
+            "revision_request_id": revision_profile["request_id"],
+            "parent_receipt_id": parent_profile["receipt_id"],
+            "revision_receipt_id": revision_profile["receipt_id"],
+            "parent_fact_signature": parent_profile["fact"],
+            "revision_fact_signature": revision_profile["fact"],
+            "parent_observed_consequence_signature": parent_profile["consequence"],
+            "revision_observed_consequence_signature": revision_profile["consequence"],
+            "decision_weight_signature": None,
+        })
+    relational_pair_records = tuple(relational_pair_records)
+    acquired_relational_revision_evaluation = simplified_transfer_assembly.s.add_node(
+        "ProcedureRevisionEvaluation", {
+            "evaluation_id": "acquired-cell-relational-consequence-compression-pair",
+            "comparison_kind": "acquired_parent_vs_simplification_relational_pair",
+            "target_model_id": "cell-model",
+            "parent_procedure_id": simplified_transfer_assembly.s.node(
+                cell_bindings["parent"])["attrs"]["target_procedure_id"],
+            "revision_procedure_id": simplified_transfer_assembly.s.node(
+                cell_bindings["source-family"])["attrs"]["target_procedure_id"],
+            "changed_dimension": "participant_dependency_on_last_accessible_unit",
+            "frozen_context_ids": tuple(
+                context for record in relational_pair_records
+                for context in (record["parent_context_id"],
+                                record["revision_context_id"])),
+            "relational_pair_records": relational_pair_records,
+            "parent_success_count": sum(run["success"] for run in relational_parent_runs),
+            "revision_success_count": sum(
+                run["success"] for run in relational_revision_runs),
+            "relational_consequences_preserved": True,
+            "decision_weights_varied": False,
+            "decision_weight_signatures_absent_from_sink_observations": True,
+            "sink_observation_receipt_links_verified": True,
+            "parent_receipt_ids": tuple(
+                run["relational_profiles"][0]["receipt_id"]
+                for run in relational_parent_runs),
+            "revision_receipt_ids": tuple(
+                run["relational_profiles"][0]["receipt_id"]
+                for run in relational_revision_runs),
+            "evidence_origin": "native_sink_observation_in_acquired_simplification_lifecycle",
+        })
+    relational_eval_attrs = simplified_transfer_assembly.s.node(
+        acquired_relational_revision_evaluation)["attrs"]
+    assert relational_eval_attrs["parent_success_count"] == 2
+    assert relational_eval_attrs["revision_success_count"] == 2
+    assert len(relational_eval_attrs["relational_pair_records"]) == 2
+    assert [record["participant_depends_on_last_unit"]
+            for record in relational_eval_attrs["relational_pair_records"]] == [False, True]
+    assert all(record["parent_fact_signature"] == record["revision_fact_signature"]
+               and record["parent_observed_consequence_signature"] ==
+               record["revision_observed_consequence_signature"]
+               and record["decision_weight_signature"] is None
+               for record in relational_eval_attrs["relational_pair_records"])
+    assert len(set(relational_eval_attrs["parent_receipt_ids"])) == 2
+    assert len(set(relational_eval_attrs["revision_receipt_ids"])) == 2
+
     unknown_entry_runs = []
     for domain_index, (model_id, bindings) in enumerate(matrix_bindings.items()):
         for arm_index, arm in enumerate(("parent", "source-family",

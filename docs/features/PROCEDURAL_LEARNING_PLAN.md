@@ -4089,3 +4089,32 @@ on the current code. It does not integrate later-skill learning, teacher
 judgment or relational consequences into the same acquired lifecycle, and it
 does not close the remaining target authority evidence-production or total
 work accounting gates.
+
+#### Acquired relational consequence pair, 2026-12-15
+
+The acquired four-domain simplification lifecycle now includes a paired cell
+target case on the same immutable parent and acquired source-family revision.
+Both versions execute the resource-inspection action and reach the same goal
+in both worlds. The only task-relevant difference is whether another
+participant depends on the last accessible unit. Native sink
+`ActionObservationResult`s record the fact and actual consequence separately
+on the receipt-linked action profile observation. The parent and simplified
+revision agree within each world; the signatures differ across the dependency
+change. Assertions resolve each observation to its exact action request,
+consumed authorization and sink receipt. The evaluation node retains each
+world's dependency label, parent/revision facts and consequences, request IDs
+and receipt IDs as explicit paired records. No decision-weight signature is
+present on these sink records, and weights are held fixed for this pair.
+
+Validation:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
+-> `1 passed in 387.59s`.
+
+This joins measured relational consequences to the acquired parent-versus-
+simplification lifecycle and its existing multi-domain context matrix. The
+case does not show a planner inferring the relation, routing it to a decision,
+or changing choice when decision weights vary. It is one paired target case,
+not a frozen relational population or a promotion-margin estimate. Trusted
+mistaken-teacher judgment, teacher-withdrawal later learning and complete work
+accounting still need to be integrated into the acquired comparison.
