@@ -2858,3 +2858,38 @@ invoke a third-domain target, and compare source-assisted learning with
 independent, unrelated-source, and transfer-disabled arms over the same
 frozen contexts. Preserve the parent's existing callers and charge proposal,
 qualification, invocation, recovery and rollback work.
+
+#### Native acquired simplification transfer to an acquired target, 2026-12-14
+
+The cross-domain simplification lifecycle now runs on native acquired procedures.
+Two procedures from distinct source models undergo receipt-backed ablation,
+held-out evaluation, and fresh source-witness requalification in two new,
+disjoint contexts. Their simplified revisions form a family. A separately
+acquired archive procedure is simplified and evaluated in held-out contexts;
+its two-step revision matches the family at one target window and receives a
+`target_qualified` binding. The family matcher therefore carries acquired,
+freshly requalified revisions into an independently acquired target history,
+without relying on synthetic source-witness records.
+
+This integration exposed two lineage defects. The held-out promoter omitted
+its proposal identifier, preventing proposal-linked requalification. The
+unchanged-step rule also compared materialized step profiles with their
+normalized program-term representation and serialized numeric step IDs
+inconsistently, allowing missing or duplicate lineage nodes. The promoter now
+retains the proposal ID. Step reuse compares the complete parent and revision
+instructions, verifies the source action and receipt chain, supports both
+planner `ImaginedActionObservation` and native `ProcedureActionObservation`,
+and deduplicates by retained step position and operation. The generated
+`process_lifting` seed SHA-256 is
+`f446143a030dc7da68660159c1248769f1a89fa7e8d47ccf7058f28ae8ccbacb`.
+
+The process-induction, process-lifting, and migrated multi-step planner suites
+pass together (`108 passed`). `git diff --check` is clean. This establishes
+source-family qualification for an acquired simplified target revision; it
+does not yet establish invocation benefit or compare source-assisted learning
+with independent rediscovery, unrelated-source, and transfer-disabled arms on
+matched frozen contexts. Full work accounting, prior-caller regression controls,
+and procedure-enabled later learning in the teaching stream remain open. The
+independent-judgment and relational-consequence evidence gates also remain
+open; decision weights are not being treated as a substitute for relational
+records.

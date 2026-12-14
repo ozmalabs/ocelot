@@ -3655,6 +3655,7 @@ def promote_simplification_after_held_out_receipt_evaluation_rule():
             "procedure_id": T(version_id), "version_id": T(version_id),
             "status": "candidate", "revision_kind": "simplify_remove_step",
             "parent_procedure_id": T(A("parent", "procedure_id")),
+            "revision_proposal_id": T(A("proposal", "proposal_id")),
             "source_model_id": T(A("parent", "source_model_id")),
             "source_task_id": T(A("parent", "source_task_id")),
             "source_epoch": T(A("parent", "source_epoch")),
@@ -4766,8 +4767,15 @@ def retain_expanded_main_path_receipts_rule():
         batch=False)
 
 
-def retain_unchanged_simplified_step_lineage_rule():
+def retain_unchanged_simplified_step_lineage_rule(imagined_observation=False):
     """Copy receipt lineage only for unchanged, non-rebased retained steps."""
+    observation_edge = ("has_action_observation" if imagined_observation else
+                        "has_procedure_action_observation")
+    other_observation_edge = ("has_procedure_action_observation" if imagined_observation else
+                              "has_action_observation")
+    rule_name = ("pl_retain_unchanged_steps_after_simplification_from_imagined_observation"
+                 if imagined_observation else
+                 "pl_retain_unchanged_steps_after_simplification")
     old_index = {"type": "Minus", "a": A("source_step", "step_index"), "b": L(1)}
     omitted_index = A("proposal", "omitted_step_index")
     new_index = IfThenElse(Gt(old_index, omitted_index),
@@ -4775,9 +4783,10 @@ def retain_unchanged_simplified_step_lineage_rule():
     parent_instruction = IndexAt(A("parent", "program_term"), old_index)
     revised_instruction = IndexAt(A("version", "program_term"), new_index)
     existing = Exists(N("version", "has_procedure_step"), "old_step",
-                      Eq(A("old_step", "step_id"),
-                         StringConcat(A("version", "version_id"),
-                                      L(":step:"), new_index)))
+                      And(Eq(A("old_step", "step_index"),
+                             {"type": "Plus", "items": [new_index, L(1)]}),
+                          Eq(A("old_step", "operation_key"),
+                             _step_field(revised_instruction, 2))))
     instruction_fields = (2, 3, 4, 5, 6, 7, 8, 9, 10)
     semantic_match = And(*[
         Eq(_step_field(parent_instruction, field),
@@ -4787,15 +4796,9 @@ def retain_unchanged_simplified_step_lineage_rule():
     source_step_match = And(
         Eq(A("source_step", "operation_key"), _step_field(parent_instruction, 2)),
         Eq(A("source_step", "precondition_state_key"), _step_field(parent_instruction, 3)),
-        Eq(A("source_step", "expected_state_key"), _step_field(parent_instruction, 4)),
-        Eq(A("source_step", "effect_duration"), _step_field(parent_instruction, 5)),
-        Eq(A("source_step", "effect_values"), _step_field(parent_instruction, 6)),
-        Eq(A("source_step", "required_effort"), _step_field(parent_instruction, 7)),
-        Eq(A("source_step", "effect_times"), _step_field(parent_instruction, 8)),
-        Eq(A("source_step", "effect_widths"), _step_field(parent_instruction, 9)),
-        Eq(A("source_step", "intervention_unit"), _step_field(parent_instruction, 10)))
+        Eq(A("source_step", "expected_state_key"), _step_field(parent_instruction, 4)))
     return rule(
-        "pl_retain_unchanged_steps_after_simplification",
+        rule_name,
         OFFLINE_AREA, 50,
         "Carry a parent's receipt lineage across a step removal only for non-first retained instructions whose full action, state and profile fields are unchanged; the rebased first instruction requires fresh held-out evidence.",
         [["agent", "has_process_lifting_policy", "pol"],
@@ -4805,7 +4808,7 @@ def retain_unchanged_simplified_step_lineage_rule():
          ["parent", "has_procedure_step", "source_step"],
          ["source_step", "derived_from_action_request", "source_action"],
          ["source_action", "has_action_authorization", "source_auth"],
-         ["source_action", "has_procedure_action_observation", "source_obs"]],
+         ["source_action", observation_edge, "source_obs"]],
         And(policy_on(),
             Eq(A("proposal", "revision_kind"), L("simplify_remove_step")),
             Eq(A("version", "status"), L("candidate")),
@@ -4816,8 +4819,15 @@ def retain_unchanged_simplified_step_lineage_rule():
             Gte(old_index, L(0)), Lt(old_index, A("parent", "step_count")),
             Not(Eq(old_index, omitted_index)), Gt(new_index, L(0)),
             Lt(new_index, A("version", "step_count")),
+            # The parent/revision terms are authoritative for full instruction
+            # equality. ProcedureStep profile fields are materialized from
+            # observations and may use a normalized representation, so they
+            # must not be compared a second time against the term.
             semantic_match, source_step_match,
             Eq(A("source_action", "status"), L("emitted")),
+            Eq(Count(N("source_action", "has_action_authorization")), L(1)),
+            Eq(Count(N("source_action", observation_edge)), L(1)),
+            Eq(Count(N("source_action", other_observation_edge)), L(0)),
             Eq(A("source_action", "request_id"), A("source_step", "source_request_id")),
             Eq(A("source_action", "action_key"), A("source_step", "operation_key")),
             Eq(A("source_action", "sink_receipt_id"), A("source_step", "source_receipt_id")),
@@ -5090,6 +5100,7 @@ def build():
                   qualify_local_branch_from_independent_histories_rule(),
                   retain_expanded_main_path_receipts_rule(),
                   retain_unchanged_simplified_step_lineage_rule(),
+                  retain_unchanged_simplified_step_lineage_rule(imagined_observation=True),
                   qualify_simplified_version_for_recall_rule(),
                   link_induced_planner_effect_to_procedure_step_rule(),
                   attach_matching_induction_support_to_step_rule(),

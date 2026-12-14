@@ -290061,6 +290061,16 @@
                 "key": "procedure_id"
               }
             },
+            "revision_proposal_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "proposal"
+                },
+                "key": "proposal_id"
+              }
+            },
             "source_model_id": {
               "__term__": {
                 "type": "Attr",
@@ -321763,270 +321773,6 @@
                     "value": 4
                   }
                 }
-              },
-              {
-                "type": "Eq",
-                "a": {
-                  "type": "Attr",
-                  "node": {
-                    "type": "Var",
-                    "name": "source_step"
-                  },
-                  "key": "effect_duration"
-                },
-                "b": {
-                  "type": "IndexAt",
-                  "seq": {
-                    "type": "IndexAt",
-                    "seq": {
-                      "type": "Attr",
-                      "node": {
-                        "type": "Var",
-                        "name": "parent"
-                      },
-                      "key": "program_term"
-                    },
-                    "index": {
-                      "type": "Minus",
-                      "a": {
-                        "type": "Attr",
-                        "node": {
-                          "type": "Var",
-                          "name": "source_step"
-                        },
-                        "key": "step_index"
-                      },
-                      "b": {
-                        "type": "Lit",
-                        "value": 1
-                      }
-                    }
-                  },
-                  "index": {
-                    "type": "Lit",
-                    "value": 5
-                  }
-                }
-              },
-              {
-                "type": "Eq",
-                "a": {
-                  "type": "Attr",
-                  "node": {
-                    "type": "Var",
-                    "name": "source_step"
-                  },
-                  "key": "effect_values"
-                },
-                "b": {
-                  "type": "IndexAt",
-                  "seq": {
-                    "type": "IndexAt",
-                    "seq": {
-                      "type": "Attr",
-                      "node": {
-                        "type": "Var",
-                        "name": "parent"
-                      },
-                      "key": "program_term"
-                    },
-                    "index": {
-                      "type": "Minus",
-                      "a": {
-                        "type": "Attr",
-                        "node": {
-                          "type": "Var",
-                          "name": "source_step"
-                        },
-                        "key": "step_index"
-                      },
-                      "b": {
-                        "type": "Lit",
-                        "value": 1
-                      }
-                    }
-                  },
-                  "index": {
-                    "type": "Lit",
-                    "value": 6
-                  }
-                }
-              },
-              {
-                "type": "Eq",
-                "a": {
-                  "type": "Attr",
-                  "node": {
-                    "type": "Var",
-                    "name": "source_step"
-                  },
-                  "key": "required_effort"
-                },
-                "b": {
-                  "type": "IndexAt",
-                  "seq": {
-                    "type": "IndexAt",
-                    "seq": {
-                      "type": "Attr",
-                      "node": {
-                        "type": "Var",
-                        "name": "parent"
-                      },
-                      "key": "program_term"
-                    },
-                    "index": {
-                      "type": "Minus",
-                      "a": {
-                        "type": "Attr",
-                        "node": {
-                          "type": "Var",
-                          "name": "source_step"
-                        },
-                        "key": "step_index"
-                      },
-                      "b": {
-                        "type": "Lit",
-                        "value": 1
-                      }
-                    }
-                  },
-                  "index": {
-                    "type": "Lit",
-                    "value": 7
-                  }
-                }
-              },
-              {
-                "type": "Eq",
-                "a": {
-                  "type": "Attr",
-                  "node": {
-                    "type": "Var",
-                    "name": "source_step"
-                  },
-                  "key": "effect_times"
-                },
-                "b": {
-                  "type": "IndexAt",
-                  "seq": {
-                    "type": "IndexAt",
-                    "seq": {
-                      "type": "Attr",
-                      "node": {
-                        "type": "Var",
-                        "name": "parent"
-                      },
-                      "key": "program_term"
-                    },
-                    "index": {
-                      "type": "Minus",
-                      "a": {
-                        "type": "Attr",
-                        "node": {
-                          "type": "Var",
-                          "name": "source_step"
-                        },
-                        "key": "step_index"
-                      },
-                      "b": {
-                        "type": "Lit",
-                        "value": 1
-                      }
-                    }
-                  },
-                  "index": {
-                    "type": "Lit",
-                    "value": 8
-                  }
-                }
-              },
-              {
-                "type": "Eq",
-                "a": {
-                  "type": "Attr",
-                  "node": {
-                    "type": "Var",
-                    "name": "source_step"
-                  },
-                  "key": "effect_widths"
-                },
-                "b": {
-                  "type": "IndexAt",
-                  "seq": {
-                    "type": "IndexAt",
-                    "seq": {
-                      "type": "Attr",
-                      "node": {
-                        "type": "Var",
-                        "name": "parent"
-                      },
-                      "key": "program_term"
-                    },
-                    "index": {
-                      "type": "Minus",
-                      "a": {
-                        "type": "Attr",
-                        "node": {
-                          "type": "Var",
-                          "name": "source_step"
-                        },
-                        "key": "step_index"
-                      },
-                      "b": {
-                        "type": "Lit",
-                        "value": 1
-                      }
-                    }
-                  },
-                  "index": {
-                    "type": "Lit",
-                    "value": 9
-                  }
-                }
-              },
-              {
-                "type": "Eq",
-                "a": {
-                  "type": "Attr",
-                  "node": {
-                    "type": "Var",
-                    "name": "source_step"
-                  },
-                  "key": "intervention_unit"
-                },
-                "b": {
-                  "type": "IndexAt",
-                  "seq": {
-                    "type": "IndexAt",
-                    "seq": {
-                      "type": "Attr",
-                      "node": {
-                        "type": "Var",
-                        "name": "parent"
-                      },
-                      "key": "program_term"
-                    },
-                    "index": {
-                      "type": "Minus",
-                      "a": {
-                        "type": "Attr",
-                        "node": {
-                          "type": "Var",
-                          "name": "source_step"
-                        },
-                        "key": "step_index"
-                      },
-                      "b": {
-                        "type": "Lit",
-                        "value": 1
-                      }
-                    }
-                  },
-                  "index": {
-                    "type": "Lit",
-                    "value": 10
-                  }
-                }
               }
             ]
           },
@@ -322043,6 +321789,63 @@
             "b": {
               "type": "Lit",
               "value": "emitted"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "source_action"
+                },
+                "edge_type": "has_action_authorization",
+                "any_type": false
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "source_action"
+                },
+                "edge_type": "has_procedure_action_observation",
+                "any_type": false
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "source_action"
+                },
+                "edge_type": "has_action_observation",
+                "any_type": false
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
             }
           },
           {
@@ -322354,31 +322157,220 @@
               },
               "var_name": "old_step",
               "predicate": {
-                "type": "Eq",
-                "a": {
-                  "type": "Attr",
-                  "node": {
-                    "type": "Var",
-                    "name": "old_step"
-                  },
-                  "key": "step_id"
-                },
-                "b": {
-                  "type": "StringConcat",
-                  "parts": [
-                    {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
                       "type": "Attr",
                       "node": {
                         "type": "Var",
-                        "name": "version"
+                        "name": "old_step"
                       },
-                      "key": "version_id"
+                      "key": "step_index"
                     },
-                    {
-                      "type": "Lit",
-                      "value": ":step:"
+                    "b": {
+                      "type": "Plus",
+                      "items": [
+                        {
+                          "type": "IfThenElse",
+                          "cond": {
+                            "type": "Gt",
+                            "a": {
+                              "type": "Minus",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "source_step"
+                                },
+                                "key": "step_index"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": 1
+                              }
+                            },
+                            "b": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "proposal"
+                              },
+                              "key": "omitted_step_index"
+                            }
+                          },
+                          "then": {
+                            "type": "Minus",
+                            "a": {
+                              "type": "Minus",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "source_step"
+                                },
+                                "key": "step_index"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": 1
+                              }
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": 1
+                            }
+                          },
+                          "other": {
+                            "type": "Minus",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "source_step"
+                              },
+                              "key": "step_index"
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": 1
+                            }
+                          }
+                        },
+                        {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "old_step"
+                      },
+                      "key": "operation_key"
                     },
-                    {
+                    "b": {
+                      "type": "IndexAt",
+                      "seq": {
+                        "type": "IndexAt",
+                        "seq": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "version"
+                          },
+                          "key": "program_term"
+                        },
+                        "index": {
+                          "type": "IfThenElse",
+                          "cond": {
+                            "type": "Gt",
+                            "a": {
+                              "type": "Minus",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "source_step"
+                                },
+                                "key": "step_index"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": 1
+                              }
+                            },
+                            "b": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "proposal"
+                              },
+                              "key": "omitted_step_index"
+                            }
+                          },
+                          "then": {
+                            "type": "Minus",
+                            "a": {
+                              "type": "Minus",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "source_step"
+                                },
+                                "key": "step_index"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": 1
+                              }
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": 1
+                            }
+                          },
+                          "other": {
+                            "type": "Minus",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "source_step"
+                              },
+                              "key": "step_index"
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": 1
+                            }
+                          }
+                        }
+                      },
+                      "index": {
+                        "type": "Lit",
+                        "value": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node_if_absent",
+          "revised_step",
+          "ProcedureStep",
+          {
+            "step_id": {
+              "__term__": {
+                "type": "StringConcat",
+                "parts": [
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "version"
+                    },
+                    "key": "version_id"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": ":step:"
+                  },
+                  {
+                    "type": "ToJsonString",
+                    "value": {
                       "type": "IfThenElse",
                       "cond": {
                         "type": "Gt",
@@ -322444,8 +322436,2390 @@
                         }
                       }
                     }
-                  ]
+                  }
+                ]
+              }
+            },
+            "step_index": {
+              "__term__": {
+                "type": "Plus",
+                "items": [
+                  {
+                    "type": "IfThenElse",
+                    "cond": {
+                      "type": "Gt",
+                      "a": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "source_step"
+                          },
+                          "key": "step_index"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "proposal"
+                        },
+                        "key": "omitted_step_index"
+                      }
+                    },
+                    "then": {
+                      "type": "Minus",
+                      "a": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "source_step"
+                          },
+                          "key": "step_index"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    },
+                    "other": {
+                      "type": "Minus",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "source_step"
+                        },
+                        "key": "step_index"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "Lit",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "binding_status": "source_local_verified",
+            "operation_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "source_step"
+                },
+                "key": "operation_key"
+              }
+            },
+            "precondition_state_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "source_step"
+                },
+                "key": "precondition_state_key"
+              }
+            },
+            "expected_state_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "source_step"
+                },
+                "key": "expected_state_key"
+              }
+            },
+            "effect_duration": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "source_step"
+                },
+                "key": "effect_duration"
+              }
+            },
+            "effect_values": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "source_step"
+                },
+                "key": "effect_values"
+              }
+            },
+            "required_effort": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "source_step"
+                },
+                "key": "required_effort"
+              }
+            },
+            "effect_times": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "source_step"
+                },
+                "key": "effect_times"
+              }
+            },
+            "effect_widths": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "source_step"
+                },
+                "key": "effect_widths"
+              }
+            },
+            "intervention_unit": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "source_step"
+                },
+                "key": "intervention_unit"
+              }
+            },
+            "source_request_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "source_step"
+                },
+                "key": "source_request_id"
+              }
+            },
+            "source_receipt_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "source_step"
+                },
+                "key": "source_receipt_id"
+              }
+            },
+            "source_epoch": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "source_step"
+                },
+                "key": "source_epoch"
+              }
+            },
+            "provenance": "unchanged_step_inherited_across_simplification"
+          }
+        ],
+        [
+          "add_edge",
+          "version",
+          "has_procedure_step",
+          "revised_step",
+          {}
+        ],
+        [
+          "add_edge",
+          "revised_step",
+          "derived_from_action_request",
+          "source_action",
+          {}
+        ],
+        [
+          "add_edge",
+          "revised_step",
+          "inherited_from_parent_step",
+          "source_step",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "pl_retain_unchanged_steps_after_simplification_from_imagined_observation",
+      "area": "memory_consolidation",
+      "order": 50,
+      "latency_class": "background",
+      "comment": "Carry a parent's receipt lineage across a step removal only for non-first retained instructions whose full action, state and profile fields are unchanged; the rebased first instruction requires fresh held-out evidence.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_procedure_revision_proposal",
+          "proposal"
+        ],
+        [
+          "proposal",
+          "produced_revision",
+          "version"
+        ],
+        [
+          "proposal",
+          "revises_target_procedure",
+          "parent"
+        ],
+        [
+          "parent",
+          "has_procedure_step",
+          "source_step"
+        ],
+        [
+          "source_step",
+          "derived_from_action_request",
+          "source_action"
+        ],
+        [
+          "source_action",
+          "has_action_authorization",
+          "source_auth"
+        ],
+        [
+          "source_action",
+          "has_action_observation",
+          "source_obs"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "proposal"
+              },
+              "key": "revision_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "simplify_remove_step"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "version"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "candidate"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "version"
+              },
+              "key": "evidence_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "revision_held_out_receipts_verified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "version"
+              },
+              "key": "revision_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "simplify_remove_step"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_step"
+              },
+              "key": "binding_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "source_local_verified"
+            }
+          },
+          {
+            "type": "Gte",
+            "a": {
+              "type": "Minus",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "source_step"
+                },
+                "key": "step_index"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Lt",
+            "a": {
+              "type": "Minus",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "source_step"
+                },
+                "key": "step_index"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1
+              }
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "parent"
+              },
+              "key": "step_count"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Minus",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "source_step"
+                  },
+                  "key": "step_index"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1
                 }
+              },
+              "b": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "proposal"
+                },
+                "key": "omitted_step_index"
+              }
+            }
+          },
+          {
+            "type": "Gt",
+            "a": {
+              "type": "IfThenElse",
+              "cond": {
+                "type": "Gt",
+                "a": {
+                  "type": "Minus",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "source_step"
+                    },
+                    "key": "step_index"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": 1
+                  }
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "proposal"
+                  },
+                  "key": "omitted_step_index"
+                }
+              },
+              "then": {
+                "type": "Minus",
+                "a": {
+                  "type": "Minus",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "source_step"
+                    },
+                    "key": "step_index"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": 1
+                  }
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1
+                }
+              },
+              "other": {
+                "type": "Minus",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "source_step"
+                  },
+                  "key": "step_index"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Lt",
+            "a": {
+              "type": "IfThenElse",
+              "cond": {
+                "type": "Gt",
+                "a": {
+                  "type": "Minus",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "source_step"
+                    },
+                    "key": "step_index"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": 1
+                  }
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "proposal"
+                  },
+                  "key": "omitted_step_index"
+                }
+              },
+              "then": {
+                "type": "Minus",
+                "a": {
+                  "type": "Minus",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "source_step"
+                    },
+                    "key": "step_index"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": 1
+                  }
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1
+                }
+              },
+              "other": {
+                "type": "Minus",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "source_step"
+                  },
+                  "key": "step_index"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1
+                }
+              }
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "version"
+              },
+              "key": "step_count"
+            }
+          },
+          {
+            "type": "And",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "parent"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "Minus",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "source_step"
+                        },
+                        "key": "step_index"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 2
+                  }
+                },
+                "b": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "version"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "IfThenElse",
+                      "cond": {
+                        "type": "Gt",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "proposal"
+                          },
+                          "key": "omitted_step_index"
+                        }
+                      },
+                      "then": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      },
+                      "other": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "source_step"
+                          },
+                          "key": "step_index"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 2
+                  }
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "parent"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "Minus",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "source_step"
+                        },
+                        "key": "step_index"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 3
+                  }
+                },
+                "b": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "version"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "IfThenElse",
+                      "cond": {
+                        "type": "Gt",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "proposal"
+                          },
+                          "key": "omitted_step_index"
+                        }
+                      },
+                      "then": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      },
+                      "other": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "source_step"
+                          },
+                          "key": "step_index"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 3
+                  }
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "parent"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "Minus",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "source_step"
+                        },
+                        "key": "step_index"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 4
+                  }
+                },
+                "b": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "version"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "IfThenElse",
+                      "cond": {
+                        "type": "Gt",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "proposal"
+                          },
+                          "key": "omitted_step_index"
+                        }
+                      },
+                      "then": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      },
+                      "other": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "source_step"
+                          },
+                          "key": "step_index"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 4
+                  }
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "parent"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "Minus",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "source_step"
+                        },
+                        "key": "step_index"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 5
+                  }
+                },
+                "b": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "version"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "IfThenElse",
+                      "cond": {
+                        "type": "Gt",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "proposal"
+                          },
+                          "key": "omitted_step_index"
+                        }
+                      },
+                      "then": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      },
+                      "other": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "source_step"
+                          },
+                          "key": "step_index"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 5
+                  }
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "parent"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "Minus",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "source_step"
+                        },
+                        "key": "step_index"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 6
+                  }
+                },
+                "b": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "version"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "IfThenElse",
+                      "cond": {
+                        "type": "Gt",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "proposal"
+                          },
+                          "key": "omitted_step_index"
+                        }
+                      },
+                      "then": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      },
+                      "other": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "source_step"
+                          },
+                          "key": "step_index"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 6
+                  }
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "parent"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "Minus",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "source_step"
+                        },
+                        "key": "step_index"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 7
+                  }
+                },
+                "b": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "version"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "IfThenElse",
+                      "cond": {
+                        "type": "Gt",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "proposal"
+                          },
+                          "key": "omitted_step_index"
+                        }
+                      },
+                      "then": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      },
+                      "other": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "source_step"
+                          },
+                          "key": "step_index"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 7
+                  }
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "parent"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "Minus",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "source_step"
+                        },
+                        "key": "step_index"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 8
+                  }
+                },
+                "b": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "version"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "IfThenElse",
+                      "cond": {
+                        "type": "Gt",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "proposal"
+                          },
+                          "key": "omitted_step_index"
+                        }
+                      },
+                      "then": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      },
+                      "other": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "source_step"
+                          },
+                          "key": "step_index"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 8
+                  }
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "parent"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "Minus",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "source_step"
+                        },
+                        "key": "step_index"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 9
+                  }
+                },
+                "b": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "version"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "IfThenElse",
+                      "cond": {
+                        "type": "Gt",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "proposal"
+                          },
+                          "key": "omitted_step_index"
+                        }
+                      },
+                      "then": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      },
+                      "other": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "source_step"
+                          },
+                          "key": "step_index"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 9
+                  }
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "parent"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "Minus",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "source_step"
+                        },
+                        "key": "step_index"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 10
+                  }
+                },
+                "b": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "version"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "IfThenElse",
+                      "cond": {
+                        "type": "Gt",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "proposal"
+                          },
+                          "key": "omitted_step_index"
+                        }
+                      },
+                      "then": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Minus",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "source_step"
+                            },
+                            "key": "step_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      },
+                      "other": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "source_step"
+                          },
+                          "key": "step_index"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 10
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "And",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "source_step"
+                  },
+                  "key": "operation_key"
+                },
+                "b": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "parent"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "Minus",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "source_step"
+                        },
+                        "key": "step_index"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 2
+                  }
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "source_step"
+                  },
+                  "key": "precondition_state_key"
+                },
+                "b": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "parent"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "Minus",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "source_step"
+                        },
+                        "key": "step_index"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 3
+                  }
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "source_step"
+                  },
+                  "key": "expected_state_key"
+                },
+                "b": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "parent"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "Minus",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "source_step"
+                        },
+                        "key": "step_index"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 4
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_action"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "emitted"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "source_action"
+                },
+                "edge_type": "has_action_authorization",
+                "any_type": false
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "source_action"
+                },
+                "edge_type": "has_action_observation",
+                "any_type": false
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "source_action"
+                },
+                "edge_type": "has_procedure_action_observation",
+                "any_type": false
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_action"
+              },
+              "key": "request_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_step"
+              },
+              "key": "source_request_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_action"
+              },
+              "key": "action_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_step"
+              },
+              "key": "operation_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_action"
+              },
+              "key": "sink_receipt_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_step"
+              },
+              "key": "source_receipt_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_action"
+              },
+              "key": "source_epoch"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_step"
+              },
+              "key": "source_epoch"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_auth"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "consumed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_auth"
+              },
+              "key": "request_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_action"
+              },
+              "key": "request_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_auth"
+              },
+              "key": "action_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_action"
+              },
+              "key": "action_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_auth"
+              },
+              "key": "sink_route"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_action"
+              },
+              "key": "sink_route"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_auth"
+              },
+              "key": "source_epoch"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_action"
+              },
+              "key": "source_epoch"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_obs"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "verified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_obs"
+              },
+              "key": "action_request_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_action"
+              },
+              "key": "request_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_obs"
+              },
+              "key": "sink_receipt_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_action"
+              },
+              "key": "sink_receipt_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_obs"
+              },
+              "key": "source_epoch"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_action"
+              },
+              "key": "source_epoch"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_obs"
+              },
+              "key": "observed_state_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "source_step"
+              },
+              "key": "expected_state_key"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "source_step"
+                },
+                "key": "source_receipt_id"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "source_step"
+                },
+                "key": "source_request_id"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "version"
+                },
+                "edge_type": "has_procedure_step",
+                "any_type": false
+              },
+              "var_name": "old_step",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "old_step"
+                      },
+                      "key": "step_index"
+                    },
+                    "b": {
+                      "type": "Plus",
+                      "items": [
+                        {
+                          "type": "IfThenElse",
+                          "cond": {
+                            "type": "Gt",
+                            "a": {
+                              "type": "Minus",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "source_step"
+                                },
+                                "key": "step_index"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": 1
+                              }
+                            },
+                            "b": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "proposal"
+                              },
+                              "key": "omitted_step_index"
+                            }
+                          },
+                          "then": {
+                            "type": "Minus",
+                            "a": {
+                              "type": "Minus",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "source_step"
+                                },
+                                "key": "step_index"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": 1
+                              }
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": 1
+                            }
+                          },
+                          "other": {
+                            "type": "Minus",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "source_step"
+                              },
+                              "key": "step_index"
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": 1
+                            }
+                          }
+                        },
+                        {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "old_step"
+                      },
+                      "key": "operation_key"
+                    },
+                    "b": {
+                      "type": "IndexAt",
+                      "seq": {
+                        "type": "IndexAt",
+                        "seq": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "version"
+                          },
+                          "key": "program_term"
+                        },
+                        "index": {
+                          "type": "IfThenElse",
+                          "cond": {
+                            "type": "Gt",
+                            "a": {
+                              "type": "Minus",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "source_step"
+                                },
+                                "key": "step_index"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": 1
+                              }
+                            },
+                            "b": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "proposal"
+                              },
+                              "key": "omitted_step_index"
+                            }
+                          },
+                          "then": {
+                            "type": "Minus",
+                            "a": {
+                              "type": "Minus",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "source_step"
+                                },
+                                "key": "step_index"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": 1
+                              }
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": 1
+                            }
+                          },
+                          "other": {
+                            "type": "Minus",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "source_step"
+                              },
+                              "key": "step_index"
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": 1
+                            }
+                          }
+                        }
+                      },
+                      "index": {
+                        "type": "Lit",
+                        "value": 2
+                      }
+                    }
+                  }
+                ]
               }
             }
           }

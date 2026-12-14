@@ -270,7 +270,8 @@ def _request_evaluator_id(adapter: Any, request: Any,
 
 
 def _run_candidate(source: str, evaluator: dict[str, Any],
-                   cases: list[dict]) -> tuple[list[dict], str]:
+                   cases: list[dict], *,
+                   include_failure_detail: bool = False) -> tuple[list[dict], str]:
     from domains.qwen_toolkit import execute_tool
 
     encoded_cases = json.dumps(cases, ensure_ascii=False)
@@ -295,6 +296,12 @@ def _run_candidate(source: str, evaluator: dict[str, Any],
         results = json.loads(output)
     except (TypeError, ValueError) as exc:
         if output.startswith("Python execution failed:"):
+            if include_failure_detail:
+                failure_lines = [line.strip() for line in
+                                 output.splitlines()[1:] if line.strip()]
+                detail = (failure_lines[-1] if failure_lines else
+                          "sandbox execution failed without an error line")[:180]
+                return [], "candidate_execution_failed:" + detail
             return [], "candidate_execution_failed"
         raise RuntimeError("bounded program sandbox returned malformed output") from exc
     if (not isinstance(results, list)

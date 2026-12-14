@@ -24,7 +24,7 @@ _GROUNDED_DIALOGUE_CONTEXT_EVALUATOR_ID = "qwen_grounded_dialogue_context.v1"
 _GROUNDED_DIALOGUE_CONTEXT_OPERATION = "grounded_dialogue_context_and_correction"
 _CONTEXT_FACT_LOOKUP_EVALUATOR_ID = "qwen_conversation_context_fact_lookup.v1"
 _CONTEXT_FACT_LOOKUP_OPERATION = "grounded_dialogue_context_fact_lookup"
-_MULTIASK_CODE_EVALUATOR_ID = "qwen_multiask_code_shape_coverage.v1"
+_MULTIASK_CODE_EVALUATOR_ID = "qwen_multiask_code_shape_coverage.v3"
 SELF_CURRICULUM_OPERATION = "generalize_conversation_skill_across_batch"
 BULK_CONVERSATION_OPERATION = "bulk_conversational_intent_preservation"
 RETRY_DELAY_SECONDS = 60.0
@@ -549,8 +549,15 @@ def _evaluate_multiask_code_cases(adapter: Any) -> list[dict[str, Any]]:
                             for label, value, expected_value in spec["checks"]]
                         execution, output_digest = _run_candidate(
                             source, {"function_name": spec["name"]},
-                            execution_cases)
-                        row["sandbox_output_sha256"] = output_digest
+                            execution_cases, include_failure_detail=True)
+                        if output_digest.startswith(
+                                "candidate_execution_failed:"):
+                            row["failure_detail"] = output_digest[
+                                len("candidate_execution_failed:"):][:180]
+                            row["sandbox_output_sha256"] = (
+                                "candidate_execution_failed")
+                        else:
+                            row["sandbox_output_sha256"] = output_digest
                         row["checks"] = [
                             {"id": label, "input": value,
                              "expected": expected_value,
