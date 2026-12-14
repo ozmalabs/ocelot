@@ -178,6 +178,7 @@ def test_retained_procedure_candidate_enables_renamed_later_learning(tmp_path, m
     assert attrs["role_binding_evidence"] == \
         "unique_native_execution_match_on_target_examples"
     assert attrs["role_binding_target_example_count"] == 4
+    assert attrs["revision_operator"] == "identity"
     assert json.loads(attrs["role_bindings"]) == {
         "reorder_at": "minimum", "stock": "available"}
     assert learned.inner.neighbours(candidate, "derived_from_program") == source_programs
@@ -280,7 +281,7 @@ def test_retained_procedure_candidate_enables_renamed_later_learning(tmp_path, m
     assert len(teacher_requests) == 4
 
 
-def test_native_learner_rejects_retained_procedure_when_relation_changes(
+def test_native_learner_expands_boolean_procedure_for_changed_relation(
         tmp_path, monkeypatch):
     from substrate.world_adapter import WorldAdapter
 
@@ -294,8 +295,8 @@ def test_native_learner_rejects_retained_procedure_when_relation_changes(
     )
     source_offer = _offer_checkpoint(tmp_path / "source-offer", None, 0)
     source_dir = tmp_path / "source"
-    assert qwen_curriculum_episode.episode(
-        source_dir, source_offer)["status"] == "verified_learning"
+    source_receipt = qwen_curriculum_episode.episode(source_dir, source_offer)
+    assert source_receipt["status"] == "verified_learning"
     source_checkpoint = source_dir / "episode.graph"
 
     target_offer = _offer_checkpoint(tmp_path / "changed-relation-offer",
@@ -303,29 +304,54 @@ def test_native_learner_rejects_retained_procedure_when_relation_changes(
     target_dir = tmp_path / "changed-relation"
     receipt = qwen_curriculum_episode.episode(
         target_dir, target_offer,
-        reuse_source_stage_id="stock_at_or_below_reorder_point#0",
-        source_example_stage_id="stock_at_or_below_reorder_point#0")
-    assert receipt["status"] == "procedure_candidate_rejected"
+        reuse_source_stage_id="stock_at_or_below_reorder_point#0")
+    assert receipt["status"] == "verified_learning"
+    assert receipt["independent_evaluation"]["score"] == {
+        "passed": 5, "total": 5}
 
     retained = WorldAdapter.load(target_dir / "episode.graph")
     candidates = [candidate for candidate in retained.s.nodes("ProgramReuseCandidate")
                   if retained.s.node(candidate)["attrs"].get("target_stage_id") ==
                   "strictly_above_limit#0"]
     assert len(candidates) == 1
-    assert retained.s.node(candidates[0])["attrs"]["status"] == \
-        "target_role_binding_rejected"
-    assert retained.s.node(candidates[0])["attrs"]["role_binding_evidence"] == \
-        "target_examples_not_uniquely_explained"
-    attempts = [attempt for attempt in retained.s.nodes("QwenCurriculumAttempt")
-                if retained.s.node(attempt)["attrs"].get("stage") ==
-                "strictly_above_limit#0"]
-    assert len(attempts) == 1
-    attempt = retained.s.node(attempts[0])["attrs"]
-    assert attempt["outcome"] == "procedure_candidate_rejected"
-    assert attempt["native_goal_status"] == "rejected"
-    counterexamples = json.loads(attempt["native_counterexamples"])
-    assert counterexamples[0]["evidence"] == "target_role_binding"
-    assert "supports 0 unique role bindings" in counterexamples[0]["failure"]
+    candidate_attrs = retained.s.node(candidates[0])["attrs"]
+    assert candidate_attrs["status"] == "native_accepted"
+    assert candidate_attrs["revision_operator"] == "boolean_complement"
+    assert candidate_attrs["role_binding_candidate_count"] == 4
+    assert json.loads(candidate_attrs["role_bindings"]) == {
+        "reorder_at": "limit", "stock": "usage"}
+    replay = qwen_curriculum_episode.evaluate_checkpoint(
+        target_dir / "episode.graph", "strictly_above_limit#0",
+        receipt["goal_id"])
+    assert replay["score"] == {"passed": 5, "total": 5}
+    source_record = next(record for record in retained.s.nodes("QwenCurriculumRecord")
+                         if retained.s.node(record)["attrs"].get("stage") ==
+                         "stock_at_or_below_reorder_point#0")
+    source_programs = retained.inner.neighbours(source_record, "retains_program")
+    assert len(source_programs) == 1
+    assert candidate_attrs["source_program_id"] == str(source_programs[0])
+    assert len(retained.inner.neighbours(candidates[0], "uses_source_observation")) == 4
+    source_goal_id = retained.s.node(source_record)["attrs"]["goal_id"]
+    assert qwen_curriculum_episode.evaluate_checkpoint(
+        target_dir / "episode.graph", "stock_at_or_below_reorder_point#0",
+        source_goal_id)["score"] == {"passed": 5, "total": 5}
+
+    # Independent rediscovery sees the same later task and held-out cases.
+    fresh_offer = _offer_checkpoint(tmp_path / "independent-offer", None, 2)
+    fresh_dir = tmp_path / "independent"
+    fresh_receipt = qwen_curriculum_episode.episode(fresh_dir, fresh_offer)
+    assert fresh_receipt["status"] == "verified_learning"
+    assert fresh_receipt["independent_evaluation"]["score"] == {
+        "passed": 5, "total": 5}
+    assert fresh_receipt["work"]["teacher_proposal_rounds"] == \
+        receipt["work"]["teacher_proposal_rounds"]
+    assert receipt["work"]["explicit_procedure_source_selection"] == 1
+    assert fresh_receipt["work"]["explicit_procedure_source_selection"] == 0
+    assert receipt["work"]["role_binding_candidates_tested"] == 4
+    assert receipt["work"]["enumerator_candidates_tested"] == 0.0
+    assert fresh_receipt["work"]["enumerator_candidates_tested"] > 0.0
+    assert source_receipt["work"]["teacher_proposal_rounds"] == \
+        receipt["work"]["teacher_proposal_rounds"]
 
 
 def test_checkpoint_store_recovers_a_valid_prefix_after_restart(tmp_path):

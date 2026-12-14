@@ -4024,11 +4024,10 @@ The local teaching episode no longer maps source procedure parameters to
 target roles from the stage's declared positional correspondence. It evaluates
 each bounded one-to-one target-role mapping with native `ProgEval` over the
 target lesson's examples and admits the candidate only when exactly one map
-explains every example. Search is capped at 120 mappings; larger role sets,
-zero matches (including a relation change the source procedure cannot
-implement) and multiple matches are retained as explicit binding-rejection
-evidence and abstain before program evaluation. The accepted candidate records
-the evidence kind and number of target examples. Source
+explains every example. Search is capped at 120 role/operator candidates;
+larger role sets, unsupported relations and multiple matches are retained as
+explicit binding-rejection evidence and abstain before program evaluation. The
+accepted candidate records the evidence kind and number of target examples. Source
 lesson rows may still be provided separately as an examples-only control, but
 they do not decide the target binding.
 
@@ -4038,7 +4037,7 @@ tests/test_teacher_construction_judgement.py
 tests/test_process_lifting.py::test_hidden_unrelated_source_family_does_not_predict_heldout_target_success`
 -> `11 passed` after adding the mapping-limit check. This covers the unique
 renamed-role transfer, an ambiguous role-map abstention, bounded-search
-abstention, a changed-relation abstention, existing later-learning arms,
+abstention, existing later-learning arms,
 trusted-teacher counterexample judgment and unrelated-source control.
 
 This closes the role-binding inference slice for the bounded local programming
@@ -4048,6 +4047,34 @@ has not been integrated into the acquired multi-domain revision lifecycle.
 Continue with the latter developmental integration while preserving source
 reuse, independent-learning, teacher-withdrawal, unrelated-source and
 relational-consequence arms.
+
+#### Procedure expansion into a new relation, 2026-12-15
+
+The later-learning curriculum now tests more than argument renaming. Starting
+from the retained inclusive comparator, the transfer path evaluates a bounded
+candidate set containing its direct role rebinding and, when source lesson
+outputs are boolean, a boolean-complement revision. It records the selected
+revision operator and admits only the unique candidate that passes the target
+lesson examples through native `ProgEval` and the ordinary program-synthesis
+acceptance path. The strict `usage > limit` target selects the complement of
+the learned `stock <= reorder_at` procedure. After checkpoint reload, the
+target passes its independent five-case held-out evaluator with the teacher
+and transcript unavailable; the prior inclusive skill also remains usable.
+An independent fresh learner receives the same target lesson and held-out
+cases and reaches the same score. Receipt work records the source-selection
+intervention, native enumerator attempts and the number of role/operator
+candidates tested; source lesson acquisition and target adaptation remain
+separate cost entries.
+
+Validation:
+`python -m pytest -q tests/test_qwen_curriculum_loop.py
+tests/test_teacher_construction_judgement.py` -> `10 passed in 3.83s`.
+This demonstrates one boolean-operation expansion that helps acquire a
+different comparator relation. It is not evidence of broad composition,
+repeated benefit across unrelated task families, or integration with the
+acquired multi-domain branch-revision lifecycle. Relational consequences are
+not represented in these scalar programming tasks; the separate native
+relational promotion cases still need to join that lifecycle.
 
 #### Native revision regression check, 2026-12-15
 

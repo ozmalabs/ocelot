@@ -108,6 +108,28 @@ def _rename_program_roles(value, role_bindings):
     return value
 
 
+def _complement_boolean_program(program):
+    """Return a candidate revision that complements a 0/1-valued result."""
+    result = json.loads(json.dumps(program))
+    returns = []
+    pending = [result]
+    while pending:
+        term = pending.pop()
+        if isinstance(term, dict):
+            if term.get("type") == "ProgReturn":
+                returns.append(term)
+            pending.extend(term.values())
+        elif isinstance(term, list):
+            pending.extend(term)
+    if len(returns) != 1 or "value" not in returns[0]:
+        raise ValueError("Boolean complement requires exactly one explicit return")
+    returns[0]["value"] = {
+        "type": "Minus", "a": {"type": "Lit", "value": 1},
+        "b": returns[0]["value"],
+    }
+    return result
+
+
 def _declared_role_bindings(source_stage, target_stage):
     source_roles = source_stage["input_names"]
     target_roles = target_stage["input_names"]
@@ -119,8 +141,9 @@ def _declared_role_bindings(source_stage, target_stage):
     return dict(zip(source_roles, target_roles))
 
 
-def _infer_role_bindings(source_ir, source_roles, target_roles, target_rows, substrate):
-    """Infer a unique role map by executing the source program on target evidence.
+def _infer_role_bindings(source_ir, source_roles, target_roles, target_rows, substrate,
+                         *, allow_boolean_complement=False):
+    """Infer a unique role map and supported result revision on target evidence.
 
     Target argument names only define the variables available to bind. Their
     meanings are selected by the observed input/output examples, not by their
@@ -130,7 +153,10 @@ def _infer_role_bindings(source_ir, source_roles, target_roles, target_rows, sub
             or len(set(source_roles)) != len(source_roles)
             or len(set(target_roles)) != len(target_roles)):
         raise ValueError("Role transfer needs distinct, equally sized roles and target evidence")
-    candidate_count = factorial(len(source_roles))
+    operators = ("identity", "boolean_complement") if allow_boolean_complement else (
+        "identity",
+    )
+    candidate_count = factorial(len(source_roles)) * len(operators)
     if candidate_count > MAX_ROLE_BINDING_CANDIDATES:
         raise ValueError(
             f"Role transfer needs {candidate_count} mappings; limit is "
@@ -138,27 +164,34 @@ def _infer_role_bindings(source_ir, source_roles, target_roles, target_rows, sub
     matches = []
     for ordered_target_roles in permutations(target_roles):
         binding = dict(zip(source_roles, ordered_target_roles))
-        candidate_ir = _rename_program_roles(source_ir, binding)
-        passed = True
-        for inputs, expected in target_rows:
-            try:
-                outcome = substrate._inner.evaluate(
-                    {"type": "ProgEval", "prog": candidate_ir,
-                     "env": {"type": "Var", "name": "inputs"},
-                     "oracles": None, "fuel": 1000, "field": ""},
-                    {"inputs": inputs})
-            except Exception:
-                passed = False
-                break
-            if (outcome.get("halted") is not True or outcome.get("trap") is not None
-                    or outcome.get("result") != expected):
-                passed = False
-                break
-        if passed:
-            matches.append(binding)
+        for operator in operators:
+            candidate_ir = _rename_program_roles(source_ir, binding)
+            if operator == "boolean_complement":
+                try:
+                    candidate_ir = _complement_boolean_program(candidate_ir)
+                except ValueError:
+                    continue
+            passed = True
+            for inputs, expected in target_rows:
+                try:
+                    outcome = substrate._inner.evaluate(
+                        {"type": "ProgEval", "prog": candidate_ir,
+                         "env": {"type": "Var", "name": "inputs"},
+                         "oracles": None, "fuel": 1000, "field": ""},
+                        {"inputs": inputs})
+                except Exception:
+                    passed = False
+                    break
+                if (outcome.get("halted") is not True or outcome.get("trap") is not None
+                        or outcome.get("result") != expected):
+                    passed = False
+                    break
+            if passed:
+                matches.append((binding, operator))
     if len(matches) != 1:
         raise ValueError(f"Target evidence supports {len(matches)} unique role bindings; abstaining")
-    return matches[0]
+    binding, operator = matches[0]
+    return binding, operator, candidate_count
 
 
 def _synthesize_from_retained_program(specification, rows, previous,
@@ -199,6 +232,14 @@ def _synthesize_from_retained_program(specification, rows, previous,
     source_observations = substrate.neighbours(source_messages[0], "has_example")
     if not source_observations:
         raise ValueError("Source procedure has no retained training observations")
+    source_lessons = substrate.neighbours(source_record, "learned_from_curriculum_lesson")
+    if len(source_lessons) != 1:
+        raise ValueError("Source procedure must resolve to exactly one retained lesson")
+    source_training_rows = json.loads(
+        substrate.node(source_lessons[0])["attrs"]["training_rows"])
+    source_is_boolean = bool(source_training_rows) and all(
+        type(row.get("expected") if isinstance(row, dict) else row[1]) is bool
+        for row in source_training_rows)
     binding_rows = rows if target_evidence_rows is None else target_evidence_rows
     source_params = set()
     pending = [source_ir]
@@ -224,9 +265,9 @@ def _synthesize_from_retained_program(specification, rows, previous,
         raise RuntimeError("New synthesis request did not create exactly one goal")
     goal = goals[0]
     try:
-        role_bindings = _infer_role_bindings(
+        role_bindings, revision_operator, role_search_count = _infer_role_bindings(
             source_ir, source_stage["input_names"], target_stage["input_names"],
-            binding_rows, substrate)
+            binding_rows, substrate, allow_boolean_complement=source_is_boolean)
     except ValueError as error:
         candidate = substrate.add_node("ProgramReuseCandidate", {
             "candidate_id": f"reuse:{source_stage_id}->{target_stage_id}",
@@ -240,6 +281,8 @@ def _synthesize_from_retained_program(specification, rows, previous,
             "role_bindings": "{}",
             "role_binding_evidence": "target_examples_not_uniquely_explained",
             "role_binding_target_example_count": len(binding_rows),
+            "role_binding_candidate_count": factorial(len(source_stage["input_names"])) *
+            (2 if source_is_boolean else 1),
             "rejection_reason": str(error),
             "selection_authority": "explicit_experimental_intervention",
             "verdict_authority": "target_evidence_role_binding_gate",
@@ -257,6 +300,8 @@ def _synthesize_from_retained_program(specification, rows, previous,
                                  "evidence": "target_role_binding"}],
         }, candidate
     candidate_ir = _rename_program_roles(source_ir, role_bindings)
+    if revision_operator == "boolean_complement":
+        candidate_ir = _complement_boolean_program(candidate_ir)
     candidate = substrate.add_node("ProgramReuseCandidate", {
         "candidate_id": f"reuse:{source_stage_id}->{target_stage_id}",
         "status": "offered_to_native_evaluator",
@@ -269,6 +314,8 @@ def _synthesize_from_retained_program(specification, rows, previous,
         "role_bindings": json.dumps(role_bindings, sort_keys=True),
         "role_binding_evidence": "unique_native_execution_match_on_target_examples",
         "role_binding_target_example_count": len(binding_rows),
+        "role_binding_candidate_count": role_search_count,
+        "revision_operator": revision_operator,
         "candidate_ir": json.dumps(candidate_ir, sort_keys=True),
         "selection_authority": "explicit_experimental_intervention",
         "verdict_authority": "native_program_synthesis_rules",
@@ -417,6 +464,10 @@ def episode(directory, previous=None, lineage_parent_sha256=None, *,
                            reuse_source_stage_id is not None),
                        "explicit_source_example_selection": int(
                            source_example_stage_id is not None),
+                       "role_binding_candidates_tested": float(
+                           base.s.node(reuse_candidate)["attrs"].get(
+                               "role_binding_candidate_count", 0.0)
+                           if reuse_candidate is not None else 0.0),
                    }}
         write_json(directory / "receipt.json", receipt)
         return receipt
@@ -495,6 +546,10 @@ def episode(directory, previous=None, lineage_parent_sha256=None, *,
                 reuse_source_stage_id is not None),
             "explicit_source_example_selection": int(
                 source_example_stage_id is not None),
+            "role_binding_candidates_tested": float(
+                adapter.s.node(reuse_candidate)["attrs"].get(
+                    "role_binding_candidate_count", 0.0)
+                if reuse_candidate is not None else 0.0),
         },
     }
     write_json(directory / "receipt.json", receipt)
