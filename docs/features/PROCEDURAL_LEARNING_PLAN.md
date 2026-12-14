@@ -2893,3 +2893,38 @@ and procedure-enabled later learning in the teaching stream remain open. The
 independent-judgment and relational-consequence evidence gates also remain
 open; decision weights are not being treated as a substitute for relational
 records.
+
+#### Matched native invocation after acquired simplification transfer, 2026-12-14
+
+The acquired simplified family now executes its qualified two-step archive
+revision in two frozen target contexts using native sink actions, consumed
+authorizations, unique receipts, and verified observations. An independent
+planner control solves and executes the same two-step route in those same
+contexts. Both arms reach the goal with two sink actions per context; the
+source-assisted calls use zero planner expansions, while the independent
+control expands the route during each plan. With source-assisted qualification
+disabled, the same acquired target package receives no cross-domain qualified
+binding. A separate unrelated-source control still rejects qualification of
+the five-step archive target; that rejection has not yet been repeated against
+the simplified target revision.
+
+The source-assisted path records 63 native sink actions across source
+acquisition, source and target ablations, held-out parent/revision comparisons,
+fresh source-witness runs, and the two target invocations. Independent planning
+records the same four target invocation actions plus planner expansions. This
+is still a partial cost comparison: the independent arm does not acquire and
+qualify its own local procedure, and graph, teacher, consolidation, and
+recovery work are not fully charged. The results therefore show successful
+reuse and reduced per-call deliberation, not break-even or lower total work.
+The process-induction, process-lifting, migrated multi-step planner, and
+teacher-construction judgement suites pass together (`110 passed`); the
+seed remains reproducible at SHA-256
+`f446143a030dc7da68660159c1248769f1a89fa7e8d47ccf7058f28ae8ccbacb`.
+
+Next, run the unrelated-source and transfer-disabled arms against the same
+simplified target revision and contexts, make the independent arm pay for
+local acquisition and qualification, and account for graph and recovery work.
+Then measure repeated reuse to break even and retest prior callers. Procedure-
+enabled learning in the live teaching stream, independent judgment, and
+relational consequences kept separate from decision weights through
+compression remain open developmental gates.

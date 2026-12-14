@@ -1759,6 +1759,219 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert simplified_transfer_assembly.s.node(simplified_archive_bindings[0])["attrs"][
         "target_model_id"] == "archive-model"
 
+    # Invoke the source-qualified target revision in two frozen contexts. Each
+    # step must still pass through the native sink, consumed authorization,
+    # and a verified observation before the call can advance.
+    simplified_invocation_runs = []
+    for context_index, context_id in enumerate(("archive-frozen-a", "archive-frozen-b")):
+        active_native_world["state"] = "s0"
+        active_native_world["effects"] = effects_by_model["archive-model"]
+        epoch = 110.0 + context_index
+        simplified_transfer_assembly.inner.set_attr(
+            simplified_transfer_mode, "epoch", epoch)
+        call = simplified_transfer_assembly.s.add_node("ProcedureCallRequest", {
+            "call_id": f"simplified-family-target:{context_id}",
+            "task_context_id": context_id, "status": "pending",
+            "source_epoch": epoch, "entry_state_key": "s0", "goal_state_key": "goal",
+        })
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            simplified_transfer_assembly.agent, "has_procedure_call_request", call)
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            call, "calls_through_binding", simplified_archive_bindings[0])
+        _run_to_fixpoint(simplified_transfer_assembly)
+        executed = []
+        while simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "running":
+            selected = [action for action in simplified_transfer_assembly.inner.neighbours(
+                call, "has_action_request")
+                if simplified_transfer_assembly.s.node(action)["attrs"].get(
+                    "status") == "selected"]
+            assert len(selected) == 1
+            action = selected[0]
+            attrs = simplified_transfer_assembly.s.node(action)["attrs"]
+            authorization = simplified_transfer_assembly.s.add_node(
+                "ActionAuthorization", {
+                    "status": "pending", "request_id": attrs["request_id"],
+                    "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
+                    "source_epoch": epoch,
+                })
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                action, "has_action_authorization", authorization)
+            assert simplified_transfer_assembly.fire_reflexes() == [attrs["action_key"]]
+            emitted = simplified_transfer_assembly.s.node(action)["attrs"]
+            assert simplified_transfer_assembly.s.node(authorization)["attrs"][
+                "status"] == "consumed"
+            observation = simplified_transfer_assembly.s.add_node(
+                "ProcedureActionObservation", {
+                    "status": "verified", "action_request_id": emitted["request_id"],
+                    "sink_receipt_id": emitted["sink_receipt_id"],
+                    "source_epoch": epoch,
+                    "observed_state_key": active_native_world["state"],
+                })
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                action, "has_procedure_action_observation", observation)
+            executed.append(action)
+            _run_to_fixpoint(simplified_transfer_assembly)
+        assert simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "completed"
+        assert active_native_world["state"] == "goal"
+        assert [simplified_transfer_assembly.s.node(action)["attrs"]["action_key"]
+                for action in executed] == ["inspect_archive", "report_archive"]
+        receipts = [simplified_transfer_assembly.s.node(action)["attrs"][
+            "sink_receipt_id"] for action in executed]
+        assert len(receipts) == len(set(receipts)) == 2
+        simplified_invocation_runs.append({
+            "context_id": context_id, "native_actions": len(executed),
+            "receipts": tuple(receipts), "planner_expansions": 0,
+        })
+    assert len(simplified_invocation_runs) == 2
+
+    # Matched independent rediscovery control: plan the same archive task from
+    # its transitions, then execute that locally generated path in the same
+    # contexts. This isolates deliberation savings at invocation; it does not
+    # equate two sink actions with the source family's full acquisition cost.
+    independent_invocation_runs = []
+    for context_index, context_id in enumerate(("archive-frozen-a", "archive-frozen-b")):
+        independent_plan_adapter, independent_plan, _independent_budget = _graph_planner(
+            [("s0", "inspect_archive", "archive-mid", 2.0, 3.0, 1.5, "joule"),
+             ("archive-mid", "report_archive", "goal", 2.0, 1.0, 1.0, "joule")],
+            required_horizon=4.0, model_id="archive-model",
+            goal_id=f"archive-simplified-independent-goal:{context_id}",
+            request_id=f"archive-simplified-independent-plan:{context_id}",
+            start_state_key="s0", goal_state_key="goal",
+            transition_id_prefix=f"archive-simplified-independent:{context_id}:")
+        _run_to_fixpoint(independent_plan_adapter)
+        assert independent_plan_adapter.s.node(independent_plan)["attrs"][
+            "status"] == "solved"
+        independent_candidates = independent_plan_adapter.inner.neighbours(
+            independent_plan, "has_imagined_plan_candidate")
+        assert len(independent_candidates) == 1
+        independent_arrivals = independent_plan_adapter.inner.neighbours(
+            independent_candidates[0], "has_terminal_path_arrival")
+        assert len(independent_arrivals) == 1
+        independent_program = independent_plan_adapter.s.node(independent_arrivals[0])[
+            "attrs"]["path_program"]
+        assert [step[2] for step in independent_program] == [
+            "inspect_archive", "report_archive"]
+        independent_expansions = independent_plan_adapter.s.node(independent_plan)[
+            "attrs"].get("expanded_count", 0.0)
+        assert independent_expansions > 0
+        active_native_world["state"] = "s0"
+        active_native_world["effects"] = effects_by_model["archive-model"]
+        epoch = 120.0 + context_index
+        simplified_transfer_assembly.inner.set_attr(
+            simplified_transfer_mode, "epoch", epoch)
+        receipts = []
+        for step_index, instruction in enumerate(independent_program):
+            operation, precondition, expected = instruction[2:5]
+            assert active_native_world["state"] == precondition
+            request_id = f"archive-independent:{context_id}:{step_index}"
+            route = f"acquired_simplification:{operation}"
+            action = simplified_transfer_assembly.s.add_node("ActionRequest", {
+                "request_id": request_id, "task_context_id": context_id,
+                "status": "selected", "candidate_provenance": "independent_planner_path",
+                "source_epoch": epoch, "action_key": operation, "sink_route": route,
+                "precondition_state_key": precondition, "expected_state_key": expected,
+            })
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                simplified_transfer_assembly.agent, "has_action_request", action)
+            authorization = simplified_transfer_assembly.s.add_node(
+                "ActionAuthorization", {
+                    "status": "pending", "request_id": request_id,
+                    "action_key": operation, "sink_route": route, "source_epoch": epoch,
+                })
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                action, "has_action_authorization", authorization)
+            assert simplified_transfer_assembly.fire_reflexes() == [operation]
+            emitted = simplified_transfer_assembly.s.node(action)["attrs"]
+            assert simplified_transfer_assembly.s.node(authorization)["attrs"][
+                "status"] == "consumed"
+            observation = simplified_transfer_assembly.s.add_node(
+                "ProcedureActionObservation", {
+                    "status": "verified", "action_request_id": request_id,
+                    "sink_receipt_id": emitted["sink_receipt_id"],
+                    "source_epoch": epoch,
+                    "observed_state_key": active_native_world["state"],
+                })
+            simplified_transfer_assembly.inner.add_edge_unchecked(
+                action, "has_procedure_action_observation", observation)
+            receipts.append(emitted["sink_receipt_id"])
+            simplified_transfer_assembly.inner.remove_edge(
+                simplified_transfer_assembly.agent, "has_action_request", action)
+        assert active_native_world["state"] == "goal"
+        assert len(receipts) == len(set(receipts)) == 2
+        independent_invocation_runs.append({
+            "context_id": context_id, "native_actions": len(independent_program),
+            "receipts": tuple(receipts), "planner_expansions": independent_expansions,
+        })
+    assert [run["context_id"] for run in simplified_invocation_runs] == [
+        run["context_id"] for run in independent_invocation_runs]
+    assert all(run["native_actions"] == 2 and run["planner_expansions"] == 0
+               for run in simplified_invocation_runs)
+    assert all(run["native_actions"] == 2 and
+               run["planner_expansions"] > 0
+               for run in independent_invocation_runs)
+    source_acquisition_actions = sum(len(package["steps"]) for package in (
+        space_repeat, records_simplification_source, archive_simplification_target))
+    source_ablation_actions = sum(len(package["steps"]) - 1 for package in (
+        space_repeat, records_simplification_source)) * 2
+    source_heldout_actions = sum(
+        (len(package["steps"]) + len(package["steps"]) - 1) * 2
+        for package in (space_repeat, records_simplification_source))
+    source_fresh_witness_actions = (len(space_repeat["steps"]) - 1 +
+                                    len(records_simplification_source["steps"]) - 1) * 2
+    target_ablation_actions = (len(archive_simplification_target["steps"]) - 1) * 2
+    target_heldout_actions = (len(archive_simplification_target["steps"]) * 2 +
+                              (len(archive_simplification_target["steps"]) - 1) * 2)
+    source_assisted_invocation_actions = sum(
+        run["native_actions"] for run in simplified_invocation_runs)
+    independent_invocation_actions = sum(
+        run["native_actions"] for run in independent_invocation_runs)
+    independent_planner_expansions = sum(
+        run["planner_expansions"] for run in independent_invocation_runs)
+    source_assisted_total_counted_native_actions = (
+        source_acquisition_actions + source_ablation_actions + source_heldout_actions +
+        source_fresh_witness_actions + target_ablation_actions +
+        target_heldout_actions + source_assisted_invocation_actions)
+    partial_cost_comparison = {
+        "frozen_context_ids": ("archive-frozen-a", "archive-frozen-b"),
+        "source_acquisition_native_actions": source_acquisition_actions,
+        "source_ablation_native_actions": source_ablation_actions,
+        "source_heldout_parent_and_revision_native_actions": source_heldout_actions,
+        "source_fresh_witness_native_actions": source_fresh_witness_actions,
+        "target_ablation_native_actions": target_ablation_actions,
+        "target_parent_and_revision_heldout_native_actions": target_heldout_actions,
+        "source_assisted_invocation_native_actions": source_assisted_invocation_actions,
+        "independent_invocation_native_actions": independent_invocation_actions,
+        "independent_planner_expansions": independent_planner_expansions,
+        "source_assisted_total_counted_native_actions":
+            source_assisted_total_counted_native_actions,
+        "full_work_accounting_complete": False,
+    }
+    assert source_acquisition_actions == 9
+    assert source_ablation_actions == 8
+    assert source_heldout_actions == 20
+    assert source_fresh_witness_actions == 8
+    assert target_ablation_actions == 4
+    assert target_heldout_actions == 10
+    assert source_assisted_invocation_actions == independent_invocation_actions == 4
+    assert independent_planner_expansions > 0
+    assert source_assisted_total_counted_native_actions == 63
+    assert partial_cost_comparison["full_work_accounting_complete"] is False
+
+    # With source-assisted qualification disabled, the same acquired target
+    # history remains present but the two source domains cannot qualify it.
+    disabled_simplification_assembly, disabled_simplification_definitions = assemble(
+        [space_repeat, records_simplification_source, archive_simplification_target],
+        source_assisted_target_qualification=False)
+    _run_to_fixpoint(disabled_simplification_assembly)
+    disabled_target_id = disabled_simplification_assembly.s.node(
+        disabled_simplification_definitions[2])["attrs"]["procedure_id"]
+    assert not [binding for binding in disabled_simplification_assembly.s.nodes(
+        "ProcedureProgramBinding")
+        if disabled_simplification_assembly.s.node(binding)["attrs"].get(
+            "target_procedure_id") == disabled_target_id and
+        disabled_simplification_assembly.s.node(binding)["attrs"].get("status") ==
+        "target_qualified"]
+
     evidence_assembly, _evidence_sources = assemble(
         acquired[:2], require_induced_evidence=True)
     evidence_lifting_policy = evidence_assembly.s.nodes("ProcessLiftingPolicy")[0]
