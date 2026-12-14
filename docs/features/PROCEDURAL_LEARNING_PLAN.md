@@ -3123,3 +3123,39 @@ The remaining wider-coverage gate still requires a frozen multi-domain held-out
 set with coverage gains, prior-caller retention, false activations, abstentions,
 work and rollback measured together; those broader margins are not established
 by this targeted family check.
+
+#### Frozen four-domain coverage ledger, 2026-12-14
+
+The graph-proposed expansion/simplification comparison now records counts as
+well as context IDs for new coverage, retained parent callers, regressions,
+false activations and execution cases with no released action. In the 16
+fixture-mapped contexts spanning cell, record, archive and specimen:
+
+- Expansion newly covers eight blocked contexts, retains all eight contexts
+  the parent already solved, and has zero regressions, false activations or
+  no-action abstentions. It uses 56 actions versus the parent's 40.
+- Simplification uses 20 actions, but regresses all four warmup-required
+  contexts and retains only four of the parent's eight successful callers.
+- Expansion followed by simplification newly covers four blocked contexts,
+  but has the same four warmup regressions. Its 28 actions do not establish
+  safe wider qualification.
+- The shortened procedure with immutable-parent fallback matches the parent's
+  coverage without regressions, but uses the same 40 actions and adds no new
+  coverage. The immutable parent remains available as the rollback target.
+
+All revision candidates remain non-executable in this comparison. This is the
+appropriate gate result: the expanded candidate has promising coverage within
+this fixture, while source acquisition and role mapping are still
+fixture-authored; simplification has a measured prior-caller regression. The
+counts therefore guide the next acquired-revision trial but do not qualify
+these candidates for broad use. The no-action metric means exactly that no
+native request was emitted in that context; it is not a general semantic
+abstention score.
+
+Validation from the current checkout:
+`PYTHONPATH=runners/dsl/python python -m pytest
+ tests/test_cognition_multistep_planner_migrated.py::test_expansion_and_simplification_compete_on_one_frozen_native_context_set
+ tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
+ tests/test_process_lifting.py -q` -> `41 passed in 37.08s`.
+The broader acquired held-out coverage and cross-domain regression margins,
+full work accounting, and break-even remain open.

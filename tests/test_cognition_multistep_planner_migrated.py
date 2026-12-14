@@ -7561,11 +7561,21 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
             "newly_covered_context_ids": tuple(
                 context[0] for context, before, after
                 in zip(cases, parent_success, success) if not before and after),
+            "newly_covered_context_count": sum(
+                not before and after for before, after in zip(parent_success, success)),
+            "retained_prior_caller_context_ids": tuple(
+                context[0] for context, before, after
+                in zip(cases, parent_success, success) if before and after),
+            "retained_prior_caller_count": sum(
+                before and after for before, after in zip(parent_success, success)),
             "regressed_context_ids": tuple(
                 context[0] for context, before, after
                 in zip(cases, parent_success, success) if before and not after),
             "failed_context_ids": tuple(context[0] for context, reached
                                          in zip(cases, success) if not reached),
+            "execution_no_action_abstention_context_ids": tuple(
+                context[0] for context, run in zip(cases, runs[name])
+                if not run["actions"]),
             "recovery_action_count": sum(
                 sum(action in recovery_actions for action in run["actions"])
                 for run in runs[name]),
@@ -7583,11 +7593,21 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
         "newly_covered_context_ids": tuple(
             context[0] for context, before, after
             in zip(cases, parent_success, fallback_reached) if not before and after),
+        "newly_covered_context_count": sum(
+            not before and after for before, after in zip(parent_success, fallback_reached)),
+        "retained_prior_caller_context_ids": tuple(
+            context[0] for context, before, after
+            in zip(cases, parent_success, fallback_reached) if before and after),
+        "retained_prior_caller_count": sum(
+            before and after for before, after in zip(parent_success, fallback_reached)),
         "regressed_context_ids": tuple(
             context[0] for context, before, after
             in zip(cases, parent_success, fallback_reached) if before and not after),
         "failed_context_ids": tuple(context[0] for context, reached
                                      in zip(cases, fallback_reached) if not reached),
+        "execution_no_action_abstention_context_ids": tuple(
+            context[0] for context, run in zip(cases, fallback_runs)
+            if not run["actions"]),
         "recovery_action_count": 0,
         "false_activation_count": 0,
         "native_action_count": sum(run["native_action_count"] for run in fallback_runs),
@@ -7598,22 +7618,31 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
     assert metrics["expanded"]["newly_covered_context_ids"] == tuple(
         context_id for domain in ("cell", "record", "archive", "specimen")
         for context_id in (f"{domain}-blocked", f"{domain}-warmup-and-blocked"))
+    assert metrics["expanded"]["newly_covered_context_count"] == 8
+    assert metrics["expanded"]["retained_prior_caller_count"] == 8
     assert metrics["expanded"]["regressed_context_ids"] == ()
+    assert metrics["expanded"]["execution_no_action_abstention_context_ids"] == ()
     assert metrics["expanded_simplified"]["newly_covered_context_ids"] == (
         "cell-blocked", "record-blocked", "archive-blocked", "specimen-blocked")
     assert metrics["expanded_simplified"]["regressed_context_ids"] == (
         "cell-warmup-required", "record-warmup-required",
         "archive-warmup-required", "specimen-warmup-required")
     assert metrics["simplified"]["native_action_count"] == 20
+    assert metrics["simplified"]["retained_prior_caller_count"] == 4
     assert metrics["parent"]["native_action_count"] == 40
     assert metrics["simplified_parent_fallback"]["native_action_count"] == 40
     assert metrics["simplified_parent_fallback"]["regressed_context_ids"] == ()
     assert metrics["simplified_parent_fallback"]["newly_covered_context_ids"] == ()
+    assert metrics["simplified_parent_fallback"]["retained_prior_caller_count"] == 8
+    assert metrics["simplified_parent_fallback"][
+        "execution_no_action_abstention_context_ids"] == ()
     assert metrics["expanded"]["native_action_count"] == 56
     assert metrics["expanded"]["recovery_action_count"] == 8
     assert metrics["expanded_simplified"]["native_action_count"] == 28
     assert metrics["expanded_simplified"]["recovery_action_count"] == 4
     assert all(metrics[name]["false_activation_count"] == 0 for name in variants)
+    assert all(not adapter.s.node(variant_definitions[name])["attrs"]["executable"]
+               for name in ("simplified", "expanded", "expanded_simplified"))
 
     proposal_failure_actions = adapter.inner.neighbours(
         expansion_proposal, "motivated_by_action_receipt")
