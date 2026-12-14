@@ -3852,5 +3852,7 @@ tests/test_cognition_multistep_planner_migrated.py::test_simplification_promotio
 The sink observations come from simulated worlds. The planner claim is still
 provided by the fixture's procedure trace, so this does not yet demonstrate a
 live planner carrying relational consequences through a decision point. The
-paired case also remains separate from the acquired 16-context comparison, and
-decision-weight variation with relational facts fixed remains open.
+paired case also remains separate from the acquired 16-context comparison. A
+separate sink-channel fixture varies action and decision-weight signatures
+while holding relational facts fixed, but decision-level weight variation in
+the revision comparison remains open.
