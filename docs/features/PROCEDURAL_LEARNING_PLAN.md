@@ -3647,3 +3647,44 @@ package changes were reverted; the committed four-domain simplified-family
 test remains unchanged. The diagnostic run failed at the expected binding
 assertion (`1 failed in 1.74s`); after reverting the experiment, that acquired
 lifecycle passed again (`1 passed in 144.03s`).
+
+#### Acquired target revisions and fallback across four domains, 2026-12-14
+
+The acquired lifecycle now derives a target-local two-step revision from a
+three-step parent in each of ledger, specimen and cell, using two native
+first-step omission traces and native held-out receipts before promotion.
+Archive retains the earlier equivalent revision. The space/records source
+family obtains a target binding for each shortened definition with two source
+histories and one target history. Each target also has a separately revised
+local control. Parent procedures have a second independent whole-path history
+and a local parent binding. A lineage guard in both local qualification rules
+prevents a parent and its derived revision from being counted as two
+independent histories; a focused test pins that invariant.
+
+On one warmup-required frozen context in each domain, the source-family and
+independent-local shortened bindings both receive a native authorized action,
+verified receipt and `verified_none`, then restart the qualified immutable
+parent from the same entry. Each parent-only run succeeds in three actions;
+each composed run succeeds in four. Across the four domains this comparison
+records four parent-only successes, four source-family recoveries and four
+independent-local recoveries. The eight failed shortcuts and 32 composed
+actions have distinct receipts, and all eight parent bindings remain
+qualified. The graph records this evaluation with full work accounting marked
+incomplete.
+
+Validation:
+`PYTHONPATH=runners/dsl/python python -m pytest
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain
+-q` -> `1 passed in 282.74s`.
+`PYTHONPATH=runners/dsl/python python -m pytest
+tests/test_process_lifting.py -q` -> `40 passed in 22.59s`, including the new
+parent/revision lineage regression.
+
+This closes the acquired fallback mechanism for one warmup context per domain
+and both qualification arms. It is not yet the frozen four-domain,
+16-context simplification comparison: ordinary, blocked-first,
+warmup-and-blocked and unknown-entry cases are not all paired here. The
+unrelated-source runtime fallback, executable rollback after parent failure,
+full work accounting and cumulative break-even remain open. The later-learning,
+trusted-teacher judgment and relational-consequence requirements are still not
+integrated into this acquired comparison.

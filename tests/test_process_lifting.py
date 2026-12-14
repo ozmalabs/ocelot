@@ -372,6 +372,71 @@ def test_two_local_receipt_histories_qualify_procedure_without_transfer_family()
     assert not negative.nodes("ProcedureProgramBinding")
 
 
+def test_parent_and_derived_simplification_do_not_count_as_independent_histories():
+    agent = _procedure_family_agent()
+
+    def add_history(procedure, prefix, epoch):
+        for index, instruction in enumerate(agent.attrs(procedure)["program_term"], start=1):
+            step = agent.s.add_node("ProcedureStep", {
+                "step_id": f"{prefix}:step:{index}", "step_index": index,
+                "binding_status": "source_local_verified",
+                "source_request_id": f"{prefix}:request:{index}",
+                "source_receipt_id": f"{prefix}:receipt:{index}",
+                "source_epoch": float(epoch), "operation_key": instruction[2],
+                "precondition_state_key": instruction[3],
+                "expected_state_key": instruction[4],
+                "effect_duration": instruction[5], "effect_values": instruction[6],
+                "required_effort": instruction[7], "effect_times": instruction[8],
+                "effect_widths": instruction[9], "intervention_unit": instruction[10],
+            })
+            agent.s.add_edge(procedure, "has_procedure_step", step, {})
+            _link_verified_source_step(agent, procedure, step, epoch=float(epoch))
+
+    programs = {
+        "parent-a": [("prepare", "start", "ready", "unit"),
+                     ("inspect", "ready", "middle", "unit"),
+                     ("report", "middle", "goal", "unit")],
+        "parent-b": [("prepare", "start", "ready", "unit"),
+                     ("inspect", "ready", "middle", "unit"),
+                     ("report", "middle", "goal", "unit")],
+    }
+    parents = {}
+    revisions = {}
+    for index, (task, program) in enumerate(programs.items()):
+        parent = _procedure_definition(
+            agent, task, "lineage-model", task, program)
+        parents[task] = parent
+        shortened = _procedure_definition(
+            agent, f"{task}-short", "lineage-model", f"{task}-short",
+            program[1:])
+        agent.s.set_attr(shortened, "revision_kind", "simplify_remove_step")
+        agent.s.set_attr(shortened, "evidence_status",
+                         "revision_held_out_receipts_verified")
+        agent.s.set_attr(shortened, "transfer_partition_role", "target_held_out")
+        agent.s.add_edge(shortened, "revises_procedure", parent, {})
+        revisions[task] = shortened
+        add_history(parent, task, 40 + index)
+        add_history(shortened, f"{task}-short", 50 + index)
+
+    for _ in range(6):
+        agent.s.tick(1000)
+
+    local = [binding for binding in agent.nodes("ProcedureProgramBinding")
+             if agent.attrs(binding).get("binding_status") ==
+             "independently_qualified_local_procedure"]
+    revision_ids = {agent.attrs(revision)["procedure_id"]
+                    for revision in revisions.values()}
+    parent_ids = {agent.attrs(parent)["procedure_id"] for parent in parents.values()}
+    revision_bindings = [binding for binding in local
+                         if agent.attrs(binding).get("target_procedure_id") in revision_ids]
+    assert revision_bindings
+    for binding in revision_bindings:
+        qualification = agent.s.neighbours(binding, "has_binding_qualification")[0]
+        procedure_pair = set(agent.attrs(qualification)["target_procedure_pair"])
+        assert procedure_pair <= revision_ids
+        assert not procedure_pair & parent_ids
+
+
 def test_receipt_verified_procedures_form_inactive_cross_model_family():
     agent = _procedure_family_agent()
     _procedure_definition(agent, "spatial-bracket", "spatial-model", "spatial-task",

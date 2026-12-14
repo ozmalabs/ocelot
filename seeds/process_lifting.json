@@ -250719,6 +250719,62 @@
             }
           },
           {
+            "type": "Not",
+            "arg": {
+              "type": "Or",
+              "items": [
+                {
+                  "type": "Exists",
+                  "source": {
+                    "type": "Neighbours",
+                    "node": {
+                      "type": "Var",
+                      "name": "first"
+                    },
+                    "edge_type": "revises_procedure",
+                    "any_type": false
+                  },
+                  "var_name": "first_parent",
+                  "predicate": {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Var",
+                      "name": "first_parent"
+                    },
+                    "b": {
+                      "type": "Var",
+                      "name": "second"
+                    }
+                  }
+                },
+                {
+                  "type": "Exists",
+                  "source": {
+                    "type": "Neighbours",
+                    "node": {
+                      "type": "Var",
+                      "name": "second"
+                    },
+                    "edge_type": "revises_procedure",
+                    "any_type": false
+                  },
+                  "var_name": "second_parent",
+                  "predicate": {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Var",
+                      "name": "second_parent"
+                    },
+                    "b": {
+                      "type": "Var",
+                      "name": "first"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
             "type": "Eq",
             "a": {
               "type": "Count",
@@ -258175,6 +258231,62 @@
                 },
                 "key": "source_task_id"
               }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Or",
+              "items": [
+                {
+                  "type": "Exists",
+                  "source": {
+                    "type": "Neighbours",
+                    "node": {
+                      "type": "Var",
+                      "name": "a"
+                    },
+                    "edge_type": "revises_procedure",
+                    "any_type": false
+                  },
+                  "var_name": "a_parent",
+                  "predicate": {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Var",
+                      "name": "a_parent"
+                    },
+                    "b": {
+                      "type": "Var",
+                      "name": "b"
+                    }
+                  }
+                },
+                {
+                  "type": "Exists",
+                  "source": {
+                    "type": "Neighbours",
+                    "node": {
+                      "type": "Var",
+                      "name": "b"
+                    },
+                    "edge_type": "revises_procedure",
+                    "any_type": false
+                  },
+                  "var_name": "b_parent",
+                  "predicate": {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Var",
+                      "name": "b_parent"
+                    },
+                    "b": {
+                      "type": "Var",
+                      "name": "a"
+                    }
+                  }
+                }
+              ]
             }
           },
           {

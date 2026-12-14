@@ -1836,6 +1836,11 @@ def procedure_target_qualification_rule():
                                    A("family", "step_count"),
                                    A("second", "role_program_term"), "family")
     duplicate = Exists(N("binding", "has_binding_qualification"), "old", L(True))
+    related_revision = Or(
+        Exists(N("first", "revises_procedure"), "first_parent",
+               Eq(V("first_parent"), V("second"))),
+        Exists(N("second", "revises_procedure"), "second_parent",
+               Eq(V("second_parent"), V("first"))))
     return rule(
         "pl_qualify_target_binding_from_repeated_local_receipts", OFFLINE_AREA, 40,
         "Qualify a target mapping only after two distinct target tasks each provide a whole-path receipt-verified program with exactly one matching normalized family window.",
@@ -1859,6 +1864,7 @@ def procedure_target_qualification_rule():
             Eq(A("first", "source_model_id"), A("binding", "target_model_id")),
             Eq(A("second", "source_model_id"), A("binding", "target_model_id")),
             Not(Eq(A("first", "source_task_id"), A("second", "source_task_id"))),
+            Not(related_revision),
             Eq(Count(matches), L(1)),
             Not(duplicate)),
         [["add_node_if_absent", "qualification", "ProcedureBindingQualification", {
@@ -1979,6 +1985,11 @@ def qualify_local_procedure_from_independent_histories_rule():
                               L(":"), A("b", "procedure_id"))
     existing = Exists(N("agent", "has_procedure_program_binding"), "old_binding",
                       Eq(A("old_binding", "binding_id"), binding_id))
+    related_revision = Or(
+        Exists(N("a", "revises_procedure"), "a_parent",
+               Eq(V("a_parent"), V("b"))),
+        Exists(N("b", "revises_procedure"), "b_parent",
+               Eq(V("b_parent"), V("a"))))
     return rule(
         "pl_qualify_local_procedure_from_two_verified_histories", OFFLINE_AREA, 40,
         "Qualify a locally learned procedure without a transfer family when two distinct task histories from one model have a unique causal-role alignment and every step resolves to a consumed authorization and verified receipt.",
@@ -1992,6 +2003,7 @@ def qualify_local_procedure_from_independent_histories_rule():
             Eq(A("b", "feedback_chain_status"), L("verified")),
             Eq(A("a", "source_model_id"), A("b", "source_model_id")),
             Not(Eq(A("a", "source_task_id"), A("b", "source_task_id"))),
+            Not(related_revision),
             Gt(A("a", "step_count"), L(0)),
             Eq(A("a", "step_count"), A("b", "step_count")),
             Eq(units_a, units_b),
