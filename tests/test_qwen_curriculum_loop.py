@@ -2,6 +2,8 @@
 import hashlib
 import json
 
+import pytest
+
 from scripts import qwen_curriculum, qwen_curriculum_episode
 from scripts.qwen_checkpoint_store import promote
 
@@ -62,6 +64,23 @@ def test_ocelot_counters_wrong_qwen_example_then_accepts_correction(tmp_path):
     assert teacher.calls == 2
     assert result["transcript"][0]["ocelot_decision"]["decision"] == "counter"
     assert result["transcript"][1]["ocelot_decision"]["decision"] == "accept"
+
+
+def test_ambiguous_role_evidence_abstains():
+    class ConstantProgramSubstrate:
+        class Inner:
+            @staticmethod
+            def evaluate(_term, environment):
+                return {"halted": True, "trap": None,
+                        "result": environment["inputs"]["answer"]}
+        _inner = Inner()
+
+    with pytest.raises(ValueError, match="supports 2 unique role bindings"):
+        qwen_curriculum_episode._infer_role_bindings(
+            {"type": "Lit", "value": True}, ("first", "second"),
+            ("left", "right"),
+            [({"left": "same", "right": "same", "answer": True}, True)],
+            ConstantProgramSubstrate())
 
 
 def test_successive_lessons_build_on_checkpoint_across_name_transfer(tmp_path, monkeypatch):
@@ -148,6 +167,9 @@ def test_retained_procedure_candidate_enables_renamed_later_learning(tmp_path, m
     assert attrs["source_stage_id"] == "stock_at_or_below_reorder_point#0"
     assert attrs["target_stage_id"] == "renamed_reorder_boundary_transfer#0"
     assert attrs["source_observation_count"] == 4
+    assert attrs["role_binding_evidence"] == \
+        "unique_native_execution_match_on_target_examples"
+    assert attrs["role_binding_target_example_count"] == 4
     assert json.loads(attrs["role_bindings"]) == {
         "reorder_at": "minimum", "stock": "available"}
     assert learned.inner.neighbours(candidate, "derived_from_program") == source_programs
@@ -282,17 +304,20 @@ def test_native_learner_rejects_retained_procedure_when_relation_changes(
                   if retained.s.node(candidate)["attrs"].get("target_stage_id") ==
                   "strictly_above_limit#0"]
     assert len(candidates) == 1
-    assert retained.s.node(candidates[0])["attrs"]["status"] == "native_rejected"
+    assert retained.s.node(candidates[0])["attrs"]["status"] == \
+        "target_role_binding_rejected"
+    assert retained.s.node(candidates[0])["attrs"]["role_binding_evidence"] == \
+        "target_examples_not_uniquely_explained"
     attempts = [attempt for attempt in retained.s.nodes("QwenCurriculumAttempt")
                 if retained.s.node(attempt)["attrs"].get("stage") ==
                 "strictly_above_limit#0"]
     assert len(attempts) == 1
     attempt = retained.s.node(attempts[0])["attrs"]
     assert attempt["outcome"] == "procedure_candidate_rejected"
+    assert attempt["native_goal_status"] == "rejected"
     counterexamples = json.loads(attempt["native_counterexamples"])
-    assert counterexamples
-    assert any("expected" in example and "got" in example
-               for example in counterexamples), counterexamples
+    assert counterexamples[0]["evidence"] == "target_role_binding"
+    assert "supports 0 unique role bindings" in counterexamples[0]["failure"]
 
 
 def test_checkpoint_store_recovers_a_valid_prefix_after_restart(tmp_path):

@@ -1,6 +1,7 @@
 """Negotiate, teach, independently score, and persist one curriculum lesson."""
 import argparse
 import hashlib
+from itertools import permutations
 import json
 import os
 from pathlib import Path
@@ -114,8 +115,46 @@ def _declared_role_bindings(source_stage, target_stage):
     return dict(zip(source_roles, target_roles))
 
 
+def _infer_role_bindings(source_ir, source_roles, target_roles, target_rows, substrate):
+    """Infer a unique role map by executing the source program on target evidence.
+
+    Target argument names only define the variables available to bind. Their
+    meanings are selected by the observed input/output examples, not by their
+    position in a stage declaration. Ambiguous or unsupported maps abstain.
+    """
+    if (len(source_roles) != len(target_roles) or not target_rows
+            or len(set(source_roles)) != len(source_roles)
+            or len(set(target_roles)) != len(target_roles)):
+        raise ValueError("Role transfer needs distinct, equally sized roles and target evidence")
+    matches = []
+    for ordered_target_roles in permutations(target_roles):
+        binding = dict(zip(source_roles, ordered_target_roles))
+        candidate_ir = _rename_program_roles(source_ir, binding)
+        passed = True
+        for inputs, expected in target_rows:
+            try:
+                outcome = substrate._inner.evaluate(
+                    {"type": "ProgEval", "prog": candidate_ir,
+                     "env": {"type": "Var", "name": "inputs"},
+                     "oracles": None, "fuel": 1000, "field": ""},
+                    {"inputs": inputs})
+            except Exception:
+                passed = False
+                break
+            if (outcome.get("halted") is not True or outcome.get("trap") is not None
+                    or outcome.get("result") != expected):
+                passed = False
+                break
+        if passed:
+            matches.append(binding)
+    if len(matches) != 1:
+        raise ValueError(f"Target evidence supports {len(matches)} unique role bindings; abstaining")
+    return matches[0]
+
+
 def _synthesize_from_retained_program(specification, rows, previous,
-                                      source_stage_id, target_stage_id):
+                                      source_stage_id, target_stage_id,
+                                      target_evidence_rows=None):
     """Offer one explicitly selected retained program to a new native goal.
 
     The source-stage choice is an experimental intervention supplied by the
@@ -151,7 +190,7 @@ def _synthesize_from_retained_program(specification, rows, previous,
     source_observations = substrate.neighbours(source_messages[0], "has_example")
     if not source_observations:
         raise ValueError("Source procedure has no retained training observations")
-    role_bindings = _declared_role_bindings(source_stage, target_stage)
+    binding_rows = rows if target_evidence_rows is None else target_evidence_rows
     source_params = set()
     pending = [source_ir]
     while pending:
@@ -164,8 +203,6 @@ def _synthesize_from_retained_program(specification, rows, previous,
             pending.extend(term)
     if source_params != set(source_stage["input_names"]):
         raise ValueError("Retained program parameters do not match source task roles")
-    candidate_ir = _rename_program_roles(source_ir, role_bindings)
-
     prog_synthesis.ensure_program_synthesis(
         substrate, substrate._inner, agent, load_bigrams=False)
     message = prog_synthesis.ingest_spec(
@@ -177,6 +214,40 @@ def _synthesize_from_retained_program(specification, rows, previous,
     if len(goals) != 1:
         raise RuntimeError("New synthesis request did not create exactly one goal")
     goal = goals[0]
+    try:
+        role_bindings = _infer_role_bindings(
+            source_ir, source_stage["input_names"], target_stage["input_names"],
+            binding_rows, substrate)
+    except ValueError as error:
+        candidate = substrate.add_node("ProgramReuseCandidate", {
+            "candidate_id": f"reuse:{source_stage_id}->{target_stage_id}",
+            "status": "target_role_binding_rejected",
+            "source_stage_id": source_stage_id,
+            "target_stage_id": target_stage_id,
+            "source_program_id": str(source_program),
+            "source_record_id": str(source_record),
+            "source_goal_id": source_goal_id,
+            "source_observation_count": len(source_observations),
+            "role_bindings": "{}",
+            "role_binding_evidence": "target_examples_not_uniquely_explained",
+            "role_binding_target_example_count": len(binding_rows),
+            "rejection_reason": str(error),
+            "selection_authority": "explicit_experimental_intervention",
+            "verdict_authority": "target_evidence_role_binding_gate",
+        })
+        substrate.add_edge_unchecked(agent, "has_program_reuse_candidate", candidate)
+        substrate.add_edge_unchecked(candidate, "derived_from_program", source_program)
+        substrate.add_edge_unchecked(candidate, "uses_source_lesson_record", source_record)
+        for observation in source_observations:
+            substrate.add_edge_unchecked(candidate, "uses_source_observation", observation)
+        substrate.add_edge_unchecked(candidate, "targets_goal", goal)
+        substrate.add_edge_unchecked(goal, "has_program_reuse_candidate", candidate)
+        return adapter, {
+            "status": "rejected", "enumerate": {}, "attempts": 0.0,
+            "counterexamples": [{"failure": str(error),
+                                 "evidence": "target_role_binding"}],
+        }, candidate
+    candidate_ir = _rename_program_roles(source_ir, role_bindings)
     candidate = substrate.add_node("ProgramReuseCandidate", {
         "candidate_id": f"reuse:{source_stage_id}->{target_stage_id}",
         "status": "offered_to_native_evaluator",
@@ -187,6 +258,8 @@ def _synthesize_from_retained_program(specification, rows, previous,
         "source_goal_id": source_goal_id,
         "source_observation_count": len(source_observations),
         "role_bindings": json.dumps(role_bindings, sort_keys=True),
+        "role_binding_evidence": "unique_native_execution_match_on_target_examples",
+        "role_binding_target_example_count": len(binding_rows),
         "candidate_ir": json.dumps(candidate_ir, sort_keys=True),
         "selection_authority": "explicit_experimental_intervention",
         "verdict_authority": "native_program_synthesis_rules",
@@ -288,7 +361,8 @@ def episode(directory, previous=None, lineage_parent_sha256=None, *,
                 raise ValueError("Procedure reuse requires a retained source checkpoint")
             adapter, result, reuse_candidate = _synthesize_from_retained_program(
                 contract["specification"], rows, previous, reuse_source_stage_id,
-                stage)
+                stage, [(row["inputs"], row["expected"])
+                        for row in contract["training_rows"]])
     finally:
         if prior_llm is None:
             os.environ.pop("OZMA_NO_LLM", None)

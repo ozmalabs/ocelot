@@ -4017,3 +4017,33 @@ acquired multi-domain lifecycle. Keep this as an integrated mechanism test,
 not completion evidence for the developmental milestone. The next gate is to
 carry these checks into that acquired lifecycle with separate source-reuse,
 independent-learning, teacher-withdrawal and unrelated-source arms.
+
+#### Target-example role-binding gate, 2026-12-15
+
+The local teaching episode no longer maps source procedure parameters to
+target roles from the stage's declared positional correspondence. It evaluates
+each bounded one-to-one target-role mapping with native `ProgEval` over the
+target lesson's examples and admits the candidate only when exactly one map
+explains every example. Zero matches (including a relation change the source
+procedure cannot implement) and multiple matches are retained as explicit
+binding-rejection evidence and abstain before program evaluation. The accepted
+candidate records the evidence kind and number of target examples. Source
+lesson rows may still be provided separately as an examples-only control, but
+they do not decide the target binding.
+
+Validation:
+`python -m pytest -q tests/test_qwen_curriculum_loop.py
+tests/test_teacher_construction_judgement.py
+tests/test_process_lifting.py::test_hidden_unrelated_source_family_does_not_predict_heldout_target_success`
+-> `10 passed in 3.63s`. This covers the unique renamed-role transfer, an
+ambiguous role-map abstention, a changed-relation abstention, existing
+later-learning arms, trusted-teacher counterexample judgment and unrelated
+source control.
+
+This closes the role-binding inference slice for the bounded local programming
+teaching experiment. The native graph process-lifting target binding still
+needs evidence-production for local authority scopes, and the role inference
+has not been integrated into the acquired multi-domain revision lifecycle.
+Continue with the latter developmental integration while preserving source
+reuse, independent-learning, teacher-withdrawal, unrelated-source and
+relational-consequence arms.
