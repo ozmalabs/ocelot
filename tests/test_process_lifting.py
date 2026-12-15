@@ -696,6 +696,117 @@ def test_scoped_procedure_call_carries_target_scope_into_native_request():
     assert request_attrs["authority_scope_token"] == "scope:target-inspection"
 
 
+def _goal_retrieval_agent(binding_count=1, *, target_model_id="target-model",
+                          goal_state_key="goal", enable_retrieval=True,
+                          binding_goal_keys=None):
+    agent = _procedure_family_agent()
+    policy = agent.nodes("ProcessLiftingPolicy")[0]
+    agent.s.set_attr(policy, "evidence_derived_call_binding_selection_enabled",
+                     1.0 if enable_retrieval else 0.0)
+    binding_goal_keys = tuple(binding_goal_keys or ("goal",) * binding_count)
+    assert len(binding_goal_keys) == binding_count
+    targets_by_goal = {}
+    for goal in dict.fromkeys(binding_goal_keys):
+        target = agent.s.add_node("ProcedureDefinition", {
+            "procedure_id": f"retrieval-target-{goal}",
+            "version_id": f"retrieval-target-{goal}:v1",
+            "status": "candidate", "source_model_id": "target-model",
+            "evidence_status": "whole_path_receipt_verified", "step_count": 1,
+            "program_term": [("step", 0, "inspect", "entry", goal, 1.0,
+                               [[0.0]], [1.0], [[0.0]], [1.0], "unit")],
+        })
+        agent.s.add_edge(agent.ag, "has_procedure_definition", target, {})
+        step = agent.s.add_node("ProcedureStep", {
+            "step_index": 1, "operation_key": "inspect",
+            "precondition_state_key": "entry", "expected_state_key": goal,
+        })
+        agent.s.add_edge(target, "has_procedure_step", step, {})
+        targets_by_goal[goal] = target
+    bindings = []
+    for index in range(binding_count):
+        binding = agent.s.add_node("ProcedureProgramBinding", {
+            "binding_id": f"retrieval-binding-{index}",
+            "target_model_id": "target-model", "status": "target_qualified",
+            "execution_eligible": True, "executable": True,
+        })
+        agent.s.add_edge(binding, "has_target_procedure",
+                         targets_by_goal[binding_goal_keys[index]], {})
+        agent.s.add_edge(agent.ag, "has_procedure_program_binding", binding, {})
+        bindings.append(binding)
+    reflex = agent.s.add_node("Reflex", {
+        "name": "inspect", "response": "native:inspect",
+    })
+    agent.s.add_edge(agent.ag, "has_reflex", reflex, {})
+    call = agent.s.add_node("ProcedureCallRequest", {
+        "call_id": "retrieval-call", "status": "pending", "source_epoch": 3.0,
+        "target_model_id": target_model_id,
+        "entry_state_key": "entry", "goal_state_key": goal_state_key,
+    })
+    agent.s.add_edge(agent.ag, "has_procedure_call_request", call, {})
+    return agent, call, bindings
+
+
+def test_goal_context_retrieves_only_unique_qualified_procedure_binding():
+    agent, call, bindings = _goal_retrieval_agent()
+    for _ in range(4):
+        agent.s.tick(1000)
+    assert agent.s.neighbours(call, "calls_through_binding") == bindings
+    assert agent.attrs(call)["status"] == "running"
+    assert agent.attrs(call)["binding_retrieval_status"] == "selected_unique"
+    assert agent.attrs(call)["retrieval_binding_population_count"] == 1
+    assert agent.attrs(call)["retrieval_model_eligible_count"] == 1
+    assert agent.attrs(call)["retrieval_exact_match_count"] == 1
+    actions = agent.s.neighbours(call, "has_action_request")
+    assert len(actions) == 1
+    assert agent.attrs(actions[0])["action_key"] == "inspect"
+    assert agent.attrs(actions[0])["candidate_provenance"] == "procedure_binding"
+
+
+def test_goal_context_selects_matching_binding_among_different_goal_procedures():
+    agent, call, bindings = _goal_retrieval_agent(
+        2, binding_goal_keys=("goal", "other-goal"))
+    for _ in range(4):
+        agent.s.tick(1000)
+    assert agent.s.neighbours(call, "calls_through_binding") == [bindings[0]]
+    assert agent.attrs(call)["status"] == "running"
+    assert agent.attrs(call)["retrieval_binding_population_count"] == 2
+    assert agent.attrs(call)["retrieval_model_eligible_count"] == 2
+    assert agent.attrs(call)["retrieval_exact_match_count"] == 1
+    assert [agent.attrs(action)["action_key"] for action in
+            agent.s.neighbours(call, "has_action_request")] == ["inspect"]
+
+
+@pytest.mark.parametrize(("binding_count", "target_model_id", "goal_state_key",
+                          "enable_retrieval", "expected_status"), [
+    (2, "target-model", "goal", True,
+     "abstained_ambiguous_procedure_binding"),
+    (1, "other-model", "goal", True,
+     "abstained_no_eligible_procedure_binding"),
+    (1, "target-model", "other-goal", True,
+     "abstained_no_eligible_procedure_binding"),
+    (1, None, "goal", True,
+     "abstained_missing_target_model_context"),
+    (1, "target-model", "goal", False, "pending"),
+])
+def test_goal_context_retrieval_abstains_on_ambiguity_or_missing_evidence(
+        binding_count, target_model_id, goal_state_key, enable_retrieval,
+        expected_status):
+    agent, call, _bindings = _goal_retrieval_agent(
+        binding_count, target_model_id=target_model_id,
+        goal_state_key=goal_state_key, enable_retrieval=enable_retrieval)
+    for _ in range(4):
+        agent.s.tick(1000)
+    assert agent.attrs(call)["status"] == expected_status
+    assert agent.s.neighbours(call, "calls_through_binding") == []
+    assert agent.s.neighbours(call, "has_action_request") == []
+    if enable_retrieval:
+        assert agent.attrs(call)["binding_retrieval_status"].startswith("abstained_")
+        assert agent.attrs(call)["retrieval_binding_population_count"] == binding_count
+        assert agent.attrs(call)["retrieval_exact_match_count"] == (
+            binding_count if expected_status ==
+            "abstained_ambiguous_procedure_binding" else 0)
+
+
 def _target_branch_history(agent, target, *, request_id, operation,
                            context_id="heldout-blocked", epoch=7.0):
     action = agent.s.add_node("ActionRequest", {

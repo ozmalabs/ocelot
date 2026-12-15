@@ -2901,6 +2901,211 @@ def initialize_bound_procedure_call_rule():
         batch=False)
 
 
+def _goal_compatible_retrieval_binding(call, binding, target):
+    first_index = _binding_window_start(binding)
+    window_count = _binding_window_count(binding, target)
+    last_index = _binding_window_end(binding, target)
+    first = _procedure_step(first_index)
+    last = _procedure_step(last_index)
+    return And(
+        Not(is_none(A(call, "target_model_id"))),
+        Eq(A(call, "target_model_id"), A(binding, "target_model_id")),
+        Eq(A(binding, "target_model_id"), A(target, "source_model_id")),
+        Eq(A(binding, "status"), L("target_qualified")),
+        Eq(A(binding, "execution_eligible"), L(True)),
+        Eq(A(binding, "executable"), L(True)),
+        Or(Eq(A(target, "evidence_status"), L("whole_path_receipt_verified")),
+           Eq(A(target, "evidence_status"),
+              L("revision_held_out_receipts_verified"))),
+        Gt(window_count, L(0)), Lt(last_index, A(target, "step_count")),
+        Eq(A(call, "entry_state_key"), _step_field(first, 3)),
+        Eq(A(call, "goal_state_key"), _step_field(last, 4)))
+
+
+def _retrieval_bindings_for_target_model(call):
+    return FilterList(
+        N("agent", "has_procedure_program_binding"), "candidate_binding",
+        And(Eq(A("candidate_binding", "target_model_id"),
+               A(call, "target_model_id")),
+            Eq(A("candidate_binding", "retrieval_signature_status"),
+               L("receipt_verified_target_path")),
+            Eq(A("candidate_binding", "status"), L("target_qualified")),
+            Eq(A("candidate_binding", "execution_eligible"), L(True)),
+            Eq(A("candidate_binding", "executable"), L(True))))
+
+
+def _qualified_retrieval_bindings_for_model(call):
+    return FilterList(
+        N("agent", "has_procedure_program_binding"), "candidate_binding",
+        And(Eq(A("candidate_binding", "target_model_id"),
+               A(call, "target_model_id")),
+            Eq(A("candidate_binding", "retrieval_signature_status"),
+               L("receipt_verified_target_path")),
+            Eq(A("candidate_binding", "retrieval_entry_state_key"),
+               A(call, "entry_state_key")),
+            Eq(A("candidate_binding", "retrieval_goal_state_key"),
+               A(call, "goal_state_key")),
+            Eq(A("candidate_binding", "status"), L("target_qualified")),
+            Eq(A("candidate_binding", "execution_eligible"), L(True)),
+            Eq(A("candidate_binding", "executable"), L(True))))
+
+
+def materialize_retrieval_signature_for_qualified_binding_rule():
+    first_index = _binding_window_start("binding")
+    window_count = _binding_window_count("binding", "target")
+    last_index = _binding_window_end("binding", "target")
+    first = _procedure_step(first_index)
+    last = _procedure_step(last_index)
+    return rule(
+        "pl_materialize_retrieval_signature_for_qualified_binding", ONLINE_AREA, 38,
+        "Derive a call-time retrieval key from a qualified binding's receipt-verified target program and matched role window.",
+        [["agent", "has_process_lifting_policy", "pol"],
+         ["agent", "has_procedure_program_binding", "binding"],
+         ["binding", "has_target_procedure", "target"]],
+        And(policy_on(),
+            Eq(A("pol", "evidence_derived_call_binding_selection_enabled"), L(1.0)),
+            Eq(A("binding", "status"), L("target_qualified")),
+            Eq(A("binding", "execution_eligible"), L(True)),
+            Eq(A("binding", "executable"), L(True)),
+            Eq(A("binding", "target_model_id"), A("target", "source_model_id")),
+            Or(Eq(A("target", "evidence_status"), L("whole_path_receipt_verified")),
+               Eq(A("target", "evidence_status"),
+                  L("revision_held_out_receipts_verified"))),
+            Gt(window_count, L(0)), Lt(last_index, A("target", "step_count"))),
+        [["set_attr", "binding", "retrieval_entry_state_key", T(_step_field(first, 3))],
+         ["set_attr", "binding", "retrieval_goal_state_key", T(_step_field(last, 4))],
+         ["set_attr", "binding", "retrieval_signature_status",
+          "receipt_verified_target_path"]],
+        batch=False)
+
+
+def retrieve_unique_procedure_binding_for_call_rule():
+    no_existing_binding = Not(Exists(
+        N("call", "calls_through_binding"), "existing_binding", L(True)))
+    return rule(
+        "pl_retrieve_unique_qualified_procedure_binding_for_call", ONLINE_AREA, 39,
+        "Attach a qualified target binding only when the call's target model, entry, and goal identify exactly one executable receipt-backed procedure; leave dispatch authority to the existing per-action gate.",
+        [["agent", "has_process_lifting_policy", "pol"],
+         ["agent", "has_procedure_call_request", "call"],
+         ["agent", "has_procedure_program_binding", "binding"],
+         ["binding", "has_target_procedure", "target"]],
+        And(policy_on(),
+            Eq(A("pol", "evidence_derived_call_binding_selection_enabled"), L(1.0)),
+            Eq(A("call", "status"), L("pending")), no_existing_binding,
+            _goal_compatible_retrieval_binding("call", "binding", "target"),
+            Eq(Count(_qualified_retrieval_bindings_for_model("call")), L(1))),
+        [["add_edge", "call", "calls_through_binding", "binding", {}],
+         ["set_attr", "call", "binding_retrieval_status", "selected_unique"],
+         ["set_attr", "call", "retrieval_binding_population_count",
+          T(Count(N("agent", "has_procedure_program_binding")))],
+         ["set_attr", "call", "retrieval_model_eligible_count",
+          T(Count(_retrieval_bindings_for_target_model("call")))],
+         ["set_attr", "call", "retrieval_exact_match_count",
+          T(Count(_qualified_retrieval_bindings_for_model("call")))]],
+        batch=False)
+
+
+def abstain_ambiguous_procedure_binding_for_call_rule():
+    return rule(
+        "pl_abstain_ambiguous_qualified_procedure_bindings_for_call", ONLINE_AREA, 39,
+        "Abstain rather than choose between multiple qualified executable bindings that match the same target model, entry, and goal.",
+        [["agent", "has_process_lifting_policy", "pol"],
+         ["agent", "has_procedure_call_request", "call"]],
+        And(policy_on(),
+            Eq(A("pol", "evidence_derived_call_binding_selection_enabled"), L(1.0)),
+            Eq(A("call", "status"), L("pending")),
+            Not(Exists(N("call", "calls_through_binding"),
+                       "existing_binding", L(True))),
+            Gt(Count(_qualified_retrieval_bindings_for_model("call")), L(1))),
+        [["set_attr", "call", "status", "abstained_ambiguous_procedure_binding"],
+         ["set_attr", "call", "terminal_reason", "multiple_eligible_goal_bindings"],
+         ["set_attr", "call", "binding_retrieval_status", "abstained_ambiguous"],
+         ["set_attr", "call", "retrieval_binding_population_count",
+          T(Count(N("agent", "has_procedure_program_binding")))],
+         ["set_attr", "call", "retrieval_model_eligible_count",
+          T(Count(_retrieval_bindings_for_target_model("call")))],
+         ["set_attr", "call", "retrieval_exact_match_count",
+          T(Count(_qualified_retrieval_bindings_for_model("call")))]],
+        batch=False)
+
+
+def abstain_missing_procedure_retrieval_key_rule():
+    return rule(
+        "pl_abstain_procedure_binding_retrieval_without_target_model", ONLINE_AREA, 39,
+        "Abstain from evidence-derived procedure retrieval when the call lacks a target model key.",
+        [["agent", "has_process_lifting_policy", "pol"],
+         ["agent", "has_procedure_call_request", "call"]],
+        And(policy_on(),
+            Eq(A("pol", "evidence_derived_call_binding_selection_enabled"), L(1.0)),
+            Eq(A("call", "status"), L("pending")),
+            Not(Exists(N("call", "calls_through_binding"),
+                       "existing_binding", L(True))),
+            is_none(A("call", "target_model_id"))),
+        [["set_attr", "call", "status", "abstained_missing_target_model_context"],
+         ["set_attr", "call", "terminal_reason", "target_model_id_required_for_binding_retrieval"],
+         ["set_attr", "call", "binding_retrieval_status", "abstained_missing_model_key"],
+         ["set_attr", "call", "retrieval_binding_population_count",
+          T(Count(N("agent", "has_procedure_program_binding")))],
+         ["set_attr", "call", "retrieval_model_eligible_count", 0],
+         ["set_attr", "call", "retrieval_exact_match_count", 0]],
+        batch=False)
+
+
+def abstain_no_eligible_procedure_binding_for_call_rule():
+    return rule(
+        "pl_abstain_call_without_eligible_goal_procedure_binding", ONLINE_AREA, 39,
+        "Abstain explicitly when no qualified executable procedure binding matches the requested target model, entry, and goal.",
+        [["agent", "has_process_lifting_policy", "pol"],
+         ["agent", "has_procedure_call_request", "call"]],
+        And(policy_on(),
+            Eq(A("pol", "evidence_derived_call_binding_selection_enabled"), L(1.0)),
+            Eq(A("call", "status"), L("pending")),
+            Not(Exists(N("call", "calls_through_binding"),
+                       "existing_binding", L(True))),
+            Not(is_none(A("call", "target_model_id"))),
+            Eq(Count(_retrieval_bindings_for_target_model("call")), L(0))),
+        [["set_attr", "call", "status", "abstained_no_eligible_procedure_binding"],
+         ["set_attr", "call", "terminal_reason", "no_qualified_binding_matches_target_model"],
+         ["set_attr", "call", "binding_retrieval_status", "abstained_no_model_candidate"],
+         ["set_attr", "call", "retrieval_binding_population_count",
+          T(Count(N("agent", "has_procedure_program_binding")))],
+         ["set_attr", "call", "retrieval_model_eligible_count", 0],
+         ["set_attr", "call", "retrieval_exact_match_count", 0]],
+        batch=False)
+
+
+def abstain_goal_mismatch_for_retrieved_procedure_binding_rule():
+    return rule(
+        "pl_abstain_call_when_unique_model_binding_does_not_match_goal", ONLINE_AREA, 39,
+        "Abstain when one qualified target binding exists for the requested model but its receipt-backed signature is inconsistent with the call's entry or goal.",
+        [["agent", "has_process_lifting_policy", "pol"],
+         ["agent", "has_procedure_call_request", "call"],
+         ["agent", "has_procedure_program_binding", "binding"],
+         ["binding", "has_target_procedure", "target"]],
+        And(policy_on(),
+            Eq(A("pol", "evidence_derived_call_binding_selection_enabled"), L(1.0)),
+            Eq(A("call", "status"), L("pending")),
+            Not(Exists(N("call", "calls_through_binding"),
+                       "existing_binding", L(True))),
+            Not(is_none(A("call", "target_model_id"))),
+            Gt(Count(_retrieval_bindings_for_target_model("call")), L(0)),
+            Eq(Count(_qualified_retrieval_bindings_for_model("call")), L(0)),
+            Eq(A("binding", "target_model_id"), A("call", "target_model_id")),
+            Eq(A("binding", "status"), L("target_qualified")),
+            Eq(A("binding", "execution_eligible"), L(True)),
+            Eq(A("binding", "executable"), L(True)),
+            Not(_goal_compatible_retrieval_binding("call", "binding", "target"))),
+        [["set_attr", "call", "status", "abstained_no_eligible_procedure_binding"],
+         ["set_attr", "call", "terminal_reason", "binding_signature_does_not_match_entry_or_goal"],
+         ["set_attr", "call", "binding_retrieval_status", "abstained_signature_mismatch"],
+         ["set_attr", "call", "retrieval_binding_population_count",
+          T(Count(N("agent", "has_procedure_program_binding")))],
+         ["set_attr", "call", "retrieval_model_eligible_count",
+          T(Count(_retrieval_bindings_for_target_model("call")))],
+         ["set_attr", "call", "retrieval_exact_match_count", 0]],
+        batch=False)
+
+
 def abstain_bound_procedure_call_without_unique_reflex_rule():
     operation = _step_field(_procedure_step(_binding_window_start("binding")), 2)
     return rule(
@@ -5573,6 +5778,7 @@ def build():
             "require_measured_action_profiles_for_transfer": 0.0,
             "require_authority_scope_for_transfer": 0.0,
             "require_relational_information_accounting": 0.0,
+            "evidence_derived_call_binding_selection_enabled": 0.0,
         }}],
         "edges": [{"src": {"role": "agent_root"}, "type": "has_process_lifting_policy",
                    "tgt": {"local": 0}, "attrs": {}}],
@@ -5706,6 +5912,12 @@ def build():
                   bind_scope_to_selected_branch_action_rule(),
                   procedure_target_qualification_from_family_rule(),
                   inherit_qualified_parent_path_to_expansion_revision_rule(),
+                  materialize_retrieval_signature_for_qualified_binding_rule(),
+                  retrieve_unique_procedure_binding_for_call_rule(),
+                  abstain_ambiguous_procedure_binding_for_call_rule(),
+                  abstain_missing_procedure_retrieval_key_rule(),
+                  abstain_no_eligible_procedure_binding_for_call_rule(),
+                  abstain_goal_mismatch_for_retrieved_procedure_binding_rule(),
                   initialize_bound_procedure_call_rule(),
                   abstain_bound_procedure_call_without_unique_reflex_rule(),
                   abstain_bound_procedure_call_on_state_binding_mismatch_rule(),

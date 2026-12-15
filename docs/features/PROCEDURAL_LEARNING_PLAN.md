@@ -192,6 +192,26 @@ is now joined to the evaluation: it records 16 native recovery actions each
 for source-family and independent-local revisions, with 12 parent-only native
 actions as the matched control.
 
+An opt-in graph-native retrieval path now derives each qualified binding's
+entry/goal signature from the receipt-verified target program and matched role
+window. A new call can resolve by target model, entry and goal without a
+fixture-supplied `calls_through_binding` edge. It selects one exact match and
+abstains on duplicate exact matches, absent model context or no eligible
+binding. Candidate-population, model-eligible and exact-match counts are
+recorded on the call; these count candidates, not rule-evaluation CPU or
+wall-clock time. The policy defaults off, so existing explicit-binding calls
+retain their behavior. Dispatch remains separate: each emitted action still
+requires its own native request-specific authorization.
+
+The generated process-lifting seed SHA-256 is
+`33f36c4d48c7befe6392786a55b2f73728c4cc866069d9f8f8d7eb0e38fdb7c4`. The
+process-lifting suite passed (`59 passed in 32.41s`), and the complete planner
+module passed against this seed (`66 passed in 575.44s`). Retrieval behavior
+has focused graph tests for a unique match, selecting one goal among multiple
+procedures in the same model, ambiguous exact matches, absent model context,
+no matching model/goal, and the disabled-policy default. The whole-module pass
+confirms existing planner behavior with the opt-in flag disabled.
+
 The complete planner module was rerun with the recovery records linked on the
 working tree based at `7c7ce1ae4ea45897d004d7872ed334b350132ebf` and passed
 (`66 passed in 547.20s`). The source-family, independent-local and parent-only
@@ -209,10 +229,14 @@ expansion/recovery cases that were previously reported as failures. This is
 module-level validation; it does not close total-work, cumulative break-even
 or developmental evidence gates.
 
-**Next:** charge source-family and target acquisition, revision/adaptation,
-binding lookup, graph firing and recovery planning/graph overhead on both
-source-assisted and independent-local arms, then repeat matched comparisons
-to estimate break-even. The existing action-only repeated-use crossover is
+**Next:** run the acquired four-domain source-family, independent-local and
+revision comparisons through this retrieval path, including the held-out
+relational cases. Add candidate-count work to both matched cost arms and
+measure retrieval and graph runtime overhead separately. Then charge source-
+family and target acquisition, revision/adaptation, graph firing and recovery
+planning/graph overhead on both arms, and repeat matched comparisons to
+estimate break-even. Preserve the existing native authorization gate. The
+action-only repeated-use crossover is
 11 additional targets. The measured baseline components are 75 source-assisted
 and 54 independent-local actions; after eleven additional targets they are
 141 and 142. Adding the separately measured equal recovery work (16 native

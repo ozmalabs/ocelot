@@ -31,7 +31,8 @@
         "require_induced_effect_evidence_for_transfer": 0.0,
         "require_measured_action_profiles_for_transfer": 0.0,
         "require_authority_scope_for_transfer": 0.0,
-        "require_relational_information_accounting": 0.0
+        "require_relational_information_accounting": 0.0,
+        "evidence_derived_call_binding_selection_enabled": 0.0
       }
     }
   ],
@@ -327367,6 +327368,3391 @@
           "inherits_parent_qualification",
           "qualification",
           {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "pl_materialize_retrieval_signature_for_qualified_binding",
+      "area": "process_solving",
+      "order": 38,
+      "latency_class": "background",
+      "comment": "Derive a call-time retrieval key from a qualified binding's receipt-verified target program and matched role window.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_procedure_program_binding",
+          "binding"
+        ],
+        [
+          "binding",
+          "has_target_procedure",
+          "target"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "evidence_derived_call_binding_selection_enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "binding"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "target_qualified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "binding"
+              },
+              "key": "execution_eligible"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "binding"
+              },
+              "key": "executable"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "binding"
+              },
+              "key": "target_model_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "target"
+              },
+              "key": "source_model_id"
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "target"
+                  },
+                  "key": "evidence_status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "whole_path_receipt_verified"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "target"
+                  },
+                  "key": "evidence_status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "revision_held_out_receipts_verified"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Gt",
+            "a": {
+              "type": "IfThenElse",
+              "cond": {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "binding"
+                  },
+                  "key": "matched_target_step_count"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": null
+                }
+              },
+              "then": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "target"
+                },
+                "key": "step_count"
+              },
+              "other": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "binding"
+                },
+                "key": "matched_target_step_count"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Lt",
+            "a": {
+              "type": "Minus",
+              "a": {
+                "type": "Plus",
+                "items": [
+                  {
+                    "type": "IfThenElse",
+                    "cond": {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "binding"
+                        },
+                        "key": "matched_target_start_index"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": null
+                      }
+                    },
+                    "then": {
+                      "type": "Lit",
+                      "value": 0
+                    },
+                    "other": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "binding"
+                      },
+                      "key": "matched_target_start_index"
+                    }
+                  },
+                  {
+                    "type": "IfThenElse",
+                    "cond": {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "binding"
+                        },
+                        "key": "matched_target_step_count"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": null
+                      }
+                    },
+                    "then": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "target"
+                      },
+                      "key": "step_count"
+                    },
+                    "other": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "binding"
+                      },
+                      "key": "matched_target_step_count"
+                    }
+                  }
+                ]
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1
+              }
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "target"
+              },
+              "key": "step_count"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "binding",
+          "retrieval_entry_state_key",
+          {
+            "__term__": {
+              "type": "IndexAt",
+              "seq": {
+                "type": "IndexAt",
+                "seq": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "target"
+                  },
+                  "key": "program_term"
+                },
+                "index": {
+                  "type": "IfThenElse",
+                  "cond": {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "binding"
+                      },
+                      "key": "matched_target_start_index"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": null
+                    }
+                  },
+                  "then": {
+                    "type": "Lit",
+                    "value": 0
+                  },
+                  "other": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "binding"
+                    },
+                    "key": "matched_target_start_index"
+                  }
+                }
+              },
+              "index": {
+                "type": "Lit",
+                "value": 3
+              }
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "binding",
+          "retrieval_goal_state_key",
+          {
+            "__term__": {
+              "type": "IndexAt",
+              "seq": {
+                "type": "IndexAt",
+                "seq": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "target"
+                  },
+                  "key": "program_term"
+                },
+                "index": {
+                  "type": "Minus",
+                  "a": {
+                    "type": "Plus",
+                    "items": [
+                      {
+                        "type": "IfThenElse",
+                        "cond": {
+                          "type": "Eq",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "binding"
+                            },
+                            "key": "matched_target_start_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": null
+                          }
+                        },
+                        "then": {
+                          "type": "Lit",
+                          "value": 0
+                        },
+                        "other": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "binding"
+                          },
+                          "key": "matched_target_start_index"
+                        }
+                      },
+                      {
+                        "type": "IfThenElse",
+                        "cond": {
+                          "type": "Eq",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "binding"
+                            },
+                            "key": "matched_target_step_count"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": null
+                          }
+                        },
+                        "then": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "target"
+                          },
+                          "key": "step_count"
+                        },
+                        "other": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "binding"
+                          },
+                          "key": "matched_target_step_count"
+                        }
+                      }
+                    ]
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": 1
+                  }
+                }
+              },
+              "index": {
+                "type": "Lit",
+                "value": 4
+              }
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "binding",
+          "retrieval_signature_status",
+          "receipt_verified_target_path"
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "pl_retrieve_unique_qualified_procedure_binding_for_call",
+      "area": "process_solving",
+      "order": 39,
+      "latency_class": "background",
+      "comment": "Attach a qualified target binding only when the call's target model, entry, and goal identify exactly one executable receipt-backed procedure; leave dispatch authority to the existing per-action gate.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_procedure_call_request",
+          "call"
+        ],
+        [
+          "agent",
+          "has_procedure_program_binding",
+          "binding"
+        ],
+        [
+          "binding",
+          "has_target_procedure",
+          "target"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "evidence_derived_call_binding_selection_enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "call"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "pending"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "call"
+                },
+                "edge_type": "calls_through_binding",
+                "any_type": false
+              },
+              "var_name": "existing_binding",
+              "predicate": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "And",
+            "items": [
+              {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "call"
+                    },
+                    "key": "target_model_id"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": null
+                  }
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "call"
+                  },
+                  "key": "target_model_id"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "binding"
+                  },
+                  "key": "target_model_id"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "binding"
+                  },
+                  "key": "target_model_id"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "target"
+                  },
+                  "key": "source_model_id"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "binding"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "target_qualified"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "binding"
+                  },
+                  "key": "execution_eligible"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": true
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "binding"
+                  },
+                  "key": "executable"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": true
+                }
+              },
+              {
+                "type": "Or",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "target"
+                      },
+                      "key": "evidence_status"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "whole_path_receipt_verified"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "target"
+                      },
+                      "key": "evidence_status"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "revision_held_out_receipts_verified"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "Gt",
+                "a": {
+                  "type": "IfThenElse",
+                  "cond": {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "binding"
+                      },
+                      "key": "matched_target_step_count"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": null
+                    }
+                  },
+                  "then": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "target"
+                    },
+                    "key": "step_count"
+                  },
+                  "other": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "binding"
+                    },
+                    "key": "matched_target_step_count"
+                  }
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 0
+                }
+              },
+              {
+                "type": "Lt",
+                "a": {
+                  "type": "Minus",
+                  "a": {
+                    "type": "Plus",
+                    "items": [
+                      {
+                        "type": "IfThenElse",
+                        "cond": {
+                          "type": "Eq",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "binding"
+                            },
+                            "key": "matched_target_start_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": null
+                          }
+                        },
+                        "then": {
+                          "type": "Lit",
+                          "value": 0
+                        },
+                        "other": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "binding"
+                          },
+                          "key": "matched_target_start_index"
+                        }
+                      },
+                      {
+                        "type": "IfThenElse",
+                        "cond": {
+                          "type": "Eq",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "binding"
+                            },
+                            "key": "matched_target_step_count"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": null
+                          }
+                        },
+                        "then": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "target"
+                          },
+                          "key": "step_count"
+                        },
+                        "other": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "binding"
+                          },
+                          "key": "matched_target_step_count"
+                        }
+                      }
+                    ]
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": 1
+                  }
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "target"
+                  },
+                  "key": "step_count"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "call"
+                  },
+                  "key": "entry_state_key"
+                },
+                "b": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "target"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "IfThenElse",
+                      "cond": {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "binding"
+                          },
+                          "key": "matched_target_start_index"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": null
+                        }
+                      },
+                      "then": {
+                        "type": "Lit",
+                        "value": 0
+                      },
+                      "other": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "binding"
+                        },
+                        "key": "matched_target_start_index"
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 3
+                  }
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "call"
+                  },
+                  "key": "goal_state_key"
+                },
+                "b": {
+                  "type": "IndexAt",
+                  "seq": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "target"
+                      },
+                      "key": "program_term"
+                    },
+                    "index": {
+                      "type": "Minus",
+                      "a": {
+                        "type": "Plus",
+                        "items": [
+                          {
+                            "type": "IfThenElse",
+                            "cond": {
+                              "type": "Eq",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "binding"
+                                },
+                                "key": "matched_target_start_index"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": null
+                              }
+                            },
+                            "then": {
+                              "type": "Lit",
+                              "value": 0
+                            },
+                            "other": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "binding"
+                              },
+                              "key": "matched_target_start_index"
+                            }
+                          },
+                          {
+                            "type": "IfThenElse",
+                            "cond": {
+                              "type": "Eq",
+                              "a": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "binding"
+                                },
+                                "key": "matched_target_step_count"
+                              },
+                              "b": {
+                                "type": "Lit",
+                                "value": null
+                              }
+                            },
+                            "then": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "target"
+                              },
+                              "key": "step_count"
+                            },
+                            "other": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "binding"
+                              },
+                              "key": "matched_target_step_count"
+                            }
+                          }
+                        ]
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    }
+                  },
+                  "index": {
+                    "type": "Lit",
+                    "value": 4
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "FilterList",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_procedure_program_binding",
+                  "any_type": false
+                },
+                "var_name": "candidate_binding",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "target_model_id"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "target_model_id"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_signature_status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "receipt_verified_target_path"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_entry_state_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "entry_state_key"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_goal_state_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "goal_state_key"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "target_qualified"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "execution_eligible"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "executable"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_edge",
+          "call",
+          "calls_through_binding",
+          "binding",
+          {}
+        ],
+        [
+          "set_attr",
+          "call",
+          "binding_retrieval_status",
+          "selected_unique"
+        ],
+        [
+          "set_attr",
+          "call",
+          "retrieval_binding_population_count",
+          {
+            "__term__": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "agent"
+                },
+                "edge_type": "has_procedure_program_binding",
+                "any_type": false
+              }
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "call",
+          "retrieval_model_eligible_count",
+          {
+            "__term__": {
+              "type": "Count",
+              "source": {
+                "type": "FilterList",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_procedure_program_binding",
+                  "any_type": false
+                },
+                "var_name": "candidate_binding",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "target_model_id"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "target_model_id"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_signature_status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "receipt_verified_target_path"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "target_qualified"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "execution_eligible"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "executable"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "call",
+          "retrieval_exact_match_count",
+          {
+            "__term__": {
+              "type": "Count",
+              "source": {
+                "type": "FilterList",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_procedure_program_binding",
+                  "any_type": false
+                },
+                "var_name": "candidate_binding",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "target_model_id"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "target_model_id"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_signature_status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "receipt_verified_target_path"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_entry_state_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "entry_state_key"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_goal_state_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "goal_state_key"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "target_qualified"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "execution_eligible"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "executable"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "pl_abstain_ambiguous_qualified_procedure_bindings_for_call",
+      "area": "process_solving",
+      "order": 39,
+      "latency_class": "background",
+      "comment": "Abstain rather than choose between multiple qualified executable bindings that match the same target model, entry, and goal.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_procedure_call_request",
+          "call"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "evidence_derived_call_binding_selection_enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "call"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "pending"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "call"
+                },
+                "edge_type": "calls_through_binding",
+                "any_type": false
+              },
+              "var_name": "existing_binding",
+              "predicate": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "Gt",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "FilterList",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_procedure_program_binding",
+                  "any_type": false
+                },
+                "var_name": "candidate_binding",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "target_model_id"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "target_model_id"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_signature_status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "receipt_verified_target_path"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_entry_state_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "entry_state_key"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_goal_state_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "goal_state_key"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "target_qualified"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "execution_eligible"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "executable"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "call",
+          "status",
+          "abstained_ambiguous_procedure_binding"
+        ],
+        [
+          "set_attr",
+          "call",
+          "terminal_reason",
+          "multiple_eligible_goal_bindings"
+        ],
+        [
+          "set_attr",
+          "call",
+          "binding_retrieval_status",
+          "abstained_ambiguous"
+        ],
+        [
+          "set_attr",
+          "call",
+          "retrieval_binding_population_count",
+          {
+            "__term__": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "agent"
+                },
+                "edge_type": "has_procedure_program_binding",
+                "any_type": false
+              }
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "call",
+          "retrieval_model_eligible_count",
+          {
+            "__term__": {
+              "type": "Count",
+              "source": {
+                "type": "FilterList",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_procedure_program_binding",
+                  "any_type": false
+                },
+                "var_name": "candidate_binding",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "target_model_id"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "target_model_id"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_signature_status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "receipt_verified_target_path"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "target_qualified"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "execution_eligible"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "executable"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "call",
+          "retrieval_exact_match_count",
+          {
+            "__term__": {
+              "type": "Count",
+              "source": {
+                "type": "FilterList",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_procedure_program_binding",
+                  "any_type": false
+                },
+                "var_name": "candidate_binding",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "target_model_id"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "target_model_id"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_signature_status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "receipt_verified_target_path"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_entry_state_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "entry_state_key"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_goal_state_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "goal_state_key"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "target_qualified"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "execution_eligible"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "executable"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "pl_abstain_procedure_binding_retrieval_without_target_model",
+      "area": "process_solving",
+      "order": 39,
+      "latency_class": "background",
+      "comment": "Abstain from evidence-derived procedure retrieval when the call lacks a target model key.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_procedure_call_request",
+          "call"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "evidence_derived_call_binding_selection_enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "call"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "pending"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "call"
+                },
+                "edge_type": "calls_through_binding",
+                "any_type": false
+              },
+              "var_name": "existing_binding",
+              "predicate": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "call"
+              },
+              "key": "target_model_id"
+            },
+            "b": {
+              "type": "Lit",
+              "value": null
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "call",
+          "status",
+          "abstained_missing_target_model_context"
+        ],
+        [
+          "set_attr",
+          "call",
+          "terminal_reason",
+          "target_model_id_required_for_binding_retrieval"
+        ],
+        [
+          "set_attr",
+          "call",
+          "binding_retrieval_status",
+          "abstained_missing_model_key"
+        ],
+        [
+          "set_attr",
+          "call",
+          "retrieval_binding_population_count",
+          {
+            "__term__": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "agent"
+                },
+                "edge_type": "has_procedure_program_binding",
+                "any_type": false
+              }
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "call",
+          "retrieval_model_eligible_count",
+          0
+        ],
+        [
+          "set_attr",
+          "call",
+          "retrieval_exact_match_count",
+          0
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "pl_abstain_call_without_eligible_goal_procedure_binding",
+      "area": "process_solving",
+      "order": 39,
+      "latency_class": "background",
+      "comment": "Abstain explicitly when no qualified executable procedure binding matches the requested target model, entry, and goal.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_procedure_call_request",
+          "call"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "evidence_derived_call_binding_selection_enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "call"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "pending"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "call"
+                },
+                "edge_type": "calls_through_binding",
+                "any_type": false
+              },
+              "var_name": "existing_binding",
+              "predicate": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "call"
+                },
+                "key": "target_model_id"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "FilterList",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_procedure_program_binding",
+                  "any_type": false
+                },
+                "var_name": "candidate_binding",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "target_model_id"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "target_model_id"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_signature_status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "receipt_verified_target_path"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "target_qualified"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "execution_eligible"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "executable"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "call",
+          "status",
+          "abstained_no_eligible_procedure_binding"
+        ],
+        [
+          "set_attr",
+          "call",
+          "terminal_reason",
+          "no_qualified_binding_matches_target_model"
+        ],
+        [
+          "set_attr",
+          "call",
+          "binding_retrieval_status",
+          "abstained_no_model_candidate"
+        ],
+        [
+          "set_attr",
+          "call",
+          "retrieval_binding_population_count",
+          {
+            "__term__": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "agent"
+                },
+                "edge_type": "has_procedure_program_binding",
+                "any_type": false
+              }
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "call",
+          "retrieval_model_eligible_count",
+          0
+        ],
+        [
+          "set_attr",
+          "call",
+          "retrieval_exact_match_count",
+          0
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "pl_abstain_call_when_unique_model_binding_does_not_match_goal",
+      "area": "process_solving",
+      "order": 39,
+      "latency_class": "background",
+      "comment": "Abstain when one qualified target binding exists for the requested model but its receipt-backed signature is inconsistent with the call's entry or goal.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_procedure_call_request",
+          "call"
+        ],
+        [
+          "agent",
+          "has_procedure_program_binding",
+          "binding"
+        ],
+        [
+          "binding",
+          "has_target_procedure",
+          "target"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "evidence_derived_call_binding_selection_enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "call"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "pending"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "call"
+                },
+                "edge_type": "calls_through_binding",
+                "any_type": false
+              },
+              "var_name": "existing_binding",
+              "predicate": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "call"
+                },
+                "key": "target_model_id"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Gt",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "FilterList",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_procedure_program_binding",
+                  "any_type": false
+                },
+                "var_name": "candidate_binding",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "target_model_id"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "target_model_id"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_signature_status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "receipt_verified_target_path"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "target_qualified"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "execution_eligible"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "executable"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "FilterList",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_procedure_program_binding",
+                  "any_type": false
+                },
+                "var_name": "candidate_binding",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "target_model_id"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "target_model_id"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_signature_status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "receipt_verified_target_path"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_entry_state_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "entry_state_key"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_goal_state_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "goal_state_key"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "target_qualified"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "execution_eligible"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "executable"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "binding"
+              },
+              "key": "target_model_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "call"
+              },
+              "key": "target_model_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "binding"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "target_qualified"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "binding"
+              },
+              "key": "execution_eligible"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "binding"
+              },
+              "key": "executable"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "And",
+              "items": [
+                {
+                  "type": "Not",
+                  "arg": {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "call"
+                      },
+                      "key": "target_model_id"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": null
+                    }
+                  }
+                },
+                {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "call"
+                    },
+                    "key": "target_model_id"
+                  },
+                  "b": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "binding"
+                    },
+                    "key": "target_model_id"
+                  }
+                },
+                {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "binding"
+                    },
+                    "key": "target_model_id"
+                  },
+                  "b": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "target"
+                    },
+                    "key": "source_model_id"
+                  }
+                },
+                {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "binding"
+                    },
+                    "key": "status"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": "target_qualified"
+                  }
+                },
+                {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "binding"
+                    },
+                    "key": "execution_eligible"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": true
+                  }
+                },
+                {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "binding"
+                    },
+                    "key": "executable"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": true
+                  }
+                },
+                {
+                  "type": "Or",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "target"
+                        },
+                        "key": "evidence_status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "whole_path_receipt_verified"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "target"
+                        },
+                        "key": "evidence_status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "revision_held_out_receipts_verified"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "Gt",
+                  "a": {
+                    "type": "IfThenElse",
+                    "cond": {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "binding"
+                        },
+                        "key": "matched_target_step_count"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": null
+                      }
+                    },
+                    "then": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "target"
+                      },
+                      "key": "step_count"
+                    },
+                    "other": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "binding"
+                      },
+                      "key": "matched_target_step_count"
+                    }
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": 0
+                  }
+                },
+                {
+                  "type": "Lt",
+                  "a": {
+                    "type": "Minus",
+                    "a": {
+                      "type": "Plus",
+                      "items": [
+                        {
+                          "type": "IfThenElse",
+                          "cond": {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "binding"
+                              },
+                              "key": "matched_target_start_index"
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": null
+                            }
+                          },
+                          "then": {
+                            "type": "Lit",
+                            "value": 0
+                          },
+                          "other": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "binding"
+                            },
+                            "key": "matched_target_start_index"
+                          }
+                        },
+                        {
+                          "type": "IfThenElse",
+                          "cond": {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "binding"
+                              },
+                              "key": "matched_target_step_count"
+                            },
+                            "b": {
+                              "type": "Lit",
+                              "value": null
+                            }
+                          },
+                          "then": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "target"
+                            },
+                            "key": "step_count"
+                          },
+                          "other": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "binding"
+                            },
+                            "key": "matched_target_step_count"
+                          }
+                        }
+                      ]
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": 1
+                    }
+                  },
+                  "b": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "target"
+                    },
+                    "key": "step_count"
+                  }
+                },
+                {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "call"
+                    },
+                    "key": "entry_state_key"
+                  },
+                  "b": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "IndexAt",
+                      "seq": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "target"
+                        },
+                        "key": "program_term"
+                      },
+                      "index": {
+                        "type": "IfThenElse",
+                        "cond": {
+                          "type": "Eq",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "binding"
+                            },
+                            "key": "matched_target_start_index"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": null
+                          }
+                        },
+                        "then": {
+                          "type": "Lit",
+                          "value": 0
+                        },
+                        "other": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "binding"
+                          },
+                          "key": "matched_target_start_index"
+                        }
+                      }
+                    },
+                    "index": {
+                      "type": "Lit",
+                      "value": 3
+                    }
+                  }
+                },
+                {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "call"
+                    },
+                    "key": "goal_state_key"
+                  },
+                  "b": {
+                    "type": "IndexAt",
+                    "seq": {
+                      "type": "IndexAt",
+                      "seq": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "target"
+                        },
+                        "key": "program_term"
+                      },
+                      "index": {
+                        "type": "Minus",
+                        "a": {
+                          "type": "Plus",
+                          "items": [
+                            {
+                              "type": "IfThenElse",
+                              "cond": {
+                                "type": "Eq",
+                                "a": {
+                                  "type": "Attr",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "binding"
+                                  },
+                                  "key": "matched_target_start_index"
+                                },
+                                "b": {
+                                  "type": "Lit",
+                                  "value": null
+                                }
+                              },
+                              "then": {
+                                "type": "Lit",
+                                "value": 0
+                              },
+                              "other": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "binding"
+                                },
+                                "key": "matched_target_start_index"
+                              }
+                            },
+                            {
+                              "type": "IfThenElse",
+                              "cond": {
+                                "type": "Eq",
+                                "a": {
+                                  "type": "Attr",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "binding"
+                                  },
+                                  "key": "matched_target_step_count"
+                                },
+                                "b": {
+                                  "type": "Lit",
+                                  "value": null
+                                }
+                              },
+                              "then": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "target"
+                                },
+                                "key": "step_count"
+                              },
+                              "other": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "binding"
+                                },
+                                "key": "matched_target_step_count"
+                              }
+                            }
+                          ]
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        }
+                      }
+                    },
+                    "index": {
+                      "type": "Lit",
+                      "value": 4
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "call",
+          "status",
+          "abstained_no_eligible_procedure_binding"
+        ],
+        [
+          "set_attr",
+          "call",
+          "terminal_reason",
+          "binding_signature_does_not_match_entry_or_goal"
+        ],
+        [
+          "set_attr",
+          "call",
+          "binding_retrieval_status",
+          "abstained_signature_mismatch"
+        ],
+        [
+          "set_attr",
+          "call",
+          "retrieval_binding_population_count",
+          {
+            "__term__": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "agent"
+                },
+                "edge_type": "has_procedure_program_binding",
+                "any_type": false
+              }
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "call",
+          "retrieval_model_eligible_count",
+          {
+            "__term__": {
+              "type": "Count",
+              "source": {
+                "type": "FilterList",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_procedure_program_binding",
+                  "any_type": false
+                },
+                "var_name": "candidate_binding",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "target_model_id"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "call"
+                        },
+                        "key": "target_model_id"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "retrieval_signature_status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "receipt_verified_target_path"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "target_qualified"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "execution_eligible"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate_binding"
+                        },
+                        "key": "executable"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": true
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "call",
+          "retrieval_exact_match_count",
+          0
         ]
       ],
       "batch": false
