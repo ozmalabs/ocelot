@@ -1,5 +1,161 @@
 # Jabberwock-driven capability growth with local Qwen
 
+## Live checkpoint — 2026-12-15, 15:39 AEDT
+
+The user clarified that the goal is to execute this work now; no schedule is
+required. Jabberwock, ArcAngel, and the continuous curriculum worker are
+active. The current Jabberwock process has `OCELOT_QWEN_READ_TIMEOUT=180`.
+Preserve active requests; no service reload is needed.
+
+Jabberwock's latest selection is `151817`, concern `146933`. Its linked
+requests are `151822`, `151841`, `151857`, `151876`, and `152615`. The progress
+API reports five live/requested calls: `152615` running and
+`152673`, `152697`, `152716`, `152735` requested. Preserve these calls.
+
+The broad-panel failure for “In \"Uma called after Dev arrived\", list both
+events from earliest to latest” was misattributed to checkpoint 72876. The
+clone copied `panel-run-manual-...save`, but the daemon only loads
+`snapshot-*.save`; it silently started fresh seeds while keeping the supplied
+checkpoint hash. I changed `scripts/qwen_bulk_conversation_panel.py` to copy
+under a valid loader name, require the exact daemon `resumed <- <snapshot>`
+record, allow longer readiness, and retry transient HTTP poll delays.
+
+The corrected one-case HTTP replay verified checkpoint SHA
+`72876f3f09ce8a21f212538894b15814e2cfbc99471d34836d1ab317aa10358b` and
+146,880 resumed nodes. The production path returned “Dev arrived happened
+first … Earliest to latest: Dev arrived, then Uma called,” with an answered
+`TemporalOrderingObservation` and route `learned_temporal_construction`.
+The point skill works on this prompt. Qwen's four-request “explicit output
+format” chain (`151605`, `151622`, `151639`, `151656`) ended ambiguous with no
+staged `LessonCandidate` or `LessonReplay`; its diagnosis was based on the
+misattributed panel row. The constraint-revision chain also produced no
+adopted lesson.
+
+The first corrected full-panel attempt resumed 72876 but timed out on its
+first turn poll at the old eight-second HTTP limit; it produced no report and
+was not ingested. The poller now retries transient reads within a bounded turn
+window. A fresh Qwen-free full panel against 72876 is running in an isolated
+clone, targeting
+`/home/matt/.local/state/jabberwock-local-qwen/acceleration-baseline/bulk-conversation-loaded-20261215T1538.json`.
+It is not being ingested while Qwen calls are active.
+
+Three graph-owned paired experiments finished from snapshots without writing
+a final graph. `150509-0` (ablate
+`iu_apply_retained_after_ordering_construction`) scored -15/239, with zero
+flagged changes and 11 regressions. `150516-0` and `150519-0` (ablate
+`reply_to_natively_selected_correction`) each scored 0/239 with zero changes
+or gains. No improvement was adopted.
+
+**Next trigger:** finish the corrected panel and retain its report, then wait
+for graph-owned teacher calls to drain before ingesting valid results. Let
+Jabberwock select the next concern and judge any Qwen proposal. If it stages a
+lesson, require independent replay and distinct Qwen-free post-reload transfer.
+The point skill is verified on one prompt; broad multi-turn growth is not.
+
+## Historical checkpoint — 2026-12-15, 15:37 AEDT (superseded)
+
+The user clarified that the goal is to execute the learning work now; no fixed
+schedule is required. The coordinated reload has already applied the current
+worker changes. Jabberwock, ArcAngel, and the continuous curriculum worker are
+active. I verified `OCELOT_QWEN_READ_TIMEOUT=180` in Jabberwock's live process
+environment. Do not interrupt live work or reload again while requests or
+paired replays are active.
+
+Jabberwock selected concern `146986`, “constraint revision across turns,” in
+selection `151364`. The first request `151369` carried the exact four-message
+episode. Qwen's evidence `151372` proposed tracking a correction marker and
+re-dispatching with the revised constraint, but was ambiguous. Jabberwock
+asked a clarification as `151387`. Its evidence `151390` distinguishes the
+actual trace (`frontier`, `ask_world:unresolved`, no intent/goals) from sibling
+failures on other dispatch paths, and lists missing evidence about prior-turn
+context access and the temporal faculty. It remains ambiguous. Jabberwock
+then opened request `151405`; its evidence `151408` is ambiguous. This turn
+shows that `comprehend_text.py`'s frontier decision receives `discourse_scope`
+but, according to Qwen's inspection, assigns `ask_world:unresolved` using
+grounding and world-dependency checks without using that dialogue state.
+Qwen could not establish whether an upstream layer can intercept the
+correction, and its “no temporal faculty” claim conflicts with the existing
+`release_graph_selected_temporal_ordering_reply` method; the observation
+producer and end-to-end route are still unverified. Jabberwock opened another
+clarification, `151423`, which is currently running with the same full ordered
+episode. Its evidence `151426` reported the same frontier boundary and offered
+no candidate constructions; the request has no linked LessonCandidate or
+LessonReplay. Jabberwock did not force the proposal and moved on to a distinct
+selected concern: selection `151600` chose `explicit output format`
+(`146983`). The first request `151605` identified `_topic_nominal()` returning
+no topic for the quoted clause before the frontier error; its evidence
+`151608` was ambiguous. Jabberwock asked a clarification (`151622`), whose
+evidence `151625` narrowed two possible boundaries: the utterance was parsed
+as `comp_kind=question` despite beginning with imperative “list,” and the
+question path could not extract a quoted topic. Qwen's proposal remains
+ambiguous pending the final request `151639`, currently running. This gap has
+an empty `task_dialogue`, so it is a single-turn subskill within the broader
+curriculum. The constraint-revision negotiation produced diagnostic evidence,
+not a lesson.
+
+Three paired graph experiments (`150509-0`, `150516-0`, `150519-0`) remain
+CPU-bound. Their result files are not yet present. Preserve them and the live
+request; do not launch another panel or competing Qwen job under current load.
+The fixed status text was briefly behind the graph while its five-minute
+summary refreshed, then caught up at 15:17 AEDT and now names request `151605`.
+This was summary lag, not a stranded curriculum lineage.
+
+The selected case's prior failure trace was not valid for the retained
+checkpoint. I reproduced the exact prompt against 72876 through the async
+HTTP clone. It returned “Dev arrived happened first … Earliest to latest:
+Dev arrived, then Uma called.” The turn had an `answered`
+`TemporalOrderingObservation` and route `learned_temporal_construction`.
+Before this replay, I caught that the clone copied the descriptive source name
+`panel-run-manual-...save`, while the daemon only loads `snapshot-*.save`;
+the clone silently booted fresh seeds, yet the report retained the supplied
+checkpoint hash. I changed `scripts/qwen_bulk_conversation_panel.py` to copy
+under a recognized snapshot name, wait up to 120 seconds, and require the
+daemon's exact `resumed <- <snapshot>` boot record before accepting results.
+The corrected one-case HTTP run verified the 146,880-node 72876 checkpoint
+was resumed. No fix to Jabberwock's temporal skill is justified by this case.
+
+The earlier saved v16 report
+`bulk-conversation-before-manual-20261215T142131.json` is not a matched
+comparison: it was evaluated at 09:10 AEDT against checkpoint
+`fe4764017742f70bdcf20cee887ad0c2455e28f8fb25001d6a307e3fa0180956`, and its
+constraint-revision turn succeeded through `learned_temporal_construction`.
+That earlier result cannot explain the 14:21 batch's failure on the selected
+case. The exact 72876 baseline is retained at
+`/home/matt/.local/state/jabberwock-local-qwen/acceleration-baseline/panel-run-manual-20261215T142131.save`
+with SHA-256
+`72876f3f09ce8a21f212538894b15814e2cfbc99471d34836d1ab317aa10358b`.
+
+The three paired replays have now finished, all from snapshots and without
+writing a final graph. Ablating `iu_apply_retained_after_ordering_construction`
+in `150509-0` scored -15 over 239 frames (15 flagged, zero changed, four
+broken fixes, 11 regressions, quality delta -0.0921, 14 quality drops); it
+lost. The two `reply_to_natively_selected_correction` ablations
+(`150516-0`, `150519-0`) each scored 0 over 239 frames with zero changes,
+improvements, or regressions; both were inconclusive and lost. No change was
+adopted from these runs.
+
+The four-request “explicit output format” teacher chain (`151605`, `151622`,
+`151639`, `151656`) ended ambiguous with no staged `LessonCandidate` or
+`LessonReplay`. Its diagnosis blamed a native question rule, but the exact
+loaded-checkpoint HTTP replay answered the task; those requests were grounded
+in the misattributed fresh-seed panel row and are not evidence for changing
+the learner. A corrected full Qwen-free broad panel is now running in an
+isolated clone against the preserved 72876 snapshot, writing
+`/home/matt/.local/state/jabberwock-local-qwen/acceleration-baseline/bulk-conversation-loaded-20261215T1535.json`.
+It has not been ingested into the live graph while Qwen calls are active.
+
+Jabberwock's live curriculum continues independently. The latest selection
+`151817` chose concern `146933`; its linked requests include `151822`,
+`151841`, `151857`, `151876`, and `152615`. The progress API currently reports
+five live/requested calls (`152614`, `152615`, `152673`, `152697`, `152716`),
+including a running request. Preserve the calls. Do not reload the
+service. **Next trigger:** finish the isolated correct-checkpoint panel, then
+wait for the active teacher chain to drain before ingesting its report so
+Jabberwock can select from valid current evidence. Follow its stage/reject
+decision, and count capability growth only after replay plus a distinct
+Qwen-free transfer after reload. The 72876 point example now has positive
+retained-skill evidence; the broad multi-turn baseline remains unverified.
+
 ## Purpose
 
 Make Jabberwock more capable over time by letting it identify what it wants or

@@ -51,7 +51,19 @@ class _Clone:
         self.port = _free_port()
         checkpoints = directory / "checkpoints"
         checkpoints.mkdir(parents=True)
-        shutil.copy2(checkpoint, checkpoints / checkpoint.name)
+        # WorldAdapter's daemon loader only considers `snapshot-*.save`.
+        # Evaluation callers also pass retained snapshots with descriptive
+        # names such as `panel-run-manual-....save`; copying such a file under
+        # its original name silently boots fresh seeds and misattributes the
+        # resulting score to the supplied checkpoint digest. Give every clone
+        # a loader-recognized name, then verify the daemon's resume receipt in
+        # ready() before accepting any evaluation output.
+        checkpoint_name = checkpoint.name
+        if not (checkpoint_name.startswith("snapshot-")
+                and checkpoint_name.endswith(".save")):
+            checkpoint_name = f"snapshot-{checkpoint.stem}.save"
+        self.checkpoint_name = checkpoint_name
+        shutil.copy2(checkpoint, checkpoints / checkpoint_name)
         (directory / "runs").mkdir()
         log = (directory / "daemon.log").open("w", encoding="utf-8")
         env = dict(os.environ)
@@ -72,19 +84,26 @@ class _Clone:
         self.trace_events = []
 
     def ready(self) -> None:
-        deadline = time.monotonic() + 45
+        deadline = time.monotonic() + 120
         while time.monotonic() < deadline:
             if self.process.poll() is not None:
                 raise RuntimeError("isolated Jabberwock clone exited during boot")
             try:
                 self.get("/api/status")
+                boot_log = (self.directory / "daemon.log").read_text(
+                    encoding="utf-8", errors="replace")
+                if f"resumed <- {self.checkpoint_name} (" not in boot_log:
+                    raise RuntimeError(
+                        "isolated Jabberwock clone did not resume the supplied "
+                        f"checkpoint {self.checkpoint_name!r}; refusing to "
+                        "attribute a fresh-seed run to it")
                 return
             except (OSError, ValueError, URLError):
                 time.sleep(0.2)
         raise TimeoutError("isolated Jabberwock clone did not become ready")
 
-    def get(self, path: str) -> dict:
-        with urlopen(self.base + path, timeout=8) as response:
+    def get(self, path: str, *, timeout: float = 8) -> dict:
+        with urlopen(self.base + path, timeout=timeout) as response:
             return json.load(response)
 
     def post(self, path: str, payload: dict) -> dict:
@@ -104,14 +123,22 @@ class _Clone:
         # A restored learner can take longer to drain one HTTP turn when its
         # graph is busy or the local host is loading a checkpoint. Treat that
         # as evaluator infrastructure delay, not a dialogue failure.
-        deadline = time.monotonic() + 90
+        deadline = time.monotonic() + 180
         while time.monotonic() < deadline:
-            result = self.get(f"/api/chat/turns/{turn_id}")
+            if self.process.poll() is not None:
+                raise RuntimeError("isolated Jabberwock clone exited during chat")
+            try:
+                result = self.get(f"/api/chat/turns/{turn_id}", timeout=30)
+            except (OSError, ValueError, URLError):
+                time.sleep(0.25)
+                continue
             turn_status = str(result.get("status") or "")
             if turn_status in {"completed", "error", "failed"}:
                 reply = str(result.get("reply") or "")
                 try:
-                    trace = self.get(f"/api/chat/turns/{turn_id}/trace").get("trace")
+                    trace = self.get(
+                        f"/api/chat/turns/{turn_id}/trace", timeout=30
+                    ).get("trace")
                 except (OSError, ValueError, URLError):
                     trace = None
                 self.trace_events.append({
