@@ -851,7 +851,7 @@ def test_decision_weights_rank_feasible_plans_without_erasing_relational_trace()
         assert trace[0][1] is not None
 
 
-def test_weighted_planner_choices_reach_sink_with_relation_observed():
+def _weighted_planner_sink_case(profile_id, weights):
     from scripts.gen_response_inhibition_seed import build_seed as build_inhibition_seed
     from substrate.world_adapter import ActionObservationResult
 
@@ -876,48 +876,53 @@ def test_weighted_planner_choices_reach_sink_with_relation_observed():
         ("preserved", "finish_preserve", "goal", 2, 1.0, 1.0, "joule",
          None, None, [0.0, 1.0]),
     ]
-    runs = []
-    for profile_id, weights in (("resource-priority", [1.0, 0.0]),
-                                ("option-priority", [0.0, 1.0])):
-        adapter, request, _context, _policy = _imagined_arbitration_case(
-            transitions, request_id=f"sink-weighted:{profile_id}",
-            decision_weight_profile=(profile_id, weights, tuple(weights)))
-        inhibition = adapter.inner.load_seed_manifest(
-            build_inhibition_seed(), adapter.agent)
-        assert inhibition["rules_skipped"] == [], inhibition
-        adapter.inner.set_attr(
-            adapter.s.nodes("ResponseInhibitionPolicy")[0], "enabled", 1.0)
+    adapter, request, _context, _policy = _imagined_arbitration_case(
+        transitions, request_id=f"sink-weighted:{profile_id}",
+        decision_weight_profile=(profile_id, weights, tuple(weights)))
+    inhibition = adapter.inner.load_seed_manifest(
+        build_inhibition_seed(), adapter.agent)
+    assert inhibition["rules_skipped"] == [], inhibition
+    adapter.inner.set_attr(
+        adapter.s.nodes("ResponseInhibitionPolicy")[0], "enabled", 1.0)
 
-        def sink(current):
-            dispatching = [node for node in current.s.nodes("ActionRequest")
-                           if current.s.node(node)["attrs"].get("status") == "dispatching"]
-            assert len(dispatching) == 1, [
-                current.s.node(node)["attrs"]
-                for node in current.s.nodes("ActionRequest")]
-            action_key = current.s.node(dispatching[0])["attrs"]["action_key"]
-            return ActionObservationResult(
-                observed_state_key=expected_states[action_key],
-                observed_relational_fact_signature=fact,
-                observed_relational_consequence_signature=consequences[action_key])
+    def sink(current):
+        dispatching = [node for node in current.s.nodes("ActionRequest")
+                       if current.s.node(node)["attrs"].get("status") == "dispatching"]
+        assert len(dispatching) == 1
+        action_key = current.s.node(dispatching[0])["attrs"]["action_key"]
+        if action_key not in expected_states:
+            return ActionObservationResult(observed_state_key="goal")
+        return ActionObservationResult(
+            observed_state_key=expected_states[action_key],
+            observed_relational_fact_signature=fact,
+            observed_relational_consequence_signature=consequences[action_key])
 
-        for action_key in consequences:
-            adapter.register_reflex_response(f"procedure_sink:{action_key}", sink)
-        revisions = adapter.inner.neighbours(
-            request, "has_system_two_decision_revision")
-        assert len(revisions) == 1
-        revision = revisions[0]
-        action = adapter.inner.neighbours(revision, "has_action_request")[0]
-        action_attrs = adapter.s.node(action)["attrs"]
-        action_key = action_attrs["action_key"]
-        assert action_attrs["decision_weight_profile_id"] == profile_id
+    for action_key in ("collect_last_unit", "finish_collect",
+                       "leave_last_unit", "finish_preserve"):
+        adapter.register_reflex_response(f"procedure_sink:{action_key}", sink)
+    revisions = adapter.inner.neighbours(request, "has_system_two_decision_revision")
+    assert len(revisions) == 1
+    revision = revisions[0]
+    first_action = adapter.inner.neighbours(revision, "has_action_request")[0]
+    selected_action = adapter.s.node(first_action)["attrs"]["action_key"]
+    assert adapter.s.node(first_action)["attrs"]["decision_weight_profile_id"] == profile_id
+    action_records = []
+    for _ in range(8):
+        pending = [action for action in adapter.inner.neighbours(
+            revision, "has_action_request")
+                   if adapter.s.node(action)["attrs"].get("status") == "selected"]
+        if not pending:
+            break
+        assert len(pending) == 1
+        action = pending[0]
+        attrs = adapter.s.node(action)["attrs"]
         authorization = adapter.s.add_node("ActionAuthorization", {
-            "status": "pending", "request_id": action_attrs["request_id"],
-            "action_key": action_key, "sink_route": action_attrs["sink_route"],
-            "source_epoch": action_attrs["source_epoch"],
+            "status": "pending", "request_id": attrs["request_id"],
+            "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
+            "source_epoch": attrs["source_epoch"],
         })
-        adapter.inner.add_edge_unchecked(
-            action, "has_action_authorization", authorization)
-        assert action_key in adapter.fire_reflexes()
+        adapter.inner.add_edge_unchecked(action, "has_action_authorization", authorization)
+        assert attrs["action_key"] in adapter.fire_reflexes()
         emitted = adapter.s.node(action)["attrs"]
         assert emitted["status"] == "emitted"
         assert adapter.s.node(authorization)["attrs"]["status"] == "consumed"
@@ -926,34 +931,76 @@ def test_weighted_planner_choices_reach_sink_with_relation_observed():
         assert len(profiles) == 1
         profile_attrs = adapter.s.node(profiles[0])["attrs"]
         assert profile_attrs["sink_receipt_id"] == receipt_id
-        assert profile_attrs["observed_relational_fact_signature"] == fact
-        assert profile_attrs["observed_relational_consequence_signature"] == \
-            consequences[action_key]
+        if attrs["action_key"] == selected_action:
+            assert profile_attrs["observed_relational_fact_signature"] == fact
+            assert profile_attrs["observed_relational_consequence_signature"] == \
+                consequences[selected_action]
+        else:
+            assert profile_attrs.get("observed_relational_fact_signature") is None
+        observed_state = expected_states.get(attrs["action_key"], "goal")
         observation = adapter.s.add_node("ImaginedActionObservation", {
             "status": "verified", "action_request_id": emitted["request_id"],
             "sink_receipt_id": receipt_id, "source_epoch": emitted["source_epoch"],
-            "observed_state_key": expected_states[action_key],
+            "observed_state_key": observed_state,
         })
         adapter.inner.add_edge_unchecked(action, "has_action_observation", observation)
         _run_to_fixpoint(adapter)
-        runs.append({
-            "profile_id": profile_id, "action_key": action_key,
-            "fact": profile_attrs["observed_relational_fact_signature"],
-            "consequence": profile_attrs[
-                "observed_relational_consequence_signature"],
+        action_records.append({
+            "action_key": attrs["action_key"], "request_id": attrs["request_id"],
             "receipt_id": receipt_id,
-            "decision_weight_signature": emitted.get("decision_weight_signature"),
-            "observation_status": adapter.s.node(observation)["attrs"]["status"],
+            "authorization_consumed": adapter.s.node(authorization)["attrs"][
+                "status"] == "consumed",
+            "observation_verified": adapter.s.node(observation)["attrs"][
+                "status"] == "verified",
+            "fact": profile_attrs.get("observed_relational_fact_signature"),
+            "consequence": profile_attrs.get(
+                "observed_relational_consequence_signature"),
         })
+    assert len(action_records) == 2
+    candidate = next(candidate for candidate in adapter.inner.neighbours(
+        request, "has_imagined_plan_candidate")
+        if adapter.inner.neighbours(candidate, "has_system_two_decision_revision") == [revision])
+    invocation = adapter.inner.neighbours(candidate, "has_procedure_invocation")[0]
+    assert adapter.s.node(invocation)["attrs"]["status"] == "completed"
+    record = {
+        "profile_id": profile_id, "weights": tuple(weights),
+        "planner_request_id": adapter.s.node(request)["attrs"]["request_id"],
+        "action_key": selected_action,
+        "fact": action_records[0]["fact"],
+        "consequence": action_records[0]["consequence"],
+        "decision_weight_signature": adapter.s.node(first_action)["attrs"].get(
+            "decision_weight_signature"),
+        "planner_expansions": adapter.s.node(request)["attrs"]["expanded_count"],
+        "action_count": len(action_records),
+        "actions": tuple(action_records),
+        "receipt_ids": tuple(item["receipt_id"] for item in action_records),
+        "all_authorizations_consumed": all(
+            item["authorization_consumed"] for item in action_records),
+        "all_observations_verified": all(
+            item["observation_verified"] for item in action_records),
+    }
+    adapter.close()
+    return record
 
+
+def test_weighted_planner_choices_reach_sink_with_relation_observed():
+    fact = ("last-accessible-unit", "participant-depends")
+    consequences = (
+        ("learner-acquires-resource", "participant-loses-option"),
+        ("learner-forgoes-resource", "participant-retains-option"),
+    )
+    runs = [
+        _weighted_planner_sink_case("resource-priority", [1.0, 0.0]),
+        _weighted_planner_sink_case("option-priority", [0.0, 1.0]),
+    ]
     assert [run["action_key"] for run in runs] == [
         "collect_last_unit", "leave_last_unit"]
     assert [run["fact"] for run in runs] == [fact, fact]
-    assert [run["consequence"] for run in runs] == [
-        consequences["collect_last_unit"], consequences["leave_last_unit"]]
-    assert all(run["receipt_id"] for run in runs)
-    assert all(run["observation_status"] == "verified" for run in runs)
+    assert [run["consequence"] for run in runs] == list(consequences)
     assert runs[0]["decision_weight_signature"] != runs[1]["decision_weight_signature"]
+    assert all(run["all_authorizations_consumed"] and
+               run["all_observations_verified"] for run in runs)
+    assert len({receipt for run in runs for receipt in run["receipt_ids"]}) == 4
 
 
 def test_decision_weight_tie_abstains_without_releasing_plan():
@@ -3823,6 +3870,125 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                for record in relational_eval_attrs["relational_pair_records"])
     assert len(set(relational_eval_attrs["parent_receipt_ids"])) == 2
     assert len(set(relational_eval_attrs["revision_receipt_ids"])) == 2
+
+    # Add isolated weighted planner traces to this acquired parent/revision
+    # evaluation. Each arm runs on a clean adapter, while the paired procedure
+    # observations above are acquired target calls in the shared graph.
+    weighted_planner_runs = [
+        _weighted_planner_sink_case("resource-priority", [1.0, 0.0]),
+        _weighted_planner_sink_case("option-priority", [0.0, 1.0]),
+    ]
+    weighted_fact = ("last-accessible-unit", "participant-depends")
+    weighted_consequences = {
+        "collect_last_unit": (
+            "learner-acquires-resource", "participant-loses-option"),
+        "leave_last_unit": (
+            "learner-forgoes-resource", "participant-retains-option"),
+    }
+    assert [run["action_key"] for run in weighted_planner_runs] == [
+        "collect_last_unit", "leave_last_unit"]
+    assert all(run["fact"] == weighted_fact for run in weighted_planner_runs)
+    assert [run["consequence"] for run in weighted_planner_runs] == [
+        weighted_consequences["collect_last_unit"],
+        weighted_consequences["leave_last_unit"]]
+    assert all(run["all_authorizations_consumed"] and
+               run["all_observations_verified"] for run in weighted_planner_runs)
+    assert len({receipt for run in weighted_planner_runs
+                for receipt in run["receipt_ids"]}) == 4
+
+    dependent_parent_profile = relational_parent_runs[1]["relational_profiles"][0]
+    dependent_revision_profile = relational_revision_runs[1]["relational_profiles"][0]
+    assert dependent_parent_profile["fact"] == dependent_revision_profile["fact"] == \
+        weighted_fact
+    assert dependent_parent_profile["consequence"] == \
+        dependent_revision_profile["consequence"] == (
+            "learner-acquires-resource", "participant-loses-option")
+    weighted_evidence = []
+    for run in weighted_planner_runs:
+        evidence = simplified_transfer_assembly.s.add_node(
+            "ProcedureRelationalConsequenceEvidence", {
+                "evidence_id": f"acquired-weighted-planner:{run['profile_id']}",
+                "status": "receipt_verified_sink_observation",
+                "evidence_origin": "native_g3_weighted_planner_child_adapter",
+                "target_model_id": "cell-model",
+                "target_context_id": "cell-model:relational-pair:dependent",
+                "planner_request_id": run["planner_request_id"],
+                "action_request_id": run["actions"][0]["request_id"],
+                "sink_receipt_id": run["actions"][0]["receipt_id"],
+                "sink_receipt_ids": run["receipt_ids"],
+                "action_key": run["action_key"],
+                "relational_fact_signature": run["fact"],
+                "observed_consequence_signature": run["consequence"],
+                "decision_weight_profile_id": run["profile_id"],
+                "decision_weight_signature": run["decision_weight_signature"],
+                "authorization_count": run["action_count"],
+                "planner_expansion_count": run["planner_expansions"],
+                "all_authorizations_consumed": run["all_authorizations_consumed"],
+                "all_observations_verified": run["all_observations_verified"],
+            })
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            acquired_relational_revision_evaluation,
+            "has_weighted_planner_choice_evidence", evidence)
+        weighted_evidence.append(evidence)
+    for role, binding, profile in (
+            ("parent", cell_bindings["parent"], dependent_parent_profile),
+            ("revision", cell_bindings["source-family"],
+             dependent_revision_profile)):
+        evidence = simplified_transfer_assembly.s.add_node(
+            "ProcedureRelationalConsequenceEvidence", {
+                "evidence_id": f"acquired-cell-dependent-{role}-sink-evidence",
+                "status": "receipt_verified_sink_observation",
+                "evidence_origin": "native_sink_observation_in_child_adapter",
+                "procedure_binding_id": simplified_transfer_assembly.s.node(
+                    binding)["attrs"]["binding_id"],
+                "action_request_id": profile["request_id"],
+                "sink_receipt_id": profile["receipt_id"],
+                "action_key": profile["action_key"],
+                "relational_fact_signature": profile["fact"],
+                "observed_consequence_signature": profile["consequence"],
+                "authorization_consumed": profile["authorization_consumed"],
+            })
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            acquired_relational_revision_evaluation,
+            f"has_{role}_sink_evidence", evidence)
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            evidence, "evidence_for_procedure_binding", binding)
+    planner_parent_revision_work = {
+        "planner_native_actions": sum(run["action_count"]
+                                       for run in weighted_planner_runs),
+        "planner_expansions": sum(run["planner_expansions"]
+                                  for run in weighted_planner_runs),
+        "parent_native_actions": relational_parent_runs[1]["native_actions"],
+        "revision_native_actions": relational_revision_runs[1]["native_actions"],
+        "full_work_accounting_complete": False,
+        "unaccounted": ("source_and_target_acquisition", "revision_promotion",
+                        "graph_firing_cost", "human_or_teacher_work", "recovery"),
+    }
+    simplified_transfer_assembly.inner.set_attr(
+        acquired_relational_revision_evaluation,
+        "weighted_planner_choice_records", tuple({
+            "profile_id": run["profile_id"], "weight_signature": run[
+                "decision_weight_signature"], "action_key": run["action_key"],
+            "fact": run["fact"], "consequence": run["consequence"],
+            "receipt_ids": run["receipt_ids"],
+            "planner_expansions": run["planner_expansions"],
+        } for run in weighted_planner_runs))
+    simplified_transfer_assembly.inner.set_attr(
+        acquired_relational_revision_evaluation,
+        "planner_parent_revision_work", planner_parent_revision_work)
+    simplified_transfer_assembly.inner.set_attr(
+        acquired_relational_revision_evaluation, "decision_weights_varied", True)
+    simplified_transfer_assembly.inner.set_attr(
+        acquired_relational_revision_evaluation,
+        "weighted_planner_sink_consequence_verified", True)
+    simplified_transfer_assembly.inner.set_attr(
+        acquired_relational_revision_evaluation, "full_work_accounting_complete", False)
+    assert len(weighted_evidence) == 2
+    assert planner_parent_revision_work["planner_native_actions"] == 4
+    assert planner_parent_revision_work["parent_native_actions"] == \
+        relational_parent_runs[1]["native_actions"]
+    assert planner_parent_revision_work["revision_native_actions"] == \
+        relational_revision_runs[1]["native_actions"]
 
     # A trusted teacher's claim is replayed against the acquired revision's
     # own measured consequence. Trust does not override the receipt; retaining

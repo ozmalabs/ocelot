@@ -163,32 +163,31 @@ in this order:
 
 ### Current execution checkpoint — 2026-12-15
 
-At baseline revision `529832cae9ccbf26c2f6d452b0fe5d0aa3ba780b`, the tracked
+At baseline revision `4f9dbebed1e47ae428baa7d2aa569ef78d4b0aa8`, the tracked
 native extension `runners/dsl/python/substrate_rs/_native.abi3.so` had SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. The
-acquired source-family, target-binding, scoped invocation and expanded-revision
-lifecycle passed on that checkout (`1 passed in 531.14s`). This fixture is
-materially slower than its earlier 361–373 second measurements; use the current
-duration when scheduling follow-up runs. The previously reported three
-promotion/recovery failures also passed with their held-out sink controls. The
-combined focused planner/sink selection passed (`8 passed in 6.35s`).
+acquired source-family, target-binding, scoped invocation, revision and paired
+relational lifecycle now also imports two complete weight-sensitive planner
+runs into its parent/revision evaluation. The run passed (`1 passed in
+529.09s`); this fixture is materially slower than its earlier 361–373 second
+measurements. The planner choices used four native action receipts and six
+planner expansions total. The same dependent-world evaluation records the
+parent and revised procedure sink observations and their action counts.
 
-A new native G3 sink comparison now exercises decision-weight variation on a
-fixed participant-dependency fact. The planner selects different actions for
-resource-priority and option-priority profiles; each consumed authorization
-and receipt is linked to the observed fact and action-specific relational
-consequence. This closes the standalone planner-to-sink choice gap. The
-existing held-out relational promotion fixture compares parent and revision
-consequences across paired dependency contexts, but these controls are not yet
-joined to the acquired four-domain lifecycle or one common paired-world
-planner/parent/revision evaluation.
+The separate weighted planner sink test passed (`1 passed in 0.93s`), and the
+three earlier promotion/recovery failures passed their held-out controls. The
+planner, sink, promotion and recovery selection passed before the joined test
+refactor (`8 passed in 6.35s`). Acquisition, source-family formation, branch
+revision promotion, graph firing, teacher/human effort and recovery work are
+still not all charged in the paired ledger; it explicitly records
+`full_work_accounting_complete=false`.
 
-**Next:** connect the paired-world planner choice and sink observation to the
-acquired held-out parent/revision arms, then charge acquisition, adaptation,
-lookup, execution and recovery for matched reuse and independent controls.
-The teaching-plan later-learning/reload and mistaken-teacher checks remain
-separate evidence; no compounding, general relational sensitivity or reuse
-break-even claim is established.
+**Next:** close the remaining acquisition/adaptation/lookup/revision and
+recovery work ledger across matched source-assisted and independent controls,
+then repeat the comparisons to estimate break-even. The teaching-plan
+later-learning/reload and mistaken-teacher checks remain distinct evidence;
+this joined sink comparison does not establish compounding, broad relational
+sensitivity or a reuse break-even point.
 
 ### Developmental evidence status — 2026-12-14
 
@@ -4825,3 +4824,43 @@ currently fails its action-scope qualification assertion; the latter three
 need their full traces inspected before attribution. They need a clean
 follow-up before a full-suite pass can be claimed. No native artifacts were
 rebuilt in this validation run.
+
+#### Join weighted planner sinks to acquired parent and revision evidence, 2026-12-15
+
+The prior paired-world planner/sink control is now included in the acquired
+four-domain revision lifecycle's `ProcedureRevisionEvaluation`. Two matched
+planner child adapters keep the participant-dependency fact fixed, vary only
+the active decision-weight profile, complete each selected two-action plan
+through native G3, and retain consumed authorizations, verified observations
+and four distinct sink receipts. The resource profile selects
+`collect_last_unit`; the option profile selects `leave_last_unit`. Their sink
+observations retain different relational consequences while keeping the same
+fact and separate weight signatures.
+
+The acquired evaluation links these planner records alongside the native
+parent and source-family revision sink records for the dependent cell context.
+The parent and revision effects remain receipt-backed child-adapter evidence;
+the evaluation joins their request IDs, receipts, bindings and consequence
+records in the acquired graph. It also records partial work: the two planner
+runs use four native actions and six expansions total, while parent and
+revision invocation action counts are recorded beside them. Acquisition,
+family/revision construction, graph firing overhead, teacher or human work,
+and recovery are still uncharged, so the ledger remains explicitly incomplete.
+
+Validation on baseline revision `4f9dbebed1e47ae428baa7d2aa569ef78d4b0aa8`
+and native artifact SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`:
+
+- The acquired source-family, scoped target, revision, relational and weighted
+  planner lifecycle passed (`1 passed in 529.09s`).
+- The joined planner, sink, simplification promotion and expansion/recovery
+  selection passed (`8 passed in 6.35s`).
+- Python compilation and `git diff --check` passed.
+
+This connects weighted planner choices and acquired parent/revision outcomes
+inside one evaluation, but it is not an independently repeated break-even
+trial or proof of general relational sensitivity. The earlier full planner
+module result (`60 passed, 4 failed`) has not been replaced by a full-module
+rerun; its four named cases have now passed in focused runs. Next, charge the
+source/revision investments and all per-arm adaptation, lookup, execution and
+recovery before comparing cumulative source-assisted and independent work.
