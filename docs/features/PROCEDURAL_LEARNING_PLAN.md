@@ -1530,9 +1530,12 @@ cross-domain, source-assisted learning:
    planner path, including each operation profile and state boundary. The
    paired four-domain evaluator consumes this graph-created
    candidate. In this fixture, proposal acquisition is six distinct
-   receipt-backed failure/ablation actions plus one planner expansion; the
-   parent procedure itself is still fixture supplied, so this is not full
-   acquisition cost. The composition rule now requires the simplification to
+   receipt-backed failure/ablation actions plus one planner expansion. The
+   paired comparison now obtains its parent through planner-selected actions
+   and verified source receipts before importing that acquired definition and
+   linked step histories. The parent is no longer fixture supplied, but its
+   acquisition work is not yet included in the paired comparison's reported
+   totals. The composition rule now requires the simplification to
    come from a receipt-verified candidate and the expansion from the uniquely
    solved planner route, with both revisions pointing to the same parent.
 2. Acquire source procedures from verified task traces, adapt them in a
@@ -1566,13 +1569,15 @@ Directly reran `test_expansion_and_simplification_compete_on_one_frozen_native_c
 This is useful paired coverage evidence and directly shows why the composed
 revision cannot replace the parent by itself. The parent and revision
 definitions/proposals are graph-resident and the action outcomes are linked to
-native G3 receipts. The comparison's `run_definition` harness still reads the
+native G3 receipts. Its parent is now acquired through planner-selected
+actions with verified source receipts and linked step histories. The
+comparison's `run_definition` harness still reads the
 program and chooses each next operation in Python, using explicit domain
 operation/state maps. It is not a graph-native invocation comparison and does
 not show that the learned cross-domain binding selected those adapted
-operations. The paired evaluation also starts from a fixture-supplied parent,
-does not include an independent-learning or unrelated-source execution arm,
-and omits acquisition/search/rollback totals. Keep the revision lifecycle and
+operations. The paired evaluation does not include an independent-learning
+or unrelated-source execution arm, and omits acquisition/search/rollback
+totals. Keep the revision lifecycle and
 break-even checkboxes open. The next implementation step is to run these same
 frozen cases through acquired, target-qualified bindings and the ordinary
 receipt-gated invocation/fallback rules, while deriving target operation and

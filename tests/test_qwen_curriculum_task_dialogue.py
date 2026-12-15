@@ -115,7 +115,8 @@ def test_jabberwock_selection_carries_full_multi_turn_panel_episode():
         "status": "noted", "source": "independent_evaluation",
         "kind": "reply_quality", "priority": 1,
         "content": "Qwen-free multi-turn preference update failed.",
-        "evaluation_dimension": "whole-turn mixed conversation preference update",
+        # Real panel episode labels often omit the "multi-turn" prefix.
+        "evaluation_dimension": "conversation preference update",
         "evaluation_checkpoint_sha256": "panel-checkpoint",
         "latest_evaluation_batch_id": 44,
         "observed_dialogue": episode,

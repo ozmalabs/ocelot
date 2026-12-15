@@ -1262,19 +1262,33 @@ def satisfiable_reply(agent, comp, inbound=None) -> dict:
             } for node, attrs in selected_rows]
             selected_dimension = str(
                 selected_rows[0][1].get("evaluation_dimension") or "")
-            requires_task_dialogue = (
+            # Episode shape is authoritative. Several real panel dimensions
+            # (e.g. "conversation preference update" and "conversation
+            # revision follow-up") describe multi-turn work without a
+            # "multi-turn"/"whole-turn" prefix. Inferring from the label
+            # silently collapsed those four-message tasks into one prompt.
+            observed_task_dialogue = selected_rows[0][1].get(
+                "observed_dialogue") or []
+            label_requires_task_dialogue = (
                 selected_dimension.casefold().startswith("multi-turn ")
                 or selected_dimension.casefold().startswith(
                     ("whole-turn mixed conversation ", "whole-turn multi-turn ")))
-            observed_task_dialogue = selected_rows[0][1].get(
-                "observed_dialogue") or []
-            task_dialogue = ([{"role": message["role"], "text": message["text"]}
-                              for message in observed_task_dialogue
-                              if isinstance(message, dict)
-                              and message.get("role") in {"user", "assistant"}
-                              and isinstance(message.get("text"), str)
-                              and message["text"].strip()]
-                             if requires_task_dialogue else [])
+            requires_task_dialogue = (
+                label_requires_task_dialogue
+                or (isinstance(observed_task_dialogue, (list, tuple))
+                    and len(observed_task_dialogue) >= 4))
+            task_dialogue = []
+            if requires_task_dialogue and isinstance(
+                    observed_task_dialogue, (list, tuple)):
+                # Preserve the complete sequence for the dispatcher's
+                # fail-closed validator. Do not filter malformed messages or
+                # shift later turns into the wrong role positions.
+                task_dialogue = [
+                    ({"role": message.get("role"),
+                      "text": message.get("text")}
+                     if isinstance(message, dict)
+                     else {"role": None, "text": None})
+                    for message in observed_task_dialogue]
             original = "\n".join(
                 f"[{attrs.get('kind')} concern #{int(node.value)}] "
                 # Keep the full discriminating evidence for ordinary user

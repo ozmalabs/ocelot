@@ -11504,36 +11504,17 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
                    ("warmup-and-blocked", True, True)))
     variants = ("parent", "simplified", "expanded", "expanded_simplified")
 
-    def step(index, action, precondition, effect):
-        return ("step", index, action, precondition, effect, 1.0,
-                [[0.0]], [1.0], [[0.0]], [1.0], "unit")
-
-    parent_id, parent_version = "paired-parent", "paired-parent:v1"
-    parent_program = [step(0, "warm_index", "s0", "prepared"),
-                      step(1, "inspect_item", "prepared", "inspected"),
-                      step(2, "locate_item", "inspected", "goal")]
-    parent_roles = [
-        ("step", index, ("action", instruction[2]),
-         ("input_state", instruction[3]), ("effect_state", instruction[4]),
-         ("operation_profile", ("duration", instruction[5]),
-          ("effort", instruction[7]), ("unit", instruction[10])),
-         ("input_from_previous_receipt", index > 0),
-         ("previous_effect_matches_input", True),
-         ("effect_signature", ("value_channels", len(instruction[6][0])),
-          ("width_channels", len(instruction[9]))))
-        for index, instruction in enumerate(parent_program)
-    ]
-    parent = adapter.s.add_node("ProcedureDefinition", {
-        "procedure_id": parent_id, "version_id": parent_version,
-        "status": "candidate", "source_model_id": "paired-world-model",
-        "source_task_id": "paired-training-task", "entry_state_key": "s0",
-        "goal_state_key": "goal", "step_count": 3,
-        "program_term": parent_program,
-        "role_program_term": parent_roles,
-        "evidence_status": "whole_path_receipt_verified",
-        "feedback_chain_status": "verified",
-    })
-    adapter.inner.add_edge_unchecked(adapter.agent, "has_procedure_definition", parent)
+    acquired_parent = _acquire_source_procedure_package(
+        "paired-world-model", "paired-training-goal", "paired-parent-acquisition",
+        [("warm_index", "s0", "prepared"),
+         ("inspect_item", "prepared", "inspected"),
+         ("locate_item", "inspected", "goal")])
+    parent = _import_acquired_procedure_package(acquired_parent, adapter)
+    parent_id = acquired_parent["definition"]["procedure_id"]
+    parent_attrs = adapter.s.node(parent)["attrs"]
+    parent_version = f"{parent_id}:v1"
+    assert parent_attrs["provenance"] == "receipt_verified_planner_path"
+    assert len(adapter.inner.neighbours(parent, "has_procedure_step")) == 3
 
     # Repeated verified failures generate the expansion's guard. The planner
     # supplies the recovery operation after this graph proposal.
