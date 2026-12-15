@@ -7576,3 +7576,19 @@ and `task_episode.v1`/`task_episode_plus_parent_exchanges.v1` provenance on
 the initial request and any clarification. Continue only with Jabberwock's
 judgment and then verify retained transfer on an unseen Qwen-free conversation
 after reload.
+
+**Episode-handoff reload (2026-12-15, 11:39 AEDT):** the current batch had
+zero active teacher requests and Jabberwock reported `work_pending=false`, so
+I restarted only `jabberwock-local-qwen.service`. It resumed checkpoint
+`fe4764017742f70bdcf20cee887ad0c2455e28f8fb25001d6a307e3fa0180956` with
+146,043 nodes and is online with healthy ticks and no tick error. The
+continuous worker and ArcAngel stayed active. Batch `139098` still has 25
+selections, 84 linked requests, and zero active requests; it contains no fresh
+unselected gap, so it cannot demonstrate the new code path. The latest panel
+still reports 0/4 complete mixed-family conversations and no successful broad
+transfer. At the next scheduled fresh panel, inspect the first selected
+four-message concern and verify its initial TeacherRequest carries the exact
+four role/text pairs, `task_dialogue_required=true`, and the matching history
+digest/profile before interpreting Qwen's lesson. Wait for Jabberwock's
+evidence decision and require independent replay plus a distinct held-out
+multi-turn task after reload before crediting learning.
