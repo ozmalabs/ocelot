@@ -3903,3 +3903,3570 @@ worker is correctly waiting for this fresh audit rather than repeating a
 request. No manual panel or service restart is planned. Next check the same
 worker's run/ingestion status, then verify any new graph selections and teacher
 requests before describing a learning outcome.
+
+### v16 breadth audit and curriculum handoff — 2026-12-14 17:29 AEDT
+
+The worker's scheduled v16 run completed from checkpoint
+`90a2e3f502d99a2dda4f4153466182666368545be08999d03c8ecb2e839cc75e` and
+was ingested as graph batch `115964`. It scored 54/95; complete dialogue turns
+were 8/14, independent multi-ask/multi-turn subtasks 33/35, ordinary
+conversation portfolio tasks 5/38, complete mixed-family conversations 0/4,
+and no-response cases 4. The v15 graph batch `108499` records 52/89, 8/14,
+33/35, 3/32, 0/4, and five no-response cases. The v16 headline is not a
+capability gain: v16 adds independent-judgement and other breadth cases, and a
+case-identity comparison found 65 exact matched cases with unchanged outcomes;
+30 v16 cases and 24 v15 cases did not match on dimension, scenario, prior turns
+and prompt. No complete mixed-family conversation passed.
+
+The panel worker originally reused and overwrote
+`bulk-conversation-current.json`, so v15's standalone JSON was no longer
+present after v16. I preserved the completed v16 report at
+`~/.local/state/jabberwock-local-qwen/bulk-conversation-v16-20261214.json`
+(SHA-256 `b2ca35cc6d8737bda5a14e2cd3c504ac49ed08e149bd273e386de282497da979`)
+and reconstructed a separate v15 artifact from graph batch `108499` and its
+89 `contains_case` nodes at
+`~/.local/state/jabberwock-local-qwen/bulk-conversation-v15-reconstructed-20261214.json`
+(SHA-256 `3678abe066e725c653bb57f89bce40903a93a25cb9c49d9984ef3d14d313d827`).
+The reconstruction preserves each prompt, reply, outcome and case dispatch
+trace plus the graph's checkpoint digest and evaluation metadata; the original
+checkpoint path and standalone diagnostic-traces array were not retained in
+the graph. Keep the reconstruction label visible when using this baseline.
+The report writer still needs bounded versioned retention, but I did not edit
+RTT scripts while the owner's validation constraint is in force.
+
+Jabberwock selected two distinct least-practiced open concerns from batch
+`115964`: trusted-source judgement (`SelfCurriculumSelection 116960`, concern
+`116017`, Qwen request `116967`) and cost-priority recommendation
+(`117258`, concern `116019`, request `117265`). Both graph-selected requests
+completed with Qwen evidence, but both verdicts are `ambiguous`; their proposed
+constructions remain provisional. The trusted-source proposal suggests a new
+evidence-judgement dispatch family despite the recorded production trace being
+an echo through the generic statement/bulk-preservation route. The cost-priority
+proposal suggests a new cost-and-time route/handler; its selected case also
+has a generic echo trace. These are plausible hypotheses, not demonstrated
+runtime repairs. The system's standing-concern path has opened clarification
+`TeacherRequest 117272` for the cost-priority concern; it was still running at
+17:29. The worker waits for active teacher work to settle before issuing
+another graph-selector prompt. Batch progress then showed two selected
+concerns, both selected requests completed, 25 open dimensions, and one active
+teacher request overall. No candidate has passed replay or transfer and no
+v16 result is evidence of adopted growth.
+
+**Next step:** preserve the current clarification call. When it settles, let
+the worker wake Jabberwock's selector for another distinct open concern. For
+either ambiguous proposal, first resolve the observed generic echo at its
+actual consumer boundary; require Qwen-free paired replays (trusted source
+correct and mistaken, and cost-priority versus speed-priority with the same
+facts), then held-out wording and post-reload transfer before adoption. Keep
+v15's reconstructed case record and v16's original report as separate
+baselines, and keep the broad mixed-turn objective open.
+
+### Continued selector-driven negotiation — 2026-12-14 17:35 AEDT
+
+The v16 batch advanced without manual selection or a service reload. Jabberwock
+has now created six `SelfCurriculumSelection` nodes from batch `115964`:
+trusted-source judgement, cost-priority recommendation, evidence disagreement,
+same-facts priority pair, speed-priority recommendation, and conversation code
+debugging. Five corresponding graph-owned TeacherRequests are completed; the
+sixth, request `118228` for concern `102733` (conversation code debugging), is
+running. The graph also has standing-concern TeacherRequest `118235` running,
+so the API reports two active teacher calls. There are 20 distinct gaps left
+in this panel batch. Preserve both active requests; the worker remains in its
+teacher-wait state and will continue the selector after outstanding calls
+settle.
+
+The fixed plain-text Qwen status file says the latest unhandled turn produced
+an explicit no-response error and no learning, and it lists the existing
+retained narrow skills and the still-incomplete bulk portfolio. It also names
+TeacherRequest `117556` as running, which has since been superseded by newer
+graph work; the file was last refreshed around 17:30 and is stale relative to
+the six current selections. Wait for its next scheduled Qwen summary refresh
+before treating its request detail as current. The graph still shows no
+successful replay or adoption for the five ambiguous v16 proposals, and the
+current code-debugging requests are not learning evidence yet. Three promoted
+self-improvement concerns also remain `processed_no_axis`; this is a separate
+reachability gap to address after preserving the current teacher calls.
+
+### Current learner state and mixed-delta regression — 2026-12-14 17:38 AEDT
+
+The user has now confirmed that a reload/restart is acceptable. No reload was
+needed for this check, and I left both services and their live requests alone.
+The graph API is healthy on `127.0.0.1:8788`; curriculum batch `115964` now
+shows seven Jabberwock selections, with request `118458` (selected concern
+`102729`, conversation rewriting) running. A second, standing-concern request
+`118465` is also running for that same rewriting gap. The former code-debugging
+request `118228` and its standing clarification `118235` have completed. The
+worker is waiting on active teacher work; its pending cursor records batch
+`115964`, turn `118307`. The fixed Qwen summary has not refreshed since 17:35,
+so it still names `118228` as running and is stale; the graph is the current
+source of request status. Preserve both rewriting calls and allow the worker
+to resume selection after they settle.
+
+The reported regression in
+`test_flag_promote_experiment_judge_adopt_closes` is a real mixed-delta failure:
+the test pins a reply-only ablation (`remove_rules=["reply_self_identity"]`,
+`act_rule_varied="reply_self_identity"`, `ablation=1.0`) and line 204 requires
+`skip_seeds=[]`, but the graph-produced delta also skips `philosophy`. It must
+not be accepted as a valid single-rule experiment, and the assertion must stay
+strict. The composed delta combines two independent interventions, so its
+replay cannot isolate the reply-rule ablation or support a causal verdict.
+
+The initial graph-rule hypothesis was too quick and is withdrawn. Source
+inspection shows the graph meta-rule `compose_experiment_mint_parametric` does
+cross `has_vary` with variant families and has no replay flag, but the current
+dispatcher explicitly returns `None` for any grounded `replay` concern, so
+that conversation case should fall through to the Python builder. That builder
+defines `conversation = "replay" in rp` and only adds a seed skip for
+`"vary" in rp and not conversation`; its default delta also explicitly sets
+`skip_seeds="[]"`. Therefore the reported `philosophy` skip is not explained
+by the static graph term or by the direct conversation branch of the Python
+composer. The actual producing path remains unresolved; do not claim the
+missing graph flag is the root cause.
+
+The failure report names the first failing assertion but does not include the
+generated experiment's `grounded_relations`, `served_by`, selected
+`variation_op`, complete SeedDelta attrs, or the Experiment's authoring-rule
+provenance. Those are needed to distinguish (a) a replay cue lost or altered
+while decoding graph offers, (b) a different rule or active composer path
+producing the Experiment, and (c) seed-skip data copied from another source.
+The next investigation should capture those fields immediately after
+`_concern_tick`, then trace the exact minted Experiment rule and compare its
+delta with a direct `ground_concern` call for the same promoted axis. Keep the
+assertion at `skip_seeds=[]`; do not relax it or label this a valid single-rule
+test until the source is identified and a discriminative check proves the
+delta has only the reply ablation.
+
+This also clarifies the latest operational priority: keep v16 as a diagnostic
+baseline (54/95, with 0/4 complete mixed-family dialogue passes), do not credit
+the Qwen proposals as adopted learning, let requests `118458` and `118465`
+finish, and repair the mixed-delta isolation gate before using this experiment
+path to claim a single-rule causal result. The broad conversational learning
+goal remains active; the selector can continue operating while that separate
+experiment-composer defect is investigated.
+
+**Regression check update — 2026-12-14 17:46 AEDT.** I reran the named case
+on the current checkout, without modifying the assertion:
+`pytest -q tests/test_convo_experiment_migrated.py::test_flag_promote_experiment_judge_adopt_closes -vv`
+passed (`1 passed in 213.99s`). Thus line 204 still pins `skip_seeds=[]` and
+currently passes alongside the `reply_self_identity` ablation. The earlier
+reported `philosophy` mixed delta is not reproducible in this run. This
+confirms the current test fixture's accepted delta shape, but does not recover
+the earlier failing run's actual SeedDelta or establish why it differed; the
+historical cause remains unknown. Keep the regression recorded and the strict
+assertion intact. Do not infer that the missing graph replay flag caused the
+reported failure: for this conversation path `_try_graph_composer` declines
+the unmigrated replay branch, and the Python branch guards seed variation.
+
+The live worker continued without intervention during the test. Batch `115964`
+now has nine Jabberwock selections; request `118458` completed and the latest
+selection is conversation reference clarification (selection `119394`,
+concern `104725`, request `119401`). Both graph requests `119401` and `119408`
+for that clarification are running. The worker remains in its teacher-wait
+state. `qwen-status.txt` is stale (last write 17:41), so use graph state until
+the fixed plain-text status refreshes. Leave both calls intact; after they
+settle, verify whether Jabberwock selects another distinct gap and whether any
+candidate reaches Qwen-free replay and post-reload transfer. No capability
+growth has been demonstrated by these still-running proposals.
+
+### Reference clarification evidence and next selected gap — 2026-12-14 17:48 AEDT
+
+The reference-clarification negotiation now has a useful, convergent diagnosis,
+but not a lesson: Jabberwock's requests `119401` and `119408`, followed by
+clarifications `119438` and `119457`, all reached terminal status. The four
+Qwen `TeacherEvidence` records remain `ambiguous`; none links a replay or
+adoption. Across the responses, Qwen separates a lexical unknown (ask what a
+word means) from a known pronoun with an unresolved discourse referent (ask
+who or what the pronoun denotes). It also notes that the current independent
+conversation harness has an unknown-word clarification case but no
+unresolved-referent condition. The sibling code, preference, and rewrite
+failures have distinct production routes, so they should not be bundled into
+this one narrow lesson.
+
+Read-only runtime inspection supports a precise candidate locus: the
+`ask_back` facility already has an `inquire_reference` surface, but selects it
+only when `comp.kind == "question"` and the inbound has `comp_anaphor`. The
+v16 failure is an instruction (`do:Tell(him)`) with `trouble_source="him"`
+and `graph_linked_to_turn=True`; the observed behavior is therefore
+consistent with an instruction-side unresolved-referent case not entering the
+existing question-only reference branch. Separately,
+`record_bulk_conversation_route` maps an otherwise-unclassified single request
+to family `other` / consumer `explicit_clarification_fallback`; there is no
+reference family there. This identifies existing reusable mechanisms and a
+testable boundary, but does not yet show which dispatcher produced the bad
+reply or whether prior-turn resolution is sound. Keep the proposal provisional
+until the selector-driven follow-up answers those questions and a Qwen-free
+replay distinguishes referent clarification from lexical definition across
+held-out wording, including both empty and resolvable prior context.
+
+The worker continued automatically; no restart or manual panel was needed.
+Batch `115964` now contains 12 Jabberwock selections, and the latest is
+conversation code constraint follow-up (selection `119620`, concern `108594`).
+Graph requests `119627` and `119634` are running for it. The fixed Qwen summary
+still lags the graph, so graph records remain authoritative for in-flight
+status. Let both code-follow-up requests settle, then follow the selector to
+its next distinct gap and require a replayable construction before crediting
+growth. The v16 broad result remains 54/95 with 0/4 complete mixed-family
+conversations; no evidence currently supports a broad conversational gain.
+
+### Code follow-up negotiation and next selector target — 2026-12-14 17:50 AEDT
+
+Jabberwock's selected conversation code constraint follow-up request `119627`
+and its standing clarification `119634` both completed. Both Qwen evidence
+records are `ambiguous`; neither has a replay or adoption. The selected case
+was parsed as `assert` with no goal kinds, even though the prompt asks to modify
+a prior Python function and return the complete corrected function. Qwen's
+first response proposes a distinct `code_constraint_followup` family with
+history retrieval and an additive constraint operation. The clarification
+instead emphasizes that the proximal failure is `assert` misclassification
+inside `compound_bulk_faculty_composition`; it explicitly excludes single-turn
+multi-function omissions and summary follow-up. The two responses differ on
+whether sibling errors share the same route and on whether the route family or
+intent override is the smallest consumer change. Keep both hypotheses
+provisional and require a route trace plus held-out Qwen-free replay to
+discriminate them. Do not infer broad dialogue progress from either proposal.
+
+The graph selector has already moved on to conversation preference update:
+selection `119854`, concern `108584`, request `119861`; a standing clarification
+request `119868` is also running. This is useful selector-driven breadth across
+separate routes, while avoiding a claim that one handler will solve all sibling
+failures. Preserve these active calls and continue following Jabberwock's next
+selection after they settle. The Qwen summary is stale relative to this graph
+state; do not use its 17:46 request detail as current.
+
+**Preference-update response — 2026-12-14 17:51 AEDT.** The selected Qwen
+request `119861` has now completed with `TeacherEvidence 119872`, verdict
+`ambiguous`. It proposes a `preference_change_query` family for contrastive
+preference updates, retrieving the prior option set and criteria, then
+recomputing the recommendation and stating the relevant numeric difference.
+Its transfer examples change laptop quality-versus-price priority and
+restaurant wait-time priority. The proposal correctly leaves assumptions open:
+whether `grounded_context_turns` contains the prior comparison and whether
+contrastive markers can be detected without false positives. The standing
+clarification `119868` is still running. No replay, lesson candidate adoption,
+or transfer is recorded. Runtime inspection confirms that the bulk route only
+populates `grounded_context_turns` when `_grounded_dialogue_context_enabled`
+is true; verify that flag and the actual recorded context in the selected
+replay before treating context carry-forward as available. Keep this proposal
+separate from the code-follow-up and reference-clarification candidates.
+
+**Preference route clarification — 2026-12-14 17:52 AEDT.** The first
+clarification request `119868` and follow-up `119901` have completed; the
+current graph shows `119921` running for the same selected concern. Their
+evidence continues to be ambiguous and adds an important path constraint: the
+preference-update case's actual dispatch trace is
+`ask_self:self_shape` / `decision_context_repair_graph`, with `trouble_source`
+`arriving`. It was intercepted as a self-shape repair, not merely mishandled
+inside the bulk composer. Qwen's revised candidate therefore calls for
+re-evaluation of prior option data and explicit numeric delta, but still
+doesn't establish whether that requires a new bulk family or an earlier
+override of this context-repair route.
+
+Code inspection also shows that the bulk route currently gives an otherwise
+unclassified turn family `other`; a single-family `other` does not enter
+`_release_bulk_compound_response` (which returns `None` for a one-component
+case). Therefore simply adding a family label would not establish a live
+consumer: the exact preemption/dispatch point in `release_graph_selected_response`
+must be named and replayed. Keep the lesson unadopted until the active
+Jabberwock-requested clarification resolves this route order and independent
+replays cover both valid reweighting and ordinary contrastive questions.
+
+**Preference-update abstention and next gap — 2026-12-14 17:53 AEDT.** Qwen's
+last clarification, request `119921`, completed with `TeacherEvidence 119924`,
+verdict `ambiguous` and an empty `candidate_constructions` list. Its repository
+inspection did not find a preference-reconciliation consumer or structured
+decision-context store, and it correctly abstained rather than naming an
+unsupported implementation. This closes the current negotiation as a useful
+negative result, not learned behavior: no LessonCandidate, replay, or adoption
+is recorded for preference update. Do not confuse the absence of a candidate
+with a fix.
+
+The selector has advanced to a distinct conversation revision follow-up gap:
+selection `120090`, concern `108589`, graph-owned request `120097`; its
+graph-owned request `120097` has completed, while its standing clarification
+`120104` remains running. Batch `115964` now has 14 Jabberwock selections.
+Preserve the remaining active call and continue through the graph-selected
+curriculum. The Qwen summary file last refreshed at 17:52 and does not yet
+include this abstention or selection, so use graph evidence for the live state.
+The broad v16 baseline and no-growth conclusion remain unchanged.
+
+### Revision-route evidence review and mixed-code follow-up — 2026-12-14 17:55 AEDT
+
+The revision negotiation (`120097`, `120104`, `120136`) has reached a
+negative, still-unresolved result. Qwen's latest evidence `120159` returns no
+candidate and claims `conversation_action.py:1159` is the single echo point for
+all sibling failures. Read-only source inspection does not support that
+generalization. `acknowledge_bulk_declarative` at that line is documented as
+the assertion/correction receipt; `release_graph_selected_response` invokes
+it only in the `bulk_family == "declarative_assertion"` branch. The route
+recorder assigns that family only to an otherwise-unrouted `comp_kind ==
+"statement"` turn, whereas the selected revision failure's recorded kind is
+`instruction`. Therefore the available trace does not establish that this
+function produced the revision reply. The shared
+`communication_route="bulk_conversation_intent_preservation"` label is not
+call-site provenance. Treat Qwen's source attribution as contradicted by the
+dispatch preconditions; do not implement or credit it as a cause without
+directly capturing the active handler on that recorded case. The appropriate
+next evidence is a Qwen-free replay that records the selected route family,
+handler, and reply-construction function in addition to `comp_intent` and the
+surface. This is a concrete case for Jabberwock to challenge Qwen's report
+with repository evidence.
+
+The worker has since selected another distinct gap, whole-turn mixed
+conversation code follow-up (selection `120329`, concern `108596`, request
+`120336`). Its bounded clarification request `120379` is running. The
+selected prompt asks to add an empty-input condition to a prior `head(items)`
+function; the current response is an irrelevant date lookup. Preserve this
+active call. Batch `115964` still uses checkpoint
+`90a2e3f502d99a2dda4f4153466182666368545be08999d03c8ecb2e839cc75e`; no new
+bulk panel has run, and no candidate in these recent negotiations has an
+independent replay or adoption. The long-running worker remains authoritative;
+the Qwen summary file is stale at 17:52.
+
+**Code-follow-up clarification and next live request — 2026-12-14 17:56 AEDT.**
+The selected whole-turn code-follow-up request `120336` and clarification
+`120379` have completed. Qwen's evidence `120347` and `120384` remains
+`ambiguous`. The latter gives a concrete candidate operation: detect the
+additive request, retrieve the prior code artifact, apply the empty-input
+constraint, and emit a complete function. Its success check is executable on
+both empty and non-empty input, which is a useful evaluator shape. The
+candidate still relies on unresolved prior-code availability and intent
+override; it has no replay or adoption.
+
+The request's exact panel case `116064` records `comp_kind=statement`,
+`comp_intent=assert`, route `compound_bulk_faculty_composition`, and an
+irrelevant date-lookup reply. That differs from the revision case and its
+`bulk_conversation_intent_preservation` route. The line-1159 echo attribution
+therefore cannot explain this code case. For the revision case, the same
+function is assertion-gated, so the trace also fails to prove that it generated
+the reply. Keep the revision attribution disputed and the code follow-up as an
+independent misclassification/context-binding hypothesis; require exact
+consumer provenance before merging them into a shared fix.
+
+Jabberwock has continued to a distinct concern: whole-turn mixed conversation
+preference update, selection `120563`, concern `108586`, Qwen request `120570`.
+Its standing clarification `120577` is also running. Batch `115964` now shows
+16 selector choices. Preserve these calls, use the graph as live status, and
+wait for the graph-selected clarification to resolve before judging the new
+proposal. No new breadth panel or broad capability gain is recorded.
+
+**Mixed preference response — 2026-12-14 17:57 AEDT.** Selected request
+`120570` has completed with `TeacherEvidence 120581`, verdict `ambiguous`. It
+proposes `preference_update_comparison`: detect a quantified prior comparison
+plus a current priority reversal, re-rank, and state the new choice and numeric
+delta. Its transfer cases use phone plans and restaurants. The evidence also
+confirms `ask_self:self_shape` / `decision_context_repair_graph` for the
+selected turn and the absence of a preference family in the route recorder.
+However, its proposed implementation only adds a branch to
+`_release_bulk_compound_response`. The current caller enters that consumer for
+multiple families or explicit batches, not a single new preference family;
+the proposal therefore does not yet identify a reachable single-family
+release path. The outstanding clarification `120577` is still running. Keep
+the candidate unadopted until it specifies the dispatcher branch that
+preempts the observed context-repair route, proves prior numeric context is
+available, and passes independent Qwen-free replay plus transfer.
+
+**Preference negotiation retry recovered — 2026-12-14 18:01 AEDT.** The
+transport-failed request `120577` retried at its graph-recorded backoff and
+completed on attempt 2 without restarting either service. Qwen returned
+`TeacherEvidence 120595`, still `ambiguous`, and refined the operation to a
+`preference_reconciliation_faculty`: recover the prior option comparison,
+re-rank by the changed priority, and provide the requested numeric delta. It
+explicitly separates this from code and rewrite follow-ups, and recognizes
+that `ask_self:self_shape` may intercept the preference turn before the bulk
+route. Its third bounded clarification `120610` is now running to resolve that
+dispatcher boundary. There is still no replay or adoption. The successful
+retry is operational evidence that the worker's backoff preserved and resumed
+the same request; it is not evidence of learned capability. The fixed Qwen
+summary is still stale at 17:58, so rely on graph state until it refreshes.
+
+**Source trace narrows the preference preemption point — 2026-12-14 18:02 AEDT.**
+The selected case's exact reply, “Might I ask what information would ground an
+answer?”, matches the formal `inquire_context` surface in
+`WorldAdapter._REGISTER_SURFACES`. `release_graph_selected_context_repair_reply`
+calls `ask_back(..., surface_kind_override="inquire_context")` and can label
+that release `decision_context_repair_graph`; this is the direct source path
+consistent with the observed surface. A separate, more specific
+decision-recommendation branch in `release_graph_selected_grounded_topic_reply`
+uses `inquire_decision` but assigns the same route label, so the route label
+alone was insufficient; the exact surface resolves that ambiguity. The
+dispatcher currently tries context repair before grounded-topic release.
+Thus preference handling must be recognized before the generic
+`inquire_context` path when prior dialogue supplies the comparison; a family
+added only inside `_release_bulk_compound_response` is not enough. This is a
+read-only source diagnosis, not a tested fix. Qwen's latest bounded
+clarification `120610` is still the authoritative negotiation; wait for it
+before deciding whether the candidate can name the graph-selected consumer
+and evaluator precisely. No replay/adoption is recorded.
+
+**Revision attribution correction and context evidence — 2026-12-14 18:06 AEDT.**
+I revise the earlier assessment of Qwen's line-1159 attribution. The v16
+revision trace records both `bulk_conversation_assertion` and
+`interpreted_instruction` goal kinds, and the reply exactly matches the only
+literal `I hear that request: {text}` surface. `acknowledge_bulk_declarative`
+is therefore the supported producer for that revision case, despite the
+reported final `comp_kind="instruction"`. This exposes a call-time/final-trace
+inconsistency: the helper's dispatcher branch is gated by
+`bulk_family="declarative_assertion"`, while the route recorder normally
+classifies an instruction as `other`. Do not repeat the earlier claim that the
+source attribution is unsupported; identify why the case reached that branch
+by capturing `intent_families`, route family, and handler at call time.
+
+Qwen's broader claim that every sibling has the same echo producer is still
+contradicted by the exact code-follow-up panel case: it has route
+`compound_bulk_faculty_composition` and a date-lookup reply. The outcomes point
+to distinct dispatch failures that need separate proven consumers, even if
+they share a higher-level failure to execute a follow-up.
+
+The preference negotiation also has one assumption resolved by current
+runtime evidence: live graph node `LearnedInstructionConstruction 106296`
+for `grounded_dialogue_context_and_correction` is adopted. Its enabling gate
+makes `record_bulk_conversation_route` populate `grounded_context_turns` from
+the bounded six-message `follows_turn` chain. That chain contains prior
+interlocutor messages, not prior assistant outputs. The previous bicycle/taxi
+comparison text can therefore be available for a preference-update consumer,
+but a rewrite refinement cannot retrieve the assistant's prior draft through
+this helper alone. The active summary-follow-up clarification `121079` should
+resolve whether Qwen can account for those distinct context contracts. It is
+still running; the fixed plain-text summary last refreshed at 18:03.
+
+**Summary follow-up response and next graph choice — 2026-12-14 18:07 AEDT.**
+Clarification request `121079` completed with `TeacherEvidence 121084`,
+verdict `ambiguous`. Qwen proposes that a summary follow-up explicitly connect
+its answer to the prior summary and supply the requested fact, but it leaves
+the evaluator's continuity criterion unresolved. This proposal is separate
+from the prior-code and prior-draft retrieval tasks: in this panel case the
+original notice is in the prior user turn, so the adopted inbound-turn context
+spine can expose the fact, but the selected route did not use it. There is no
+replay or adoption.
+
+Jabberwock has advanced to `multi-ask temporal subtask`, selection `121272`,
+concern `98927`, with selected Qwen request `121279` and standing clarification
+`121286` both running. Batch `115964` now has 19 graph selections. Preserve
+these calls and continue the graph-led curriculum; the fixed summary remains
+stale at 18:03. The new selection tests a distinct task-family composition
+problem, not evidence that the wider follow-up failures have been repaired.
+
+**Temporal-gap evaluator audit — 2026-12-14 18:08 AEDT.** The currently
+selected `multi-ask temporal subtask` concern (`121272`, request `121279`, with
+clarification `121286` still running) may be a false failure. Its attached
+rotating case asks which event happened first in “Mira checked in before Noel
+opened the shop.” The production reply says “Earliest to latest: Mira checked
+in, then Noel opened the shop,” which conveys the correct order. However,
+`scripts/qwen_bulk_conversation_panel.py::_rotating_cross_family_case` sets
+`temporal_terms=(expected_earlier, "first")`, and `_bulk_rows` declares
+success only when both strings appear in order. The reply contains the correct
+earlier event but not the literal word `first`, so the report's
+`temporal_subtask_omitted_or_wrong` label is triggered by the evaluator's
+lexical predicate rather than a demonstrated temporal error. The selected Qwen
+proposal for a new temporal resolver is therefore not grounded by this case
+unless separate evidence shows the resolver is missing. Do not edit the panel
+script during the owner's shared validation; ask Jabberwock to mark this case
+as evaluator-disconfirmed, preserve the correct semantic reply as evidence,
+and leave the independent teacher clarification intact. A later safe panel
+revision should evaluate temporal relation semantics across both event orders
+and accept equivalent earliest-to-latest wording, with a regression case for
+the current false negative. The learner remains active and no new panel was
+launched.
+
+**Temporal clarification outcome — 2026-12-14 18:09 AEDT.** Qwen clarification
+request `121286` completed with `TeacherEvidence 121303`, verdict `ambiguous`.
+It independently acknowledges that the reply gives the correct earliest-to-
+latest sequence despite the evaluator failure, but still proposes generic
+multi-subtask decomposition based on `wordplay:calculate` and empty
+`goal_kinds`. The actual reply contains all requested outputs—facts, total,
+temporal order, arithmetic, identity function, and mapping—so those two trace
+fields do not establish missing execution. Combined with the inspected literal
+`"first"` evaluator requirement, this concern is evaluator-disconfirmed as a
+temporal ability gap. Preserve the answer as positive evidence; do not create
+or adopt a temporal handler from this case. If Jabberwock chooses to study
+intent collapse or output order separately, it needs an evaluator that tests
+all requested subtasks and surface-order constraints directly. The Qwen summary
+file refreshed at 18:08; the graph currently has no open teacher call, so let
+the worker's graph selector choose the next gap without manual prompting.
+
+**Planning gap selected after temporal audit — 2026-12-14 18:10 AEDT.**
+Jabberwock next selected conversation constrained planning (selection `121511`,
+concern `102731`, request `121518`); its bounded clarification `121525` is now
+running. Qwen's initial evidence `121529` is ambiguous. It identifies the
+selected case as `comp_kind=statement` with a `bulk_conversation_assertion`
+goal and the literal acknowledgment echo, so this case does have direct
+evidence for the assertion-fallback producer. It proposes recognizing a
+planning family and composing dependency-ordered durations, with a concrete
+9:05 finish-time check and held-out schedules.
+
+Reachability remains to be proved: the proposal adds handling inside
+`_release_bulk_compound_response`, but that function returns `None` for a
+single family unless a batch-specific condition admits the turn. The
+clarification should identify the dispatcher branch that prevents the
+declarative assertion fallback from winning and sends a single planning task
+to the executor. Don't infer that the right arithmetic alone fixes a prompt
+that is currently acknowledged instead of executed. The temporal case remains
+evaluator-disconfirmed; it does not support adding a temporal resolver. The
+teacher summary was refreshed at 18:08 and predates this planning selection.
+
+**Reply-ablation mixed-delta regression and live curriculum — 2026-12-14 18:13 AEDT.**
+The reported `philosophy` seed skip alongside `remove_rules=["reply_self_identity"]`
+was a real single-rule-test threat: `_compose_experiment_rule` constructed the
+generic `vary` seed-skip before selecting its `VariationOp`. The later picker
+could independently choose `reply_ablation` from the concern kind even when
+`replay` was absent, leaving both interventions in one delta. The conversation
+flag alone did not protect this path. I moved the family pick before delta
+construction and made a selected `reply_ablation` suppress the generic seed
+skip. The test's `skip_seeds == []` assertion remains unchanged. The corrected-
+source run passed; details and reload state are recorded below.
+
+Live learner state was checked read-only: both the continuous shell worker and
+`qwen_curriculum_wait` remain alive; API curriculum batch `115964` is active
+with 21 selections, through selection `121753` / request `121760` (completed).
+The latest graph page shows Qwen clarification request `121820` running for
+`conversation structured transformation`. The fixed plain-text status file
+still reports old request `121339` and was last written at 18:08:55 AEDT, so it
+is stale and must not be used as current job status. The production checkpoint
+is still `90a2e3f502d99a2dda4f4153466182666368545be08999d03c8ecb2e839cc75e`;
+no new independent replay or adoption has been verified in this check.
+Continue the graph-selected batch and resolve the current clarification, then
+require executable consumer reachability, independent Qwen-free replay, and
+post-reload transfer before crediting any new conversational ability. No
+service restart or competing panel was started.
+The first targeted test run completed with `1 passed in 290.37s` before the
+source fix was applied; it did not reproduce the reported mixed delta. At that
+point batch `115964` had advanced to 23 selections; selection `122223` opened
+request `122230` for concern `98937`.
+
+**Mixed-delta regression verification and safe reload — 2026-12-14 18:25 AEDT.**
+The corrected-source run of
+`tests/test_convo_experiment_migrated.py::test_flag_promote_experiment_judge_adopt_closes`
+passed (`1 passed in 215.07s`), including the unchanged `skip_seeds == []`
+assertion. The earlier no-fix run also passed, so the reported `philosophy`
+value was not reproduced in either isolated run; the ordering defect remains
+confirmed by source inspection, and the guard now binds the skip decision to
+the already selected intervention family. No exception or abstention was
+counted as evidence of learning.
+
+After the test drained, the user authorized reload and the graph/runtime showed
+no running or requested TeacherRequests, `work_pending=false`, and `tick_active=false`.
+I restarted only `jabberwock-local-qwen.service`; its SIGTERM handler wrote a
+final checkpoint and the new process resumed checkpoint
+`snapshot-20261214T072341_401835.save` at 122,707 nodes. The API is healthy
+again (`runtime_state=online`, `booted_from=checkpoint`), and
+`jabberwock-local-qwen`, `ocelot-qwen-continuous`, and `arcangel` are all active.
+The continuous worker kept its original processes. Post-reload batch `115964`
+is active at 25 selections; its latest selection is `122690` for concern
+`88901`, request `122697` completed. No new independent Qwen-free replay or
+adoption has been verified. The next useful action is to inspect that selected
+request's evidence, ensure its chosen ability has a reachable runtime consumer,
+and only then arrange independent varied replay and post-reload transfer. Keep
+the training service running and update this record from fresh graph state;
+the fixed plain-text summary last reported `121339` at 18:08 and is stale.
+
+**Selected code-gap evidence review after reload — 2026-12-14 18:27 AEDT.**
+Jabberwock's latest selected request `122697` completed with `TeacherEvidence
+122708` (ambiguous); its standing clarifications `122735` and `122755` also
+ended ambiguous, with no candidate construction. The selected case asks for
+both `identity(x)` and `double_value(y)`. Evidence `122708` hypothesized that
+subtask fan-out was missing, and clarification `122758` still could not locate
+an iterator.
+
+A read-only source/runtime check resolves that hypothesis for this prompt:
+`domains.teacher_construction_replay._code_request_clauses` returns both code
+clauses, and `substrate.world_adapter._release_bulk_compound_response` loops
+over `code_request_clauses`, calls `_write_function_reply` per clause, and
+records a per-request outcome. The live reply itself labels two programming
+requests and reports the second as “no held shape for that yet.”
+`domains.code_writing.compose_function_from_request` returns the honest
+`no held shape for this request` result when no write construction matches.
+Thus the evidence supports a missing reusable `double_value` code shape or
+operator generalization, not a missing fan-out loop. The selected ability has
+not been learned or adopted. Existing `_evaluate_multiask_code_cases` already
+separates clause enumeration from held-shape execution and includes varied
+function order, names, numeric samples, and positive/negative inputs; use it
+as a candidate evaluator only after Jabberwock and Qwen agree on the narrow
+construction and live code-generation consumer. Do not promote the ambiguous
+fan-out proposal.
+
+After reload, the batch remains active and has advanced to 25 graph selections;
+latest is `122690` / request `122697` for `multi-ask code request:
+double_value`, completed. No selected request is currently running. Let the
+selector choose its next gap and retain the broad dialogue objective; if it
+returns to this code gap, bring the clause and shape evidence into the
+negotiation and require independent held-out function execution plus transfer
+after another checkpoint reload. The Qwen-owned status summary remains stale,
+so current state is taken from the graph/API, not from a manually authored
+replacement file.
+
+**Fresh profile replay and next panel cycle — 2026-12-14 18:52 AEDT.**
+The Qwen status writer refreshed at 18:47; its plain-text report still says the
+broad conversation portfolio is incomplete and lists narrow retained code
+shapes, with no new LessonReplay from the latest selected `double_value`
+request. The worker log/status has `conversation_curriculum_no_open_gap` for
+batch `115964`: the API confirms exactly 25 eligible gaps, all 25 uniquely
+selected, and all 25 selected requests completed. Thus it was correctly
+waiting for new independent evaluation evidence, not stuck on an open request.
+
+I ran the existing `_evaluate_multiask_code_cases` on a fresh isolated adapter
+with Jabberwock's saved `code_write_constructions.json` restored (five shapes).
+All three varied prompts split into the expected two signatures. The retained
+identity shape passed its numeric/text examples. `double_value` did not pass:
+two phrasings selected `taught_top_names` and generated a function that failed
+sandbox execution with `TypeError: 'int' object is not iterable`; the third
+phrasing returned `no held shape for this request`. This independently
+separates correct clause enumeration from both a false-positive shape match
+and a missing construction. The Qwen proposal to add fan-out is therefore not
+supported, and no lesson was adopted.
+
+I gave Jabberwock the source finding through its ordinary chat path and invited
+it to disagree. It echoed the report; a shorter direct follow-up also echoed.
+The latter trace classifies the question as `statement/assert` and chooses
+`bulk_conversation_intent_preservation`, then acknowledges verbatim. I recorded
+the unanswered turn (`SelfConcern 123328`, source `human_feedback`) and used the
+authorized human-gated promotion (`StandingConcern 123330`). The live pipeline
+processed it but found no correspondence for this free-form `reply_fix` tag;
+its replay label `pass` has no `CapabilityAxis`, no experiment and no retained
+lesson. Count this as an operator-supplied failure and pipeline limitation,
+not as learner growth or as a Qwen disagreement.
+
+With no panel process active and the prior batch exhausted, I started the
+existing Qwen-free broad panel on isolated checkpoint
+`snapshot-20261214T073748_274954.save`, with graph ingestion and output to the
+fixed current-report path. It has not completed yet; the parent process remains
+live and is cycling isolated daemon clones. The live Jabberwock, Qwen worker
+and ArcAngel remain online. Do not infer new results until this same panel
+process completes, writes the report and ingestion is visible in the graph.
+
+**Fresh independent panel completed; next Jabberwock selection is live — 2026-12-14 18:55 AEDT.**
+The isolated Qwen-free panel completed successfully and ingested as graph batch
+`123335` from checkpoint SHA
+`5a1d5dbbd858d5e840229387731a95666ae924b5c3e4e519198ca04e5293ff01`.
+It reproduced the previous broad scores: 54/95 overall, 8/14 complete turns,
+33/35 independent subtasks, 5/38 portfolio tasks, 0/4 complete mixed-family
+turns, and four no-response cases. This is a new checkpoint and independent
+batch, but it shows no measured portfolio growth yet.
+
+The continuous worker consumed the report and Jabberwock selected concern
+`116019`, `conversation cost-priority recommendation`, in selection `123609`.
+Its graph-owned Qwen request `123616` is running and names the exact failed
+bike/taxi recommendation case. Preserve this active call. The live services
+remain online; wait for Qwen's evidence and any graph-owned clarification,
+then inspect proposal reachability and the exact reply path before considering
+replay. Do not start another panel while this request is active.
+
+**Cost-priority proposal source audit and exhausted batch — 2026-12-14 20:06 AEDT.**
+The selected request `123616` produced initial `TeacherEvidence 123630` with
+one proposed `conversation cost-priority recommendation` construction. Two
+bounded standing clarifications (`123667`, `123692`) remained ambiguous; the
+last evidence (`123695`) returned no candidate. Graph inspection shows only a
+`TeacherConstructionCandidate` node, not a `LessonCandidate`, `LessonReplay`,
+or adoption. Do not treat the proposal as learned.
+
+The remaining source questions are now resolved by the checked-out code:
+`enumerate_bulk_conversation_subtasks` recognizes grounded, temporal,
+arithmetic, code and explicitly marked subtasks, but no comparison/priority
+recommendation (`domains/teacher_construction_replay.py:199-288`).
+`record_bulk_conversation_route` has no recommendation family, so the selected
+`comp_kind=statement` turn falls through to `declarative_assertion`
+(`:898-956`). The production `_turn_reply` then runs that family before the
+compound-response gate and returns the result of
+`acknowledge_bulk_declarative` (`substrate/world_adapter.py:10447-10476`;
+`domains/conversation_action.py:1150-1164`). The echo is therefore the
+terminal acknowledgment for this dispatch. A new family needs a reachable
+single-family entry as well as a composition branch; adding a handler only
+inside `_release_bulk_compound_response` would still be unreachable for this
+single-family request. The exact selected gap is a plausible and useful
+capability target, but Qwen's withdrawn candidate does not yet cover this
+preemption/reachability contract or demonstrate a generalized recommendation
+ability.
+
+The new report remains at 54/95; batch `123335` has 25/25 concerns selected
+and all 25 selected requests terminal. The wait worker reports
+`conversation_curriculum_no_open_gap`; the Qwen summary refreshed at 20:00 and
+no longer has an active graph request. The learning loop is healthy but idle
+until a new independent profile report arrives. Preserve this evidence for the
+next Jabberwock-led curriculum rather than generating duplicate requests or
+claiming growth. The unmodified broad-portfolio score, no LessonReplay for
+this proposal, and exhausted request frontier are the current next-step state.
+
+**Mixed-delta follow-up, drained reload, and current curriculum state — 2026-12-14 20:15 AEDT.**
+I investigated the reported `philosophy` skip mixed with the
+`reply_self_identity` ablation. In `_compose_experiment_rule`, the composer had
+been constructing `skip_seeds` from the grounded `vary` relation before it
+selected the intervention family. That let a coexisting broad `vary` signal
+add an unrelated seed ablation to the reply-ablation delta. The current fix
+selects `_pick_variation_op` first, then suppresses `skip_seeds` when the
+chosen family is `reply_ablation`; the guard does not depend only on the
+`replay` flag. The existing `skip_seeds == []` assertion remains unchanged.
+I reran the exact reported test after the `re` import fix:
+`tests/test_convo_experiment_migrated.py::test_flag_promote_experiment_judge_adopt_closes`
+passed (`1 passed in 212.08s`). The reported mixed value was not reproduced;
+the source ordering defect is fixed and the test now verifies the isolated
+reply-ablation delta. This test result is a regression check, not evidence of
+learner growth.
+
+Before reload, `/api/learning/curriculum-progress?batch=123335` showed all 25
+unique Jabberwock selections terminal and `active: 0`; latest selection
+`129306` / TeacherRequest `129313` was completed. I restarted only
+`jabberwock-local-qwen.service` after that drain. Its graceful shutdown wrote
+`snapshot-20261214T091414_136362.save`; the replacement daemon resumed that
+checkpoint at 129,371 nodes. It is using the current source, including the
+missing `re` import and graph-offer tagged-list decoding follow-ups. The
+continuous worker and ArcAngel remained running. No new TeacherRequest is
+active and no newly fired graph offer has been observed, so the tagged-list
+decoder's firing path remains to be verified when a real offer appears; an
+absent offer must not be counted as an abstention.
+
+The broad v16 panel baseline is still batch `123335`, checkpoint SHA
+`5a1d5dbbd858d5e840229387731a95666ae924b5c3e4e519198ca04e5293ff01`, at 54/95
+overall, 8/14 complete turns, 33/35 subasks, 5/38 breadth tasks and 0/4
+complete mixed-family turns. There is still no measured portfolio growth.
+All requests in that batch have been consumed, so the next useful cycle is a
+new independent Qwen-free profile replay. Jabberwock should then select from
+the resulting fresh gaps; for the most promising candidate, trace one new
+graph offer through its decoded payload and firing provenance, require a
+reachable production route and held-out replay, and verify retained transfer
+after checkpoint reload before recording adoption. Until fresh evaluation is
+available, the worker is correctly idle at `conversation_curriculum_no_open_gap`.
+
+**Post-reload v16 cycle and regression disposition — 2026-12-14 20:34 AEDT.**
+The mixed-delta assertion remained intact and the exact targeted test passed
+after the reported missing-`re` failure was repaired. Source inspection locates
+the mixed intervention in ordering: the composer used to construct seed skips
+from a `vary` relation before choosing the reply-ablation family. It now picks
+the intervention first and keeps `skip_seeds` empty for `reply_ablation`. The
+reported `philosophy` value was not reproduced in the fresh isolated test run;
+I make no claim that an exception or abstention established the guard.
+
+After the owner-requested native tagged-list decoding and `re` import fixes
+were on disk, the active TeacherRequest queue was drained (`active: 0`, all 25
+requests in batch `123335` terminal). With the user's reload authorization, I
+restarted only the Jabberwock daemon. It checkpointed and resumed at
+129,371 nodes; the API and all three services returned healthy. The continuous
+worker and ArcAngel were not restarted. The graph-offer decoder is loaded by
+the resumed daemon, but no offer fired during this verification interval, so
+its actual firing provenance remains unverified. Absence is neither an offer
+nor a verified abstention.
+
+To obtain fresh evidence from the resumed learner, I ran the independent v16
+Qwen-free panel. The first attempt on checkpoint
+`snapshot-20261214T091414_136362.save` failed after about 10 minutes when an
+isolated clone hit its 45-second readiness timeout during a social-response
+case. It wrote no report and did not ingest; classify this only as an
+evaluator infrastructure failure. By retry time daemon checkpoint retention
+had rotated out that input. I then ran the panel in its supported two-worker
+mode on the newest available post-reload checkpoint,
+`snapshot-20261214T092708_192467.save`. It completed in 597.63 seconds and
+ingested successfully as batch `129388`, checkpoint SHA
+`7eaa0ae91ed0f28191c9dd6da86c3434235d7f9e974676cd309b02d1a69f3b5b`. The
+result stayed at 54/95 overall, 8/14 complete turns, 33/35 subasks, 5/38
+breadth tasks, 0/4 mixed-family turns, and four no-response cases. This is
+fresh evidence of no measured portfolio growth; the prior v16 capability
+baseline remains unchanged.
+
+Jabberwock opened batch `129388` from the new panel. Its first selection
+`129630` chose concern `116019`; selected request `129637` completed with
+ambiguous evidence `129651` and proposed construction `129665`. The standing
+concern path then made requests `129645`, `129686` and `129709`; final evidence
+`129712` remained ambiguous with no candidate. Intermediate construction
+proposals `129684` and `129705` remain proposals only. In particular, `129684`
+adds a route family and consumer-map entry, but still places its only concrete
+handler in `_release_bulk_compound_response`. The production `_turn_reply`
+returns the `declarative_assertion` acknowledgment at lines 10447-10476 before
+reaching that compound consumer; it calls the compound consumer later only
+for multi-family or arithmetic/code batch turns (10590-10608). Therefore this
+candidate still does not make the selected single-family request reachable.
+The later `129705` narrows the semantic contract and evaluator but names no
+runtime consumer. Neither proposal has become a `LessonCandidate`, replay, or
+adoption.
+
+Jabberwock then independently selected concern `116015` in selection `129886`;
+request `129893` completed with ambiguous evidence `129904` and candidate
+`129918`. A standing follow-up (`129900`) and its clarification `129935` were
+also opened; at the latest read `129935` is running. Curriculum progress shows
+two selected concerns so far, both batch-owned TeacherRequests completed, and
+one outstanding standing-concern TeacherRequest. The graph-offer decoding
+follow-up is now loaded and we have directly verified graph-owned Qwen evidence
+and TeacherConstructionCandidate nodes, but there is still no firing of a
+`qwen_curriculum_offer`, no LessonCandidate in this batch, and no LessonReplay
+or adoption. Those distinct provenance stages must not be conflated. The
+Qwen-owned plain-text report refreshed at 20:38; use API/graph state for the
+active clarification and continue to require a reachable runtime consumer,
+held-out replay, and post-reload transfer before crediting learning.
+
+**Current live curriculum after selection four — 2026-12-14 20:45 AEDT.**
+The same batch has advanced to four Jabberwock selections across distinct
+dimensions. Requests `129637`, `129893`, and `130135` are terminal; the fourth
+selection is `130373` for `conversation speed-priority recommendation`, with
+selected TeacherRequest `130380` running. Its standing-concern request
+`130387` is also running. The API reports two active TeacherRequests and two
+open calls; preserve both. The worker's latest record is
+`conversation_curriculum_waiting_for_teacher` for batch `129388`, checkpoint
+SHA `7eaa0ae91ed0f28191c9dd6da86c3434235d7f9e974676cd309b02d1a69f3b5b`.
+
+I also directly evaluated `scripts.qwen_curriculum.learner_offer` against the
+continuous worker's current `learner.graph`. It returned
+`idle_no_graph_owned_curriculum_offer`; therefore native tagged-list decoding
+is loaded but has not fired on this checkpoint. This does not affect the
+separate selected-conversation TeacherRequest path, whose Qwen requests,
+tool receipts, evidence and provisional construction nodes have fired and
+been traced. Do not equate those construction candidates with a curriculum
+offer or an adopted lesson. Wait for requests `130380` and `130387`, inspect
+their source findings and production entry-path fit, then let Jabberwock choose
+again from the remaining 22 open dimensions. Keep the unmodified 54/95 panel
+score as the current measured capability state.
+
+**Speed-priority request evidence and current live call — 2026-12-14 20:46 AEDT.**
+Jabberwock's selected request `130380` completed with ambiguous evidence
+`130391`, graph-linked tool receipts `130392`-`130394`, and proposal
+`130409`. Qwen correctly identified the `statement/assert` fall-through to
+`declarative_assertion` and missing recommendation consumer, and proposed
+adding a route family plus a handler in `_release_bulk_compound_response`.
+That still omits the single-family entry gate in `_turn_reply`, so it is not
+yet executable evidence of a fix. No lesson candidate or replay was produced.
+The standing request's bounded follow-up is now clarification round 2,
+TeacherRequest `130458`, running; overall active count is one. Wait for that
+terminal evidence before judging the negotiation. The continuous worker,
+Jabberwock API and ArcAngel remain active, and the batch has four selections
+with 21 open gaps after this one. The current fixed curriculum checkpoint
+still has no graph-authored `qwen_curriculum_offer`; that decoder has not
+fired. The next useful step remains source-grounded negotiation followed by
+an executable, reachable composition path and independent Qwen-free replay.
+
+**Three selected gaps reviewed; standing clarification remains live — 2026-12-14 20:44 AEDT.**
+The API now shows three unique selections in batch `129388`; all three
+batch-owned TeacherRequests (`129637`, `129893`, `130135`) are complete. The
+cost-priority standing clarification chain is also complete. Its final
+evidence `129712` is ambiguous and has no candidate. For the evidence
+disagreement gap, selected request `129893` produced ambiguous evidence
+`129904` and proposal `129918`; its standing clarification chain `129900`,
+`129935`, `129958` ended at evidence `129961` (ambiguous, empty candidate
+list). The proposal `129954` names a useful semantic contract and evaluator,
+but no reachable runtime consumer. Jabberwock's third selection `130128`
+chose `conversation same-facts priority pair`; request `130135` completed with
+ambiguous evidence `130146` and proposal `130158`. That proposal names a
+priority-pair family/composer but omits the production `_turn_reply` gate
+needed to enter the composer for this single detected family. Standing
+request `130142` completed; its follow-up `130175` is currently running.
+
+I verified actual graph provenance for the teaching path: selected requests
+link to received `TeacherEvidence`, the evidence links to tool receipts and
+`TeacherConstructionCandidate` proposals, and their statuses remain
+`proposed`. For example, request `129893` -> evidence `129904` -> proposal
+`129918`, with Qwen tool receipts `129905` and `129906`. The two other
+selected requests likewise have graph-linked receipts and proposals. No
+recent `LessonCandidate`, `LessonReplay`, or adoption exists. This confirms
+Qwen's bounded graph-selected assistance fired; it does not establish that
+the separate `qwen_curriculum_offer` tagged-list decoder fired. There is no
+such offer in the current evidence. Keep those paths and claims separate.
+
+The shared weakness is increasingly concrete: independent panel traces across
+recommendation, evidence disagreement, and same-facts priority cases show the
+same echo-producing route, while Qwen diagnoses missing family detection and
+consumer support. The first candidate still returns early through
+`declarative_assertion`; later proposals add family/composer contracts but do
+not cover the production entry gate. Next, let request `130175` and its
+bounded negotiation finish. Have Jabberwock compare its source evidence with
+Qwen's proposal and preserve any disagreement; do not create a lesson by hand.
+Then the next useful learning step is a narrow executable shared-response
+route that is reachable from `_turn_reply`, followed by independent varied
+replay, a fresh broad panel, and retained transfer after a safe checkpoint
+reload. Until that production path and replay exist, the three-gap panel
+remains at 54/95 and broad conversational capability has not grown.
+
+**Fifth gap selected after speed-priority negotiation — 2026-12-14 20:47 AEDT.**
+Clarification `130458` completed with evidence `130461` (ambiguous, empty
+candidate list). It confirms the literal echo and `declarative_assertion`
+dispatch but cannot establish whether the fix belongs in parser/routing or a
+new response faculty. This is not an abstention and not a lesson. Jabberwock
+then selected a fifth distinct dimension in the same batch: selection `130631`
+chose concern `116017`; selected TeacherRequest `130638` is running. Its
+standing-concern TeacherRequest `130645` is also running. API `active: 2`
+matches those two calls. Preserve them and wait for their graph-linked
+evidence. The first four selected gaps have no adopted conversational
+capability; the broad score remains 54/95. The immediate next step is to
+inspect whether the fifth negotiation contributes source-grounded route or
+consumer evidence that resolves the single-family reachability gap, then
+continue allowing Jabberwock to select from the remaining open dimensions.
+
+**Trusted-source pair proposal and continuing negotiation — 2026-12-14 20:48 AEDT.**
+The selected request `130638` completed with ambiguous evidence `130649`,
+tool receipts `130650`-`130651`, and proposal `130660`. Qwen proposed an
+`evidence_judgement` family and a per-subask faculty that would compare a
+source claim and an attributed claim. That describes an evaluator-facing
+contract, but again does not cover the `_turn_reply` production gate for a
+new single detected family. No `LessonCandidate`, replay or adoption is
+present. The standing-concern path has advanced to round-2 request `130701`,
+currently running; one TeacherRequest is active. The most useful next check is
+whether Jabberwock's source inspection or Qwen's bounded clarification names
+the missing production entry point explicitly. Keep all five proposals
+provisional and do not describe the 54/95 profile as capability growth.
+
+**Sixth selected gap is code debugging — 2026-12-14 20:49 AEDT.**
+The trusted-source standing clarification `130701` is terminal. Jabberwock has
+selected concern `102733` as selection `130870`, naming the distinct gap
+`conversation code debugging`; its graph-owned TeacherRequest `130877` is
+running alongside standing-concern request `130884`. Curriculum progress
+reports six unique selected gaps, five selected requests terminal and two
+active. Preserve these calls and wait for their graph-linked proposals. This
+next gap may test whether the shared echo route diagnosis generalizes to code
+generation, but require source-confirmed consumer reachability and held-out
+execution before treating that as evidence.
+
+**Code-debugging lesson candidate staged, replay still pending — 2026-12-14 20:51 AEDT.**
+Selected request `130877` completed with ambiguous evidence `130888` and
+proposed construction `130898`. Its standing-concern Qwen response `130900`
+was marked supported and proposed `130912`, which identifies a more viable
+route: extend `_code_request_clauses` to recognize debug/fix requests and use
+the existing `code_generation_request` family. Unlike the comparison-family
+proposals, this existing family has a direct single-request branch in
+`_turn_reply` (`substrate/world_adapter.py:10483-10528`) that calls
+`_write_function_reply`; however, the candidate's further claim about
+`_release_bulk_compound_response` is not the single-request consumer. The
+actual route still needs verification on new debug wording and code.
+
+This negotiation did create `LessonCandidate 130916` (status `staged`,
+`replay_required=1`) with `CognitiveTask 130917` in `awaiting_replay`, plus a
+promoted `SelfConcern 130918`. This is genuine progression through the
+graph-owned lesson pipeline, but not yet retained code-debugging capability:
+there is no `LessonReplay`, and the staged candidate teaches an
+`InstructionInterpretation` about the unresolved request rather than
+installing a verified code-debugging route. Do not credit capability growth
+until the replay resolves the requested operation and held-out execution
+passes. Standing follow-up `130925` completed; clarification round-2 request
+`130951` is currently running. Batch `129388` has six selections, all six
+selected TeacherRequests terminal, and one active standing TeacherRequest.
+Next inspect the final clarification, then check whether the replay task is
+actually dispatched or left awaiting indefinitely; preserve the candidate
+and its replay gate without manual adoption.
+
+**Source audit resolves the code-detector uncertainty; rewrite cycle is live — 2026-12-14 20:54 AEDT.**
+The actual source fills a gap left open by Qwen's round-2 evidence `130973`.
+`_code_request_clauses` in `domains/teacher_construction_replay.py:66-99`
+only segments prompts beginning with `write`, `create`, `implement`,
+`compose`, `give`, or `make`, then requires
+`code_writing.looks_like_write_request`. That classifier (`domains/code_writing.py:332-368`)
+also requires a recognized write verb and imperative lead. The observed
+`Debug this function ...` case therefore cannot mint `code_generation_request`
+or pass `_write_function_reply`, even though `_turn_reply` has a reachable
+single-code-request branch. A viable implementation needs a carefully scoped
+debug/fix classifier plus corrected-code shape/replay validation, not just a
+route-family label. Qwen's clarification evidence did not inspect these exact
+bodies and remains ambiguous; this source audit is my independent finding,
+not Qwen evidence.
+
+In parallel, Jabberwock selected gap seven (`conversation rewriting`, concern
+`102729`) as selection `131135`; selected request `131142` completed with
+ambiguous evidence `131153`. Standing requests `131149` and `131182` completed;
+round-2 clarification `131200` is running. Batch progress has now advanced to
+seven distinct selections and all seven batch-owned requests are terminal,
+with one outstanding standing TeacherRequest. No new LessonReplay has appeared
+for `130916`; its replay task remains the only possible learning evidence from
+that code-debugging cycle. Continue waiting for `131200`, and independently
+verify replay dispatch for `130917` without bypassing its gate. The current
+broad score remains unchanged; the plan now has direct source evidence for
+the detector gap, not proof of a retained capability.
+
+**Summarization gap selected; replay gate still blocks code lesson — 2026-12-14 20:55 AEDT.**
+The rewrite clarification `131200` completed with evidence `131203` (ambiguous,
+empty candidate list); no rewriting lesson was staged. Jabberwock then selected
+the eighth dimension, `conversation summarization` (concern `102724`,
+selection `131365`). Selected request `131372` completed with ambiguous
+evidence `131383`, tool receipts `131384`-`131385`, and candidate `131392`.
+Qwen identified the source-summary detector's narrow `wordplay:summarize`
+condition and proposed a constrained summarization family. The candidate
+again puts the handler in `_release_bulk_compound_response` without naming a
+reachable single-family `_turn_reply` gate; no LessonCandidate or replay
+exists for it. Standing request `131379` is running, leaving one active
+TeacherRequest. The current broad score is still 54/95.
+
+The previously staged code item `130916` remains `replay_required=1`, and its
+`CognitiveTask 130917` still reads `awaiting_replay`; no `LessonReplay` exists.
+This demonstrates an important distinction in the live loop: Qwen can create
+graph evidence, provisional constructions, and even stage a lesson, while the
+runtime ability remains unchanged until an actual replay exercises the
+consumer and passes held-out code execution. Next monitor request `131379`
+and the curriculum's remaining gaps, while tracing why task `130917` is not
+being scheduled. Do not manually adopt or bypass the replay gate.
+
+**Replay task trace: unsupported candidate is skipped, not scheduled late — 2026-12-14 20:56 AEDT.**
+Source inspection shows the daemon calls `domains.teacher_construction_replay.evaluate_pending`
+on each tick (`scripts/jabberwock_daemon.py:5106-5108`). That evaluator
+checks staged lessons against a finite list of construction compilers in
+`domains/teacher_construction_replay.py:1034-1148`. It has no compiler or
+evaluator for the staged code-debugging proposal `130912`; the unsupported
+candidate falls through to `continue`, leaving `CognitiveTask 130917` at
+`awaiting_replay` without a replay failure, retry state, or terminal
+unsupported status. This is an evaluator-coverage gap, not a slow scheduler.
+The next safe implementation step is a narrowly scoped code-debugging replay
+compiler/evaluator tied to the exact selected operation, with independent
+held-out execution and explicit unsupported/error outcomes. Preserve the
+current replay gate and the live TeacherRequest calls; do not manually attach
+a passing witness or mark the lesson adopted.
+
+**Ninth gap selected; comparison negotiation active — 2026-12-14 20:57 AEDT.**
+The summarization standing request `131379` is terminal. Jabberwock selected
+concern `103558` as selection `131598`, dimension `conversation comparison`;
+selected TeacherRequest `131605` and standing request `131612` are both
+running. Curriculum progress reports nine selected concerns, eight terminal
+selected requests, and two active calls. Preserve the calls and wait for
+graph-linked Qwen evidence. The replay coverage gap for `130912` remains
+separate from this new comparison request: proposals need a recognized
+compiler/evaluator before the daemon can produce a held-out witness.
+
+**Comparison evidence reviewed; round-two clarification is live — 2026-12-14 20:58 AEDT.**
+Selected request `131605` completed with ambiguous evidence `131616`, tool
+receipts `131617`-`131619`, and proposed construction `131631`. It proposes a
+comparison handler and family registration but still does not state how the
+single-family turn passes `_turn_reply`'s compound-response gate. Standing
+requests `131612` and round one `131649` are complete; round-two request
+`131670` is running. The batch has nine distinct selections and all nine
+selected TeacherRequests are terminal; one standing call remains active. No
+LessonCandidate or replay has been staged for comparison. The fixed Qwen
+summary file remains at 20:54, so the live graph/API is the current source of
+truth. Continue waiting for `131670`, then preserve the remaining curriculum
+frontier without crediting another provisional construction as growth.
+
+**Social-response evidence and single-family gate repeated — 2026-12-14 21:00 AEDT.**
+Selected request `131845` has completed with ambiguous evidence `131856`,
+tool receipts `131857`-`131858`, and proposal `131868`. Qwen proposed a
+`social_response` family, consumer-map entry and `_release_bulk_compound_response`
+handler. As with comparison and recommendation, this family-only handler
+would not be reached by `_turn_reply`'s current single-family production
+gate. The social-response standing request `131852` has produced round-one
+clarification `131884`, which is running; API progress is at ten selections
+with all ten selected requests terminal and one standing call active. No
+lesson or replay exists for this gap, and the v16 panel remains at 54/95.
+
+**Tenth gap selected; two social-response requests live — 2026-12-14 20:59 AEDT.**
+The comparison clarification `131670` is terminal. Jabberwock has selected
+concern `102737`, dimension `conversation social response`, as selection
+`131838`. Its graph-owned TeacherRequest `131845` and standing request
+`131852` are both running. Batch `129388` now has ten unique selected gaps,
+nine terminal selected requests, and two active TeacherRequests. The broad
+v16 score remains 54/95; no comparison lesson was staged. The fixed Qwen text
+summary last refreshed at 20:54 and is stale for the live batch. Preserve the
+two calls and use graph/API status until Qwen's next plain-text update.
+
+**Mixed-delta source rechecked — 2026-12-14 21:05 AEDT.** The source-level
+failure mechanism is now clearer than the earlier 17:38 hypothesis. The
+conversation bundle's `StandingConcern` relation heads are not the same thing
+as the grounded relation set `rp` passed into `_compose_experiment_rule`;
+`rp` is grounded from the induced axis's residual predicates. The
+`VariationOp` picker chooses `reply_ablation` from the concern kind/key
+independently of whether `replay` is present in that residual relation set.
+Before the fix, the composer built `skip_seeds` whenever `vary` was in `rp`
+and `replay` was absent, and only afterward selected the variation. Thus a
+residual grounding to `vary` without `replay` could produce exactly the
+reported mixed delta: a `philosophy` seed skip plus
+`remove_rules=["reply_self_identity"]`. This is the concrete ordering defect;
+the graph meta-rule hypothesis recorded at 17:38 was not the explanation for
+this Python fallback path.
+
+The current composer selects `variation_op` before building delta fields and
+suppresses the seed-skip intervention whenever that selection is
+`reply_ablation`, even if residual grounding also contains `vary` and omits
+`replay`. The earlier end-to-end regression passed after the fix (`1 passed in
+212.08s`) with its strict `skip_seeds == []` assertion unchanged. At that source
+recheck, no new test had yet been run. The original failing run did not retain
+`rp`, selected
+`variation_op`, or authoring provenance, so I can establish the source defect
+and the current corrected result, but cannot reconstruct which exact residual
+relation caused that historical `philosophy` value. Do not present the
+historical failure as a captured runtime trace, and do not relax the assertion.
+
+The focused case has now been added to
+`tests/test_experiment_composer.py::test_reply_ablation_does_not_mix_with_vary_when_replay_is_not_grounded`.
+It fixes `rp={test, send, vary, judge}` (there is no `replay`), selects the
+`reply_ablation` family, and asserts the authored `SeedDelta` removes
+`reply_self_identity` while `skip_seeds` stays `[]`. It passed in 0.14s. Its
+selector and builder are controlled in the fixture, so it specifically proves
+the composer's mixed-delta invariant; it does not claim that the graph selector
+chose this family in the historical failing run.
+
+I also reran the original promoted-concern end-to-end regression,
+`tests/test_convo_experiment_migrated.py::test_flag_promote_experiment_judge_adopt_closes`;
+it passed (`1 passed in 290.01s`) with the strict assertion unchanged. This
+confirms the current real path produces the single-rule delta and completes
+the child replay. Together, the focused invariant and end-to-end test support
+the corrected behavior. The precise historical residual relation set remains
+unrecoverable because that failing run recorded no composer provenance. No
+service was restarted, and the live learner was not touched.
+
+**Teacher retry recovered; Jabberwock selected the next mixed-turn gap — 2026-12-14 21:13 AEDT.**
+The user-unit services are running: Jabberwock's API reports `online`, its
+tick loop is current with no tick error, and the Qwen continuous worker's
+status log is actively advancing. This check did not restart either process.
+The broad result remains batch `129388` at 54/95; its stable profile is a
+failure frontier, not evidence that dialogue capability improved.
+
+The standing clarification request `132810` had reached `TeacherTransportError`
+after two attempts and one retry. It subsequently completed; Jabberwock's
+host-action count advanced and the latest teacher action outcome is `done`.
+This is an observed recovered request, not an abstention or a lesson. The
+worker resumed its selector and Jabberwock made selection `132999` for the
+distinct dimension `whole-turn mixed conversation code follow-up` (concern
+`108596`). Selected request `133006` and its standing-concern counterpart
+`133013` are now running. The selected panel case asks to refine a prior
+Python `head(items)` implementation with an empty-input result; the observed
+reply is an unrelated date lookup, with `compound_bulk_faculty_composition`
+as the recorded communication route. This case may expose a context/intent
+handoff failure, but neither request has returned evidence yet.
+
+**Next:** keep both requests intact; after they settle, inspect graph-linked
+TeacherEvidence and candidate provenance, compare the selected consumer with
+the actual prior-turn retrieval and code-follow-up route, and require an
+executable Qwen-free replay across different code and wording plus transfer
+after reload before any adoption claim. Jabberwock has now selected 15 of the
+batch's open dimensions; it should continue steering the next gap itself.
+
+**Code-follow-up and preference negotiations; selector advanced — 2026-12-14 21:19 AEDT.**
+Jabberwock's code-follow-up request `133006` and standing requests `133013`,
+`133044`, and `133063` completed after the earlier transport retry recovered.
+The selected evidence `133017` is ambiguous and proposes the exact selected
+label `whole-turn mixed conversation code follow-up`, an additive constraint
+operation, prior-code retrieval, and a corrected-function response. Its
+standing clarification `133031` also remains ambiguous and narrows the route
+to classifying additive code requests as `code_refinement`; it explicitly
+excludes single-turn multi-ask code omissions and non-code follow-ups. No
+LessonCandidate, replay, or adoption is linked to this negotiation.
+
+Selection `133230` then targeted `whole-turn mixed conversation preference
+update` (concern `108586`). Selected request `133237` produced ambiguous
+evidence `133248` and provisional construction `133260`. The first response
+described a `preference_update` family under the bulk consumer but also noted
+the observed `decision_context_repair_graph` interception. The standing path
+produced evidence `133262`, which resolves that inconsistency in its proposal
+by locating the needed preference-reversal operation at the upstream
+`decision_context_repair_graph` consumer. Its round-two clarification request
+`133295` completed with ambiguous evidence `133298` and an empty candidate
+list. This is no executable lesson and no growth: Qwen's negotiation did not
+establish a precise, replayable construction under the selected consumer.
+Independent source inspection confirms that the production route has a
+dedicated decision-context repair branch, but the runtime fix and route-level
+replay remain unverified.
+
+Jabberwock continued by itself to selection `133463`, the 17th distinct
+dimension in batch `129388`: `whole-turn mixed conversation rewrite
+refinement` (concern `108591`). Its selected request `133470` is running; API
+progress reports two active TeacherRequests overall. The worker, Jabberwock
+API, and ArcAngel remain active. The independent breadth score is unchanged
+at 54/95. Preserve `133470` and its standing negotiation, then inspect the
+returned evidence and continue the selector. Do not stage or adopt the code or
+preference proposals without consumer-grounded Qwen-free replay and transfer.
+
+**Rewrite-refinement evidence arrived — 2026-12-14 21:20 AEDT.** Jabberwock's
+selected request `133470` completed with ambiguous evidence `133481` and one
+proposed construction. Qwen proposed a `rewrite_refinement` family that
+retrieves prior generated content, applies tone/length changes, and preserves
+explicit constraints such as the request and deadline. It supplied transfer
+examples across email rewriting and summary formatting, but the proposal does
+not yet establish the actual eligible dispatcher path, context source, or
+whether the single-family route can reach the proposed consumer. No replay,
+LessonCandidate, or adoption is linked. Standing-concern request `133477` is
+running; one TeacherRequest is active. Preserve it and ask no competing Qwen
+call. After the standing result, verify the precise route and prior-output
+retrieval in source, then require the independent replay and transfer gates.
+
+**Rewrite route audit and summary follow-up selected — 2026-12-14 21:26 AEDT.**
+The standing rewrite request `133477` and bounded follow-ups `133509` and
+`133529` completed. Qwen's final evidence `133533` is `ambiguous` with an
+empty candidate list; no lesson, replay, or adoption resulted. Across these
+responses, Qwen moved from a `BulkConversationIntentRoute` family proposal to
+the instruction path and then to the `conversation_action.py` acknowledgment
+route. That variability is a reason to keep the mechanism unadopted.
+
+Source audit confirms one concrete reachability constraint: the selected case
+is a single follow-up instruction, but `release_graph_selected_response`
+invokes `_release_bulk_compound_response` only for multi-family turns,
+multi-code requests, arithmetic batches, or grounded multi-step turns. A
+family handler added only to that composer cannot answer this single-family
+case. The v16 trace records `comp_kind=instruction`,
+`comp_intent=do:Make(it)`, route `bulk_conversation_intent_preservation`, and
+the `bulk_conversation_assertion` goal alongside `interpreted_instruction`.
+The helper `acknowledge_bulk_declarative` creates that assertion goal and
+returns the exact `I hear that request: ...` echo. This makes an assertion
+acknowledgment path a strong source-consistent explanation, but the retained
+trace lacks an invocation receipt tying this exact run to that helper; keep
+the runtime firing provenance qualified. The current bulk route classifier
+uses `other` when no family is recognized and the input is not a statement,
+so the instruction-to-assertion mismatch also needs a discriminative replay
+against the same checkpoint before changing the dispatcher.
+
+After the negotiation settled, Jabberwock continued without manual selection
+to its 18th distinct batch dimension: selection `133696` chose `whole-turn
+mixed conversation summary follow-up` (concern `108581`), and selected request
+`133703` is running with one standing request active. The worker and both
+model services remain online. Batch `129388` remains 54/95; none of the recent
+rewrite, code-follow-up, or preference proposals has passed a Qwen-free replay
+or become an adopted ability. Preserve the active summary negotiation, then
+continue from its source-evidence and replay outcome rather than converting
+another ambiguous family suggestion directly into runtime code.
+
+**Summary attribution and temporal evaluator audit — 2026-12-14 21:29 AEDT.**
+The live batch report at `~/.local/state/jabberwock-local-qwen/bulk-conversation-current.json`
+matches graph batch `129388` and the selected summary case. Its first turn,
+asking for an event/date/place summary, returned
+`ERROR: no communicative response could be generated.` The follow-up turn
+answered `The doors open 2 pm.` and its separate `conversation context
+follow-up` case passed. The aggregate `whole-turn mixed conversation summary
+follow-up` case failed because the first-turn summary failed, not because the
+second-turn time lookup failed. The selected TeacherRequest carries the
+second-turn answer and the aggregate failure but not the first-turn reply,
+which can mislead Qwen toward repairing already-passing context retrieval.
+This is a concrete request-context attribution gap in the teaching loop; no
+context-retrieval lesson should be credited from this case.
+
+The selected `multi-ask temporal subtask` (concern `98927`, request `133946`)
+exposes a separate evaluator false positive. In batch `129388`, the rotating
+compound prompt asks which event happened first in `Ravi washed the cups
+before Lena set the table`; the answer says `Earliest to latest: Ravi washed
+the cups, then Lena set the table.` The report nonetheless marks it failed.
+The checker in `scripts/qwen_bulk_conversation_panel.py::_bulk_rows` (around
+line 228) checks whether the expected earlier-event phrase occurs before the
+literal word `first`. It therefore rejects the answer's semantically
+equivalent explicit ordering. Qwen's subsequent clarification `133990`
+proposed matching that literal oracle by returning only a bare event phrase;
+its verdict remains ambiguous. Do not adopt that proposal as learning: it
+would optimize a brittle wording check rather than improve temporal
+understanding. The owner has asked that the RTT/panel scripts remain untouched
+while their validation is in progress, so this evaluator correction is
+recorded for coordinated follow-up rather than applied here.
+
+The temporal negotiation has not yielded a lesson, replay, or adoption.
+Jabberwock has autonomously selected its 20th distinct gap, `conversation
+constrained planning` (selection `134176`, concern `102731`); request `134183`
+and standing request `134190` are running. Preserve both. The current 54/95
+headline is not a growth metric until these known evaluator and attribution
+defects are accounted for. Next, wait for the constrained-planning negotiation
+and continue source/replay review, while keeping the panel-owned evaluator
+change coordinated with its owner.
+
+**Constrained-planning response reviewed — 2026-12-14 21:31 AEDT.** Selected
+request `134183` completed with ambiguous evidence `134194` and proposed
+construction `134205`; standing request `134190` is still running. The case is
+a single instruction to schedule three dependent tasks from 8:30 and give the
+finish time. Jabberwock's Qwen-free observation is the generic acknowledgment
+echo. Qwen proposes a planning family and a sequential scheduler inside
+`_release_bulk_compound_response`, but this single-family case needs a
+reachable production entry from the instruction/intent dispatcher as well;
+the proposal does not yet account for the known single-family call gate. No
+replay or LessonCandidate exists. Preserve the standing clarification and
+require source-grounded entry-point analysis, new durations/order on held-out
+wording, and a post-reload transfer before considering adoption. The panel's
+literal temporal-check defect and missing prior-turn output context remain
+open evaluator issues; neither the temporal nor summary-follow-up failures
+should be treated as runtime gaps until their subtask evidence is correctly
+attributed.
+
+**Constrained-planning evidence supported; replay compiler missing — 2026-12-14 21:33 AEDT.**
+Standing request `134190` completed with `TeacherEvidence 134207` marked
+`supported`; Qwen source-grounded the case to the parse/consumer mismatch:
+`comp_kind=statement`, `comp_dispatch_path=instruction`,
+`comp_intent=do:Starting(make)`, a `bulk_conversation_assertion` goal, and the
+literal acknowledgment reply. This trace and current source support its
+diagnosis that the statement-family branch dispatches to
+`acknowledge_bulk_declarative`, explaining the echo for this planning prompt.
+The Qwen proposal adds a sequential dependency/time contract and properly
+limits its scope to the scheduling scenario. Jabberwock staged
+`LessonCandidate 134225` (`status=staged`, `replay_required=1`) and linked
+`CognitiveTask 134226` (`awaiting_replay`). This is genuine teacher-to-lesson
+pipeline progress, not a retained ability.
+
+The replay blocker is independently confirmed in the current
+`domains/teacher_construction_replay.py`: `evaluate_pending` dispatches through
+a finite set of candidate compilers, and none recognizes `conversation
+constrained planning` or its sequential scheduler contract. The staged lesson
+therefore remains unverified; no LessonReplay or adoption exists. This is the
+same evaluator-coverage class previously found for code debugging. A safe
+follow-up needs a candidate-specific compiler and independent cases that
+execute the accepted planning contract, then a production-path replay through
+the selected instruction consumer. Do not attach a passing witness manually
+or let the supported teacher verdict bypass the replay gate.
+
+Clarification request `134378` is currently back in `requested` after a
+`TeacherTransportError` (attempt 1); leave the worker to retry it. Jabberwock
+has selected gap 21, `conversation structured transformation`, at selection
+`134392`; selected request `134401` is running. Three TeacherRequests are
+currently active overall. Jabberwock API remains online and no services were
+restarted. Preserve the retry and selected request; continue its own
+negotiation while the staged planning lesson waits for real evaluator
+coverage.
+
+**Follow-up evidence confirms the planning route defect; negotiation remains live — 2026-12-14 21:38 AEDT.**
+The first standing-planning clarification `134378` recovered from its teacher
+transport failure (two attempts, one retry) and completed with ambiguous
+evidence `134462`. Qwen now gives a concrete contract for ordered task
+scheduling: parse a start clock, extract task/duration/dependency tuples,
+chain start/end times, and emit the final clock, with three distinct held-out
+examples. It also identifies the production mismatch and notes a sibling
+instruction follow-up still echoes despite `comp_kind=instruction`. The
+current graph traces independently confirm both shapes: the planning prompt
+was parsed as a statement with an instruction dispatch path, while the rewrite
+follow-up was parsed as an instruction and still produced a generic
+acknowledgment. This supports an execution-dispatch defect beyond simply
+changing one `comp_kind` value.
+
+The proposal names `sequential_schedule_resolution`, but that helper does not
+exist in the current source tree; no implementation can be credited from the
+contract alone. `LessonCandidate 134225` remains staged with its replay task
+`134226` awaiting evaluation. There is no candidate compiler or held-out
+evaluator for this operation in `evaluate_pending`, so the daemon cannot
+produce the required witness yet. Do not bypass that gate.
+
+The next Jabberwock-selected dimension, `conversation structured
+transformation`, request `134401`, completed with ambiguous evidence
+`134415`. Its observed trace is another single statement-family turn routed
+to `bulk_conversation_intent_preservation` and echoed verbatim. The Qwen
+proposal adds structured transformation inside the bulk subtask composer, but
+does not yet address the single-family entry gate or distinguish JSON
+transformation from code repair. Standing clarification requests `134477` and
+`134478` for planning and `134455` (now followed by `134500` and `134501`) for
+structured transformation remain in flight; the API has multiple active
+TeacherRequests. Preserve all calls and avoid changing source underneath
+their repo-reading tools. When they settle, adjudicate the proposals, add an
+operation-specific evaluator only for a source-grounded contract, and verify
+the exact production dispatch on independent held-out tasks before adoption.
+
+**Planning clarification ended without a revised candidate — 2026-12-14 21:39 AEDT.**
+Follow-up `134478` completed with `TeacherEvidence 134520` (`ambiguous`,
+empty candidate list). The earlier supported evidence `134207` and staged
+lesson `134225` remain in the graph, but the bounded negotiation did not
+resolve its remaining implementation assumptions. `CognitiveTask 134226` is
+still `awaiting_replay`; no replay witness exists. This is not a reason to
+adopt or to hand-fill the missing construction. Structured-transformation
+clarifications `134500` and `134501` are the active requests. Keep those calls
+intact; continue the selector and treat the planning lesson as
+staged-but-unverified until its evaluator and production route are actually
+implemented and exercised.
+
+**Structured-transformation lesson staged; code gap adjudicated as shape coverage — 2026-12-14 21:43 AEDT.**
+The selected structured-transformation request `134401` was ambiguous, but
+its standing request produced supported evidence `134430` and Jabberwock staged
+`LessonCandidate 134446` (`replay_required=1`) with `CognitiveTask 134447` in
+`awaiting_replay`. This is a staged lesson, not a capability. The proposal
+adds a `structured_output_transformation` route/consumer; its stated
+single-family boundary remains incomplete, and the replay evaluator has no
+compiler for this operation. Clarifications `134500` and `134501` completed
+with ambiguous evidence `134536` and `134551`, both with empty candidate
+lists. No replay, witness, or adoption has been recorded. Keep the staged
+candidate gated; do not infer growth from the supported verdict.
+
+Jabberwock's 22nd selected concern, `whole-turn same-family code solution
+completeness`, received selected evidence `134737` (ambiguous) and final
+clarification evidence `134788` (ambiguous, empty candidate list). The first
+Qwen diagnosis repeated earlier notes that two code clauses collapse into
+one intent. Source and the actual response refine that diagnosis: the
+production route already enumerates both clauses and invokes the code writer
+for each; the reply includes both `Programming request 1` and `Programming
+request 2`, but the second says no code shape is held. Existing rejected
+LessonCandidate `115609` and its failed 0/3 code witness independently confirm
+that the double-value constructor is not a retained ability. The remaining
+gap is useful code-shape acquisition and held-out execution, not merely
+splitting the incoming request into two clauses. Qwen's bounded negotiation
+ended without a replayable construction, so no new lesson was staged from
+this code follow-up.
+
+Jabberwock has continued to selection `134950`, its 23rd distinct batch
+dimension, `whole-turn rotating cross-family completion` (concern `98937`).
+Selected request `134957` is running, and the API reports two active
+TeacherRequests overall. The broad v16 profile remains 54/95; recent staged
+constructions have no replay witnesses. Preserve the live rotating-case
+negotiation and continue the learner-selected cycle. Next source work must
+address the staged candidates' actual evaluator/consumer gaps and must not
+turn known false-positive panel verdicts into objectives.
+
+**Operational follow-up: mixed-delta repair and live worker state — 2026-12-14 21:45 AEDT.**
+The strict promoted-concern regression
+`test_flag_promote_experiment_judge_adopt_closes` passed after the composer
+ordering fix (`1 passed in 290.01s`), and the focused case
+`test_reply_ablation_does_not_mix_with_vary_when_replay_is_not_grounded`
+passed (`1 passed in 0.14s`). The `skip_seeds == []` assertion is unchanged.
+The focused fixture pins residual relations `{test, send, vary, judge}` with
+no `replay` and a selected `reply_ablation`; it verifies the minted delta
+contains the reply-rule removal and no seed skip. Together these establish
+the composer invariant and the end-to-end promoted-concern path in the current
+checkout. The historical failing run did not retain its exact grounded
+relations or provenance, so the exact historical `philosophy` value cannot be
+reconstructed. No restart was needed; the user's approval to reload remains
+available if a later live verification requires it.
+
+At 21:45 AEDT, Jabberwock's runtime API was online with current ticks, no tick
+error, and the last host action completed. The Qwen and Arcangel user units
+were active. Curriculum batch `129388` has 23 distinct selections, all 23
+selected TeacherRequests terminal, 25 gaps remaining, and one active
+TeacherRequest overall (a standing call outside the selected-request list).
+The latest selected request `134957` has completed since the earlier note;
+no 24th selection was yet visible. The v16 checkpoint and its 54/95 diagnostic
+score are unchanged. Preserve the active standing call and let Jabberwock
+resume its gap selector after it settles. Staged planning and structured
+transformation candidates still have no replay witnesses or adoption, and
+the next panel result needs source/evaluator adjudication before it can define
+a capability gap.
+
+**Selected code gap adjudicated against the production consumer — 2026-12-14 21:56 AEDT.**
+Jabberwock advanced from 23 to 25 distinct curriculum selections. Selection
+`135422` chose concern `88901`, `multi-ask code request: double_value`; selected
+TeacherRequest `135429` completed, followed by two standing clarifications
+`135436`/`135469` and final clarification `135487`. Evidence nodes `135440`,
+`135457`, `135474`, and `135490` remain ambiguous. Qwen proposed that the later
+code request is dropped or short-circuited by compound routing. Source
+inspection of `_release_bulk_compound_response` shows it loops over every
+`code_request_clause`, calls `_write_function_reply` for each, records each
+outcome, and joins the results. `compose_function_from_request` returns `no
+held shape for this request` when no replayable `ShapeSignature` matches;
+that is the actual second-request outcome. The proposed routing diagnosis is
+therefore contradicted by the consumer. This selected request is a multi-ask
+inside one user turn, not a test of multi-turn dialogue or memory.
+
+Qwen's final clarification suggests returning a best-effort function despite
+the missing shape. Keep that suggestion rejected: it bypasses the deliberate
+honest-abstention gate and does not teach a reusable, executable ability. The
+actual growth target is acquiring a generalizable multiplier code shape for
+`double_value`, then passing independent positive, negative, zero, and renamed
+parameter cases through the ordinary code writer after reload. Existing
+failed candidate `115609` and its 0/3 witness remain evidence that the current
+codebook does not already hold this shape. Neither the selected evidence nor
+its clarifications created a LessonCandidate, LessonReplay, program witness,
+or adoption. Do not credit Qwen's proposal as learning.
+
+The preceding selected concern `100278` was `response generation availability`:
+four separate single-turn summarization probes returned terminal no-response
+errors, so the graph used empty `prior_turns`. These are one-turn response
+availability tests, not claims about the whole dialogue portfolio. Qwen's
+candidate `135209` suggests a summarization consumer but remains ambiguous; it
+places the fix in the bulk composer even though the examples are single-turn.
+The separate multi-turn rows remain in the panel. Do not generalize either
+narrow selection to the overall broad conversational goal.
+
+At 21:56 AEDT the runtime remained online with current ticks and no error; all
+25 selected requests were terminal, 25 gaps remained, and no further selection
+was yet visible. One graph instruction remained `awaiting_teacher` but no
+TeacherRequest was active. Preserve the selected lineage and let the worker
+continue its own selection. Next operational work is to make the code-write
+gap use the existing graph-owned program-candidate/replay path
+(`generalize_code_write_capability`) when Jabberwock selects a code-writing
+concern, then test whether a Qwen-supplied runnable multiplier example can be
+understood by the ordinary code reader, independently executed, adopted, and
+retained after reload. Do not manually stage a candidate or alter the live
+learner's graph to make the current proposal pass.
+
+**Unattended loop is in a scheduled panel wait — 2026-12-14 21:59 AEDT.**
+The continuous Qwen service remains active and its status log advances every
+30 seconds. Graph readback confirms all 25 selected requests for batch `129388`
+are terminal, with no active TeacherRequest; Jabberwock's selector has already
+considered every failed dimension in this panel. The worker reports
+`conversation_curriculum_no_open_gap`, meaning no *unselected* failed
+dimension remains in this batch, not that the panel has no failures. Its panel
+freshness interval is six hours; the current report was evaluated at
+`2026-12-14T09:38:11Z`, so the next refresh becomes due at
+`2026-12-14T15:38:11Z` (02:38 AEDT on 15 December). It retries the readiness
+check every five minutes, and refreshes the plain-text Qwen summary every five
+minutes. Leave the enabled service running for that next independent panel;
+do not duplicate the panel. The latest Qwen summary still reports v16 at
+54/95, so no broad conversational gain is established.
+
+**Code-gap program path prepared and loaded — 2026-12-14 22:14 AEDT.**
+I connected Jabberwock's exact selected dimension `multi-ask code request:
+double_value` to the existing code-program path in
+`self_curriculum_teacher_dispatch`: it now emits
+`question_kind=generalize_code_write_capability`, evaluator
+`scalar_multiplication.v1`, and an explicit `program_task_content` for the
+missing `double_value(y)` function. The teacher projection now carries that
+task into Qwen's structured candidate prompt instead of dropping it. Qwen must
+return a provisional complete function under the registered candidate name;
+the bounded program replay checks positive, negative, zero, and fractional
+inputs, then asks Ocelot's own code reader/writer to express the exact
+operation. The evaluator accepts only a one-argument scalar multiplication
+expression; it does not allow best-effort code for a different task. The
+external evaluator registry entry is
+`~/.local/state/jabberwock-local-qwen/evaluators/scalar_multiplication.v1.json`
+(SHA-256 `00abd9c6b5d627f679d08f9ab5815ec2289652127c3f51cde646b947f1213e03`).
+
+Focused tests passed: `tests/test_qwen_program_replay_migrated.py` and
+`tests/test_teacher_dispatch_native_migrated.py` (`7 passed`). The new isolated
+replay test verifies the candidate source passes all four cases, Ocelot reads
+it into a code shape, persists that shape to the bounded learner seed, and
+after a fresh adapter reload without Qwen, writes the same behavior under a
+renamed parameter. The new selected-dimension test verifies the graph rule
+creates the specialized request. These are mechanism checks, not evidence
+that the live learner has acquired the skill.
+
+With all selected requests terminal and no active teacher call, Jabberwock
+was restarted from its latest checkpoint at 22:14 AEDT. Startup logs confirm
+the checkpoint resumed at 135,488 nodes and the changed
+`self_curriculum_teacher_dispatch` rule was refreshed; the API is online with
+current ticks and no tick error. The continuous Qwen worker and Arcangel
+remained active. No new panel selection exists yet: batch `129388` still has
+25 completed selected requests and the worker is waiting for the next six-hour
+panel refresh. No program candidate, LessonReplay, adoption, or live codebook
+change was created by this turn. On the next Jabberwock-selected code gap,
+verify that the specialized request reaches Qwen, inspect the candidate
+lineage and independent witness, and let the graph decide adoption. Then
+measure real post-reload use without Qwen; keep the broad dialogue goal open.
+
+The fixed plain-text Qwen summary was refreshed at 22:14 AEDT while the
+Jabberwock API was briefly down during this authorized reload. It consequently
+says the conversation profile is unavailable and breadth is unmeasured, which
+is a transient snapshot, not current graph evidence. The API is now healthy;
+the Qwen worker's next periodic summary refresh should re-read it. Until that
+refresh, use the live API and this checkpoint-bound plan for curriculum state,
+not the just-written summary's availability sentence.
+
+### Why the teacher requests are still single-turn (2026-12-14)
+
+There are two different things called a conversation in this loop. The
+Qwen-free behavioral panel does run actual dialogue histories: for example,
+`_mixed_conversation_rows` and `_dialogue` send ordered user turns to the same
+isolated Jabberwock clone and score follow-ups/corrections against the retained
+context. The graph-owned curriculum, however, does not yet negotiate through a
+shared dialogue session. Each `TeacherRequest` is dispatched as one bounded
+Qwen evidence call. Curriculum programming has a separate two-round
+proposal/counteroffer loop in `scripts/qwen_curriculum.py::negotiate`, but each
+round is still a fresh completion with the prior decision copied into the
+request; there is no durable Jabberwock–Qwen dialogue identity or turn history.
+
+So the short answer is: requests are one-shot because the teaching boundary was
+designed around independent, retryable graph jobs, and the behavioral panel and
+curriculum negotiator were added as separate mechanisms. That made each lesson
+easy to bound and audit, but it does not yet satisfy the intended ongoing
+negotiation or let either participant develop a position over a sustained
+exchange. The previous claim that the panel itself was single-turn was
+incorrect; the missing multi-turn property is in the live teaching dialogue,
+not in the panel's turn replay.
+
+Next implementation step: give a graph-selected learning concern a persistent
+dialogue record with ordered Jabberwock offer, Qwen response, Jabberwock
+challenge/clarification, and Qwen revision turns. Each turn must remain linked
+to the same concern and be resumable after a process restart. Jabberwock should
+decide when the proposal is adequate, request another exchange, or close the
+dialogue; retain bounded turn/byte budgets and the existing independent replay
+and adoption gates. First validate the session lifecycle and disagreement
+handling on one selected concern, then use the wider dialogue panel for
+Qwen-free post-reload transfer. Current systemd user services are active, but
+the live worker reports no open panel gap and is waiting for its scheduled
+refresh, so there is no current selected dialogue on which to claim this
+behavior or verify adoption.
+
+#### Follow-up status refresh (2026-12-14, 22:19 AEDT)
+
+The periodic plain-text Qwen summary has now refreshed against the healthy
+conversation-profile API. It reports the current broad panel at 54/95 cases,
+5/38 new breadth tasks, 0/4 complete mixed-family conversations, 8/14 complete
+dialogue turns, and 33/35 independent subtasks. It also reports one staged
+structured-transformation candidate without a linked `LessonReplay`, plus an
+abstained experiment; neither is learning. The runtime API is online from the
+saved checkpoint, and all three user services are active.
+
+The live curriculum-progress endpoint for panel batch 129388 confirms that its
+25 graph-selected requests are completed and none is active. Its accumulated
+concern list includes items already selected in that batch; the worker correctly
+reports no *new* open panel gap and waits for the scheduled panel refresh. Thus
+the immediate obstacle to observing a live multi-turn teaching dialogue is
+not a stuck request: the present dispatch lifecycle finishes each selected
+concern as a bounded request before another selector pass. The broad dialogue
+panel itself already exercises multi-turn user conversations. Next work must
+change the teaching lifecycle to persist and resume an ordered Jabberwock–Qwen
+exchange tied to one selected concern, and then let Jabberwock close it or ask
+for another turn before candidate replay. The panel's current 0/4 mixed-family
+result remains the clearest broad-growth failure to guide that work.
+
+#### Dispatch-path detail (2026-12-14, 22:20 AEDT)
+
+Source inspection confirms the boundary precisely: the seeded rule mints one
+`TeacherRequest` per `SelfCurriculumSelection`; `_teacher_tick` submits that
+request's immutable `TeacherQuestion` to one async `_ask_remote` future; and
+`commit_async_qwen` attaches one `TeacherEvidence` result on the graph-owner
+thread. A Qwen transport retry repeats the same request, not a new dialogue
+turn. The request fingerprint protects this one-shot commit from stale results.
+
+There is a partial follow-up mechanism already: a standing concern may create
+another request after selected evidence is ambiguous or leaves assumptions
+unresolved. `_ground_conversation_teacher_request` includes the independent
+evaluation case and a bounded summary of up to two prior unclear Qwen answers.
+That is useful continuity, but it is conditional on ambiguity and is not a
+durable session transcript; Jabberwock's graph decision is not represented as
+an ordered turn that Qwen must answer. The implementation should build on this
+behavior rather than assume all requests end the concern. The missing state is
+a graph-linked session/turn sequence that includes both sides' actual
+contributions and survives checkpoint/restart, plus a graph-owned continuation
+decision after each turn. Tool retries remain retries; they must not increment
+the dialogue-turn count. Each completed Qwen answer should be followed by
+Jabberwock's independent evaluation/challenge, then a new bounded Qwen request
+only if Jabberwock chooses to continue. A terminal or interrupted exchange
+must remain inspectable and resumable without inventing a prior turn.
+
+#### First durable clarification dialogue implementation (2026-12-14, 22:29 AEDT)
+
+Implemented the first graph-linked exchange in the teacher path. When a graph
+rule creates `parent_request -clarified_by-> follow-up`, dispatch reconstructs
+the parent Jabberwock prompt and the parent's stored Qwen `TeacherEvidence` as
+alternating API `user`/`assistant` messages. Qwen receives that history followed
+by Jabberwock's current clarification on both the repository-tool planner path
+and the final structured-evidence path. Unlinked or unrelated requests remain
+one-shot; text similarity does not create dialogue history.
+
+The graph chain is the durable session record: parent and follow-up requests,
+the `clarified_by` edge, and `has_evidence` nodes survive checkpoint/restart.
+Dispatch records the dialogue turn index and SHA-256 of the reconstructed
+history on the request and resulting evidence, and binds that digest into the
+async request fingerprint. Retries therefore repeat the same turn and history.
+History is bounded to three prior exchanges, six role-alternating messages,
+8 KB per message and 24 KB total; malformed or incomplete history fails
+closed. No Qwen answer becomes adopted knowledge through this change.
+
+Focused verification: the dialogue reconstruction, both Qwen completion paths,
+history validation, and existing native teacher dispatch tests pass (16 tests).
+The wider Qwen program replay and instruction-understanding regression set also
+passes; all 33 selected tests passed in 35.25 seconds, and `git diff --check`
+reported no whitespace errors.
+Jabberwock was restarted after the graph reported zero active teacher requests;
+it resumed checkpoint `snapshot-20261214T112814_161049.save` with 135,488 nodes,
+the API returned `runtime_state=online`, and the last tick had no error. Arcangel
+and the continuous worker remained running. There is no active request now, so
+the new dialogue behavior has not yet fired in production. The implementation
+currently covers the graph-authored ambiguity clarification lineage; a general
+continuation after candidate replay or disagreement still needs graph-owned
+continuation rules and broader Qwen-free transfer evidence. Keep the broad
+dialogue goal open and verify the next naturally selected clarification through
+its full request/evidence lineage before claiming this behavior live.
+
+#### Selected-curriculum negotiation enabled (2026-12-14, 22:39 AEDT)
+
+The current live graph exposed a concrete route mismatch. Selected request
+135429 completed with Qwen evidence 135440 marked `ambiguous`, listing three
+assumptions and one candidate, but only the ordinary `has_evidence` edge was
+present; the `StandingConcern` clarification rules did not apply to this
+`SelfCurriculumSelection` path. I extended
+`self_curriculum_teacher_dispatch` to version 1.5. For a selected curriculum
+request with an ambiguous Qwen response, Jabberwock's graph now opens a
+clarification request, links it through `clarified_by` and
+`prompted_clarification`, and feeds Qwen the prior role-separated turns. If the
+first revision remains ambiguous, Jabberwock may open one final revision. The
+graph therefore permits at most three Qwen contributions for a selected
+concern, and stops earlier when Qwen's evidence is no longer ambiguous. Both
+Jabberwock prompts invite evidence-based disagreement and preserve the
+independent replay/adoption gate.
+
+The isolated graph test proves the first and final follow-up are selected from
+ambiguous evidence, preserve the exact concern and evaluator context, and link
+to their parent turns. The multi-turn dispatcher test reconstructs two complete
+Jabberwock/Qwen exchanges in order. The broader regression selection passes 34
+tests. After confirming zero active teacher requests, I restarted only
+Jabberwock. Startup resumed checkpoint
+`snapshot-20261214T113837_061463.save`; seed reconciliation refreshed the
+changed rule and installed both new rules. The live rules endpoint confirms
+both follow-up rules are loaded; the runtime is online with healthy ticks and
+135,488 nodes. Arcangel and the continuous worker remain active.
+
+The previous ambiguous request predates the new `clarification_round=0` field
+and is not retroactively continued. The active worker reports no newly open
+panel gap, so no fresh selection has exercised these rules yet; there is no
+new Qwen turn, replay, adoption, or learning claim. The loop still needs
+graph-owned continuation after an explicit failed independent replay, plus
+real live lineage verification and Qwen-free transfer. Keep the broad goal
+active and let the scheduled panel/selector choose the next concern.
+
+#### Durable multi-turn negotiation and provisional replay path (2026-12-14, 22:52 AEDT)
+
+The reason earlier calls looked like one-turn requests was architectural: each
+selected concern minted an independent `TeacherRequest`, dispatch submitted
+that request's question as a fresh Qwen call, and the request fingerprint only
+covered that one call. Retries replayed the same prompt. The older follow-up
+path existed only for a subset of standing concerns and summarized unclear
+answers; it did not provide the selected-curriculum path with a durable ordered
+transcript. One call per request was therefore the implementation's default,
+not a deliberate curriculum policy.
+
+The dispatcher now reconstructs bounded role-separated dialogue only from
+explicit parent `clarified_by` links and stored Qwen evidence. The selected
+curriculum seed is now v1.6: Jabberwock can ask up to two graph-authored
+clarifications on ambiguity, stage an exact-label candidate only from eligible
+Qwen evidence, require independent replay, and ask Qwen to revise or disagree
+with concrete evaluator feedback after a failed replay. Adoption follows a
+passing replay. New requests retain the same selection, concern, evaluation
+context and task; tool retries do not count as turns. Dialogue history has
+strict turn, message and byte bounds, and its digest is bound into the async
+request fingerprint. A malformed/oversized legacy chain fails closed to a
+single request rather than fabricating history.
+
+Focused regression verification passes 36 tests across dialogue dispatch,
+repository-tool and direct Qwen paths, malformed-history bounds, clarification
+selection, candidate replay/adoption and failed-witness follow-up. The plan and
+working-tree changes remain unstaged.
+
+At 22:50 AEDT Jabberwock restarted after the owner had permitted reload and
+resumed `snapshot-20261214T114955_929855.save` with 135,488 nodes. Startup
+installed the three missing v1.6 rules; read-only graph inspection confirms
+the aligned-candidate rule and failed-replay follow-up rule are active. The
+service is active and checkpointing. ArcAngel and the continuous curriculum
+worker are also active. The existing curriculum batch 108499 currently has no
+active teacher requests and reports no open gaps; its 21 requests are already
+complete. The latest plain-text worker status reports 1,021 cumulative
+verified records and three programming capabilities, alongside two
+unsuccessful temporal-order language attempts. Those cumulative totals do not
+show that the new dialogue path has fired or that this reload caused growth.
+
+Next: let the unattended selector choose a fresh concern; inspect the graph
+lineage for at least two ordered Jabberwock/Qwen turns, then trace its
+candidate through independent replay and adoption or recorded rejection. Check
+that the learned construction survives checkpoint/reload and transfers on a
+new Qwen-free task. Until that happens, describe multi-turn negotiation as
+loaded and tested but not yet production-observed; broad conversational growth
+remains unproven.
+
+#### Normal path now requires a negotiation turn (2026-12-14, 22:57 AEDT)
+
+The owner's question exposed a remaining mismatch in the first implementation:
+v1.6 offered follow-up only for ambiguous answers, while a supported/corrected
+first answer could be staged immediately. That meant the usual path could still
+be a single Qwen contribution. This was not the intended design.
+
+Version 1.7 adds a graph-authored second contribution for each supported or
+corrected first answer. Jabberwock asks Qwen to defend or revise the proposed
+capability against the selected evidence, identify the actual runtime consumer,
+probe an edge case and a distinct transfer case, and state disagreements with
+reasons. The exact selected concern and the first response are retained in the
+linked request; Qwen history reconstruction then supplies both prior roles.
+Candidate staging now requires `clarification_round` 1 or 2, so the first
+answer cannot reach replay. Ambiguous answers keep the existing clarification
+path; an unresolved ambiguity or a failed independent replay can consume the
+bounded third Qwen contribution. Adoption remains gated on a passing
+independent replay.
+
+The regression now asserts that a supported first answer creates a linked
+second request and no `LessonCandidate`; only the second response can stage a
+lesson. It also covers successful adoption and the post-replay counterexample
+turn. The focused dispatcher, Qwen dialogue, replay and instruction-understanding
+selection passes: 36 tests passed in 34.98 seconds; seed JSON parsing and
+`git diff --check` pass.
+
+The current curriculum batch 108499 remains idle with 21 completed teacher
+requests and no remaining gaps. Before reload, the continuous Qwen worker,
+ArcAngel and Jabberwock are active. Reload Jabberwock only after confirming
+zero active teacher requests; then verify v1.7 rules are present. No live
+selection has yet exercised the mandatory negotiation. The next meaningful
+evidence is a new graph-selected concern with two linked Qwen evidence turns,
+followed by replay/adoption or a clearly recorded rejection, then a new
+Qwen-free transfer after reload. Broad dialogue remains incomplete.
+
+Reload verification: the pre-restart check found 0 active teacher requests,
+21/21 requests complete in batch 108499, and 0 remaining gaps. Jabberwock
+gracefully saved `snapshot-20261214T115702_269407.save`, resumed it at 22:57,
+and reconciled four missing v1.7 seed rules plus refreshed three changed
+rules. The mandatory second-contribution rule is active in the runtime graph;
+the active replay rule contains the round-1-or-2 gate. ArcAngel and the
+continuous Qwen worker stayed active. The worker's current idle note says the
+independent panel has no open failed dimension to select, so this is not yet a
+fresh live negotiation. Keep the loop running and wait for its next new
+independent evidence/selection; do not count v1.7 installation or existing
+cumulative narrow skills as new broad-conversation growth.
+
+#### First live three-turn dialogue and scope disagreement (2026-12-14, 23:19 AEDT)
+
+The Qwen worker reported no unseen concern in panel batch 129388 (25/25
+independent gaps selected, 25/25 requests terminal). The graph still contained
+one unselected direct-assessment failure, concern 123328. I sent Jabberwock the
+worker's normal wake-up request through `/api/chat`; Jabberwock itself chose
+that concern and created selection 135740 and request 135747. This was a
+graph-owned choice, but the extra wake-up was manually triggered because the
+unattended worker had exhausted the panel frontier.
+
+The selected request produced a real three-contribution Qwen dialogue, with
+ordered `clarified_by` links, persisted evidence and increasing dialogue turn
+indices:
+
+1. Request 135747 / evidence 135758: Qwen identified the statement/assertion
+   misroute, but marked the proposal ambiguous because the supplied concern
+   ended mid-sentence. Its feedback named the missing original context.
+2. Request 135774 / evidence 135798: Qwen returned a corrected candidate, but
+   its helper name did not match the graph's selected label. The evidence also
+   relied on plan references rather than an isolated runtime source location.
+3. After reload, request 135850 / evidence 135853: Qwen used the required label
+   but explicitly challenged it as too broad for a single-request echo failure;
+   it also noted that `_release_bulk_compound_response` handles multi-family
+   turns and is not the affected consumer. The evidence remained ambiguous.
+
+Jabberwock did not stage a `LessonCandidate`; there is no linked `LessonReplay`
+or adopted construction for request 135850. The latest plain-text
+`qwen-status.txt` now names request 135850 and says it is a proposal, not
+learned capability. This is evidence that multi-turn dialogue and disagreement
+work; it is not capability growth.
+
+The live dialogue exposed two operational gaps. First, the selected request
+had no precise predicate when the concern came from human feedback, and
+`question_content` truncated that concern at 360 characters, cutting away its
+explicit instruction not to punish disagreement and not to claim learning.
+Seed v1.8 now gives such requests a canonical label, states the exact label in
+the prompt, and opens one final graph-authored label-alignment turn when a
+turn-two candidate name differs. Selected evidence must still be supported or
+corrected before replay. The candidate gate accepts only the exact label; it
+does not relabel Qwen's proposal. Feedback passed to Qwen now retains up to 800
+characters per selected concern, which covers this full source (about 620
+characters).
+
+Second, selection 135740's synthetic `SelfConcern` was promoted into a
+`StandingConcern`, which launched a duplicate, differently labeled Qwen
+conversation (requests 135754, 135793, 135831) alongside the selected dialogue.
+The selected request already owns that work. The synthetic concern now records
+`curriculum_teacher_request_minted`, and instruction-understanding rule
+`iu_request_qwen_for_selected_self_curriculum_gap` skips the duplicate teacher
+request while preserving the concern record. This guard is in place for future
+selections; the already-completed duplicate lineage remains visible as history.
+
+Verification: the focused teacher-dispatch, dialogue-history, curriculum,
+replay and instruction-understanding selection passes: 38 tests passed in
+34.15 seconds. At zero active teacher requests, Jabberwock reloaded checkpoint
+`snapshot-20261214T121817_233525.save` at 23:18 AEDT. The v1.8 selected-label
+and alignment rules, instruction-understanding duplicate guard, and full-text
+change are loaded. Jabberwock, ArcAngel and the continuous worker are active;
+the runtime is online with no tick error and zero active teacher requests.
+
+The current batch remains exhausted and the worker is waiting for fresh panel
+evidence. Its independent panel runs every six hours; the current report was
+evaluated at 09:38 UTC, so the next refresh is due around 15:38 UTC (02:38
+AEDT on 2026-12-15). Leave the worker running. On its next selected concern,
+verify that only one Qwen thread opens, the full concern text survives, the
+second contribution precedes replay, and any disagreement changes Jabberwock's
+decision rather than being overwritten. Then follow an aligned candidate
+through independent replay and post-reload Qwen-free transfer. Broad
+conversational growth remains unproven.
+
+#### Request nodes are calls; linked requests carry the dialogue (2026-12-14, 23:34 AEDT)
+
+The question “why are they single turn requests?” exposed an important
+terminology distinction. `TeacherRequest` is the asynchronous unit of work:
+one node dispatches one Qwen completion, receives one `TeacherEvidence`, and
+can be retried or resumed independently. A multi-turn dialogue is represented
+by several `TeacherRequest` nodes connected with `clarified_by`, with each
+later call rebuilding ordered user/assistant history from the parent request
+and its stored Qwen evidence. The dispatcher bounds this history to three
+prior exchanges and records a dialogue turn index and history digest. So the
+request node itself is single-call by design; that does not mean the linked
+exchange is one-turn.
+
+The live graph provides a concrete example: request 136024 has evidence 136035
+and links to follow-up request 136049. Request 136049 records
+`clarification_round=1` and evidence 136070 records `dialogue_turn_index=2`.
+That response staged candidate 136085, whose independent replay task 136086 is
+still `awaiting_replay`. The graph therefore confirms two Qwen contributions
+in one selected curriculum exchange, but no learned capability yet.
+
+Correction to the previous progress note: the currently loaded v1.9 seed
+already requires a second contribution after a supported/corrected first
+answer; ambiguous answers use the clarification path. My earlier explanation
+that a complete first answer simply stopped the exchange described the older
+rule and was wrong for this loaded version. There is still a bounded stopping
+policy: rounds 0 and 1 can create follow-ups, and the third contribution is
+only for unresolved ambiguity or specific alignment/replay feedback. The
+choice of a separate request node is for durable async execution; the decision
+to continue is graph-authored policy.
+
+The live lineage also surfaced duplicate StandingConcern request 136102 on an
+older, differently labeled chain; it ended unavailable. It is not a second
+turn of selected request 136024. Preserve the duplicate-rule reconciliation
+fix and confirm only one active curriculum rule copy after reload. Next,
+resolve replay task 136086 through the independent evaluator, record accept or
+rejection honestly, and continue the unattended panel cycle. The staged lesson
+and two-turn lineage are not evidence of broad dialogue growth until replay,
+retention after reload, and Qwen-free transfer all pass.
+
+#### Four-turn negotiation surfaced a forced consumer mismatch (2026-12-15, 00:03 AEDT)
+
+Read-only inspection of the live graph clarifies why “one request per turn” is
+not the whole problem. The selected exchange is a real four-contribution
+dialogue: requests `135747 -> 135774 -> 135850 -> 136154`, linked by
+`clarified_by`, with Qwen evidence `135758`, `135798`, `135853`, and `136173`.
+The last request records `clarification_round=3` and
+`dialogue_turn_index=4`; it is completed, not active. Jabberwock did not stage
+a lesson from it. There are no active or requested TeacherRequests in the
+latest 100 graph records. The separate curriculum worker also reports the
+latest bulk-capability negotiation as ambiguous and unadopted.
+
+The disagreement is substantive. The initiating trace describes a single
+request misread as a statement (`comp_kind=statement`,
+`comp_intent=assert`, route `bulk_conversation_intent_preservation`) and an
+echoed user turn. Qwen's first evidence correctly distinguishes this upstream
+intent/dispatch failure from multi-family composition. Later Qwen turns
+continue to say that `_release_bulk_compound_response` cannot be the affected
+consumer because this turn never reaches that path. However, the curriculum
+prompt names that composition boundary as the current consumer, and the final
+turn repeats that constraint while asking Qwen to identify the upstream
+`BulkConversationIntentRoute` entry. Jabberwock's independent gate then leaves
+the proposal ambiguous because its candidate boundary does not align with the
+named consumer. Repeating that prompt for a fourth contribution did not
+resolve the contradiction. This is evidence of persistent, reasoned
+disagreement and non-adoption; it is **not** a successful lesson or broad
+capability growth.
+
+The next useful change is to repair the curriculum/evaluator contract, not to
+relax the alignment assertion or count the exception as abstention. Trace
+evidence must select the affected runtime boundary: for this failure, evaluate
+whether the shallow intent classifier, its override/arbitration, or an
+acknowledge fallback caused the echo. Permit an upstream additive consumer
+when evidence shows the named downstream composition path was bypassed; keep
+the broad portfolio label separate from the narrow capability name and
+require a replay that checks the exact failure plus held-out request/statement
+controls. Preserve Qwen's disagreement in the evidence and let Jabberwock
+decide from source and replay results. Before calling a same-rule regression
+valid, isolate the reported mixed delta where `philosophy` was removed along
+with `reply_self_identity`; keep its assertion intact.
+
+Current retained-learning state remains mixed: the self-directed curriculum
+construction `136139` is adopted after its independent v2 replay, while the
+bulk conversation proposal from this exchange has no candidate, replay, or
+adoption. The worker's current profile reports 54/95 broad-panel cases passed,
+5/38 new breadth tasks, 0/4 complete mixed-family turns, and 8/14 complete
+dialogue turns; it explicitly leaves bulk breadth incomplete. Continue the
+unattended selector. On the next safe implementation/reload cycle, first fix
+the consumer mismatch and the mixed-delta rule attribution, then seek a fresh
+Jabberwock-selected concern and verify a multi-turn exchange whose candidate
+passes independent cross-variant replay and post-reload Qwen-free transfer.
+
+#### Mixed experiment delta traced to two composer paths (2026-12-15, 00:03 AEDT)
+
+I inspected the reported regression without changing the test or running a
+service-side experiment. `test_flag_promote_experiment_judge_adopt_closes`
+constructs a promoted reply-fix bundle with `test/replay/send/judge/adopt` and
+asserts at line 204 that the resulting `SeedDelta.skip_seeds` is empty. The
+assertion is a meaningful single-intervention invariant: this case should
+ablate `reply_self_identity`, not also remove a seed.
+
+The Python composer now computes `variation_op` before the SeedDelta and
+suppresses seed skipping for a conversation replay or a `reply_ablation`
+variation. However, the production composer normally prefers the
+graph-resident `compose_experiment_mint_parametric` rule; its flag contract
+contains `has_vary` but no `replay` or chosen `variation_op`. The graph router
+explicitly falls through to the Python builder when its grounded-relation set
+contains `replay`. Thus the remaining `skip_seeds=["philosophy"]` report is a
+mixed-delta signal, but source inspection alone does not identify its cause:
+the decisive runtime facts are whether the induced residual actually grounds
+`replay`, whether `vary` also enters that residual relation set, and which
+composer's rule minted the experiment. The StandingConcern's declared
+relations do not prove the induced axis grounded the same heads. The name
+`philosophy` is consistent with the structural-signature fallback selecting a
+seed from residual predicates, not evidence that the seed belongs in this
+reply ablation.
+
+Next diagnostic must preserve the assertion and record, from the same failing
+case, `ground_concern.served_by`, `grounded_relations`, the derived relation
+head set, the selected `variation_op`, the exact mint rule name, and the
+materialized SeedDelta fields. If the graph-native path minted it, reconcile
+its flags/terms with the intended mutually exclusive conversation ablation;
+if the Python path minted it, inspect why its observed `rp` or selected
+variation differs from the StandingConcern contract. Do not accept the
+single-rule regression test as valid until this provenance isolates the
+mixed intervention and the original assertion passes unchanged.
+
+Operationally, Jabberwock `/api/status` remains healthy and checkpointing,
+ArcAngel is serving Qwen, and the continuous curriculum worker is alive. The
+latest selected bulk-capability chain is terminal at request `136154`; no
+TeacherRequest is requested or running, but this exchange produced no
+LessonCandidate or LessonReplay. The most recent adopted lesson remains the
+narrow self-curriculum construction `136139`. The worker's broad panel still
+reports 54/95 cases, 0/4 complete mixed-family turns, and incomplete bulk
+conversation breadth. No service restart was done for this inspection.
+
+#### Evidence-first consumer framing loaded (2026-12-15, 00:10 AEDT)
+
+The precise source of the forced boundary was confirmed in the active daemon
+code: `scripts/jabberwock_daemon.py` appends a generic consumer paragraph
+unless `instruction_context` already contains the marker
+`Current production consumer boundary:`. I left that daemon/RTT script
+untouched as requested. Instead, I revised the graph-authored
+`self_curriculum_teacher_dispatch` prompt to include that marker and state
+explicitly that `BulkConversationIntentRoute -> per_subask_faculty_composer`
+and `_release_bulk_compound_response` are hypotheses that apply only when the
+selected trace shows the turn reached multi-family composition. The prompt
+now requires Qwen to identify the last confirmed consumer and earliest
+divergence; it permits a trace-supported upstream boundary, and requires an
+explicit missing-evidence report when the source utterance or trace is absent.
+It also separates the narrow selected task from the broad conversation
+portfolio and invites evidence-based disagreement with the default consumer
+framing.
+
+After confirming zero active TeacherRequests, I restarted only the user
+`jabberwock-local-qwen.service`. It gracefully checkpointed and resumed
+`snapshot-20261214T130926_326382.save`; startup logged one refreshed rule from
+`self_curriculum_teacher_dispatch` and two missing seed rules installed. The
+active rule now carries the marker and upstream-divergence instructions, and
+no longer contains the old mandatory-consumer sentence. The API is online,
+the worker and ArcAngel are still active, and TeacherRequest count remains
+zero. The published worker status still marks request `136154` ambiguous and
+unadopted, and still reports broad capability incomplete; no new learning is
+credited for changing the prompt. The next live selected request must verify
+that the marker suppresses the daemon's generic append and that Qwen receives
+the exact selected evidence before this repair is considered operational.
+
+The mixed-delta investigation remains open. Python source now excludes
+`skip_seeds` for the reply-ablation conversation path, but the failing test
+must capture whether its actual grounded relation set reaches that path or a
+different composer. Preserve the line-204 assertion and inspect
+`served_by`, grounded relation heads, picked `variation_op`, mint rule, and
+materialized delta together on the same case before claiming a single-rule
+intervention.
+
+Follow-up on the mixed delta (2026-12-15, 00:15 AEDT): I ran the exact
+reported vertical-slice test once with the assertion unchanged; it now passes
+end to end (`1 passed in 206.15s`), including the empty `skip_seeds` check and
+conversation replay/adoption decision. The current composer source explains
+the intended fix: it chooses the variation operation before building the
+delta, and only constructs a seed skip when `vary` is grounded, this is not a
+conversation replay, and the picked variation is not `reply_ablation`. The
+conversation replay path deliberately falls through the graph-meta router to
+this composer. This is consistent with the earlier `philosophy` leak being a
+mixed seed/reply intervention that the new guard removes. The test does not
+expose `ground_concern.served_by`, the final residual relation set, or the
+mint-rule identity, so exact firing provenance remains unverified; do not
+generalize from this pass to all mixed-relation cases. The next diagnostic
+should expose those values if a mixed delta recurs, while retaining the
+line-204 assertion. No test file was changed and no service was involved in
+this isolated test.
+
+The prompt override is loaded, but its end-to-end effect is still pending a
+new graph-selected Qwen request. The unattended worker remains running for
+that next selection; the old ambiguous request `136154` remains historical
+evidence only.
+
+#### Unattended wait state after prompt reload (2026-12-15, 00:17 AEDT)
+
+The post-reload learner has not yet selected a fresh concern. Live curriculum
+readback for batch `129388` reports 25 selections for 25 gaps, all requests
+terminal, and zero active requests; the worker's idle file says there is no
+unselected failed dimension in the current panel. The current panel's
+`evaluated_at` is `2026-12-14T09:38:11Z`, so its six-hour refresh becomes due at
+about 15:38 UTC / 02:38 AEDT. The worker status and log are updating, and
+Jabberwock, ArcAngel, and the worker processes are active. Leave the existing
+worker to produce the next panel; do not run a competing panel. Verify the
+next request's actual `instruction_context` contains the evidence-first marker
+and lacks the daemon's fixed-consumer append, then inspect its ordered Qwen
+turns, candidate replay, and retention. No capability growth is credited
+while this batch is exhausted.
+
+#### Graph-owned wake-up confirms current selector is exhausted (2026-12-15, 00:23 AEDT)
+
+To avoid launching a competing panel, I sent Jabberwock the same broad
+wake-up instruction used by the continuous worker through local `/api/chat`
+(turn `136291`). Jabberwock completed the turn with: “I checked my unresolved
+conversation concerns, but none is eligible for a bulk curriculum request. I
+have not claimed a new capability.” Readback confirms batch `129388` remains
+25 selections / 25 gaps / 25 terminal requests, with zero active TeacherRequests
+and no new selection or Qwen request from this wake-up. This is an honest
+selector abstention, not a new learning result; do not repeat the wake-up
+against the unchanged batch. Jabberwock, ArcAngel, and the unattended worker
+remain active. Wait for the scheduled fresh-panel run (about 02:38 AEDT), then
+verify whether it provides a genuinely eligible concern and that the new
+teacher request carries the evidence-first prompt marker.
+
+#### Selector eligibility audit while the panel is inside its refresh interval (2026-12-15, 00:27 AEDT)
+
+A read-only graph audit checked the exact source/kind/status/content predicates
+used by `conversation_action.select_curriculum_concerns`, then joined those
+concerns against `selected_concern` edges. All 45 currently qualifying
+concerns already belong to a curriculum selection; all 25 independent concerns
+from batch `129388` are among them. There is no unselected concern hidden
+outside the worker's batch frontier. This supports Jabberwock's turn `136291`
+response and distinguishes a correctly exhausted selector from a stuck
+worker. No repeated wake-up or competing panel is warranted. The unattended
+worker is still polling and the current report remains within its six-hour
+freshness window; the next scheduled panel refresh is about 02:38 AEDT. The
+new prompt's effect remains unverified until that fresh evidence yields a new
+selected request.
+
+#### Live learner recheck after the dialogue question (2026-12-15, 00:31 AEDT)
+
+The prior answer's distinction is confirmed by current source and live state:
+one `TeacherRequest` is one asynchronous Qwen completion, while graph-linked
+follow-ups reconstruct the bounded dialogue history. The live Jabberwock API
+is on port 8788; `/api/status` reports healthy checkpointing, booted from
+checkpoint, and 136,368 graph nodes. The continuous worker, Jabberwock, and
+ArcAngel services are all active. The worker log advanced through 13:31 UTC and
+continues to record the same `conversation_curriculum_no_open_gap` state for
+batch `129388`; graph readback shows all 25 selected requests terminal and none
+active. Its plain-text Qwen summary refreshed at 13:28 UTC. It reports three
+independently verified programming skills and five adopted conversation
+constructions, while explicitly keeping broad conversational capability
+incomplete (54/95 panel cases, 0/4 complete mixed-family turns, 8/14 dialogue
+turns). The most recent unhandled turn in that summary is an explicit
+no-response error, not an abstention or a learning result.
+
+The present batch remains exhausted, so no additional curriculum request was
+started and no service was restarted. The worker's six-hour profile refresh is
+still due around 15:38 UTC / 02:38 AEDT. Keep the worker running; after that
+refresh, check whether the new batch exposes a distinct open gap, then verify
+the graph-selected request's actual prompt, linked Qwen turns, independent
+replay, and any post-reload transfer before crediting progress. The new
+evidence-first consumer-boundary prompt is loaded but has not yet been exercised
+by a fresh selected request.
+
+#### Status summary false positive traced to bounded message window (2026-12-15, 00:37 AEDT)
+
+I traced the Qwen status file's claim that the latest unhandled turn had no
+response. The read-only profile builder currently returns one
+`recent_unhandled_turns` row with an empty request and the explicit-error
+surface. It fetches only the newest 200 `Message` nodes, then follows each
+error's `responds_to` edge using a parent lookup in that same 200-node map. The
+error node `129617` points to parent `129485`, which is outside that window, so
+the summary cannot see the parent's outcome and incorrectly reports it as
+unhandled. Direct graph readback shows parent `129485` has
+`turn_outcome=reply_released`, a non-empty `turn_reply_surface`, and a successful
+`/api/chat/turns/129485` result selecting the conversation cost-priority gap.
+Its `teacher_tier` is absent because it is a Jabberwock curriculum instruction,
+not a TeacherRequest. Thus the current plain-text sentence is a false positive;
+the graph's independent panel still records four no-response cases among 95,
+but those are evaluation failures, not proof that this curriculum instruction
+went unanswered. The same graph shows the later wake-up turn `136291` completed
+with its own released selection-status reply; its separate floor-error artifact
+is superseded and must not be called a failed turn either.
+
+I did not edit the shared RTT/status worker or overwrite its generated file.
+The next correction belongs in the profile fetch: resolve error parents by ID
+from the graph (or exclude parents missing from the page as unknown), and only
+call an event unhandled when the parent turn itself lacks a released response.
+Keep the worker running and batch `129388` unchanged; it is still exhausted
+(25/25 requests terminal, zero active) at 13:36 UTC. This corrects my previous
+entry's classification of the summary's no-response sentence: it was not
+verified as a currently unhandled curriculum turn.
+
+#### Inspecting the four mixed-dialogue failures for the next cycle (2026-12-15, 00:39 AEDT)
+
+I reviewed the actual four failed mixed-conversation rows in the current panel
+artifact rather than treating the `0/4` total as one diagnosis. They point to
+different behavior: summary-to-time follow-up returned the requested 2 pm but
+the whole-dialogue scorer still marked the exchange incomplete; preference
+revision asked what information would ground an answer despite the earlier
+prices, times, and revised priority; rewrite refinement echoed the new
+instruction instead of revising the prior text; and code follow-up answered
+with an unrelated date lookup. The routes also differ (`compound_bulk_faculty_composition`,
+`decision_context_repair_graph`, and `bulk_conversation_intent_preservation`),
+so this evidence does not yet justify one universal dialogue operation.
+
+The panel artifact stores the prior user turns and final reply for these rows,
+but not the intermediate assistant replies. In particular, the summary case
+cannot be diagnosed from its row alone: the final answer is correct, while the
+row does not expose whether the preceding summary turn was wrong or why the
+scorer rejected the complete exchange. Preserve that uncertainty. On the next
+fresh profile, Jabberwock should compare these distinct traces and select a
+shared context/task-state mechanism only if the graph evidence supports it;
+otherwise select a concrete building block and name the expected transfer and
+disconfirming cases. For a multi-turn evaluator failure, retain the ordered
+assistant as well as user transcript so replay can locate which turn failed.
+This is a diagnostic refinement for the upcoming cycle, not a new candidate or
+a claim of growth. The unattended worker is still active on batch `129388`;
+the six-hour panel refresh remains due around 02:38 AEDT.
+
+#### Audit of retained-skill counts in the periodic summary (2026-12-15, 00:41 AEDT)
+
+The fresh `qwen-status.txt` still says the profile adopted five conversation
+constructions, but its graph-derived appended list contains two identical
+`self-directed learning capability` rows. A direct read-only profile query
+returns seven adopted `LearnedInstructionConstruction` records; six have
+distinct operation strings, and the final two share
+`select_curriculum_concern_from_reflective_learning_request` while carrying
+evaluator revisions `qwen_self_curriculum_selection.v1` and `.v2` (nodes
+`136171` and `136172`). The status formatter keeps the last five records, so it
+omits older distinct operations and presents the repeated operation twice.
+The two evaluators may represent stronger validation over time, but they are
+not two distinct capabilities. Treat the actual cumulative profile as six
+unique operations across seven adopted records; do not interpret the summary's
+five-row list as five separate abilities. This is another reporting-fidelity
+issue, not a reason to revoke a lesson whose independent replays passed.
+
+The retained bulk operation is specifically
+`bulk_conversational_intent_preservation`; its presence still does not prove
+cross-family composition or broad conversational competence. The current panel
+remains at 54/95 with 0/4 mixed-family completions. I left the shared summary
+worker untouched; deduplicating by operation while preserving evaluator
+provenance is a follow-up for its owner. The three services remain active and
+the current evaluation batch remains exhausted, so no fresh learning result is
+available yet.
+
+#### Checkpoint and run-artifact storage audit (2026-12-15, 00:43 AEDT)
+
+I checked the unattended storage controls without restarting services. The
+Jabberwock daemon writes three active `snapshot-*.save` checkpoints (`--keep
+3`); the continuous worker rotates `status.log` at 5 MiB and invokes
+checkpoint-verified run-artifact retention. The separate experiment-snapshot
+retention dry run found 13 full parent snapshots: eight terminal runs have
+result receipts and are within the configured keep-eight window; five older
+failed runs lack `result.json`, so the safety policy correctly preserves their
+recovery snapshots rather than treating missing evidence as success. Those
+five are an unresolved storage tail, not eligible for deletion based on this
+audit.
+
+The checkpoint directory also contained 11 inactive pre-reload `.bak` copies
+totalling 610,064,983 bytes. None was open by the live Jabberwock process, and
+the daemon's checkpoint loader only selects `.save` files. I archived each
+backup losslessly as `.bak.gz`, verified all 11 decompressed SHA-256 digests
+and byte counts, wrote
+`~/.local/state/jabberwock-local-qwen/checkpoints/checkpoint-backup-archive.json`
+with source/archive hashes and recovery names, then removed only the verified
+raw duplicates. This reclaimed 529,525,270 bytes; the three active `.save`
+files were untouched. Jabberwock, ArcAngel, and the continuous worker remain
+active. This reduces archival footprint while preserving exact rollback
+content; the failed experiment snapshots still require result recovery or a
+future explicit retention disposition before they can be safely bounded.
+
+#### Forensic read of retained failed experiments (2026-12-15, 00:51 AEDT)
+
+I inspected the five failed runs that the retention dry run refused to prune:
+`47532`, `80021`, `88227`, `89314`, and `101774`. Four graph records say the
+dispatcher restarted, the child died, and left no `result.json`; the fifth is
+also missing `result.json`. All five child PIDs are dead. Their directories
+contain `delta.json`, an empty `log.txt`, and the saved `parent_snapshot.json`,
+but no result/trace artifact from which to reconstruct an outcome. The graph
+still has each run's experiment hypothesis and status. Therefore these are
+unresolved interrupted experiments, not successful/failed evaluator results
+and not evidence of learning. Keep their parent snapshots until a graph-owned
+resume or explicit terminal disposition is implemented; do not synthesize a
+result receipt from the `Experiment.status` alone. This identifies a concrete
+recovery gap in the unattended experiment path while preserving the evidence
+needed for a later safe repair. The current panel is still batch `129388`; its
+refresh is not yet due, and no new curriculum request has been created.
+
+#### TeacherRequest failure census during the idle panel window (2026-12-15, 00:52 AEDT)
+
+Read-only inspection of all 814 graph `TeacherRequest` nodes found 707
+completed, 90 unavailable, and 17 cancelled; none is currently `requested` or
+`running`. Of the 90 unavailable, 82 ended as `attempt_limit_after_restart`,
+seven as `TeacherTransportError`, and one as `AttributeError`. All 90 came from
+the older `standing_concern` path, mostly `generalize_unanswered_capability`;
+the only unavailable request after ID 130000 is `136102`, a second-round
+`generalize_reply_fix_capability` transport failure with two attempts. A
+separate graph-selected chain for the same underlying instruction concern
+completed through requests `136024`, `136049`, and `136123`, then candidate
+`136139` passed its independent replay and was adopted. That demonstrates a
+successful parallel route for that concern, but does not make request `136102`
+itself recoverable or erase the historical restart failures. Keep the failure
+categories distinct: request retries, duplicate/alternate concern paths, and
+true evaluator adoption are different evidence. The current batch remains
+exhausted, so there is no live request to resume while the next panel is due.
+
+Source inspection bounds the current recovery claim: daemon startup requeues a
+`TeacherRequest` only when it was `running` with a persisted `teacher_io_token`;
+the async dispatcher retries transport errors with a delayed, graph-recorded
+retry while `teacher_attempt_count < MAX_ASYNC_QWEN_ATTEMPTS` (currently 2).
+Once that budget is exhausted, a later dispatch writes unavailable evidence
+with `attempt_limit_after_restart` and closes the request. This is bounded
+in-flight recovery, not unbounded retry, and it does not by itself reopen an
+exhausted request. For selected panel concerns, a later fresh evaluation batch
+can mint a new linked request; the historical 82 failures predate the present
+fresh-batch wait and remain terminal records. Do not describe them as currently
+stuck work, but keep post-budget recovery at the concern/session level as an
+open requirement. The existing focused dispatch test file verifies graph
+evidence staging and linked dialogue reconstruction; source review found no
+restart/retry scenario in that file, so runtime recovery still needs a
+targeted future verification after the owner's shared changes are ready.
+
+#### Why the live teaching requests look single-turn (2026-12-15, 01:00 AEDT)
+
+The live graph distinguishes a Qwen request transaction from the learning
+dialogue. `TeacherRequest 136154` is clarification round 3 and
+`dialogue_turn_index=4`; it continues a linked sequence from curriculum
+selection `135740` through requests `135747`, `135774`, `135850`, and `136154`.
+So the current mechanism can sustain a multi-turn negotiation with Qwen. My
+earlier shorthand that these were simply “single-turn requests” conflated the
+one-transaction API boundary with the multi-turn teacher dialogue.
+
+The substantive limitation is the selected learning target: Jabberwock selected
+only reply-fix concern `123328`, a single direct assessment request that was
+echoed verbatim. The initial teacher evidence explicitly says no sibling
+failures are attached and cross-family transfer cannot be assessed. The four
+Qwen turns refine the proposed cause and implementation boundary for that one
+failure; they do not expose Qwen to a multi-turn user dialogue or establish a
+general dialogue capability. They end ambiguous, without an aligned lesson,
+replay, or adoption. The broad label “bulk conversational capability” did not
+make the underlying example broad.
+
+The next curriculum improvement therefore belongs at selection and evidence
+construction, not at the request transport: when the intended capability is
+dialogue, Jabberwock should select or assemble a graph-grounded conversation
+trajectory (ordered user turns, Jabberwock replies, relevant prior context,
+corrections/follow-ups, and turn-level outcomes), preserve it as one bounded
+teaching case, and ask Qwen to investigate the trajectory-level failure. It
+should request a reusable consumer plus a multi-turn evaluator, then retain
+the existing independent replay and post-reload Qwen-free transfer gate. Where
+only one isolated failed turn exists, the graph should label the scope as a
+local repair and avoid calling it bulk conversation learning. The current
+worker reports batch `129388` exhausted with no open gap, so this needs a new
+Jabberwock-owned dialogue evaluation/curriculum input; do not manually mint a
+teacher request or run a competing panel to simulate that selection.
+
+#### Provenance correction and regression result (2026-12-15, 01:08 AEDT)
+
+The graph shows why that curriculum cycle selected an isolated example:
+`SelfCurriculumSelection 135740` selected concern `123328`, whose source is
+`human_feedback`, not `independent_evaluation`. The initial request's
+`instruction_context` nevertheless describes it as a gap from Jabberwock's
+independent Qwen-free profile. The teacher evidence says no sibling failures
+were attached. This is a provenance mismatch in the selection/request path,
+not a lack of multi-turn cases in the panel: panel batch `129388` has 95 rows,
+including its two-turn mixed-family dialogues and three-turn correction
+trajectory. The curriculum chose one old direct-assessment concern instead of
+attaching a trajectory from that panel. The earlier section's wording that
+this was simply the current selected panel gap is therefore too loose; use the
+graph source above as authoritative.
+
+The next useful selection-path correction is to preserve source and scope
+truthfully: when Jabberwock selects human feedback, label it as such and keep
+it a local repair; when it claims to learn from the independent profile, bind
+the selection to that batch/checkpoint and include the selected case's full
+observed dialogue (ordered user and Jabberwock turns) plus relevant sibling
+cases, if any. The existing panel's `prior_turns` fields hold user context,
+while its `diagnostic_traces` contain the actual assistant replies; the
+ingestion path currently stores those separately rather than attaching the
+full transcript to each selected concern. A trajectory-level request needs to
+join those evidence sources before teacher dispatch. Preserve the Qwen-free
+replay and post-reload transfer gates; an enriched request is not itself
+learning.
+
+The owner-reported mixed-delta failure was investigated by running the exact
+focused regression `tests/test_convo_experiment_migrated.py::test_flag_promote_experiment_judge_adopt_closes` without changing its
+assertion. It passed in 207.12 seconds. Its delta checks still require exactly
+`remove_rules=["reply_self_identity"]`, `act_rule_varied="reply_self_identity"`,
+`ablation=1.0`, no added rules, and `skip_seeds=[]`. The current source selects
+`variation_op` before composing delta fields and suppresses seed-ablation
+fields for the conversation/reply-ablation family. Thus this isolated run did
+not reproduce the reported `philosophy` mixed delta; retain the regression
+assertion and do not present the pass as a reproduction or explanation of the
+historical value. The live daemon started after the current
+`reflective_faculty.py` mtime, and its latest relevant graph delta
+`117039` records `variation_op=reply_ablation`, `skip_seeds=[]`, and an explicit
+abstention because independent evaluation supplied no reply-rule firing
+provenance. That is a correct abstention, not a successful ablation or learned
+capability. No service restart was needed for this verification.
+
+#### Dialogue evidence handoff deployed (2026-12-15, 01:19 AEDT)
+
+I changed the broad panel to join each case to its scenario's diagnostic trace
+and attach the ordered user/Jabberwock transcript through that case's current
+turn. This keeps a future correction or follow-up out of the evidence for an
+earlier turn. Scenario aliases fall back to the exact prompt-to-trace mapping,
+so panel row labels such as `summary_then_time` still join the corresponding
+`mixed_conversation_summary_followup` trace. The graph ingester validates and
+stores the full observed transcript on both `ConversationEvaluationCase` and
+its open `SelfConcern`; the teacher-facing concern text gets a compact bounded
+transcript with the failed turn and its observed reply emphasized. The
+evaluator's expected answers are not included.
+
+I preserved the latest pre-reload checkpoint twice with matching SHA-256
+`0edaa40b58660fe34c6ff1d34173b7126a853c4cc079c4eed845750df7c45369`. Jabberwock
+was gracefully restarted only after the graph showed zero active
+TeacherRequests and zero nonterminal Experiments. It resumed from the final
+136,368-node checkpoint; after startup the worker's temporary API-unavailable
+state cleared and it returned to `conversation_curriculum_no_open_gap` for
+batch `129388`. Jabberwock, ArcAngel, and the continuous worker are active.
+Both changed Python files pass syntax compilation and `git diff --check` is
+clean. I did not launch a panel or a teacher request: the current batch is
+exhausted, so the new graph handoff has not yet been exercised on a fresh
+evaluation. The continuous worker's next scheduled panel must produce that
+end-to-end evidence; until then this is a deployed data-path improvement, not
+a new learning result.
+
+**Transcript-join audit (01:23 AEDT):** I compared the previous report's 95
+case rows with its 50 diagnostic scenarios. All aliased multi-turn rows map
+back to their actual trace by prompt; the only ambiguous prompt was the
+repeated opening question used by the separate semantic-answer and follow-up
+scenarios. I explicitly bound the semantic-answer row to its own scenario, so
+it cannot inherit the later dialogue's transcript by trace ordering. The
+existing report predates this change; fresh-panel runtime evidence is still
+pending.
+
+**Strict transcript boundary (01:27 AEDT):** a second scan found no case in the
+stored panel whose declared scenario contained a prompt mismatch. I hardened
+the generator for future reports anyway: it now attaches dialogue only when
+the case's exact current prompt is found in that scenario's trace. An
+unmatched case records `prompt_not_in_scenario` and receives no transcript,
+rather than risking that later dialogue turns leak into an earlier failure.
+Syntax compilation and `git diff --check` pass; the running services remain
+untouched. This generator change takes effect on the continuous worker's next
+scheduled panel invocation.
+
+**Unattended status-file check (01:27 AEDT):** the fixed
+`~/.local/state/ocelot-qwen-continuous/qwen-status.txt` was rewritten at
+01:26 AEDT (4,770 bytes). It is plain text and reports concrete narrow replay
+scores, the explicit no-response turn that yielded no learning, and the
+54/95, 0/4 mixed-conversation breadth result. Its adopted-construction list
+still repeats the self-curriculum selection operation, so the file is fresh
+and informative but its displayed operation count should not be treated as a
+count of unique abilities. The status log also continues to append curriculum
+state roughly every 30 seconds. I left the owner's status worker unchanged.
+
+**Summary-duplication source (01:29 AEDT):** source inspection identifies the
+exact formatter: `_ensure_adopted_conversation_coverage` in
+`scripts/qwen_curriculum_wait.py` emits the last eight adoption records without
+deduplicating identical `operation` values. The repeated self-curriculum v1/v2
+records therefore appear twice in the plain-text list even though they are
+revisions of one retained operation. Preserve both graph records and their
+replay provenance; the summary formatter should group by operation while
+reporting the latest revision and total adoption/replay history. This is in the
+owner-managed wait/status worker, which I left unchanged during validation.
+
+**Teacher-prompt handoff audit (01:30 AEDT):** the fresh panel row's compact
+trajectory is written into the independent-evaluation `SelfConcern.content`.
+Jabberwock's selector carries that text into its curriculum concern; the
+existing selector bounds it to 800 characters, and the trajectory renderer
+bounds its own text to 760 so the concern-kind/ID prefix still fits. The
+dispatcher serializes `question_content` and `instruction_context` into the
+`TeacherQuestion` JSON user message, and `QwenTeacher._lesson` sends that JSON
+to Qwen. Thus the new transcript is on the actual teacher prompt path, not
+only attached to an unused graph node. This is source-level evidence; the
+next fresh panel and resulting request are still required for runtime proof.
+
+#### Clarifying what “single-turn request” means (2026-12-15, 01:35 AEDT)
+
+Correction to the conversational explanation given in chat: one graph
+`TeacherRequest` is one stateless `/chat/completions` call, but the teaching
+exchange can continue across several graph-linked requests. On dispatch,
+`_teacher_dialogue_history` follows only explicit `clarified_by` edges, gathers
+the parent's Qwen evidence, reconstructs ordered user/assistant messages, and
+passes that history to `QwenTeacher`; the request records a history digest and
+turn index. The current implementation bounds reconstructed history to three
+prior exchanges. The model therefore receives the previous exchange context;
+there is no persistent server-side Qwen session.
+
+The choice of one completion per request preserves durable async status,
+retry/resume boundaries, and provenance for every contribution. Jabberwock's
+graph policy creates a follow-up request based on the received evidence; Qwen
+can express a clarification need or disagreement in that evidence, but does
+not itself dispatch the next call. So the design does support multi-turn
+negotiation, while keeping turn-taking under Jabberwock's control. My previous
+chat answer incorrectly implied that Qwen could not participate in follow-up
+negotiation. A live four-contribution chain (`135747 -> 135774 -> 135850 ->
+136154`) confirms that multiple linked calls occurred, although the final
+proposal remained ambiguous and was not learned.
+
+At 01:35 AEDT the user services are active, and the continuous worker is
+appending `conversation_curriculum_no_open_gap` for exhausted evaluation batch
+`129388`; no fresh panel selection is currently waiting to exercise the
+teacher-prompt transcript handoff. Keep the scheduled worker running. On its
+next fresh concern, verify the stored turn index/history digest and actual
+Qwen call journal, then check whether Jabberwock's next-turn decision responds
+to Qwen's substance. Broad dialogue transfer still requires independent
+replay and Qwen-free post-reload success.
+
+#### Live replay and adoption audit (2026-12-15, 01:37 AEDT)
+
+The running Jabberwock graph now exposes a completed narrow lesson lineage that
+was absent from the earlier plain-text status snapshot. `TeacherRequest 136123`
+is turn 3 of the self-directed-learning exchange, with history digest
+`d54ae59f…`; it proposed `LessonCandidate 136139`. That candidate is now
+`adopted`, and `LessonReplay 136170` records 14/14 passed under
+`qwen_self_curriculum_selection.v2`. The replay covers held-out reflective
+learning directives, two negative controls, and a synthetic profile where
+the existing selector must choose three distinct concern families and rank
+the programming concern first for programming framing. The graph's production
+runtime is online from a checkpoint and all three user services are active.
+
+This is a real narrow retained routing/selection result, but it must not be
+inflated into broad language growth. Source review shows the reflective
+directive route and selector already existed; the replay verifies their
+Qwen-free operation and framed selection, not that Qwen modified the Python
+consumer. The v1 candidate `136085` was rejected before the revised v2 replay
+and must remain rejected in history. Also, two adopted
+`LearnedInstructionConstruction` projections (`136171` and `136172`) derive
+from the same candidate with identical operation/pattern text; count them as
+one capability revision, not two abilities.
+
+The live bulk-conversation negotiation remains separate: its final request
+`136154` is completed but ambiguous, with no aligned candidate, replay, or
+adoption. The worker is still processing exhausted panel batch `129388` and
+reporting no open gap; the stored panel is dated 2026-12-14 20:38 AEDT, so the
+scheduled fresh panel is still needed before evaluating the transcript-handoff
+change or selecting the next broad-dialogue gap. Keep services running and
+avoid launching a parallel panel. For the next cycle, follow one fresh
+trajectory through Qwen's history digest, Jabberwock's substantive
+continue/stop decision, candidate alignment, independent replay, and a new
+Qwen-free dialogue after checkpoint reload. The narrow 14/14 result is
+retained progress; broad conversational capability remains incomplete.
+
+**Evidence-strength correction (01:39 AEDT):** close inspection of
+`LessonCandidate 136139` weakens the preceding growth characterization. Its
+adopted construction text proposes implementing a new function in
+`substrate/world_adapter.py` before `_release_bulk_compound_response`, but the
+v2 replay actually checks the existing `_detect_satisfiable` route in
+`domains/comprehend_text.py` and `select_curriculum_concerns` /
+`satisfiable_reply` in `domains/conversation_action.py`. Those existing
+functions perform the behavior without executing or interpreting the
+candidate's proposed pattern. The 14/14 replay therefore verifies that the
+current learner can route the reflective directives and select framed
+concerns; it does not establish that this candidate caused a new behavior or
+that the proposed world-adapter consumer exists. Although the graph records
+formal adoption, count this as successful current-skill replay and a
+candidate-to-consumer alignment defect, not demonstrated capability growth.
+
+Next useful learning-cycle repair is to make the replay bind the proposal to
+its named consumer and compare a frozen pre-adoption baseline with the
+post-adoption behavior on held-out phrasings. If the underlying behavior is
+already present, Jabberwock should identify the candidate as redundant rather
+than count it as growth. Preserve the existing 14/14 replay and adoption
+lineage as historical evidence; do not rewrite the past verdict. This
+validation gap belongs to the modified replay/evaluator sources, so leave them
+untouched during the owner's current shared-checkout validation. Apply the
+counterfactual gate only after coordination with that work, then prioritize
+the still-unresolved bulk dialogue gap over another self-curriculum revision.
+
+**Alignment-gate root cause (01:42 AEDT):** source inspection narrows this
+from an evaluator-only concern. In `seeds/self_curriculum_teacher_dispatch.json`,
+rule `stage_aligned_selected_conversation_proposal_for_independent_replay`
+stages the proposal with `alignment_status: "aligned"` as a literal effect
+(around line 1504); its match/where clauses check the selected curriculum
+lineage and presence of a construction, but do not compare the proposed
+consumer or behavior with the selected concern. Therefore the later replay
+rule accepts the label and executes a separate evaluator chosen by lexical
+recognition in `domains/teacher_construction_replay.py`. For candidate 136139,
+that evaluator verifies the already-existing reflective route and concern
+selector; it does not validate the candidate's claimed `world_adapter.py`
+insertion. Correct the adoption gate to require explicit, evidence-grounded
+consumer alignment and make the evaluator exercise the matched proposal. Keep
+the old witness and adoption as historical records; only a new aligned
+candidate with a discriminating post-adoption replay should count as growth.
+This seed is shared/modified during owner validation, so I have recorded the
+defect and left the seed and replay code untouched for coordination.
+
+#### Cross-family dialogue target from the last stored panel (2026-12-15, 01:44 AEDT)
+
+I read the four failed whole-turn mixed cases in stored panel batch `129388`
+against their full diagnostic traces. This is the panel dated 2026-12-14 20:38
+AEDT, not a fresh post-transcript-handoff run. Its failures share a useful
+curriculum target—resolve the current speech act and its omitted references
+against the prior task—while exhibiting distinct failure mechanisms:
+
+* In `mixed_conversation_rewrite_refinement`, the user says “Make it warmer
+  and a little shorter” after a rewrite request; Jabberwock classifies the
+  follow-up as an assertion/instruction and echoes it instead of revising the
+  earlier text.
+* In `mixed_conversation_code_edge_followup`, “Also make it return None when
+  the input is empty” is classified as a statement and sent to compound
+  composition, which answers with an unrelated date lookup instead of the
+  complete revised function.
+* In `mixed_conversation_changed_preference`, the user changes the preference
+  from cost to speed, then asks for a recommendation and price difference.
+  The turn is recognized as a question, but goes to self-shape clarification
+  instead of applying the new preference to the prior alternatives.
+* In `mixed_conversation_summary_followup`, the opening summary request ends
+  in a no-response error; the later door-time question is answered correctly
+  from context. This scenario therefore tests both initial task completion
+  and follow-up context use, and should not be reduced to a follow-up-only fix.
+
+The next bulk-dialogue selection should target cross-turn speech-act and
+reference resolution across at least rewriting, code, and comparison tasks.
+Jabberwock should inspect each turn's actual parse/dispatch trace, preserve
+task-specific state (prior artifact, alternatives, constraints, and user
+preference), and ask Qwen for an executable or directly testable capability
+only where one shared consumer is supported by the evidence. Held-out replay
+must include changed phrasings and a negative case that should start a new
+task, then run after checkpoint reload without Qwen. This narrows the broad
+goal to a productive next learning target without claiming that the old 54/95
+panel is current or that all four errors have one low-level cause.
+
+**Panel-wide route census (01:46 AEDT):** a read-only count over the 95 cases
+in batch `129388` found 41 failures. Of those, 24 have the
+`bulk_conversation_intent_preservation` response route, and 28 are recorded as
+`comp_kind=statement`; only 7 failures are on
+`compound_bulk_faculty_composition`, and 2 on `decision_context_repair_graph`.
+The preservation-route failures span comparison, rewriting, planning, code,
+structured output, social response, and follow-up tasks. In the four mixed
+cases above, explicit revision/code follow-ups were treated as assertions or
+misrouted despite carrying strong action cues in their utterance. This makes
+the speech-act classification / route-selection boundary the highest-yield
+next inspection, ahead of adding more per-family composition rules.
+
+This is correlation from an old panel, not proof that every failed turn has
+the same cause. At the next fresh selection, Jabberwock should trace one
+representative preservation-route failure from the raw text through the
+stored `comp_kind`/`comp_intent`, `record_bulk_conversation_route` family
+selection, and final response consumer. Qwen should receive that exact trace
+plus matched cross-family sibling failures and be allowed to dispute the
+shared-cause hypothesis. Replay should then test whether any proposed
+classifier/route construction changes actual held-out outcomes across at least
+three families, with the pre-adoption production baseline preserved. The
+existing panel is from 2026-12-14 20:38 AEDT; wait for the scheduled fresh
+panel before treating these counts as current.
+
+**Source-path localization (01:47 AEDT):** source review explains the dominant
+route without claiming that it explains every panel failure. In
+`record_bulk_conversation_route`, when no task family is found and the saved
+`comp_kind` is `statement`, the family list receives `declarative_assertion`.
+In `substrate/world_adapter.py::graph_turn_reply`, that family tries native
+assertion/correction first, then calls `acknowledge_bulk_declarative`; its
+released response is stamped `bulk_conversation_intent_preservation`. This
+matches the observed echo/ack traces for the rewrite/refinement and comparison
+families. The code follow-up trace instead reaches compound composition, so
+keep it as a separate context-loss example rather than claiming the same
+fallback caused it.
+
+The follow-up should inspect the first stage at which the recorded dialogue
+loses the task: Was the utterance's `comp_kind` already wrong, did task-family
+enumeration ignore a valid contextual follow-up, or did a later consumer
+override the selected family? A candidate should name that exact stage and
+retain the earlier task artifact and constraints when the user uses ellipsis
+or changes a preference. Independent replay should compare those turns with
+the production Qwen-free baseline and a new-task control. No code or tests were
+changed during this inspection.
+
+#### The four-turn negotiation did not update its steering after disagreement (2026-12-15, 01:49 AEDT)
+
+I compared the persisted prompts and evidence for request chain
+`135747 -> 135774 -> 135850 -> 136154`. Qwen's first contribution explicitly
+identified `comp_kind=statement` / `comp_intent=assert` as an upstream
+misclassification and said the single-request failure never reached
+`_release_bulk_compound_response`. Jabberwock then asked for the selected
+label and alignment in round 2. In round 3, however, request `135850` again
+received an instruction naming `record_bulk_conversation_route` and
+`_release_bulk_compound_response` as the “Current production consumer
+boundary.” Qwen explicitly replied that this selected failure was a
+single-request echo and the named composition consumer was inapplicable.
+Request `136154` repeated that framing, and Qwen repeated the same upstream
+disagreement. The final response remained ambiguous and no LessonCandidate,
+LessonReplay, or adoption was created. This is a legitimate non-adoption; it
+also shows that repeated clarification did not incorporate the preceding
+substantive disagreement into Jabberwock's next prompt.
+
+Source tracing locates the generic paragraph in
+`scripts/jabberwock_daemon.py::_questions_from_request` (around line 4445).
+For continuation requests whose `instruction_context` lacks the marker, it
+appends a paragraph naming `record_bulk_conversation_route` and
+`_release_bulk_compound_response`. The original seed context calls the latter
+a hypothesis and says to follow the observed trace upstream when it was not
+reached; the continuation helper loses that conditional distinction. The
+next iteration should build the follow-up from the selected turn's recorded
+parse/route and Qwen's latest semantic differences, then let Jabberwock decide
+whether the new evidence resolves the disagreement, changes the target, or
+requires abstention. It should name the actual route entry for a
+single-request misclassification and reserve the composition boundary for
+traces that reached multi-family composition. Keep the ambiguous lineage
+intact and do not treat another identical clarification as learning. The
+daemon file is owner-modified, so I have documented the finding without
+editing it.
+
+**Plain-text status accuracy check (01:50 AEDT):** the periodic
+`~/.local/state/ocelot-qwen-continuous/qwen-status.txt` was regenerated at
+01:48 and says the conversation profile has “adopted five constructions” and
+that all have passed independent replay. It lists
+`select_curriculum_concern_from_reflective_learning_request` twice. The live
+graph shows these two identical adopted projection nodes (136171, 136172)
+both derive from the single `LessonCandidate 136139`; count one lesson
+revision, not two abilities. Its 14/14 replay passes the current reflective
+route and concern selector, but does not show that the proposal's claimed
+world-adapter consumer changed behavior. Thus the summary's count and
+unqualified “learned” implication are stronger than the evidence supports.
+The status should separate formal adoption/replay from demonstrated new
+capability and post-reload transfer, and deduplicate by operation/revision.
+The summary writer is owner-managed; I left it unchanged and recorded the
+source-of-truth correction here.
+
+#### Why the 25 ambiguous panel requests did not negotiate (2026-12-15, 01:55 AEDT)
+
+I traced all 25 `SelfCurriculumSelection` nodes for panel batch `129388` to
+their graph-owned first `TeacherRequest`s. The selections cover 25 distinct
+evaluation dimensions, each first request completed with Qwen verdict
+`ambiguous`, and none has a `clarified_by` child. The graph rule
+`ask_qwen_to_revise_ambiguous_selected_conversation_proposal_once` is present
+and active, but its `where` condition requires
+`request.clarification_round == 0` (seed around line 599). The corresponding
+initial request-minting rule adds the `TeacherRequest` without setting
+`clarification_round` (around lines 141–149); the live batch requests likewise
+have no such attribute. The rule therefore cannot match these first-turn
+ambiguities. This explains why the continuous worker advanced across all 25
+gaps without a single clarification turn, despite the intended graph policy.
+
+The completed batch is historical and should stay intact. For future selections,
+initialize `clarification_round: 0` on every initial graph-owned request, or
+make the first-round matcher explicitly accept a missing value as zero, and
+verify that one ambiguous response creates exactly one linked clarification
+with preserved history. Also verify that a supported response still follows
+the configured proposal/replay path and that a failed transport remains
+recoverable. Do not retroactively open 25 requests from this exhausted batch.
+The seed is owner-modified and under shared validation; I recorded this exact
+matcher/mint mismatch without editing it or restarting the services.
+
+**Current self-improvement status cross-check (02:06 AEDT):** the 02:03 plain-
+text refresh reports five unresolved self-improvement items, all blocked at
+`standing concern processed but no CapabilityAxis`. Read-only `/api/self_improvement`
+confirms the latest five items (concerns 136018, 135741, 135423, 135192, and
+134951) are `processed_no_axis` with no axis or experiment. The API also has
+136 such historical items in total, so this is a recurring incomplete path,
+not five newly learned skills. Keep this pipeline distinct from the separate
+graph-owned conversation curriculum: its selected lesson 136139 and replay
+136170 are formally adopted/passed, but the proposal-consumer mismatch still
+prevents counting them as demonstrated growth. The status summary's latest-
+five warning is accurate; its separate construction list still duplicates
+one operation and overstates that candidate's learning evidence. I made no
+runtime changes.
+
+#### Live negotiation and mixed-delta follow-up (2026-12-15, 02:13 AEDT)
+
+The current checkout now initializes `clarification_round: 0` on the initial
+graph-owned curriculum request (in `seeds/self_curriculum_teacher_dispatch.json`).
+Read-only inspection of the live graph confirms this path has fired: request
+`135747` (round 0, turn 1) links by `clarified_by` to `135774` (round 1, turn
+2), then `135850` (round 2, turn 3), then `136154` (round 3, turn 4). All
+four are completed and each follow-up is prompted by the preceding evidence.
+The final evidence `136173` is still `ambiguous`; this proves bounded
+negotiation now runs, not that Qwen's proposal was understood or adopted.
+Separate selection `136017` has a second observed chain `136024 -> 136049 ->
+136123` with the same linked-round provenance; evidence `136126` is marked
+`corrected` and grounds candidate `136139`, which was adopted and replayed as
+`136170`. That remains the earlier narrow self-curriculum result: its replay
+does not exercise the proposal's claimed world-adapter consumer, so it is not
+evidence of broad conversation growth. The distinct standing-concern branch
+`136031 -> 136065 -> 136102` ends `unavailable`; retain that as a transport or
+availability failure, not an abstention.
+
+The reported `philosophy` seed skip alongside the `reply_self_identity`
+ablation is a mixed-delta symptom and the single-rule test must keep its empty
+`skip_seeds` assertion. Static tracing explains the important distinction:
+the test checks the promoted `StandingConcern.relations`, while
+`ground_concern` composes from relations grounded from the induced axis's
+`residual_predicates`; the target wording includes `variant`, and the held
+`RelationCue` maps that word to `vary` if it survives into the residual, even
+though the promoted relation list has no literal `vary` head. The conversation composer is supposed
+to be selected by the grounded `replay` cue. `_route_experiment_composer`
+explicitly declines the graph-meta-rule path for `replay`, then the Python
+conversation composer sets `skip_seeds` to `[]` for a replay concern. Its
+current working-tree diff adds an additional guard against seed skipping for
+conversation/reply-ablation deltas. The graph meta-rule's `has_vary` branch
+does not itself encode that guard, so it must not be mistaken for the safe
+conversation path. This static source trace makes the mixed delta consistent
+with a path-selection or stale-composer discrepancy, but does not prove which
+path produced the reported value. No test was run here and the assertion was
+not weakened; before accepting the single-rule test, capture the actual
+grounded relation set, `served_by` path, and all `SeedDelta` attributes from
+that run. The current Python source guard alone is not runtime verification.
+
+At 02:16 AEDT the Jabberwock user service, ArcAngel, and continuous curriculum
+worker were all active, including after a 30-second wait on the same worker
+process. `/api/runtime/status` returned online with no tick
+error and no work pending; the worker continued logging
+`conversation_curriculum_no_open_gap` for exhausted batch `129388`. Its next
+six-hour panel refresh is due around 02:38 AEDT (the current report's
+`evaluated_at` is 2026-12-14 20:38 AEDT). At 02:21, the read-only
+`/api/learning/curriculum-progress?batch=129388` response showed 0 active
+requests, all 25 selected requests completed, and all 25 checkpoint-matched
+gaps already selected. Thus this panel is genuinely exhausted rather than
+waiting on unresolved Qwen work. `qwen-status.txt` refreshed at 02:09, 02:14,
+and 02:19, while the append-only worker status log advanced through 02:20. The
+restart command polled in this session ended with a D-Bus method
+timeout; the user service retained its same invocation ID, PID, and 01:18
+start time, so no restart occurred. I did not retry it. Continue from the live
+worker and verify the next refreshed panel's selected concern and linked Qwen
+provenance; for any single-rule
+experiment, first resolve the mixed-delta path as above. No capability growth
+is claimed from the ambiguous final response.
+
+#### Source audit of Qwen's consumer-boundary disagreement (2026-12-15, 02:24 AEDT)
+
+I independently checked the code named in the final Qwen evidence for request
+`135747`. Qwen's core disagreement is supported by the current source. In
+`record_bulk_conversation_route`, a turn whose `comp_kind` is `statement` and
+whose text has no other detected family receives `intent_family="declarative_assertion"`
+and consumer `assertion_correction_faculty` (`domains/teacher_construction_replay.py`
+around lines 956–976). `release_graph_selected_response` calls that route,
+then its `declarative_assertion` branch calls `acknowledge_bulk_declarative`
+and returns the released response (`substrate/world_adapter.py` around
+10467–10535; `domains/conversation_action.py` around 1181–1195). The helper's
+reply is literally `I hear that request: {text}`. `_release_bulk_compound_response`
+is reached only later, under multi-family, multiple-arithmetic, multiple-code,
+or grounded-multistep conditions (`substrate/world_adapter.py` around
+10653–10664). Thus the flagged single-request echo does not reach the
+multi-family consumer Jabberwock prescribed in its curriculum prompt.
+
+This means the learner's final disagreement was evidence-based and Jabberwock's
+consumer instruction was wrong for this example. The exchange should be
+classified as a curriculum-context/evaluator-alignment failure, not Qwen
+abstention or mere inability to resolve an ambiguity. Qwen did identify a
+plausible upstream correction point, but its keyword guard and exact-echo
+fallback are still proposals, not a safe adopted ability. The teacher evidence
+`136173` remains ambiguous and no `LessonCandidate` or `LessonReplay` is linked;
+I do not count this as learning. A valid next attempt should let Jabberwock
+re-evaluate its named consumer from the request trace, permit a supported
+alternative boundary, and require held-out positive ask-for-assessment cases
+plus declarative/quotation controls. Evaluation should inspect both the
+selected route and the substantive response, then replay after reload without
+Qwen. I did not edit the owner-managed prompt/seed or daemon code, reopen the
+historical concern, or send a new steering turn; the live learner should make
+the next selection from a fresh independent panel.
+
+#### Fresh panel, Jabberwock selection, and stranded teacher lineage (2026-12-15, 02:59 AEDT)
+
+The worker's scheduled panel finished at 02:54 AEDT against checkpoint
+`48f5b6dbbb9ef209ceb3a33699478cda22072d52084bb740f0a65ff742aa1356` and
+ingested batch `136385`. It again passed 54/95 cases, with 25 distinct open
+dimensions; the aggregate is unchanged from batch `129388`, so this refresh
+did not itself demonstrate breadth growth. Jabberwock received selection
+turn `136482`, replied through `self_curriculum_conversation_profile`, and
+created selection `136573`: policy `least_practiced_open_evaluation_dimension`,
+dimension `conversation cost-priority recommendation`, concern `116019`.
+Its evidence included same-route sibling failures in comparison, code
+debugging, and rewrite follow-up, making a shared request/acknowledgment
+dispatch weakness a reasonable hypothesis while leaving the selected
+dimension narrow.
+
+Qwen then completed three linked turns for that concern:
+`136585 -> 136607 -> 136627`, with evidence `136591`, `136612`, and `136630`.
+The first proposal described a reusable numeric-option/priority comparison
+operation but correctly left the parser-versus-dispatch boundary unresolved.
+The two clarifications did not resolve that uncertainty; final evidence
+`136630` is `ambiguous` and has an empty `candidate_constructions` list. There
+is no `LessonCandidate`, `LessonReplay`, or adoption for this selected gap, so
+this cycle produced no retained capability.
+
+There is a new scheduler-lineage defect in this cycle. Selection `136573`
+links directly to concern `116019` and opened clone `136574`. That clone was
+promoted to `StandingConcern 136581`, which minted the actual Qwen requests
+with `origin=standing_concern` and `136581 -seeks_teacher-> 136585/136607/136627`.
+No `SelfCurriculumSelection -seeks_teacher-> TeacherRequest` edge was created.
+The read-only `/api/learning/curriculum-progress?batch=136385` therefore
+reports `active=0`, `requests=[]`, and selection `136573` with `requests=[]`,
+despite the three completed requests and evidence. The worker's readiness
+guard deliberately treats a selected row with no linked request as
+`conversation_curriculum_waiting_for_teacher`; this batch cannot be marked
+terminal from the current provenance. Keep the actual `standing_concern`
+origin honest. A durable fix should either mint the teacher requests through
+the selected-curriculum route with a direct selection edge, or have
+curriculum-progress traverse the real `selected_concern -> opened concern ->
+promoted_to -> StandingConcern -> seeks_teacher` lineage and include those
+terminal requests. It must then close this selection only after all associated
+requests reach a terminal status. This affects the owner-managed daemon and
+worker scripts; I did not edit them or restart the live services. A future
+six-hour batch may still proceed, but this selection remains unaccounted for
+until provenance/readiness agree.
+
+#### Clarifying why each request is one completion (2026-12-15, 03:01 AEDT; live recheck 03:04 AEDT)
+
+Correction: my chat answer and first draft of this entry under-described the
+existing dialogue handoff. A `TeacherRequest` is one stateless, retryable
+completion, but it is not necessarily an isolated conversational turn. The
+dispatcher follows explicit graph `clarified_by` edges, reconstructs up to
+three prior user/Qwen exchanges from the parent requests and evidence, and
+sends them to Qwen before the current Jabberwock request. The request also
+records the history digest and turn index. This preserves durable async
+status, retry boundaries and provenance while Jabberwock's graph controls
+whether another turn is warranted. It is a valid way to transport a dialogue;
+Qwen has no server-side session, so continuity depends on this graph history.
+
+The limitation found in the live chain was not its one-completion transport.
+It was curriculum scope and next-turn relevance: the selected concern was
+narrow, and the successive clarifications did not resolve the consumer
+uncertainty or produce a candidate. Bulk conversational learning still needs
+Jabberwock to select a trajectory with ordered user/Jabberwock turns and
+turn-level outcomes, then decide each next prompt from Qwen's actual evidence.
+It must distinguish a local repair from a reusable dialogue capability and
+keep independent replay plus Qwen-free post-reload transfer as the learning
+gate.
+
+Live recheck at 03:04 AEDT: Jabberwock runtime is online, checkpoint-backed,
+and ticking with no tick error; Jabberwock, ArcAngel and continuous worker are
+active. However `/api/learning/curriculum-progress?batch=136385` still reports
+selection `136573` as `selected` with `requests=[]` and `active=0`, although
+the graph has three linked completed Qwen requests on the promoted
+`StandingConcern`. The worker continues to append
+`conversation_curriculum_waiting_for_teacher`. This is the same selection to
+teacher lineage/readiness mismatch recorded above, not a Qwen dialogue failure
+or a reason to mint a manual request. No new learning or bulk-dialogue
+transfer has been demonstrated since that entry. The next useful operational
+step is to repair the owner-managed progress lineage, then let Jabberwock
+select a trajectory-level case and verify that its follow-up decision changes
+in response to Qwen evidence. Source pinpoint: `curriculum_progress()` in
+`scripts/jabberwock_daemon.py` includes requests only when both
+`evaluation_batch_id` matches and `origin` equals
+`jabberwock_selected_conversation_curriculum`; it reports per-selection
+requests only from direct `SelfCurriculumSelection -seeks_teacher->` edges.
+The live child requests instead have `origin=standing_concern` and edges from
+the promoted concern. The wait worker correctly refuses to declare this
+selection settled with no request lineage, so its five-second waiting state
+is a truthful consequence of mismatched graph ownership/progress projection.
+
+**Unattended status check (03:05 AEDT):** the worker's five-second append log
+continued and recorded `qwen_summary_updated`; the fixed plain-text
+`qwen-status.txt` was atomically refreshed at 03:05:23 AEDT (5,742 bytes).
+Its new content reports the latest unhandled turn as an explicit error with no
+learning and continues to distinguish narrow replayed skills from incomplete
+bulk conversation breadth. A read-only curriculum-progress call still showed
+selection `136573` with no requests at 03:05, so the report refresh is healthy
+but the curriculum lineage remains stranded; no new teacher call or learning
+occurred. I did not restart services or alter the owner-managed wait worker.
+
+#### Teacher-request lineage repair deployed; Jabberwock resumed distinct gap selection (2026-12-15, 08:36 AEDT)
+
+The project owner approved edits and the drained reload. I changed only the
+daemon's read-only `curriculum_progress()` projection for this fix. For each
+selection it now follows direct request edges, its freshly `opened_concern`,
+that concern's `promoted_to` StandingConcern, and `seeks_teacher` requests;
+it also follows explicit `clarified_by` descendants. It associates requests
+through this graph lineage and the selected batch instead of requiring the
+teacher request to claim a curriculum-specific `origin`. Returned records
+preserve the real origin, including `standing_concern`. It avoids traversing
+promotions from a reused source concern, which could borrow unrelated old
+work. The worker and curriculum scripts were not edited. `py_compile` and
+`git diff --check` passed; I did not add or run tests.
+
+Before reloading, the graph reported zero active TeacherRequests, all 60
+Experiments terminal (`done` or `failed`), and no pending cognition. The latest
+pre-restart checkpoint `snapshot-20261214T212857_016514.save` was hashed at
+`194dc4d8467cd5984bf74a2f32e3246ec052a969d95f0295474d1b5608b2c420`. The
+existing systemd service restarted once with the same checkpoint directory and
+resumed the 136,630-node production graph; the continuous worker and ArcAngel
+were left running. The daemon logged resume from its orderly shutdown save.
+Runtime status is online with no tick error. The newest checkpoint at 08:35,
+`snapshot-20261214T213507_534447.save`, hashes to
+`eea29122034a2096f0a3e1b4fd3d8516ea8988ba394bc7d3530e1ce9bca76361`.
+
+The corrected `/api/learning/curriculum-progress?batch=136385` now returns
+selection `136573` with requests `136585`, `136607`, and `136627`, all
+completed and still labeled `origin=standing_concern`. The existing wait worker
+then marked that lineage terminal and let Jabberwock select distinct concerns
+from the same panel batch without a hand-created request or competing panel:
+
+* Selection `136848` chose `conversation evidence disagreement` (concern
+  `116015`); its three Qwen turns (`136859`, `136877`, `136900`) all completed.
+  The final evidence remained ambiguous with no candidate. Qwen grounded the
+  shared echo-handler diagnosis but could not establish whether an executable
+  route exists past the echo consumer.
+* Selection `137096` chose `conversation same-facts priority pair` (concern
+  `116023`); turns `137107`, `137126`, and `137147` completed. Final evidence
+  remained ambiguous with no candidate because the case had an empty dispatch
+  trace and the reasoning-vs-routing boundary was still unknown.
+* Jabberwock then chose `conversation speed-priority recommendation` at
+  selection `137403` (concern `116021`); its three turns `137414`, `137431`,
+  and `137451` completed.
+* Selection `137658` chose `conversation trusted-source judgement pair`
+  (concern `116017`). Its three turns (`137669`, `137687`, `137705`) completed;
+  final evidence `137708` remained ambiguous with no candidate.
+* Jabberwock then chose a sixth distinct concern: selection `137945`,
+  `conversation code debugging` (concern `102733`). Qwen request `137956` is
+  running as dialogue turn 1. The progress API reports it under the selection
+  and the worker is correctly waiting for the active request.
+
+This is verified autonomous curriculum progression and multi-turn
+Qwen/Jabberwock exchange across distinct panel gaps. It is operational progress,
+not yet capability growth: the graph still has no newer `LessonCandidate` or
+`LessonReplay` than the prior records, and no new adoption. The plan goal stays
+open. Keep the services running; after the current request chain settles,
+inspect what Jabberwock selects next and whether a concrete candidate can pass
+its independent replay and post-reload Qwen-free transfer.
+
+#### Clarification turns, single-request semantics, and regression follow-up (2026-12-15, 09:03 AEDT)
+
+Each graph `TeacherRequest` is one Qwen dispatch: Jabberwock selects a gap,
+reads Qwen's answer, then decides whether to ask a clarification as a new
+linked request. This gives Jabberwock control of the negotiation; it does not
+mean the Qwen exchange is context-free. Each child request carries prior
+user/teacher messages as alternating chat history, with a recorded history
+digest and turn index. This differs from a multi-turn user task: the selected
+gap can still be one failed turn (as in reference clarification), even while
+Qwen's teaching dialogue spans several turns. Broad conversational growth
+therefore needs trajectories with prior turns, changed constraints, revisions,
+and cross-turn carryover; one-turn gap requests alone are insufficient evidence.
+
+Live verification after the dialogue-history deferral fix: Jabberwock resumed
+the same checkpoint lineage at 139,081 nodes. The next selected concern,
+`conversation reference clarification` (selection 139,032), produced requests
+139,043/139,061/139,082. Their recorded dialogue turn indices are 1/2/3 and
+their history digests are respectively the empty-history digest,
+`af9028465abf59e048f5546441488a148f534eaaf31018cf3ef6b43a87f45c7e`, and
+`19a7abc0d5d098b8e7b58fa5119b4cf3768eb04dc95507db2fa6dabffd42ba57`;
+none records `dialogue_history_failure`. This confirms that a later
+clarification received previous turns, unlike request 138,879 which had
+`clarification_round=2` but turn index 1. The three Qwen calls completed, but
+this is negotiation continuity, not retained learning. Qwen proposed a
+provisional `conversation reference clarification` construction for the
+existing explicit-clarification fallback, but left ambiguous whether it must
+remember and resume the original instruction after the user fills the missing
+referent. No graph `LessonCandidate`, independent replay, adoption, or
+Qwen-free transfer is established by these requests. This proposal addresses
+one isolated clarification behavior; it does not repair the sibling
+preference-update, revision, or code-follow-up failures.
+
+At 09:03 AEDT the continuous worker and Jabberwock daemon are active, and the
+worker's scheduled six-hour bulk-conversation panel remains in progress under
+PID 1095155. Its output file has not been refreshed yet, so no panel outcome
+is recorded here. Curriculum progress for batch 136385 includes selections
+through 139,032; the latest selected concern's three requests are completed.
+
+I also reviewed the reported conversation experiment regression: the vertical
+slice requires a reply-rule ablation to have `skip_seeds=[]`, but the observed
+delta also skipped `philosophy`, which would confound the intervention. The
+assertion remains unchanged. The current Python composer visibly sets an empty
+seed skip for `reply_ablation`, and replay concerns deliberately fall through
+the graph-native composer to that Python branch. This narrows the unresolved
+cause to firing/composition provenance (including whether a stale or second
+authoring rule touched the same delta); the incident cannot be called a valid
+single-rule test until `served_by`, the selected `variation_op`, all writers
+to that `SeedDelta`, and the final delta are captured together. I added an
+explicit final-delta invariant in `_compose_experiment_rule`: when the chosen
+family is `reply_ablation`, it overwrites `skip_seeds` with `[]`, removes
+`skip_seed_id` and `varied`, and records `composer_served_by` plus
+`single_intervention_guard=reply_ablation_no_seed_skip.v1`. The original test
+assertion remains unchanged. This source change is not yet active in the
+running daemon and is not a verified repair: the scheduled panel is still
+running, so reload waits until its isolated clones and all teacher calls drain.
+After reload, inspect the generated `SeedDelta` and firing provenance, then
+verify the original assertion without weakening it. Keep the current worker
+and services running meanwhile.
+
+**Follow-up observation (2026-12-15, 09:07 AEDT):** read-only graph evidence
+for request 139,082 points to `TeacherEvidence` 139,085. Qwen proposed a
+targeted referent-slot clarification in the existing
+`explicit_clarification_fallback` consumer, but returned `ambiguous`; it asks
+whether the learner must remember the original instruction and resume after
+the user answers. That case's actual prompt is the single-turn instruction
+“Tell him we agree before the meeting.” The attached sibling panel failures
+include multi-turn preference update, rewrite refinement, and code follow-up,
+but Qwen correctly states that the selected referent fix does not cover them.
+This is a valid local diagnosis, not broad dialogue capability growth.
+
+The scheduled six-hour panel is still live (parent PID 1095155; isolated clone
+workers are being replaced as scenarios run). The report file is unchanged,
+and no active teacher requests remain. The current worker implementation runs
+the panel with blocking `subprocess.run`; while it runs, `status.log` has not
+advanced since `artifact_retention_complete` at 08:58:09 AEDT and
+`qwen-status.txt` is older still, reporting request 138,839 running even
+though it is completed and the graph has progressed through 139,082. Thus the
+periodic job summary requirement is currently not met during long panel work.
+The worker/wait-loop files are under the owner's active RTT edits, so do not
+change them in this pass; coordinate a heartbeat/status refresh change after
+that ownership window. Keep the panel alive, ingest its fresh trajectory
+evidence, then use the next Jabberwock-selected trajectory-level gap. The
+reply-ablation final-delta guard remains source-only and awaits a safe reload
+after the panel exits.
+
+#### Fresh panel, trajectory requests, and safe reload (2026-12-15, 09:16 AEDT)
+
+The scheduled panel exited normally and wrote
+`bulk-conversation-current.json`, evaluated at 09:10:39 AEDT. It ingested as
+new graph batch 139098 with 95 cases: 54 passed; 8/14 complete dialogue turns,
+33/35 independent subtasks, 5/38 new breadth tasks, and 0/4 complete mixed
+conversations passed. The report contains 50 diagnostic traces. Broad
+conversational transfer remains unproven.
+
+Jabberwock continued its graph-selected work from this batch. Selection 139329
+chose concern 108594, `conversation code constraint follow-up`; requests
+139341/139360/139380 recorded turns 1/2/3 with valid history digests and no
+history failure. Final evidence 139383 is ambiguous: Qwen located the
+code-follow-up miss at an assertion/date-lookup dispatch path and proposed a
+complete-function constraint update, but could not identify the exact
+preemption point to replay. Selection 139580 then chose concern 108584,
+`conversation preference update`; requests 139591/139610/139629 likewise
+recorded turns 1/2/3 with no history failure. Final evidence 139632 is
+ambiguous and identifies a distinct dispatch-order fault: the
+decision-context repair path preempts the preference update before bulk
+conversation routing. Qwen explicitly says this does not fix the code or
+revision follow-up routes. Both are useful multi-turn diagnoses, not adopted
+or replayed capabilities.
+
+For the reply-ablation guard reload, I paused the continuous scheduler after
+these two three-turn chains had settled. The daemon reported zero active
+TeacherRequests; all 60 Experiments were terminal. Its prior checkpoint
+`snapshot-20261214T221506_824677.save` (SHA-256
+`ef9c9d04147be2d9a6b4c3852f6ddf4da6c1b41dc8df6492d582763fdd649622`) was
+left intact. I restarted the daemon once; journal confirms it resumed the
+same lineage from `snapshot-20261214T221614_848860.save` at 139,629 nodes,
+loaded the updated Python source, and became online without a tick error. The
+continuous worker was then resumed. It selected a new concern autonomously:
+selection 139824, concern 108589, request 139835 running. Both services are
+active. The final-delta guard is loaded, but remains unverified against a new
+reply-ablation experiment; the current selected work is a different concern.
+
+The panel's blocking run temporarily left the status log and Qwen summary
+stale, as recorded above. After the panel returned, the worker refreshed its
+summary and began waiting on new teacher work. The wait-loop files remain in
+the owner's active RTT scope; do not edit them in parallel. Continue with the
+current Jabberwock-selected work and verify the guard on the next naturally
+selected conversation experiment, without creating a competing panel or
+manually minting a test request.
+
+#### Whole-turn follow-up selection and Qwen diagnosis (2026-12-15, 09:23 AEDT)
+
+The post-reload graph selected `whole-turn mixed conversation code follow-up`
+(selection 140072; concern 108596) from fresh panel batch 139098. Its attached
+transcript includes the initial code-debug request, Jabberwock's echo, the
+follow-up constraint, and the unrelated date-lookup reply. Qwen's requests
+140083/140099/140118 form a three-turn dialogue with turn indices 1/2/3,
+valid history digests, and no history failures. Final evidence 140121 remains
+ambiguous; the provisional construction proposes inheriting the prior code
+artifact and applying the new constraint, but Qwen cannot establish that the
+compound route receives retrievable prior code or how parser intent should be
+extended. It was not staged for replay or adopted.
+
+This selection followed three other distinct failures in the same batch. The
+revision-follow-up evidence identified an upstream echo path shared across
+four cases, then the whole-turn code follow-up independently identified
+missing code-context inheritance and a wrong assertion/date-lookup route.
+These similarities motivate a general multi-turn context and intent review,
+while their differing dispatch traces and unresolved artifact retrieval still
+need to be respected. Jabberwock has now autonomously selected the next whole
+trajectory concern: selection 140312 / concern 108586,
+`whole-turn mixed conversation preference update`, request 140323 running.
+Its attached transcript shows a first bus/train cost comparison followed by a
+changed speed preference. Both services remain active; no active reply
+ablation has exercised the newly loaded final-delta guard yet. Continue this
+graph-selected sequence and let Jabberwock decide whether evidence supports a
+shared capability, rather than hand-authoring an intervention.
+
+#### Bounded dialogue history and duplicate-request repair (2026-12-15, 09:47 AEDT)
+
+Two live round-2 requests (140366 and 141102) independently reproduced the
+same continuity failure: `clarification_round=2`, but `dialogue_turn_index=1`
+and `dialogue_history_failure=history_byte_limit`. The dispatcher had stored
+up to three full prior user/evidence exchanges, each containing repeated
+long instructions and sibling evidence, then discarded the entire history
+above 24 KB and sent the clarification context-free. I changed
+`_teacher_dialogue_history` to preserve the newest exchange and compact only
+older complete exchanges within a safe 22 KB content budget. Request and
+evidence now record `dialogue_history_profile`; the digest covers the exact
+compact exchange sent. A continuation whose parent cannot be reconstructed
+or whose compact history still exceeds the limit now closes unavailable with
+an explicit failure rather than being dispatched as a one-shot.
+
+After a drained reload, the new dispatcher was verified in live Qwen traffic:
+requests 141585 and 141673 both completed as turn 3 with
+`older_exchanges_compacted.v1`, nonempty history digests, and no history
+failure. Their evidence remained ambiguous, so this is a verified dialogue
+continuity repair, not learning. Request 140366 and 141102 remain historical
+records of the earlier context loss; they were not rewritten.
+
+The same live chain exposed two identical clarification requests, 141585 and
+141586, both linked to parent 141354. They had the same selected predicate,
+question content, instruction context, history digest, and turn index, but
+Qwen returned distinct provisional analyses. Graph inspection found that the
+children were created from two `StandingConcern` lineages because the
+standing-request dedupe path only recognizes a direct curriculum request with
+the curriculum-specific origin, while this graph uses `origin=standing_concern`
+and routes through the opened/promoted concern. I added a dispatcher
+idempotency guard: a later clarification with the same graph parent and
+request fingerprint is cancelled and linked to the first. The two already
+running historical calls were allowed to finish. The guard is loaded after a
+drained restart, but a post-reload duplicate has not yet occurred to verify
+the cancellation path.
+
+Before that reload, all active teacher requests were complete and all 60
+Experiments terminal. Jabberwock resumed checkpoint
+`snapshot-20261214T224615_451273.save` with 142,021 nodes and no tick error.
+The continuous worker is active again. Jabberwock selected concern 116017,
+`conversation trusted-source judgement pair` (selection 142226); request
+142237 is currently running. It contains paired source claims with one
+supported and one mistaken trusted-teacher statement, a direct evidence test
+for the curriculum's relational-ethics requirement. Do not infer its answer
+or learning before Qwen returns and Jabberwock decides what to retain.
+
+The loaded duplicate guard should be checked on a future exact sibling pair;
+the compact-history profile should remain present on all later clarification
+turns. Keep both services running and continue the selected paired evidence
+case through its graph decision and any independent replay.
+
+#### Why the live Qwen requests are single completions (2026-12-15, 09:51 AEDT)
+
+The current live request makes the distinction concrete. Selection `142510`
+chose concern `98927`, the focused `multi-ask temporal subtask` from panel
+batch `139098`; request `142521` was running. Its `instruction_context`
+contains the failed user turn, Jabberwock's observed reply, and four related
+panel failures, including code and summary follow-ups. The selected case itself
+has no prior turns, so its initial evidence records `dialogue_turn_index=1`,
+`dialogue_history_profile=none.v1`. It is a multi-ask user turn, not a
+multi-turn conversation.
+
+This is the current protocol: every graph-owned `TeacherRequest` starts one
+Qwen completion. ArcAngel's chat-completions endpoint is stateless, so each
+call must carry its context in `messages`; it does not maintain a live chat
+session. When Jabberwock judges the evidence ambiguous and asks a linked
+clarification, the dispatcher reconstructs prior Qwen/Jabberwock exchanges
+from graph edges and sends them as history. Those linked requests form a
+multi-turn negotiation (as in `142237 -> 142256 -> 142275`), but each node is
+still one completion. This is intentional for checkpointability and graph
+ownership; an independent multi-turn *learning task* also needs its complete
+ordered user/Jabberwock trajectory attached to the selected case, rather than
+relying on clarification history to manufacture one.
+
+The broader gap is selection and transcript handoff, not an absent chat-session
+mechanism. Jabberwock selected one narrow subskill even though its context also
+listed multi-turn transfer failures. It should be allowed to select a whole
+trajectory when that is the best next learning target, with both prior user
+turns and actual Jabberwock replies joined from panel evidence. Keep one
+graph-owned request per reasoning step, but require a multi-turn trajectory
+request to include its ordered transcript and evaluate the complete outcome.
+Request `142521` has now completed with ambiguous evidence `142525`. Qwen
+identified a possible evaluator mismatch (the reply seems to order Inez before
+Pavel, but the exact evaluator terms are not visible to it) and a dispatch
+collapse (`wordplay:calculate`) that may swallow temporal composition. Jabberwock
+opened clarification `142539`; it is running as turn 2 with
+`full_parent_exchanges.v1`, a nonempty history digest, and no history failure.
+This confirms multi-turn negotiation operates as linked single-completion
+requests. It is still provisional evidence: inspect the clarification and let
+Jabberwock decide whether the suspected parser/consumer issue is grounded; no
+candidate adoption or learning is established. Both services remain online;
+no restart was performed.
+
+**Follow-up after the clarification completed (2026-12-15, 09:54 AEDT):**
+Qwen's clarification `142539` returned evidence `142544` and Jabberwock
+opened `142560`; this third completion carried turn index 3 and
+`older_exchanges_compacted.v1`. Final evidence `142563` correctly identified
+that the evaluator requires the literal word `first`, which the actual reply
+omitted. It also reiterated the observed `wordplay:calculate` route collapse.
+However, its candidate pattern is internally contradictory: the stated
+substring-order condition requires the expected event phrase before `first`,
+while its example `First: Inez sent a message` places `first` before that
+phrase. This is a good case for Jabberwock to disagree with Qwen and reject or
+repair the proposal using the actual evaluator and runtime evidence. No
+adoption or learned capability is established by this clarification.
+
+Despite that multi-turn negotiation, Jabberwock's next selection was again a
+single-turn dimension: selection `142769` chose `conversation code debugging`
+(concern `102733`) from batch `139098`, and request `142780` is running at turn
+1 with no prior dialogue history. Its context contains the actual user/Jabberwock
+pair for one failed code-debug turn. The selection still carries broad-goal
+framing, but observed behavior follows the narrow
+`least_practiced_open_evaluation_dimension` policy and Qwen is instructed to
+propose the “smallest reusable ability.” This is not evidence that Jabberwock
+has begun learning complete dialogue trajectories. The next design correction
+must make selecting a trajectory or composing related failures a first-class
+graph choice, then attach the ordered user/Jabberwock turns and judge transfer
+on fresh held-out dialogues. The live request belongs to the shared continuous
+worker; leave it intact and continue from its evidence and Jabberwock's
+subsequent decision. Both services are online; no restart was performed.
+
+#### Code-debug negotiation, independent source check, and duplicate suppression (2026-12-15, 09:57 AEDT)
+
+The selected concern `102733` produced request `142780` for the one-turn case
+139191. Its actual pair is a request to debug `head(items): return items[1]`
+and Jabberwock's echo. Qwen returned supported evidence `142784` with a
+candidate named exactly `conversation code debugging`; it identified that the
+code-request splitter recognizes `write|create|implement|compose|give|make`
+but omits `debug`, and that a declarative-assertion route explains the echo.
+Jabberwock then requested clarification `142810` instead of adopting directly.
+
+The second answer, evidence `142819`, sharpened the failure into a two-layer
+detection miss plus a missing repair consumer: the write request classifier
+also excludes `debug`, and the existing code-generation consumer synthesizes
+new functions rather than diagnosing and correcting supplied code. I checked
+the cited working-tree source: `_code_request_clauses` has the reported verb
+set, `_has_imperative_write_lead` reads a separate held verb set, and
+`_write_function_reply_for_text` only routes accepted write requests through
+`write_function_from_request`. These observations corroborate Qwen's diagnosis
+for the concrete echo case. The proposed debug faculty, behavior evaluator,
+and held-out practice are still only a candidate; no code change, replay,
+adoption, or transfer has occurred. Jabberwock opened request `142837`, now
+running as dialogue turn 3 with `older_exchanges_compacted.v1` and no history
+failure.
+
+This live chain also verifies the clarification duplicate guard after reload.
+An exact sibling clarification `142838` was canceled with
+`failure_kind=duplicate_clarification_request` and
+`duplicate_of_teacher_request=142837`, while the original `142837` remained
+running. The earlier unverified note above is superseded by this observed
+firing; preserve both historical duplicate calls `141585/141586` and this new
+post-reload result. The selector still chose a one-turn code-debug concern,
+not a multi-turn trajectory; that remains the curriculum design gap. Keep the
+active `142837` call intact, let Jabberwock evaluate its answer, and require a
+replay plus later Qwen-free transfer before claiming growth. Both services
+remain online; no restart was performed.
+
+#### Tool-heavy clarification failure and prompt-budget repair (2026-12-15, 10:06 AEDT)
+
+The live code-debug chain exposed a separate teacher transport failure. Request
+`142837` reached dialogue turn 3 with compacted history, made two bounded
+attempts, and ended `unavailable` with `failure_kind=TeacherTransportError`;
+both host receipts say `local teacher request failed`. Its call journal shows
+repeated tool-planning completions (`finish_reason=tool_calls`) and many
+successful repository reads, but no final structured evidence. This is a
+transport/payload failure, not Qwen abstention. The related LessonCandidate
+`142801` remains `staged`, with CognitiveTask `142802` still
+`awaiting_replay`; there is no `LessonReplay` proving adoption. The periodic
+plain-text status says “installing_rules,” but the graph is authoritative here
+and does not support that as a replay verdict.
+
+I changed `domains/qwen_teacher.py` so final structured evidence construction
+budgets the accumulated tool findings against the remaining serialized prompt
+space after accounting for the original question and dialogue history. It
+preserves tool names and compact beginning/end excerpts, and falls back to the
+original graph-selected question when there is no safe room for the wrapper.
+`py_compile` and `git diff --check` pass. The daemon currently has the prior
+module loaded; I did not restart it because the continuous worker is active.
+The code change needs the next owner-coordinated safe reload before it can be
+verified live.
+
+Jabberwock's scheduler continued without intervention: it completed the
+summary negotiation `143239 -> 143255 -> 143275` (each clarification carried
+turn indices 2/3 and preserved history), then selected `conversation
+constrained planning` at selection `143451`, request `143462` currently
+running as turn 1. That is another single-turn case from the panel, despite
+whole-turn failures being available. It reinforces the need for a trajectory-
+level selection mode. The post-reload duplicate guard did fire in the prior
+code-debug chain: `142838` is cancelled as a duplicate of `142837`, while the
+original was allowed its retry and then correctly closed unavailable after
+the bounded retry limit. Current services remain online with no daemon tick
+error; preserve the active `143462` request and keep the goal open.
+
+**Live continuation (2026-12-15, 10:07 AEDT):** request `143462` completed
+with ambiguous evidence `143466`. Qwen found a planning request echoed through
+`bulk_conversation_intent_preservation`: the parser treated the task schedule
+as `do:Starting(make)` and the selected consumer only echoed it. Jabberwock
+asked whether the repair belongs upstream in instruction classification or in
+a computation handler. Clarification `143481` completed at turn 2 with
+`full_parent_exchanges.v1`; its linked clarification `143503` is now running
+at turn 3. This is another one-turn panel example being negotiated across
+multiple Qwen completions; it does not establish multi-turn task practice or
+retained learning. The Qwen tool-context compaction change remains on disk but
+not loaded by the daemon. Keep `143503` intact and wait for the owner's safe
+reload after active calls drain.
+
+**Trajectory check and new live result (2026-12-15, 10:12 AEDT):** request
+`143503` completed with ambiguous evidence `143506`; Jabberwock's next
+selection is `conversation structured transformation` (selection `143709`,
+concern `102727`) and its selected case is again a single user turn. The
+user asks for JSON fields from a note; Jabberwock's observed response is an
+echo. Qwen's initial evidence `143724` and clarification evidence `143744`
+both identify `comp_kind=statement`, `comp_intent=assert`, the missing
+structured-output family/consumer, and the current declarative echo as the
+failure path. Its candidate is concrete but remains ambiguous about whether
+the new faculty should cover only JSON or general structured formats, and
+whether parser repair belongs in the same lesson. Jabberwock opened
+clarification `143761`, now running at turn 3 with compacted history and no
+history failure. This records multi-turn teacher negotiation about a one-turn
+task; it still is not evidence of practicing a multi-turn conversation.
+
+The prior selector-level issue persists: selection `143709` is tagged
+`least_practiced_open_evaluation_dimension` and explicitly requests the
+“smallest reusable ability,” although other whole-trajectory concerns are
+open in this same batch. Keep the distinction between subskill acquisition
+and broad dialogue growth. The Qwen prompt-budget change is on disk but remains
+unloaded (the daemon started before its mtime); its live verification awaits
+the owner's coordinated safe reload after requests drain. Both services are
+online and `143761` remains active. Do not restart or alter worker/RTT files.
+
+#### Selector tie audit and current running cycle (2026-12-15, 10:17 AEDT)
+
+Clarification `143761` completed with ambiguous evidence `143765`; Qwen
+repeated that the JSON instruction is classified as a declarative statement
+and sent to the echo consumer, but it did not resolve whether the new format
+faculty should be JSON-only or general, so the candidate remains provisional.
+The next selection `143953` chose `conversation comparison` (concern `103558`),
+request `143964`, a one-user-turn case. Its linked clarification chain
+`143964 -> 143984 -> 144007` completed with turn indices 1/2/3 and preserved
+history. Selection `144186` then chose `conversation social response`
+(concern `102737`), request `144197` now running at turn 1. That case is also
+one user turn. The sequence confirms the request chain is multi-turn
+negotiation while the curriculum cases remain isolated turns.
+
+I traced the selector tie-break in `select_curriculum_concerns`: after
+minimizing prior selections, it ranks prior dimension overlap, concern
+priority, recurrence, then alphabetical dimension. Equal-coverage
+whole-trajectory dimensions can therefore lose to a `conversation ...`
+subtask by these secondary rankings. I changed the selector to prefer
+`whole-turn` and `multi-turn` dimensions after practice-count comparison and
+before those secondary tie-breaks, retaining shared no-response urgency and
+practice balance. `py_compile` and `git diff --check` pass. The running daemon
+started before this source edit, so the new ranking is not loaded or verified
+live. `domains/qwen_teacher.py` also has the tool-context budget fix pending
+that same safe reload. Do not restart while `144197` is active; the owner
+coordinates the reload after teacher calls drain.
+
+#### Reply-ablation mixed-delta regression follow-up (2026-12-15, 10:33 AEDT)
+
+The reported regression was that the promoted conversation experiment removed
+`reply_self_identity` while also placing `philosophy` in `skip_seeds`, which
+would confound the single-rule ablation. The current shared source has a
+family-selection check before seed-vary fields are composed and a final
+`SeedDelta` invariant for `reply_ablation` that forces `skip_seeds` to `[]`,
+removes the seed-skip helper fields, and stamps its route/guard provenance.
+The earlier `test_flag_promote_experiment_judge_adopt_closes` run passed with
+the reported reply removal and empty `skip_seeds`; I could not reproduce the
+mixed delta in the present checkout.
+
+I strengthened that integration assertion to require `variation_op` to be
+`reply_ablation`, `composer_served_by` to identify the Python fallback, and
+`single_intervention_guard` to identify the no-seed-skip invariant. The
+focused composer regression passes, and the end-to-end integration test passes
+again (227.09 seconds) with the stronger provenance assertions. This confirms
+the currently exercised fallback path produced a reply-rule-only delta; it
+does not establish that every graph-authored composer route is covered. This
+is a targeted composer check; it does not constitute evidence of a learned
+capability. Runtime status is online with no tick error. No service restart or
+panel launch was performed.
+
+#### Current selector-to-teacher handoff audit (2026-12-15, 10:42 AEDT)
+
+The live broad curriculum route has advanced beyond the earlier one-turn
+subskills: Jabberwock selected concern `98937`, dimension `whole-turn rotating
+cross-family completion`, via selection `144855`. Its source example combines
+grounded fact extraction, a total, a requested mapping format, temporal order,
+arithmetic, and code in one turn. This is a broad multi-part turn, though not
+by itself a multi-turn dialogue. The panel also contains genuine follow-up
+trajectories: current v16 records `whole-turn mixed conversation` rewrite,
+code, summary, and preference follow-ups as failed; the three-turn correction
+scenario currently passes. The curriculum has previously selected those
+mixed-follow-up concerns as well as single-turn components, one concern at a
+time. Qwen clarification requests are separate linked completions, so a
+multi-request negotiation does not imply that the selected practice scenario
+was multi-turn.
+
+The new selection exposed a live handoff mismatch. `conversation_action.py`
+writes operation `select_curriculum_concern_from_reflective_learning_request`,
+while the current `self_curriculum_teacher_dispatch` graph rule only matched
+legacy operation `generalize_conversation_skill_across_batch`. Selection
+`144855` therefore has no linked TeacherRequest yet; the matching request path
+was not firing for the live selector. I updated that graph rule to accept both
+the legacy operation and the actual retained learner operation. A regression
+test using the live operation and a `whole-turn rotating cross-family
+completion` selection passes; it verifies the graph mints one linked
+Qwen-tier TeacherRequest and stamps `teacher_request_minted`. JSON validation,
+`py_compile`, and `git diff --check` pass.
+
+The disk change is not loaded in the current daemon. I am holding the safe
+reload until active work drains: conversation Experiment `144624` is still
+running with both parent and paired-control child processes alive and no
+`result.json`; there are currently no active TeacherRequests. The continuous
+worker and ArcAngel remain running. After the child finishes, reload the
+daemon from its checkpoint, verify seed rule refresh, then confirm selection
+`144855` (or its resumed successor) produces a graph-linked TeacherRequest
+with origin `jabberwock_selected_conversation_curriculum` and no duplicate
+standing-concern request. Do not count selection or Qwen evidence as learning;
+require the existing independent LessonReplay and fresh Qwen-free transfer
+gates. No service was restarted in this audit.
+
+**Drain recheck (2026-12-15, 10:46 AEDT):** experiment `144624` and its paired
+control child are still live (both CPU-active); `result.json` has not been
+written. The live graph contains 1,698 `Message` nodes, consistent with this
+conversation runner replaying a large recorded corpus. No TeacherRequest is
+currently active. Preserve both child processes and defer the daemon reload
+until this run reaches a terminal result; the worker and ArcAngel remain up.
+
+**Resume-refresh verification (2026-12-15, 10:48 AEDT):** I added a focused
+checkpoint-reconciliation test: it loads the legacy dispatcher body into an
+isolated adapter, runs the daemon's scoped `_reconcile_seed_rules` path, then
+fires the current reflective-learning operation and verifies one linked
+TeacherRequest. It passes (1.24 seconds), confirming the daemon's documented
+resume refresh will replace this existing rule body, not just install a
+missing rule. The production child pair is still active at 21:34 with no
+`result.json`; selection `144855` still has no request in the live graph, and
+the code change remains pending reload.
+
+**Replay completion and duplicate guard (2026-12-15, 10:51 AEDT):** the
+previous wait is over. Experiment `144624` completed after 1,302 seconds with
+231 frames, score 0, no flagged changes, no regressions, and no quality delta;
+Jabberwock judged it inconclusive and denied adoption. This is not learning.
+The broad selection `144855` has since entered the ordinary standing-concern
+path: request `145101` completed and clarification request `145140` is running
+with `TeacherTransportError`, attempt count 2, and a live `io_pending` host
+action. I am preserving that active Qwen call.
+
+That request also exposed the duplicate side of the handoff fix: after reload,
+the still-unmarked selection could satisfy the new direct-dispatch rule even
+though its promoted StandingConcern already owns requests. I extended the
+rule's mint-once guards to require that there be no request linked directly to
+the selection, directly to its opened concern, or through a promoted standing
+concern. Three focused tests pass: current-operation first dispatch, refresh
+of the stale seed rule on resume, and suppression of a duplicate when a
+standing-lineage request already exists. JSON validation and `git diff
+--check` pass. The live daemon still has the old rule body. After `145140` and
+any linked clarification drain, reload from checkpoint and verify the rule
+refreshes without duplicating `145101`/`145140`; verify a subsequent fresh
+selection mints exactly one directly linked TeacherRequest. Keep all proposals
+provisional until independent replay and post-reload Qwen-free transfer.
+
+**Independent audit of Qwen's cross-family diagnosis (2026-12-15, 10:57 AEDT):**
+the second clarification evidence `145167` still labels the proposal ambiguous
+and repeats the claim that no subtask decomposition ran. That claim is not
+supported by the supplied dispatch trace: the trace contains no subtask-node
+fields, so their absence from the trace cannot show that the graph lacks those
+nodes. I traced the actual production caller: `record_bulk_conversation_route`
+calls `enumerate_bulk_conversation_subtasks` independently of `comp_intent`,
+then materializes one `BulkConversationSubtask` per enumerated family. Running
+that graph-owned route on the exact panel prompt in an isolated adapter
+produced six ordered nodes: grounded fact extraction, grounded quantity
+aggregation, requested mapping format, temporal ordering, arithmetic, and
+code generation. The observed reply also contains all six requested outputs.
+
+The panel's row results for this scenario show the fact, quantity, format,
+arithmetic, and code checks passing; the temporal check is a false negative:
+`_bulk_rows` requires the word `first` to occur after the earlier event, while
+the valid answer expresses the order as “Earliest to latest: Inez sent a
+message, then Pavel answered the call.” The current whole-turn failure is
+therefore not evidence that enumeration failed. Qwen's suggested
+`format_transform` family and `gate_status` are not the current graph contract
+(`requested_mapping_format` is the observed family), so this proposal is not
+an executable lesson. I left the panel/RTT scripts untouched. The graph
+curriculum has moved on: selection `145734` chose `multi-ask code request:
+double_value`; TeacherRequest `145745` is running via the standing-concern
+path. Preserve it. Direct selection dispatch and duplicate guards remain on
+disk but unloaded until the active request chain drains.
+
+#### Why teacher calls are atomic, and what must become multi-turn (2026-12-15)
+
+There are two different things called a “turn” in this loop. A graph-owned
+`TeacherRequest` is one durable, asynchronous Qwen completion. That boundary
+makes each attempt, result, error, and adoption decision attributable and
+recoverable. It is not a persistent chat session. When Jabberwock creates a
+clarification child, `teacher_dispatch` reconstructs prior user/evidence
+exchanges only from its explicit graph lineage and supplies that bounded
+history to the next Qwen completion (at most three prior exchanges, subject
+to byte limits). Thus the transport call remains one completion, while a
+clarification chain can carry conversational context. This mechanism is for
+Jabberwock–Qwen negotiation; Qwen's answer is structured evidence, not a
+simulated user-facing assistant turn.
+
+Separately, the current selector chooses one concern at a time and most
+concerns are represented by one prompt. The bulk panel can replay multi-turn
+trajectories, but a single selected concern or a clarification chain does not
+make the learning task itself multi-turn. In particular, the current broad
+whole-turn sample is one user turn containing several asks. A reply that
+handles those asks is bulk, cross-family single-turn behavior—not dialogue
+management. Earlier panel dimensions for context, correction, reference
+resolution, topic shifts, and follow-up repair are the actual multi-turn
+targets.
+
+The atomic TeacherRequest boundary should remain for provenance and safe
+recovery, but the curriculum needs a graph-owned episode/trajectory as the
+unit of practice and evaluation: linked user turns, Jabberwock's own previous
+replies, corrections/follow-ups, and explicit conversation state. Qwen should
+inspect and negotiate a lesson against that complete trajectory, and
+Jabberwock should replay the adopted behavior on unseen multi-turn episodes
+after reload with Qwen disabled. Report both levels distinctly: number of
+Qwen completion calls and number of user/assistant turns in the practice
+episode. Until that exists, do not describe the atomic calls or clarification
+history as evidence of conversational growth.
+
+The approved reply-ablation mixed-delta fix is recorded above: delta assembly
+now enforces `skip_seeds=[]` whenever `variation_op=reply_ablation`, records
+the serving path and guard provenance, and leaves the empty-seed assertion
+intact. The focused composer check and full integration path passed; the
+reported `philosophy` co-removal was not reproduced in this checkout. The
+guard protects the assembled fallback delta, while graph-authored/native
+composer coverage remains a separate limitation to verify if the symptom
+recurs. No live service restart was performed for this documentation update.
+
+#### Role-separated practice episodes in the selected Qwen request (2026-12-15, 11:13 AEDT)
+
+The panel already stores `observed_dialogue` as ordered user/Jabberwock turns,
+but the selector previously copied only the compact `SelfConcern.content`
+into its opened concern. The seeded request therefore asked Qwen about a
+single text prompt; even when that text mentioned earlier turns, Qwen did not
+receive them as the actual role-separated episode. This was the concrete
+handoff gap behind repeated single-turn curriculum requests.
+
+I changed Jabberwock's selection path to carry the selected multi-turn case's
+exact `observed_dialogue` and an explicit `task_dialogue_required` flag onto
+the opened concern. The graph-authored initial and follow-up TeacherRequest
+rules copy those fields onto each request. The dispatcher validates the
+ordered user/assistant sequence, prepends it to any graph-linked
+Jabberwock–Qwen negotiation history, includes the combined history digest in
+the normal request provenance, and records a distinct
+`task_episode.v1`/`task_episode_plus_parent_exchanges.v1` history profile.
+The structured Qwen instruction identifies those messages as archived
+Qwen-free task evidence, not fresh instructions to answer. A malformed,
+missing, overlong, or one-turn transcript on a trajectory-required request
+closes as explicit unavailable evidence; it cannot silently fall back to a
+context-free Qwen request. Negotiation turn indices exclude task-episode turns.
+Qwen's bounded history envelope now permits the six task messages and up to
+three linked negotiation exchanges while retaining its existing byte limits.
+
+Focused tests cover selector-to-concern transcript carry, graph rule
+propagation, task transcript plus clarification ordering, fail-closed
+validation, Qwen history bounds, and existing linked-dialogue behavior: 14
+passed. `py_compile`, seed JSON parsing, and `git diff --check` pass. This is
+not yet live: all three user services are active, there are no active
+TeacherRequests, but conversation Experiment `145751` is running with paired
+child processes `1457757`/`1457761`. Preserve that replay; load the changes only
+after the experiment and children are terminal. Then verify a fresh Jabberwock
+selection of a `multi-turn` or `whole-turn mixed conversation` concern carries
+the exact transcript through the first Qwen request and any clarification,
+and that the recorded digest/profile matches it. Current Qwen-free breadth
+remains 0/4 complete mixed-family conversations; no growth claim follows from
+this plumbing change.

@@ -28,9 +28,10 @@ MAX_BYTES = 64 * 1024
 
 
 CALL_JOURNAL_ENV = "OCELOT_QWEN_CALL_JOURNAL"
-MAX_CALLS_PER_ATTEMPT = 3
-# A graph request has two bounded attempts, and each ask_with_tools pass uses
-# at most a planner, a tool summary, and one structured evidence completion.
+# Each tool-enabled attempt allows at most three bounded tool-planning rounds,
+# one tool-free summary, and one structured evidence completion.
+MAX_CALLS_PER_ATTEMPT = 5
+# A graph request has two bounded attempts; journals enforce their combined cap.
 MAX_CALLS_PER_SLOT = 2 * MAX_CALLS_PER_ATTEMPT
 
 
@@ -60,6 +61,26 @@ def _code_write_instruction(candidate_interpretation: Mapping[str, Any]) -> str:
             "None, lists, and dictionaries. Treat the function as a proposal only; "
             "Jabberwock runs the independent evaluator and decides whether it can "
             "retain the construction.")
+    if evaluator_id == "scalar_multiplication.v1":
+        program_task = str(
+            candidate_interpretation.get("program_task_content") or "").strip()
+        return (
+            "This programming request is bound to evaluator "
+            "scalar_multiplication.v1, whose independent cases check a "
+            "one-argument double_value function returning exactly two times "
+            "its input. Use program_task_content as the exact task and confirm "
+            "it matches that contract; question_content supplies the original "
+            "multi-ask context. The task is: " + program_task + ". If the task "
+            "does not match, return no construction. If it matches, put exactly "
+            "one complete runnable Python function in "
+            "candidate_constructions[0].pattern, with the exact requested "
+            "function and parameter names and one return expression multiplying "
+            "the parameter by the literal factor 2. Name the candidate exactly "
+            "'code-write construction'. Do not return best-effort code for a "
+            "different behavior. Include varied boundary examples in evidence; "
+            "the registered evaluator cases are hidden from Qwen. This is a "
+            "proposal only: Jabberwock's isolated execution, code reader/writer "
+            "round-trip, and graph decision determine whether it is retained.")
     return (
         "This programming request has no recognized registered evaluator. Do not "
         "propose executable code or claim it is verifiable. Return no construction; "
@@ -113,6 +134,53 @@ def call_diagnostics(response):
         }
     except (KeyError, IndexError, TypeError, AttributeError):
         return {"response_shape": "invalid"}
+
+
+def _bounded_tool_findings(findings, byte_limit):
+    """Keep a useful, explicitly compacted tool transcript within a byte budget.
+
+    Tool outputs are individually bounded, but several repository reads can
+    still overflow the final structured-evidence request when earlier dialogue
+    is also included. Preserve each tool name and a beginning/end excerpt, then
+    shrink evenly until the serialized transcript fits exactly.
+    """
+    rows = []
+    for finding in findings:
+        if not isinstance(finding, Mapping):
+            continue
+        rows.append({
+            "tool": str(finding.get("tool") or "unknown")[:80],
+            "output": str(finding.get("output") or ""),
+        })
+    if not rows or byte_limit <= 0:
+        return []
+
+    def clip(value, limit):
+        raw = value.encode("utf-8")
+        if len(raw) <= limit:
+            return value
+        marker = "\n[…tool output compacted…]\n"
+        marker_bytes = marker.encode("utf-8")
+        available = max(0, limit - len(marker_bytes))
+        head_bytes = available * 2 // 3
+        tail_bytes = available - head_bytes
+        head = raw[:head_bytes].decode("utf-8", errors="ignore")
+        tail = raw[-tail_bytes:].decode("utf-8", errors="ignore") if tail_bytes else ""
+        return head + marker + tail
+
+    output_limit = max(0, byte_limit // len(rows) - 128)
+    for row in rows:
+        row["output"] = clip(row["output"], output_limit)
+    encoded_size = lambda: len(json.dumps(
+        rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    while encoded_size() > byte_limit and output_limit > 0:
+        output_limit = max(0, output_limit - 128)
+        for finding in rows:
+            finding["output"] = clip(finding["output"], output_limit)
+    if encoded_size() > byte_limit:
+        # Names and JSON framing alone can exceed a tiny remaining budget.
+        return []
+    return rows
 
 
 class QwenTeacher:
@@ -179,11 +247,46 @@ class QwenTeacher:
         })
         return response
 
-    def _lesson(self, question, schema, instruction):
+    @staticmethod
+    def _bounded_dialogue_history(history):
+        if history is None:
+            return []
+        # A selected multi-turn practice episode may contain up to three
+        # user/Jabberwock exchanges. Add up to three graph-linked
+        # Jabberwock/Qwen negotiation exchanges without flattening either
+        # sequence into one synthetic message.
+        if not isinstance(history, (list, tuple)) or len(history) > 12:
+            raise TeacherTransportError("Teacher dialogue history exceeded turn limit")
+        bounded = []
+        expected_role = "user"
+        for item in history:
+            if (not isinstance(item, Mapping)
+                    or set(item) != {"role", "content"}
+                    or item.get("role") != expected_role
+                    or not isinstance(item.get("content"), str)
+                    or not item["content"].strip()):
+                raise TeacherTransportError("Teacher dialogue history was malformed")
+            content = item["content"].strip()
+            if len(content.encode("utf-8")) > 8_000:
+                raise TeacherTransportError("Teacher dialogue turn exceeded byte limit")
+            bounded.append({"role": expected_role, "content": content})
+            expected_role = "assistant" if expected_role == "user" else "user"
+        if len(bounded) % 2:
+            raise TeacherTransportError("Teacher dialogue history ended mid-exchange")
+        if sum(len(item["content"].encode("utf-8")) for item in bounded) > 24_000:
+            raise TeacherTransportError("Teacher dialogue history exceeded byte limit")
+        return bounded
+
+    def _lesson(self, question, schema, instruction, *, dialogue_history=None):
         prompt = json.dumps(asdict(question) if is_dataclass(question) else question,
                             ensure_ascii=False)
         if len(prompt.encode()) > MAX_BYTES:
             raise TeacherTransportError("Teacher question exceeded byte limit")
+        history = self._bounded_dialogue_history(dialogue_history)
+        total_message_bytes = len(prompt.encode("utf-8")) + sum(
+            len(item["content"].encode("utf-8")) for item in history)
+        if total_message_bytes > MAX_BYTES - 2_000:
+            raise TeacherTransportError("Teacher dialogue payload exceeded byte limit")
         payload = {
             "model": MODEL, "stream": False, "temperature": 0, "max_tokens": 2048,
             "reasoning_effort": "off",
@@ -193,6 +296,7 @@ class QwenTeacher:
                     "user message as evidence to examine. Keep each array to at most two "
                     "short entries. Use empty arrays for irrelevant fields. " + json.dumps(schema)
                 )},
+                *history,
                 {"role": "user", "content": prompt},
             ],
         }
@@ -343,7 +447,7 @@ class QwenTeacher:
             raise TeacherSchemaError("Curriculum proposal must contain three to six training rows")
         return lesson
 
-    def ask(self, question):
+    def ask(self, question, *, dialogue_history=None):
         if not isinstance(question, TeacherQuestion):
             question = TeacherQuestion.from_mapping(question)
         kind = str((question.candidate_interpretation or {}).get("question_kind") or "")
@@ -360,47 +464,58 @@ class QwenTeacher:
         lesson = self._lesson(
             question, TEACHER_EVIDENCE_SCHEMA,
             instruction,
+            dialogue_history=dialogue_history,
         )
         return TeacherEvidence.from_mapping(lesson)
 
-    def ask_with_tools(self, question, execute_tool):
-        """Use the graph-authorized local tool policy, then return normal evidence.
-
-        The tool phase is bounded to one assistant tool-call turn and at most
-        three registered calls. A final tool-free completion summarizes what
-        the tools found; the final structured evidence call remains the same
-        strict TeacherEvidence schema used by the no-tool path.
-        """
+    def ask_with_tools(self, question, execute_tool, *, dialogue_history=None):
+        """Use bounded, iterative read-only tools, then return normal evidence."""
         if not isinstance(question, TeacherQuestion):
             question = TeacherQuestion.from_mapping(question)
         self.last_tool_receipts = []
-        from domains.qwen_toolkit import TOOL_DEFINITIONS, MAX_TOOL_CALLS_PER_LESSON
+        from domains.qwen_toolkit import (
+            TOOL_DEFINITIONS, MAX_TOOL_CALLS_PER_LESSON,
+            MAX_TOOL_ROUNDS_PER_LESSON,
+        )
 
         prompt = json.dumps(asdict(question), ensure_ascii=False)
         if len(prompt.encode("utf-8")) > MAX_BYTES:
             raise TeacherTransportError("Teacher question exceeded byte limit")
+        history = self._bounded_dialogue_history(dialogue_history)
+        if (len(prompt.encode("utf-8")) + sum(
+                len(item["content"].encode("utf-8")) for item in history)
+                > MAX_BYTES - 2_000):
+            raise TeacherTransportError("Teacher dialogue payload exceeded byte limit")
         # Qwen sometimes answered source-grounded clarification questions from
         # search snippets even when the graph explicitly asked for bounded
         # line reads. Search output can locate a consumer, but it cannot show
         # enough surrounding control flow to resolve those assumptions. When
         # the graph names that missing evidence, steer the tool budget toward
         # the registered range reader before Qwen spends calls on more search.
+        evidence_context = "\n".join(
+            [prompt, *(item["content"] for item in history)]).casefold()
         range_evidence_required = any(
-            marker in prompt.casefold() for marker in (
+            marker in evidence_context for marker in (
                 "line-range read", "line-range reads", "read_repo_file",
                 "bounded line range", "bounded line-range",
                 "exact matching code path")) or (
-                    "record_bulk_conversation_route" in prompt
-                    and "_release_bulk_compound_response" in prompt) or (
-                        "Current production consumer boundary:" in prompt
-                        and ".py:" in prompt)
+                    "record_bulk_conversation_route" in evidence_context
+                    and "_release_bulk_compound_response" in evidence_context) or (
+                        "current production consumer boundary:" in evidence_context
+                        and ".py:" in evidence_context)
         tool_guidance = (
             "You are Qwen, helping Jabberwock with one graph-selected local "
             "learning request. You may inspect the Ocelot project with the "
             "registered read/search tools and run short Python in an isolated "
             "read-only sandbox. Use tools only when they help this request. "
             "Do not claim that Jabberwock has learned or adopted anything. "
-            "After inspecting evidence, summarize your findings briefly."
+            "You may use up to six tool calls across three bounded planning "
+            "rounds. After each result, decide whether the key uncertainty is "
+            "resolved; if not, make a focused follow-up call, such as reading "
+            "the exact consumer after a search locates it. Do not repeat a "
+            "search when a bounded symbol or line-range read can establish the "
+            "control flow. Stop when evidence is sufficient or the explicit "
+            "budget is exhausted, then summarize findings and remaining gaps."
         )
         if range_evidence_required:
             tool_guidance += (
@@ -418,38 +533,48 @@ class QwenTeacher:
             )
         messages = [
             {"role": "system", "content": tool_guidance},
+            *history,
             {"role": "user", "content": prompt},
         ]
-        first = self._complete({
-            "model": MODEL, "stream": False, "temperature": 0,
-            # Tool planning may need a longer JSON/tool-call envelope when
-            # Jabberwock supplies a full promoted concern and task context.
-            # A 768-token ceiling caused valid local Qwen plans to terminate
-            # with finish_reason=length; treating those as teacher failures
-            # discarded the whole graph-owned request before Jabberwock could
-            # inspect any evidence.
-            "max_tokens": 1536, "reasoning_effort": "off",
-            "messages": messages, "tools": TOOL_DEFINITIONS,
-            "tool_choice": "auto",
-        })
-        try:
-            if first.get("model") != MODEL:
-                raise TeacherTransportError("Arcangel returned a different model")
-            choice = first["choices"][0]
-            assistant = choice["message"]
-            tool_calls = assistant.get("tool_calls") or []
-            finish_reason = choice.get("finish_reason")
-            if finish_reason not in {"stop", "tool_calls"}:
-                raise TeacherTransportError("Arcangel returned an incomplete tool-planning response")
-            if not isinstance(tool_calls, list) or len(tool_calls) > 16:
-                raise TeacherTransportError("Arcangel exceeded the tool-call response limit")
-        except (KeyError, IndexError, TypeError, AttributeError) as exc:
-            raise TeacherTransportError("Arcangel returned an invalid tool response") from exc
-
         findings = []
         receipts = []
-        analysis = str(assistant.get("content") or "")[:2_000]
-        if tool_calls:
+        analysis = ""
+        tool_calls_executed = 0
+        tool_rounds = 0
+        got_final_analysis = False
+        for _round in range(MAX_TOOL_ROUNDS_PER_LESSON):
+            response = self._complete({
+                "model": MODEL, "stream": False, "temperature": 0,
+                # Preserve enough output for Qwen to plan focused tool calls
+                # from a full promoted concern and prior dialogue.
+                "max_tokens": 1536, "reasoning_effort": "off",
+                "messages": messages, "tools": TOOL_DEFINITIONS,
+                "tool_choice": "auto",
+            })
+            try:
+                if response.get("model") != MODEL:
+                    raise TeacherTransportError("Arcangel returned a different model")
+                choice = response["choices"][0]
+                assistant = choice["message"]
+                if not isinstance(assistant, Mapping):
+                    raise TypeError("assistant message must be an object")
+                tool_calls = assistant.get("tool_calls") or []
+                finish_reason = choice.get("finish_reason")
+                if finish_reason not in {"stop", "tool_calls"}:
+                    raise TeacherTransportError(
+                        "Arcangel returned an incomplete tool-planning response")
+                if not isinstance(tool_calls, list) or len(tool_calls) > 16:
+                    raise TeacherTransportError(
+                        "Arcangel exceeded the tool-call response limit")
+            except (KeyError, IndexError, TypeError, AttributeError) as exc:
+                raise TeacherTransportError("Arcangel returned an invalid tool response") from exc
+
+            if not tool_calls:
+                analysis = str(assistant.get("content") or "")[:2_000]
+                got_final_analysis = True
+                break
+
+            tool_rounds += 1
             messages.append({
                 "role": "assistant", "content": assistant.get("content") or "",
                 "tool_calls": tool_calls,
@@ -458,7 +583,7 @@ class QwenTeacher:
                 function = call.get("function") if isinstance(call, dict) else None
                 name = function.get("name") if isinstance(function, dict) else ""
                 call_id = str(call.get("id") or "")[:120] if isinstance(call, dict) else ""
-                if index >= MAX_TOOL_CALLS_PER_LESSON:
+                if tool_calls_executed >= MAX_TOOL_CALLS_PER_LESSON:
                     bounded_output = "Tool call skipped: per-lesson tool budget exhausted."
                     findings.append({"tool": str(name)[:80], "output": bounded_output})
                     messages.append({
@@ -466,6 +591,7 @@ class QwenTeacher:
                         "name": str(name)[:80], "content": bounded_output,
                     })
                     continue
+                tool_calls_executed += 1
                 raw_args = function.get("arguments", "{}") if isinstance(function, dict) else "{}"
                 try:
                     arguments = (json.loads(raw_args) if isinstance(raw_args, str)
@@ -488,10 +614,17 @@ class QwenTeacher:
                     "role": "tool", "tool_call_id": call_id,
                     "name": str(name)[:80], "content": bounded_output,
                 })
-            # One final tool-free pass is the end of the orchestration budget.
+
+            if (tool_calls_executed >= MAX_TOOL_CALLS_PER_LESSON
+                    or tool_rounds >= MAX_TOOL_ROUNDS_PER_LESSON):
+                break
+
+        if not got_final_analysis and tool_rounds:
+            # A final tool-free pass summarizes the bounded tool transcript,
+            # whether Qwen used all calls or reached the round limit.
             follow = self._complete({
                 "model": MODEL, "stream": False, "temperature": 0,
-                "max_tokens": 768, "reasoning_effort": "off",
+                "max_tokens": 1024, "reasoning_effort": "off",
                 "messages": messages, "tool_choice": "none",
             })
             try:
@@ -501,11 +634,44 @@ class QwenTeacher:
             except (KeyError, IndexError, TypeError, AttributeError) as exc:
                 raise TeacherTransportError("Arcangel returned an invalid tool summary") from exc
 
-        context = {
-            "teacher_question": asdict(question),
-            "qwen_tool_summary": analysis,
-            "tool_findings": findings,
+        question_payload = asdict(question)
+        base_context = {
+            "teacher_question": question_payload,
+            "qwen_tool_summary": analysis[:2_000],
         }
+        history_bytes = sum(
+            len(item["content"].encode("utf-8")) for item in history)
+        max_prompt_bytes = MAX_BYTES - 2_000 - history_bytes
+        base_bytes = len(json.dumps(
+            base_context, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+        if base_bytes > max_prompt_bytes:
+            # The question itself was already checked against this same bound;
+            # when wrapping it with the tool summary leaves too little room,
+            # shorten the summary first and preserve the graph-selected request.
+            question_bytes = len(json.dumps(
+                question_payload, ensure_ascii=False,
+                separators=(",", ":")).encode("utf-8"))
+            summary_budget = max(0, max_prompt_bytes - question_bytes - 128)
+            summary_raw = str(analysis or "").encode("utf-8")[:summary_budget]
+            base_context["qwen_tool_summary"] = summary_raw.decode(
+                "utf-8", errors="ignore")
+            base_bytes = len(json.dumps(
+                base_context, ensure_ascii=False,
+                separators=(",", ":")).encode("utf-8"))
+        # Leave room for the JSON field framing and compact the tool transcript
+        # against the *remaining* request/history budget. This prevents a
+        # valid multi-turn clarification from exhausting its retry allowance
+        # after several individually bounded repository reads.
+        if base_bytes + 256 > max_prompt_bytes:
+            # Near the hard ceiling, the original graph request and dialogue
+            # history take priority over a tool transcript wrapper.
+            context = question
+        else:
+            findings_budget = max(0, max_prompt_bytes - base_bytes - 256)
+            context = {
+                **base_context,
+                "tool_findings": _bounded_tool_findings(findings, findings_budget),
+            }
         kind = str((question.candidate_interpretation or {}).get("question_kind") or "")
         instruction = (
             _code_write_instruction(question.candidate_interpretation or {})
@@ -517,6 +683,7 @@ class QwenTeacher:
         )
         lesson = self._lesson(
             context, TEACHER_EVIDENCE_SCHEMA, instruction,
+            dialogue_history=history,
         )
         self.last_tool_receipts = receipts
         return TeacherEvidence.from_mapping(lesson)

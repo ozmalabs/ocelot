@@ -28,7 +28,11 @@ MAX_READ_BYTES = 32_000
 MAX_RANGE_SOURCE_BYTES = 4_000_000
 MAX_READ_LINES = 400
 MAX_CODE_BYTES = 6_000
-MAX_TOOL_CALLS_PER_LESSON = 3
+# A graph-owned teacher request may need several targeted reads after its first
+# search locates the relevant consumer. Keep both total calls and planning
+# rounds bounded while allowing Qwen to inspect evidence iteratively.
+MAX_TOOL_CALLS_PER_LESSON = 6
+MAX_TOOL_ROUNDS_PER_LESSON = 3
 
 TOOL_DEFINITIONS = [
     {

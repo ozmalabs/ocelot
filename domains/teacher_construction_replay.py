@@ -16,7 +16,7 @@ from typing import Any
 
 
 EVALUATOR_ID = "qwen_temporal_construction.v2"
-SELF_CURRICULUM_EVALUATOR_ID = "qwen_bulk_conversation.v1"
+SELF_CURRICULUM_EVALUATOR_ID = "qwen_self_curriculum_selection.v2"
 _BULK_CONVERSATION_EVALUATOR_ID = "qwen_bulk_conversation.v2"
 _SUBTASK_ENUMERATION_EVALUATOR_ID = "qwen_conversation_subtask_enumeration.v1"
 _TEMPORAL_FOLLOWUP_EVALUATOR_ID = "qwen_temporal_event_followup.v1"
@@ -25,7 +25,7 @@ _GROUNDED_DIALOGUE_CONTEXT_OPERATION = "grounded_dialogue_context_and_correction
 _CONTEXT_FACT_LOOKUP_EVALUATOR_ID = "qwen_conversation_context_fact_lookup.v1"
 _CONTEXT_FACT_LOOKUP_OPERATION = "grounded_dialogue_context_fact_lookup"
 _MULTIASK_CODE_EVALUATOR_ID = "qwen_multiask_code_shape_coverage.v3"
-SELF_CURRICULUM_OPERATION = "generalize_conversation_skill_across_batch"
+SELF_CURRICULUM_OPERATION = "select_curriculum_concern_from_reflective_learning_request"
 BULK_CONVERSATION_OPERATION = "bulk_conversational_intent_preservation"
 RETRY_DELAY_SECONDS = 60.0
 _HELD_OUT = (
@@ -47,6 +47,13 @@ _SELF_CURRICULUM_HELD_OUT = (
     "I need you to select an ability using your open concerns.",
     "I would like you to pick a skill for your own practice from your recent conversation gaps.",
     "Choose one capability to improve from your unresolved conversation concerns.",
+    "I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already know and where you are uncertain, and tell me what you think you should learn or practice next. Ask for local Qwen help only if you decide you need it.",
+    "Pick something you are unsure about and work on improving it.",
+    "Review your failed turn and decide what to learn next.",
+)
+_SELF_CURRICULUM_NEGATIVE_CONTROLS = (
+    "What is a jabberwock?",
+    "Choose a route you are unsure about.",
 )
 
 
@@ -348,14 +355,27 @@ def _evaluate_after_candidate(earlier_slot: str) -> list[dict]:
 
 
 def _compile_self_curriculum_candidate(attrs: dict) -> bool:
-    """Recognize a Qwen proposal for generalizing over a conversation batch."""
-    name = str(attrs.get("name") or "").lower()
+    """Recognize Qwen's graph-selected self-curriculum routing proposal."""
+    name = " ".join(str(attrs.get("name") or "").casefold().split())
     pattern = str(attrs.get("pattern") or "").lower()
-    return (
+    batch_candidate = (
         "conversation" in name
         and any(word in name for word in ("bulk", "batch", "portfolio", "general"))
         and any(word in pattern for word in ("multiple", "diverse", "across"))
     )
+    curriculum_candidate = (
+        name == "self-directed learning capability"
+        and (
+            ("self_improvement" in pattern
+             and "self_curriculum_teacher_dispatch" in pattern
+             and "transfer examples" in pattern)
+            or ("select_curriculum_concern_from_reflective_learning_request"
+                in pattern
+                and "diversity-aware selection" in pattern
+                and "unresolved concerns store" in pattern)
+        )
+    )
+    return batch_candidate or curriculum_candidate
 
 
 def _compile_bulk_conversation_candidate(attrs: dict) -> bool:
@@ -1007,27 +1027,65 @@ def _temporal_case(sentence: str, connective: str, expected_first: str) -> bool:
 
 
 def _evaluate_self_curriculum_cases(adapter: Any) -> list[dict]:
-    """Replay hidden language transfers through the production comprehension."""
+    """Replay reflective learning requests and unrelated controls Qwen-free."""
     from domains.comprehend_text import comprehend_text
     from domains.conversation_action import select_curriculum_concerns
+    from substrate.world_adapter import WorldAdapter
 
     results = []
     for sentence in _SELF_CURRICULUM_HELD_OUT:
         comp = comprehend_text(adapter, sentence)
         dispatch = comp.dispatch or {}
-        selected = select_curriculum_concerns(adapter)
-        selection_valid = (len(selected) >= 3 and len({
-            str(attrs.get("kind") or "") for _node, attrs in selected}) >= 1)
         passed = (dispatch.get("path") == "satisfiable"
-                  and dispatch.get("target") == "self_curriculum"
-                  and selection_valid)
+                  and dispatch.get("target") == "self_curriculum")
         results.append({
             "sentence": sentence,
-            "expected": "satisfiable:self_curriculum with a diverse concern batch",
-            "actual": (f"{dispatch.get('path')}:{dispatch.get('target')}; "
-                      f"selected={[int(node.value) for node, _attrs in selected]}"),
+            "expected": "satisfiable:self_curriculum",
+            "actual": f"{dispatch.get('path')}:{dispatch.get('target')}",
             "passed": passed,
         })
+    for sentence in _SELF_CURRICULUM_NEGATIVE_CONTROLS:
+        comp = comprehend_text(adapter, sentence)
+        dispatch = comp.dispatch or {}
+        passed = not (
+            dispatch.get("path") == "satisfiable"
+            and dispatch.get("target") == "self_curriculum")
+        results.append({
+            "sentence": sentence,
+            "expected": "must not dispatch to self_curriculum",
+            "actual": f"{dispatch.get('path')}:{dispatch.get('target')}",
+            "passed": passed,
+        })
+    # The production concern pool may be exhausted after a long unattended
+    # run. Exercise the actual graph selector against an isolated held-out
+    # profile so empty live state is not misreported as a selector defect.
+    profile = WorldAdapter(seeds=())
+    for index, (kind, content) in enumerate((
+            ("reply_fix", "Conversation reply quality loses context after correction."),
+            ("unanswered", "Source evidence facts are missing from an unanswered reply."),
+            ("code_write", "Programming code requests have no held arithmetic construction.")),
+            start=1):
+        profile.s.add_node("SelfConcern", {
+            "status": "noted", "source": "conversation", "kind": kind,
+            "priority": 10 - index, "content": content,
+        })
+    selected = select_curriculum_concerns(
+        profile, limit=3, framing="programming code generation")
+    selected_kinds = {str(attrs.get("kind") or "")
+                      for _node, attrs in selected}
+    selected_first_family = (str(selected[0][1].get("kind") or "")
+                             if selected else "")
+    selection_passed = (len(selected) == 3 and len(selected_kinds) == 3
+                        and selected_first_family == "code_write")
+    results.append({
+        "sentence": "isolated held-out concern profile",
+        "expected": ("three distinct families selected, with the programming "
+                     "concern ranked first for programming/code framing"),
+        "actual": {"selected_count": len(selected),
+                   "selected_families": sorted(selected_kinds),
+                   "first_family": selected_first_family},
+        "passed": selection_passed,
+    })
     return results
 
 
@@ -1070,16 +1128,6 @@ def evaluate_pending(adapter: Any) -> int:
                 evaluator = lambda: _evaluate_self_curriculum_cases(adapter)
                 connective = "self_curriculum"
                 operation = SELF_CURRICULUM_OPERATION
-                if any(
-                    adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
-                    and adapter.s.node(n)["attrs"].get("operation") == operation
-                    for n in adapter.s.nodes("IndependentConstructionReplayWitness")
-                    if adapter.s.has_node(n)
-                ):
-                    # This evaluator produces one operation-level witness. A
-                    # failed semantic replay is also terminal for this exact
-                    # evaluator version; a revised evaluator gets a new ID.
-                    continue
             elif _compile_bulk_conversation_candidate(pa):
                 evaluator_id = _BULK_CONVERSATION_EVALUATOR_ID
                 evaluator = lambda: _evaluate_bulk_conversation_cases(adapter)

@@ -183,8 +183,15 @@ def test_seed_rule_reconciliation_refreshes_a_changed_rule_body_leak_free():
         if r.get("active") and r.get("name") == "note_unresolved_topic_gap":
             a.inner.remove_rule(i)
     a.inner.load_seed_manifest({"id": "gap_awareness", "rules": [stale]}, a.agent)
+    # A prior partial migration can leave both the stale checkpoint body and
+    # the corrected body active under one name. Reconciliation must remove the
+    # stale duplicate instead of considering only whichever copy appears first.
+    a.inner.load_seed_manifest({"id": "gap_awareness", "rules": [target]}, a.agent)
+    before = [r for r in a.inner.export_rules()
+              if r.get("active") and r.get("name") == "note_unresolved_topic_gap"]
+    assert len(before) == 2
 
-    # Reconcile -> detects the body diff -> refreshes to the FILE version.
+    # Reconcile -> keeps one exact FILE body and tombstones the stale duplicate.
     n = jd._reconcile_seed_rules(a)
     assert n >= 1, "a changed rule body must be refreshed from the seed file"
     live = [r for r in a.inner.export_rules()

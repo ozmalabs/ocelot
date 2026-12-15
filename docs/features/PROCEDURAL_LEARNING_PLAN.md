@@ -919,6 +919,35 @@ test passes after the correction. The planner, process-lifting, process-transfer
 and engine-provenance suites now pass together (88 passed, 1 skipped). The
 complete Rust library suite passes as well (927 passed, 4 ignored).
 
+Validation update — 2026-12-15: after integrating source-assisted branch
+transfer and the held-out expansion/recovery fixture, the complete planner
+module passes (64 passed), and the process-lifting, process-transfer and
+engine-provenance modules pass together (70 passed, 1 skipped). The Rust
+library suite passes (927 passed, 4 ignored). The held-out native test now
+qualifies an expanded target from two source domains and a third target
+history, invokes its guarded recovery action, and resumes the parent path; the
+paired simplification fixture also passes both relational-accounting variants
+after checkpoint reload. Response-inhibition lookup now ignores historical or
+cancelled same-name requests from other epochs while retaining refusal when
+multiple live same-epoch requests match. This closes the focused fixture and
+runtime boundary checks, not the broader frozen-population, repeated-trial or
+break-even gates listed below.
+
+The linked developmental teaching checks also pass (22 tests across program
+replay, Qwen dialogue and native teacher dispatch). The dialogue clarification
+now explicitly identifies its last allowed exchange, and the selected
+conversation proposal test still requires a distinct independent replay before
+adoption or challenge. These checks preserve the judgment boundary for the
+tested conversation task; they remain separate from the acquired procedure
+revision comparison and do not establish domain-general independent judgment.
+The wider mixed-checkout regression sweep of conversation, experiment,
+self-concern and teaching modules yielded 43 passed and 3 failed. The failures
+are `test_composer_selected_from_grounded_experiment_relations`,
+`test_full_self_experiment_loop_offline` and
+`test_promotion_directs_the_experiment_at_the_request_content`; these are
+outside the procedural-learning suites and remain open in the shared teaching
+worktree.
+
 - [x] Preserve the qualified source program and extract a candidate with
   roles for observations, actions and desired consequences. Keep causal
   dependencies, ordering, feedback, termination and required constraints.

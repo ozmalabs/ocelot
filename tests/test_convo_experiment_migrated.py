@@ -202,6 +202,9 @@ def test_flag_promote_experiment_judge_adopt_closes(agent, tmp_path):
     assert da.get("ablation") == 1.0
     assert json.loads(da.get("add_rules") or "[]") == []
     assert json.loads(da.get("skip_seeds") or "[]") == []
+    assert da.get("variation_op") == "reply_ablation", da
+    assert da.get("composer_served_by") == "python_fallback", da
+    assert da.get("single_intervention_guard") == "reply_ablation_no_seed_skip.v1", da
 
     # dispatch: real subprocess, production path
     status = _dispatch_until(agent, tmp_path / "runs", exp)

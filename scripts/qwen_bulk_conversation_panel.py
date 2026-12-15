@@ -1326,18 +1326,30 @@ def _evaluate_pinned(checkpoint, source_checkpoint, checkpoint_digest, portfolio
         dialogue, f"{checkpoint_digest}:{time.time_ns()}")
 
     trace_by_prompt = {}
+    dialogue_by_scenario = {}
+    scenario_by_prompt = {}
     for scenario in diagnostic_traces:
+        label = str(scenario.get("scenario") or "")
+        observed = []
         for turn in scenario.get("turns", []):
             prompt = turn.get("question")
             if isinstance(prompt, str):
+                scenario_by_prompt.setdefault(prompt, label)
+                observed.append({"role": "user", "text": prompt})
+                reply_text = turn.get("reply")
+                if isinstance(reply_text, str):
+                    observed.append({"role": "assistant", "text": reply_text})
                 compact = _compact_trace(turn.get("trace"))
                 if compact is not None:
                     compact["transport_status"] = turn.get("turn_status")
                 trace_by_prompt.setdefault(prompt, compact)
+        if label and observed:
+            dialogue_by_scenario[label] = observed
 
     rows = [
         {
             "dimension": "semantic answer grounding",
+            "scenario": "semantic_answer_grounding",
             "prompt": first_prompt,
             "reply": first,
             "passed": _contains_all(first, "Mei shopped", "first"),
@@ -1435,7 +1447,26 @@ def _evaluate_pinned(checkpoint, source_checkpoint, checkpoint_digest, portfolio
     rows.extend(portfolio_rows)
     rows.extend(mixed_conversation_rows)
     for row in rows:
-        row["dispatch_trace"] = trace_by_prompt.get(row.get("prompt"))
+        prompt = row.get("prompt")
+        scenario = str(row.get("scenario") or "")
+        if scenario not in dialogue_by_scenario:
+            scenario = scenario_by_prompt.get(prompt, "")
+        observed = dialogue_by_scenario.get(scenario)
+        if observed:
+            # Keep context only through this case's current user turn. In
+            # particular, do not expose a later correction or follow-up while
+            # diagnosing an earlier turn. The trace carries the actual
+            # Jabberwock reply for each preceding turn, unlike prior_turns,
+            # which contains user text only.
+            matched_prompt = next((index for index in range(0, len(observed), 2)
+                                   if observed[index].get("text") == prompt), None)
+            if matched_prompt is not None:
+                row["observed_dialogue"] = observed[:matched_prompt + 2]
+            else:
+                # An unjoinable row has no safe transcript boundary. Leave it
+                # without dialogue context rather than attaching future turns.
+                row["dialogue_trace_join"] = "prompt_not_in_scenario"
+        row["dispatch_trace"] = trace_by_prompt.get(prompt)
     bulk_turns = [row for row in rows
                   if row["dimension"].startswith("whole-turn ")]
     bulk_subtasks = [row for row in rows

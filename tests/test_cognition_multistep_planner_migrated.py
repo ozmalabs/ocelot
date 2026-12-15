@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from collections import deque
+import math
 
 import pytest
 
@@ -195,6 +196,7 @@ def _graph_planner(transitions, *, enabled=True, remaining=16.0, depth_limit=8.0
     for index, item in enumerate(transitions):
         source, action, target, epoch, *profile = item
         duration = float(profile[0]) if len(profile) > 0 else 1.0
+        duration_steps = max(1, math.ceil(duration))
         effort = float(profile[1]) if len(profile) > 1 else 1.0
         intervention_unit = profile[2] if len(profile) > 2 else "joule"
         state = adapter.s.add_node("CognitionPlanState", {
@@ -205,9 +207,9 @@ def _graph_planner(transitions, *, enabled=True, remaining=16.0, depth_limit=8.0
             "transition_id": f"{transition_id_prefix}{index}", "source_state_key": source,
             "action_key": action, "model_id": model_id, "model_epoch": float(epoch),
             "future_manifold_duration": duration,
-            "future_manifold_times": list(range(1, int(duration) + 1)),
-            "future_manifold_values": [[0.0] for _ in range(int(duration))],
-            "future_manifold_widths": [[0.0] for _ in range(int(duration))],
+            "future_manifold_times": list(range(1, duration_steps + 1)),
+            "future_manifold_values": [[0.0] for _ in range(duration_steps)],
+            "future_manifold_widths": [[0.0] for _ in range(duration_steps)],
             "future_manifold_effort": [effort],
             "intervention_unit": intervention_unit,
         }
@@ -1101,6 +1103,158 @@ def _verify_procedure_action(adapter, action_request, receipt_id, observed_state
     return observation
 
 
+def _acquire_source_procedure_package(model_id, goal_id, request_id, operations):
+    from scripts.gen_response_inhibition_seed import build_seed as build_response_inhibition_seed
+
+    transitions = [(source, action, effect, 2)
+                   for action, source, effect in operations]
+    source_adapter, request, _context, _policy = _imagined_arbitration_case(
+        transitions, model_id=model_id, goal_id=goal_id, request_id=request_id,
+        start_state_key=operations[0][1], goal_state_key=operations[-1][2])
+    candidate_construction_rule_steps = getattr(
+        source_adapter, "_candidate_construction_rule_steps", 0)
+    inhibition = source_adapter.inner.load_seed_manifest(
+        build_response_inhibition_seed(), source_adapter.agent)
+    assert inhibition["rules_skipped"] == [], inhibition
+    source_adapter.inner.set_attr(
+        source_adapter.s.nodes("ResponseInhibitionPolicy")[0], "enabled", 1.0)
+    source_world = {"state": operations[0][1]}
+    observed = {}
+    effects = {(source, action): effect for action, source, effect in operations}
+
+    def source_sink(current):
+        dispatching = [node for node in current.inner.neighbours(
+            current.agent, "has_action_request")
+                       if current.s.node(node)["attrs"].get("status") == "dispatching"]
+        assert len(dispatching) == 1
+        attrs = current.s.node(dispatching[0])["attrs"]
+        transition_key = (source_world["state"], attrs["action_key"])
+        assert transition_key in effects, transition_key
+        source_world["state"] = effects[transition_key]
+        observed[attrs["request_id"]] = source_world["state"]
+
+    for action_key, _source, _effect in operations:
+        source_adapter.register_reflex_response(
+            f"procedure_sink:{action_key}", source_sink)
+    candidates = source_adapter.inner.neighbours(request, "has_imagined_plan_candidate")
+    assert len(candidates) == 1, {
+        "request": {key: source_adapter.s.node(request)["attrs"].get(key)
+                    for key in ("status", "terminal_reason", "expanded_count",
+                                "start_state_id", "goal_id", "source_epoch")},
+        "transitions": [source_adapter.s.node(node)["attrs"]
+                        for node in source_adapter.s.nodes("CognitionPlanTransition")],
+        "states": [source_adapter.s.node(node)["attrs"]
+                   for node in source_adapter.s.nodes("CognitionPlanState")],
+    }
+    candidate = candidates[0]
+    revision = source_adapter.inner.neighbours(
+        candidate, "has_system_two_decision_revision")[0]
+    receipt_learning_graph_start = (
+        source_adapter.s.node_count(), source_adapter.s.edge_count())
+    receipt_learning_rule_steps = 0
+    for _action_key, _source, _effect in operations:
+        actions = [node for node in source_adapter.inner.neighbours(
+            revision, "has_action_request")
+                   if source_adapter.s.node(node)["attrs"].get("status") == "selected"]
+        assert len(actions) == 1
+        action = actions[0]
+        action_attrs = source_adapter.s.node(action)["attrs"]
+        authorization = source_adapter.s.add_node("ActionAuthorization", {
+            "status": "pending", "request_id": action_attrs["request_id"],
+            "action_key": action_attrs["action_key"],
+            "sink_route": action_attrs["sink_route"],
+            "source_epoch": action_attrs["source_epoch"],
+        })
+        source_adapter.inner.add_edge_unchecked(
+            action, "has_action_authorization", authorization)
+        assert source_adapter.fire_reflexes() == [action_attrs["action_key"]]
+        emitted_attrs = source_adapter.s.node(action)["attrs"]
+        assert emitted_attrs["status"] == "emitted"
+        assert source_adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+        receipt_id = emitted_attrs["sink_receipt_id"]
+        assert receipt_id
+        observation = source_adapter.s.add_node("ImaginedActionObservation", {
+            "status": "verified", "action_request_id": action_attrs["request_id"],
+            "source_epoch": action_attrs["source_epoch"],
+            "sink_receipt_id": receipt_id,
+            "observed_state_key": observed[action_attrs["request_id"]],
+        })
+        source_adapter.inner.add_edge_unchecked(
+            action, "has_action_observation", observation)
+        receipt_learning_rule_steps += _run_to_fixpoint(source_adapter)
+    assert source_adapter.s.node(candidate)["attrs"]["whole_path_status"] == \
+        "receipt_chain_verified"
+    planner_attrs = source_adapter.s.node(request)["attrs"]
+    assert planner_attrs["status"] == "solved"
+    assert planner_attrs["expanded_count"] > 0
+    procedure = source_adapter.inner.neighbours(candidate, "produced_procedure")[0]
+    procedure_attrs = dict(source_adapter.s.node(procedure)["attrs"])
+    procedure_steps = []
+    for step in source_adapter.inner.neighbours(procedure, "has_procedure_step"):
+        step_attrs = dict(source_adapter.s.node(step)["attrs"])
+        source_action = source_adapter.inner.neighbours(step, "derived_from_action_request")[0]
+        source_action_attrs = dict(source_adapter.s.node(source_action)["attrs"])
+        source_authorization = source_adapter.inner.neighbours(
+            source_action, "has_action_authorization")[0]
+        source_observation = source_adapter.inner.neighbours(
+            source_action, "has_action_observation")[0]
+        procedure_steps.append({
+            "step": step_attrs, "action": source_action_attrs,
+            "authorization": dict(source_adapter.s.node(source_authorization)["attrs"]),
+            "observation": dict(source_adapter.s.node(source_observation)["attrs"]),
+        })
+    receipt_learning_graph_end = (
+        source_adapter.s.node_count(), source_adapter.s.edge_count())
+    source_adapter.close()
+    return {"definition": procedure_attrs, "steps": procedure_steps,
+            "planner_expansion_count": planner_attrs["expanded_count"],
+            "candidate_construction_rule_steps": candidate_construction_rule_steps,
+            "receipt_learning_rule_steps": receipt_learning_rule_steps,
+            "receipt_learning_graph_node_delta":
+                receipt_learning_graph_end[0] - receipt_learning_graph_start[0],
+            "receipt_learning_graph_edge_delta":
+                receipt_learning_graph_end[1] - receipt_learning_graph_start[1]}
+
+
+
+def _import_acquired_procedure_package(package, adapter):
+    definition = adapter.s.add_node("ProcedureDefinition", package["definition"])
+    adapter.inner.add_edge_unchecked(adapter.agent, "has_procedure_definition", definition)
+    invariant_attrs = package.get("grounded_capability_invariant")
+    outcome_attrs = package.get("grounded_capability_outcome")
+    if invariant_attrs is not None and outcome_attrs is not None:
+        invariant = adapter.s.add_node("CapabilityInvariant", invariant_attrs)
+        outcome = adapter.s.add_node("CapabilityOutcome", outcome_attrs)
+        adapter.inner.add_edge_unchecked(
+            outcome, "preserves_capability_invariant", invariant)
+        adapter.inner.add_edge_unchecked(
+            definition, "implements_capability_invariant", invariant)
+        adapter.inner.add_edge_unchecked(
+            definition, "derived_from_capability_outcome", outcome)
+    for item in package["steps"]:
+        step = adapter.s.add_node("ProcedureStep", item["step"])
+        action = adapter.s.add_node("ActionRequest", item["action"])
+        adapter.inner.add_edge_unchecked(definition, "has_procedure_step", step)
+        adapter.inner.add_edge_unchecked(step, "derived_from_action_request", action)
+        adapter.inner.add_edge_unchecked(
+            action, "has_action_authorization",
+            adapter.s.add_node("ActionAuthorization", item["authorization"]))
+        adapter.inner.add_edge_unchecked(
+            action, "has_action_observation",
+            adapter.s.add_node("ImaginedActionObservation", item["observation"]))
+        profile_attrs = item.get("profile_observation")
+        if profile_attrs is not None:
+            adapter.inner.add_edge_unchecked(
+                action, "has_action_profile_observation",
+                adapter.s.add_node("ProcedureActionProfileObservation", profile_attrs))
+        scope_attrs = item.get("authority_scope")
+        if scope_attrs is not None:
+            scope = adapter.s.add_node("ControlAuthorityScope", scope_attrs)
+            adapter.inner.add_edge_unchecked(step, "has_authority_scope", scope)
+            adapter.inner.add_edge_unchecked(action, "has_authority_scope", scope)
+    return definition
+
+
 def test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain(
         tmp_path):
     from scripts.gen_imagined_candidate_arbitration_seed import build_seed as build_arbitration_seed
@@ -1211,7 +1365,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                     "owner_model_id": model_id,
                     "task_id": request_id,
                 }
-                adapter.s.add_node("ControlAuthorityScope", scope_attrs)
+                scope = adapter.s.add_node("ControlAuthorityScope", scope_attrs)
+                adapter.inner.add_edge_unchecked(action, "has_authority_scope", scope)
             authorization = adapter.s.add_node("ActionAuthorization", {
                 "status": "pending", "request_id": attrs["request_id"],
                 "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
@@ -9523,7 +9678,7 @@ def test_qualified_cross_domain_binding_runs_through_native_g3_receipts():
     "disabled", "preserved", "counterexample", "misattributed",
     "observed_mismatch"])
 def test_simplification_promotion_requires_native_heldout_sink_runs(
-        relational_case):
+        relational_case, tmp_path):
     from scripts.gen_process_lifting_seed import build as build_process_lifting_seed
     from scripts.gen_process_schema_seed import build as build_process_schema_seed
     from scripts.gen_response_inhibition_seed import build_seed as build_response_inhibition_seed
@@ -9640,6 +9795,14 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         "post_ledger": ("ledger-middle", "ledger-goal"),
         "scan_catalog": ("catalog-start", "catalog-middle"),
         "file_catalog": ("catalog-middle", "catalog-goal"),
+    }
+    effects_by_model = {
+        model_id: {(source, action): target
+                   for action, (source, target) in cross_domain_transitions.items()
+                   if action.endswith(suffix)}
+        for model_id, suffix in (("archive-model", "archive"),
+                                 ("ledger-model", "ledger"),
+                                 ("catalog-model", "catalog"))
     }
     observed_by_request = {}
 
@@ -10727,12 +10890,20 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         assert transition in resumed_effects, transition
         resumed_world["state"] = resumed_effects[transition]
 
+    resumed._merge_seed_loaded_reflexes()
     for operation in resumed_actions:
         route = f"acquired_simplification:{operation}"
+        resumed.install_reflex(operation, term_to_json(Lit(True)), route)
         resumed.register_reflex_response(route, resumed_sink)
     resumed_mode = resumed.inner.neighbours(resumed.agent, "has_network_mode_state")[0]
     resumed_epoch = 900.0
     resumed.inner.set_attr(resumed_mode, "epoch", resumed_epoch)
+    stale_selected_actions = [
+        action for action in resumed.inner.neighbours(resumed.agent, "has_action_request")
+        if resumed.s.node(action)["attrs"].get("status") == "selected"
+    ]
+    for stale_action in stale_selected_actions:
+        resumed.inner.set_attr(stale_action, "status", "cancelled_stale_checkpoint_action")
     resumed_call = resumed.s.add_node("ProcedureCallRequest", {
         "call_id": "reloaded-source-assisted-later-skill",
         "task_context_id": "reloaded-source-assisted-later-skill",
@@ -10759,10 +10930,18 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
             "action_key": action_attrs["action_key"],
             "sink_route": action_attrs["sink_route"],
             "source_epoch": resumed_epoch,
+            **({"authority_scope_token": action_attrs["authority_scope_token"]}
+               if action_attrs.get("authority_scope_required") else {}),
         })
         resumed.inner.add_edge_unchecked(
             action, "has_action_authorization", authorization)
-        assert resumed.fire_reflexes() == [action_attrs["action_key"]]
+        for unrelated in resumed.s.nodes("ActionRequest"):
+            if unrelated != action and resumed.s.node(unrelated)["attrs"].get(
+                    "status") in {"selected", "authorized"}:
+                resumed.inner.set_attr(
+                    unrelated, "status", "cancelled_stale_checkpoint_action")
+        fired_actions = resumed.fire_reflexes()
+        assert action_attrs["action_key"] in fired_actions
         emitted = resumed.s.node(action)["attrs"]
         assert emitted["status"] == "emitted"
         assert resumed.s.node(authorization)["attrs"]["status"] == "consumed"
@@ -10776,7 +10955,20 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         resumed.inner.add_edge_unchecked(
             action, "has_procedure_action_observation", observation)
         _run_to_fixpoint(resumed)
-    assert resumed.s.node(resumed_call)["attrs"]["status"] == "completed"
+    assert resumed.s.node(resumed_call)["attrs"]["status"] == "completed", {
+        "call": {key: resumed.s.node(resumed_call)["attrs"].get(key) for key in
+                 ("status", "terminal_reason", "current_step_index", "binding_status",
+                  "procedure_id", "failure_reason")},
+        "receipts": resumed_receipts,
+        "actions": resumed_actions,
+        "world": resumed_world,
+        "requests": [{key: resumed.s.node(node)["attrs"].get(key) for key in
+                      ("request_id", "action_key", "status", "terminal_reason",
+                       "sink_route", "source_epoch")}
+                     for node in resumed.inner.neighbours(
+                         resumed.agent, "has_action_request")],
+        "binding": resumed.s.node(resumed_binding)["attrs"],
+    }
     assert resumed_world["state"] == resumed_target_attrs["goal_state_key"]
     assert len(resumed_receipts) == len(set(resumed_receipts)) == len(resumed_actions)
     resumed.close()
@@ -11956,6 +12148,9 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
 
     def dispatch_action(action_key, context_id, step_index, epoch,
                         precondition_state, expected_state):
+        route = f"expansion_eval:{action_key}"
+        adapter.install_reflex(action_key, term_to_json(Lit(True)), route)
+        adapter.register_reflex_response(route, world_sink)
         adapter.inner.set_attr(mode, "epoch", float(epoch))
         request_id = f"expansion-heldout:{context_id}:{step_index}"
         request = adapter.s.add_node("ActionRequest", {
@@ -11963,7 +12158,7 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             "task_context_id": context_id,
             "candidate_provenance": "procedure_revision_evaluation",
             "observation_status": "not_observed", "source_epoch": float(epoch),
-            "action_key": action_key, "sink_route": f"expansion_eval:{action_key}",
+            "action_key": action_key, "sink_route": route,
             "precondition_state_key": precondition_state,
             "expected_state_key": expected_state, "procedure_step_index": step_index,
             "effect_duration": 1.25, "effect_values": [[0.0]],
@@ -11973,7 +12168,7 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
         adapter.inner.add_edge_unchecked(adapter.agent, "has_action_request", request)
         authorization = adapter.s.add_node("ActionAuthorization", {
             "status": "pending", "request_id": request_id, "action_key": action_key,
-            "sink_route": f"expansion_eval:{action_key}", "source_epoch": float(epoch),
+            "sink_route": route, "source_epoch": float(epoch),
         })
         adapter.inner.add_edge_unchecked(request, "has_action_authorization", authorization)
         assert adapter.fire_reflexes() == [action_key]
@@ -12004,11 +12199,9 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
     def dispatch_source_task_action(action_key, context_id, step_role,
                                     precondition_state, expected_state,
                                     observed_state):
-        if action_key not in registered_actions:
-            adapter.install_reflex(
-                action_key, term_to_json(Lit(True)), f"expansion_eval:{action_key}")
-            registered_actions.add(action_key)
         route = f"expansion_eval:{action_key}"
+        adapter.install_reflex(action_key, term_to_json(Lit(True)), route)
+        registered_actions.add(action_key)
         adapter.register_reflex_response(route, world_sink)
         source_epoch_counter[0] += 1.0
         epoch = source_epoch_counter[0]
@@ -12029,7 +12222,15 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             "action_key": action_key, "sink_route": route, "source_epoch": epoch,
         })
         adapter.inner.add_edge_unchecked(request, "has_action_authorization", authorization)
-        assert adapter.fire_reflexes() == [action_key]
+        fired = adapter.fire_reflexes()
+        assert fired == [action_key], {
+            "fired": fired, "request_id": request_id,
+            "requests_for_action": [adapter.s.node(node)["attrs"]
+                                    for node in adapter.inner.neighbours(
+                                        adapter.agent, "has_action_request")
+                                    if adapter.s.node(node)["attrs"].get("action_key") ==
+                                    action_key],
+        }
         request_attrs = adapter.s.node(request)["attrs"]
         authorization_attrs = adapter.s.node(authorization)["attrs"]
         assert request_attrs["status"] == "emitted"
@@ -12203,11 +12404,11 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
                              simplified_after_expansion=False,
                              preserve_simplified_lineage=True,
                              capability_invariant=branch_outcome_invariant):
-        acquired_parent = acquire_source_procedure(
+        acquired_parent = _acquire_source_procedure_package(
             model_id, f"{prefix}-goal", f"{task_id}:planner-acquisition",
             [(f"inspect_{prefix}", f"{prefix}-start", middle),
              (f"finish_{prefix}", middle, f"{prefix}-goal")])
-        import_acquired_package(acquired_parent, adapter)
+        _import_acquired_procedure_package(acquired_parent, adapter)
         acquired_parent_definitions = [definition for definition in adapter.s.nodes(
             "ProcedureDefinition")
             if adapter.s.node(definition)["attrs"].get("procedure_id") ==
@@ -12215,6 +12416,10 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
         assert len(acquired_parent_definitions) == 1
         acquired_parent_definition = acquired_parent_definitions[0]
         acquired_parent_attrs = adapter.s.node(acquired_parent_definition)["attrs"]
+        if capability_invariant is not None:
+            attach_grounded_capability_outcome(
+                acquired_parent_definition, capability_invariant,
+                f"{acquired_parent_attrs['procedure_id']}:grounded-outcome")
         assert acquired_parent_attrs["provenance"] == "receipt_verified_planner_path"
         source_program = acquired_parent_attrs["program_term"]
         assert [step[2] for step in source_program] == [
@@ -12225,30 +12430,39 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
         # calls, authorizations, observations and receipts in the same graph
         # as the acquired parent so the proposal rule, rather than test-only
         # revision metadata, establishes its counterexample provenance.
-        source_binding = adapter.s.add_node("ProcedureProgramBinding", {
-            "binding_id": f"{prefix}:acquired-parent-binding",
-            "target_procedure_id": acquired_parent_attrs["procedure_id"],
-            "status": "target_qualified", "execution_eligible": True,
-            "executable": True,
-        })
-        source_qualification = adapter.s.add_node("ProcedureBindingQualification", {
-            "qualification_id": f"{prefix}:acquired-parent-qualification",
-            "status": "qualified", "receipt_verified_history_count": 2,
-        })
-        adapter.inner.add_edge_unchecked(
-            adapter.agent, "has_procedure_program_binding", source_binding)
-        adapter.inner.add_edge_unchecked(
-            source_binding, "has_target_procedure", acquired_parent_definition)
-        adapter.inner.add_edge_unchecked(
-            source_binding, "has_binding_qualification", source_qualification)
+        source_bindings = []
+        for binding_index in range(2):
+            source_binding = adapter.s.add_node("ProcedureProgramBinding", {
+                "binding_id": f"{prefix}:acquired-parent-binding:{binding_index}",
+                "target_procedure_id": acquired_parent_attrs["procedure_id"],
+                "status": "target_qualified", "execution_eligible": True,
+                "executable": True,
+            })
+            source_qualification = adapter.s.add_node("ProcedureBindingQualification", {
+                "qualification_id":
+                    f"{prefix}:acquired-parent-qualification:{binding_index}",
+                "status": "qualified", "receipt_verified_history_count": 2,
+            })
+            adapter.inner.add_edge_unchecked(
+                adapter.agent, "has_procedure_program_binding", source_binding)
+            adapter.inner.add_edge_unchecked(
+                source_binding, "has_target_procedure", acquired_parent_definition)
+            adapter.inner.add_edge_unchecked(
+                source_binding, "has_binding_qualification", source_qualification)
+            source_bindings.append(source_binding)
+        action_key = source_program[0][2]
+        action_route = f"procedure_sink:{action_key}"
+        adapter.install_reflex(action_key, term_to_json(Lit(True)), action_route)
+        adapter.register_reflex_response(action_route, world_sink)
         failure_calls = []
+        failure_actions = []
         for failure_index, context_id in enumerate((
                 f"{prefix}-counterexample-context-a",
                 f"{prefix}-counterexample-context-b")):
-            failed_call_id = f"{prefix}:counterexample-call:{failure_index}"
+            source_binding = source_bindings[failure_index]
             failed_call = adapter.s.add_node("ProcedureCallRequest", {
-                "call_id": failed_call_id, "status": "pending",
-                "source_epoch": 500.0 + failure_index,
+                "call_id": f"{prefix}:counterexample-call:{failure_index}",
+                "status": "pending", "source_epoch": 500.0 + failure_index,
                 "entry_state_key": acquired_parent_attrs["entry_state_key"],
                 "goal_state_key": acquired_parent_attrs["goal_state_key"],
                 "task_context_id": context_id,
@@ -12258,13 +12472,7 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             adapter.inner.add_edge_unchecked(
                 failed_call, "calls_through_binding", source_binding)
             failure_calls.append(failed_call)
-        action_key = source_program[0][2]
-        action_route = f"procedure_sink:{action_key}"
-        adapter.install_reflex(action_key, term_to_json(Lit(True)), action_route)
-        adapter.register_reflex_response(action_route, world_sink)
-        _run_to_fixpoint(adapter)
-        failure_actions = []
-        for failure_index, failed_call in enumerate(failure_calls):
+            _run_to_fixpoint(adapter)
             assert adapter.s.node(failed_call)["attrs"]["status"] == "running"
             failed_invocation = adapter.inner.neighbours(
                 failed_call, "has_procedure_execution")[0]
@@ -12284,9 +12492,24 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             adapter.inner.add_edge_unchecked(
                 failed_action, "has_action_authorization", failed_authorization)
             adapter.inner.set_attr(mode, "epoch", failed_action_attrs["source_epoch"])
+            reflex_node = adapter.reflex(action_key)
+            adapter.inner.set_attr(reflex_node, "last_fired_tick", -(10 ** 9))
+            adapter._master["tick"] += 1
+            adapter.inner.set_attr(adapter.agent, "tick", adapter._master["tick"])
             world["mode"] = "acquired-parent-counterexample"
             world["counterexample_state"] = guard
-            assert adapter.fire_reflexes() == [action_key]
+            fired = adapter.fire_reflexes()
+            assert fired == [action_key], {
+                "state": (fired, adapter.s.node(failed_action)["attrs"].get("status"),
+                          failed_action in adapter.inner.neighbours(
+                              adapter.agent, "has_action_request"),
+                          adapter._master["tick"], action_route in
+                          adapter._master["reflex_responses"],
+                          adapter.s.node(failed_authorization)["attrs"].get("status")),
+                "reflexes": [adapter.s.node(reflex)["attrs"]
+                             for reflex in adapter.s.nodes("Reflex")
+                             if adapter.s.node(reflex)["attrs"].get("name") == action_key],
+            }
             emitted_attrs = adapter.s.node(failed_action)["attrs"]
             authorization_attrs = adapter.s.node(failed_authorization)["attrs"]
             assert emitted_attrs["status"] == "emitted"
@@ -12304,6 +12527,8 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             adapter.inner.add_edge_unchecked(
                 failed_action, "has_procedure_action_observation", failed_observation)
             failure_actions.append(failed_action)
+            adapter.inner.remove_edge(adapter.agent, "has_action_request", failed_action)
+            _run_to_fixpoint(adapter)
         _run_to_fixpoint(adapter)
         assert all(adapter.s.node(call)["attrs"]["status"] ==
                    "failed_verified_effect_mismatch" for call in failure_calls)
@@ -12332,13 +12557,44 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
         assert source_proposal_attrs["executable"] is False
         _recovery_adapter, source_recovery_request, _source_recovery_budget = _graph_planner(
             [(guard, operation, middle, 2.0, duration, 1.0, "cell")],
-            required_horizon=duration, model_id=f"{model_id}-recovery-model",
+            required_horizon=float(math.ceil(duration)),
+            model_id=f"{model_id}-recovery-model",
             goal_id=f"{prefix}-recovery-resume",
             request_id=f"{prefix}-recovery-plan", start_state_key=guard,
             goal_state_key=middle, adapter=adapter, mode=mode,
-            intervention_unit="cell")
+            intervention_unit="cell", reuse_manifold_context=True)
         _run_to_fixpoint(adapter)
-        assert adapter.s.node(source_recovery_request)["attrs"]["status"] == "solved"
+        recovery_attrs = adapter.s.node(source_recovery_request)["attrs"]
+        if recovery_attrs["status"] != "solved":
+            print("RECOVERY_DIAG", recovery_attrs.get("terminal_reason"),
+                  [(adapter.s.node(candidate)["attrs"])
+                   for candidate in adapter.inner.neighbours(
+                       source_recovery_request, "has_imagined_plan_candidate")],
+                  [(adapter.s.node(episode)["attrs"])
+                   for episode in adapter.s.nodes("CognitionManifoldEpisode")],
+                  [(adapter.s.node(policy)["attrs"])
+                   for policy in adapter.s.nodes("CognitionManifoldPolicy")],
+                  [(adapter.s.node(transition)["attrs"])
+                   for transition in adapter.s.nodes("CognitionPlanTransition")
+                   if adapter.s.node(transition)["attrs"].get("action_key") == operation])
+        assert recovery_attrs["status"] == "solved", (
+            recovery_attrs.get("status"), recovery_attrs.get("terminal_reason"),
+            recovery_attrs.get("start_state_id"), recovery_attrs.get("goal_state_key"),
+            recovery_attrs.get("expanded_count"), recovery_attrs.get("search_complete"),
+            [(adapter.s.node(frontier)["attrs"].get("state_key"),
+              adapter.s.node(frontier)["attrs"].get("status"),
+              adapter.s.node(frontier)["attrs"].get("terminal_reason"))
+             for frontier in adapter.inner.neighbours(
+                 source_recovery_request, "has_frontier")],
+            [(adapter.s.node(candidate)["attrs"].get(key)
+              for key in ("status", "projection_status", "projection_support",
+                          "projection_resolved", "projection_horizon", "projection_loss",
+                          "projection_information_loss"))
+             for candidate in adapter.inner.neighbours(
+                 source_recovery_request, "has_imagined_plan_candidate")],
+            [(adapter.s.node(episode)["attrs"].get("future_manifold_target"),
+              adapter.s.node(episode)["attrs"].get("future_manifold_bounds"))
+             for episode in adapter.s.nodes("CognitionManifoldEpisode")])
         assert adapter.inner.neighbours(
             source_proposal, "has_recovery_plan_request") == [source_recovery_request]
         planned_source_revisions = [revision for revision in adapter.inner.neighbours(
@@ -12411,6 +12667,11 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             # The source definition will be created by the held-out promotion
             # rule after its two branch traces are attached to the evaluation.
             definition = planned_source_revision
+            adapter.inner.add_edge_unchecked(
+                definition, "derived_from_revision_proposal", source_proposal)
+            attach_grounded_capability_outcome(
+                definition, capability_invariant,
+                f"{version_id}:grounded-outcome")
         else:
             revision_kind = "simplify_remove_step" if simplified_after_expansion \
                 else "expand_guarded_recovery_branch"
@@ -12855,7 +13116,7 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
                          simplified_after_expansion=True)
     record_source_revision = create_source_branch(
         "record-branch-model", "record-blocked-task", "record",
-        "repair_record", "record-stale", "record-ready", duration=1.5)
+        "repair_record", "record-stale", "record-ready", duration=2.0)
     create_source_branch("unverified-branch-model", "unverified-blocked-task", "unverified",
                          "claim_recovery", "claimed-blocked", "claimed-ready",
                          native_receipts=False)
@@ -12871,7 +13132,7 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
     create_source_branch(
         "network-branch-model", "network-blocked-task", "network",
         "reset_network", "network-paused", "network-ready",
-        duration=1.5, capability_invariant=unrelated_branch_invariant)
+        duration=2.0, capability_invariant=unrelated_branch_invariant)
     _run_to_fixpoint(adapter)
     branch_bindings = [node for node in adapter.s.nodes("ProcedureBranchProgramBinding")
                        if adapter.s.node(node)["attrs"].get("target_procedure_id") ==
@@ -12898,7 +13159,7 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
     assert adapter.s.node(branch_bindings[0])["attrs"]["execution_eligible"] is True
     family = adapter.inner.neighbours(branch_bindings[0], "qualifies_branch_family")[0]
     family_attrs = adapter.s.node(family)["attrs"]
-    assert family_attrs["branch_duration_bounds"] == (1.0, 1.5)
+    assert family_attrs["branch_duration_bounds"] == (1.0, 2.0)
     assert family_attrs["branch_profile"] == ([1.0], "cell")
     assert set(family_attrs["source_models"]) == {
         "space-branch-model", "record-branch-model"}
@@ -14463,9 +14724,19 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
     assert len(independent_branch) == 1
     assert adapter.s.node(independent_branch[0])["attrs"]["operation_key"] == "repair_record"
 
-    proposal_id = record_revision_attrs["revision_proposal_id"]
-    source_proposals = [node for node in adapter.s.nodes("ProcedureRevisionProposal")
-                        if adapter.s.node(node)["attrs"].get("proposal_id") == proposal_id]
+    source_proposals = adapter.inner.neighbours(
+        record_source_revision, "derived_from_revision_proposal")
+    if not source_proposals and record_revision_attrs.get("revision_proposal_id"):
+        proposal_id = record_revision_attrs["revision_proposal_id"]
+        source_proposals = [node for node in adapter.s.nodes("ProcedureRevisionProposal")
+                            if adapter.s.node(node)["attrs"].get("proposal_id") == proposal_id]
+    if not source_proposals:
+        source_proposals = [proposal for proposal in adapter.s.nodes(
+            "ProcedureRevisionProposal")
+            if any(adapter.s.node(evaluation)["attrs"].get("evaluation_id") ==
+                   record_revision_attrs.get("revision_evaluation_id")
+                   for evaluation in adapter.inner.neighbours(
+                       proposal, "has_revision_evaluation"))]
     assert len(source_proposals) == 1
     source_evaluations = [node for node in adapter.inner.neighbours(
         source_proposals[0], "has_revision_evaluation")

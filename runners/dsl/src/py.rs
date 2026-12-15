@@ -7086,7 +7086,13 @@ impl PySubstrate {
             return false;
         };
         let requests: Vec<NodeID> = guard.graph.neighbours(agent, Some(request_edge)).into_iter()
-            .filter(|request| text_attr(&guard, *request, "action_key").as_deref() == Some(&action_key))
+            .filter(|request| {
+                text_attr(&guard, *request, "action_key").as_deref() == Some(&action_key)
+                    && matches!(text_attr(&guard, *request, "status").as_deref(),
+                        Some("selected" | "authorized"))
+                    && number_attr(&guard, *request, "source_epoch")
+                        .is_some_and(|epoch| (epoch - current_epoch).abs() <= f64::EPSILON)
+            })
             .collect();
         if requests.len() != 1 {
             return false;

@@ -144,11 +144,21 @@ _ENUMERATE_VERBS = frozenset({"name", "list", "enumerate"})
 # distinct satisfiable instruction, not wordplay on "choose"/"capability".
 # These are lexical classes used with the parsed request structure below; they
 # are not a list of whole-sentence templates.
-_CURRICULUM_SELECT_VERBS = frozenset({"choose", "select", "pick", "nominate"})
+_CURRICULUM_SELECT_VERBS = frozenset({
+    "choose", "select", "pick", "nominate", "decide", "review",
+})
 _CURRICULUM_TARGETS = frozenset({"capability", "capabilities", "skill", "skills",
                                  "ability", "abilities", "lesson", "lessons"})
 _CURRICULUM_SOURCES = frozenset({"concern", "concerns", "failure", "failures",
                                  "gap", "gaps", "backlog", "learning"})
+_CURRICULUM_LEARNING_ACTIONS = frozenset({
+    "learn", "learning", "practice", "practise", "practicing",
+    "practising", "improve", "improving", "improvement",
+})
+_CURRICULUM_UNCERTAINTY_CUES = frozenset({
+    "uncertain", "uncertainty", "unsure", "weakness", "weaknesses",
+    "failed", "recent",
+})
 _CURRICULUM_DIRECTIVE_PREFIXES = (
     ("i", "want", "you", "to"), ("i", "need", "you", "to"),
     ("i", "would", "like", "you", "to"), ("i'd", "like", "you", "to"),
@@ -1918,10 +1928,17 @@ def _detect_satisfiable(agent: Any, text: str) -> Optional[str]:
         tuple(words[:len(prefix)]) == prefix
         for prefix in _CURRICULUM_DIRECTIVE_PREFIXES
     )
-    has_self_reference = any(w in ("your", "yours", "own", "my") for w in words)
+    has_self_reference = any(
+        w in ("you", "your", "yours", "yourself", "own", "my")
+        for w in words)
+    has_learning_target = any(
+        w in _CURRICULUM_TARGETS or w in _CURRICULUM_LEARNING_ACTIONS
+        for w in words)
+    has_gap_evidence = any(
+        w in _CURRICULUM_SOURCES or w in _CURRICULUM_UNCERTAINTY_CUES
+        for w in words)
     if (has_select_verb and has_self_reference
-            and any(w in _CURRICULUM_TARGETS for w in words)
-            and any(w in _CURRICULUM_SOURCES for w in words)
+            and has_learning_target and has_gap_evidence
             and (words[0] in _CURRICULUM_SELECT_VERBS or has_directive_prefix)):
         return "self_curriculum"
     enum_i = 0 if words and words[0] in _ENUMERATE_VERBS else (

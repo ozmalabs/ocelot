@@ -129,6 +129,36 @@ def test_composer_only_judge_relation_authors_only_analysis_rule():
     assert names == ["judge_experiment_outcome_k3"]
 
 
+def test_reply_ablation_does_not_mix_with_vary_when_replay_is_not_grounded(monkeypatch):
+    """A reply-family VariationOp can be selected from the concern kind even
+    when residual grounding has `vary` but not `replay`. The delta must still
+    remain a single reply-rule ablation; this is the formerly mixed path."""
+    ag = _fresh_agent_with_lexicon()
+
+    monkeypatch.setattr(rf, "_pick_variation_op", lambda *_args, **_kwargs: "reply_ablation")
+    monkeypatch.setattr(rf, "_builder_for", lambda *_args, **_kwargs: (
+        lambda _agent, _keys, _tag: {"built": True, "removed_rule": "reply_self_identity"}
+    ))
+
+    rels = [
+        ("test", "HYPOTHESIS", "about", "SELF"),
+        ("send", "VARIANT", "to", "WORLD"),
+        ("vary", "SEED", "by", "DELTA"),
+        ("judge", "TRIAL", "by", "RESULT"),
+    ]
+    assert "replay" not in {r[0] for r in rels}
+    result = rf._compose_experiment_rule(ag, ["reply_ablation_probe"], rels)
+
+    assert result.get("grounded") is True, result
+    assert result.get("variation_op") == "reply_ablation", result
+    mint = next(r for r in result["rules"]
+                if r["name"] == "author_experiment_from_residual_reply_ablation_probe")
+    delta = mint["effects"][1][3]
+    assert delta["remove_rules"] == '["reply_self_identity"]', delta
+    assert delta["ablation"] == 1.0, delta
+    assert delta["skip_seeds"] == "[]", delta
+
+
 # ---------------------------------------------------------------------------
 # 3 — the AUTHORED mint rule fires from a genuinely-induced residual axis and
 #     mints Experiment + SeedDelta *itself*, in run_rules — no host add_node.

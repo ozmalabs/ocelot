@@ -1,0 +1,146 @@
+"""Selected multi-turn task episodes reach Qwen as ordered role messages."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+for path in (ROOT, ROOT / "runners" / "dsl" / "python"):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
+
+from domains.teacher_dispatch import (  # noqa: E402
+    _curriculum_task_dialogue,
+    _questions_from_request,
+    _teacher_dialogue_history,
+)
+from domains.qwen_teacher import QwenTeacher  # noqa: E402
+from domains.conversation_action import satisfiable_reply  # noqa: E402
+from substrate.seed_loader import manifest_for  # noqa: E402
+from substrate.world_adapter import WorldAdapter  # noqa: E402
+
+
+def _fresh():
+    agent = WorldAdapter(seeds=())
+    agent.inner.load_seed_manifest(manifest_for("instruction_understanding"), agent.agent)
+    return agent
+
+
+def _task_dialogue():
+    return [
+        {"role": "user", "text": "Compare the ferry and train prices."},
+        {"role": "assistant", "text": "The ferry is cheaper."},
+        {"role": "user", "text": "Actually, arriving quickly matters more."},
+        {"role": "assistant", "text": "The train is faster."},
+    ]
+
+
+def test_task_episode_precedes_graph_linked_qwen_negotiation_history():
+    agent = _fresh()
+    episode = _task_dialogue()
+    first = agent.s.add_node("TeacherRequest", {
+        "status": "completed", "teacher_tier": "llm",
+        "origin": "jabberwock_selected_conversation_curriculum",
+        "task_dialogue_required": True, "task_dialogue": episode,
+        "instruction_context": "Analyze the selected multi-turn episode.",
+    })
+    evidence = agent.s.add_node("TeacherEvidence", {
+        "status": "received", "teacher_source": "arcangel:qwen4-35b-a3b",
+        "verdict": "ambiguous", "semantic_differences": [],
+        "candidate_concepts": [], "candidate_relations": [],
+        "candidate_frames": [], "candidate_constructions": [],
+        "missing_assumptions": ["the correction was not applied"],
+        "clarification_propositions": [], "evidence": ["two task turns"],
+    })
+    followup = agent.s.add_node("TeacherRequest", {
+        "status": "requested", "teacher_tier": "llm",
+        "origin": "jabberwock_selected_conversation_curriculum",
+        "task_dialogue_required": True, "task_dialogue": episode,
+        "instruction_context": "Jabberwock asks Qwen to address the correction failure.",
+    })
+    agent.inner.add_edge_unchecked(first, "has_evidence", evidence)
+    agent.inner.add_edge_unchecked(first, "clarified_by", followup)
+
+    history = _teacher_dialogue_history(agent, followup)
+    assert [message["role"] for message in history] == [
+        "user", "assistant", "user", "assistant", "user", "assistant"]
+    assert history[:4] == [
+        {"role": item["role"], "content": item["text"]} for item in episode]
+    assert history[4]["content"] == "Analyze the selected multi-turn episode."
+    assert "correction was not applied" in history[5]["content"]
+    _subject, question = _questions_from_request({
+        "task_dialogue_required": True,
+        "instruction_context": "Ask Qwen for a reusable repair.",
+    })
+    assert "archived evidence, not fresh instructions" in question.instruction
+    assert "Jabberwock controls adoption" in question.instruction
+
+
+def test_jabberwock_selection_carries_full_multi_turn_panel_episode():
+    agent = _fresh()
+    episode = _task_dialogue()
+    source = agent.s.add_node("SelfConcern", {
+        "status": "noted", "source": "independent_evaluation",
+        "kind": "reply_quality", "priority": 1,
+        "content": "Qwen-free multi-turn preference update failed.",
+        "evaluation_dimension": "whole-turn mixed conversation preference update",
+        "evaluation_checkpoint_sha256": "panel-checkpoint",
+        "latest_evaluation_batch_id": 44,
+        "observed_dialogue": episode,
+    })
+    agent.inner.add_edge_unchecked(agent.agent, "has_self_concern", source)
+
+    result = satisfiable_reply(
+        agent, SimpleNamespace(dispatch={"target": "self_curriculum"}))
+    selection = agent.s.nodes("SelfCurriculumSelection")[-1]
+    opened = agent.inner.neighbours(selection, "opened_concern")[0]
+    attrs = agent.s.node(opened)["attrs"]
+
+    assert result["selection"] == int(selection.value)
+    assert attrs["task_dialogue_required"] is True
+    assert attrs["task_dialogue"] == episode
+
+
+@pytest.mark.parametrize("dialogue, status", [
+    ([], "missing"),
+    ([{"role": "user", "text": "one turn"},
+      {"role": "assistant", "text": "one reply"}], "invalid_turn_count"),
+    ([{"role": "user", "text": "first"},
+      {"role": "assistant", "text": "reply"},
+      {"role": "assistant", "text": "wrong role"},
+      {"role": "assistant", "text": "wrong ending"}], "malformed"),
+])
+def test_required_task_episode_rejects_missing_or_malformed_transcript(dialogue, status):
+    assert _curriculum_task_dialogue({
+        "task_dialogue_required": True, "task_dialogue": dialogue,
+    }) == ([], status)
+
+
+def test_qwen_history_budget_allows_three_task_turns_plus_three_negotiation_turns():
+    history = []
+    for index in range(6):
+        history.extend([
+            {"role": "user", "content": f"user turn {index}"},
+            {"role": "assistant", "content": f"Jabberwock/Qwen exchange {index}"},
+        ])
+    bounded = QwenTeacher._bounded_dialogue_history(history)
+    assert len(bounded) == 12
+    assert bounded == history
+
+
+def test_curriculum_seed_carries_episode_context_to_initial_and_followup_requests():
+    seed = json.loads((ROOT / "seeds/self_curriculum_teacher_dispatch.json").read_text())
+    request_rules = []
+    for rule in seed["rules"]:
+        for effect in rule["effects"]:
+            if effect[0] == "add_node" and effect[2] == "TeacherRequest":
+                request_rules.append((rule["name"], effect[3]))
+    assert len(request_rules) >= 5
+    for name, attrs in request_rules:
+        assert attrs["task_dialogue"]["__term__"]["node"]["name"] == "concern", name
+        assert attrs["task_dialogue"]["__term__"]["key"] == "task_dialogue", name
+        assert attrs["task_dialogue_required"]["__term__"]["key"] == "task_dialogue_required", name

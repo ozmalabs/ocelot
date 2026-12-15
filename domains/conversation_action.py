@@ -996,8 +996,32 @@ def _single_failed_subtask_dimension(agent, evaluation_groups):
     return candidates[0][3]
 
 
-def select_curriculum_concerns(agent, *, limit: int = 8):
-    """Select a diverse, deduplicated batch of open conversation concerns."""
+_CURRICULUM_FRAME_STOPWORDS = frozenset({
+    "about", "after", "also", "and", "are", "based", "choose", "could",
+    "decide", "from", "help", "improve", "improving", "into", "learn",
+    "learning", "next", "one", "own", "pick", "practice", "recent",
+    "select", "should", "skill", "something", "that", "the", "their",
+    "these", "this", "those", "through", "to", "useful", "using", "what",
+    "when", "where", "which", "with", "work", "would", "your",
+})
+
+
+def _curriculum_relevance_score(attrs, framing: str | None) -> float:
+    """Return normalized lexical relevance for a user's explicit framing."""
+    if not framing:
+        return 0.0
+    query = {word for word in re.findall(r"[a-z]+", framing.casefold())
+             if len(word) > 2 and word not in _CURRICULUM_FRAME_STOPWORDS}
+    if not query:
+        return 0.0
+    content = str(attrs.get("content") or "")
+    terms = set(re.findall(r"[a-z]+", content.casefold()))
+    return round(len(query & terms) / len(query), 4)
+
+
+def select_curriculum_concerns(agent, *, limit: int = 8,
+                               framing: str | None = None):
+    """Select diverse open concerns, ranking within the user's framing."""
     eligible = []
     seen = set()
     previously_selected = set()
@@ -1042,7 +1066,8 @@ def select_curriculum_concerns(agent, *, limit: int = 8):
                     "human_feedback", "conversation", "implicit",
                     "independent_evaluation"}
                 or attrs.get("kind") not in {
-                    "reply_fix", "unanswered", "code_write", "reply_quality"}
+                    "reply_fix", "unanswered", "code_write", "reply_quality",
+                    "self_improvement"}
                 or int(concern.value) in previously_selected
                 or not str(attrs.get("content") or "").strip()):
             continue
@@ -1109,6 +1134,11 @@ def select_curriculum_concerns(agent, *, limit: int = 8):
                     0 if (dimension == "response generation availability"
                           and availability_ratio >= 0.5) else 1,
                     prior_dimension_selections.get(dimension, 0),
+                    # At equal practice, prefer an open complete-trajectory
+                    # concern so dialogue integration gets real curriculum
+                    # time instead of losing every tie to a one-turn label.
+                    0 if dimension.casefold().startswith((
+                        "whole-turn ", "multi-turn ")) else 1,
                     prior_content_overlap(dimension),
                     -max(item[0] for item in evaluation_groups[dimension]),
                     -max(int(item[4].get("evaluation_recurrence_count") or 1)
@@ -1120,7 +1150,8 @@ def select_curriculum_concerns(agent, *, limit: int = 8):
     queues = {}
     for row in eligible:
         queues.setdefault(row[4].get("kind"), []).append((row[3], row[4]))
-    kind_order = ["reply_fix", "unanswered", "code_write", "reply_quality"]
+    kind_order = ["reply_fix", "self_improvement", "unanswered",
+                  "code_write", "reply_quality"]
     kind_order.extend(sorted(set(queues) - set(kind_order), key=str))
     selected = []
     while len(selected) < limit and any(queues.values()):
@@ -1128,7 +1159,12 @@ def select_curriculum_concerns(agent, *, limit: int = 8):
         # leaves a non-empty queue that can never be popped, pinning AGENT_LOCK
         # forever when that kind is the only open concern (as with independent
         # conversation-panel failures).
-        for kind in kind_order:
+        available_kinds = [kind for kind in kind_order if queues.get(kind)]
+        if framing:
+            available_kinds.sort(
+                key=lambda kind: _curriculum_relevance_score(
+                    queues[kind][0][1], framing), reverse=True)
+        for kind in available_kinds:
             if queues.get(kind) and len(selected) < limit:
                 selected.append(queues[kind].pop(0))
     return selected
@@ -1172,11 +1208,15 @@ def satisfiable_reply(agent, comp, inbound=None) -> dict:
     target = d.get("target")
     if target == "self_curriculum":
         from domains.teacher_construction_replay import SELF_CURRICULUM_OPERATION
-        construction = next((n for n in agent.s.nodes("LearnedInstructionConstruction")
-                             if agent.inner.has_node(n)
-                             and agent.s.node(n)["attrs"].get("status") == "adopted"
-                             and agent.s.node(n)["attrs"].get("operation")
-                             == SELF_CURRICULUM_OPERATION), None)
+        retained = [n for n in agent.s.nodes("LearnedInstructionConstruction")
+                    if agent.inner.has_node(n)
+                    and agent.s.node(n)["attrs"].get("status") == "adopted"
+                    and agent.s.node(n)["attrs"].get("operation")
+                    == SELF_CURRICULUM_OPERATION]
+        # Revisions of one retained operation coexist as history. Use the most
+        # recently adopted version for the live consumer after replay, while
+        # preserving earlier evidence and lineage in the graph.
+        construction = max(retained, key=lambda n: int(n.value)) if retained else None
         # Before the first witness, this same path is the bounded bootstrap
         # mechanism that assembles the initial teacher request. It is explicitly
         # reported as provisional; later turns are backed by the retained graph
@@ -1194,7 +1234,11 @@ def satisfiable_reply(agent, comp, inbound=None) -> dict:
             new_edges = list(agent.inner.neighbours(selection, "opened_concern"))
             opened = new_edges[0] if new_edges else None
         else:
-            selected_rows = select_curriculum_concerns(agent)
+            framing = (str(agent.s.node(inbound)["attrs"].get("text") or "")
+                       if inbound is not None and agent.inner.has_node(inbound)
+                       else "")
+            selected_rows = select_curriculum_concerns(
+                agent, framing=framing)
             if not selected_rows:
                 goal = _mint_goal(
                     agent, "select_curriculum", "inspect", "conversation_profile",
@@ -1209,9 +1253,34 @@ def satisfiable_reply(agent, comp, inbound=None) -> dict:
             source_ids = [int(node.value) for node, _attrs in selected_rows]
             kinds = sorted({str(attrs.get("kind") or "")
                             for _node, attrs in selected_rows})
+            relevance = [{
+                "concern_id": int(node.value),
+                "capability_label": (str(attrs.get("evaluation_dimension")
+                                          or attrs.get("kind") or "")),
+                "relevance_score": _curriculum_relevance_score(attrs, framing),
+                "family": str(attrs.get("kind") or ""),
+            } for node, attrs in selected_rows]
+            selected_dimension = str(
+                selected_rows[0][1].get("evaluation_dimension") or "")
+            requires_task_dialogue = (
+                selected_dimension.casefold().startswith("multi-turn ")
+                or selected_dimension.casefold().startswith(
+                    ("whole-turn mixed conversation ", "whole-turn multi-turn ")))
+            observed_task_dialogue = selected_rows[0][1].get(
+                "observed_dialogue") or []
+            task_dialogue = ([{"role": message["role"], "text": message["text"]}
+                              for message in observed_task_dialogue
+                              if isinstance(message, dict)
+                              and message.get("role") in {"user", "assistant"}
+                              and isinstance(message.get("text"), str)
+                              and message["text"].strip()]
+                             if requires_task_dialogue else [])
             original = "\n".join(
                 f"[{attrs.get('kind')} concern #{int(node.value)}] "
-                + " ".join(str(attrs.get("content") or "").split())[:360]
+                # Keep the full discriminating evidence for ordinary user
+                # feedback: cutting at 360 chars can remove the requested
+                # behavior and caveats, making Qwen invent the missing end.
+                + " ".join(str(attrs.get("content") or "").split())[:800]
                 for node, attrs in selected_rows)
             selection = agent.s.add_node("SelfCurriculumSelection", {
                 "status": "selected", "operation": SELF_CURRICULUM_OPERATION,
@@ -1226,14 +1295,28 @@ def satisfiable_reply(agent, comp, inbound=None) -> dict:
                     "evaluation_checkpoint_sha256"),
                 "selected_evaluation_batch_id": selected_rows[0][1].get(
                     "latest_evaluation_batch_id"),
+                "selected_task_dialogue_required": requires_task_dialogue,
+                "selected_task_dialogue_turns": len(task_dialogue) // 2,
                 "selected_concern_ids": source_ids,
                 "selected_kinds": kinds,
                 "selected_count": len(selected_rows),
+                "selection_framing": framing[:600],
+                "selected_relevance": relevance,
+                "selection_strategy": "graph_priority_and_family_diversity"
+                                      + ("_with_framing_relevance" if framing else ""),
             })
             opened = agent.s.add_node("SelfConcern", {
                 "status": "noted", "source": "self_curriculum",
                 "kind": "reply_fix", "content": original,
                 "promote_requested": 1.0, "selected_count": len(selected_rows),
+                # The selection already owns a graph-linked TeacherRequest.
+                # Mark that ownership so the older StandingConcern bridge
+                # does not launch a duplicate, differently labeled Qwen call.
+                "curriculum_teacher_request_minted": True,
+                # Keep the exact Qwen-free episode on the graph request path;
+                # the compact concern text is not a substitute for its turns.
+                "task_dialogue": task_dialogue,
+                "task_dialogue_required": requires_task_dialogue,
                 "evaluation_dimension": selected_rows[0][1].get(
                     "evaluation_dimension"),
                 "evaluation_checkpoint_sha256": selected_rows[0][1].get(

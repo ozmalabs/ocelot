@@ -157,6 +157,30 @@
       }
     },
     {
+      "provenance": "seed:process_lifting:has_recovery_branch_step:ProcedureDefinition:ProcedureStep",
+      "src": {
+        "type": "ProcedureDefinition",
+        "var": "src"
+      },
+      "edge_type": "has_recovery_branch_step",
+      "tgt": {
+        "type": "ProcedureStep",
+        "var": "tgt"
+      }
+    },
+    {
+      "provenance": "seed:process_lifting:has_recovery_branch_step:ProcedureDefinition:ProcedureStep",
+      "src": {
+        "type": "ProcedureDefinition",
+        "var": "src"
+      },
+      "edge_type": "has_recovery_branch_step",
+      "tgt": {
+        "type": "ProcedureStep",
+        "var": "tgt"
+      }
+    },
+    {
       "provenance": "seed:process_lifting:has_authority_scope:ProcedureStep:ControlAuthorityScope",
       "src": {
         "type": "ProcedureStep",
@@ -317799,6 +317823,768 @@
       "batch": false
     },
     {
+      "name": "pl_bind_scope_to_selected_main_procedure_action",
+      "area": "process_solving",
+      "order": 40.5,
+      "latency_class": "background",
+      "comment": "Carry the qualified target step's authority scope onto its newly selected action request before authorization or sink release.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_action_request",
+          "action"
+        ],
+        [
+          "action",
+          "has_procedure_execution",
+          "invocation"
+        ],
+        [
+          "invocation",
+          "executes_target_procedure",
+          "target"
+        ],
+        [
+          "target",
+          "has_procedure_step",
+          "step"
+        ],
+        [
+          "step",
+          "has_authority_scope",
+          "scope"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "require_authority_scope_for_transfer"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "selected"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "procedure_branch"
+            },
+            "b": {
+              "type": "Lit",
+              "value": false
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "step"
+              },
+              "key": "step_index"
+            },
+            "b": {
+              "type": "Plus",
+              "items": [
+                {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "action"
+                  },
+                  "key": "procedure_step_index"
+                },
+                {
+                  "type": "Lit",
+                  "value": 1
+                }
+              ]
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "authority_scope_required"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "authority_scope_token"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "scope"
+              },
+              "key": "scope_token"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "action"
+                },
+                "edge_type": "has_authority_scope",
+                "any_type": false
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_edge",
+          "action",
+          "has_authority_scope",
+          "scope",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "pl_bind_scope_to_selected_recovery_action",
+      "area": "process_solving",
+      "order": 40.6,
+      "latency_class": "background",
+      "comment": "Carry a qualified recovery branch step's authority scope onto its selected action request before authorization or sink release.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_action_request",
+          "action"
+        ],
+        [
+          "action",
+          "has_procedure_execution",
+          "invocation"
+        ],
+        [
+          "invocation",
+          "executes_target_procedure",
+          "target"
+        ],
+        [
+          "target",
+          "has_recovery_branch_step",
+          "branch_step"
+        ],
+        [
+          "branch_step",
+          "has_authority_scope",
+          "scope"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "require_authority_scope_for_transfer"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "selected"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "procedure_branch"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "recovery_branch_cursor"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "branch_step"
+              },
+              "key": "branch_step_index"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "authority_scope_required"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "authority_scope_token"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "scope"
+              },
+              "key": "scope_token"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "action"
+                },
+                "edge_type": "has_authority_scope",
+                "any_type": false
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_edge",
+          "action",
+          "has_authority_scope",
+          "scope",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "pl_bind_scope_to_selected_main_procedure_action",
+      "area": "process_solving",
+      "order": 40.5,
+      "latency_class": "background",
+      "comment": "Carry the qualified target step's authority scope onto its newly selected action request before authorization or sink release.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_action_request",
+          "action"
+        ],
+        [
+          "action",
+          "has_procedure_execution",
+          "invocation"
+        ],
+        [
+          "invocation",
+          "executes_target_procedure",
+          "target"
+        ],
+        [
+          "target",
+          "has_procedure_step",
+          "step"
+        ],
+        [
+          "step",
+          "has_authority_scope",
+          "scope"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "require_authority_scope_for_transfer"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "selected"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "procedure_branch"
+            },
+            "b": {
+              "type": "Lit",
+              "value": false
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "step"
+              },
+              "key": "step_index"
+            },
+            "b": {
+              "type": "Plus",
+              "items": [
+                {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "action"
+                  },
+                  "key": "procedure_step_index"
+                },
+                {
+                  "type": "Lit",
+                  "value": 1
+                }
+              ]
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "authority_scope_required"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "authority_scope_token"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "scope"
+              },
+              "key": "scope_token"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "action"
+                },
+                "edge_type": "has_authority_scope",
+                "any_type": false
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_edge",
+          "action",
+          "has_authority_scope",
+          "scope",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "pl_bind_scope_to_selected_recovery_action",
+      "area": "process_solving",
+      "order": 40.6,
+      "latency_class": "background",
+      "comment": "Carry a qualified recovery branch step's authority scope onto its selected action request before authorization or sink release.",
+      "match": [
+        [
+          "agent",
+          "has_process_lifting_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_action_request",
+          "action"
+        ],
+        [
+          "action",
+          "has_procedure_execution",
+          "invocation"
+        ],
+        [
+          "invocation",
+          "executes_target_procedure",
+          "target"
+        ],
+        [
+          "target",
+          "has_recovery_branch_step",
+          "branch_step"
+        ],
+        [
+          "branch_step",
+          "has_authority_scope",
+          "scope"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "require_authority_scope_for_transfer"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "selected"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "procedure_branch"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "recovery_branch_cursor"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "branch_step"
+              },
+              "key": "branch_step_index"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "authority_scope_required"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "action"
+              },
+              "key": "authority_scope_token"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "scope"
+              },
+              "key": "scope_token"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "action"
+                },
+                "edge_type": "has_authority_scope",
+                "any_type": false
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_edge",
+          "action",
+          "has_authority_scope",
+          "scope",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
       "name": "pl_qualify_target_binding_from_family_and_one_local_trace",
       "area": "memory_consolidation",
       "order": 41,
@@ -353641,6 +354427,16 @@
                 "key": "procedure_id"
               }
             },
+            "revision_proposal_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "proposal"
+                },
+                "key": "proposal_id"
+              }
+            },
             "source_model_id": {
               "__term__": {
                 "type": "Attr",
@@ -353765,16 +354561,6 @@
             "feedback_chain_status": "verified",
             "generalization_status": "unassessed",
             "executable": false,
-            "revision_proposal_id": {
-              "__term__": {
-                "type": "Attr",
-                "node": {
-                  "type": "Var",
-                  "name": "proposal"
-                },
-                "key": "proposal_id"
-              }
-            },
             "provenance": "unique_solved_planner_route_candidate"
           }
         ],

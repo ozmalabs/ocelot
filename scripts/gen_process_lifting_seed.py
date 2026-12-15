@@ -2241,6 +2241,102 @@ def materialize_branch_authority_scope_from_receipt_rule():
         batch=False)
 
 
+def bind_scope_to_selected_main_action_rule():
+    return rule(
+        "pl_bind_scope_to_selected_main_procedure_action",
+        ONLINE_AREA, 40.5,
+        "Carry the qualified target step's authority scope onto its newly selected action request before authorization or sink release.",
+        [["agent", "has_process_lifting_policy", "pol"],
+         ["agent", "has_action_request", "action"],
+         ["action", "has_procedure_execution", "invocation"],
+         ["invocation", "executes_target_procedure", "target"],
+         ["target", "has_procedure_step", "step"],
+         ["step", "has_authority_scope", "scope"]],
+        And(policy_on(),
+            Eq(A("pol", "require_authority_scope_for_transfer"), L(1.0)),
+            Eq(A("action", "status"), L("selected")),
+            Eq(A("action", "procedure_branch"), L(False)),
+            Eq(A("step", "step_index"),
+               {"type": "Plus", "items": [A("action", "procedure_step_index"), L(1)]}),
+            Eq(A("action", "authority_scope_required"), L(True)),
+            Eq(A("action", "authority_scope_token"), A("scope", "scope_token")),
+            Eq(Count(N("action", "has_authority_scope")), L(0))),
+        [["add_edge", "action", "has_authority_scope", "scope", {}]],
+        batch=False)
+
+
+def bind_scope_to_selected_branch_action_rule():
+    return rule(
+        "pl_bind_scope_to_selected_recovery_action",
+        ONLINE_AREA, 40.6,
+        "Carry a qualified recovery branch step's authority scope onto its selected action request before authorization or sink release.",
+        [["agent", "has_process_lifting_policy", "pol"],
+         ["agent", "has_action_request", "action"],
+         ["action", "has_procedure_execution", "invocation"],
+         ["invocation", "executes_target_procedure", "target"],
+         ["target", "has_recovery_branch_step", "branch_step"],
+         ["branch_step", "has_authority_scope", "scope"]],
+        And(policy_on(),
+            Eq(A("pol", "require_authority_scope_for_transfer"), L(1.0)),
+            Eq(A("action", "status"), L("selected")),
+            Eq(A("action", "procedure_branch"), L(True)),
+            Eq(A("action", "recovery_branch_cursor"),
+               A("branch_step", "branch_step_index")),
+            Eq(A("action", "authority_scope_required"), L(True)),
+            Eq(A("action", "authority_scope_token"), A("scope", "scope_token")),
+            Eq(Count(N("action", "has_authority_scope")), L(0))),
+        [["add_edge", "action", "has_authority_scope", "scope", {}]],
+        batch=False)
+
+
+def bind_scope_to_selected_main_action_rule():
+    return rule(
+        "pl_bind_scope_to_selected_main_procedure_action",
+        ONLINE_AREA, 40.5,
+        "Carry the qualified target step's authority scope onto its newly selected action request before authorization or sink release.",
+        [["agent", "has_process_lifting_policy", "pol"],
+         ["agent", "has_action_request", "action"],
+         ["action", "has_procedure_execution", "invocation"],
+         ["invocation", "executes_target_procedure", "target"],
+         ["target", "has_procedure_step", "step"],
+         ["step", "has_authority_scope", "scope"]],
+        And(policy_on(),
+            Eq(A("pol", "require_authority_scope_for_transfer"), L(1.0)),
+            Eq(A("action", "status"), L("selected")),
+            Eq(A("action", "procedure_branch"), L(False)),
+            Eq(A("step", "step_index"),
+               {"type": "Plus", "items": [A("action", "procedure_step_index"), L(1)]}),
+            Eq(A("action", "authority_scope_required"), L(True)),
+            Eq(A("action", "authority_scope_token"), A("scope", "scope_token")),
+            Eq(Count(N("action", "has_authority_scope")), L(0))),
+        [["add_edge", "action", "has_authority_scope", "scope", {}]],
+        batch=False)
+
+
+def bind_scope_to_selected_branch_action_rule():
+    return rule(
+        "pl_bind_scope_to_selected_recovery_action",
+        ONLINE_AREA, 40.6,
+        "Carry a qualified recovery branch step's authority scope onto its selected action request before authorization or sink release.",
+        [["agent", "has_process_lifting_policy", "pol"],
+         ["agent", "has_action_request", "action"],
+         ["action", "has_procedure_execution", "invocation"],
+         ["invocation", "executes_target_procedure", "target"],
+         ["target", "has_recovery_branch_step", "branch_step"],
+         ["branch_step", "has_authority_scope", "scope"]],
+        And(policy_on(),
+            Eq(A("pol", "require_authority_scope_for_transfer"), L(1.0)),
+            Eq(A("action", "status"), L("selected")),
+            Eq(A("action", "procedure_branch"), L(True)),
+            Eq(A("action", "recovery_branch_cursor"),
+               A("branch_step", "branch_step_index")),
+            Eq(A("action", "authority_scope_required"), L(True)),
+            Eq(A("action", "authority_scope_token"), A("scope", "scope_token")),
+            Eq(Count(N("action", "has_authority_scope")), L(0))),
+        [["add_edge", "action", "has_authority_scope", "scope", {}]],
+        batch=False)
+
+
 def materialize_measured_procedure_step_profile_rule():
     """Replace only projected profile fields backed by a receipt-linked sink reading."""
     return rule(
@@ -4413,6 +4509,7 @@ def materialize_planned_expansion_candidate_rule():
             "procedure_id": T(version_id), "version_id": T(version_id),
             "status": "candidate", "revision_kind": "expand_guarded_recovery_branch",
             "parent_procedure_id": T(A("parent", "procedure_id")),
+            "revision_proposal_id": T(A("proposal", "proposal_id")),
             "source_model_id": T(A("parent", "source_model_id")),
             "source_task_id": T(A("parent", "source_task_id")),
             "source_epoch": T(A("parent", "source_epoch")),
@@ -5489,6 +5586,8 @@ def build():
             ("ProcedureDefinition", "implements_capability_invariant", "CapabilityInvariant"),
             ("ProcedureDefinition", "derived_from_capability_outcome", "CapabilityOutcome"),
             ("ProcedureDefinition", "has_procedure_step", "ProcedureStep"),
+            ("ProcedureDefinition", "has_recovery_branch_step", "ProcedureStep"),
+            ("ProcedureDefinition", "has_recovery_branch_step", "ProcedureStep"),
             ("ProcedureStep", "has_authority_scope", "ControlAuthorityScope"),
             ("CapabilityOutcome", "preserves_capability_invariant", "CapabilityInvariant"),
             ("Agent", "has_procedure_program_family", "ProcedureProgramFamily"),
@@ -5601,6 +5700,10 @@ def build():
                   materialize_target_role_program_from_receipts_rule(),
                   materialize_step_authority_scope_from_receipt_rule(),
                   materialize_branch_authority_scope_from_receipt_rule(),
+                  bind_scope_to_selected_main_action_rule(),
+                  bind_scope_to_selected_branch_action_rule(),
+                  bind_scope_to_selected_main_action_rule(),
+                  bind_scope_to_selected_branch_action_rule(),
                   procedure_target_qualification_from_family_rule(),
                   inherit_qualified_parent_path_to_expansion_revision_rule(),
                   initialize_bound_procedure_call_rule(),

@@ -14,7 +14,10 @@ for path in (ROOT, ROOT / "runners" / "dsl" / "python"):
     if value not in sys.path:
         sys.path.insert(0, value)
 
-from domains.teacher_dispatch import scan_and_teach  # noqa: E402
+from domains.teacher_dispatch import (  # noqa: E402
+    _teacher_dialogue_history,
+    scan_and_teach,
+)
 from substrate.seed_loader import manifest_for  # noqa: E402
 from substrate.world_adapter import WorldAdapter  # noqa: E402
 
@@ -104,3 +107,67 @@ def test_native_dispatch_persists_nested_evidence_and_instruction_seed_stages_it
                 if agent.s.node(node)["attrs"].get("from") == "agent"]
     assert not any(local_prose in str(agent.s.node(node)["attrs"])
                    for node in agent.s.nodes("Message")), "teacher prose stays evidence, never a reply"
+
+
+def test_clarification_history_reconstructs_only_linked_qwen_exchanges():
+    agent = _fresh()
+    first = agent.s.add_node("TeacherRequest", {
+        "status": "completed", "teacher_tier": "llm",
+        "origin": "standing_concern", "question_kind": "generalize_reply_fix_capability",
+        "question_predicate": "cross-turn reference resolution",
+        "instruction_context": "Jabberwock asks for a reusable resolution operation.",
+    })
+    answer = agent.s.add_node("TeacherEvidence", {
+        "status": "received", "teacher_source": "arcangel:qwen4-35b-a3b",
+        "verdict": "ambiguous", "semantic_differences": [],
+        "candidate_concepts": [], "candidate_relations": [], "candidate_frames": [],
+        "candidate_constructions": [{"name": "reference resolver", "pattern": "draft"}],
+        "missing_assumptions": ["which earlier referent is intended"],
+        "clarification_propositions": [], "evidence": ["needs turn history"],
+    })
+    followup = agent.s.add_node("TeacherRequest", {
+        "status": "requested", "teacher_tier": "llm",
+        "origin": "standing_concern", "question_kind": "generalize_reply_fix_capability",
+        "question_predicate": "cross-turn reference resolution",
+        "instruction_context": "Jabberwock challenges the missing referent assumption.",
+    })
+    agent.inner.add_edge_unchecked(first, "has_evidence", answer)
+    agent.inner.add_edge_unchecked(first, "clarified_by", followup)
+
+    assert _teacher_dialogue_history(agent, followup) == [
+        {"role": "user", "content": "Jabberwock asks for a reusable resolution operation."},
+        {"role": "assistant", "content": (
+            '{"verdict":"ambiguous","semantic_differences":[],"candidate_concepts":[],'
+            '"candidate_relations":[],"candidate_frames":[],"candidate_constructions":['
+            '{"name":"reference resolver","pattern":"draft"}],"missing_assumptions":['
+            '"which earlier referent is intended"],"clarification_propositions":[],'
+            '"evidence":["needs turn history"]}')},
+    ]
+
+    unrelated = agent.s.add_node("TeacherRequest", {
+        "status": "requested", "teacher_tier": "llm",
+        "question_kind": "other", "instruction_context": "Unrelated request.",
+    })
+    assert _teacher_dialogue_history(agent, unrelated) == []
+
+    final_turn = agent.s.add_node("TeacherRequest", {
+        "status": "requested", "teacher_tier": "llm",
+        "origin": "standing_concern", "question_kind": "generalize_reply_fix_capability",
+        "question_predicate": "cross-turn reference resolution",
+        "instruction_context": "Jabberwock asks Qwen to revise after reviewing its first answer.",
+    })
+    second_answer = agent.s.add_node("TeacherEvidence", {
+        "status": "received", "teacher_source": "arcangel:qwen4-35b-a3b",
+        "verdict": "corrected", "semantic_differences": [],
+        "candidate_concepts": [], "candidate_relations": [], "candidate_frames": [],
+        "candidate_constructions": [], "missing_assumptions": [],
+        "clarification_propositions": [], "evidence": ["revised evidence"],
+    })
+    agent.inner.add_edge_unchecked(followup, "has_evidence", second_answer)
+    agent.inner.add_edge_unchecked(followup, "clarified_by", final_turn)
+    history = _teacher_dialogue_history(agent, final_turn)
+    assert [message["role"] for message in history] == [
+        "user", "assistant", "user", "assistant"]
+    assert history[2]["content"] == (
+        "Jabberwock challenges the missing referent assumption.")
+    assert "revised evidence" in history[3]["content"]

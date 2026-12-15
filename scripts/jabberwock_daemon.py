@@ -943,11 +943,18 @@ def _reconcile_seed_rules(adapter: WorldAdapter, *,
         live = list(adapter.inner.export_rules())
     except Exception:  # noqa: BLE001
         return 0
-    # name -> (rule_idx, canonical body) for the ACTIVE live rules (index i == RuleIdx i)
-    live_by_name: dict = {}
+    # Keep every active copy. Resumed graphs can contain a current rule plus
+    # stale duplicate bodies after an earlier reconciliation; looking at only
+    # the first name silently leaves the stale rule executable.
+    live_by_name: dict[str, list[tuple[int, str]]] = {}
     for i, r in enumerate(live):
-        if r.get("active") and r.get("name") and r["name"] not in live_by_name:
-            live_by_name[r["name"]] = (i, _canon_rule_body(r))
+        if r.get("active") and r.get("name"):
+            live_by_name.setdefault(r["name"], []).append(
+                # remove_rule accepts the exported rule-vector index, not the
+                # diagnostic rule_uid. They often differ after tombstones and
+                # checkpoints; passing rule_uid makes a changed seed fail to
+                # reconcile and leaves stale duplicate bodies active.
+                (i, _canon_rule_body(r)))
     present = set(live_by_name)
     changed = 0
     added = 0
@@ -969,24 +976,47 @@ def _reconcile_seed_rules(adapter: WorldAdapter, *,
             if isinstance(r, dict) and r.get("name")
             and r.get("match") and (r.get("effects") or r.get("effect"))
         ]
-        missing = [r for r in execu if r["name"] not in present]
-        # A rule present but whose canonical body differs from the file = a
-        # stale checkpoint copy of an edited rule -> refresh it. Only for the
-        # migration seeds (reliable round-trip); other seeds are install-only.
+        missing = []
         refresh = []
+        obsolete: dict[str, list[int]] = {}
         if d.get("id") in _REFRESHABLE_SEEDS:
             for r in execu:
-                if r["name"] in live_by_name:
-                    idx, live_body = live_by_name[r["name"]]
-                    seed_body = _canon_rule_body(r)
-                    if seed_body and live_body and seed_body != live_body:
-                        refresh.append((idx, r))
+                copies = live_by_name.get(r["name"], [])
+                if not copies:
+                    missing.append(r)
+                    continue
+                seed_body = _canon_rule_body(r)
+                if not seed_body:
+                    continue
+                canonical = [copy for copy in copies if copy[1] == seed_body]
+                # Preserve one exact current body, tombstone every stale or
+                # duplicate copy. If none matches, replace all copies once.
+                keep = canonical[0] if canonical else None
+                remove = [copy for copy in copies if copy is not keep]
+                if remove:
+                    obsolete[r["name"]] = [uid for uid, _body in remove]
+                if keep is None:
+                    refresh.append(r)
+        else:
+            missing = [r for r in execu if r["name"] not in present]
+        removed_names: set[str] = set()
+        if obsolete:
+            try:
+                for name, rule_uids in obsolete.items():
+                    for rule_uid in rule_uids:
+                        if not adapter.inner.remove_rule(rule_uid):
+                            raise RuntimeError(
+                                f"could not tombstone stale rule {name} uid={rule_uid}")
+                    removed_names.add(name)
+                changed += len(obsolete)
+            except Exception as e:  # noqa: BLE001
+                log(f"seed-reconcile (dedupe) {d.get('id')} skipped ({type(e).__name__}: {e})")
+                removed_names.clear()
+                refresh = [r for r in refresh if r["name"] not in obsolete]
         if refresh:
             try:
-                for idx, _r in refresh:
-                    adapter.inner.remove_rule(idx)              # tombstone the stale body
                 adapter.inner.load_seed_manifest(
-                    {"id": d.get("id"), "rules": [r for _i, r in refresh]}, adapter.agent)
+                    {"id": d.get("id"), "rules": refresh}, adapter.agent)
                 changed += len(refresh)
                 log(f"seed-reconcile: refreshed {len(refresh)} changed rule(s) from {d.get('id')}")
             except Exception as e:  # noqa: BLE001
@@ -1458,22 +1488,81 @@ def curriculum_progress(adapter: WorldAdapter, batch: int) -> dict:
             if adapter.inner.has_node(node):
                 yield node, adapter.s.node(node)['attrs']
 
+    def typed_neighbours(node, relation, expected_type):
+        return [target for target in adapter.inner.neighbours(node, relation)
+                if adapter.inner.has_node(target)
+                and adapter.s.node(target).get('type') == expected_type]
+
+    def selection_teacher_requests(selection):
+        """Follow the selection's real request lineage, regardless of origin.
+
+        The selector opens a fresh SelfConcern; Jabberwock may promote it to a
+        StandingConcern, and the ordinary standing-concern path owns teacher
+        requests from there. Keep origin untouched and use graph edges plus the
+        selected batch to associate those requests with this selection.
+        """
+        discovered = {}
+        work = list(typed_neighbours(
+            selection, 'seeks_teacher', 'TeacherRequest'))
+        concerns = list(typed_neighbours(
+            selection, 'opened_concern', 'SelfConcern'))
+        # Older selector variants can attach the source concern directly. Its
+        # direct teacher requests are still relevant, but promotion traversal
+        # starts at the newly opened concern to avoid borrowing older work from
+        # a reused source concern.
+        source_concerns = typed_neighbours(
+            selection, 'selected_concern', 'SelfConcern')
+        for concern in source_concerns:
+            work.extend(typed_neighbours(
+                concern, 'seeks_teacher', 'TeacherRequest'))
+        for concern in concerns:
+            work.extend(typed_neighbours(
+                concern, 'seeks_teacher', 'TeacherRequest'))
+            for standing in typed_neighbours(
+                    concern, 'promoted_to', 'StandingConcern'):
+                work.extend(typed_neighbours(
+                    standing, 'seeks_teacher', 'TeacherRequest'))
+
+        # Clarifications are child requests. Include them even when a graph
+        # revision links only the first request to the standing concern.
+        while work:
+            request = work.pop()
+            request_id = int(request.value)
+            if request_id in discovered:
+                continue
+            attrs = adapter.s.node(request).get('attrs') or {}
+            request_batch = attrs.get('evaluation_batch_id')
+            if request_batch is not None and request_batch != batch:
+                continue
+            discovered[request_id] = (request, attrs)
+            work.extend(typed_neighbours(
+                request, 'clarified_by', 'TeacherRequest'))
+        return discovered
+
     active = 0
-    requests = []
+    all_requests = {}
     for node, attrs in rows('TeacherRequest'):
         status = attrs.get('status')
         if status in {'requested', 'running', 'io_pending', 'dispatched'}:
             active += 1
-        if (attrs.get('evaluation_batch_id') == batch and
-                attrs.get('origin') == 'jabberwock_selected_conversation_curriculum'):
-            requests.append({'id': int(node.value), 'status': status})
-    selections = [{'id': int(node.value), 'status': attrs.get('status'),
-                   'requests': [int(r.value) for r in adapter.inner.neighbours(
-                       node, 'seeks_teacher') if adapter.inner.has_node(r)],
-                   'concerns': [int(c.value) for c in adapter.inner.neighbours(
-                       node, 'selected_concern') if adapter.inner.has_node(c)]}
-                  for node, attrs in rows('SelfCurriculumSelection')
-                  if attrs.get('selected_evaluation_batch_id') == batch]
+    selections = []
+    for node, attrs in rows('SelfCurriculumSelection'):
+        if attrs.get('selected_evaluation_batch_id') != batch:
+            continue
+        linked = selection_teacher_requests(node)
+        for request_id, (request, request_attrs) in linked.items():
+            all_requests[request_id] = {
+                'id': request_id,
+                'status': request_attrs.get('status'),
+                'origin': request_attrs.get('origin'),
+            }
+        selections.append({
+            'id': int(node.value), 'status': attrs.get('status'),
+            'requests': sorted(linked),
+            'concerns': [int(c.value) for c in typed_neighbours(
+                node, 'selected_concern', 'SelfConcern')],
+        })
+    requests = [all_requests[request_id] for request_id in sorted(all_requests)]
     gaps = [{'id': int(node.value), 'checkpoint': attrs.get('evaluation_checkpoint_sha256')}
             for node, attrs in rows('SelfConcern')
             if attrs.get('latest_evaluation_batch_id') == batch

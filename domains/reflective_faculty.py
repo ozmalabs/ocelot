@@ -5593,11 +5593,18 @@ def _compose_experiment_rule(agent, keys, rels) -> dict[str, Any]:
             game_term = Attr(V("wi"), "name")
         delta_attrs = {"add_rules": "[]", "remove_rules": "[]"}
         add_rules_list = []            # accumulates ANY embedded variants (judge and/or acting)
+        # Pick the intervention family before constructing any delta fields.
+        # `reply_ablation` is selected from the concern kind and VariationOp
+        # data, independently of the `replay` relation. Knowing the family
+        # here prevents a coexisting `vary` relation from adding a second,
+        # seed-ablation intervention to the reply-ablation delta.
+        variation_op = _pick_variation_op(agent, rp, keys[0] if keys else "")
         # A conversation replay is a concern-specific reply intervention. Even
         # if broad wording (for example "reply variant") also grounds `vary`,
         # adding a seed skip would confound the reply ablation with a second
         # intervention. Keep this family single-delta by construction.
-        if "vary" in rp and not conversation:
+        if ("vary" in rp and not conversation
+                and variation_op != "reply_ablation"):
             # Precompute the structural fallback's own aggregate attr BEFORE the Term
             # below is built -- mirrors _pick_acting_rule's own precall discipline
             # (_ensure_acting_rule_provenance + rule_signature.ensure_where_signature
@@ -5733,7 +5740,6 @@ def _compose_experiment_rule(agent, keys, rels) -> dict[str, Any]:
         # mechanical wiring of whatever the picked builder returned onto the
         # delta. Editing a VariationOp node changes which family runs — the
         # agent's own repairable choice, no rule/Python edit.
-        variation_op = _pick_variation_op(agent, rp, keys[0] if keys else "")
         variation_builder = _builder_for(agent, variation_op)
         # plan P5b: an agent-authored family (seeds/operator_authorship.json
         # install rule) carries its parent's `family`; its delta is wired
@@ -5916,6 +5922,18 @@ def _compose_experiment_rule(agent, keys, rels) -> dict[str, Any]:
             # a conversation replay of an empty delta measures nothing.
             delta_attrs["variant_abstained"] = 1.0
             delta_attrs["abstain_wall"] = "no variation family remains eligible for this concern"
+        if variation_op == "reply_ablation":
+            # Final intervention invariant: the conversation ablation must be a
+            # reply-rule-only change. Keep this at the assembled SeedDelta
+            # boundary as well as at the earlier vary-family selection so a
+            # future composer branch cannot accidentally reintroduce a seed
+            # skip after the family was selected. Persist the effective route
+            # and guard on the delta for post hoc firing-provenance inspection.
+            delta_attrs["skip_seeds"] = "[]"
+            delta_attrs.pop("skip_seed_id", None)
+            delta_attrs.pop("varied", None)
+            delta_attrs["composer_served_by"] = "python_fallback"
+            delta_attrs["single_intervention_guard"] = "reply_ablation_no_seed_skip.v1"
         import json as _json
         delta_attrs["add_rules"] = _json.dumps(add_rules_list)
         rules.append({

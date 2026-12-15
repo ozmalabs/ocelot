@@ -24,13 +24,16 @@ MAX_SOURCE_BYTES = 3_500
 
 _ALLOWED_AST = {
     ast.Module, ast.FunctionDef, ast.arguments, ast.arg, ast.Return, ast.IfExp,
-    ast.Expr, ast.Assign, ast.If, ast.UnaryOp, ast.Not,
+    ast.BinOp, ast.Mult, ast.Expr, ast.Assign, ast.If, ast.UnaryOp, ast.Not,
     ast.Name, ast.Load, ast.Store, ast.Compare, ast.Eq, ast.Call, ast.ListComp,
     ast.comprehension, ast.Tuple, ast.GeneratorExp, ast.List, ast.Constant,
 }
 _SUPPORTED_PROGRAM_SHAPES = {"top_names_ties.v1": "tie_aware_max_filter.v1"}
 IDENTITY_EVALUATOR_ID = "identity_passthrough.v1"
 _SUPPORTED_PROGRAM_SHAPES[IDENTITY_EVALUATOR_ID] = "identity_return_argument.v1"
+SCALAR_MULTIPLICATION_EVALUATOR_ID = "scalar_multiplication.v1"
+_SUPPORTED_PROGRAM_SHAPES[SCALAR_MULTIPLICATION_EVALUATOR_ID] = \
+    "scalar_multiplication.v1"
 
 
 def _evaluator_directory() -> Path:
@@ -93,6 +96,19 @@ def _load_evaluator(evaluator_id: str = DEFAULT_EVALUATOR_ID) -> dict[str, Any]:
             if (type(input_value) is not type(case["expected"])
                     or input_value != case["expected"]):
                 raise ValueError("identity evaluator expected output must equal its input")
+        elif evaluator_id == SCALAR_MULTIPLICATION_EVALUATOR_ID:
+            if set(case["inputs"]) != {"value"}:
+                raise ValueError("scalar multiplier case must have one value input")
+            input_value = case["inputs"]["value"]
+            expected = input_value * 2 if type(input_value) in (int, float) else None
+            if (type(input_value) not in (int, float)
+                    or type(case["expected"]) is not type(expected)
+                    or case["expected"] != expected):
+                raise ValueError("scalar multiplier case must independently check 2 * value")
+    if evaluator_id == SCALAR_MULTIPLICATION_EVALUATOR_ID:
+        if (value.get("function_name") != "double_value"
+                or value.get("multiplier") != 2):
+            raise ValueError("scalar multiplier evaluator identity mismatch")
     return value
 
 
@@ -129,6 +145,8 @@ def _safe_candidate(source: str, function_name: str,
                 and isinstance(body[0].value, ast.Name)
                 and body[0].value.id == items_name):
             return True
+        if program_shape == "scalar_multiplication.v1":
+            return _safe_scalar_multiplication(body[0].value, items_name)
         return _safe_expression_result(body[0].value, items_name)
     if (len(body) != 3 or not isinstance(body[0], ast.If)
             or not isinstance(body[1], ast.Assign)
@@ -178,6 +196,26 @@ def _safe_candidate(source: str, function_name: str,
             or predicate.comparators[0].id != max_name):
         return False
     return True
+
+
+def _safe_scalar_multiplication(result: ast.expr | None,
+                                argument_name: str) -> bool:
+    """Accept only one argument multiplied by one literal scalar.
+
+    The independent evaluator decides whether the factor satisfies the
+    selected task. This structural gate keeps Qwen's program to the exact
+    operation the learner's Term writer already knows how to represent.
+    """
+    if not isinstance(result, ast.BinOp) or not isinstance(result.op, ast.Mult):
+        return False
+    for variable, scalar in ((result.left, result.right),
+                             (result.right, result.left)):
+        if (isinstance(variable, ast.Name)
+                and variable.id == argument_name
+                and isinstance(scalar, ast.Constant)
+                and type(scalar.value) in (int, float)):
+            return True
+    return False
 
 
 def _safe_expression_result(result: ast.expr | None, items_name: str) -> bool:

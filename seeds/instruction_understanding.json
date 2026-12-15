@@ -1,6 +1,6 @@
 {
   "id": "instruction_understanding",
-  "version": "1.22.0",
+  "version": "1.25.0",
   "depends_on": [
     "intent"
   ],
@@ -6851,6 +6851,7 @@
               "type": "Lit",
               "value": [
                 "qwen_temporal_construction.v2",
+                "qwen_self_curriculum_selection.v2",
                 "qwen_self_curriculum_construction.v1",
                 "qwen_bulk_conversation.v1",
                 "qwen_bulk_conversation.v2",
@@ -7116,6 +7117,25 @@
                   }
                 ]
               }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "evaluator_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "evaluator_id"
             }
           }
         ]
@@ -8235,35 +8255,220 @@
       "order": 9,
       "latency_class": "soft_realtime",
       "match": [
-        ["lesson", "teaches_interpretation", "interpretation"],
-        ["lesson", "grounded_in_evidence", "original_evidence"],
-        ["lesson", "requires_replay", "task"],
-        ["interpretation", "has_understanding_check", "check"],
-        ["interpretation", "seeks_teacher", "request"],
-        ["request", "clarified_by", "clarification"],
-        ["clarification", "has_evidence", "evidence"],
-        ["evidence", "proposes_construction", "proposal"]
+        [
+          "lesson",
+          "teaches_interpretation",
+          "interpretation"
+        ],
+        [
+          "lesson",
+          "grounded_in_evidence",
+          "original_evidence"
+        ],
+        [
+          "lesson",
+          "requires_replay",
+          "task"
+        ],
+        [
+          "interpretation",
+          "has_understanding_check",
+          "check"
+        ],
+        [
+          "interpretation",
+          "seeks_teacher",
+          "request"
+        ],
+        [
+          "request",
+          "clarified_by",
+          "clarification"
+        ],
+        [
+          "clarification",
+          "has_evidence",
+          "evidence"
+        ],
+        [
+          "evidence",
+          "proposes_construction",
+          "proposal"
+        ]
       ],
       "where": {
         "type": "And",
         "items": [
-          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "lesson"}, "key": "status"}, "b": {"type": "Lit", "value": "blocked"}},
-          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "lesson"}, "key": "unresolved_reason"}, "b": {"type": "Lit", "value": "no_aligned_teacher_proposal"}},
-          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "proposal"}, "key": "status"}, "b": {"type": "Lit", "value": "proposed"}},
-          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "proposal"}, "key": "name"}, "b": {"type": "Attr", "node": {"type": "Var", "name": "interpretation"}, "key": "predicate"}},
-          {"type": "In", "member": {"type": "Attr", "node": {"type": "Var", "name": "request"}, "key": "question_kind"}, "container": {"type": "Lit", "value": ["generalize_reply_fix_capability", "generalize_unanswered_capability", "generalize_code_write_capability"]}},
-          {"type": "In", "member": {"type": "Attr", "node": {"type": "Var", "name": "evidence"}, "key": "verdict"}, "container": {"type": "Lit", "value": ["supported", "corrected"]}},
-          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "evidence"}, "key": "teacher_source"}, "b": {"type": "Lit", "value": "arcangel:qwen4-35b-a3b"}},
-          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "clarification"}, "key": "status"}, "b": {"type": "Lit", "value": "completed"}}
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "blocked"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "unresolved_reason"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "no_aligned_teacher_proposal"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "proposal"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "proposed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "proposal"
+              },
+              "key": "name"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "interpretation"
+              },
+              "key": "predicate"
+            }
+          },
+          {
+            "type": "In",
+            "member": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "question_kind"
+            },
+            "container": {
+              "type": "Lit",
+              "value": [
+                "generalize_reply_fix_capability",
+                "generalize_unanswered_capability",
+                "generalize_code_write_capability"
+              ]
+            }
+          },
+          {
+            "type": "In",
+            "member": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verdict"
+            },
+            "container": {
+              "type": "Lit",
+              "value": [
+                "supported",
+                "corrected"
+              ]
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "teacher_source"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "arcangel:qwen4-35b-a3b"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "clarification"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "completed"
+            }
+          }
         ]
       },
       "effects": [
-        ["add_edge", "lesson", "tests_construction_proposal", "proposal"],
-        ["set_attr", "lesson", "alignment_status", "aligned"],
-        ["set_attr", "lesson", "status", "staged"],
-        ["set_attr", "lesson", "unresolved_reason", ""],
-        ["set_attr", "task", "status", "awaiting_replay"],
-        ["set_attr", "check", "status", "lesson_staged"]
+        [
+          "add_edge",
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "alignment_status",
+          "aligned"
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "status",
+          "staged"
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "unresolved_reason",
+          ""
+        ],
+        [
+          "set_attr",
+          "task",
+          "status",
+          "awaiting_replay"
+        ],
+        [
+          "set_attr",
+          "check",
+          "status",
+          "lesson_staged"
+        ]
       ]
     },
     {
@@ -8454,6 +8659,24 @@
                 "value": true
               }
             }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "curriculum_teacher_request_minted"
+              },
+              "b": {
+                "type": "Lit",
+                "value": true
+              }
+            }
           }
         ]
       },
@@ -8475,15 +8698,27 @@
                   "type": "Eq",
                   "a": {
                     "type": "Attr",
-                    "node": {"type": "Var", "name": "standing"},
+                    "node": {
+                      "type": "Var",
+                      "name": "standing"
+                    },
                     "key": "evaluation_dimension"
                   },
-                  "b": {"type": "Lit", "value": null}
+                  "b": {
+                    "type": "Lit",
+                    "value": null
+                  }
                 },
-                "then": {"type": "Lit", "value": "bulk conversational capability"},
+                "then": {
+                  "type": "Lit",
+                  "value": "bulk conversational capability"
+                },
                 "other": {
                   "type": "Attr",
-                  "node": {"type": "Var", "name": "standing"},
+                  "node": {
+                    "type": "Var",
+                    "name": "standing"
+                  },
                   "key": "evaluation_dimension"
                 }
               }
@@ -8938,7 +9173,407 @@
         ]
       ]
     },
-    {"name":"iu_reject_counterexample_contradicted_teacher_construction","area":"learning","order":11,"latency_class":"soft_realtime","match":[["lesson","grounded_in_evidence","evidence"],["lesson","tests_construction_proposal","proposal"],["lesson","has_construction_witness","witness"],["lesson","requires_replay","task"]],"where":{"type":"And","items":[{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"evidence"},"key":"verification_policy"},"b":{"type":"Lit","value":"independent_witness"}},{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"lesson"},"key":"status"},"b":{"type":"Lit","value":"staged"}},{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"lesson"},"key":"alignment_status"},"b":{"type":"Lit","value":"aligned"}},{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"evaluator_id"},"b":{"type":"Lit","value":"qwen_temporal_construction.v2"}},{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"outcome"},"b":{"type":"Lit","value":"failed"}},{"type":"Gt","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"counterexample_count"},"b":{"type":"Lit","value":0}},{"type":"Not","arg":{"type":"Exists","source":{"type":"Neighbours","node":{"type":"Var","name":"lesson"},"edge_type":"has_construction_witness"},"var_name":"passing_witness","predicate":{"type":"And","items":[{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"passing_witness"},"key":"evaluator_id"},"b":{"type":"Lit","value":"qwen_temporal_construction.v2"}},{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"passing_witness"},"key":"outcome"},"b":{"type":"Lit","value":"passed"}}]}}}]},"effects":[["set_attr","lesson","status","rejected"],["set_attr","lesson","unresolved_reason","independent_witness_counterexample"],["set_attr","proposal","status","rejected_by_counterexample"],["set_attr","task","status","done"]]},
-    {"name":"iu_reject_counterexample_teacher_construction","area":"learning","order":12,"latency_class":"soft_realtime","match":[["lesson","grounded_in_evidence","evidence"],["lesson","tests_construction_proposal","proposal"],["lesson","has_construction_witness","witness"],["lesson","requires_replay","task"]],"where":{"type":"And","items":[{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"evidence"},"key":"verification_policy"},"b":{"type":"Lit","value":"independent_witness"}},{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"lesson"},"key":"status"},"b":{"type":"Lit","value":"staged"}},{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"lesson"},"key":"alignment_status"},"b":{"type":"Lit","value":"aligned"}},{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"proposal"},"key":"status"},"b":{"type":"Lit","value":"proposed"}},{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"outcome"},"b":{"type":"Lit","value":"failed"}},{"type":"Gt","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"counterexample_count"},"b":{"type":"Lit","value":0}},{"type":"Not","arg":{"type":"Exists","source":{"type":"Neighbours","node":{"type":"Var","name":"lesson"},"edge_type":"has_construction_witness"},"var_name":"passing_witness","predicate":{"type":"And","items":[{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"passing_witness"},"key":"operation"},"b":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"operation"}},{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"passing_witness"},"key":"outcome"},"b":{"type":"Lit","value":"passed"}}]}}}]},"effects":[["set_attr","lesson","status","rejected"],["set_attr","lesson","unresolved_reason","independent_witness_counterexample"],["set_attr","proposal","status","rejected_by_counterexample"],["set_attr","task","status","done"]]}
+    {
+      "name": "iu_reject_counterexample_contradicted_teacher_construction",
+      "area": "learning",
+      "order": 11,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "lesson",
+          "grounded_in_evidence",
+          "evidence"
+        ],
+        [
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "lesson",
+          "has_construction_witness",
+          "witness"
+        ],
+        [
+          "lesson",
+          "requires_replay",
+          "task"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verification_policy"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "independent_witness"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "staged"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "alignment_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "aligned"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "evaluator_id"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "qwen_temporal_construction.v2"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "outcome"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "failed"
+            }
+          },
+          {
+            "type": "Gt",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "counterexample_count"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "lesson"
+                },
+                "edge_type": "has_construction_witness"
+              },
+              "var_name": "passing_witness",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "passing_witness"
+                      },
+                      "key": "evaluator_id"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "qwen_temporal_construction.v2"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "passing_witness"
+                      },
+                      "key": "outcome"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "passed"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "lesson",
+          "status",
+          "rejected"
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "unresolved_reason",
+          "independent_witness_counterexample"
+        ],
+        [
+          "set_attr",
+          "proposal",
+          "status",
+          "rejected_by_counterexample"
+        ],
+        [
+          "set_attr",
+          "task",
+          "status",
+          "done"
+        ]
+      ]
+    },
+    {
+      "name": "iu_reject_counterexample_teacher_construction",
+      "area": "learning",
+      "order": 12,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "lesson",
+          "grounded_in_evidence",
+          "evidence"
+        ],
+        [
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "lesson",
+          "has_construction_witness",
+          "witness"
+        ],
+        [
+          "lesson",
+          "requires_replay",
+          "task"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verification_policy"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "independent_witness"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "staged"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "alignment_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "aligned"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "proposal"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "proposed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "outcome"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "failed"
+            }
+          },
+          {
+            "type": "Gt",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "counterexample_count"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "lesson"
+                },
+                "edge_type": "has_construction_witness"
+              },
+              "var_name": "passing_witness",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "passing_witness"
+                      },
+                      "key": "operation"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "witness"
+                      },
+                      "key": "operation"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "passing_witness"
+                      },
+                      "key": "outcome"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "passed"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "lesson",
+          "status",
+          "rejected"
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "unresolved_reason",
+          "independent_witness_counterexample"
+        ],
+        [
+          "set_attr",
+          "proposal",
+          "status",
+          "rejected_by_counterexample"
+        ],
+        [
+          "set_attr",
+          "task",
+          "status",
+          "done"
+        ]
+      ]
+    }
   ]
 }

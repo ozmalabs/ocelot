@@ -1,16 +1,16 @@
 {
   "id": "self_curriculum_teacher_dispatch",
-  "version": "1.3.0",
+  "version": "2.1.0",
   "depends_on": [
     "instruction_understanding"
   ],
   "capability_keys": [
     "self_curriculum_teacher_dispatch"
   ],
-  "description": "A graph-selected conversation curriculum dimension becomes one bounded local-Qwen TeacherRequest. Jabberwock owns selection and the request; Qwen supplies provisional evidence that still requires independent replay.",
+  "description": "A graph-selected conversation curriculum dimension enters a bounded, checkpoint-resumable local-Qwen dialogue of up to four contributions. Jabberwock owns selection, evidence-based continuation, replay, and adoption; Qwen may disagree and supplies provisional evidence.",
   "microtheory": {
     "name": "self_curriculum_teacher_dispatch",
-    "description": "dispatch a Jabberwock-selected conversation gap through the existing TeacherRequest path"
+    "description": "negotiate a Jabberwock-selected conversation gap through linked TeacherRequest turns"
   },
   "nodes": [],
   "edges": [],
@@ -22,39 +22,117 @@
       "order": 1,
       "latency_class": "soft_realtime",
       "match": [
-        ["agent", "has_self_curriculum_selection", "selection"],
-        ["selection", "opened_concern", "concern"]
+        [
+          "agent",
+          "has_self_curriculum_selection",
+          "selection"
+        ],
+        [
+          "selection",
+          "opened_concern",
+          "concern"
+        ]
       ],
       "where": {
         "type": "And",
         "items": [
           {
             "type": "Eq",
-            "a": {"type": "Attr", "node": {"type": "Var", "name": "selection"}, "key": "status"},
-            "b": {"type": "Lit", "value": "selected"}
-          },
-          {
-            "type": "Eq",
-            "a": {"type": "Attr", "node": {"type": "Var", "name": "selection"}, "key": "operation"},
-            "b": {"type": "Lit", "value": "generalize_conversation_skill_across_batch"}
-          },
-          {
-            "type": "Eq",
-            "a": {"type": "Attr", "node": {"type": "Var", "name": "selection"}, "key": "teacher_dispatch_contract"},
-            "b": {"type": "Lit", "value": "jabberwock_selection_to_teacher.v1"}
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "selection"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "selected"
+            }
           },
           {
             "type": "Or",
             "items": [
               {
                 "type": "Eq",
-                "a": {"type": "Attr", "node": {"type": "Var", "name": "concern"}, "key": "status"},
-                "b": {"type": "Lit", "value": "noted"}
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "selection"
+                  },
+                  "key": "operation"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "generalize_conversation_skill_across_batch"
+                }
               },
               {
                 "type": "Eq",
-                "a": {"type": "Attr", "node": {"type": "Var", "name": "concern"}, "key": "status"},
-                "b": {"type": "Lit", "value": "promoted"}
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "selection"
+                  },
+                  "key": "operation"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "select_curriculum_concern_from_reflective_learning_request"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "selection"
+              },
+              "key": "teacher_dispatch_contract"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "jabberwock_selection_to_teacher.v1"
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "concern"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "noted"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "concern"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "promoted"
+                }
               }
             ]
           },
@@ -62,8 +140,87 @@
             "type": "Not",
             "arg": {
               "type": "Eq",
-              "a": {"type": "Attr", "node": {"type": "Var", "name": "selection"}, "key": "teacher_request_minted"},
-              "b": {"type": "Lit", "value": true}
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "selection"
+                },
+                "key": "teacher_request_minted"
+              },
+              "b": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "selection"
+                },
+                "edge_type": "seeks_teacher"
+              },
+              "var_name": "existing_selection_request",
+              "predicate": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "edge_type": "seeks_teacher"
+              },
+              "var_name": "existing_concern_request",
+              "predicate": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "edge_type": "promoted_to"
+              },
+              "var_name": "existing_standing",
+              "predicate": {
+                "type": "Exists",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "existing_standing"
+                  },
+                  "edge_type": "seeks_teacher"
+                },
+                "var_name": "existing_standing_request",
+                "predicate": {
+                  "type": "Lit",
+                  "value": true
+                }
+              }
             }
           }
         ]
@@ -78,30 +235,3223 @@
             "teacher_tier": "llm",
             "origin": "jabberwock_selected_conversation_curriculum",
             "tool_policy": "repo_read_python_sandbox.v1",
-            "question_kind": "generalize_reply_fix_capability",
+            "question_kind": {
+              "__term__": {
+                "type": "IfThenElse",
+                "cond": {
+                  "type": "Or",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "selection"
+                        },
+                        "key": "selected_evaluation_dimension"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "multi-ask code request: double_value"
+                      }
+                    },
+                    {
+                      "type": "In",
+                      "member": {
+                        "type": "Lit",
+                        "value": "code_write"
+                      },
+                      "container": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "selection"
+                        },
+                        "key": "selected_kinds"
+                      }
+                    }
+                  ]
+                },
+                "then": {
+                  "type": "Lit",
+                  "value": "generalize_code_write_capability"
+                },
+                "other": {
+                  "type": "IfThenElse",
+                  "cond": {
+                    "type": "In",
+                    "member": {
+                      "type": "Lit",
+                      "value": "self_improvement"
+                    },
+                    "container": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "selection"
+                      },
+                      "key": "selected_kinds"
+                    }
+                  },
+                  "then": {
+                    "type": "Lit",
+                    "value": "generalize_self_improvement_capability"
+                  },
+                  "other": {
+                    "type": "Lit",
+                    "value": "generalize_reply_fix_capability"
+                  }
+                }
+              }
+            },
+            "evaluator_id": {
+              "__term__": {
+                "type": "IfThenElse",
+                "cond": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "selection"
+                    },
+                    "key": "selected_evaluation_dimension"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": "multi-ask code request: double_value"
+                  }
+                },
+                "then": {
+                  "type": "Lit",
+                  "value": "scalar_multiplication.v1"
+                },
+                "other": {
+                  "type": "Lit",
+                  "value": null
+                }
+              }
+            },
+            "program_task_content": {
+              "__term__": {
+                "type": "IfThenElse",
+                "cond": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "selection"
+                    },
+                    "key": "selected_evaluation_dimension"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": "multi-ask code request: double_value"
+                  }
+                },
+                "then": {
+                  "type": "Lit",
+                  "value": "Write a Python function double_value(y) that returns twice y."
+                },
+                "other": {
+                  "type": "Lit",
+                  "value": null
+                }
+              }
+            },
             "question_predicate": {
               "__term__": {
-                "type": "Attr",
-                "node": {"type": "Var", "name": "selection"},
-                "key": "selected_evaluation_dimension"
+                "type": "IfThenElse",
+                "cond": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "selection"
+                    },
+                    "key": "selected_evaluation_dimension"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": null
+                  }
+                },
+                "then": {
+                  "type": "IfThenElse",
+                  "cond": {
+                    "type": "In",
+                    "member": {
+                      "type": "Lit",
+                      "value": "self_improvement"
+                    },
+                    "container": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "selection"
+                      },
+                      "key": "selected_kinds"
+                    }
+                  },
+                  "then": {
+                    "type": "Lit",
+                    "value": "self-directed learning capability"
+                  },
+                  "other": {
+                    "type": "IfThenElse",
+                    "cond": {
+                      "type": "In",
+                      "member": {
+                        "type": "Lit",
+                        "value": "code_write"
+                      },
+                      "container": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "selection"
+                        },
+                        "key": "selected_kinds"
+                      }
+                    },
+                    "then": {
+                      "type": "Lit",
+                      "value": "programming capability"
+                    },
+                    "other": {
+                      "type": "Lit",
+                      "value": "conversation reply-fix capability"
+                    }
+                  }
+                },
+                "other": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "selection"
+                  },
+                  "key": "selected_evaluation_dimension"
+                }
               }
             },
             "question_content": {
               "__term__": {
                 "type": "Attr",
-                "node": {"type": "Var", "name": "concern"},
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
                 "key": "content"
               }
             },
-            "instruction_context": "Jabberwock selected one conversation gap from its own independent Qwen-free profile. Analyze the supplied gap as part of the broader bulk-conversation capability. When attached sibling failures are present, compare their task families and dispatch traces to identify a shared runtime weakness, but keep Jabberwock's selected dimension as the learning target unless evidence supports a reusable cross-family improvement. State exactly which failures the proposal does and does not cover. The current graph-selected runtime consumer is BulkConversationIntentRoute -> per_subask_faculty_composer in substrate/world_adapter.py, with the production composition boundary in _release_bulk_compound_response; it currently dispatches temporal, code, arithmetic, and explicit limitations but may misroute other multi-step instructions. Determine whether this consumer can serve the selected gap or name the smallest additive consumer that can. Propose an executable ability rather than an evaluator alone. Name the exact runtime consumer, implementation boundary, one evaluator check per subtask, and distinct transfer examples. Do not claim the lesson solves broad conversation. State assumptions, and keep it provisional until independent Qwen-free replay and post-reload transfer.",
+            "instruction_context": {
+              "__term__": {
+                "type": "StringConcat",
+                "parts": [
+                  {
+                    "type": "IfThenElse",
+                    "cond": {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "selection"
+                        },
+                        "key": "selected_evaluation_dimension"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "multi-ask code request: double_value"
+                      }
+                    },
+                    "then": {
+                      "type": "Lit",
+                      "value": "Jabberwock selected a missing scalar multiplication code shape from its own independent dialogue evaluation. The first function in the original multi-ask already works; the selected missing function is double_value(y), returning twice y. Distinguish the existing per-clause dispatch loop from the missing held ShapeSignature. Inspect code_writing.py and qwen_program_replay.py. The exact candidate task is in program_task_content and is bound to evaluator_id. If the existing reader/writer can represent the operation, provide one runnable function as the 'code-write construction' candidate so the independent graph-linked program replay can test it. Do not bypass the honest no-shape outcome, do not claim learning, and do not provide code for a mismatched task. Jabberwock decides adoption only after sandbox replay, its own read/write round-trip, and post-reload transfer."
+                    },
+                    "other": {
+                      "type": "Lit",
+                      "value": "Jabberwock selected one conversation gap from its own independent Qwen-free profile. Analyze the supplied gap as part of the broader bulk-conversation capability. When attached sibling failures are present, compare their task families and dispatch traces to identify a shared runtime weakness, but keep Jabberwock's selected dimension as the learning target unless evidence supports a reusable cross-family improvement. State exactly which failures the proposal does and does not cover. Current production consumer boundary: the known multi-family path is BulkConversationIntentRoute -> per_subask_faculty_composer in substrate/world_adapter.py, with composition in _release_bulk_compound_response. Treat that path as a hypothesis, not a required target: it is relevant only when the selected trace shows that the failed turn reached multi-family composition. First reconstruct the exact input utterance and its recorded parse/dispatch trace. Identify the last confirmed consumer and earliest divergence. If the trace shows the failure happened before that consumer, inspect and name the actual upstream classifier or route-selection boundary. If the source utterance or trace is absent, state exactly what is missing and do not infer a fix. You may disagree with the default consumer framing when evidence shows that it was bypassed. Keep the selected task distinct from the broad portfolio. Propose an executable ability or identify the precise unsupported bridge; name its actual consumer and boundary, give an evaluator appropriate to this task, and provide distinct held-out transfer examples. Do not claim the lesson solves broad conversation. Do not claim the lesson solves broad conversation. State assumptions, and keep it provisional until independent Qwen-free replay and post-reload transfer."
+                    }
+                  },
+                  {
+                    "type": "Lit",
+                    "value": " Exact selected capability label: "
+                  },
+                  {
+                    "type": "IfThenElse",
+                    "cond": {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "selection"
+                        },
+                        "key": "selected_evaluation_dimension"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": null
+                      }
+                    },
+                    "then": {
+                      "type": "IfThenElse",
+                      "cond": {
+                        "type": "In",
+                        "member": {
+                          "type": "Lit",
+                          "value": "self_improvement"
+                        },
+                        "container": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "selection"
+                          },
+                          "key": "selected_kinds"
+                        }
+                      },
+                      "then": {
+                        "type": "Lit",
+                        "value": "self-directed learning capability"
+                      },
+                      "other": {
+                        "type": "IfThenElse",
+                        "cond": {
+                          "type": "In",
+                          "member": {
+                            "type": "Lit",
+                            "value": "code_write"
+                          },
+                          "container": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "selection"
+                            },
+                            "key": "selected_kinds"
+                          }
+                        },
+                        "then": {
+                          "type": "Lit",
+                          "value": "programming capability"
+                        },
+                        "other": {
+                          "type": "Lit",
+                          "value": "conversation reply-fix capability"
+                        }
+                      }
+                    },
+                    "other": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "selection"
+                      },
+                      "key": "selected_evaluation_dimension"
+                    }
+                  },
+                  {
+                    "type": "Lit",
+                    "value": ". For each candidate_constructions entry, use that exact label as name and put the specific operation in pattern."
+                  }
+                ]
+              }
+            },
             "request_revision": 1,
-            "verification_policy": "independent_witness"
+            "clarification_round": 0,
+            "verification_policy": "independent_witness",
+            "task_dialogue": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "task_dialogue"
+              }
+            },
+            "task_dialogue_required": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "task_dialogue_required"
+              }
+            }
           }
         ],
-        ["add_edge", "selection", "seeks_teacher", "request"],
-        ["add_edge", "concern", "seeks_teacher", "request"],
-        ["set_attr", "selection", "teacher_request_minted", true]
+        [
+          "add_edge",
+          "selection",
+          "seeks_teacher",
+          "request"
+        ],
+        [
+          "add_edge",
+          "concern",
+          "seeks_teacher",
+          "request"
+        ],
+        [
+          "set_attr",
+          "selection",
+          "teacher_request_minted",
+          true
+        ]
       ]
+    },
+    {
+      "name": "ask_qwen_to_revise_ambiguous_selected_conversation_proposal_once",
+      "area": "learning",
+      "order": 2,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_self_curriculum_selection",
+          "selection"
+        ],
+        [
+          "selection",
+          "opened_concern",
+          "concern"
+        ],
+        [
+          "selection",
+          "seeks_teacher",
+          "request"
+        ],
+        [
+          "request",
+          "has_evidence",
+          "evidence"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "selection"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "selected"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "selection"
+              },
+              "key": "teacher_dispatch_contract"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "jabberwock_selection_to_teacher.v1"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "origin"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "jabberwock_selected_conversation_curriculum"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "completed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "clarification_round"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "clarification_minted"
+              },
+              "b": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "teacher_source"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "arcangel:qwen4-35b-a3b"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verdict"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "ambiguous"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "followup",
+          "TeacherRequest",
+          {
+            "status": "requested",
+            "teacher_tier": "llm",
+            "origin": "jabberwock_selected_conversation_curriculum",
+            "tool_policy": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "tool_policy"
+              }
+            },
+            "question_kind": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "question_kind"
+              }
+            },
+            "evaluator_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "evaluator_id"
+              }
+            },
+            "program_task_content": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "program_task_content"
+              }
+            },
+            "question_predicate": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "question_predicate"
+              }
+            },
+            "question_content": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "question_content"
+              }
+            },
+            "request_revision": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "request_revision"
+              }
+            },
+            "evaluation_batch_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "evaluation_batch_id"
+              }
+            },
+            "evaluation_checkpoint_sha256": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "evaluation_checkpoint_sha256"
+              }
+            },
+            "verification_policy": "independent_witness",
+            "clarification_round": 1,
+            "instruction_context": {
+              "__term__": {
+                "type": "StringConcat",
+                "parts": [
+                  {
+                    "type": "Lit",
+                    "value": "Jabberwock reviewed your proposal against its selected conversation failure and found unresolved assumptions. This is a continuation of the same curriculum dialogue. Address each listed assumption and explain what evidence supports or changes your proposal. You may disagree with Jabberwock's diagnosis when the case evidence warrants it; state the reason and remaining uncertainty rather than complying or fabricating. Keep the selected capability label exact, name the real runtime consumer and independent evaluator, and keep every proposal provisional until replay and post-reload transfer. Original selected task: "
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "request"
+                    },
+                    "key": "question_content"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": " Jabberwock's unresolved questions from your prior answer: "
+                  },
+                  {
+                    "type": "ToJsonString",
+                    "value": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "evidence"
+                      },
+                      "key": "missing_assumptions"
+                    }
+                  },
+                  {
+                    "type": "Lit",
+                    "value": " Your prior candidate constructions: "
+                  },
+                  {
+                    "type": "ToJsonString",
+                    "value": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "evidence"
+                      },
+                      "key": "candidate_constructions"
+                    }
+                  },
+                  {
+                    "type": "Lit",
+                    "value": " Relevant independent failure: "
+                  },
+                  {
+                    "type": "ToJsonString",
+                    "value": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "concern"
+                      },
+                      "key": "content"
+                    }
+                  }
+                ]
+              }
+            },
+            "task_dialogue": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "task_dialogue"
+              }
+            },
+            "task_dialogue_required": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "task_dialogue_required"
+              }
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "selection",
+          "seeks_teacher",
+          "followup"
+        ],
+        [
+          "add_edge",
+          "concern",
+          "seeks_teacher",
+          "followup"
+        ],
+        [
+          "add_edge",
+          "request",
+          "clarified_by",
+          "followup"
+        ],
+        [
+          "add_edge",
+          "evidence",
+          "prompted_clarification",
+          "followup"
+        ],
+        [
+          "set_attr",
+          "request",
+          "clarification_minted",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "ask_qwen_for_final_selected_conversation_revision_once",
+      "area": "learning",
+      "order": 3,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_self_curriculum_selection",
+          "selection"
+        ],
+        [
+          "selection",
+          "opened_concern",
+          "concern"
+        ],
+        [
+          "selection",
+          "seeks_teacher",
+          "request"
+        ],
+        [
+          "request",
+          "has_evidence",
+          "evidence"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "selection"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "selected"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "selection"
+              },
+              "key": "teacher_dispatch_contract"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "jabberwock_selection_to_teacher.v1"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "origin"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "jabberwock_selected_conversation_curriculum"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "completed"
+            }
+          },
+          {
+            "type": "In",
+            "member": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "clarification_round"
+            },
+            "container": {
+              "type": "Lit",
+              "value": {
+                "__tuple__": [
+                  1,
+                  2
+                ]
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "clarification_minted"
+              },
+              "b": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "teacher_source"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "arcangel:qwen4-35b-a3b"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verdict"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "ambiguous"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "followup",
+          "TeacherRequest",
+          {
+            "status": "requested",
+            "teacher_tier": "llm",
+            "origin": "jabberwock_selected_conversation_curriculum",
+            "tool_policy": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "tool_policy"
+              }
+            },
+            "question_kind": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "question_kind"
+              }
+            },
+            "evaluator_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "evaluator_id"
+              }
+            },
+            "program_task_content": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "program_task_content"
+              }
+            },
+            "question_predicate": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "question_predicate"
+              }
+            },
+            "question_content": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "question_content"
+              }
+            },
+            "request_revision": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "request_revision"
+              }
+            },
+            "evaluation_batch_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "evaluation_batch_id"
+              }
+            },
+            "evaluation_checkpoint_sha256": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "evaluation_checkpoint_sha256"
+              }
+            },
+            "verification_policy": "independent_witness",
+            "clarification_round": {
+              "__term__": {
+                "type": "Plus",
+                "items": [
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "request"
+                    },
+                    "key": "clarification_round"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "instruction_context": {
+              "__term__": {
+                "type": "StringConcat",
+                "parts": [
+                  {
+                    "type": "Lit",
+                    "value": "Jabberwock reviewed your latest contribution and still finds this proposal ambiguous. This is the final bounded exchange for this selected concern; address the remaining evidence directly. You may disagree with Jabberwock and explain why, but do not claim certainty or adoption without support. Preserve the exact task and selected capability label. State a usable consumer and evaluator if they exist, otherwise identify the concrete blocker and next useful action. Original selected task: "
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "request"
+                    },
+                    "key": "question_content"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": " Remaining missing assumptions: "
+                  },
+                  {
+                    "type": "ToJsonString",
+                    "value": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "evidence"
+                      },
+                      "key": "missing_assumptions"
+                    }
+                  },
+                  {
+                    "type": "Lit",
+                    "value": " Remaining semantic differences: "
+                  },
+                  {
+                    "type": "ToJsonString",
+                    "value": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "evidence"
+                      },
+                      "key": "semantic_differences"
+                    }
+                  },
+                  {
+                    "type": "Lit",
+                    "value": " Prior candidate: "
+                  },
+                  {
+                    "type": "ToJsonString",
+                    "value": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "evidence"
+                      },
+                      "key": "candidate_constructions"
+                    }
+                  }
+                ]
+              }
+            },
+            "task_dialogue": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "task_dialogue"
+              }
+            },
+            "task_dialogue_required": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "task_dialogue_required"
+              }
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "selection",
+          "seeks_teacher",
+          "followup"
+        ],
+        [
+          "add_edge",
+          "concern",
+          "seeks_teacher",
+          "followup"
+        ],
+        [
+          "add_edge",
+          "request",
+          "clarified_by",
+          "followup"
+        ],
+        [
+          "add_edge",
+          "evidence",
+          "prompted_clarification",
+          "followup"
+        ],
+        [
+          "set_attr",
+          "request",
+          "clarification_minted",
+          true
+        ]
+      ],
+      "description": "Continue an unresolved selected-conversation dialogue after round one or two. Round three is terminal; replay or explicit unresolved status then records the outcome."
+    },
+    {
+      "name": "stage_aligned_selected_conversation_proposal_for_independent_replay",
+      "area": "learning",
+      "order": 6,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_self_curriculum_selection",
+          "selection"
+        ],
+        [
+          "selection",
+          "opened_concern",
+          "concern"
+        ],
+        [
+          "selection",
+          "seeks_teacher",
+          "request"
+        ],
+        [
+          "request",
+          "has_evidence",
+          "evidence"
+        ],
+        [
+          "evidence",
+          "proposes_construction",
+          "proposal"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "selection"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "selected"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "selection"
+              },
+              "key": "teacher_dispatch_contract"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "jabberwock_selection_to_teacher.v1"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "origin"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "jabberwock_selected_conversation_curriculum"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "completed"
+            }
+          },
+          {
+            "type": "In",
+            "member": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verdict"
+            },
+            "container": {
+              "type": "Lit",
+              "value": [
+                "supported",
+                "corrected"
+              ]
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "teacher_source"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "arcangel:qwen4-35b-a3b"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verification_policy"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "independent_witness"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "proposal"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "proposed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "proposal"
+              },
+              "key": "name"
+            },
+            "b": {
+              "type": "IfThenElse",
+              "cond": {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "request"
+                  },
+                  "key": "question_predicate"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": null
+                }
+              },
+              "then": {
+                "type": "Lit",
+                "value": "bulk conversational capability"
+              },
+              "other": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "question_predicate"
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "curriculum_lesson_minted"
+              },
+              "b": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "In",
+            "member": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "clarification_round"
+            },
+            "container": {
+              "type": "Lit",
+              "value": {
+                "__tuple__": [
+                  1,
+                  2,
+                  3
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "lesson",
+          "LessonCandidate",
+          {
+            "status": "staged",
+            "lesson_kind": "structured_graph_delta",
+            "verdict": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "verdict"
+              }
+            },
+            "lesson_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "key": "lesson_key"
+              }
+            },
+            "teacher_tier": "llm",
+            "provenance": "jabberwock_selected_conversation_curriculum",
+            "replay_required": 1,
+            "alignment_status": "aligned",
+            "selected_evaluation_dimension": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "question_predicate"
+              }
+            }
+          }
+        ],
+        [
+          "add_node",
+          "task",
+          "CognitiveTask",
+          {
+            "kind": "teacher_lesson_replay",
+            "status": "awaiting_replay",
+            "order": 2,
+            "urgency": 1,
+            "estimated_cost": 1
+          }
+        ],
+        [
+          "add_edge",
+          "lesson",
+          "grounded_in_evidence",
+          "evidence"
+        ],
+        [
+          "add_edge",
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "add_edge",
+          "lesson",
+          "requires_replay",
+          "task"
+        ],
+        [
+          "add_edge",
+          "lesson",
+          "reviewed_by",
+          "concern"
+        ],
+        [
+          "add_edge",
+          "selection",
+          "opened_lesson",
+          "lesson"
+        ],
+        [
+          "add_edge",
+          "request",
+          "proposed_lesson",
+          "lesson"
+        ],
+        [
+          "set_attr",
+          "request",
+          "curriculum_lesson_minted",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "adopt_selected_conversation_construction_only_after_independent_replay",
+      "area": "learning",
+      "order": 7,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_self_curriculum_selection",
+          "selection"
+        ],
+        [
+          "selection",
+          "opened_concern",
+          "concern"
+        ],
+        [
+          "selection",
+          "opened_lesson",
+          "lesson"
+        ],
+        [
+          "selection",
+          "seeks_teacher",
+          "request"
+        ],
+        [
+          "request",
+          "has_evidence",
+          "evidence"
+        ],
+        [
+          "evidence",
+          "proposes_construction",
+          "proposal"
+        ],
+        [
+          "lesson",
+          "grounded_in_evidence",
+          "evidence"
+        ],
+        [
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "lesson",
+          "has_construction_witness",
+          "witness"
+        ],
+        [
+          "lesson",
+          "requires_replay",
+          "task"
+        ],
+        [
+          "lesson",
+          "validated_by",
+          "replay"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "selection"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "selected"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "staged"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "alignment_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "aligned"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "verification_policy"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "independent_witness"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "outcome"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "passed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "passed_cases"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "total_cases"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "outcome"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "passed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "proposal"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "proposed"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "LearnedInstructionConstruction"
+              },
+              "var_name": "existing",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "existing"
+                      },
+                      "key": "operation"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "witness"
+                      },
+                      "key": "operation"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "existing"
+                      },
+                      "key": "evaluator_id"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "witness"
+                      },
+                      "key": "evaluator_id"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "evaluator_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "evaluator_id"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "construction",
+          "LearnedInstructionConstruction",
+          {
+            "status": "adopted",
+            "name": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "proposal"
+                },
+                "key": "name"
+              }
+            },
+            "pattern": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "proposal"
+                },
+                "key": "pattern"
+              }
+            },
+            "connective": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "connective"
+              }
+            },
+            "operation": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "operation"
+              }
+            },
+            "source": "jabberwock_selected_qwen_independent_replay",
+            "evaluator_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "evaluator_id"
+              }
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "holds_learned_instruction_construction",
+          "construction"
+        ],
+        [
+          "add_edge",
+          "proposal",
+          "realizes_as",
+          "construction"
+        ],
+        [
+          "add_edge",
+          "construction",
+          "derived_from",
+          "lesson"
+        ],
+        [
+          "set_attr",
+          "proposal",
+          "status",
+          "adopted"
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "status",
+          "adopted"
+        ],
+        [
+          "set_attr",
+          "task",
+          "status",
+          "done"
+        ],
+        [
+          "set_attr",
+          "selection",
+          "lesson_adopted",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "challenge_selected_conversation_proposal_with_failed_replay_once_per_turn",
+      "area": "learning",
+      "order": 8,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_self_curriculum_selection",
+          "selection"
+        ],
+        [
+          "selection",
+          "opened_concern",
+          "concern"
+        ],
+        [
+          "selection",
+          "seeks_teacher",
+          "request"
+        ],
+        [
+          "request",
+          "has_evidence",
+          "evidence"
+        ],
+        [
+          "evidence",
+          "proposes_construction",
+          "proposal"
+        ],
+        [
+          "selection",
+          "opened_lesson",
+          "lesson"
+        ],
+        [
+          "lesson",
+          "grounded_in_evidence",
+          "evidence"
+        ],
+        [
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "lesson",
+          "has_construction_witness",
+          "witness"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "selection"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "selected"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "origin"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "jabberwock_selected_conversation_curriculum"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "completed"
+            }
+          },
+          {
+            "type": "In",
+            "member": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "clarification_round"
+            },
+            "container": {
+              "type": "Lit",
+              "value": [
+                0,
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "clarification_minted"
+              },
+              "b": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "In",
+            "member": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verdict"
+            },
+            "container": {
+              "type": "Lit",
+              "value": [
+                "supported",
+                "corrected"
+              ]
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "teacher_source"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "arcangel:qwen4-35b-a3b"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "verification_policy"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "independent_witness"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "outcome"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "failed"
+            }
+          },
+          {
+            "type": "Gt",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "counterexample_count"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "In",
+            "member": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "container": {
+              "type": "Lit",
+              "value": [
+                "staged",
+                "rejected"
+              ]
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "followup",
+          "TeacherRequest",
+          {
+            "status": "requested",
+            "teacher_tier": "llm",
+            "origin": "jabberwock_selected_conversation_curriculum",
+            "tool_policy": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "tool_policy"
+              }
+            },
+            "question_kind": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "question_kind"
+              }
+            },
+            "evaluator_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "evaluator_id"
+              }
+            },
+            "program_task_content": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "program_task_content"
+              }
+            },
+            "question_predicate": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "question_predicate"
+              }
+            },
+            "question_content": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "question_content"
+              }
+            },
+            "request_revision": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "request_revision"
+              }
+            },
+            "evaluation_batch_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "evaluation_batch_id"
+              }
+            },
+            "evaluation_checkpoint_sha256": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "evaluation_checkpoint_sha256"
+              }
+            },
+            "verification_policy": "independent_witness",
+            "clarification_round": {
+              "__term__": {
+                "type": "Plus",
+                "items": [
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "request"
+                    },
+                    "key": "clarification_round"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "instruction_context": {
+              "__term__": {
+                "type": "StringConcat",
+                "parts": [
+                  {
+                    "type": "Lit",
+                    "value": "Jabberwock ran the independent evaluator on your proposal. It failed held-out cases. Review the exact evaluator feedback and counterexamples below. You may disagree with the evaluator or Jabberwock if you find a concrete flaw; show the evidence. Otherwise revise the operation so the existing consumer can use it and the evaluator can pass. Keep the selected capability label exact and the proposal provisional until a fresh replay passes. Original task: "
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "request"
+                    },
+                    "key": "question_content"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": " Evaluator: "
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "witness"
+                    },
+                    "key": "evaluator_id"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": "; operation: "
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "witness"
+                    },
+                    "key": "operation"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": "; counterexamples: "
+                  },
+                  {
+                    "type": "ToJsonString",
+                    "value": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "witness"
+                      },
+                      "key": "counterexamples"
+                    }
+                  },
+                  {
+                    "type": "Lit",
+                    "value": "; prior proposal: "
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "proposal"
+                    },
+                    "key": "pattern"
+                  }
+                ]
+              }
+            },
+            "task_dialogue": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "task_dialogue"
+              }
+            },
+            "task_dialogue_required": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "task_dialogue_required"
+              }
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "selection",
+          "seeks_teacher",
+          "followup"
+        ],
+        [
+          "add_edge",
+          "concern",
+          "seeks_teacher",
+          "followup"
+        ],
+        [
+          "add_edge",
+          "request",
+          "clarified_by",
+          "followup"
+        ],
+        [
+          "add_edge",
+          "evidence",
+          "prompted_clarification",
+          "followup"
+        ],
+        [
+          "set_attr",
+          "request",
+          "clarification_minted",
+          true
+        ]
+      ],
+      "description": "A failed independent replay may prompt one evidence-linked Qwen revision after contributions one, two, or three. The resulting fourth contribution is terminal; its replay or rejection closes this bounded dialogue."
+    },
+    {
+      "name": "invite_second_qwen_contribution_before_selected_replay",
+      "area": "learning",
+      "order": 4,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_self_curriculum_selection",
+          "selection"
+        ],
+        [
+          "selection",
+          "opened_concern",
+          "concern"
+        ],
+        [
+          "selection",
+          "seeks_teacher",
+          "request"
+        ],
+        [
+          "request",
+          "has_evidence",
+          "evidence"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "selection"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "selected"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "selection"
+              },
+              "key": "teacher_dispatch_contract"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "jabberwock_selection_to_teacher.v1"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "origin"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "jabberwock_selected_conversation_curriculum"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "completed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "clarification_round"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "clarification_minted"
+              },
+              "b": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "teacher_source"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "arcangel:qwen4-35b-a3b"
+            }
+          },
+          {
+            "type": "In",
+            "member": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verdict"
+            },
+            "container": {
+              "type": "Lit",
+              "value": {
+                "__tuple__": [
+                  "supported",
+                  "corrected"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "followup",
+          "TeacherRequest",
+          {
+            "status": "requested",
+            "teacher_tier": "llm",
+            "origin": "jabberwock_selected_conversation_curriculum",
+            "tool_policy": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "tool_policy"
+              }
+            },
+            "question_kind": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "question_kind"
+              }
+            },
+            "evaluator_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "evaluator_id"
+              }
+            },
+            "program_task_content": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "program_task_content"
+              }
+            },
+            "question_predicate": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "question_predicate"
+              }
+            },
+            "question_content": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "question_content"
+              }
+            },
+            "request_revision": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "request_revision"
+              }
+            },
+            "evaluation_batch_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "evaluation_batch_id"
+              }
+            },
+            "evaluation_checkpoint_sha256": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "evaluation_checkpoint_sha256"
+              }
+            },
+            "verification_policy": "independent_witness",
+            "clarification_round": 1,
+            "instruction_context": {
+              "__term__": {
+                "type": "StringConcat",
+                "parts": [
+                  {
+                    "type": "Lit",
+                    "value": "Jabberwock reviewed your first contribution against its selected concern. Before independent replay, make one more contribution to this same curriculum dialogue. State your strongest executable capability construction, the actual runtime consumer it would improve, and how it addresses the selected evidence. Probe edge cases and a distinct transfer example. If your first proposal is sound, strengthen and justify it; if it is incomplete or wrong, revise it. You may disagree with Jabberwock's diagnosis or framing when the evidence supports that disagreement. Be specific about evidence and uncertainty. Keep the proposal provisional; Jabberwock will decide whether to replay it. Selected task: "
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "request"
+                    },
+                    "key": "question_content"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": " First contribution's constructions: "
+                  },
+                  {
+                    "type": "ToJsonString",
+                    "value": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "evidence"
+                      },
+                      "key": "candidate_constructions"
+                    }
+                  },
+                  {
+                    "type": "Lit",
+                    "value": " First contribution's evidence: "
+                  },
+                  {
+                    "type": "ToJsonString",
+                    "value": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "evidence"
+                      },
+                      "key": "evidence"
+                    }
+                  },
+                  {
+                    "type": "Lit",
+                    "value": " Jabberwock's selected concern: "
+                  },
+                  {
+                    "type": "ToJsonString",
+                    "value": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "concern"
+                      },
+                      "key": "content"
+                    }
+                  }
+                ]
+              }
+            },
+            "task_dialogue": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "task_dialogue"
+              }
+            },
+            "task_dialogue_required": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "task_dialogue_required"
+              }
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "selection",
+          "seeks_teacher",
+          "followup"
+        ],
+        [
+          "add_edge",
+          "concern",
+          "seeks_teacher",
+          "followup"
+        ],
+        [
+          "add_edge",
+          "request",
+          "clarified_by",
+          "followup"
+        ],
+        [
+          "add_edge",
+          "evidence",
+          "prompted_clarification",
+          "followup"
+        ],
+        [
+          "set_attr",
+          "request",
+          "clarification_minted",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "ask_qwen_to_align_selected_construction_label_once",
+      "area": "learning",
+      "order": 5,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_self_curriculum_selection",
+          "selection"
+        ],
+        [
+          "selection",
+          "opened_concern",
+          "concern"
+        ],
+        [
+          "selection",
+          "seeks_teacher",
+          "request"
+        ],
+        [
+          "request",
+          "has_evidence",
+          "evidence"
+        ],
+        [
+          "evidence",
+          "proposes_construction",
+          "proposal"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "selection"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "selected"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "selection"
+              },
+              "key": "teacher_dispatch_contract"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "jabberwock_selection_to_teacher.v1"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "origin"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "jabberwock_selected_conversation_curriculum"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "completed"
+            }
+          },
+          {
+            "type": "In",
+            "member": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "clarification_round"
+            },
+            "container": {
+              "type": "Lit",
+              "value": {
+                "__tuple__": [
+                  1,
+                  2
+                ]
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "clarification_minted"
+              },
+              "b": {
+                "type": "Lit",
+                "value": true
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "teacher_source"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "arcangel:qwen4-35b-a3b"
+            }
+          },
+          {
+            "type": "In",
+            "member": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verdict"
+            },
+            "container": {
+              "type": "Lit",
+              "value": {
+                "__tuple__": [
+                  "supported",
+                  "corrected"
+                ]
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "proposal"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "proposed"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "proposal"
+                },
+                "key": "name"
+              },
+              "b": {
+                "type": "IfThenElse",
+                "cond": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "request"
+                    },
+                    "key": "question_predicate"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": null
+                  }
+                },
+                "then": {
+                  "type": "Lit",
+                  "value": "bulk conversational capability"
+                },
+                "other": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "request"
+                  },
+                  "key": "question_predicate"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "followup",
+          "TeacherRequest",
+          {
+            "status": "requested",
+            "teacher_tier": "llm",
+            "origin": "jabberwock_selected_conversation_curriculum",
+            "tool_policy": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "tool_policy"
+              }
+            },
+            "question_kind": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "question_kind"
+              }
+            },
+            "evaluator_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "evaluator_id"
+              }
+            },
+            "program_task_content": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "program_task_content"
+              }
+            },
+            "question_predicate": {
+              "__term__": {
+                "type": "IfThenElse",
+                "cond": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "request"
+                    },
+                    "key": "question_predicate"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": null
+                  }
+                },
+                "then": {
+                  "type": "Lit",
+                  "value": "bulk conversational capability"
+                },
+                "other": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "request"
+                  },
+                  "key": "question_predicate"
+                }
+              }
+            },
+            "question_content": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "question_content"
+              }
+            },
+            "request_revision": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "request_revision"
+              }
+            },
+            "evaluation_batch_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "evaluation_batch_id"
+              }
+            },
+            "evaluation_checkpoint_sha256": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "request"
+                },
+                "key": "evaluation_checkpoint_sha256"
+              }
+            },
+            "verification_policy": "independent_witness",
+            "clarification_round": {
+              "__term__": {
+                "type": "Plus",
+                "items": [
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "request"
+                    },
+                    "key": "clarification_round"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "instruction_context": {
+              "__term__": {
+                "type": "StringConcat",
+                "parts": [
+                  {
+                    "type": "Lit",
+                    "value": "This is a bounded continuation of the curriculum dialogue. Jabberwock cannot align your prior candidate because its name does not match the selected capability label. Preserve or revise the operation as evidence warrants; use the exact selected label in candidate_constructions.name and put the narrower executable behavior in pattern. This is the last possible contribution if this request is round three. You may disagree with the selected framing when you give concrete evidence. Do not claim adoption; independent replay decides whether the proposal works. Exact label: "
+                  },
+                  {
+                    "type": "IfThenElse",
+                    "cond": {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "request"
+                        },
+                        "key": "question_predicate"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": null
+                      }
+                    },
+                    "then": {
+                      "type": "Lit",
+                      "value": "bulk conversational capability"
+                    },
+                    "other": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "request"
+                      },
+                      "key": "question_predicate"
+                    }
+                  },
+                  {
+                    "type": "Lit",
+                    "value": ". Original selected task: "
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "request"
+                    },
+                    "key": "question_content"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": ". Prior candidate name and operation: "
+                  },
+                  {
+                    "type": "ToJsonString",
+                    "value": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "proposal"
+                      },
+                      "key": "name"
+                    }
+                  },
+                  {
+                    "type": "Lit",
+                    "value": " "
+                  },
+                  {
+                    "type": "ToJsonString",
+                    "value": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "proposal"
+                      },
+                      "key": "pattern"
+                    }
+                  }
+                ]
+              }
+            },
+            "task_dialogue": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "task_dialogue"
+              }
+            },
+            "task_dialogue_required": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "task_dialogue_required"
+              }
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "selection",
+          "seeks_teacher",
+          "followup"
+        ],
+        [
+          "add_edge",
+          "concern",
+          "seeks_teacher",
+          "followup"
+        ],
+        [
+          "add_edge",
+          "request",
+          "clarified_by",
+          "followup"
+        ],
+        [
+          "add_edge",
+          "evidence",
+          "prompted_clarification",
+          "followup"
+        ],
+        [
+          "set_attr",
+          "request",
+          "clarification_minted",
+          true
+        ]
+      ],
+      "description": "Ask for exact selected-label alignment after a supported or corrected round-one or round-two answer; the follow-up increments the round and round three is terminal."
     }
   ]
 }

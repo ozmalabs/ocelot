@@ -113,6 +113,76 @@ def _dispatch_line(trace: dict | None) -> str:
             f"goals={','.join(trace.get('goal_kinds') or []) or 'none'}")
 
 
+def _observed_dialogue(value: Any) -> list[dict[str, str]]:
+    """Validate an ordered user/Jabberwock transcript from an isolated panel."""
+    if not isinstance(value, list):
+        return []
+    result = []
+    for message in value[:12]:
+        if not isinstance(message, dict):
+            continue
+        role = message.get("role")
+        text = message.get("text")
+        if role not in {"user", "assistant"} or not isinstance(text, str):
+            continue
+        text = " ".join(text.split())
+        if text:
+            result.append({"role": role, "text": text[:_MAX_TEXT]})
+    return result
+
+
+def _clip_dialogue_message(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    if limit <= 8:
+        return text[:limit]
+    head = (limit - 5) // 2
+    return text[:head] + " [...] " + text[-(limit - head - 7):]
+
+
+def _concern_content(row: dict) -> str:
+    """Put bounded observed dialogue in the teacher-facing concern text.
+
+    The full validated transcript is also stored on its graph case. This
+    compact rendering fits the existing bounded concern-to-teacher envelope.
+    It contains observed replies, never evaluator expectations.
+    """
+    dialogue = row.get("observed_dialogue") or []
+    if dialogue:
+        labels = {"user": "U", "assistant": "J"}
+        # Keep the selected concern within the existing 800-character
+        # selection envelope. Reserve more of the compact transcript for the
+        # failed turn and its observed reply; retain earlier turns as context.
+        transcript_budget = 380
+        tail_count = min(2, len(dialogue))
+        prior_count = len(dialogue) - tail_count
+        tail_budget = (int(transcript_budget * 0.58)
+                       if prior_count else transcript_budget)
+        tail_cap = tail_budget // tail_count
+        prior_cap = ((transcript_budget - tail_budget) // prior_count
+                     if prior_count else tail_cap)
+        transcript = " | ".join(
+            f"{labels[message['role']]}: "
+            f"{_clip_dialogue_message(message['text'], tail_cap if index >= prior_count else prior_cap)}"
+            for index, message in enumerate(dialogue))
+        return (
+            f"Independent Qwen-free trajectory gap: {row['dimension'][:80]}; "
+            f"failure={row['failure'][:80] or 'required behavior missing'}. "
+            "Observed turns through the failed turn (U=user, J=Jabberwock; "
+            f"not evaluator answers): {transcript}"
+        )[:760]
+    prior_turns = row.get("prior_turns") or (
+        [row["prior_turn"]] if row.get("prior_turn") else [])
+    return (
+        f"Independent Qwen-free dialogue replay found a {row['dimension']} gap. "
+        f"Earlier turns: {json.dumps(prior_turns, ensure_ascii=False)} "
+        f"Current prompt: {row['prompt']} Actual reply: {row['reply']} "
+        f"Failure: {row['failure'] or 'the expected behavior was not present'}. "
+        "Choose a reusable conversation ability and test it on different "
+        "wording and content; this one example is not a lesson."
+    )[:_MAX_TEXT]
+
+
 def _record_shared_actionable_route_concern(adapter: Any, batch: Any,
                                            rows: list[dict], *,
                                            batch_id: int,
@@ -274,6 +344,8 @@ def ingest(adapter: Any, report: Any) -> dict:
             "prior_turns": [str(value).strip()[:_MAX_TEXT]
                             for value in (row.get("prior_turns") or [])[:6]
                             if isinstance(value, str)],
+            "observed_dialogue": _observed_dialogue(
+                row.get("observed_dialogue")),
             "prompt": row["prompt"].strip()[:_MAX_TEXT],
             "reply": row["reply"].strip()[:_MAX_TEXT],
             "passed": row["passed"],
@@ -332,6 +404,7 @@ def ingest(adapter: Any, report: Any) -> dict:
             "scenario": row["scenario"],
             "prior_turn": row["prior_turn"],
             "prior_turns": row["prior_turns"],
+            "observed_dialogue": row["observed_dialogue"],
             "prompt": row["prompt"],
             "reply": row["reply"],
             "passed": row["passed"],
@@ -351,14 +424,7 @@ def ingest(adapter: Any, report: Any) -> dict:
                         and adapter.s.node(node)["attrs"].get("status")
                         in {"noted", "promoted"}), None)
         if concern is None:
-            content = (
-                f"Independent Qwen-free dialogue replay found a {row['dimension']} gap. "
-                f"Earlier turns: {json.dumps(row['prior_turns'] or ([row['prior_turn']] if row['prior_turn'] else []), ensure_ascii=False)} "
-                f"Current prompt: {row['prompt']} Actual reply: {row['reply']} "
-                f"Failure: {row['failure'] or 'the expected behavior was not present'}. "
-                "Choose a reusable conversation ability and test it on different "
-                "wording and content; this one example is not a lesson."
-            )[:_MAX_TEXT]
+            content = _concern_content(row)
             trace_line = _dispatch_line(row["dispatch_trace"])
             if trace_line:
                 content = (content[:-1] + " " + trace_line + ".")[:_MAX_TEXT]
@@ -375,6 +441,7 @@ def ingest(adapter: Any, report: Any) -> dict:
                 "evaluation_dispatch_trace": row["dispatch_trace"] or {},
                 "latest_evaluation_batch_id": int(batch.value),
                 "evaluation_recurrence_count": 1,
+                "observed_dialogue": row["observed_dialogue"],
                 "content": content,
             })
             adapter.inner.add_edge_unchecked(
@@ -389,14 +456,8 @@ def ingest(adapter: Any, report: Any) -> dict:
                 "evaluation_case_key": case_key,
                 "evaluation_checkpoint_sha256": checkpoint_hash.lower(),
                 "evaluation_failure": row["failure"],
-                "content": (
-                    f"Independent Qwen-free dialogue replay found a {row['dimension']} gap. "
-                    f"Earlier turns: {json.dumps(row['prior_turns'] or ([row['prior_turn']] if row['prior_turn'] else []), ensure_ascii=False)} "
-                    f"Current prompt: {row['prompt']} Actual reply: {row['reply']} "
-                    f"Failure: {row['failure'] or 'the expected behavior was not present'}. "
-                    "Choose a reusable conversation ability and test it on different "
-                    "wording and content; this one example is not a lesson."
-                )[:_MAX_TEXT],
+                "observed_dialogue": row["observed_dialogue"],
+                "content": _concern_content(row),
                 "latest_evaluation_batch_id": int(batch.value),
                 "evaluation_recurrence_count": int(
                     attrs.get("evaluation_recurrence_count") or 1) + 1,
