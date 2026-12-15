@@ -37,10 +37,11 @@ targets against matched independent-local controls, with a paired per-plan
 ledger for acquisition, setup/import, planner and graph work, revision,
 lookup/dispatch and invocation. Existing five-target partial action totals
 favor independent-local by 12 actions; material costs remain omitted, so
-break-even is unproven. Then remove eligible-binding isolation from the
-post-reuse retrieval test and join procedure selection to mistaken-teacher
-judgement and relational-consequence retention through compression. Teacher
-and human effort remain separately unmeasured.
+break-even is unproven. Then test whether acquired context evidence can
+distinguish competing procedures; absent such evidence, preserve abstention
+instead of selecting by source family. Join that judgement to mistaken-teacher
+review and relational-consequence retention through compression. Teacher and
+human effort remain separately unmeasured.
 After the ledger instrumentation, the full planner module also passed on
 `9abf1c12` (`66 passed in 900.44s`); no failures were reported. This validates
 the module against the instrumentation changes, not the repository as a whole.
@@ -216,6 +217,15 @@ episode. Because competing bindings are disabled and the resolver receives an
 explicit task signature, it does not show autonomous planner discovery from
 raw examples or arbitration among eligible procedures.
 
+Before the isolated positive call, the same acquired checkpoint now submits a
+query while all seven eligible archive bindings remain active. All seven match
+the target model, entry and goal; the resolver records seven exact matches,
+abstains as ambiguous, and emits no binding edge or action request. The test
+then isolates the one source-family binding and confirms unique retrieval and
+execution. This joins ambiguity abstention to the acquired post-reuse graph;
+it confirms sound withholding when evidence cannot choose, while selecting
+the family route still depends on the test's explicit eligibility isolation.
+
 Validation passes for the seed-backed acquisition check and preserved case
 (`2 passed in 3.99s`), all five relational cases including the local control
 (`5 passed in 8.00s`), and the process-lifting suite (`59 passed in 33.81s`)
@@ -239,11 +249,12 @@ checks in the teaching plan are run.
 Validation after adding evidence-derived retrieval:
 `PYTHONPATH=runners/dsl/python python -m pytest -q
 tests/test_cognition_multistep_planner_migrated.py::test_simplification_promotion_requires_native_heldout_sink_runs`
--> `5 passed in 8.54s`; the preserved-relation parameter passed alone in
-`6.35s`. Python compilation and `git diff --check` passed. The full planner
-module then passed on commit `947a772b` (`66 passed in 900.06s`) with native
-extension SHA-256
-`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
+-> `5 passed in 9.78s`; the preserved-relation parameter passed alone in
+`6.85s`. Python compilation and `git diff --check` passed. The full planner
+module passed immediately before this ambiguity-control addition on commit
+`947a772b` (`66 passed in 900.06s`) with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`; it has
+not been rerun after the current addition.
 
 **Fresh examples-only later-learning control:** from a clean seeded learner,
 the fixture retains four raw source action/authorization/observation examples

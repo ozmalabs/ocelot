@@ -13952,6 +13952,39 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         resumed.s.node(binding)["attrs"].get("executable") is True and
         resumed.s.node(binding)["attrs"].get("status") == "target_qualified"]
     assert resumed_binding in resumed_eligible_archive_bindings
+    assert len(resumed_eligible_archive_bindings) == 7
+    ambiguous_lookup_call = resumed.s.add_node("ProcedureCallRequest", {
+        "call_id": "reloaded-post-reuse-ambiguous-binding-control",
+        "task_context_id": "reloaded-post-reuse-ambiguous-binding-control",
+        "status": "pending", "source_epoch": resumed_epoch,
+        "target_model_id": resumed_model,
+        "entry_state_key": resumed_target_attrs["entry_state_key"],
+        "goal_state_key": resumed_target_attrs["goal_state_key"],
+    })
+    resumed.inner.add_edge_unchecked(
+        resumed.agent, "has_procedure_call_request", ambiguous_lookup_call)
+    _run_to_fixpoint(resumed)
+    ambiguous_lookup_attrs = resumed.s.node(ambiguous_lookup_call)["attrs"]
+    assert ambiguous_lookup_attrs["status"] == \
+        "abstained_ambiguous_procedure_binding"
+    assert ambiguous_lookup_attrs["binding_retrieval_status"] == \
+        "abstained_ambiguous"
+    assert ambiguous_lookup_attrs["retrieval_model_eligible_count"] == \
+        len(resumed_eligible_archive_bindings)
+    assert ambiguous_lookup_attrs["retrieval_exact_match_count"] == \
+        len(resumed_eligible_archive_bindings)
+    assert resumed.inner.neighbours(
+        ambiguous_lookup_call, "calls_through_binding") == []
+    assert resumed.inner.neighbours(
+        ambiguous_lookup_call, "has_action_request") == []
+    ambiguous_binding_retrieval = {
+        "status": ambiguous_lookup_attrs["binding_retrieval_status"],
+        "model_eligible_count": ambiguous_lookup_attrs[
+            "retrieval_model_eligible_count"],
+        "exact_match_count": ambiguous_lookup_attrs["retrieval_exact_match_count"],
+        "call_status": ambiguous_lookup_attrs["status"],
+        "released_binding_count": 0,
+    }
     for competing_binding in resumed_eligible_archive_bindings:
         if competing_binding != resumed_binding:
             resumed.inner.set_attr(competing_binding, "execution_eligible", False)
@@ -13981,6 +14014,8 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
             "retrieval_exact_match_count"),
     }
     assert resumed_binding_retrieval["exact_match_count"] == 1
+    resumed_binding_retrieval["ambiguous_control"] = ambiguous_binding_retrieval
+    assert resumed_binding_retrieval["ambiguous_control"]["released_binding_count"] == 0
     resumed_receipts = []
     while resumed.s.node(resumed_call)["attrs"]["status"] == "running":
         selected = [action for action in resumed.inner.neighbours(
