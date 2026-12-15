@@ -39,8 +39,12 @@ definitions and receipts while disabling all 12 prior definitions and 26 prior
 bindings; it still acquires and independently qualifies the same later skill
 with tied planner expansion and action counts. Its prior path is fixture-
 supplied to the planner, so this does not show the withdrawn procedures were
-needed or that the planner derived the path from the examples. All five
-relational variants passed after these controls (`5 passed in 9.99s`),
+needed or that the planner derived the path from the examples. The same arm
+now contains receipt-backed unrelated red/blue procedures with a different
+intervention unit; no binding for the later skill is qualified through that
+family. A target binding whose evidence is independently qualified remains
+separate from source-family transfer even when the graph stores a family ID.
+All five relational variants passed after these controls (`5 passed in 10.01s`),
 and the focused arbitration regressions passed (`2 passed in 0.14s`). The full
 planner module then passed on `dd68eb4f` (`66 passed in 901.19s`) with native
 extension SHA-256
@@ -233,7 +237,9 @@ raw examples alone induce that sequence or that reuse improves acquisition.
 The same-checkpoint all-procedure-withdrawal arm below now covers the prior
 execution condition, but its fixture-supplied planner path means it cannot
 establish that prior procedure execution improves later acquisition. The
-unrelated-source arm remains open; keep the broader developmental gate open.
+unrelated-source family is now checked against later-skill qualification in
+this fixture; its influence on experience-derived planning remains open. Keep
+the broader developmental gate open.
 
 **Same-checkpoint all-procedure withdrawal control:** from the reloaded
 developmental checkpoint, the fixture retained the prior 12 definitions, 26
@@ -249,6 +255,11 @@ independent witness are retained. Artifact:
 This demonstrates later acquisition can occur with all prior procedures
 withdrawn when the planner is given the prior route. It does not show whether
 procedure execution enables acquisition beyond that explicit planner access.
+The unrelated-source subcontrol independently confirms that the red/blue
+family yields zero `source_family_plus_one_target_history` qualifications for
+the later skill, while the target-local histories still qualify it. The
+planner route remains fixture supplied, so this does not establish that the
+unrelated source has no effect on an experience-derived plan.
 
 The arbitration seed generator and checked-in seed now constrain the reopen
 rule's reflex by `candidate.first_action_key`. This addresses ambiguous

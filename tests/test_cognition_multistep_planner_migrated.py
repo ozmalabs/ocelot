@@ -14861,6 +14861,40 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
             withdrawn.agent, "has_network_mode_state")[0]
         withdrawn_epoch = 940.0
         withdrawn.inner.set_attr(withdrawn_mode, "epoch", withdrawn_epoch)
+        # Add a receipt-backed two-domain family whose intervention unit is
+        # incompatible with the archive skill. Keep it in the same checkpoint
+        # so later qualification can demonstrate that this source evidence does
+        # not explain the target-local capability.
+        unrelated_packages = [
+            acquire_source_procedure(
+                "unrelated-red-model", "unrelated-red-goal", "unrelated-red-task",
+                [("prepare_red", "r0", "r1"), ("inspect_red", "r1", "r2")]),
+            acquire_source_procedure(
+                "unrelated-blue-model", "unrelated-blue-goal", "unrelated-blue-task",
+                [("prepare_blue", "b0", "b1"), ("inspect_blue", "b1", "b2")]),
+        ]
+        unrelated_policy = withdrawn.s.nodes("ProcessLiftingPolicy")[0]
+        withdrawn.inner.set_attr(
+            unrelated_policy, "require_shared_capability_invariant_for_transfer", 1.0)
+        for package in unrelated_packages:
+            package["definition"] = dict(package["definition"])
+            package["definition"]["source_goal_outcome_invariant_id"] = \
+                "unrelated-source-outcome"
+            package["definition"]["program_term"] = [
+                tuple([*step[:-1], "meter"])
+                for step in package["definition"]["program_term"]]
+            for item in package["steps"]:
+                item["step"] = dict(item["step"], intervention_unit="meter")
+            import_acquired_package(package, withdrawn)
+        _run_to_fixpoint(withdrawn)
+        unrelated_family_ids = {
+            withdrawn.s.node(family)["attrs"].get("family_id")
+            for family in withdrawn.s.nodes("ProcedureProgramFamily")
+            if set(withdrawn.s.node(family)["attrs"].get("source_models", ())) ==
+            {"unrelated-red-model", "unrelated-blue-model"}}
+        assert unrelated_family_ids, [withdrawn.s.node(node)["attrs"]
+                                      for node in withdrawn.s.nodes(
+                                          "ProcedureProgramFamily")]
         # The checkpoint predates the planner's manifold policy seed. Retain
         # old episodes as evidence but detach them from the active planner and
         # provide one fresh planning episode, so this arm has one well-defined
@@ -14978,9 +15012,9 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
             withdrawn_prior_observations.append(observation)
             _run_to_fixpoint(withdrawn)
         assert withdrawn_world["state"] == withdrawn_operations[-1][2]
-        assert not withdrawn.s.nodes("ProcedureDefinition") or all(
-            withdrawn.s.node(node)["attrs"].get("status") != "candidate"
-            for node in withdrawn.s.nodes("ProcedureDefinition"))
+        assert not [node for node in withdrawn.s.nodes("ProcedureDefinition")
+                    if withdrawn.s.node(node)["attrs"].get("source_task_id") ==
+                    "archive-all-procedure-withdrawal-prior-plan"]
         withdrawn.inner.set_attr(
             withdrawn_context, "status", "planner_completed_without_procedure_acquisition")
         for transition in list(withdrawn.inner.neighbours(
@@ -15019,6 +15053,23 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
             withdrawn.s.node(binding)["attrs"].get("binding_status") ==
             "independently_qualified_local_procedure"]
         assert len(withdrawn_later_bindings) == 1
+        unrelated_later_bindings = [binding for binding in
+            withdrawn.s.nodes("ProcedureProgramBinding")
+            if withdrawn.s.node(binding)["attrs"].get("target_procedure_id") ==
+            withdrawn_later["definition"]["procedure_id"] and
+            withdrawn.s.node(binding)["attrs"].get("family_id") in
+            unrelated_family_ids]
+        assert not [binding for binding in unrelated_later_bindings
+                    if withdrawn.s.node(binding)["attrs"].get("status") ==
+                    "target_qualified" and withdrawn.s.node(binding)["attrs"].get(
+                        "binding_status") == "source_family_plus_one_target_history"], [
+                            withdrawn.s.node(binding)["attrs"]
+                            for binding in unrelated_later_bindings]
+        unrelated_family_qualification_count = sum(
+            withdrawn.s.node(binding)["attrs"].get("status") == "target_qualified" and
+            withdrawn.s.node(binding)["attrs"].get("binding_status") ==
+            "source_family_plus_one_target_history"
+            for binding in unrelated_later_bindings)
         withdrawn_evaluation = withdrawn.s.add_node(
             "ProcedureLearningTransferEvaluation", {
                 "evaluation_id": "native-all-procedure-withdrawal-later-skill-control",
@@ -15031,6 +15082,9 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
                     withdrawn_request)["attrs"]["expanded_count"],
                 "prior_evidence_receipt_count_retained": len(retained_prior_receipts),
                 "prior_planner_transitions_fixture_supplied": True,
+                "unrelated_source_family_ids": tuple(sorted(unrelated_family_ids)),
+                "unrelated_source_family_target_qualification_count":
+                    unrelated_family_qualification_count,
                 "later_skill_procedure_id": withdrawn_later["definition"]["procedure_id"],
                 "later_skill_version_id": withdrawn_later["definition"]["version_id"],
                 "later_skill_planner_expansion_count": withdrawn_later[
@@ -15043,7 +15097,7 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
                 "all_procedure_withdrawal_control_complete": True,
                 "examples_without_abstraction_control_complete": False,
                 "fresh_learner_control_complete": False,
-                "unrelated_source_control_complete": False,
+                "unrelated_source_control_complete": True,
                 "independent_judgment_control_complete": False,
                 "relational_consequence_lifecycle_complete": False,
             })
@@ -15079,6 +15133,9 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         assert withdrawn_attrs["prior_procedure_binding_count"] == len(withdrawn_bindings)
         assert withdrawn_attrs["prior_evidence_receipt_count_retained"] == len(
             retained_prior_receipts)
+        assert withdrawn_attrs["unrelated_source_control_complete"] is True
+        assert withdrawn_attrs[
+            "unrelated_source_family_target_qualification_count"] == 0
         reloaded_definitions = {
             withdrawn.s.node(node)["attrs"].get("procedure_id"):
                 withdrawn.s.node(node)["attrs"]
