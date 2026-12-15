@@ -14,22 +14,28 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-15
 
-On revision `a21241c980eec5f080b6b46191c55be9b5a2d510` plus the now-committed
-recovery timing instrumentation, the acquired source family retrieves an
-interior procedure segment across target models using target model, entry and
-goal, while preserving the target-specific prefix and suffix. The latest
-focused native lifecycle run passed (`1 passed in 618.36s`); the native
-extension SHA-256 was
+On revision `cc02e068af003546924f2b11469a6dfe9cb18210` plus the measured
+partial-wall ledger, the acquired source family retrieves an interior
+procedure segment across target models using target model, entry and goal,
+while preserving the target-specific prefix and suffix. The latest focused
+native lifecycle run passed (`1 passed in 622.85s`); the native extension
+SHA-256 was
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
-The run now times native acquisition histories and each explicitly instrumented
-revision graph fixpoint. Initial three-target acquisition histories took
-0.031s for source histories, 0.048s for shared target histories and 0.044s
-for the independent-local second histories. Instrumented revision graph
-fixpoints sum to 2.947s across both arms; the phase ledger remains incomplete.
-Across 11 additional targets, measured acquisition/import/invocation wall time
-was 59.21s source-assisted and 62.25s independent-local. Paired revision to
-parent recovery across four target domains took 7.713s source-assisted and
-7.686s independent-local, with 28 graph-progress steps per arm. The 44
+The run times native acquisition histories, explicitly instrumented revision
+graph fixpoints, and paired revision-to-parent recovery. Initial three-target
+histories took 0.028s for source histories, 0.041s for shared target histories
+and 0.039s for the independent-local second histories. Instrumented revision
+graph fixpoints sum to 2.929s across both arms; the phase ledger remains
+incomplete. Across 11 additional targets, measured acquisition/import/
+invocation wall time was 60.52s source-assisted and 64.25s independent-local.
+Paired revision-to-parent recovery across four target domains took 7.934s
+source-assisted and 7.600s independent-local, with 28 graph-progress steps
+per arm. A derived partial ledger sums initial histories and invocation, the
+11-target acquisition/import/invocation slice, and paired recovery: 74.945s
+source-assisted versus 78.334s independent-local, a 3.389s measured margin
+for source-assisted reuse. It excludes the mixed-arm revision graph phases,
+parent-only recovery control, other graph firing/setup, and human or teacher
+work, so it does not establish total-work break-even. The 44
 retrievals still resolved exact eligible bindings, with 12,485/12,760 node
 deltas and 36,828/37,356 edge deltas. Native action totals remain 141/142, or
 157/158 including measured recovery. Two latest runs match the 286/396
@@ -63,10 +69,12 @@ call, with one model-eligible and one exact binding. Across those six calls,
 the source-assisted vs independent-local arm records 13 vs 12 resolver
 rule-progress steps, 26 vs 24 total invocation rule steps, identical
 12-node/48-edge resolution deltas and identical 48-node/96-edge total
-invocation deltas. In the latest run, resolution took 2.079 vs 2.084 seconds
-and total invocation took 6.311 vs 6.337 seconds. For the 11 additional
+invocation deltas. In the latest run, resolution took 2.108 vs 2.105 seconds
+and total invocation took 6.423 vs 6.401 seconds. For the 11 additional
 targets, measured timed acquisition, arm import and invocation phases were
-59.21 vs 62.25 seconds. The two latest runs match node, edge, action and graph
+60.52 vs 64.25 seconds. The latest partial measured wall sum is 74.945 vs
+78.334 seconds, with omitted work listed above. The two latest runs match
+node, edge, action and graph
 rule-progress vectors; an older run's graph rule-progress counts (297/385)
 differ from these runs (286/396). These single-host times remain diagnostic, not
 portable latency claims. The action-only results remain 141 source-assisted

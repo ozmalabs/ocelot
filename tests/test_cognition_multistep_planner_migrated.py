@@ -5862,6 +5862,65 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "across archive, ledger and specimen; excludes acquisition, "
             "revision construction, recovery, and human/teacher work"),
     }
+    initial_acquisition_wall = initial_three_target_retrieval_cost[
+        "acquisition_wall_seconds"]
+    partial_wall_components = {
+        "source_training_histories": initial_acquisition_wall[
+            "source_training_histories"],
+        "shared_target_histories_charged_to_both_arms": initial_acquisition_wall[
+            "shared_target_histories"],
+        "independent_local_second_histories": initial_acquisition_wall[
+            "independent_local_second_histories"],
+        "initial_source_assisted_invocation": initial_three_target_retrieval_cost[
+            "source_assisted"]["invocation_wall_seconds"],
+        "initial_independent_local_invocation": initial_three_target_retrieval_cost[
+            "independent_local"]["invocation_wall_seconds"],
+        "eleven_target_source_assisted_acquisition_import_invocation":
+            simplified_transfer_assembly.s.node(repeated_break_even_cost)["attrs"][
+                "additional_source_assisted_measured_wall_seconds"],
+        "eleven_target_independent_local_acquisition_import_invocation":
+            simplified_transfer_assembly.s.node(repeated_break_even_cost)["attrs"][
+                "additional_independent_local_measured_wall_seconds"],
+        "source_family_paired_recovery": planner_parent_revision_work[
+            "source_family_recovery_wall_seconds"],
+        "independent_local_paired_recovery": planner_parent_revision_work[
+            "independent_local_recovery_wall_seconds"],
+    }
+    measured_partial_wall_comparison = {
+        "source_assisted_seconds": (
+            partial_wall_components["source_training_histories"] +
+            partial_wall_components[
+                "shared_target_histories_charged_to_both_arms"] +
+            partial_wall_components["initial_source_assisted_invocation"] +
+            partial_wall_components[
+                "eleven_target_source_assisted_acquisition_import_invocation"] +
+            partial_wall_components["source_family_paired_recovery"]),
+        "independent_local_seconds": (
+            partial_wall_components[
+                "shared_target_histories_charged_to_both_arms"] +
+            partial_wall_components["independent_local_second_histories"] +
+            partial_wall_components["initial_independent_local_invocation"] +
+            partial_wall_components[
+                "eleven_target_independent_local_acquisition_import_invocation"] +
+            partial_wall_components["independent_local_paired_recovery"]),
+        "components": partial_wall_components,
+        "scope": "matched_measured_components_only_not_total_work",
+        "unaccounted": (
+            "revision_graph_fixpoints_mixed_across_arms",
+            "parent_only_recovery_control",
+            "other_graph_firing_and_setup",
+            "human_or_teacher_work"),
+        "full_work_accounting_complete": False,
+    }
+    measured_partial_wall_comparison["independent_local_minus_source_assisted_seconds"] = (
+        measured_partial_wall_comparison["independent_local_seconds"] -
+        measured_partial_wall_comparison["source_assisted_seconds"])
+    assert measured_partial_wall_comparison["source_assisted_seconds"] >= 0
+    assert measured_partial_wall_comparison["independent_local_seconds"] >= 0
+    assert measured_partial_wall_comparison["full_work_accounting_complete"] is False
+    simplified_transfer_assembly.inner.set_attr(
+        repeated_break_even_cost, "measured_partial_wall_comparison",
+        measured_partial_wall_comparison)
     revision_graph_phase_work = {
         phase: dict(cost) for phase, cost in sorted(revision_graph_costs.items())}
     assert all(cost["wall_seconds"] >= 0 for cost in revision_graph_phase_work.values())
