@@ -14550,6 +14550,29 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
     assert upstream_family_source_training["expansion_proposal_native_actions"] == 6
     assert upstream_family_source_training[
         "cell_and_record_witness_native_action_total"] == 16
+    source_family_measured_native_actions = (
+        upstream_family_source_training["acquired_parent_native_actions"] +
+        upstream_family_source_training["expansion_proposal_native_actions"] +
+        upstream_family_source_training["cell_and_record_witness_native_action_total"] +
+        branch_adaptation_action_counts["source_family_target_witness_actions"] +
+        branch_adaptation_action_counts["source_family_heldout_actions"])
+    independent_local_measured_native_actions = (
+        branch_adaptation_action_counts["independent_local_target_witness_actions"] +
+        branch_adaptation_action_counts["independent_local_heldout_actions"])
+    branch_family_action_comparison = {
+        "source_family_measured_native_actions": source_family_measured_native_actions,
+        "independent_local_measured_native_actions":
+            independent_local_measured_native_actions,
+        "source_family_minus_independent_local_native_actions":
+            source_family_measured_native_actions - independent_local_measured_native_actions,
+        "scope": "measured native actions only; common fixture main path, graph work and teacher effort excluded",
+        "full_work_accounting_complete": False,
+    }
+    assert branch_family_action_comparison["source_family_measured_native_actions"] == 40
+    assert branch_family_action_comparison[
+        "independent_local_measured_native_actions"] == 16
+    assert branch_family_action_comparison[
+        "source_family_minus_independent_local_native_actions"] == 24
     native_extension = (Path(__file__).resolve().parents[1] /
                         "runners/dsl/python/substrate_rs/_native.abi3.so")
     native_sha256 = (hashlib.sha256(native_extension.read_bytes()).hexdigest()
@@ -14619,6 +14642,8 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
             "branch_adaptation_action_counts": branch_adaptation_action_counts,
             "upstream_family_source_training_action_ledger":
                 upstream_family_source_training,
+            "branch_family_measured_action_comparison":
+                branch_family_action_comparison,
         },
         "promoted_expansion_executable": promoted_expansion_attrs["executable"],
         "promoted_main_binding_id": adapter.s.node(

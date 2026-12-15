@@ -57,6 +57,18 @@ target main path prevents treating it as a complete paired cost ledger. The
 focused test passed on base `290798f9` (`1 passed in 1.41s`) with the same native
 extension; its temporary artifact records both arms, receipt IDs, witness
 contexts and cost scopes. Python compilation and `git diff --check` passed.
+The added combined action ledger and assertions passed on working-tree base
+`2f84c51d` (`1 passed in 1.41s`) with the same native extension; its pytest
+artifact is `/tmp/pytest-of-matt/pytest-1615/test_expansion_and_simplificat0/paired_frozen_revision_work.json`.
+Combining the measured source-side actions with target adaptation and the
+matched held-out calls yields 40 source-family actions versus 16 independent-
+local branch actions for this one target, a 24-action deficit before the
+unmeasured graph and teacher work. Because the source-family arm also charges
+its upstream acquisition and proposal work while the common target main path is
+fixture supplied, this remains an action ledger for the fixture rather than
+complete-work accounting. It shows the one-action target-side adaptation
+advantage has not paid back source construction in this one-target trial; no
+break-even point is projected.
 On the same fixed dependent-participant fact, the planner sink changed its
 selected action and observed consequence under resource-priority versus
 option-priority weights. The acquired parent and source-family revision were
