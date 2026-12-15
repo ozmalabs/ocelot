@@ -11419,6 +11419,36 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "retrieval, graph fixpoints, authorization and sink observation; excludes "
             "acquisition, revision construction and teacher/human work"),
     }
+
+    def summarize_acquisition_work(packages):
+        return {
+            "history_count": len(packages),
+            "native_action_count": sum(len(package["steps"]) for package in packages),
+            "receipt_learning_wall_seconds": sum(
+                package["receipt_learning_wall_seconds"] for package in packages),
+            "graph_rule_progress_steps": sum(
+                package["receipt_learning_graph_rule_progress_steps"]
+                for package in packages),
+            "graph_node_delta": sum(
+                package["receipt_learning_graph_node_delta"] for package in packages),
+            "graph_edge_delta": sum(
+                package["receipt_learning_graph_edge_delta"] for package in packages),
+            "planner_expansions": sum(
+                package["planner_expanded_count"] for package in packages),
+        }
+
+    paired_plant_acquisition_costs = {
+        "source_family_source_histories": summarize_acquisition_work(acquired[:2]),
+        "shared_target_history_charged_to_both_arms":
+            summarize_acquisition_work([plant_history]),
+        "independent_local_second_history": summarize_acquisition_work(
+            [plant_independent_history]),
+        "scope": (
+            "planner receipt-learning phases only; source-family source histories, "
+            "the shared plant target history and the independent-local second "
+            "history remain separate; excludes imports, revision construction, "
+            "branch adaptation, held-out invocation and teacher/human work"),
+    }
     plant_shared_actions = len(plant_history["steps"]) + len(
         branch_adapter.inner.neighbours(plant_failure_proposal,
                                        "motivated_by_action_receipt"))
@@ -11457,6 +11487,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert paired_plant_branch_action_costs[
         "source_family_minus_independent_local_actions"] == -5
     local_branch_artifact = json.loads(local_branch_artifact_path.read_text())
+    local_branch_artifact["paired_plant_acquisition_costs"] = (
+        paired_plant_acquisition_costs)
     local_branch_artifact["paired_plant_invocation_costs"] = (
         paired_plant_invocation_costs)
     local_branch_artifact["paired_plant_branch_action_costs"] = (

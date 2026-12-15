@@ -93,11 +93,13 @@ results support cross-domain procedure reuse in the tested fixtures, and
 suggest its initial cost can be amortized with repeated use. They do not show
 total-work break-even: uninstrumented revision construction and graph/setup,
 plus teacher/human effort, remain outside or separate from the paired sums.
-The latest fifth-domain held-out invocation pair has equal actions and graph
-growth (18 actions, 22 fixpoints, 62 nodes and 142 edges per arm); wall times
-were 103.644s source-family and 105.004s independent-local in one host run.
-This narrows invocation-cost uncertainty but excludes acquisition and revision
-construction.
+The fifth-domain held-out pair has equal actions and graph growth (18 actions,
+22 fixpoints, 62 nodes and 142 edges per arm). Across two runs, invocation
+wall-time direction reversed (103.644s vs. 105.004s, then 105.925s vs.
+103.739s), so the small difference is not a reliable advantage. A new partial
+acquisition record captures 0.413s for two source histories, 0.333s for the
+shared target history, and 0.233s for the independent-local second history;
+imports and revision construction remain unmeasured in this branch comparison.
 Developmental gates also remain open: later-skill acquisition after reuse,
 independent judgment against a mistaken trusted teacher, and relational
 consequence retention through the acquired revision lifecycle are not yet
@@ -5897,7 +5899,7 @@ planner firing and revision work, account for lookup, and retain teacher and
 human effort as separate costs until they are paired. Do not equate this
 native-action advantage with total-work break-even.
 
-#### Matched fifth-domain invocation work, 2026-12-16
+#### Matched fifth-domain invocation and acquisition work, 2026-12-16
 
 The paired plant-domain held-out calls now record wall time and graph work by
 qualification arm across the same four contexts. Source-family and
@@ -5915,3 +5917,25 @@ Artifact: `/tmp/pytest-of-matt/pytest-1630/test_native_acquired_source_pr0/acqui
 Python compilation and `git diff --check` passed. Next, pair the remaining
 revision construction and lookup work with the repeated-use ledger; keep
 teacher and human effort explicitly separate until matched measurements exist.
+
+The follow-up run now stores receipt-learning wall, graph rule-progress,
+planner expansions and graph node/edge deltas for the two source histories,
+the shared target history and the independent-local second history. It passed
+on base `5aad2e0f` (`1 passed in 912.28s`), using the same native extension.
+Acquisition measured 0.413s for the source histories (7 actions, 23 graph
+steps, 83 nodes, 163 edges), 0.333s for the shared target history (4 actions,
+12 graph steps, 47 nodes, 93 edges), and 0.233s for the independent-local
+second history (4 actions, 12 graph steps, 47 nodes, 93 edges). These receipt-
+learning intervals exclude imports, branch revision construction, adaptation,
+invocation and teacher/human work; they are separate components, not total arm
+costs.
+
+The paired invocation timing changed direction in the repeat: 105.925s
+source-family vs. 103.739s independent-local, while both arms again had 18
+actions, 22 fixpoints, 62 nodes and 142 edges. Together with the prior
+103.644s vs. 105.004s result, this confirms the observed 1–2 second margin is
+unstable. Do not use it as a latency benefit. Updated artifact:
+`/tmp/pytest-of-matt/pytest-1631/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
+Python compilation and `git diff --check` passed. Revision construction,
+lookup cost attribution in this target branch ledger, and teacher/human effort
+remain open.
