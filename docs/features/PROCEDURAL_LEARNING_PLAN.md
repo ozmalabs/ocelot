@@ -186,7 +186,16 @@ total work. The measured phase deltas from `settle_revision_graph` are now
 attached by phase, but they cover only explicitly instrumented phases.
 Source-family training and acquisition, revision promotion and adaptation,
 binding lookup, uninstrumented graph firing, teacher/human effort and recovery
-remain incomplete, so `full_work_accounting_complete=false`.
+planning/graph overhead remain incomplete, so
+`full_work_accounting_complete=false`. A separate four-domain fallback trial
+is now joined to the evaluation: it records 16 native recovery actions each
+for source-family and independent-local revisions, with 12 parent-only native
+actions as the matched control.
+
+The complete planner module was rerun with the recovery records linked on the
+working tree based at `7c7ce1ae4ea45897d004d7872ed334b350132ebf` and passed
+(`66 passed in 547.20s`). The source-family, independent-local and parent-only
+fallback counts and their receipt-backed invariants passed in that run.
 
 The complete planner module passed on revision
 `4d0bb2712fad9724b8c209a077f70387236d4b87` (`66 passed in 544.11s`),
@@ -196,8 +205,9 @@ module-level validation; it does not close total-work, cumulative break-even
 or developmental evidence gates.
 
 **Next:** charge source-family and target acquisition, revision/adaptation,
-binding lookup, graph firing and recovery on both source-assisted and
-independent-local arms, then repeat matched comparisons to estimate break-even.
+binding lookup, graph firing and recovery planning/graph overhead on both
+source-assisted and independent-local arms, then repeat matched comparisons
+to estimate break-even.
 The teaching-plan
 later-learning/reload and mistaken-teacher checks remain distinct evidence;
 this joined sink comparison does not establish compounding, broad relational
@@ -217,11 +227,15 @@ sink observations.
 The partial work record now includes native action counts for source-family
 training examples, target training examples, the independent target examples,
 parent and source-family execution, independent-local execution, and planner
-execution, plus planner expansions. It also snapshots the explicitly
-instrumented `settle_revision_graph` counters by phase. These are component
-counts, not a summed break-even comparison. Binding lookup, source/revision
-adaptation and promotion, uninstrumented graph firing, human/teacher work and
-recovery remain incomplete; the evaluation continues to set
+execution, plus planner expansions. Four-domain recovery evidence is linked
+with 16 source-family actions, 16 independent-local actions, and 12
+parent-only control actions; all eight fallback runs retain the contextual
+failure and preserve the parent binding. The record also snapshots the
+explicitly instrumented `settle_revision_graph` counters by phase. These are
+component counts, not a summed break-even comparison. Binding lookup,
+source/revision adaptation and promotion, uninstrumented graph firing,
+human/teacher work and recovery planning/graph overhead remain incomplete;
+the evaluation continues to set
 `full_work_accounting_complete=false`.
 
 Validation on revision `9311fa2cede8559b87e35eaf690bdd7b26023dfc` with native

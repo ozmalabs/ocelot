@@ -3989,6 +3989,27 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             f"has_{role}_sink_evidence", evidence)
         simplified_transfer_assembly.inner.add_edge_unchecked(
             evidence, "evidence_for_procedure_binding", binding)
+    paired_recovery_work_records = tuple({
+        "target_model_id": model_id,
+        "source_family_call_id": domain_runs[0]["call_id"],
+        "independent_local_call_id": domain_runs[1]["call_id"],
+        "source_family_native_actions": domain_runs[0]["native_action_count"],
+        "independent_local_native_actions": domain_runs[1]["native_action_count"],
+        "source_family_receipts": domain_runs[0]["receipts"],
+        "independent_local_receipts": domain_runs[1]["receipts"],
+        "contextual_failure_retained": (
+            domain_runs[0]["contextual_failure_retained"] and
+            domain_runs[1]["contextual_failure_retained"]),
+        "parent_binding_preserved": (
+            domain_runs[0]["parent_binding_preserved"] and
+            domain_runs[1]["parent_binding_preserved"]),
+    } for model_id, domain_runs in sorted(all_acquired_fallback_runs.items()))
+    assert len(paired_recovery_work_records) == 4
+    assert all(record["source_family_native_actions"] ==
+               record["independent_local_native_actions"] == 4 and
+               record["contextual_failure_retained"] and
+               record["parent_binding_preserved"]
+               for record in paired_recovery_work_records)
     planner_parent_revision_work = {
         "planner_native_actions": sum(run["action_count"]
                                        for run in weighted_planner_runs),
@@ -4004,6 +4025,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "target_training_native_actions": len(cell_simplification_target["steps"]),
         "independent_target_training_native_actions": len(
             independent_cell_simplification_target["steps"]),
+        "parent_only_recovery_control_native_actions": sum(
+            run["native_action_count"] for run in acquired_domain_parent_runs.values()),
+        "source_family_recovery_native_actions": sum(
+            record["source_family_native_actions"]
+            for record in paired_recovery_work_records),
+        "independent_local_recovery_native_actions": sum(
+            record["independent_local_native_actions"]
+            for record in paired_recovery_work_records),
+        "paired_recovery_work_records": paired_recovery_work_records,
         "revision_graph_phase_costs": {
             phase: dict(cost) for phase, cost in sorted(revision_graph_costs.items())},
         "revision_graph_cost_scope": "settle_revision_graph_instrumented_phases_only",
@@ -4013,7 +4043,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "unaccounted": ("source_family_training_and_acquisition",
                         "revision_promotion_and_adaptation",
                         "binding_lookup", "graph_firing_cost",
-                        "human_or_teacher_work", "recovery"),
+                        "human_or_teacher_work",
+                        "recovery_planning_and_graph_overhead"),
     }
     simplified_transfer_assembly.inner.set_attr(
         acquired_relational_revision_evaluation,
@@ -4027,6 +4058,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     simplified_transfer_assembly.inner.set_attr(
         acquired_relational_revision_evaluation,
         "planner_parent_revision_work", planner_parent_revision_work)
+    simplified_transfer_assembly.inner.add_edge_unchecked(
+        acquired_relational_revision_evaluation,
+        "has_four_domain_recovery_cost_evaluation",
+        acquired_four_domain_fallback_evaluation)
     simplified_transfer_assembly.inner.set_attr(
         acquired_relational_revision_evaluation, "decision_weights_varied", True)
     simplified_transfer_assembly.inner.set_attr(
@@ -4044,6 +4079,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert planner_parent_revision_work["source_family_source_training_native_actions"] == \
         sum(len(package["steps"]) for package in (
             space_repeat, records_simplification_source))
+    assert planner_parent_revision_work["parent_only_recovery_control_native_actions"] == 12
+    assert planner_parent_revision_work["source_family_recovery_native_actions"] == 16
+    assert planner_parent_revision_work["independent_local_recovery_native_actions"] == 16
     assert {"source_revision_proposal", "source_heldout_promotion",
             "source_fresh_witness_promotion", "source_family_target_qualification"} <= \
         set(planner_parent_revision_work["revision_graph_phase_costs"])
