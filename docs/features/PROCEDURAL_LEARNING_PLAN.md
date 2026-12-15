@@ -163,31 +163,69 @@ in this order:
 
 ### Current execution checkpoint — 2026-12-15
 
-At baseline revision `4f9dbebed1e47ae428baa7d2aa569ef78d4b0aa8`, the tracked
+At baseline revision `9311fa2cede8559b87e35eaf690bdd7b26023dfc`, the tracked
 native extension `runners/dsl/python/substrate_rs/_native.abi3.so` had SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. The
 acquired source-family, target-binding, scoped invocation, revision and paired
-relational lifecycle now also imports two complete weight-sensitive planner
-runs into its parent/revision evaluation. The run passed (`1 passed in
-529.09s`); this fixture is materially slower than its earlier 361–373 second
-measurements. The planner choices used four native action receipts and six
-planner expansions total. The same dependent-world evaluation records the
-parent and revised procedure sink observations and their action counts.
+relational lifecycle now compares the immutable parent, source-family revision
+and independently qualified local procedure on both fixed relational
+contexts. It also imports two complete weight-sensitive planner runs. The
+expanded run passed (`1 passed in 534.33s`); this fixture is materially slower
+than its earlier 361–373 second measurements. The planner choices used four
+native action receipts and six planner expansions total. Each procedure arm
+preserved the same fact and observed consequence in both contexts, and the
+independent-local calls have their own request and receipt links.
 
 The separate weighted planner sink test passed (`1 passed in 0.93s`), and the
 three earlier promotion/recovery failures passed their held-out controls. The
 planner, sink, promotion and recovery selection passed before the joined test
-refactor (`8 passed in 6.35s`). Acquisition, source-family formation, branch
-revision promotion, graph firing, teacher/human effort and recovery work are
-still not all charged in the paired ledger; it explicitly records
-`full_work_accounting_complete=false`.
+refactor (`8 passed in 6.35s`). The paired ledger now records source-family
+and target training action counts, parent/revision/independent-local execution
+counts, and planner expansions. It labels these as measured components, not
+total work. Source-family training and acquisition, revision promotion and
+adaptation, binding lookup, graph firing, teacher/human effort and recovery
+remain uncharged, so `full_work_accounting_complete=false`.
 
-**Next:** close the remaining acquisition/adaptation/lookup/revision and
-recovery work ledger across matched source-assisted and independent controls,
-then repeat the comparisons to estimate break-even. The teaching-plan
+**Next:** charge source-family and target acquisition, revision/adaptation,
+binding lookup, graph firing and recovery on both source-assisted and
+independent-local arms, then repeat matched comparisons to estimate break-even.
+The teaching-plan
 later-learning/reload and mistaken-teacher checks remain distinct evidence;
 this joined sink comparison does not establish compounding, broad relational
 sensitivity or a reuse break-even point.
+
+#### Add independent-local arm to acquired relational comparison, 2026-12-15
+
+The acquired relational pair now runs the independently qualified local
+revision on the same two frozen cell contexts as the immutable parent and
+source-family revision. Each arm has distinct action requests and sink
+receipts. All three report the same dependency fact and action consequence in
+each context, including the changed consequence when the participant depends
+on the last accessible unit. The weight-varied planner runs remain linked to
+the dependent-context evaluation and keep decision signatures separate from
+sink observations.
+
+The partial work record now includes native action counts for source-family
+training examples, target training examples, the independent target examples,
+parent and source-family execution, independent-local execution, and planner
+execution, plus planner expansions. These are component counts, not a summed
+break-even comparison. Binding lookup, source/revision adaptation and
+promotion, graph firing, human/teacher work and recovery are uncharged; the
+evaluation continues to set `full_work_accounting_complete=false`.
+
+Validation on revision `9311fa2cede8559b87e35eaf690bdd7b26023dfc` with native
+artifact SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`:
+
+- The acquired four-domain lifecycle with parent, source-family and
+  independent-local relational arms passed (`1 passed in 534.33s`).
+- Python compilation and `git diff --check` passed.
+
+This adds the matched independent-local relational control. It does not close
+the cost gate or prove a reuse break-even point. The next test should charge
+lookup, acquisition, revision/adaptation, graph and recovery work on matched
+source-assisted and independent-local arms before cumulative break-even is
+estimated.
 
 ### Developmental evidence status — 2026-12-14
 

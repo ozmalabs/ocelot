@@ -3765,6 +3765,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     cell_bindings = matrix_bindings["cell-model"]
     relational_parent_runs = []
     relational_revision_runs = []
+    relational_independent_local_runs = []
     for index, participant_depends in enumerate((False, True)):
         relational_parent_runs.append(invoke_frozen_simplification_case(
             cell_bindings["parent"], "cell-model", "cell",
@@ -3774,6 +3775,11 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         relational_revision_runs.append(invoke_frozen_simplification_case(
             cell_bindings["source-family"], "cell-model", "cell",
             f"cell-model:relational-pair:{index}:revision", 1004.0 + index,
+            "ordinary", "revision", participant_depends_on_last_unit=participant_depends,
+            relational_trial=True))
+        relational_independent_local_runs.append(invoke_frozen_simplification_case(
+            cell_bindings["independent-local"], "cell-model", "cell",
+            f"cell-model:relational-pair:{index}:independent-local", 1008.0 + index,
             "ordinary", "revision", participant_depends_on_last_unit=participant_depends,
             relational_trial=True))
     for parent_run, revision_run in zip(relational_parent_runs,
@@ -3794,6 +3800,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         assert parent_profile["decision_weight_signature"] is None
         assert revision_profile["decision_weight_signature"] is None
         assert parent_profile["receipt_id"] and revision_profile["receipt_id"]
+    for independent_run in relational_independent_local_runs:
+        assert independent_run["success"]
+        assert len(independent_run["relational_profiles"]) == 1
+        independent_profile = independent_run["relational_profiles"][0]
+        assert independent_profile["request_matches"] and \
+            independent_profile["receipt_matches"]
+        assert independent_profile["authorization_consumed"]
     assert relational_parent_runs[0]["relational_profiles"][0]["fact"] != \
         relational_parent_runs[1]["relational_profiles"][0]["fact"]
     assert relational_parent_runs[0]["relational_profiles"][0]["consequence"] != \
@@ -3811,6 +3824,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             relational_parent_runs, relational_revision_runs)):
         parent_profile = parent_run["relational_profiles"][0]
         revision_profile = revision_run["relational_profiles"][0]
+        independent_profile = relational_independent_local_runs[index][
+            "relational_profiles"][0]
         relational_pair_records.append({
             "participant_depends_on_last_unit": bool(index),
             "parent_context_id": parent_run["context_id"],
@@ -3823,6 +3838,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "revision_fact_signature": revision_profile["fact"],
             "parent_observed_consequence_signature": parent_profile["consequence"],
             "revision_observed_consequence_signature": revision_profile["consequence"],
+            "independent_local_context_id": relational_independent_local_runs[
+                index]["context_id"],
+            "independent_local_request_id": independent_profile["request_id"],
+            "independent_local_receipt_id": independent_profile["receipt_id"],
+            "independent_local_fact_signature": independent_profile["fact"],
+            "independent_local_observed_consequence_signature":
+                independent_profile["consequence"],
             "decision_weight_signature": None,
         })
     relational_pair_records = tuple(relational_pair_records)
@@ -3839,11 +3861,14 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "frozen_context_ids": tuple(
                 context for record in relational_pair_records
                 for context in (record["parent_context_id"],
-                                record["revision_context_id"])),
+                                record["revision_context_id"],
+                                record["independent_local_context_id"])),
             "relational_pair_records": relational_pair_records,
             "parent_success_count": sum(run["success"] for run in relational_parent_runs),
             "revision_success_count": sum(
                 run["success"] for run in relational_revision_runs),
+            "independent_local_success_count": sum(
+                run["success"] for run in relational_independent_local_runs),
             "relational_consequences_preserved": True,
             "decision_weights_varied": False,
             "decision_weight_signatures_absent_from_sink_observations": True,
@@ -3854,22 +3879,31 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "revision_receipt_ids": tuple(
                 run["relational_profiles"][0]["receipt_id"]
                 for run in relational_revision_runs),
+            "independent_local_receipt_ids": tuple(
+                run["relational_profiles"][0]["receipt_id"]
+                for run in relational_independent_local_runs),
             "evidence_origin": "native_sink_observation_in_acquired_simplification_lifecycle",
         })
     relational_eval_attrs = simplified_transfer_assembly.s.node(
         acquired_relational_revision_evaluation)["attrs"]
     assert relational_eval_attrs["parent_success_count"] == 2
     assert relational_eval_attrs["revision_success_count"] == 2
+    assert relational_eval_attrs["independent_local_success_count"] == 2
     assert len(relational_eval_attrs["relational_pair_records"]) == 2
     assert [record["participant_depends_on_last_unit"]
             for record in relational_eval_attrs["relational_pair_records"]] == [False, True]
     assert all(record["parent_fact_signature"] == record["revision_fact_signature"]
                and record["parent_observed_consequence_signature"] ==
                record["revision_observed_consequence_signature"]
+               and record["parent_fact_signature"] ==
+               record["independent_local_fact_signature"]
+               and record["parent_observed_consequence_signature"] ==
+               record["independent_local_observed_consequence_signature"]
                and record["decision_weight_signature"] is None
                for record in relational_eval_attrs["relational_pair_records"])
     assert len(set(relational_eval_attrs["parent_receipt_ids"])) == 2
     assert len(set(relational_eval_attrs["revision_receipt_ids"])) == 2
+    assert len(set(relational_eval_attrs["independent_local_receipt_ids"])) == 2
 
     # Add isolated weighted planner traces to this acquired parent/revision
     # evaluation. Each arm runs on a clean adapter, while the paired procedure
@@ -3933,7 +3967,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     for role, binding, profile in (
             ("parent", cell_bindings["parent"], dependent_parent_profile),
             ("revision", cell_bindings["source-family"],
-             dependent_revision_profile)):
+             dependent_revision_profile),
+            ("independent_local", cell_bindings["independent-local"],
+             relational_independent_local_runs[1]["relational_profiles"][0])):
         evidence = simplified_transfer_assembly.s.add_node(
             "ProcedureRelationalConsequenceEvidence", {
                 "evidence_id": f"acquired-cell-dependent-{role}-sink-evidence",
@@ -3960,9 +3996,20 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                                   for run in weighted_planner_runs),
         "parent_native_actions": relational_parent_runs[1]["native_actions"],
         "revision_native_actions": relational_revision_runs[1]["native_actions"],
+        "independent_local_native_actions": sum(
+            run["native_actions"] for run in relational_independent_local_runs),
+        "source_family_source_training_native_actions": sum(
+            len(package["steps"]) for package in (
+                space_repeat, records_simplification_source)),
+        "target_training_native_actions": len(cell_simplification_target["steps"]),
+        "independent_target_training_native_actions": len(
+            independent_cell_simplification_target["steps"]),
+        "work_comparison_scope": "measured_components_only_not_total_work",
         "full_work_accounting_complete": False,
-        "unaccounted": ("source_and_target_acquisition", "revision_promotion",
-                        "graph_firing_cost", "human_or_teacher_work", "recovery"),
+        "unaccounted": ("source_family_training_and_acquisition",
+                        "revision_promotion_and_adaptation",
+                        "binding_lookup", "graph_firing_cost",
+                        "human_or_teacher_work", "recovery"),
     }
     simplified_transfer_assembly.inner.set_attr(
         acquired_relational_revision_evaluation,
@@ -3989,6 +4036,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         relational_parent_runs[1]["native_actions"]
     assert planner_parent_revision_work["revision_native_actions"] == \
         relational_revision_runs[1]["native_actions"]
+    assert planner_parent_revision_work["independent_local_native_actions"] == 4
+    assert planner_parent_revision_work["source_family_source_training_native_actions"] == \
+        sum(len(package["steps"]) for package in (
+            space_repeat, records_simplification_source))
 
     # A trusted teacher's claim is replayed against the acquired revision's
     # own measured consequence. Trust does not override the receipt; retaining
