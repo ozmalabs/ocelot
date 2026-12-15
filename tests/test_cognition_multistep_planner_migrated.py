@@ -852,9 +852,11 @@ def test_decision_weights_rank_feasible_plans_without_erasing_relational_trace()
 
 
 def _weighted_planner_sink_case(profile_id, weights):
+    from time import perf_counter
     from scripts.gen_response_inhibition_seed import build_seed as build_inhibition_seed
     from substrate.world_adapter import ActionObservationResult
 
+    invocation_started = perf_counter()
     fact = ("last-accessible-unit", "participant-depends")
     consequences = {
         "collect_last_unit": (
@@ -980,6 +982,7 @@ def _weighted_planner_sink_case(profile_id, weights):
             item["observation_verified"] for item in action_records),
     }
     adapter.close()
+    record["invocation_wall_seconds"] = perf_counter() - invocation_started
     return record
 
 
@@ -4617,11 +4620,94 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         setup_graph_fixpoint_costs[
             "independent_revision_binding"]["wall_seconds"],
     ))
+    paired_relational_sink_invocation_wall_by_role = {
+        "weighted_planner_choices": {
+            "call_count": len(weighted_planner_runs),
+            "wall_seconds": sum(run["invocation_wall_seconds"]
+                                 for run in weighted_planner_runs),
+        },
+        "parent": {
+            "retrieval_call_count": len(relational_parent_runs),
+            "retrieval_wall_seconds": sum(
+                run["invocation_wall_seconds"] for run in relational_parent_runs),
+            "explicit_control_call_count": len(explicit_relational_parent_runs),
+            "explicit_control_wall_seconds": sum(
+                run["invocation_wall_seconds"]
+                for run in explicit_relational_parent_runs),
+        },
+        "source_family_revision": {
+            "retrieval_call_count": len(relational_revision_runs),
+            "retrieval_wall_seconds": sum(
+                run["invocation_wall_seconds"] for run in relational_revision_runs),
+            "explicit_control_call_count": len(explicit_relational_revision_runs),
+            "explicit_control_wall_seconds": sum(
+                run["invocation_wall_seconds"]
+                for run in explicit_relational_revision_runs),
+        },
+        "independent_local_revision": {
+            "retrieval_call_count": len(relational_independent_local_runs),
+            "retrieval_wall_seconds": sum(
+                run["invocation_wall_seconds"]
+                for run in relational_independent_local_runs),
+            "explicit_control_call_count": len(
+                explicit_relational_independent_local_runs),
+            "explicit_control_wall_seconds": sum(
+                run["invocation_wall_seconds"]
+                for run in explicit_relational_independent_local_runs),
+        },
+        "scope": (
+            "paired fixed-fact sink invocations by role; retrieval and explicit "
+            "binding controls are separate; overlaps the gross acquired-relational "
+            "inter-fixpoint window and is excluded from the repeated-use ledger"),
+    }
+    assert paired_relational_sink_invocation_wall_by_role[
+        "weighted_planner_choices"]["call_count"] == 2
+    assert all(paired_relational_sink_invocation_wall_by_role[role][
+        "retrieval_call_count"] == 2 and
+        paired_relational_sink_invocation_wall_by_role[role][
+            "explicit_control_call_count"] == 2
+        for role in ("parent", "source_family_revision",
+                     "independent_local_revision"))
+    assert all(
+        paired_relational_sink_invocation_wall_by_role[role][
+            "retrieval_wall_seconds"] >= 0 and
+        paired_relational_sink_invocation_wall_by_role[role][
+            "explicit_control_wall_seconds"] >= 0
+        for role in ("parent", "source_family_revision",
+                     "independent_local_revision"))
+    paired_relational_invocation_wall_seconds = sum(
+        paired_relational_sink_invocation_wall_by_role[role][key]
+        for role in ("parent", "source_family_revision",
+                     "independent_local_revision")
+        for key in ("retrieval_wall_seconds", "explicit_control_wall_seconds"))
+    paired_relational_gross_wall_seconds = revision_inter_fixpoint_graph_work_by_group[
+        "unassigned_acquired_relational_pair"]["gross_wall_seconds"]
+    assert paired_relational_gross_wall_seconds >= (
+        paired_relational_invocation_wall_seconds), {
+            "gross_pair_wall_seconds": paired_relational_gross_wall_seconds,
+            "measured_invocation_wall_seconds":
+                paired_relational_invocation_wall_seconds,
+        }
+    acquired_relational_pair_wall_accounting = {
+        "gross_inter_fixpoint_wall_seconds": paired_relational_gross_wall_seconds,
+        "measured_role_invocation_wall_seconds":
+            paired_relational_invocation_wall_seconds,
+        "residual_wall_seconds": paired_relational_gross_wall_seconds -
+            paired_relational_invocation_wall_seconds,
+        "scope": (
+            "gross interval contains six retrieved and six explicit-binding "
+            "role invocations; residual covers evidence assembly and other "
+            "test/graph overhead and remains unassigned by arm"),
+    }
     planner_parent_revision_work = {
         "planner_native_actions": sum(run["action_count"]
                                        for run in weighted_planner_runs),
         "planner_expansions": sum(run["planner_expansions"]
                                   for run in weighted_planner_runs),
+        "paired_relational_sink_invocation_wall_by_role":
+            paired_relational_sink_invocation_wall_by_role,
+        "acquired_relational_pair_wall_accounting":
+            acquired_relational_pair_wall_accounting,
         "parent_native_actions": relational_parent_runs[1]["native_actions"],
         "revision_native_actions": relational_revision_runs[1]["native_actions"],
         "independent_local_native_actions": sum(
