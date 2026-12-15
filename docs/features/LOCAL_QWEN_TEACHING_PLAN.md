@@ -7592,3 +7592,17 @@ four role/text pairs, `task_dialogue_required=true`, and the matching history
 digest/profile before interpreting Qwen's lesson. Wait for Jabberwock's
 evidence decision and require independent replay plus a distinct held-out
 multi-turn task after reload before crediting learning.
+
+**Actual-panel selector regression check (2026-12-15, 11:40 AEDT):** I used
+all seven failed four-message rows from the current v5 report (batch `139098`)
+as inputs to `satisfiable_reply` in isolated Jabberwock graphs. For each row,
+the selected concern retained its exact ordered transcript and set
+`task_dialogue_required=true`, including the three unprefixed dimensions
+`conversation preference update`, `conversation revision follow-up`, and
+`conversation code constraint follow-up`. This exercises real panel evidence
+through selection after the label-independent fix. It does not exercise the
+production TeacherRequest rule or Qwen transport. The panel report timestamp
+is still 09:10 AEDT, and the continuous worker is active and reporting
+`conversation_curriculum_no_open_gap` for the exhausted batch; no competing
+panel was launched. The live dispatch and post-reload Qwen-free transfer
+checks remain open.
