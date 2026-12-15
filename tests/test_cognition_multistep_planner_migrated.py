@@ -11037,13 +11037,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             warmup_required=warmup, context_id=context, qualification="source")
         assert source_result["branch_taken"] is blocked
         cell_source_results.append(source_result)
-        if blocked:
-            local_result = invoke_cell(
-                f"{context}:local-revision", 240.0 + case_index,
-                binding=cell_main_bindings[0], block_first=True,
-                warmup_required=warmup, context_id=context, qualification="local")
-            assert local_result["branch_taken"] is True
-            cell_local_results.append(local_result)
+        local_result = invoke_cell(
+            f"{context}:local-revision", 240.0 + case_index,
+            binding=cell_main_bindings[0], block_first=blocked,
+            warmup_required=warmup, context_id=context, qualification="local")
+        assert local_result["branch_taken"] is blocked
+        assert local_result["status"] == "completed"
+        cell_local_results.append(local_result)
 
     cell_unknown_parent = invoke_cell(
         "cell-acquired-parent-unknown", 250.0,
@@ -11058,9 +11058,86 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert cell_unknown_parent["actions"] == cell_unknown_revision["actions"] == []
     assert len(cell_parent_results) == 4
     assert len(cell_source_results) == 4
-    assert len(cell_local_results) == 2
+    assert len(cell_local_results) == 4
     assert [result["branch_taken"] for result in cell_source_results] == [
         False, False, True, True]
+    assert [result["branch_taken"] for result in cell_local_results] == [
+        False, False, True, True]
+    cell_source_heldout_actions = sum(
+        len(result["actions"]) for result in cell_source_results)
+    cell_local_heldout_actions = sum(
+        len(result["actions"]) for result in cell_local_results)
+    assert cell_source_heldout_actions == cell_local_heldout_actions == 22
+    assert [len(result["actions"]) for result in cell_source_results] == [
+        len(result["actions"]) for result in cell_local_results]
+    cell_shared_target_actions = (
+        len(cell_parent_history["steps"]) + len(branch_adapter.inner.neighbours(
+            cell_failure_proposal, "motivated_by_action_receipt")))
+    cell_family_target_context = branch_adapter.s.node(
+        cell_family_bindings[0])["attrs"]["target_context_id"]
+    cell_family_target_witnesses = sum(
+        branch_adapter.s.node(action)["attrs"].get("task_context_id") ==
+        cell_family_target_context
+        for evidence in cell_branch_evidence
+        for action in branch_adapter.inner.neighbours(
+            evidence, "has_step_action_request"))
+    cell_local_target_witnesses = int(branch_adapter.s.node(
+        cell_local_branch_bindings[0])["attrs"]["target_local_history_count"])
+    assert cell_family_target_witnesses == 1
+    assert cell_local_target_witnesses == 2
+    paired_cell_branch_action_costs = {
+        "shared_cell_acquisition_and_failure_actions": cell_shared_target_actions,
+        "source_family_target_branch_witness_actions": cell_family_target_witnesses,
+        "independent_local_second_main_history_actions": len(
+            cell_independent_history["steps"]),
+        "independent_local_target_branch_witness_actions": cell_local_target_witnesses,
+        "source_family_heldout_actions": cell_source_heldout_actions,
+        "independent_local_heldout_actions": cell_local_heldout_actions,
+        "source_family_total_measured_actions": (
+            cell_shared_target_actions + cell_family_target_witnesses +
+            cell_source_heldout_actions),
+        "independent_local_total_measured_actions": (
+            cell_shared_target_actions + len(cell_independent_history["steps"]) +
+            cell_local_target_witnesses + cell_local_heldout_actions),
+        "source_family_minus_independent_local_actions": 0,
+        "scope": "cell target only; four matched contexts; native actions; graph/planner firing and teacher effort excluded",
+        "full_work_accounting_complete": False,
+    }
+    paired_cell_branch_action_costs[
+        "source_family_minus_independent_local_actions"] = (
+            paired_cell_branch_action_costs["source_family_total_measured_actions"] -
+            paired_cell_branch_action_costs["independent_local_total_measured_actions"])
+    assert paired_cell_branch_action_costs["shared_cell_acquisition_and_failure_actions"] == 7
+    assert paired_cell_branch_action_costs["source_family_total_measured_actions"] == 30
+    assert paired_cell_branch_action_costs["independent_local_total_measured_actions"] == 36
+    assert paired_cell_branch_action_costs[
+        "source_family_minus_independent_local_actions"] == -6
+    local_branch_artifact = json.loads(local_branch_artifact_path.read_text())
+    local_branch_artifact["paired_cell_branch_action_costs"] = (
+        paired_cell_branch_action_costs)
+    prior_three_target_costs = local_branch_artifact[
+        "paired_three_target_branch_action_costs"]
+    paired_four_target_costs = {
+        "target_domain_count": 4,
+        "source_family_total_measured_actions": (
+            prior_three_target_costs["source_family_total_measured_actions"] +
+            paired_cell_branch_action_costs["source_family_total_measured_actions"]),
+        "independent_local_total_measured_actions": (
+            prior_three_target_costs["independent_local_total_measured_actions"] +
+            paired_cell_branch_action_costs["independent_local_total_measured_actions"]),
+        "scope": "four matched target domains; native actions only; graph/planner firing and teacher effort excluded",
+        "full_work_accounting_complete": False,
+    }
+    paired_four_target_costs["source_family_minus_independent_local_actions"] = (
+        paired_four_target_costs["source_family_total_measured_actions"] -
+        paired_four_target_costs["independent_local_total_measured_actions"])
+    assert paired_four_target_costs["source_family_total_measured_actions"] == 109
+    assert paired_four_target_costs["independent_local_total_measured_actions"] == 109
+    assert paired_four_target_costs["source_family_minus_independent_local_actions"] == 0
+    local_branch_artifact["paired_four_target_branch_action_costs"] = (
+        paired_four_target_costs)
+    local_branch_artifact_path.write_text(json.dumps(
+        local_branch_artifact, indent=2, sort_keys=True))
     assert [result["status"] for result in cell_parent_results] == [
         "completed", "completed", "failed_verified_effect_mismatch",
         "failed_verified_effect_mismatch"]
@@ -11130,7 +11207,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             len(specimen_normal) + len(specimen_warmup_revision) +
             len(specimen_recovered) + len(specimen_combined_revision) +
             sum(len(result["actions"]) for result in cell_source_results)),
-        "independent_local_recovery_control_count": len(cell_local_results),
+        "independent_local_recovery_control_count": sum(
+            result["branch_taken"] for result in cell_local_results),
+        "independent_local_matched_context_control_count": len(cell_local_results),
     }
     assert acquired_16_context_coverage["parent_success_count"] == 8
     assert acquired_16_context_coverage["revision_success_count"] == 16
@@ -11199,7 +11278,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 "distinct_receipt_count"],
             "source_family_qualified_target_models": ("archive-model", "ledger-model",
                                                        "specimen-model", "cell-model"),
-            "independent_local_cell_recovery_controls": len(cell_local_results),
+            "independent_local_cell_recovery_controls": sum(
+                result["branch_taken"] for result in cell_local_results),
+            "independent_local_cell_matched_context_controls": len(
+                cell_local_results),
             "unrelated_cell_branch_qualified_bindings": sum(
                 branch_adapter.s.node(binding)["attrs"].get("status") ==
                 "target_qualified" for binding in cell_unrelated_branch_bindings),

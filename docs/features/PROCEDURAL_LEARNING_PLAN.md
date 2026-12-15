@@ -83,14 +83,11 @@ relational fact and consequence, with no decision-weight signature on the
 procedure sink observation. Thus this fixture now checks that weight-sensitive
 planner choice and compressed procedure consequence remain separate evidence
 channels; it does not establish that the procedures themselves choose between
-those weighted alternatives. No native artifact was rebuilt. The teaching
-daemon remains active; its files and live state were left untouched. These
-focused checks do not replace the 66-test full-module run or close
-complete-work and developmental gates. The next planner task is to charge
-source-family construction and acquisition against repeated matched held-out
-plans for this transferred revision, then report per-plan net savings or keep
-the result explicitly marginal if total-work break-even remains unmeasured. No
-known planner failure blocks that work.
+those weighted alternatives. No native artifact was rebuilt. The latest full
+planner module run and repeated acquired branch ledger now pass, but full-work
+accounting and the developmental gates remain open. Extend the paired branch
+comparison beyond its four-domain action-count tie, then instrument graph,
+planner, teacher and revision work before claiming total-work break-even.
 
 **New acquired-branch ledger:** the same four-context comparison now charges
 the source-family and independent-local branches in native actions. Both
@@ -140,9 +137,23 @@ excluded. The acquired lifecycle passed on base `3647bce4` (`1 passed in
 artifact is
 `/tmp/pytest-of-matt/pytest-1624/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
 
+The cell target completes the fourth paired domain across four frozen cases:
+normal, warmup-required, blocked-first and warmup-plus-blocked. Both arms
+succeed in all four contexts with 22 held-out actions. Source-family measures
+30 actions (7 shared acquisition/failure, 1 target witness and 22 held-out);
+independent-local measures 36 (the same 7 shared actions, a second five-action
+main history, 2 branch witnesses and 22 held-out). Across archive, ledger,
+specimen and cell the action totals are 109 vs. 109. This is an observed
+native-action-count crossover in this four-domain fixture, not total-work
+break-even: graph/planner firing, teacher effort and uninstrumented revision
+work remain excluded. The focused lifecycle passed on working-tree base
+`7ef9cb12` (`1 passed in 665.64s`) with the native extension SHA-256 above.
+The artifact is
+`/tmp/pytest-of-matt/pytest-1626/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
+
 An earlier full planner module run passed on the working tree based on
 `4b57f2c4` (`66 passed in 630.82s`). The latest full-module run passed on the
-working tree based on `8bea2155` (`66 passed in 640.51s`) after the three-target
+working tree based on `7ef9cb12` (`66 passed in 672.75s`) after the four-target
 branch comparison was added. It used native extension SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. The
 setup-attributed acquired lifecycle passed again on working-tree base
@@ -5828,9 +5839,23 @@ the recorded native extension SHA-256 above. Python compilation and
 `git diff --check` passed. The total remains action-only; graph/planner firing,
 teacher work and uninstrumented revision effort are uncharged.
 
-Next, add a fourth acquired target using matched held-out contexts and the same
-arm-specific accounting. Continue toward the action-count crossover, while
-keeping full-work break-even open until graph/planner and teacher work are
-instrumented. The full planner module passed on working-tree base `8bea2155`
-(`66 passed in 640.51s`) with native extension SHA-256
+The fourth, cell target pairs source-family and independent-local branches on
+four frozen normal, warmup-required, blocked-first and combined contexts. Both
+arms succeed in all four with 22 verified held-out actions. Source-family
+measures 30 actions; independent-local measures 36. Adding these to the first
+three target totals yields 109 actions per arm, an action-count tie after four
+domains. Artifact:
+`/tmp/pytest-of-matt/pytest-1626/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
+The focused lifecycle passed on working-tree base `7ef9cb12` (`1 passed in
+665.64s`), with the same native extension SHA-256. Python compilation and
+`git diff --check` passed. This crossover excludes graph/planner firing,
+teacher effort and uninstrumented revision work, so total-work break-even
+remains open.
+
+The full planner module passed on working-tree base `7ef9cb12`
+(`66 passed in 672.75s`) with native extension SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
+
+Next, add a fifth target to test whether the action-count tie persists beyond
+four domains. Keep full-work break-even open until graph/planner, teacher and
+unmeasured revision work are included.
