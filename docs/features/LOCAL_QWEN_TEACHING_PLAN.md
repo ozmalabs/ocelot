@@ -1,6 +1,6 @@
 # Jabberwock-driven capability growth with local Qwen
 
-## Live checkpoint — 2026-12-15, 17:47 AEDT
+## Live checkpoint — 2026-12-15, 17:52 AEDT
 
 The Jabberwock API on `127.0.0.1:8788` is responding. The named systemd
 units still report `inactive`; current daemon supervision remains unconfirmed.
@@ -8,10 +8,11 @@ Speed-priority selection `157944` ended without a staged candidate
 (`158100` ambiguous). Trusted-source pair selection `158298` also ended
 without staging; its latest Qwen evidence `158424` remained ambiguous. Jabberwock
 selected concern `98927`, “multi-ask temporal subtask,” at selection `158660`.
-Requests `158667` and `158674` are running. The selected panel result appears
-to be a scorer false negative: the recorded reply says “Earliest to latest:
-Inez sent a message, then Pavel answered the call,” which correctly answers
-which event happened first. Preserve the live dialogue and Jabberwock's
+Requests `158667` and `158674` completed with ambiguous evidence. Jabberwock
+opened follow-ups `158696` and `158719`, both running. The selected panel result
+appears to be a scorer false negative: the recorded reply says “Earliest to
+latest: Inez sent a message, then Pavel answered the call,” which correctly
+answers which event happened first. Preserve the live dialogue and Jabberwock's
 judgement; do not restart while requests are active.
 
 The preceding pair-selection dialogue ended with ambiguous Qwen evidence
@@ -53,10 +54,16 @@ and labels it “Earliest to latest.” However,
 when the expected earlier-event text occurs before the literal word `first`.
 Since this valid answer uses “Earliest to latest,” the check returns false.
 The recorded dispatch trace is `compound_bulk_faculty_composition` with
-`goal_kinds=[]`, not the assertion echo from earlier concerns. Treat this as a
-likely evaluator false negative, not as a verified temporal capability gap;
-Jabberwock should decide whether to challenge the panel evidence before any
-lesson is staged.
+`goal_kinds=[]`, not the assertion echo from earlier concerns. The selected
+Qwen evidence `158678` proposes adding a temporal family, while standing
+proposal `158699` suggests adding the literal word `first` after the earlier
+event. Both are ambiguous. The actual reply already contains a labeled
+“Temporal question” component in the correct order, so a missing-family fix is
+not established. The scorer in `_bulk_rows` requires the expected event text to
+precede a literal `first`; it rejects the semantically adequate “Earliest to
+latest” answer. Treat this as a likely evaluator false negative, not a
+verified temporal capability gap. Jabberwock should challenge the panel
+judgement before staging or adopting either proposal.
 
 The previous selection `157227` (evidence disagreement) produced staged
 candidate `157278` from supported evidence `157261`. Its independent replay
@@ -133,16 +140,17 @@ branch is inapplicable to the selected trace, and its standalone-rewrite
 fallback has no registered evaluator or production consumer. The full
 Qwen-free trace is the observed echo. No rewrite lesson is verified.
 
-**Operational update at 17:47 AEDT:** trusted-source judgement selection
-`158298` closed without staging; final Qwen evidence `158424` remained
-ambiguous. Jabberwock selected multi-ask temporal concern `98927` at `158660`.
-Its actual reply contains the requested temporal ordering, while the panel
-scorer appears to reject the phrasing “Earliest to latest” because it requires
-a literal `first`; the turn followed `compound_bulk_faculty_composition`.
-Requests `158667` and `158674` are active. The separate evidence-disagreement
-candidate `157278` remains staged behind blocker `157283`; its single-turn
-replay evaluator and receipt-backed consumer are committed and pushed, but not
-loaded. The worker has not been restarted.
+**Operational update at 17:52 AEDT:** trusted-source judgement selection
+`158298` closed without staging (`158424` ambiguous). Jabberwock selected
+multi-ask temporal concern `98927` at `158660`. Its actual reply contains the
+earlier event before the later event, but the panel's literal-`first` check
+rejects the “Earliest to latest” phrasing. Qwen proposed a missing temporal
+family (`158678`) and then scorer-shaped wording (`158699`); both are
+ambiguous. Jabberwock is resolving this with active requests `158696` and
+`158719`. The separate evidence-disagreement candidate `157278` remains
+staged behind blocker `157283`; its single-turn replay evaluator and
+receipt-backed consumer are committed and pushed, but not loaded. The worker
+has not been restarted.
 
 **Live continuation at 15:46 AEDT:** the progress API still shows selection
 `151817`; two teacher requests remain live/requested (`152716` running,
