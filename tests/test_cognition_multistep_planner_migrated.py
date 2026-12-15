@@ -3998,6 +3998,36 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "decision_weight_signature": None,
         })
     relational_pair_records = tuple(relational_pair_records)
+    retrieved_graph_runs = (relational_parent_runs + relational_revision_runs +
+                            relational_independent_local_runs)
+    explicit_graph_runs = (explicit_relational_parent_runs +
+                           explicit_relational_revision_runs +
+                           explicit_relational_independent_local_runs)
+
+    def summarize_invocation_graph_work(runs):
+        return {
+            "run_count": len(runs),
+            "native_action_count": sum(run["native_actions"] for run in runs),
+            "rule_rewrite_steps": sum(
+                run["graph_rule_rewrite_steps"] for run in runs),
+            "graph_settle_count": sum(run["graph_settle_count"] for run in runs),
+            "graph_settle_wall_seconds": sum(
+                run["graph_settle_wall_seconds"] for run in runs),
+        }
+
+    retrieved_graph_work = summarize_invocation_graph_work(retrieved_graph_runs)
+    explicit_graph_work = summarize_invocation_graph_work(explicit_graph_runs)
+    graph_work_delta = {
+        key: retrieved_graph_work[key] - explicit_graph_work[key]
+        for key in ("native_action_count", "rule_rewrite_steps",
+                    "graph_settle_count", "graph_settle_wall_seconds")}
+    retrieval_graph_work_comparison = {
+        "retrieved": retrieved_graph_work,
+        "explicit_binding": explicit_graph_work,
+        "retrieved_minus_explicit": graph_work_delta,
+        "scope": "six_matched_relational_calls_per_arm; invocation_only",
+        "full_work_accounting_complete": False,
+    }
     acquired_relational_revision_evaluation = simplified_transfer_assembly.s.add_node(
         "ProcedureRevisionEvaluation", {
             "evaluation_id": "acquired-cell-relational-consequence-compression-pair",
@@ -4014,6 +4044,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                                 record["revision_context_id"],
                                 record["independent_local_context_id"])),
             "relational_pair_records": relational_pair_records,
+            "invocation_graph_work_comparison": retrieval_graph_work_comparison,
             "parent_success_count": sum(run["success"] for run in relational_parent_runs),
             "revision_success_count": sum(
                 run["success"] for run in relational_revision_runs),
@@ -4040,6 +4071,18 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert relational_eval_attrs["revision_success_count"] == 2
     assert relational_eval_attrs["independent_local_success_count"] == 2
     assert len(relational_eval_attrs["relational_pair_records"]) == 2
+    assert relational_eval_attrs["invocation_graph_work_comparison"][
+        "retrieved"]["run_count"] == 6
+    assert relational_eval_attrs["invocation_graph_work_comparison"][
+        "explicit_binding"]["run_count"] == 6
+    assert all(relational_eval_attrs["invocation_graph_work_comparison"][arm][
+        "graph_settle_count"] > 0 for arm in ("retrieved", "explicit_binding"))
+    assert relational_eval_attrs["invocation_graph_work_comparison"][
+        "full_work_accounting_complete"] is False
+    import json
+    (tmp_path / "acquired_retrieval_graph_work.json").write_text(
+        json.dumps(relational_eval_attrs["invocation_graph_work_comparison"],
+                   indent=2, sort_keys=True) + "\n")
     assert [record["participant_depends_on_last_unit"]
             for record in relational_eval_attrs["relational_pair_records"]] == [False, True]
     assert all(record["parent_fact_signature"] == record["revision_fact_signature"]

@@ -23,11 +23,15 @@ native extension SHA-256
 arm resolved one isolated qualified binding without a call-supplied binding
 edge, then preserved request-specific authorization and receipt-backed
 relational observations. Matched explicit-binding controls preserved the same
-actions and sink consequences. Per-call rewrite, settlement and wall-time
-counters are now stored alongside retrieval candidate counts. Next: inspect and
-aggregate that matched graph-work evidence, then charge acquisition, adaptation,
-human/teacher effort and recovery before estimating break-even. Broader held-out
-revision transfer and developmental evidence remain open.
+actions and sink consequences. A six-call retrieval-versus-explicit trial
+records equal action and settlement counts, with 12 additional rule-progress
+steps and 0.74 seconds more aggregate settlement time for retrieval in this
+single run (`1 passed in 915.10s` on the working tree based at revision
+`6287e444dc8029ccdd2f39146f478b891c2c016b`, same native extension SHA-256).
+Treat the timing as preliminary and the rewrite delta as invocation-only. Next:
+repeat the comparison across the frozen target-domain set, then continue held-
+out acquired revision transfer and wider-coverage regression tests. Full-work
+accounting and developmental evidence remain open.
 
 ### Scope priority
 
@@ -246,12 +250,13 @@ expansion/recovery cases that were previously reported as failures. This is
 module-level validation; it does not close total-work, cumulative break-even
 or developmental evidence gates.
 
-**Next:** summarize the per-call rewrite, settlement and wall-time counters in
-the matched retrieval versus explicit-binding evidence, then charge source-
-family and target acquisition, revision/adaptation, graph firing, human/teacher
-effort and recovery planning/graph overhead on both arms. Repeat matched
-comparisons to estimate break-even. Preserve the existing native authorization
-gate. The action-only repeated-use crossover is
+**Next:** repeat the retrieval versus explicit-binding comparison across the
+frozen target-domain contexts, including whole-graph ambiguity controls, and
+continue held-out acquired revision transfer and wider-coverage regression
+tests. Then charge source-family and target acquisition, revision/adaptation,
+graph firing, human/teacher effort and recovery planning/graph overhead on both
+arms. Repeat matched comparisons to estimate break-even. Preserve the existing
+native authorization gate. The action-only repeated-use crossover is
 11 additional targets. The measured baseline components are 75 source-assisted
 and 54 independent-local actions; after eleven additional targets they are
 141 and 142. Adding the separately measured equal recovery work (16 native
@@ -281,9 +286,17 @@ matched run added explicit-binding controls for each arm and records native
 rule rewrites, graph-fixpoint count and fixpoint wall time for every call. The
 fixture passed in 943.00 seconds on revision
 `fb87d6437acf830d8b5c0fbe708f31cdd90a1f8c` with the native
-extension SHA-256 recorded above. The per-call counters are attached to the
-paired evaluation record but are not summarized here as a retrieval penalty
-or saving; timing includes host noise, and full lifecycle costs remain open.
+extension SHA-256 recorded above. A follow-up aggregate run on the working tree
+based at revision
+`6287e444dc8029ccdd2f39146f478b891c2c016b` passed (`1 passed in 915.10s`)
+with the same extension. Across six matched calls per arm, retrieval and
+explicit binding each used 14 native actions and 20 graph settlements; retrieval
+used 32 rule-progress steps versus 20 for explicit binding. Aggregate settlement
+time was 12.55 seconds versus 11.81 seconds. These are invocation-slice
+measurements from one paired run; wall time is host-sensitive, and acquisition,
+revision construction, adaptation, recovery, human/teacher effort and the rest
+of graph work remain uncharged. The evaluation record retains per-call data and
+the totals, with `full_work_accounting_complete=false`.
 
 #### Add independent-local arm to acquired relational comparison, 2026-12-15
 
