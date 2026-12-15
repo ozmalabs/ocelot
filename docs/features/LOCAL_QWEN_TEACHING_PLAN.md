@@ -1,16 +1,18 @@
 # Jabberwock-driven capability growth with local Qwen
 
-## Live checkpoint — 2026-12-15, 17:43 AEDT
+## Live checkpoint — 2026-12-15, 17:44 AEDT
 
 The Jabberwock API on `127.0.0.1:8788` is responding. The named systemd
 units still report `inactive`; current daemon supervision remains unconfirmed.
 Jabberwock closed speed-priority selection `157944` without staging a
 candidate: final evidence `158100` was ambiguous and had an empty candidate
 list. It then selected concern `116017`, conversation trusted-source judgement
-pair, at selection `158298`. Requests `158305` (selected curriculum) and
-`158312` (standing concern) are running. The selected task compares two same-
-facts source/claim questions, one supported and one contradicted. Preserve
-these requests and Jabberwock's judgement; do not restart while they are active.
+pair, at selection `158298`. Initial evidence `158316` and clarification
+`158354` remain ambiguous; the standing response `158333` also remains
+ambiguous. Requests `158305` and `158312` completed; the latest pair,
+`158349` and `158368`, is running. The task asks for distinct supported and
+contradicted judgements over two same-facts source/claim pairs. Preserve these
+requests and Jabberwock's judgement; do not restart while they are active.
 
 The preceding pair-selection dialogue ended with ambiguous Qwen evidence
 `157696` and no staged candidate. The exact task used identical bike/taxi
@@ -37,11 +39,13 @@ facts plus a priority, with semantic controls for cost-first, speed-first,
 matching priorities, missing values, and ambiguity. Keep it provisional until
 Jabberwock stages it and Qwen-free replay succeeds. The new trusted-source pair requires two distinct
 judgements over identical evidence: same source/claim values should be
-supported, differing time should be contradicted. The committed
-`conversation_evidence` helper currently handles one explicit source/claim
+supported, differing time should be contradicted. Qwen proposed such a pair
+operation in `158316` and `158333`, but both are ambiguous; the selected record
+has no dispatch trace, so the exact route and consumer remain unconfirmed. The
+committed `conversation_evidence` helper handles one explicit source/claim
 question and does not segment `PAIR CASE:` prompts; it must not be credited for
-this new task as written. Extend its evaluator/consumer only if Jabberwock
-selects and stages a pair construction.
+this task as written. Extend its evaluator/consumer only if Jabberwock selects
+and stages a pair construction.
 
 The previous selection `157227` (evidence disagreement) produced staged
 candidate `157278` from supported evidence `157261`. Its independent replay
@@ -118,15 +122,16 @@ branch is inapplicable to the selected trace, and its standalone-rewrite
 fallback has no registered evaluator or production consumer. The full
 Qwen-free trace is the observed echo. No rewrite lesson is verified.
 
-**Operational update at 17:43 AEDT:** same-facts priority selection `157559`
+**Operational update at 17:44 AEDT:** same-facts priority selection `157559`
 ended without a staged lesson (`157696` ambiguous). Speed-priority selection
-`157944` also ended without staging (`158100` ambiguous). Jabberwock has
-selected trusted-source judgement pair `116017` at `158298`; requests `158305`
-and `158312` are running. The evidence-disagreement candidate `157278` remains
-staged behind blocker `157283`; its single-turn replay evaluator and
-receipt-backed consumer are committed and pushed, but not loaded. That helper
-does not yet handle paired source/claim prompts. The worker has not been
-restarted.
+`157944` also ended without staging (`158100` ambiguous). On trusted-source
+judgement pair selection `158298`, evidence `158316` and `158333` remain
+ambiguous; a selected/standing follow-up pair (`158349`, `158368`) is active.
+No candidate is staged for this concern. The separate evidence-disagreement
+candidate `157278` remains staged behind blocker `157283`; its single-turn
+replay evaluator and receipt-backed consumer are committed and pushed, but not
+loaded. That helper does not handle paired source/claim prompts. The worker has
+not been restarted.
 
 **Live continuation at 15:46 AEDT:** the progress API still shows selection
 `151817`; two teacher requests remain live/requested (`152716` running,
