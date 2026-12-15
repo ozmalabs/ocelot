@@ -14,19 +14,20 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-16
 
-The planner module passed on `920a2208` (`66 passed in 608.19s`). The
-setup-attributed expanded ledger passed five times on working trees based on
-`8ddf99e9`, `6e7356c5`, `61f2595a` and `5fcd7245` (most recent focused run:
-`1 passed in 614.64s` on the working tree based on `5fcd7245`), with native extension SHA-256
+The full planner module passed on the working tree based on `4b57f2c4`
+(`66 passed in 630.82s`). The setup-attributed expanded ledger passed six
+times across working trees based on `8ddf99e9`, `6e7356c5`, `61f2595a`,
+`5fcd7245` and `4b57f2c4`; the last run was the full module. The recorded
+native extension SHA-256 was
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. It
 reproduced the 11-target graph-progress counts (286 source-assisted vs 396
 independent-local), graph node deltas (12,485/12,760), edge deltas
 (36,828/37,356), and planner expansions (22/44). With measured inter-fixpoint
 residuals and role-attributed setup imports/fixpoints included, the latest
-partial wall sums are 73.697s source-assisted vs 80.641s independent-local, a
-6.944s margin. The four preceding runs measured 73.528s vs 80.115s,
-72.981s vs 79.091s, 75.083s vs 82.139s, and 75.797s vs 81.732s. Absolute
-times varied materially; these are partial
+partial wall sums are 74.274s source-assisted vs 80.727s independent-local, a
+6.453s margin. The five preceding runs measured 73.697s vs 80.641s,
+73.528s vs 80.115s, 72.981s vs 79.091s, 75.083s vs 82.139s, and 75.797s
+vs 81.732s. Absolute times varied materially; these are partial
 comparisons and do not establish total-work break-even. Each of 11 added
 targets saved 2 native actions across two held-out plans (1 per plan on
 average), but the initial acquisition deficit remained: cumulative actions
@@ -78,9 +79,9 @@ deltas and 36,828/37,356 edge deltas. Native action totals remain 141/142, or
 157/158 including measured recovery. Eight latest runs match the 286/396
 added-target graph-progress counts; an older 297/385 run remains an
 unexplained outlier. These wall times are single-host diagnostics, not
-portable latency claims. The full-module regression covers retrieval, the
-partial ledger and parent-control timing; the latest focused rerun includes
-revision-history replay timing.
+portable latency claims. The latest full-module regression covers retrieval,
+the partial ledger, parent-control timing, revision-history replay and the
+paired relational wall decomposition.
 
 The matched relational comparison now joins weighted planner runs to
 receipt-backed parent and revised-procedure outcomes. With the dependency fact
@@ -89,10 +90,10 @@ observed sink consequence remains recorded separately. A role-resolved timing
 record covers two retrieved calls and two explicit-binding controls each for
 the parent, source-family revision and independent-local revision, plus two
 weight-varied planner sink runs. On the latest single-host run the retrieval
-calls took 2.857s, 2.098s and 2.171s by role; explicit controls took 2.934s,
-2.044s and 2.047s. The planner runs took 0.033s combined. The acquired-
-relational gross interval was 14.151s; the twelve timed role invocations
-account for 14.151s, leaving 0.0008s for evidence assembly and test/graph
+calls took 2.771s, 2.082s and 2.092s by role; explicit controls took 2.741s,
+2.060s and 2.054s. The planner runs took 0.029s combined. The acquired-
+relational gross interval was 13.801s; the twelve timed role invocations
+account for 13.800s, leaving 0.00065s for evidence assembly and test/graph
 overhead not attributed by arm. This closes the timing decomposition for that
 window, but does not charge its role invocations to the repeated-use ledger;
 they are diagnostics, not arm savings. Across three target
@@ -105,7 +106,7 @@ graph firing, teacher/developer effort and other setup, and therefore keeps
 
 The repeated-use trial now performs graph-native retrieval on both arms for
 all 44 invocations across 11 additional target models. Every call sees 1,576
-bindings in the population and resolves one eligible exact match. The nine
+bindings in the population and resolves one eligible exact match. The ten
 latest integrated runs measured 286 source-assisted versus 396
 independent-local graph rule-progress steps, 12,485 versus 12,760 graph nodes,
 36,828 versus 37,356 graph edges, and 22 versus 44 planner expansions.
@@ -115,12 +116,13 @@ call, with one model-eligible and one exact binding. Across those six calls,
 the source-assisted vs independent-local arm records 13 vs 12 resolver
 rule-progress steps, 26 vs 24 total invocation rule steps, identical
 12-node/48-edge resolution deltas and identical 48-node/96-edge total
-invocation deltas. In the latest focused run, the initial six-call invocation
-totals were 6.222 vs 6.256 seconds. For the 11 additional targets, measured
-acquisition, arm import and invocation phases were 59.592 vs 63.136 seconds.
-Its expanded partial measured wall sum was 73.697 vs 80.641 seconds. It includes
+invocation deltas. In the latest full-module run, the initial six-call
+invocation totals were 6.287 vs 6.342 seconds. For the 11 additional targets,
+measured acquisition, arm import and invocation phases were 59.929 vs 62.941
+seconds. Its expanded partial measured wall sum was 74.274 vs 80.727 seconds.
+It includes
 revision-evidence replay, attributed revision fixpoints, setup import/fixpoint
-work and paired recovery; parent-only recovery remains separate. Nine latest runs
+work and paired recovery; parent-only recovery remains separate. Ten latest runs
 match node, edge, action and graph
 rule-progress vectors; an older run's graph rule-progress counts (297/385)
 differ from these runs (286/396). These single-host times remain diagnostic, not
@@ -187,6 +189,14 @@ the gross 14.1514s interval contains 14.1506s of timed role calls, leaving
 0.0008s of evidence/test overhead unassigned by arm. This timing decomposition
 is separate from the cumulative repeated-use ledger and does not establish
 total-work break-even.
+
+The full planner module was then rerun on the working tree based on `4b57f2c4`
+and passed (`66 passed in 630.82s`). Its emitted ledger measured 74.274s vs
+80.727s for the partial comparison, a 6.453s margin, with the same 11-target
+graph and action counts. The relational window was 13.8011s gross, with
+13.8004s attributed to role invocations and a 0.00065s residual. This validates
+the instrumentation across the full planner module; total-work and
+developmental gates remain open.
 
 The setup-fixpoint phases were split by arm on the working tree based on
 `8ddf99e9`. The focused lifecycle passed (`1 passed in 627.66s`) with native
