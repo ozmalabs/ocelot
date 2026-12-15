@@ -1,6 +1,6 @@
 # Jabberwock-driven capability growth with local Qwen
 
-## Live checkpoint — 2026-12-15, 17:00 AEDT
+## Live checkpoint — 2026-12-15, 17:05 AEDT
 
 Jabberwock, ArcAngel and the continuous curriculum worker are active. Jabberwock
 reloaded at 16:57 from final checkpoint
@@ -10,9 +10,10 @@ the service even though its preceding active-request check returned two. A
 semicolon allowed the command to continue after the failed assertion. The
 daemon wrote a final checkpoint, then systemd killed the process after its
 30-second stop timeout. One ArcAngel generation was cancelled during shutdown;
-its graph-owned request resumed and is retrying. Requests `156485` and `156600`
-are now active; `156478` completed. No more restart is needed or planned while
-these calls are active. The service is healthy and answering its API.
+its graph-owned request resumed and later completed. Requests `156478`,
+`156485`, `156600` and `156618` completed. Requests `156638` and `156658` are
+active. No more restart is needed or planned while these calls are active. The
+service is healthy and answering its API.
 
 The latest valid Qwen-free v16 panel is batch `154320` on resumed checkpoint
 SHA-256 `72876f3f09ce8a21f212538894b15814e2cfbc99471d34836d1ab317aa10358b`:
@@ -64,11 +65,18 @@ fallback has no registered evaluator or production consumer. The full
 Qwen-free trace is the observed echo. No rewrite lesson is verified.
 
 Jabberwock has continued its own curriculum and selected `156471`, concern
-`108589` (conversation revision follow-up). Requests `156485` and `156600` are
-running. Preserve their turns and request identities. The corrected v16 panel
-predates these proposals; none can explain its score.
+`108589` (conversation revision follow-up). Requests `156478`, `156485`,
+`156600` and `156618` completed. Requests `156638` (selected curriculum) and
+`156658` (standing clarification) are running. Preserve their turns and
+request identities. Qwen's latest evidence remains ambiguous and repeats the
+claim that `acknowledge_bulk_declarative` handled the instruction turn. The
+actual dispatch trace has `comp_kind=instruction` / `comp_intent=do:Make(it)`;
+our isolated route probe with those values yields family `other`, while the
+acknowledgement helper is called only for `declarative_assertion`. Jabberwock
+has not staged a rewrite candidate from this clarification. The corrected v16
+panel predates these proposals; none can explain its score.
 
-**Next trigger:** let `156485` and `156600` finish. Keep the services running.
+**Next trigger:** let `156638` and `156658` finish. Keep the services running.
 The focused routing and two-history tests pass (4/4); they verify the exact
 blocked transition without claiming task completion. Continue from Jabberwock's
 judgement, and only propose code changes after the graph supplies an executable
@@ -273,6 +281,22 @@ produce no refinement result from that route. The missing-draft transcript
 does not meet the proposal's completed-draft condition; its fallback also has
 no registered consumer. Focused tests pass (4/4); these are negative
 transition checks, not learned abilities or completed transfer tasks.
+
+**Operational update at 17:05 AEDT:** the completed Qwen exchanges under
+selection `156471` did not stage a rewrite lesson. Qwen evidence `156603`,
+`156623` and `156641` is still ambiguous. Two answers repeat the claim that
+`acknowledge_bulk_declarative` handled the selected instruction turn, but
+Jabberwock's trace records `comp_kind=instruction` and
+`comp_intent=do:Make(it)`. In the matched isolated route the turn maps to
+family `other`; the acknowledgement helper is only called by the
+`declarative_assertion` branch. The completed-draft and missing-draft probes
+also confirm that the route receives only prior user text, not the assistant
+artifact. Jabberwock opened clarification `156658`; both it and selected
+request `156638` remain active. Preserve this disagreement and the ordered two-turn
+transcript. There is still no completed rewrite or retained transfer.
+
+Commit `996b2daa` contains the replay-blocker diagnostic, focused controls and
+plan update; it is pushed to `main`. Other shared changes remain unstaged.
 
 ## Historical checkpoint — 2026-12-15, 15:37 AEDT (superseded)
 
