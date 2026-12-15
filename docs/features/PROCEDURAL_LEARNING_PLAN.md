@@ -50,7 +50,10 @@ as 0.293s to source-assisted and 2.822s to independent-local, including shared
 target phases in both; unrelated-source control is separate. Three remaining
 setup fixpoints account for 0.523s: target-history import 0.173s,
 parent-history import 0.350s and independent-revision binding effectively
-zero. These remain unassigned to either arm. Paired revision-to-parent recovery
+zero. The earlier ledger left these unassigned. The repeated setup-attributed
+ledger now separates source-family target-history setup from independent-local
+target-history, parent-history and revision-binding setup, charging shared
+target phases to both arms. Paired revision-to-parent recovery
 across four target domains took 8.465s source-assisted and 8.359s
 independent-local. The parent-only control took 5.825s for four calls, 12
 native actions and 16 graph-progress steps; it is reported separately, not
@@ -61,9 +64,10 @@ invocation, revision-evidence replay, the 11-target slice, paired recovery,
 and attributed revision fixpoints: 74.982s source-assisted versus 80.553s
 independent-local, a 5.571s measured margin in this run. Two preceding partial
 comparisons measured margins of 5.821s and 5.898s, although absolute times
-varied. These ledgers exclude uninstrumented revision work, the separately
-reported parent-only control, unassigned setup fixpoints, other graph work,
-and human or teacher effort; none establishes total-work break-even. The 44
+varied. This pre-setup-attribution ledger excludes uninstrumented revision
+work, the separately reported parent-only control, setup fixpoints not yet
+attributed at that point, other graph work, and human or teacher effort; none
+establishes total-work break-even. The 44
 retrievals still resolved exact eligible bindings, with 12,485/12,760 node
 deltas and 36,828/37,356 edge deltas. Native action totals remain 141/142, or
 157/158 including measured recovery. Five latest runs match the 286/396
@@ -114,15 +118,15 @@ dimensions remain separate rather than collapsed into an unsupported
 total-work score.
 
 **Next:** attribute revision-construction wall time and graph/setup work
-outside the measured inter-fixpoint windows by arm. Those residuals still
-include graph writes and Python orchestration rather than pure construction.
-Keep the parent-only recovery control separate and human/teacher effort visible
-as unmeasured until paired. Repeat the expanded partial comparison to quantify
-timing variation. Do not infer total-work break-even from its margin. Later-skill
-learning, independent judgment
-against a trusted mistaken
-teacher, and preservation of relational consequences during compression
-remain separate developmental gates.
+outside the measured inter-fixpoint windows by arm. The repeated ledger already
+includes measured inter-fixpoint residuals and role-attributed setup imports
+and fixpoints; those residuals still include graph writes and Python
+orchestration rather than pure construction. Keep the parent-only recovery
+control separate and human/teacher effort visible as unmeasured until paired.
+Repeat the expanded partial comparison to quantify timing variation. Do not
+infer total-work break-even from its margin. Later-skill learning, independent
+judgment against a trusted mistaken teacher, and preservation of relational
+consequences during compression remain separate developmental gates.
 
 #### Repeat the partial wall comparison, 2026-12-15
 
