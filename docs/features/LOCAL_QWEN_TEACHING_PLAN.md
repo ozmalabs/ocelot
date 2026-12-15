@@ -7500,3 +7500,14 @@ request carries the exact observed transcript and matching history digest,
 and let Jabberwock judge the Qwen evidence before replay. Preserve the
 automatically appended inconclusive `TaughtHint` for experiment 145751; it is
 runtime lineage and was not staged as part of this documentation change.
+
+**Panel-to-selection fixture check (2026-12-15, 11:28 AEDT):** the current
+v16 report contains four failed `whole-turn mixed conversation` episodes, each
+with exactly four role-ordered user/Jabberwock messages. I passed the real
+`whole-turn mixed conversation preference update` case from that report
+through `satisfiable_reply` in an isolated graph. Jabberwock selected the
+dimension and copied all four exact messages to the opened concern with
+`task_dialogue_required=true`. This validates the source-report-to-selection
+handoff against real observed dialogue. It does not exercise the loaded
+production TeacherRequest rule or Qwen dispatch; those still await the next
+fresh scheduled panel batch and live selection.
