@@ -14,8 +14,22 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-15
 
-On the checkout based on revision `00bd130b` with unassigned setup-fixpoint
-timing, the acquired source family retrieves an interior procedure segment
+On revision `0a449198`, a fresh focused lifecycle rerun passed
+(`1 passed in 598.54s`) with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
+It reproduced the 11-target graph-progress counts (286 source-assisted vs 396
+independent-local), graph node and edge deltas (12,485/12,760 and
+36,828/37,356), and planner expansions (22/44). The refreshed partial measured
+wall sum is 71.692s source-assisted vs 76.954s independent-local, a 5.262s
+margin. Prior measured margins were 5.571s, 5.821s and 5.898s; thus the
+direction persisted across these runs while magnitude varied. This remains a
+partial ledger: revision construction, some setup/graph work, parent-only
+recovery, and teacher/human effort are not fully assigned, so it does not
+establish total-work break-even. See “Repeat the partial wall comparison” for
+the run record.
+
+In the underlying lifecycle measurements, the acquired source family retrieves
+an interior procedure segment
 across target models using target model, entry and goal, while preserving the
 target-specific prefix and suffix. The full planner module passed (`66 passed
 in 678.64s`) before the latest timing-only additions; the focused lifecycle
@@ -105,6 +119,32 @@ Do not infer total-work break-even from the partial margins. Later-skill learnin
 independent judgment against a trusted mistaken
 teacher, and preservation of relational consequences during compression
 remain separate developmental gates.
+
+#### Repeat the partial wall comparison, 2026-12-15
+
+The focused acquired-source lifecycle was rerun on revision `0a449198` to
+measure variation in the partial wall ledger. It passed (`1 passed in
+598.54s`) with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
+Across the 11 additional targets, source-assisted vs independent-local measured
+acquisition/import/invocation was 57.768s vs 60.679s. Including the other
+currently attributed components, the partial totals were 71.692s vs 76.954s,
+or 5.262s less measured work for source-assisted reuse. The previous three
+partial margins were 5.571s, 5.821s and 5.898s. The latest run reproduced
+graph-progress counts 286/396, node deltas 12,485/12,760, edge deltas
+36,828/37,356, and planner expansions 22/44. Final native actions were 141/142
+(157/158 including measured recovery).
+
+This repeat strengthens the observation that measured work favors reuse in
+this fixture, while showing timing variability. The costs are still not
+complete: revision construction outside instrumented fixpoints, some graph
+firing/setup, parent-only recovery, and human/teacher effort remain uncharged
+or separately reported. Do not describe this as total-work break-even. The
+next cost step is to account for remaining revision-construction and graph
+work with arm attribution; the paired sink comparison is already joined to
+the acquired evaluation. Developmental checks for later-skill learning,
+independent judgment, and relational consequences through compression remain
+separate gates.
 
 ### Scope priority
 
