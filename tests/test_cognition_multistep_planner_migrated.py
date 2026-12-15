@@ -1411,6 +1411,7 @@ def _import_acquired_procedure_package(package, adapter):
 
 def test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain(
         tmp_path):
+    import json
     from scripts.gen_imagined_candidate_arbitration_seed import build_seed as build_arbitration_seed
     from scripts.gen_process_lifting_seed import build as build_process_lifting_seed
     from scripts.gen_process_schema_seed import build as build_process_schema_seed
@@ -3750,6 +3751,17 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             **retrieval_evidence,
         }
 
+    def summarize_invocation_graph_work(runs):
+        return {
+            "run_count": len(runs),
+            "native_action_count": sum(run["native_actions"] for run in runs),
+            "rule_rewrite_steps": sum(
+                run["graph_rule_rewrite_steps"] for run in runs),
+            "graph_settle_count": sum(run["graph_settle_count"] for run in runs),
+            "graph_settle_wall_seconds": sum(
+                run["graph_settle_wall_seconds"] for run in runs),
+        }
+
     matrix_bindings = {
         "archive-model": {
             "source-family": simplified_archive_bindings[0],
@@ -3817,6 +3829,100 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert all(run["success"] for arm in ("source-family", "independent-local")
                for run in acquired_simplification_16_context_runs[arm]
                if run["scenario"] in {"ordinary", "warmup-required"})
+
+    # Compare graph-native goal retrieval against explicit binding across all
+    # four acquired target domains, using the exact ordinary contexts already
+    # run by the parent/source-family/independent-local control matrix.
+    four_domain_retrieval_runs = []
+    four_domain_explicit_runs = []
+    four_domain_retrieval_records = []
+    for domain_index, (model_id, bindings) in enumerate(matrix_bindings.items()):
+        context = f"{model_id}:simplification-16:ordinary"
+        epoch = 400.0 + domain_index * 100.0
+        for arm_index, arm in enumerate(("parent", "source-family",
+                                         "independent-local")):
+            arm_epoch = epoch if arm == "parent" else \
+                epoch + 4.0 + (arm_index - 1) * 4.0
+            explicit_run_index = domain_index * len(scenario_order)
+            explicit_run = acquired_simplification_16_context_runs[arm][
+                explicit_run_index]
+            retrieved_run = invoke_frozen_simplification_case(
+                bindings[arm], model_id, bindings["prefix"],
+                f"{context}:{arm}", arm_epoch, "ordinary",
+                "parent" if arm == "parent" else "revision",
+                retrieve_binding=True)
+            assert retrieved_run["success"] == explicit_run["success"]
+            assert retrieved_run["actions"] == explicit_run["actions"]
+            assert retrieved_run["native_actions"] == explicit_run["native_actions"]
+            assert retrieved_run["binding_retrieval_status"] == "selected_unique"
+            assert retrieved_run["retrieval_exact_match_count"] == 1
+            four_domain_retrieval_runs.append(retrieved_run)
+            four_domain_explicit_runs.append(explicit_run)
+            four_domain_retrieval_records.append({
+                "target_model_id": model_id,
+                "procedure_arm": arm,
+                "context_id": context,
+                "retrieved_binding_status": retrieved_run[
+                    "binding_retrieval_status"],
+                "retrieval_candidate_counts": (
+                    retrieved_run["retrieval_binding_population_count"],
+                    retrieved_run["retrieval_model_eligible_count"],
+                    retrieved_run["retrieval_exact_match_count"]),
+                "retrieved_graph_work": (
+                    retrieved_run["graph_rule_rewrite_steps"],
+                    retrieved_run["graph_settle_count"],
+                    retrieved_run["graph_settle_wall_seconds"]),
+                "explicit_graph_work": (
+                    explicit_run["graph_rule_rewrite_steps"],
+                    explicit_run["graph_settle_count"],
+                    explicit_run["graph_settle_wall_seconds"]),
+                "native_actions_equal": retrieved_run["native_actions"] ==
+                explicit_run["native_actions"],
+                "actions_equal": retrieved_run["actions"] ==
+                explicit_run["actions"],
+            })
+    four_domain_retrieval_summary = summarize_invocation_graph_work(
+        four_domain_retrieval_runs)
+    four_domain_explicit_summary = summarize_invocation_graph_work(
+        four_domain_explicit_runs)
+    four_domain_graph_work_comparison = {
+        "retrieved": four_domain_retrieval_summary,
+        "explicit_binding": four_domain_explicit_summary,
+        "retrieved_minus_explicit": {
+            key: four_domain_retrieval_summary[key] -
+            four_domain_explicit_summary[key]
+            for key in ("native_action_count", "rule_rewrite_steps",
+                        "graph_settle_count", "graph_settle_wall_seconds")},
+        "target_model_ids": tuple(matrix_bindings),
+        "paired_invocation_count_per_arm": 12,
+        "full_work_accounting_complete": False,
+    }
+    assert len(four_domain_retrieval_records) == 12
+    assert four_domain_retrieval_summary["run_count"] == 12
+    assert four_domain_explicit_summary["run_count"] == 12
+    assert all(record["actions_equal"] and record["native_actions_equal"]
+               and record["retrieved_binding_status"] == "selected_unique"
+               for record in four_domain_retrieval_records)
+    four_domain_retrieval_evaluation = simplified_transfer_assembly.s.add_node(
+        "ProcedureRevisionEvaluation", {
+            "evaluation_id": "acquired-four-domain-goal-retrieval-vs-explicit",
+            "comparison_kind": "graph_native_goal_retrieval_vs_explicit_binding",
+            "target_model_ids": tuple(matrix_bindings),
+            "matched_context_count": len(four_domain_retrieval_records),
+            "matched_invocation_records": tuple(four_domain_retrieval_records),
+            "invocation_graph_work_comparison":
+                four_domain_graph_work_comparison,
+            "sink_action_sequences_match": True,
+            "binding_retrieval_unique_for_all_calls": True,
+            "full_work_accounting_complete": False,
+            "evidence_origin": "native_acquired_four_domain_procedure_lifecycle",
+        })
+    simplified_transfer_assembly.inner.add_edge_unchecked(
+        simplified_transfer_assembly.agent,
+        "has_procedure_revision_evaluation", four_domain_retrieval_evaluation)
+    (tmp_path / "acquired_four_domain_retrieval_graph_work.json").write_text(
+        json.dumps(four_domain_graph_work_comparison, indent=2,
+                   sort_keys=True) + "\n")
 
     # Acquired-revision relational pair: only the other participant's
     # dependency on the last unit changes. Both versions still reach the same
@@ -4004,17 +4110,6 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                            explicit_relational_revision_runs +
                            explicit_relational_independent_local_runs)
 
-    def summarize_invocation_graph_work(runs):
-        return {
-            "run_count": len(runs),
-            "native_action_count": sum(run["native_actions"] for run in runs),
-            "rule_rewrite_steps": sum(
-                run["graph_rule_rewrite_steps"] for run in runs),
-            "graph_settle_count": sum(run["graph_settle_count"] for run in runs),
-            "graph_settle_wall_seconds": sum(
-                run["graph_settle_wall_seconds"] for run in runs),
-        }
-
     retrieved_graph_work = summarize_invocation_graph_work(retrieved_graph_runs)
     explicit_graph_work = summarize_invocation_graph_work(explicit_graph_runs)
     graph_work_delta = {
@@ -4079,7 +4174,6 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "graph_settle_count"] > 0 for arm in ("retrieved", "explicit_binding"))
     assert relational_eval_attrs["invocation_graph_work_comparison"][
         "full_work_accounting_complete"] is False
-    import json
     (tmp_path / "acquired_retrieval_graph_work.json").write_text(
         json.dumps(relational_eval_attrs["invocation_graph_work_comparison"],
                    indent=2, sort_keys=True) + "\n")

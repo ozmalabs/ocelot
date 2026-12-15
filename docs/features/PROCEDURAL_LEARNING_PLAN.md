@@ -23,15 +23,16 @@ native extension SHA-256
 arm resolved one isolated qualified binding without a call-supplied binding
 edge, then preserved request-specific authorization and receipt-backed
 relational observations. Matched explicit-binding controls preserved the same
-actions and sink consequences. A six-call retrieval-versus-explicit trial
-records equal action and settlement counts, with 12 additional rule-progress
-steps and 0.74 seconds more aggregate settlement time for retrieval in this
-single run (`1 passed in 915.10s` on the working tree based at revision
-`6287e444dc8029ccdd2f39146f478b891c2c016b`, same native extension SHA-256).
-Treat the timing as preliminary and the rewrite delta as invocation-only. Next:
-repeat the comparison across the frozen target-domain set, then continue held-
-out acquired revision transfer and wider-coverage regression tests. Full-work
-accounting and developmental evidence remain open.
+actions and sink consequences. The comparison now covers twelve matched
+ordinary invocations across archive, ledger, specimen and cell. Each retrieved
+call adds two rule-progress steps in these runs, with no added native actions
+or graph settlements. Wall-time differences vary and are preliminary. The
+four-domain run passed (`1 passed in 616.37s` on the working tree based at
+revision `d350277efba89592ed3b397fce0d8b6a3deace39`, native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`). Next:
+extend retrieval comparisons to warmup and failure/recovery contexts, then
+continue held-out acquired revision transfer and wider-coverage regression
+tests. Full-work accounting and developmental evidence remain open.
 
 ### Scope priority
 
@@ -250,13 +251,14 @@ expansion/recovery cases that were previously reported as failures. This is
 module-level validation; it does not close total-work, cumulative break-even
 or developmental evidence gates.
 
-**Next:** repeat the retrieval versus explicit-binding comparison across the
-frozen target-domain contexts, including whole-graph ambiguity controls, and
-continue held-out acquired revision transfer and wider-coverage regression
-tests. Then charge source-family and target acquisition, revision/adaptation,
-graph firing, human/teacher effort and recovery planning/graph overhead on both
-arms. Repeat matched comparisons to estimate break-even. Preserve the existing
-native authorization gate. The action-only repeated-use crossover is
+**Next:** extend retrieval versus explicit-binding comparisons to warmup and
+failure/recovery contexts across the frozen domains, including whole-graph
+ambiguity controls, and continue held-out acquired revision transfer and
+wider-coverage regression tests. Then charge source-family and target
+acquisition, revision/adaptation, graph firing, human/teacher effort and
+recovery planning/graph overhead on both arms. Repeat matched comparisons to
+estimate break-even. Preserve the existing native authorization gate. The
+action-only repeated-use crossover is
 11 additional targets. The measured baseline components are 75 source-assisted
 and 54 independent-local actions; after eleven additional targets they are
 141 and 142. Adding the separately measured equal recovery work (16 native
@@ -297,6 +299,28 @@ measurements from one paired run; wall time is host-sensitive, and acquisition,
 revision construction, adaptation, recovery, human/teacher effort and the rest
 of graph work remain uncharged. The evaluation record retains per-call data and
 the totals, with `full_work_accounting_complete=false`.
+
+#### Four-domain acquired goal-retrieval comparison, 2026-12-15
+
+The graph-native resolver was exercised on the ordinary frozen context for
+each of four acquired target models: archive, ledger, specimen and cell. Each
+domain compares parent, source-family and independent-local procedures, for
+twelve retrieved calls paired with the existing twelve explicit-binding
+controls. All calls selected one unique exact binding and produced the same
+actions and action counts as their controls. The aggregate records 28 native
+actions and 40 graph settlements per arm. Retrieval used 64 rule-progress
+steps versus 40 for explicit binding, an additional two steps per call. The
+aggregate settlement times were 14.77 and 14.62 seconds, respectively; these
+host-sensitive single-run values do not establish a reliable latency cost.
+
+Validation: acquired lifecycle `1 passed in 616.37s` on the working tree based
+at revision `d350277efba89592ed3b397fce0d8b6a3deace39`, native extension
+SHA-256 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`;
+Python compilation and `git diff --check` passed. This covers one ordinary
+context per model; retrieval on warmup, blocked and parent-fallback contexts
+still needs matched evidence. Ambiguous exact-match abstention remains covered
+by the process-lifting graph tests. Full acquisition and adaptation costs
+remain uncharged.
 
 #### Add independent-local arm to acquired relational comparison, 2026-12-15
 
