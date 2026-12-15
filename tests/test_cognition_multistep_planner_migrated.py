@@ -1426,6 +1426,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     def acquire(model_id, goal_id, request_id, operations, ground_outcome=True,
                 outcome_invariant_id="shared-locate-result", source_epoch=4.0,
                 required_horizon=None, scope_authority=False):
+        from time import perf_counter
+        acquisition_started = perf_counter()
         intervention_unit = operations[0][5] if len(operations[0]) > 5 else "joule"
         assert all((operation[5] if len(operation) > 5 else "joule") == intervention_unit
                    for operation in operations)
@@ -1661,6 +1663,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                    for item in package["transition_observations"])
         graph_size_after_receipt_learning = (adapter.s.node_count(), adapter.s.edge_count())
         package["receipt_learning_graph_rule_progress_steps"] = graph_rule_progress_steps
+        package["receipt_learning_wall_seconds"] = perf_counter() - acquisition_started
         package["receipt_learning_graph_node_delta"] = (
             graph_size_after_receipt_learning[0] - graph_size_before_receipt_learning[0])
         package["receipt_learning_graph_edge_delta"] = (
@@ -2201,19 +2204,23 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     revision_graph_costs = {}
 
     def settle_revision_graph(phase):
+        from time import perf_counter
         before = (simplified_transfer_assembly.s.node_count(),
                   simplified_transfer_assembly.s.edge_count())
+        started = perf_counter()
         progress = _run_to_fixpoint(simplified_transfer_assembly)
+        wall_seconds = perf_counter() - started
         after = (simplified_transfer_assembly.s.node_count(),
                  simplified_transfer_assembly.s.edge_count())
         cost = revision_graph_costs.setdefault(phase, {
             "rule_progress_steps": 0, "node_delta": 0, "edge_delta": 0,
-            "fixpoint_calls": 0,
+            "fixpoint_calls": 0, "wall_seconds": 0.0,
         })
         cost["rule_progress_steps"] += progress
         cost["node_delta"] += after[0] - before[0]
         cost["edge_delta"] += after[1] - before[1]
         cost["fixpoint_calls"] += 1
+        cost["wall_seconds"] += wall_seconds
 
     simplified_source_proposals = {}
     for parent in (space_parent, records_parent):
@@ -5493,6 +5500,23 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "unrelated_source_control_native_actions": unrelated_control_native_actions,
         "source_assisted_total_counted_native_actions":
             source_assisted_total_counted_native_actions,
+        "native_acquisition_wall_seconds_by_package": {
+            "source_space_history": space_repeat["receipt_learning_wall_seconds"],
+            "source_records_history": records_simplification_source[
+                "receipt_learning_wall_seconds"],
+            "target_archive_history": archive_simplification_target[
+                "receipt_learning_wall_seconds"],
+            "independent_archive_history": independent_archive_simplification_target[
+                "receipt_learning_wall_seconds"],
+            "target_ledger_history": ledger_simplification_target[
+                "receipt_learning_wall_seconds"],
+            "independent_ledger_history": independent_ledger_simplification_target[
+                "receipt_learning_wall_seconds"],
+            "target_specimen_history": specimen_simplification_target[
+                "receipt_learning_wall_seconds"],
+            "independent_specimen_history": independent_specimen_simplification_target[
+                "receipt_learning_wall_seconds"],
+        },
         "revision_graph_costs": revision_graph_costs,
         "full_work_accounting_complete": False,
     }
@@ -5766,11 +5790,34 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             initial_source_retrieval_runs),
         "independent_local": summarize_initial_retrieval_runs(
             initial_local_retrieval_runs),
+        "acquisition_wall_seconds": {
+            "source_training_histories": sum(
+                package["receipt_learning_wall_seconds"] for package in (
+                    space_repeat, records_simplification_source)),
+            "shared_target_histories": sum(
+                package["receipt_learning_wall_seconds"] for package in (
+                    archive_simplification_target, ledger_simplification_target,
+                    specimen_simplification_target)),
+            "independent_local_second_histories": sum(
+                package["receipt_learning_wall_seconds"] for package in (
+                    independent_archive_simplification_target,
+                    independent_ledger_simplification_target,
+                    independent_specimen_simplification_target)),
+        },
+        "revision_graph_phase_wall_seconds": {
+            phase: cost["wall_seconds"]
+            for phase, cost in sorted(revision_graph_costs.items())},
         "scope": (
             "six source-assisted and six independent-local invocation calls "
             "across archive, ledger and specimen; excludes acquisition, "
             "revision construction, recovery, and human/teacher work"),
     }
+    revision_graph_phase_work = {
+        phase: dict(cost) for phase, cost in sorted(revision_graph_costs.items())}
+    assert all(cost["wall_seconds"] >= 0 for cost in revision_graph_phase_work.values())
+    simplified_transfer_assembly.inner.set_attr(
+        repeated_break_even_cost, "revision_graph_phase_work",
+        revision_graph_phase_work)
     simplified_transfer_assembly.inner.set_attr(
         repeated_break_even_cost, "initial_three_target_retrieval_cost",
         initial_three_target_retrieval_cost)
@@ -5781,8 +5828,11 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "independent_local_initial_native_actions"] == \
         cumulative_three_domain_counted_native_actions["independent_local"]
     (tmp_path / "acquired_repeated_reuse_work.json").write_text(
-        json.dumps(simplified_transfer_assembly.s.node(
-            repeated_break_even_cost)["attrs"], indent=2, sort_keys=True))
+        json.dumps({
+            "repeated_use": simplified_transfer_assembly.s.node(
+                repeated_break_even_cost)["attrs"],
+            "planner_parent_revision_work": planner_parent_revision_work,
+        }, indent=2, sort_keys=True))
 
     evidence_assembly, _evidence_sources = assemble(
         acquired[:2], require_induced_evidence=True)

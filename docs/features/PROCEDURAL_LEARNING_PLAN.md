@@ -14,14 +14,28 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-15
 
-At working-tree baseline `23e90df8`, the acquired source family retrieves an
-interior procedure segment across target models using target model, entry and
-goal, while preserving the target-specific prefix and suffix. The latest
-focused native run passed (`1 passed in 618.13s`) with native extension
-SHA-256 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
-This is the current focused validation; the last full planner-module pass is
-older (`66 passed in 544.11s` on `4d0bb2712fad9724b8c209a077f70387236d4b87`)
-and has not been repeated after the retrieval and cost changes.
+At revision `da87e070add7659bc4adc0eb76bd6abb5a953fe1`, the acquired source
+family retrieves an interior procedure segment across target models using
+target model, entry and goal, while preserving the target-specific prefix and
+suffix. The latest focused native lifecycle run passed (`1 passed in 687.15s`);
+the native extension SHA-256 was
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
+The run now times native acquisition histories and each explicitly instrumented
+revision graph fixpoint. Initial three-target acquisition histories took
+0.031s for source histories, 0.048s for shared target histories and 0.044s
+for the independent-local second histories. The instrumented revision phases
+sum to 3.246s across both arms; the phase ledger is explicitly incomplete.
+Across 11 additional targets, measured acquisition/import/invocation wall time
+was 68.04s source-assisted and 71.49s independent-local. The 44 retrievals
+still resolved exact eligible bindings, with 12,485/12,760 node deltas and
+36,828/37,356 edge deltas. Native action totals remain 141/142, or 157/158
+including measured recovery. The latest graph-progress counts (286/396) differ
+from a previous run's 297/385 despite matching graph deltas and action totals;
+therefore rule-progress repeatability remains open. These wall times are
+single-host diagnostics, not portable latency claims. The last full
+planner-module pass is older (`66 passed in 544.11s` on
+`4d0bb2712fad9724b8c209a077f70387236d4b87`) and has not been repeated after
+retrieval and cost changes.
 
 The matched relational comparison now joins weighted planner runs to
 receipt-backed parent and revised-procedure outcomes. With the dependency fact
@@ -36,9 +50,9 @@ work, and therefore keeps `full_work_accounting_complete=false`.
 
 The repeated-use trial now performs graph-native retrieval on both arms for
 all 44 invocations across 11 additional target models. Every call sees 1,576
-bindings in the population and resolves one eligible exact match. On this
-integrated run, the added-target vector measured 297 source-assisted versus 385
-independent-local graph rule-progress steps, 12,485 versus 12,760 graph nodes,
+bindings in the population and resolves one eligible exact match. The latest
+integrated run measured 286 source-assisted versus 396 independent-local graph
+rule-progress steps, 12,485 versus 12,760 graph nodes,
 36,828 versus 37,356 graph edges, and 22 versus 44 planner expansions.
 The initial three-target action baseline now also uses retrieval in its six
 archive, ledger and specimen calls per arm. Its population count is 923 per
@@ -46,24 +60,25 @@ call, with one model-eligible and one exact binding. Across those six calls,
 the source-assisted vs independent-local arm records 13 vs 12 resolver
 rule-progress steps, 26 vs 24 total invocation rule steps, identical
 12-node/48-edge resolution deltas and identical 48-node/96-edge total
-invocation deltas. Resolution time was 2.065 vs 2.059 seconds and total
-invocation time was 6.272 vs 6.219 seconds in this run. For the 11 additional
+invocation deltas. In the latest run, resolution took 2.320 vs 2.369 seconds
+and total invocation took 7.038 vs 7.171 seconds. For the 11 additional
 targets, measured timed acquisition, arm import and invocation phases were
-59.29 vs 62.03 seconds. A previous repeat of that added-target slice showed
-the same graph, action and resolver-count vectors; these single-host times
-remain diagnostic, not portable latency claims. The action-only results remain 141 source-assisted
+68.04 vs 71.49 seconds. A previous repeat of that added-target slice matched
+the node, edge and action vectors, but its graph rule-progress counts (297/385)
+differ from this run (286/396). These single-host times remain diagnostic, not
+portable latency claims. The action-only results remain 141 source-assisted
 vs 142 independent-local actions after 11 additional targets, or 157 vs 158
 with the separately measured recovery actions. This includes measured
 retrieval in both the initial and additional target calls. These work
 dimensions remain separate rather than collapsed into an unsupported
 total-work score.
 
-**Next:** join the measured initial and added-target retrieval vectors to the
-remaining source-family construction, revision/adaptation and recovery-planning
-phases. Repeat the integrated comparison to check the initial-baseline wall
-times. Keep human/teacher effort visible as unmeasured until it is actually
-paired. Do not infer total-work break-even from the one-action 11-target
-margin. Later-skill learning, independent judgment against a trusted mistaken
+**Next:** investigate the non-repeatable graph rule-progress counts, then charge
+the remaining source-family construction, revision/adaptation and
+recovery-planning phases against the matched control. Keep human/teacher effort
+visible as unmeasured until it is actually paired. Do not infer total-work
+break-even from the one-action 11-target margin. Later-skill learning,
+independent judgment against a trusted mistaken
 teacher, and preservation of relational consequences during compression
 remain separate developmental gates.
 
