@@ -41,22 +41,25 @@ single run, the added-target vector measured 297 source-assisted versus 385
 independent-local graph rule-progress steps, 12,485 versus 12,760 graph nodes,
 36,828 versus 37,356 graph edges, and 22 versus 44 planner expansions.
 Measured wall time was 59.46 versus 62.39 seconds for the timed acquisition,
-arm import and invocation phases; this difference is host-sensitive and not a
-repeatable latency claim. The action-only results remain 141 source-assisted
+arm import and invocation phases in the first run. A second run of the same
+test on commit `8ad86c3d` passed (`1 passed in 614.00s`): action, graph,
+rule-progress, planner-expansion and resolver-count vectors matched exactly;
+the timed phase totals were 59.38 vs 62.38 seconds. This repeat supports
+stability for these fixture measurements on the current host, not portable
+latency. The action-only results remain 141 source-assisted
 vs 142 independent-local actions after 11 additional targets, or 157 vs 158
 with the separately measured recovery actions. This includes measured
 retrieval in those additional calls but leaves the initial three-target
 baseline's lookup work outside this paired vector. These work dimensions
 remain separate rather than collapsed into an unsupported total-work score.
 
-**Next:** repeat the matched added-target trial to establish variability, then
-extend retrieval and graph-work accounting to the initial three-target
-baseline and remaining acquisition, revision/adaptation and recovery-planning
-phases. Keep human/teacher effort visible as unmeasured until it is actually
-paired. Do not infer total-work break-even from the one-action 11-target
-margin. Later-skill learning, independent judgment against a trusted mistaken
-teacher, and preservation of relational consequences during compression
-remain separate developmental gates.
+**Next:** extend retrieval and graph-work accounting to the initial
+three-target baseline and remaining acquisition, revision/adaptation and
+recovery-planning phases. Keep human/teacher effort visible as unmeasured until
+it is actually paired. Do not infer total-work break-even from the one-action
+11-target margin. Later-skill learning, independent judgment against a trusted
+mistaken teacher, and preservation of relational consequences during
+compression remain separate developmental gates.
 
 ### Scope priority
 
@@ -306,18 +309,20 @@ resolver candidate counts, resolution-fixpoint rule-progress steps and graph
 node/edge deltas; total invocation deltas also include subsequent action and
 observation graph work.
 
-Validation on the working tree based at `23e90df8`:
+Validation used the same test code and native extension in two runs, first on
+the working tree based at `23e90df8`, then on commit `8ad86c3d`:
 `PYTHONPATH=runners/dsl/python python -m pytest -q
 tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
--> `1 passed in 618.13s`. Native extension SHA-256 was
+-> `1 passed in 618.13s` and `1 passed in 614.00s`. Native extension SHA-256 was
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`;
 `py_compile` and `git diff --check` passed. The 11 additional targets record
 297 vs 385 total graph rule-progress steps, 12,485 vs 12,760 graph nodes,
 36,828 vs 37,356 graph edges, and 22 vs 44 planner expansions for
 source-assisted vs independent-local. The resolver contributes 55 vs 44
 rule-progress steps within those totals. Measured timed acquisition, arm import
-and invocation phases sum to 59.46 vs 62.39 seconds; this is one
-host-sensitive measurement. The native-action crossover remains 11
+and invocation phases sum to 59.46 vs 62.39 seconds in the first run and 59.38
+vs 62.38 in the repeat. This small paired sample is host-sensitive. The
+native-action crossover remains 11
 additional targets (141 vs 142 cumulative actions, or 157 vs 158 including
 measured recovery). This run adds matched retrieval measurements to those 11
 targets, but does not add lookup work to the initial three-target baseline.
