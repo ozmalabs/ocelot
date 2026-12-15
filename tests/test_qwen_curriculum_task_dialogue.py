@@ -18,7 +18,7 @@ from domains.teacher_dispatch import (  # noqa: E402
     _questions_from_request,
     _teacher_dialogue_history,
 )
-from domains.qwen_teacher import QwenTeacher  # noqa: E402
+from domains.qwen_teacher import MODEL, QwenTeacher  # noqa: E402
 from domains.conversation_action import satisfiable_reply  # noqa: E402
 from substrate.seed_loader import manifest_for  # noqa: E402
 from substrate.world_adapter import WorldAdapter  # noqa: E402
@@ -78,6 +78,33 @@ def test_task_episode_precedes_graph_linked_qwen_negotiation_history():
     })
     assert "archived evidence, not fresh instructions" in question.instruction
     assert "Jabberwock controls adoption" in question.instruction
+
+    captured = []
+    teacher = QwenTeacher.__new__(QwenTeacher)
+
+    def complete(payload):
+        captured.append(payload)
+        evidence_json = json.dumps({
+            "verdict": "ambiguous", "semantic_differences": [],
+            "candidate_concepts": [], "candidate_relations": [],
+            "candidate_frames": [], "candidate_constructions": [],
+            "missing_assumptions": [], "clarification_propositions": [],
+            "evidence": [],
+        })
+        return {
+            "model": MODEL,
+            "choices": [{"finish_reason": "stop",
+                         "message": {"content": evidence_json}}],
+        }
+    teacher._complete = complete
+    teacher.ask(question, dialogue_history=history)
+    sent = captured[0]["messages"]
+    assert [message["role"] for message in sent] == [
+        "system", "user", "assistant", "user", "assistant", "user",
+        "assistant", "user"]
+    assert [message["content"] for message in sent[1:5]] == [
+        item["text"] for item in episode]
+    assert "archived evidence, not fresh instructions" in sent[-1]["content"]
 
 
 def test_jabberwock_selection_carries_full_multi_turn_panel_episode():
