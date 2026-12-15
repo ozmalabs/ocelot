@@ -4619,7 +4619,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     # target's operation and state labels differ, and execution still needs a
     # fresh single-use authorization and receipt for each step.
     def invoke_domain_binding(binding, call_prefix, epoch_base, model_id,
-                              context_ids, expected_action_keys):
+                              context_ids, expected_action_keys,
+                              retrieve_binding=False):
         runs = []
         for context_index, context_id in enumerate(context_ids):
             graph_size_before = (simplified_transfer_assembly.s.node_count(),
@@ -4636,11 +4637,79 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 "task_context_id": context_id, "status": "pending",
                 "source_epoch": epoch, "entry_state_key": "s0", "goal_state_key": "goal",
             })
+            prior_binding_eligibility = []
+            if retrieve_binding:
+                retrieval_policy = simplified_transfer_assembly.s.nodes(
+                    "ProcessLiftingPolicy")[0]
+                simplified_transfer_assembly.inner.set_attr(
+                    retrieval_policy,
+                    "evidence_derived_call_binding_selection_enabled", 1.0)
+                for candidate in simplified_transfer_assembly.inner.neighbours(
+                        simplified_transfer_assembly.agent,
+                        "has_procedure_program_binding"):
+                    candidate_attrs = simplified_transfer_assembly.s.node(
+                        candidate)["attrs"]
+                    if (candidate_attrs.get("target_model_id") != model_id or
+                            candidate_attrs.get("status") != "target_qualified" or
+                            candidate_attrs.get("executable") is not True):
+                        continue
+                    prior_binding_eligibility.append((
+                        candidate,
+                        candidate_attrs.get("execution_eligible")))
+                    simplified_transfer_assembly.inner.set_attr(
+                        candidate, "execution_eligible", candidate == binding)
+                assert any(candidate == binding
+                           for candidate, _ in prior_binding_eligibility), {
+                               "model_id": model_id,
+                               "binding": simplified_transfer_assembly.s.node(
+                                   binding)["attrs"],
+                           }
+                simplified_transfer_assembly.inner.set_attr(
+                    call, "target_model_id", model_id)
             simplified_transfer_assembly.inner.add_edge_unchecked(
                 simplified_transfer_assembly.agent, "has_procedure_call_request", call)
-            simplified_transfer_assembly.inner.add_edge_unchecked(
-                call, "calls_through_binding", binding)
-            graph_rule_progress_steps += _run_to_fixpoint(simplified_transfer_assembly)
+            if not retrieve_binding:
+                simplified_transfer_assembly.inner.add_edge_unchecked(
+                    call, "calls_through_binding", binding)
+            resolution_graph_before = (
+                simplified_transfer_assembly.s.node_count(),
+                simplified_transfer_assembly.s.edge_count())
+            resolution_rule_progress_steps = _run_to_fixpoint(
+                simplified_transfer_assembly)
+            graph_rule_progress_steps += resolution_rule_progress_steps
+            resolution_graph_after = (
+                simplified_transfer_assembly.s.node_count(),
+                simplified_transfer_assembly.s.edge_count())
+            retrieval_evidence = {}
+            if retrieve_binding:
+                call_attrs = simplified_transfer_assembly.s.node(call)["attrs"]
+                selected = simplified_transfer_assembly.inner.neighbours(
+                    call, "calls_through_binding")
+                assert selected == [binding], {
+                    "model_id": model_id,
+                    "call": call_attrs,
+                    "selected": [simplified_transfer_assembly.s.node(item)["attrs"]
+                                 for item in selected],
+                }
+                assert call_attrs.get("binding_retrieval_status") == "selected_unique"
+                retrieval_evidence = {
+                    "binding_retrieval_status": call_attrs[
+                        "binding_retrieval_status"],
+                    "retrieval_candidate_counts": (
+                        call_attrs["retrieval_binding_population_count"],
+                        call_attrs["retrieval_model_eligible_count"],
+                        call_attrs["retrieval_exact_match_count"]),
+                    "resolution_rule_progress_steps": resolution_rule_progress_steps,
+                    "resolution_graph_node_delta": (
+                        resolution_graph_after[0] - resolution_graph_before[0]),
+                    "resolution_graph_edge_delta": (
+                        resolution_graph_after[1] - resolution_graph_before[1]),
+                }
+                for candidate, was_eligible in prior_binding_eligibility:
+                    if was_eligible is not None:
+                        simplified_transfer_assembly.inner.set_attr(
+                            candidate, "execution_eligible", was_eligible)
+
             executed = []
             while simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "running":
                 selected = [action for action in simplified_transfer_assembly.inner.neighbours(
@@ -4699,6 +4768,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 "graph_rule_progress_steps": graph_rule_progress_steps,
                 "graph_node_delta": graph_size_after[0] - graph_size_before[0],
                 "graph_edge_delta": graph_size_after[1] - graph_size_before[1],
+                **retrieval_evidence,
             })
         return runs
 
@@ -4937,11 +5007,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             source_runs = invoke_domain_binding(
                 source_bindings[0], f"repeated-family-{domain}",
                 180.0 + 2 * domain_index, model_id, contexts,
-                (f"inspect_{domain}", f"report_{domain}"))
+                (f"inspect_{domain}", f"report_{domain}"),
+                retrieve_binding=True)
             local_runs = invoke_domain_binding(
                 local_bindings[0], f"repeated-local-{domain}",
                 180.0 + 2 * domain_index + 1, model_id, contexts,
-                (f"inspect_{domain}", f"report_{domain}"))
+                (f"inspect_{domain}", f"report_{domain}"),
+                retrieve_binding=True)
             unrelated_qualified_count = sum(
                 child.s.node(binding)["attrs"].get("target_procedure_id") ==
                 target_procedure_id and child.s.node(binding)["attrs"].get(
@@ -4957,6 +5029,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                    for run in source_runs + local_runs)
         assert all(len(run["receipts"]) == len(set(run["receipts"])) == 2
                    for run in source_runs + local_runs)
+        assert all(run["binding_retrieval_status"] == "selected_unique" and
+                   run["retrieval_candidate_counts"][1:] == (1, 1) and
+                   run["resolution_rule_progress_steps"] > 0
+                   for run in source_runs + local_runs)
         assert unrelated_qualified_count == 0
         domain_cost = {
             "model_id": model_id,
@@ -4967,6 +5043,22 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 run["native_actions"] for run in source_runs),
             "independent_local_invocation_native_actions": sum(
                 run["native_actions"] for run in local_runs),
+            "source_assisted_retrieval_candidate_counts": tuple(
+                run["retrieval_candidate_counts"] for run in source_runs),
+            "independent_local_retrieval_candidate_counts": tuple(
+                run["retrieval_candidate_counts"] for run in local_runs),
+            "source_assisted_resolution_rule_progress_steps": sum(
+                run["resolution_rule_progress_steps"] for run in source_runs),
+            "independent_local_resolution_rule_progress_steps": sum(
+                run["resolution_rule_progress_steps"] for run in local_runs),
+            "source_assisted_resolution_graph_delta": tuple(sum(
+                run[f"resolution_graph_{dimension}_delta"] for run in source_runs)
+                for dimension in ("node", "edge")),
+            "independent_local_resolution_graph_delta": tuple(sum(
+                run[f"resolution_graph_{dimension}_delta"] for run in local_runs)
+                for dimension in ("node", "edge")),
+            "retrieval_resolution_graph_delta_scope": (
+                "initial resolution fixpoints, including any first action creation"),
             "source_transfer_import_graph_rule_progress_steps":
                 source_import_rule_steps,
             "independent_local_import_graph_rule_progress_steps":
@@ -5128,6 +5220,26 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "additional_reuses_until_native_action_break_even_including_measured_recovery":
                 11,
             "target_domain_costs": tuple(repeated_domain_costs),
+            "additional_source_assisted_retrieval_calls": sum(
+                len(cost["source_assisted_retrieval_candidate_counts"])
+                for cost in repeated_domain_costs),
+            "additional_independent_local_retrieval_calls": sum(
+                len(cost["independent_local_retrieval_candidate_counts"])
+                for cost in repeated_domain_costs),
+            "additional_source_assisted_resolution_rule_progress_steps": sum(
+                cost["source_assisted_resolution_rule_progress_steps"]
+                for cost in repeated_domain_costs),
+            "additional_independent_local_resolution_rule_progress_steps": sum(
+                cost["independent_local_resolution_rule_progress_steps"]
+                for cost in repeated_domain_costs),
+            "retrieval_candidate_counts_by_additional_target": tuple({
+                "model_id": cost["model_id"],
+                "source_assisted": cost["source_assisted_retrieval_candidate_counts"],
+                "independent_local": cost["independent_local_retrieval_candidate_counts"],
+            } for cost in repeated_domain_costs),
+            "retrieval_resolution_graph_delta_scope": (
+                "initial resolution fixpoint includes first action creation; "
+                "source/revision acquisition and lookup phases stay separate"),
             "source_assisted_graph_rule_progress_steps":
                 repeated_source_graph_rule_steps,
             "independent_local_graph_rule_progress_steps":

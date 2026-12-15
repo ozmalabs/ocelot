@@ -14,16 +14,15 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-15
 
-At revision `a94f31edb1fc641875cec0adc43465b572bad168`, the acquired source
-family retrieves an interior procedure segment across target models using
-target model, entry and goal, while preserving the target-specific prefix and
-suffix. The acquired source-family/revision lifecycle, including per-call
-retrieval graph-delta assertions, passed on this exact checkout
-(`1 passed in 616.97s`) with native extension SHA-256
-`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. This is
-the current focused validation; the most recent full planner-module pass is
+At working-tree baseline `2976e897`, the acquired source family retrieves an
+interior procedure segment across target models using target model, entry and
+goal, while preserving the target-specific prefix and suffix. The lifecycle
+now also measures retrieval during the 11-target repeated-use cost trial. Its
+focused native run passed (`1 passed in 609.34s`) with native extension
+SHA-256 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
+This is the current focused validation; the last full planner-module pass is
 older (`66 passed in 544.11s` on `4d0bb2712fad9724b8c209a077f70387236d4b87`)
-and has not been repeated after the interior-retrieval change.
+and has not been repeated after the retrieval and cost changes.
 
 The matched relational comparison now joins weighted planner runs to
 receipt-backed parent and revised-procedure outcomes. With the dependency fact
@@ -36,15 +35,24 @@ paired ledger still excludes some source/revision construction, lookup,
 uninstrumented graph firing, teacher/developer effort and recovery-planning
 work, and therefore keeps `full_work_accounting_complete=false`.
 
-**Next:** complete the paired work ledger for source-assisted and
-independent-local arms, starting with retrieval/lookup and graph firing costs
-that can be measured in the existing native lifecycle. Keep already measured
-native actions, planner expansions, graph deltas, revision phases and recovery
-separate from unmeasured human effort; do not infer total-work break-even from
-the current six-action three-domain advantage. Then repeat the same matched
-comparison before estimating a crossover. Later-skill learning, independent
-judgment against a trusted mistaken teacher, and preservation of relational
-consequences during compression remain separate developmental gates.
+The repeated-use trial now performs graph-native retrieval on both arms for
+all 44 invocations across 11 additional target models. Every source-assisted
+and independent-local call resolves exactly one eligible binding; the ledger
+records each candidate population, resolver rule progress and resolution-
+fixpoint graph delta. The action-only results remain 141 source-assisted vs
+142 independent-local actions after 11 additional targets, or 157 vs 158 with
+the separately measured recovery actions. This includes measured retrieval in
+those additional calls but leaves the initial three-target baseline's lookup
+work outside this paired vector. Graph rewrites and graph growth are reported
+as separate units, not collapsed into an unsupported total-work score.
+
+**Next:** extend matched retrieval and graph-work accounting to the initial
+three-target baseline and remaining acquisition, revision/adaptation and
+recovery-planning phases. Keep human/teacher effort visible as unmeasured until
+it is actually paired. Do not infer total-work break-even from the one-action
+11-target margin. Later-skill learning, independent judgment against a
+trusted mistaken teacher, and preservation of relational consequences during
+compression remain separate developmental gates.
 
 ### Scope priority
 
@@ -281,6 +289,32 @@ The teaching-plan
 later-learning/reload and mistaken-teacher checks remain distinct evidence;
 this joined sink comparison does not establish compounding, broad relational
 sensitivity or a reuse break-even point.
+
+#### Retrieve bindings during repeated-use cost trials, 2026-12-15
+
+The 11 additional target-model comparisons now retrieve both the
+source-family and independent-local binding using model, entry and goal
+context, with no call-supplied binding edge. Each arm runs two held-out
+contexts per target. The fixture isolates the expected qualified binding for
+each arm, then restores the other qualified bindings before execution can
+continue; whole-graph ambiguity remains covered by separate abstention tests.
+All 44 calls select a unique binding. Per-call evaluation fields retain the
+resolver candidate counts, resolution-fixpoint rule-progress steps and graph
+node/edge deltas; total invocation deltas also include subsequent action and
+observation graph work.
+
+Validation on the working tree based at `2976e897`:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
+-> `1 passed in 609.34s`. Native extension SHA-256 was
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`;
+`py_compile` and `git diff --check` passed. The native-action crossover
+remains 11 additional targets (141 vs 142 cumulative actions, or 157 vs 158
+including measured recovery). This run adds matched retrieval measurements to
+those 11 targets, but does not add lookup work to the initial three-target
+baseline. It therefore advances the paired cost ledger without closing total-
+work break-even; acquisition and revision construction, uninstrumented graph
+work and human/teacher effort remain outside the comparison.
 
 #### Acquired goal retrieval in the paired relational trial, 2026-12-15
 
