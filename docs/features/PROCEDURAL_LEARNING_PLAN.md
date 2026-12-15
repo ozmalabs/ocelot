@@ -5265,3 +5265,35 @@ complete effort accounting, repeated cost break-even, or the teaching-plan
 later-learning and reload requirements. Continue with measured acquisition,
 adaptation, lookup, execution, graph and recovery work across source-assisted
 and independent-local controls.
+
+#### Qualify an expanded local procedure from verified main-path histories, 2026-12-15
+
+The independent-local qualification rule now admits an expanded guarded
+revision when it is a held-out target and its main path is independently
+verified. It still requires two distinct task histories from one model, a
+unique aligned role window, and a receipt-verified action, consumed
+authorization and verified observation for every main-path step. The target
+role-materialization rule likewise derives role signatures for this expanded
+revision from its own receipt-linked steps.
+
+The local-branch test now acquires the normal main path in two distinct local
+tasks, derives both role programs from their observations, and asks the graph
+to create the local `ProcedureProgramBinding`. The previously fixture-created
+main binding was removed. The existing branch remains independently qualified
+from two separate blocked-context receipts, and the held-out invocation still
+dispatches `inspect_record`, the locally learned `repair_record` branch and
+`locate_record` through native G3 authorization and sink receipts.
+
+Validation: the focused local-branch test passed (`1 passed in 1.12s`), and
+the full planner module passed (`66 passed in 608.97s`) with the expanded
+qualification gate. After adding assertions that the two graph-derived role
+programs agree on operation and state transitions, the focused test passed
+again (`1 passed in 1.16s`). Python compilation and `git diff --check` passed;
+the native extension was not rebuilt.
+
+This closes the fixture-authored main-binding gap for the local branch test.
+The larger four-arm acquired-revision comparison still uses a fixture-authored
+local main path, and this local learning test has not yet been joined to that
+same frozen-context evaluation. Total-work accounting, repeated break-even,
+and the developmental later-learning/reload and independent-judgment gates
+remain open.

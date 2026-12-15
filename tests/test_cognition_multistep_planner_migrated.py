@@ -16320,6 +16320,7 @@ def test_independent_local_branch_qualification_needs_two_receipt_histories():
         assert summary["rules_skipped"] == [], summary
     policy = adapter.s.nodes("ProcessLiftingPolicy")[0]
     adapter.inner.set_attr(policy, "enabled", 1.0)
+    adapter.inner.set_attr(policy, "require_induced_effect_evidence_for_transfer", 1.0)
     adapter.inner.set_attr(policy, "independent_branch_qualification_enabled", 1.0)
     adapter.inner.set_attr(adapter.s.nodes("ResponseInhibitionPolicy")[0], "enabled", 1.0)
     version_id = "independent-local-recovery:v1"
@@ -16327,6 +16328,8 @@ def test_independent_local_branch_qualification_needs_two_receipt_histories():
         "procedure_id": "independent-local-recovery", "version_id": version_id,
         "status": "candidate", "revision_kind": "expand_guarded_recovery_branch",
         "evidence_status": "revision_held_out_receipts_verified",
+        "transfer_partition_role": "target_held_out",
+        "source_model_id": "record-local-model", "source_task_id": "record-local-task-a",
         "feedback_chain_status": "verified", "step_count": 2,
         "recovery_branch_step_index": 0,
         "recovery_branch_guard_state": "record-stale",
@@ -16425,6 +16428,62 @@ def test_independent_local_branch_qualification_needs_two_receipt_histories():
         assert world["state"] == "record-found"
         training_actions.append(repair)
         training_path_actions.extend((inspect, repair, finish))
+
+    # The local revision's main path also needs two distinct native histories.
+    # Derive its executable binding from these receipts instead of supplying a
+    # test-authored ProcedureProgramBinding.
+    normal_history_actions = []
+    for index in range(2):
+        context_id = f"local-normal-{index}"
+        epoch = 30.0 + index * 2
+        world["state"], world["blocked"] = "record-start", False
+        inspect = execute_training_action(
+            "inspect_record", f"{context_id}-inspect", epoch,
+            "record-start", "record-lower", context_id)
+        finish = execute_training_action(
+            "locate_record", f"{context_id}-finish", epoch + 1,
+            "record-lower", "record-found", context_id)
+        normal_history_actions.append((inspect, finish))
+
+    local_program = [
+        ("step", 0, "inspect_record", "record-start", "record-lower",
+         1.0, [[0.0]], [1.0], [[0.0]], [1.0], "joule"),
+        ("step", 1, "locate_record", "record-lower", "record-found",
+         1.0, [[0.0]], [1.0], [[0.0]], [1.0], "joule"),
+    ]
+    def attach_local_history_steps(procedure, actions, history_index):
+        for step_index, action in enumerate(actions, start=1):
+            action_attrs = adapter.s.node(action)["attrs"]
+            step = adapter.s.add_node("ProcedureStep", {
+                "step_id": f"{adapter.s.node(procedure)['attrs']['procedure_id']}:{step_index}",
+                "step_index": step_index, "binding_status": "source_local_verified",
+                "operation_key": action_attrs["action_key"],
+                "precondition_state_key": action_attrs["precondition_state_key"],
+                "expected_state_key": action_attrs["expected_state_key"],
+                "effect_duration": 1.0, "effect_values": [[0.0]],
+                "required_effort": [1.0], "effect_times": [[0.0]],
+                "effect_widths": [[1.0]], "intervention_unit": "joule",
+                "source_request_id": action_attrs["request_id"],
+                "source_receipt_id": action_attrs["sink_receipt_id"],
+                "source_epoch": action_attrs["source_epoch"],
+                "task_history_index": history_index,
+            })
+            adapter.inner.add_edge_unchecked(procedure, "has_procedure_step", step)
+            adapter.inner.add_edge_unchecked(step, "derived_from_action_request", action)
+
+    attach_local_history_steps(target, normal_history_actions[0], 0)
+    second_history = adapter.s.add_node("ProcedureDefinition", {
+        "procedure_id": "independent-local-normal-history-b",
+        "version_id": "independent-local-normal-history-b:v1",
+        "status": "candidate", "source_model_id": "record-local-model",
+        "source_task_id": "record-local-task-b", "entry_state_key": "record-start",
+        "goal_state_key": "record-found", "evidence_status": "whole_path_receipt_verified",
+        "feedback_chain_status": "verified", "step_count": 2,
+        "program_term": local_program,
+    })
+    adapter.inner.add_edge_unchecked(adapter.agent, "has_procedure_definition",
+                                     second_history)
+    attach_local_history_steps(second_history, normal_history_actions[1], 1)
     branch = adapter.s.add_node("ProcedureStep", {
         "step_id": f"{version_id}:branch:0", "step_index": 1,
         "branch_step_index": 0, "binding_status": "source_local_verified",
@@ -16495,6 +16554,29 @@ def test_independent_local_branch_qualification_needs_two_receipt_histories():
         adapter.inner.add_edge_unchecked(duplicate_context_branch,
                                          "has_revision_step_evidence", repeated_evidence)
     _run_to_fixpoint(adapter)
+    assert adapter.s.node(target)["attrs"]["role_program_provenance"] == \
+        "receipt_verified_target_history"
+    assert adapter.s.node(second_history)["attrs"]["role_program_provenance"] == \
+        "receipt_verified_target_history"
+    derived_local_roles = adapter.s.node(target)["attrs"]["role_program_term"]
+    assert derived_local_roles == adapter.s.node(second_history)["attrs"][
+        "role_program_term"]
+    assert [role[2][1] for role in derived_local_roles] == [
+        "inspect_record", "locate_record"]
+    assert [role[3][1] for role in derived_local_roles] == [
+        "record-start", "record-lower"]
+    assert [role[4][1] for role in derived_local_roles] == [
+        "record-lower", "record-found"]
+    main_bindings = [binding for binding in adapter.s.nodes("ProcedureProgramBinding")
+                     if adapter.s.node(binding)["attrs"].get(
+                         "target_procedure_id") == "independent-local-recovery" and
+                     adapter.s.node(binding)["attrs"].get("binding_status") ==
+                     "independently_qualified_local_procedure"]
+    assert len(main_bindings) == 1
+    main_binding_attrs = adapter.s.node(main_bindings[0])["attrs"]
+    assert main_binding_attrs["provenance"] == \
+        "two_distinct_local_tasks_receipt_verified"
+    assert main_binding_attrs["target_task_id"] == "record-local-task-a"
     bindings = [node for node in adapter.s.nodes("ProcedureBranchProgramBinding")
                 if adapter.s.node(node)["attrs"].get("target_procedure_id") ==
                 "independent-local-recovery"]
@@ -16535,16 +16617,8 @@ def test_independent_local_branch_qualification_needs_two_receipt_histories():
         adapter.register_reflex_response(f"independent:{action}", invocation_sink)
     adapter.register_reflex_response("independent:repair_record", invocation_sink)
 
-    main_binding = adapter.s.add_node("ProcedureProgramBinding", {
-        "binding_id": "independent-local-main-binding", "status": "target_qualified",
-        "binding_status": "independently_qualified", "target_procedure_id":
-        "independent-local-recovery", "target_model_id": "record-local-model",
-        "target_task_id": "record-local-task", "execution_eligible": True,
-        "executable": True,
-    })
-    adapter.inner.add_edge_unchecked(adapter.agent, "has_procedure_program_binding",
-                                     main_binding)
-    adapter.inner.add_edge_unchecked(main_binding, "has_target_procedure", target)
+    main_binding = main_bindings[0]
+    world["state"], world["blocked"] = "record-start", True
     call = adapter.s.add_node("ProcedureCallRequest", {
         "call_id": "independent-local-recovery-heldout-call", "status": "pending",
         "source_epoch": 21.0, "entry_state_key": "record-start",
@@ -16562,7 +16636,19 @@ def test_independent_local_branch_qualification_needs_two_receipt_histories():
         adapter.inner.set_attr(mode, "epoch", execution_epoch)
         pending = [node for node in adapter.inner.neighbours(call, "has_action_request")
                    if adapter.s.node(node)["attrs"].get("status") == "selected"]
-        assert len(pending) == 1
+        assert len(pending) == 1, {
+            "call_status": adapter.s.node(call)["attrs"].get("status"),
+            "call_terminal_reason": adapter.s.node(call)["attrs"].get("terminal_reason"),
+            "actions": [{key: adapter.s.node(node)["attrs"].get(key) for key in
+                         ("action_key", "status", "procedure_branch", "observed_state_key")}
+                        for node in
+                        adapter.inner.neighbours(call, "has_action_request")],
+            "main_binding": adapter.s.node(main_binding)["attrs"],
+            "branch_bindings": [adapter.s.node(node)["attrs"] for node in
+                                adapter.s.nodes("ProcedureBranchProgramBinding")
+                                if adapter.s.node(node)["attrs"].get(
+                                    "target_procedure_id") == "independent-local-recovery"],
+        }
         action_node = pending[0]
         adapter.inner.set_attr(action_node, "source_epoch", execution_epoch)
         action_attrs = adapter.s.node(action_node)["attrs"]
