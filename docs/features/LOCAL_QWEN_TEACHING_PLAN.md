@@ -17,7 +17,7 @@ mistakes and choose what to do next. They are subordinate to useful learning.
 ## Live checkpoint — 2026-12-15, 12:42 AEDT
 
 Jabberwock, the continuous Qwen worker and ArcAngel remain active. The worker
-has appended through 12:37; Qwen's fixed-location plain-text status says “No
+has appended through 12:42; Qwen's fixed-location plain-text status says “No
 unhandled turns; no new learning verified.” Its independent panel is still
 v16, evaluated at 09:10 and ingested as batch `139098` with 42 concerns. The
 worker's five-minute loop reports `conversation_curriculum_no_open_gap`;
