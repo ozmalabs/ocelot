@@ -23,6 +23,11 @@ _FACT_CAPTURE_RE = re.compile(
     r"\b(?P<name>[A-Z][A-Za-z'-]*)\s+"
     r"(?P<relation>has|owns|brought|packed|carried|collected)\s+"
     r"(?P<count>\d+)\s+(?P<item>[^;,.!?]+)", re.IGNORECASE)
+_PRIOR_OPTION_RE = re.compile(
+    r"\b(?P<name>[A-Za-z][A-Za-z0-9'-]*)\s*\(\s*\$\s*"
+    r"(?P<cost>\d+(?:\.\d{1,2})?)\s*,\s*"
+    r"(?P<minutes>\d+(?:\.\d+)?)\s*(?:minutes?|mins?)\s*\)",
+    re.IGNORECASE)
 
 
 def _parse_note(text: str) -> tuple[str, list[dict[str, Any]]] | None:
@@ -276,6 +281,107 @@ def _context_notice_fact_lookup(text: str,
     }
 
 
+def _preference_update(text: str,
+                       prior_turns: list[str]) -> dict[str, Any] | None:
+    """Re-rank explicit options when a later turn changes priority.
+
+    This bounded operation requires at least two earlier options with both a
+    dollar cost and travel duration, plus an explicit current-turn comparison
+    of which attribute matters more. It never fills missing values or guesses
+    an axis from a vague request.
+    """
+    folded = text.casefold()
+    if not re.search(
+            r"\b(?:actually|instead|on second thought|change my priority|"
+            r"change my criteria|prioriti[sz]e|matters? more|more important)\b",
+            folded):
+        return None
+    options_by_name: dict[str, dict[str, Any]] = {}
+    for source in prior_turns:
+        for match in _PRIOR_OPTION_RE.finditer(str(source or "")):
+            name = match.group("name").strip()
+            options_by_name[name.casefold()] = {
+                "name": name,
+                "cost": float(match.group("cost")),
+                "minutes": float(match.group("minutes")),
+            }
+    options = list(options_by_name.values())
+    if len(options) < 2:
+        return None
+
+    change = re.search(
+        r"(?P<left>[^.!?]{0,100}?)\b(?:matters? more|is more important)"
+        r"[^.!?]{0,40}\bthan\s+(?P<right>[^.!?]{1,80})", folded)
+    if change:
+        left, right = change.group("left"), change.group("right")
+    else:
+        change = re.search(
+            r"\bprioriti[sz]e\s+(?P<left>[^.!?]{1,60}?)\s+over\s+"
+            r"(?P<right>[^.!?]{1,60})", folded)
+        if not change:
+            return None
+        left, right = change.group("left"), change.group("right")
+
+    def axis(segment: str) -> str | None:
+        time_axis = bool(re.search(
+            r"\b(?:quick(?:ly)?|fast(?:er)?|speed|time|duration|arriv\w*)\b",
+            segment))
+        cost_axis = bool(re.search(
+            r"\b(?:cost|price|money|cheap\w*|saving|save|dollar\w*)\b",
+            segment))
+        if time_axis == cost_axis:
+            return None
+        return "time" if time_axis else "cost"
+
+    preferred, deprioritized = axis(left), axis(right)
+    if preferred is None or deprioritized is None or preferred == deprioritized:
+        return None
+    key = "minutes" if preferred == "time" else "cost"
+    ranked = sorted(options, key=lambda item: (item[key], item["name"].casefold()))
+    chosen, alternative = ranked[0], ranked[1]
+    difference = abs(chosen[key] - alternative[key])
+
+    def number(value: float) -> str:
+        return str(int(value)) if value.is_integer() else f"{value:g}"
+
+    if preferred == "time":
+        cost_difference = chosen["cost"] - alternative["cost"]
+        if cost_difference > 0:
+            tradeoff = f" It costs ${number(cost_difference)} more."
+        elif cost_difference < 0:
+            tradeoff = f" It costs ${number(abs(cost_difference))} less."
+        else:
+            tradeoff = " It costs the same."
+        detail = (f"{number(chosen['minutes'])} minutes, "
+                  f"{number(difference)} minutes faster than "
+                  f"{alternative['name']}.{tradeoff}")
+    else:
+        time_difference = chosen["minutes"] - alternative["minutes"]
+        if time_difference > 0:
+            tradeoff = f" It takes {number(time_difference)} minutes longer."
+        elif time_difference < 0:
+            tradeoff = f" It is {number(abs(time_difference))} minutes faster."
+        else:
+            tradeoff = " It takes the same time."
+        detail = (f"${number(chosen['cost'])}, ${number(difference)} less than "
+                  f"{alternative['name']}.{tradeoff}")
+
+    reply = (f"{chosen['name']} is the better fit under your updated priority: "
+             f"{detail}")
+    outcome = {
+        "ordinal": 1,
+        "family": "grounded_preference_update",
+        "instruction": "re-rank the prior options under the updated priority",
+        "position": 0,
+        "status": "completed",
+        "reply": reply,
+    }
+    return {"ok": True,
+            "source": "explicit prior comparison and updated preference",
+            "options": options, "preference_axis": preferred,
+            "subtasks": [outcome], "rendered": reply}
+
+
 def execute_grounded_multistep(text: str, *,
                                prior_turns: list[str] | None = None,
                                enable_context: bool = False,
@@ -297,6 +403,9 @@ def execute_grounded_multistep(text: str, *,
             result = _compose_context_followup(text, facts)
             if result.get("ok"):
                 return result
+        preference = _preference_update(text, prior_turns)
+        if preference is not None:
+            return preference
         lookup = _context_notice_fact_lookup(text, prior_turns)
         if lookup is not None:
             return lookup

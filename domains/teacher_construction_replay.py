@@ -24,6 +24,8 @@ _GROUNDED_DIALOGUE_CONTEXT_EVALUATOR_ID = "qwen_grounded_dialogue_context.v1"
 _GROUNDED_DIALOGUE_CONTEXT_OPERATION = "grounded_dialogue_context_and_correction"
 _CONTEXT_FACT_LOOKUP_EVALUATOR_ID = "qwen_conversation_context_fact_lookup.v1"
 _CONTEXT_FACT_LOOKUP_OPERATION = "grounded_dialogue_context_fact_lookup"
+_PREFERENCE_UPDATE_EVALUATOR_ID = "qwen_conversation_preference_update.v1"
+_PREFERENCE_UPDATE_OPERATION = "conversation_preference_update"
 _MULTIASK_CODE_EVALUATOR_ID = "qwen_multiask_code_shape_coverage.v3"
 SELF_CURRICULUM_OPERATION = "select_curriculum_concern_from_reflective_learning_request"
 BULK_CONVERSATION_OPERATION = "bulk_conversational_intent_preservation"
@@ -199,6 +201,7 @@ def _grounded_dialogue_context_enabled(adapter: Any) -> bool:
         and adapter.s.node(node)["attrs"].get("operation") in {
             _GROUNDED_DIALOGUE_CONTEXT_OPERATION,
             _CONTEXT_FACT_LOOKUP_OPERATION,
+            _PREFERENCE_UPDATE_OPERATION,
         }
         for node in adapter.s.nodes("LearnedInstructionConstruction"))
 
@@ -441,6 +444,23 @@ def _compile_context_fact_lookup_candidate(attrs: dict) -> bool:
                 ("prior turns", "retrieve", "extract", "route"))
         and any(term in pattern for term in
                 ("entity attribute", "fact", "time", "date", "place"))
+    )
+
+
+def _compile_preference_update_candidate(attrs: dict) -> bool:
+    """Recognize Qwen's graph-selected prior-option preference update lesson."""
+    name = " ".join(str(attrs.get("name") or "").casefold().replace(
+        "-", " ").split())
+    pattern = " ".join(str(attrs.get("pattern") or "").casefold().replace(
+        "_", " ").replace("-", " ").split())
+    return (
+        name in {"conversation preference update",
+                 "whole turn mixed conversation preference update"}
+        and ("prior comparison option" in pattern
+             or "prior option set" in pattern)
+        and any(term in pattern for term in ("re rank", "re evaluate", "rerank"))
+        and any(term in pattern for term in ("new priority", "updated priority",
+                                              "preference weighting"))
     )
 
 
@@ -708,6 +728,64 @@ def _evaluate_grounded_dialogue_context_cases() -> list[dict]:
             "actual_families": actual_families, "actual": text,
             "passed": passed,
         })
+    return results
+
+
+def _evaluate_preference_update_cases() -> list[dict]:
+    """Held-out replay for explicitly changed priorities over earlier options."""
+    from domains.grounded_multistep import execute_grounded_multistep
+
+    cases = [
+        {
+            "prior": ["Compare ferry ($7, 65 minutes) and train ($12, 30 minutes). "
+                      "Recommend the cheaper option."],
+            "prompt": "Actually, arriving quickly matters more to me than saving money.",
+            "required": ("train", "30 minutes", "35 minutes faster", "$5 more"),
+            "axis": "time",
+        },
+        {
+            "prior": ["Compare Metro ($28, 52 minutes) and Express ($40, 34 minutes). "
+                      "Recommend one based on cost."],
+            "prompt": "On second thought, cost matters more than travel time.",
+            "required": ("metro", "$28", "$12 less", "18 minutes longer"),
+            "axis": "cost",
+        },
+        {
+            "prior": ["Compare local ($4.50, 38 minutes) and shuttle ($9.75, 20 minutes)."],
+            "prompt": "Actually, prioritize travel time over price.",
+            "required": ("shuttle", "20 minutes", "18 minutes faster", "$5.25 more"),
+            "axis": "time",
+        },
+    ]
+    results = []
+    for case in cases:
+        result = execute_grounded_multistep(
+            case["prompt"], prior_turns=case["prior"], enable_context=True)
+        outcomes = list(result.get("subtasks") or [])
+        actual = "\n".join(str(item.get("reply") or "") for item in outcomes)
+        passed = (
+            bool(result.get("ok"))
+            and result.get("preference_axis") == case["axis"]
+            and len(outcomes) == 1
+            and outcomes[0].get("family") == "grounded_preference_update"
+            and outcomes[0].get("status") == "completed"
+            and all(token.casefold() in actual.casefold()
+                    for token in case["required"]))
+        results.append({"prior_turns": case["prior"], "prompt": case["prompt"],
+                        "expected_axis": case["axis"], "actual": actual,
+                        "passed": passed})
+
+    # Context is required: a plausible correction without the original option
+    # values must not trigger a fabricated recommendation.
+    absent = execute_grounded_multistep(
+        "Actually, arriving quickly matters more to me than saving money.",
+        prior_turns=["I prefer arriving quickly."], enable_context=True)
+    absent_text = str(absent.get("rendered") or absent.get("reason") or "")
+    results.append({"prior_turns": ["I prefer arriving quickly."],
+                    "prompt": "Actually, arriving quickly matters more to me than saving money.",
+                    "expected": "abstain without two prior quantified options",
+                    "actual": absent_text,
+                    "passed": not absent.get("ok")})
     return results
 
 
@@ -1155,6 +1233,18 @@ def evaluate_pending(adapter: Any) -> int:
                 evaluator = _evaluate_temporal_followup_cases
                 connective = "temporal_event_pair_followup"
                 operation = "resolve_after_event_pair_followup"
+                if any(
+                    adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
+                    and adapter.s.node(n)["attrs"].get("operation") == operation
+                    for n in adapter.s.nodes("IndependentConstructionReplayWitness")
+                    if adapter.s.has_node(n)
+                ):
+                    continue
+            elif _compile_preference_update_candidate(pa):
+                evaluator_id = _PREFERENCE_UPDATE_EVALUATOR_ID
+                evaluator = _evaluate_preference_update_cases
+                connective = "conversation_preference_update"
+                operation = _PREFERENCE_UPDATE_OPERATION
                 if any(
                     adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
                     and adapter.s.node(n)["attrs"].get("operation") == operation

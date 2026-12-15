@@ -169,6 +169,18 @@ judgment fixtures currently test developmental properties separately; they
 have not yet been integrated into the acquired multi-domain revision arms.
 Do not combine their pass counts or describe the combined milestone as met.
 
+A separate preference-update replay now evaluates a teacher-proposed
+construction against prior quantified option histories. Three held-out cases
+change which attribute matters and verify the revised ranking plus the
+cost/time tradeoff; a fourth case abstains when the earlier options are
+missing. The graph stores a passing witness while leaving the lesson staged
+and proposal proposed, so replay does not by itself adopt the teacher's claim.
+The focused preference, teacher-claim-judgment and multi-turn dialogue checks
+pass together (13). This is a bounded Python replay evaluator, not evidence
+that Jabberwock independently chose a new learning goal or retained and
+transferred the procedure after reload. It does not cover third-party
+relational consequences or integrate them with decision-weight variation.
+
 Relational accounting now distinguishes receipt-verified records from the
 explicit comparison disposition. An evaluator must mark whether compression
 preserved the parent procedure's relational consequences. A retained
