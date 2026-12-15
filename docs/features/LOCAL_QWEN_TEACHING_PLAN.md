@@ -14,7 +14,7 @@ This is growth in Jabberwock's own retained capabilities, not a Qwen weight
 update. Logs and checks help it notice whether a lesson helped, diagnose
 mistakes and choose what to do next. They are subordinate to useful learning.
 
-## Live checkpoint — 2026-12-15, 12:37 AEDT
+## Live checkpoint — 2026-12-15, 12:40 AEDT
 
 Jabberwock, the continuous Qwen worker and ArcAngel remain active. The worker
 has appended through 12:37; Qwen's fixed-location plain-text status says “No
@@ -34,6 +34,17 @@ if Jabberwock stages a candidate, run its independent replay and distinct
 unseen Qwen-free post-reload transfer. The current blocker is that the
 exhausted batch has no selected open gap and the new panel has not yet run; do
 not manufacture a candidate from the operator's prior report.
+
+I traced the current dispatch path while waiting: `task_dialogue_required`
+requests are validated as ordered 4–6 message user/assistant episodes;
+`_teacher_dialogue_history` places that task episode before any linked Qwen
+clarification exchanges; `start_async_qwen` records a digest and profile for
+the combined history before invoking Qwen. The focused tests exercise the
+selection, request identity, exact role/message ordering, and captured Qwen
+payload with a stub teacher. This confirms the implementation path, not a live
+firing. Production evidence still requires the fresh panel to select an
+episode and the resulting graph request/evidence to show the same digest,
+profile and ordered transcript at handoff.
 
 The graph still has staged LessonCandidate `145395` (“response generation
 availability”), but no replay witness. Its later Qwen clarification evidence
