@@ -35,6 +35,16 @@ establish whether it was present in the older panel snapshot. Keep this
 candidate provisional until the snapshot/route discrepancy and a suitable
 independent replay are resolved. No current adoption or broad-transfer claim.
 
+Jabberwock's most recent explicit self-curriculum selection (`145734`) chose
+its multi-ask code gap, `double_value` (`145735`). It completed the graph-owned
+Qwen sequence `145745 -> 145771 -> 145793`, including two clarifications. The
+final evidence (`145796`) remains ambiguous and no lesson was staged. Qwen's
+latest proposal uses the existing `teach_write_shape_from_example` pathway to
+teach and validate `double_value`; this is still a proposal, not an acquired
+program. Preserve Jabberwock's unresolved verdict and do not install the
+example directly. The next cycle should let Jabberwock revisit the evidence
+with the current code/tool findings or select another fresh gap.
+
 ## Developmental requirements — 2026-12-14
 
 Jabberwock is intended to develop as a non-human cognitive entity. Ocelot
