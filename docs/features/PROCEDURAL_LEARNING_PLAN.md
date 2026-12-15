@@ -155,6 +155,17 @@ and human work are not measured. Independent judgment and its linkage to this
 episode also remain open. Keep the later-learning gate open until the matched
 arms and retention checks in the teaching plan are run.
 
+The acquired expanded-transfer lifecycle was rerun after adding explicit
+versions to receipt-acquired definitions. It passed (`1 passed in 915.67s`)
+on base `27368147` with the same native extension. Coverage remains parent 2/4,
+source-family 4/4, independent-local 4/4, with 22 held-out actions per revised
+arm. The corrected five-domain partial ledger remains 151 source-family vs.
+139 independent-local actions; full-work accounting remains false. In this
+plant run, four-call invocation took 105.549s vs. 103.853s, and first-action
+selection (lookup-plus-dispatch upper slice) took 20.086s vs. 19.877s. These
+timings do not show a latency advantage. The artifact is
+`/tmp/pytest-of-matt/pytest-1652/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
+
 **New acquired-branch ledger:** the same four-context comparison now charges
 the source-family and independent-local branches in native actions. Both
 revisions complete 4/4 held-out contexts with 22 actions; the parent completes
