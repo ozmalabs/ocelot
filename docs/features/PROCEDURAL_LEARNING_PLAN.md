@@ -14,24 +14,28 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-16
 
-**Short status:** examples-only, all-procedure-withdrawal, and unrelated-source
-later-learning controls are implemented. The latter two were run as five
-focused variants (`5 passed in 10.01s`); their prior route is supplied by the
-fixture, so they establish learnability without prior procedure execution in
-that setup, not experience-derived planning or a causal benefit from reuse.
-The full planner module then passed on commit `23b4a81b` (`66 passed in
-895.34s`). Native extension SHA-256:
+**Short status:** the acquired post-reuse lifecycle now invokes a source-family
+procedure, acquires a distinct later skill from the resulting state, and
+replays that skill after reload. Its matched independent-local, examples-only,
+all-procedure-withdrawal and unrelated-source controls also acquire the later
+skill when given the fixture's planner route. This establishes later learning
+after procedure execution in the fixture, but neither a causal learning
+benefit nor a need for the source family; the route is not derived from prior
+experience. The full planner module passed on commit `23b4a81b` (`66 passed in
+895.34s`). The repeated 11-target ledger now records shared child fork/close
+overhead separately; its focused acquired lifecycle passed on `00bc25a6`
+(`1 passed in 868.23s`). Native extension SHA-256:
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
 
-**Next:** measure repeated acquired expanded-revision transfer on additional
-held-out targets against matched independent-local controls, using one paired
-per-plan ledger for acquisition, setup/import, planner and graph work, revision,
-lookup/dispatch, and invocation. Existing five-target partial action totals
-favor independent-local by 12 actions; they omit material costs and do not
-establish break-even. Then join the acquired transfer comparison to a planner
-route learned or derived from experience and the developmental gates for
-mistaken-teacher judgement and relational-consequence retention. Teacher and
-human effort remain separately unmeasured.
+**Next:** repeat acquired expanded-revision transfer on additional held-out
+targets against matched independent-local controls, with a paired per-plan
+ledger for acquisition, setup/import, planner and graph work, revision,
+lookup/dispatch and invocation. Existing five-target partial action totals
+favor independent-local by 12 actions; material costs remain omitted, so
+break-even is unproven. Then derive the earlier route from experience and join
+that comparison to mistaken-teacher judgement and relational-consequence
+retention through compression. Teacher and human effort remain separately
+unmeasured.
 After the ledger instrumentation, the full planner module also passed on
 `9abf1c12` (`66 passed in 900.44s`); no failures were reported. This validates
 the module against the instrumentation changes, not the repository as a whole.
