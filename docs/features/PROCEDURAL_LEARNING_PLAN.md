@@ -14,18 +14,18 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-16
 
-**Short status:** five focused planner regressions passed on `db98bf0a` in
-1.38s: multi-step branch transfer, frozen expansion/simplification comparison,
+**Short status:** seven distinct focused planner regressions passed on
+`72414c13` in 5.01s: multi-step branch transfer, four-domain target retrieval,
+held-out expansion/recovery, frozen expansion/simplification comparison,
 weight-varied planner sinks with observed relations, receipt-backed
-cross-domain invocation and independent-local branch qualification. This is
-focused regression evidence only; it does not replace the 66-test full-module
-run or close the open frozen-population, complete-work, or developmental
-gates. The teaching daemon and a conversation child are active in the shared
-checkout; no planner or native artifact changes were made during this check.
-Next planner evidence: rerun the acquired cross-domain lifecycle after the
-shared teaching run is clear, then continue the frozen third-domain revision
-comparison and charge remaining construction/graph costs. No known planner
-failure is blocking that next step.
+cross-domain invocation and independent-local branch qualification. The
+frozen revision comparison is detailed below. These focused checks do not
+replace the 66-test full-module run or close complete-work and developmental
+gates. The teaching daemon remains active in the shared checkout; no planner
+or native artifact changes were made during these checks. Next planner
+evidence: continue the frozen third-domain revision comparison, then charge
+remaining construction/graph costs. No known planner failure is blocking
+those steps.
 
 The full planner module passed on the working tree based on `4b57f2c4`
 (`66 passed in 630.82s`). The setup-attributed expanded ledger has now passed
@@ -2074,6 +2074,39 @@ fixture inputs. The first paired screen now spans two surface-renamed target
 domains, but neither revision path has yet been evaluated across a broader
 frozen population or preserved prior callers under a measured regression
 margin. Keep both mechanisms opt-in until those gates are complete.
+
+#### Frozen expansion and simplification comparison, 2026-12-16
+
+`test_expansion_and_simplification_compete_on_one_frozen_native_context_set`
+passed on revision `72414c13` (`1 passed in 0.37s`). The same parent and
+graph-proposed candidate structures were evaluated on 16 native-sink cases:
+four contexts each in cell, record, archive and specimen domains. The graph
+proposed an expansion from two verified blocked-state failures and a
+simplification from two successful ablations; both candidates remained
+non-executable during comparison.
+
+The parent succeeded in 8/16 cases with 40 actions. Simplification alone
+succeeded in 4/16, regressing the four warmup-required prior callers. The
+guarded expansion succeeded in 16/16: it retained all eight parent successes,
+added the eight blocked cases, and had zero false activations; it used 56
+actions including eight recovery actions. Combining expansion with
+simplification succeeded in 8/16, adding the four blocked-only cases while
+regressing the four warmup-required callers. The explicit simplified-to-parent
+fallback retained the parent's 8/16 outcome with 40 actions and no false
+recovery activations. Each released action had a consumed authorization,
+distinct receipt and verified sink observation. The evaluator reports coverage,
+regressions, false activations, action counts, graph deltas and six proposal
+acquisition actions.
+
+This is evidence that a graph-proposed expansion can widen coverage across
+four surface-renamed fixture domains without regressing the tested parent
+contexts, and that simplification can expose a real dependency which the
+composed version must retain or recover from. The test's world mappings,
+context distribution and sink outcomes are authored in the fixture; it does
+not establish broad population coverage, semantic transfer to unseen task
+families, independent rediscovery cost, wall-time break-even, executable
+promotion/rollback, or persistence through reload. The candidates therefore
+remain inert pending the wider held-out qualification and work accounting.
 
 The remaining branch-reuse gap now has a graph-derived independent-learning
 control. With independent branch qualification explicitly enabled, a target
