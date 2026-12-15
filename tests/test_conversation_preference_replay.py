@@ -10,6 +10,7 @@ from domains.teacher_construction_replay import (
     evaluate_pending,
     record_bulk_conversation_route,
 )
+from substrate.seed_loader import manifest_for
 from substrate.world_adapter import WorldAdapter
 
 
@@ -104,5 +105,47 @@ def test_qwen_preference_proposal_is_replayed_without_automatic_adoption():
         # Replay itself only records evidence; graph rules own adoption.
         assert adapter.s.node(lesson)["attrs"]["status"] == "staged"
         assert adapter.s.node(proposal)["attrs"]["status"] == "proposed"
+    finally:
+        adapter.close()
+
+
+def test_graph_replay_gate_accepts_preference_evaluator_id():
+    adapter = WorldAdapter(seeds=())
+    try:
+        adapter.inner.load_seed_manifest(
+            manifest_for("instruction_understanding"), adapter.agent)
+        evidence = adapter.s.add_node("TeacherEvidence", {
+            "verification_policy": "independent_witness",
+        })
+        proposal = adapter.s.add_node("TeacherConstructionCandidate", {
+            "status": "proposed", "name": "conversation preference update",
+        })
+        lesson = adapter.s.add_node("LessonCandidate", {
+            "status": "staged", "alignment_status": "aligned",
+        })
+        task = adapter.s.add_node("CognitiveTask", {
+            "status": "awaiting_replay", "kind": "teacher_lesson_replay",
+        })
+        witness = adapter.s.add_node("IndependentConstructionReplayWitness", {
+            "verification_policy": "independent_witness",
+            "evaluator_id": _PREFERENCE_UPDATE_EVALUATOR_ID,
+            "operation": _PREFERENCE_UPDATE_OPERATION,
+            "outcome": "passed", "passed_cases": 4, "total_cases": 4,
+        })
+        adapter.inner.add_edge_unchecked(lesson, "grounded_in_evidence", evidence)
+        adapter.inner.add_edge_unchecked(lesson, "tests_construction_proposal", proposal)
+        adapter.inner.add_edge_unchecked(lesson, "requires_replay", task)
+        adapter.inner.add_edge_unchecked(lesson, "has_construction_witness", witness)
+
+        for _ in range(4):
+            adapter.tick()
+
+        replays = [node for node in adapter.inner.neighbours(lesson, "validated_by")
+                   if adapter.s.node(node)["type"] == "LessonReplay"]
+        assert len(replays) == 1
+        attrs = adapter.s.node(replays[0])["attrs"]
+        assert attrs["evaluator_id"] == _PREFERENCE_UPDATE_EVALUATOR_ID
+        assert attrs["outcome"] == "passed"
+        assert adapter.s.node(task)["attrs"]["status"] == "done"
     finally:
         adapter.close()

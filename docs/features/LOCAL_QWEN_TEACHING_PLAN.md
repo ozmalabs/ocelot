@@ -7631,3 +7631,21 @@ and seed changes, then let the scheduled fresh panel create the next graph
 selection. Verify a role-separated live request, let Jabberwock align/stage
 or reject the proposal, replay only if staged, and credit retention only after
 a successful adoption and distinct unseen Qwen-free transfer.
+
+**Preference replay gate loaded (2026-12-15, 12:01 AEDT):** the graph replay
+rule now accepts `qwen_conversation_preference_update.v1`; a focused graph
+test fires that rule and creates `LessonReplay` for a four-of-four witness.
+Another test confirms the registered consumer sees prior comparison text only
+when the new operation is represented by an adopted construction. The code
+and seed were loaded by restarting only Jabberwock after checking
+`work_pending=false` and zero active requests. Startup resumed the
+146,043-node checkpoint and logged one changed rule refreshed from
+`instruction_understanding`; Jabberwock, the continuous worker, and ArcAngel
+are active. The worker recovered from the brief API interruption and again
+reports `conversation_curriculum_no_open_gap` for batch `139098` (25
+selections, 84 requests, zero active). Qwen's existing proposal `139608`
+still has ambiguous evidence and no staged lesson, so no preference lesson
+has been replayed or adopted in the live graph. The next scheduled fresh
+panel must exercise the transcript handoff in production; then Jabberwock
+must decide whether to stage the Qwen proposal before the new independent
+replay can run.
