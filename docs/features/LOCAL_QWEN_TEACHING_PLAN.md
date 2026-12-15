@@ -14,17 +14,26 @@ This is growth in Jabberwock's own retained capabilities, not a Qwen weight
 update. Logs and checks help it notice whether a lesson helped, diagnose
 mistakes and choose what to do next. They are subordinate to useful learning.
 
-## Live checkpoint — 2026-12-15, 12:15 AEDT
+## Live checkpoint — 2026-12-15, 12:37 AEDT
 
-Jabberwock, the continuous Qwen worker and ArcAngel are active. The runtime
-reports online, 146,043 nodes, no tick error and `work_pending=false`; batch
-`139098` has 25 selections and no active TeacherRequests. The worker is
-appending status and reports `conversation_curriculum_no_open_gap`. Its current
-independent panel is v16, evaluated at 09:10 AEDT; the six-hour refresh is due
-around 15:10. The next required live evidence is a fresh panel selection of a
-multi-turn or whole-turn dialogue, followed by an initial Qwen request carrying
-the exact ordered transcript and matching digest/profile. No fresh panel has
-exercised that path yet.
+Jabberwock, the continuous Qwen worker and ArcAngel remain active. The worker
+has appended through 12:37; Qwen's fixed-location plain-text status says “No
+unhandled turns; no new learning verified.” Its independent panel is still
+v16, evaluated at 09:10 and ingested as batch `139098` with 42 concerns. The
+worker's five-minute loop reports `conversation_curriculum_no_open_gap`;
+batch `139098` has 25 selections and zero active requests. The next panel
+refresh is due around 15:10 AEDT. I verified the scheduler is configured to
+run the broad panel itself from the newest saved Jabberwock checkpoint, ingest
+its report, then offer resulting dialogue concerns to the curriculum selector.
+No manual panel or service restart was launched.
+
+Next evidence: after the scheduled refresh, follow the first fresh multi-turn
+or whole-turn concern through selector, TeacherRequest, exact ordered
+transcript/digest/profile handoff, and Jabberwock's staging or rejection. Only
+if Jabberwock stages a candidate, run its independent replay and distinct
+unseen Qwen-free post-reload transfer. The current blocker is that the
+exhausted batch has no selected open gap and the new panel has not yet run; do
+not manufacture a candidate from the operator's prior report.
 
 The graph still has staged LessonCandidate `145395` (“response generation
 availability”), but no replay witness. Its later Qwen clarification evidence
@@ -64,8 +73,9 @@ independent evaluation gap or evidence of a new skill. The worker's 12:34
 plain-text Qwen status says “No unhandled turns; no new learning verified,”
 and still reports batch `139098` as exhausted. I left the selector and live
 graph unchanged: the evidence does not justify turning an operator report
-into a staged lesson. The next trigger remains the scheduled broad panel
-refresh, which can provide fresh independent cases for Jabberwock to select.
+into a staged lesson. At 12:37 I confirmed the report is still v16 and the
+five-minute worker loop is idling on `conversation_curriculum_no_open_gap`;
+the planned refresh around 15:10 is the next trigger for fresh selector input.
 
 ## Developmental requirements — 2026-12-14
 
