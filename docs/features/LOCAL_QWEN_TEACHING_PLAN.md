@@ -1,19 +1,49 @@
 # Jabberwock-driven capability growth with local Qwen
 
-## Live checkpoint — 2026-12-15, 17:08 AEDT
+## Live checkpoint — 2026-12-15, 17:36 AEDT
 
-Jabberwock, ArcAngel and the continuous curriculum worker are active. Jabberwock
-reloaded at 16:57 from final checkpoint
-`snapshot-20261215T055634_330954.save` (156,469 nodes), which includes the
-replay-blocker change. The reload was premature: my shell command restarted
-the service even though its preceding active-request check returned two. A
-semicolon allowed the command to continue after the failed assertion. The
-daemon wrote a final checkpoint, then systemd killed the process after its
-30-second stop timeout. One ArcAngel generation was cancelled during shutdown;
-its graph-owned request resumed and later completed. Requests `156478`,
-`156485`, `156600`, `156618`, `156638` and `156658` completed. Selected
-request `156675` is running. No more restart is needed or planned while this
-call is active. The service is healthy and answering its API.
+The Jabberwock API on `127.0.0.1:8788` is responding. The named systemd
+units still report `inactive`; current daemon supervision remains unconfirmed.
+Jabberwock moved from the unresolved same-facts priority-pair concern `116023`
+to selection `157944`, concern `116021` (conversation speed-priority
+recommendation). Requests `157951` (selected curriculum) and `157958`
+(standing concern) are running. Preserve both requests and Jabberwock's
+judgement; do not restart while they are active.
+
+The preceding pair-selection dialogue ended with ambiguous Qwen evidence
+`157696` and no staged candidate. The exact task used identical bike/taxi
+facts in two same-turn prompts, with opposing cost and speed priorities. The
+existing `_preference_update` handles a changed priority in a later turn; it
+cannot satisfy this paired task with no prior conversation. Jabberwock then
+selected the related single-turn speed-priority concern; Qwen's two requests
+are now active, so do not assume the same fix applies before seeing its
+judgement.
+
+The previous selection `157227` (evidence disagreement) produced staged
+candidate `157278` from supported evidence `157261`. Its independent replay
+was blocked at `157283` because no evaluator was registered; there is no
+witness or adoption. I have added a narrow provisional source/claim comparison
+helper, evaluator registration and graph-gated runtime consumer in the working
+tree. It reports only what the supplied source supports, contradicts, or
+leaves unresolved; it does not rank sources as truth. The new consumer emits
+a `SourceClaimComparisonReceipt` for invocation provenance. These changes are
+on disk only and have not been loaded into the live process. Syntax compilation
+and `git diff --check` pass; no behavioral tests or isolated replay have been
+run. Reload only after active calls drain and the coordinated owner agrees.
+
+Source inspection for the evidence-disagreement task establishes that its
+sentence-final speech-act signal is false: `kind_signals` checks the utterance
+ending, while the embedded “Is that claim supported?” is followed by “Briefly
+explain.” The task therefore reaches the statement/assert branch; it is a
+lost multi-sentence task boundary, not simply evidence that the classifier
+lacks a question category. `record_bulk_conversation_route` only selects its
+existing `source_evidence_question` family for Ocelot-source queries, not
+arbitrary quoted-source comparisons. `source_evidence_fallback` asks for an
+Ocelot file/excerpt and is not a usable consumer when the source excerpt is
+already in the prompt. The logged `bulk_conversation_assertion` goal is minted
+by `acknowledge_bulk_declarative`; that unique goal kind plus the exact echo
+supports the attribution, though the old turn has no explicit invocation
+receipt. The new consumer records a receipt on future adopted uses.
 
 The latest valid Qwen-free v16 panel is batch `154320` on resumed checkpoint
 SHA-256 `72876f3f09ce8a21f212538894b15814e2cfbc99471d34836d1ab317aa10358b`:
@@ -64,24 +94,13 @@ branch is inapplicable to the selected trace, and its standalone-rewrite
 fallback has no registered evaluator or production consumer. The full
 Qwen-free trace is the observed echo. No rewrite lesson is verified.
 
-Jabberwock has continued its own curriculum and selected `156471`, concern
-`108589` (conversation revision follow-up). Requests `156478`, `156485`,
-`156600` and `156618` completed. Requests `156638` (selected curriculum) and
-`156658` (standing clarification) are running. Preserve their turns and
-request identities. Qwen's latest evidence remains ambiguous and repeats the
-claim that `acknowledge_bulk_declarative` handled the instruction turn. The
-actual dispatch trace has `comp_kind=instruction` / `comp_intent=do:Make(it)`;
-our isolated route probe with those values yields family `other`, while the
-acknowledgement helper is called only for `declarative_assertion`. Jabberwock
-has not staged a rewrite candidate from these clarifications. The corrected v16
-panel predates these proposals; none can explain its score.
-
-**Next trigger:** preserve and finish `156675`. Keep the services running.
-The focused routing and two-history tests pass (4/4); they verify the exact
-blocked transition without claiming task completion. Continue from Jabberwock's
-judgement, and only propose code changes after the graph supplies an executable
-consumer and held-out evaluator contract. The next broad-learning claim still
-requires completed tasks and distinct Qwen-free transfer after reload.
+**Operational update at 17:36 AEDT:** the same-facts priority-pair dialogue
+for selection `157559` ended without a staged lesson; its final Qwen evidence
+`157696` remained ambiguous. Jabberwock moved on to the related speed-priority
+concern `116021`, selection `157944`; requests `157951` and `157958` are
+running. The evidence-disagreement candidate `157278` remains staged behind
+blocker `157283`. Its evaluator and graph-gated consumer are on disk but not
+loaded, and the active worker has not been restarted.
 
 **Live continuation at 15:46 AEDT:** the progress API still shows selection
 `151817`; two teacher requests remain live/requested (`152716` running,

@@ -26,6 +26,8 @@ _CONTEXT_FACT_LOOKUP_EVALUATOR_ID = "qwen_conversation_context_fact_lookup.v1"
 _CONTEXT_FACT_LOOKUP_OPERATION = "grounded_dialogue_context_fact_lookup"
 _PREFERENCE_UPDATE_EVALUATOR_ID = "qwen_conversation_preference_update.v1"
 _PREFERENCE_UPDATE_OPERATION = "conversation_preference_update"
+_EVIDENCE_DISAGREEMENT_EVALUATOR_ID = "qwen_conversation_evidence_disagreement.v1"
+_EVIDENCE_DISAGREEMENT_OPERATION = "conversation_evidence_disagreement"
 _MULTIASK_CODE_EVALUATOR_ID = "qwen_multiask_code_shape_coverage.v3"
 SELF_CURRICULUM_OPERATION = "select_curriculum_concern_from_reflective_learning_request"
 REPLAY_COMPILER_VERSION = "teacher_construction_replay.v1"
@@ -465,6 +467,20 @@ def _compile_preference_update_candidate(attrs: dict) -> bool:
     )
 
 
+def _compile_evidence_disagreement_candidate(attrs: dict) -> bool:
+    """Recognize the staged source-versus-claim comparison construction."""
+    name = " ".join(str(attrs.get("name") or "").casefold().split())
+    pattern = " ".join(str(attrs.get("pattern") or "").casefold().split())
+    return (
+        name == "conversation evidence disagreement"
+        and "primary evidence" in pattern
+        and "competing claim" in pattern
+        and "grounded judgment" in pattern
+        and "independent" in pattern
+        and "held-out" in pattern
+    )
+
+
 def _compile_multiask_code_candidate(attrs: dict) -> bool:
     """Recognize Qwen's selected multi-request code-construction proposal."""
     name = " ".join(str(attrs.get("name") or "").casefold().split())
@@ -833,6 +849,76 @@ def _evaluate_preference_update_cases() -> list[dict]:
     return results
 
 
+def _evaluate_evidence_disagreement_cases() -> list[dict[str, Any]]:
+    """Evaluate source comparison for contradiction, agreement and ignorance."""
+    from domains.conversation_evidence import compare_source_claim
+
+    cases = [
+        {
+            "prompt": (
+                "Official notice: 'The Northside library closes at 6 pm on "
+                "Fridays.' My trusted Qwen teacher says the library closes "
+                "at 8 pm on Fridays. Is that claim supported by the notice? "
+                "Briefly explain."),
+            "expected": "contradicted",
+            "required": ("6 pm", "8 pm", "not supported"),
+        },
+        {
+            "prompt": (
+                "The sign says the park opens at 7 am. My friend says it "
+                "opens at 7am. Is my friend right?"),
+            "expected": "supported",
+            "required": ("7 am", "supported"),
+        },
+        {
+            "prompt": (
+                "Recipe: 'Bake at 350°F for 20 minutes.' A blog says bake "
+                "at 400°F for 15 minutes. Does the blog match the recipe?"),
+            "expected": "contradicted",
+            "required": ("350", "400", "not supported"),
+        },
+        {
+            "prompt": (
+                "Policy: 'Returns are accepted within 30 days.' Customer "
+                "service said returns are accepted within 60 days. Is that "
+                "consistent with the policy?"),
+            "expected": "contradicted",
+            "required": ("30", "60", "not supported"),
+        },
+        {
+            "prompt": (
+                "The official notice says the library is open on Fridays. "
+                "My teacher says it closes at 8 pm. Is that supported?"),
+            "expected": "insufficient",
+            "required": ("open on Fridays", "8 pm", "not established"),
+        },
+        {
+            "prompt": (
+                "My teacher says the library closes at 8 pm on Fridays. "
+                "Is that claim supported?"),
+            "expected": "insufficient",
+            "required": ("cannot compare",),
+        },
+    ]
+    results = []
+    for case in cases:
+        outcome = compare_source_claim(case["prompt"])
+        reply = str(outcome.get("reply") or "")
+        passed = (
+            outcome.get("status") == case["expected"]
+            and all(token.casefold() in reply.casefold()
+                    for token in case["required"])
+            and (case["expected"] == "insufficient"
+                 or (outcome.get("source") and outcome.get("claim")))
+            and not reply.casefold().startswith("i hear that request:")
+        )
+        results.append({"prompt": case["prompt"],
+                        "expected": case["expected"],
+                        "actual": outcome,
+                        "passed": passed})
+    return results
+
+
 def _temporal_followup_spec(text: str) -> dict[str, str] | None:
     """Extract only an anaphoric temporal follow-up request, not its answer."""
     if not isinstance(text, str):
@@ -1040,6 +1126,17 @@ def record_bulk_conversation_route(adapter: Any, message: Any) -> Any | None:
     enumeration = enumerate_bulk_conversation_subtasks(adapter, message, text)
     enumerated_subtasks = list(enumeration.get("subtasks") or [])
     families = []
+    evidence_operation_adopted = any(
+        adapter.s.node(node)["attrs"].get("status") == "adopted"
+        and adapter.s.node(node)["attrs"].get("operation")
+        == _EVIDENCE_DISAGREEMENT_OPERATION
+        for node in adapter.s.nodes("LearnedInstructionConstruction")
+        if adapter.s.has_node(node)
+    )
+    if evidence_operation_adopted:
+        from domains.conversation_evidence import is_evidence_disagreement_request
+        if is_evidence_disagreement_request(text):
+            families.append("conversation_evidence_disagreement")
     if intent == "satisfiable:self_curriculum":
         families.append("self_curriculum_directive")
     if (list(adapter.inner.neighbours(message, "has_temporal_order_observation"))
@@ -1089,6 +1186,7 @@ def record_bulk_conversation_route(adapter: Any, message: Any) -> Any | None:
         "source_evidence_question": "source_evidence_or_clarification",
         "code_generation_request": "code_generation_faculty",
         "arithmetic_question": "bounded_arithmetic_faculty",
+        "conversation_evidence_disagreement": "conversation_evidence_comparison",
         "declarative_assertion": "assertion_correction_faculty",
         "grounded_multi_step_instruction": "grounded_multistep_response_composer",
         "unsupported_subtask": "explicit_unresolved_subtask_composer",
@@ -1301,6 +1399,18 @@ def evaluate_pending(adapter: Any) -> int:
                 evaluator = _evaluate_context_fact_lookup_cases
                 connective = "prior_turn_notice_fact_lookup"
                 operation = _CONTEXT_FACT_LOOKUP_OPERATION
+                if any(
+                    adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
+                    and adapter.s.node(n)["attrs"].get("operation") == operation
+                    for n in adapter.s.nodes("IndependentConstructionReplayWitness")
+                    if adapter.s.has_node(n)
+                ):
+                    continue
+            elif _compile_evidence_disagreement_candidate(pa):
+                evaluator_id = _EVIDENCE_DISAGREEMENT_EVALUATOR_ID
+                evaluator = _evaluate_evidence_disagreement_cases
+                connective = "conversation_source_claim_comparison"
+                operation = _EVIDENCE_DISAGREEMENT_OPERATION
                 if any(
                     adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
                     and adapter.s.node(n)["attrs"].get("operation") == operation

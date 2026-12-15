@@ -10122,6 +10122,48 @@ class WorldAdapter:
             return released
         return None
 
+    def _record_source_claim_comparison(self, mid, result, reply=None):
+        """Persist an auditable invocation record for the comparison faculty."""
+        attrs = {
+            "schema": "source_claim_comparison_receipt.v1",
+            "operation": "conversation_evidence_disagreement",
+            "status": str(result.get("status") or "insufficient"),
+            "source_text": str(result.get("source") or "")[:2000],
+            "claim_text": str(result.get("claim") or "")[:1000],
+            "reply": str(result.get("reply") or "")[:2000],
+            "outcome_source": "explicit_source_claim_value_comparison",
+        }
+        receipt = self.s.add_node("SourceClaimComparisonReceipt", attrs)
+        self.inner.add_edge_unchecked(mid, "has_source_claim_comparison", receipt)
+        try:
+            if reply is not None and self.s.has_node(reply):
+                self.inner.add_edge_unchecked(receipt, "supports_reply", reply)
+        except (TypeError, ValueError):
+            # Production release APIs may return the surface string rather
+            # than its graph Message; the inbound receipt still records the
+            # exact operation and reply text in either case.
+            pass
+        return receipt
+
+    def _execute_source_claim_comparison(self, mid, text):
+        """Run the adopted bounded operation and bind it to a graph Goal."""
+        from domains.conversation_evidence import compare_source_claim
+        from domains.conversation_action import _mint_goal
+
+        result = compare_source_claim(text)
+        goal = _mint_goal(
+            self, "conversation_evidence_disagreement",
+            "compare_explicit_source_and_claim",
+            str(result.get("source") or ""), inbound=mid,
+            status=("completed" if result.get("status") != "insufficient"
+                    else "insufficient"),
+            source_text=str(result.get("source") or ""),
+            competing_claim=str(result.get("claim") or ""),
+            comparison_status=str(result.get("status") or "insufficient"))
+        result.update({"route": "goal_only", "goal": goal,
+                       "goal_kind": "source_claim_comparison"})
+        return result
+
     def _release_bulk_compound_response(self, mid, route, families):
         """Compose independently selected faculties for one multi-ask turn.
 
@@ -10284,6 +10326,19 @@ class WorldAdapter:
                     "I could not safely complete every part from the supplied note; "
                     "please provide each fact and requested output as a separate step."))
 
+        if "conversation_evidence_disagreement" in family_set:
+            try:
+                result = self._execute_source_claim_comparison(mid, inbound_text)
+                components.append(("Evidence comparison", result["reply"]))
+                self._record_source_claim_comparison(mid, result)
+            except Exception as exc:
+                self.inner.set_attr(
+                    mid, "source_claim_comparison_error",
+                    f"{type(exc).__name__}: {str(exc)[:180]}")
+                components.append((
+                    "Evidence comparison",
+                    "I could not compare those claims from the supplied source."))
+
         if "source_evidence_question" in family_set:
             # The single-question source path releases a native reply and
             # terminalizes the inbound turn. Calling it from a compound turn
@@ -10309,6 +10364,7 @@ class WorldAdapter:
         unsupported = family_set - {
             "temporal_relation_query", "code_generation_request",
             "arithmetic_question", "grounded_multi_step_instruction",
+            "conversation_evidence_disagreement",
         }
         for family in sorted(unsupported):
             if family == "unsupported_subtask":
@@ -10478,6 +10534,39 @@ class WorldAdapter:
         bulk_families = (self.s.node(bulk_route)["attrs"].get("intent_families") or []
                          if bulk_route is not None and self.s.has_node(bulk_route)
                          else [])
+        if bulk_family == "conversation_evidence_disagreement":
+            try:
+                from domains import comprehend_text as _ct
+                result = self._execute_source_claim_comparison(
+                    mid,
+                    str(inbound_attrs.get("text") or ""))
+                surface = str(result.get("reply") or "").strip()
+                comp = _ct.comprehend_text(
+                    self, str(inbound_attrs.get("text") or ""),
+                    kind=str(inbound_attrs.get("comp_kind") or "question"),
+                    discourse_scope=self._live_discourse_reference_scope(mid, None))
+                released = self._release_conversation_action_reply(
+                    mid, comp, result, surface)
+                self._record_source_claim_comparison(mid, result, released)
+                if released is not None:
+                    self.inner.set_attr(
+                        mid, "communication_route",
+                        "graph_selected_conversation_evidence_disagreement")
+                    self._form_reply_intent_for_text("inform", released)
+                    return self._finish_turn_reply(mid, released, source="agent")
+                self.inner.set_attr(
+                    mid, "source_claim_comparison_release_error",
+                    "the comparison completed but the normal reply gate declined release")
+                fallback = "I could not safely release a comparison of the supplied source and claim."
+                self._form_reply_intent_for_text("inform", fallback)
+                return self._finish_turn_reply(mid, fallback, source="agent")
+            except Exception as exc:  # keep failures observable and recoverable
+                self.inner.set_attr(
+                    mid, "source_claim_comparison_error",
+                    f"{type(exc).__name__}: {str(exc)[:220]}")
+                fallback = "I could not safely compare the supplied source and claim."
+                self._form_reply_intent_for_text("inform", fallback)
+                return self._finish_turn_reply(mid, fallback, source="agent")
         if bulk_family == "source_evidence_question":
             try:
                 grounded = self.release_graph_selected_grounded_topic_reply(mid)
