@@ -13110,7 +13110,9 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
         world["domain"] = domain
         adapter.inner.set_attr(mode, "epoch", float(epoch))
         request_id = f"paired:{variant}:{context_id}:{step_index}"
-        route = f"paired_revision:{action}"
+        reflex = adapter.reflex(action)
+        assert reflex is not None
+        route = adapter.s.node(reflex)["attrs"]["response"]
         request = adapter.s.add_node("ActionRequest", {
             "request_id": request_id, "status": "selected",
             "task_context_id": context_id,
@@ -13161,7 +13163,9 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
             nonlocal steps
             action_map, state_map = domain_bindings[domain]
             result = dispatch(action_map[action], context_id, variant, steps,
-                              state_map[expected], epoch, domain)
+                              state_map[expected], epoch, domain,
+                              precondition_state=(state_map["blocked"]
+                                                  if action == "recover_item" else None))
             steps += 1
             receipts.append(result)
             return result["observed"]
@@ -13971,6 +13975,368 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
                 adapter.s.node(simplification_proposal)["attrs"]["proposal_id"] and
                 adapter.s.node(revision)["attrs"].get(
                     "evidence_status") == "revision_held_out_receipts_verified"]
+
+    # Requalify the graph-promoted cell expansion on fresh source-witness
+    # receipts, pair it with a second receipt-witnessed source domain, then
+    # qualify and execute the same branch in the frozen archive contexts.
+    lifting_policy = adapter.s.nodes("ProcessLiftingPolicy")[0]
+    adapter.inner.set_attr(lifting_policy, "branch_transfer_enabled", 1.0)
+    adapter.inner.set_attr(
+        lifting_policy, "require_shared_capability_invariant_for_transfer", 0.0)
+    promoted_cell_branch = promoted_branch_steps[0]
+    source_cell_witness_contexts = (
+        "cell-family-source-witness-a", "cell-family-source-witness-b")
+    cell_witness_evaluation = adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "paired-frozen-cell-expansion-fresh-source-witness",
+        "status": "held_out_evaluation_passed", "held_out_case_count": 2,
+        "transfer_partition_role": "source_witness",
+        "receipt_verified_history_count": 2,
+        "target_context_pair": source_cell_witness_contexts,
+        "all_receipts_verified": True, "coverage_preserved": True,
+        "constraints_preserved": True, "regression_count": 0,
+        "false_activation_count": 0, "recovery_branch_step_index":
+            graph_expansion_attrs["recovery_branch_step_index"],
+        "recovery_branch_dispatch_count": 2,
+        "evidence_origin": "native_g3_fresh_source_witness_execution",
+    })
+    adapter.inner.add_edge_unchecked(
+        expansion_proposal, "has_revision_evaluation", cell_witness_evaluation)
+    cell_source_witness_runs = []
+    for index, context_id in enumerate(source_cell_witness_contexts):
+        run = run_variant("expanded", context_id, False, True, 320.0 + index)
+        assert run["goal_reached"] and run["receipts_verified"]
+        branch_run = next(item for item in run["trace"]
+                          if item["action"] == "recover_item")
+        evidence = adapter.s.add_node("ProcedureRevisionStepEvidence", {
+            "evidence_id": f"paired-cell-family-witness-evidence:{index}",
+            "procedure_version_id": promoted_expansion_attrs["version_id"],
+            "revision_step_index": graph_expansion_attrs[
+                "recovery_branch_step_index"],
+            "branch_program_index": 0, "evidence_role": "recovery_branch",
+            "task_context_id": context_id,
+            "precondition_state_key": "blocked",
+            "status": "receipt_verified_step_success",
+        })
+        adapter.inner.add_edge_unchecked(
+            evidence, "has_step_action_request", branch_run["request"])
+        adapter.inner.add_edge_unchecked(
+            promoted_cell_branch, "has_revision_step_evidence", evidence)
+        adapter.inner.add_edge_unchecked(
+            cell_witness_evaluation, "has_revision_step_evidence", evidence)
+        cell_source_witness_runs.append(run)
+    _run_to_fixpoint(adapter)
+    promoted_expansion_attrs = adapter.s.node(promoted_expansion)["attrs"]
+    assert promoted_expansion_attrs["transfer_partition_role"] == "source_witness", {
+        "revision": promoted_expansion_attrs,
+        "evaluations": [adapter.s.node(evaluation)["attrs"] for evaluation in
+                        adapter.inner.neighbours(expansion_proposal,
+                                                 "has_revision_evaluation")],
+        "branch": adapter.s.node(promoted_cell_branch)["attrs"],
+        "branch_evidence": [adapter.s.node(evidence)["attrs"] for evidence in
+                            adapter.inner.neighbours(
+                                promoted_cell_branch, "has_revision_step_evidence")],
+        "witness_requests": [adapter.s.node(item["request"])["attrs"]
+                             for run in cell_source_witness_runs
+                             for item in run["trace"]
+                             if item["action"] == "recover_item"],
+    }
+    assert promoted_expansion_attrs["source_witness_context_pair"] == \
+        source_cell_witness_contexts
+
+    cell_state_to_role = {value: key for key, value in
+                          domain_bindings["cell"][1].items()}
+
+    def mapped_main_program(domain):
+        action_map, state_map = domain_bindings[domain]
+        cell_action_to_role = {value: key for key, value in
+                               domain_bindings["cell"][0].items()}
+        return tuple((step[0], step[1], action_map[cell_action_to_role[step[2]]],
+            state_map[cell_state_to_role[step[3]]],
+            state_map[cell_state_to_role[step[4]]], *step[5:])
+            for step in parent_attrs["program_term"])
+
+    def mapped_branch_program(domain):
+        action_map, state_map = domain_bindings[domain]
+        cell_action_to_role = {value: key for key, value in
+                               domain_bindings["cell"][0].items()}
+        return tuple((step[0], step[1], action_map[cell_action_to_role[step[2]]],
+                      state_map[cell_state_to_role[step[3]]],
+                      state_map[cell_state_to_role[step[4]]], *step[5:])
+                     for step in graph_expansion_attrs[
+                         "recovery_branch_program_term"])
+
+    # Build the second source-domain revision around the frozen record runs.
+    record_contexts = ("record-blocked", "record-warmup-and-blocked")
+    record_runs = [runs["expanded"][cases.index(
+        (context, False, True, "record") if context == "record-blocked" else
+        (context, True, True, "record"))] for context in record_contexts]
+    record_anchor = next(item for item in record_runs[0]["trace"]
+                         if item["action"] == "repair_record")
+    record_revision_id = "paired-record-expanded-witness"
+    record_version_id = f"{record_revision_id}:v1"
+    record_program = mapped_main_program("record")
+    record_branch_program = mapped_branch_program("record")
+    record_attrs = {
+        "procedure_id": record_revision_id, "version_id": record_version_id,
+        "status": "candidate", "revision_kind": "expand_guarded_recovery_branch",
+        "evidence_status": "revision_held_out_receipts_verified",
+        "feedback_chain_status": "verified", "transfer_partition_role": "source_witness",
+        "source_model_id": "paired-record-model",
+        "source_task_id": "paired-record-blocked-task",
+        "source_witness_evaluation_id": "paired-record-frozen-source-witness",
+        "source_witness_context_pair": record_contexts,
+        "revision_evaluation_id": "paired-record-frozen-source-witness",
+        "entry_state_key": record_program[0][3],
+        "goal_state_key": record_program[-1][4], "step_count": len(record_program),
+        "program_term": record_program,
+        "recovery_branch_step_index": graph_expansion_attrs[
+            "recovery_branch_step_index"],
+        "recovery_branch_guard_state": domain_bindings["record"][1]["blocked"],
+        "recovery_branch_resume_state": domain_bindings["record"][1]["inspected"],
+        "recovery_branch_program_term": record_branch_program,
+    }
+    record_revision = adapter.s.add_node("ProcedureDefinition", record_attrs)
+    adapter.inner.add_edge_unchecked(
+        adapter.agent, "has_procedure_definition", record_revision)
+    record_source_evaluation = adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "paired-record-frozen-source-witness",
+        "status": "held_out_evaluation_passed", "held_out_case_count": 2,
+        "transfer_partition_role": "source_witness",
+        "receipt_verified_history_count": 2, "target_context_pair": record_contexts,
+        "all_receipts_verified": True, "coverage_preserved": True,
+        "constraints_preserved": True, "regression_count": 0,
+        "false_activation_count": 0, "recovery_branch_step_index":
+            graph_expansion_attrs["recovery_branch_step_index"],
+        "recovery_branch_dispatch_count": 2,
+        "evidence_origin": "native_g3_frozen_source_domain_execution",
+    })
+    adapter.inner.add_edge_unchecked(
+        record_revision, "has_revision_evaluation", record_source_evaluation)
+    record_recovery_step = adapter.s.add_node("ProcedureStep", {
+        "step_id": f"{record_version_id}:branch:0", "step_index": 1,
+        "branch_step_index": 0, "binding_status": "source_local_verified",
+        "provenance": "guarded_expansion_branch_two_context_native_receipts",
+        "operation_key": record_branch_program[0][2],
+        "precondition_state_key": record_branch_program[0][3],
+        "expected_state_key": record_branch_program[0][4],
+        "effect_duration": record_branch_program[0][5],
+        "effect_values": record_branch_program[0][6],
+        "required_effort": record_branch_program[0][7],
+        "effect_times": record_branch_program[0][8],
+        "effect_widths": record_branch_program[0][9],
+        "intervention_unit": record_branch_program[0][10],
+        "source_request_id": adapter.s.node(record_anchor["request"])["attrs"][
+            "request_id"],
+        "source_receipt_id": adapter.s.node(record_anchor["request"])["attrs"][
+            "sink_receipt_id"],
+        "source_epoch": adapter.s.node(record_anchor["request"])["attrs"][
+            "source_epoch"],
+        "evidence_contexts": record_contexts,
+    })
+    adapter.inner.add_edge_unchecked(
+        record_revision, "has_recovery_branch_step", record_recovery_step)
+    for index, (context_id, run) in enumerate(zip(record_contexts, record_runs)):
+        branch_run = next(item for item in run["trace"]
+                          if item["action"] == "repair_record")
+        action = branch_run["request"]
+        adapter.inner.set_attr(action, "effect_duration", record_branch_program[0][5])
+        adapter.inner.set_attr(action, "effect_values", record_branch_program[0][6])
+        adapter.inner.set_attr(action, "required_effort", record_branch_program[0][7])
+        adapter.inner.set_attr(action, "effect_times", record_branch_program[0][8])
+        adapter.inner.set_attr(action, "effect_widths", record_branch_program[0][9])
+        adapter.inner.set_attr(action, "intervention_unit", record_branch_program[0][10])
+        evidence = adapter.s.add_node("ProcedureRevisionStepEvidence", {
+            "evidence_id": f"paired-record-source-evidence:{index}",
+            "procedure_version_id": record_version_id,
+            "revision_step_index": record_attrs["recovery_branch_step_index"],
+            "branch_program_index": 0, "evidence_role": "recovery_branch",
+            "task_context_id": context_id,
+            "precondition_state_key": record_branch_program[0][3],
+            "status": "receipt_verified_step_success",
+        })
+        adapter.inner.add_edge_unchecked(
+            evidence, "has_step_action_request", action)
+        adapter.inner.add_edge_unchecked(
+            record_recovery_step, "has_revision_step_evidence", evidence)
+        adapter.inner.add_edge_unchecked(
+            record_source_evaluation, "has_revision_step_evidence", evidence)
+    _run_to_fixpoint(adapter)
+    record_branch_families = [family for family in adapter.s.nodes(
+        "ProcedureBranchProgramFamily")
+        if set(adapter.s.node(family)["attrs"].get("source_models", ())) ==
+        {"paired-world-model", "paired-record-model"}]
+    assert len(record_branch_families) == 1, {
+        "families": [adapter.s.node(family)["attrs"] for family in
+                     adapter.s.nodes("ProcedureBranchProgramFamily")],
+        "cell_revision": adapter.s.node(promoted_expansion)["attrs"],
+        "record_revision": adapter.s.node(record_revision)["attrs"],
+    }
+    record_source_family = record_branch_families[0]
+
+    # Qualify an archive target from a fresh native sink branch receipt. The
+    # four frozen archive contexts below remain held out for the comparison.
+    archive_context = "archive-family-adaptation"
+    archive_adaptation = run_variant(
+        "expanded", archive_context, False, True, 330.0, domain="archive")
+    assert archive_adaptation["goal_reached"] and archive_adaptation[
+        "receipts_verified"]
+    archive_branch_run = next(item for item in archive_adaptation["trace"]
+                              if item["action"] == "refresh_archive")
+    archive_action = archive_branch_run["request"]
+    archive_action_map, archive_state_map = domain_bindings["archive"]
+    archive_program = mapped_main_program("archive")
+    archive_branch_program = mapped_branch_program("archive")
+    source_branch_attrs = adapter.s.node(promoted_cell_branch)["attrs"]
+    for key, value in (
+            ("effect_duration", source_branch_attrs["effect_duration"]),
+            ("effect_values", source_branch_attrs["effect_values"]),
+            ("required_effort", source_branch_attrs["required_effort"]),
+            ("effect_times", source_branch_attrs["effect_times"]),
+            ("effect_widths", source_branch_attrs["effect_widths"]),
+            ("intervention_unit", source_branch_attrs["intervention_unit"])):
+        adapter.inner.set_attr(archive_action, key, value)
+    archive_revision_id = "paired-archive-heldout-expansion"
+    archive_version_id = f"{archive_revision_id}:v1"
+    archive_target_attrs = {
+        "procedure_id": archive_revision_id, "version_id": archive_version_id,
+        "status": "candidate", "revision_kind": "expand_guarded_recovery_branch",
+        "evidence_status": "revision_held_out_receipts_verified",
+        "feedback_chain_status": "verified", "transfer_partition_role": "target_held_out",
+        "source_model_id": "paired-archive-model",
+        "source_task_id": "paired-archive-heldout-task",
+        "entry_state_key": archive_program[0][3],
+        "goal_state_key": archive_program[-1][4], "step_count": len(archive_program),
+        "program_term": archive_program,
+        "recovery_branch_step_index": graph_expansion_attrs[
+            "recovery_branch_step_index"],
+        "recovery_branch_guard_state": archive_state_map["blocked"],
+        "recovery_branch_resume_state": archive_state_map["inspected"],
+        "recovery_branch_program_term": archive_branch_program,
+    }
+    archive_target = adapter.s.add_node("ProcedureDefinition", archive_target_attrs)
+    adapter.inner.add_edge_unchecked(
+        adapter.agent, "has_procedure_definition", archive_target)
+    archive_evidence = adapter.s.add_node("ProcedureRevisionStepEvidence", {
+        "evidence_id": "paired-archive-heldout-adaptation-evidence",
+        "procedure_version_id": archive_version_id,
+        "revision_step_index": archive_target_attrs["recovery_branch_step_index"],
+        "branch_program_index": 0, "evidence_role": "recovery_branch",
+        "task_context_id": archive_context,
+        "precondition_state_key": archive_state_map["blocked"],
+        "status": "receipt_verified_step_success",
+    })
+    adapter.inner.add_edge_unchecked(
+        archive_evidence, "has_step_action_request", archive_action)
+    adapter.inner.add_edge_unchecked(
+        archive_target, "has_branch_evidence", archive_evidence)
+    _run_to_fixpoint(adapter)
+    archive_target_branch_steps = adapter.inner.neighbours(
+        archive_target, "has_recovery_branch_step")
+    assert len(archive_target_branch_steps) == 1
+    archive_family_bindings = [binding for binding in adapter.s.nodes(
+        "ProcedureBranchProgramBinding")
+        if adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        archive_revision_id and adapter.inner.neighbours(
+            binding, "qualifies_branch_family") == [record_source_family]]
+    assert len(archive_family_bindings) == 1
+    archive_family_binding = archive_family_bindings[0]
+    assert adapter.s.node(archive_family_binding)["attrs"][
+        "execution_eligible"] is True
+    archive_main_binding = adapter.s.add_node("ProcedureProgramBinding", {
+        "binding_id": "paired-archive-frozen-main-binding",
+        "status": "target_qualified", "binding_status": "heldout_main_path_fixture",
+        "target_procedure_id": archive_revision_id,
+        "target_model_id": "paired-archive-model",
+        "target_task_id": archive_target_attrs["source_task_id"],
+        "target_program_term": archive_program,
+        "execution_eligible": True, "executable": True,
+    })
+    adapter.inner.add_edge_unchecked(
+        adapter.agent, "has_procedure_program_binding", archive_main_binding)
+    adapter.inner.add_edge_unchecked(
+        archive_main_binding, "has_target_procedure", archive_target)
+    archive_frozen_context_ids = tuple(case[0] for case in cases
+                                       if case[3] == "archive")
+    archive_family_runs = []
+    for context_index, context_id in enumerate(archive_frozen_context_ids):
+        warmup_required = context_id.endswith("warmup-required") or \
+            context_id.endswith("warmup-and-blocked")
+        blocked = context_id.endswith("blocked")
+        world.update(state=archive_state_map["s0"],
+                     warmup_required=warmup_required, blocked=blocked, domain="archive")
+        call_epoch = 340.0 + context_index
+        adapter.inner.set_attr(mode, "epoch", call_epoch)
+        call = adapter.s.add_node("ProcedureCallRequest", {
+            "call_id": f"paired-archive-family-heldout:{context_id}",
+            "status": "pending", "source_epoch": call_epoch,
+            "entry_state_key": archive_state_map["s0"],
+            "goal_state_key": archive_state_map["goal"],
+            "target_model_id": "paired-archive-model",
+            "task_context_id": context_id,
+        })
+        adapter.inner.add_edge_unchecked(
+            adapter.agent, "has_procedure_call_request", call)
+        adapter.inner.add_edge_unchecked(
+            call, "calls_through_binding", archive_main_binding)
+        _run_to_fixpoint(adapter)
+        context_actions = []
+        while adapter.s.node(call)["attrs"]["status"] == "running":
+            selected = [action for action in adapter.inner.neighbours(
+                call, "has_action_request")
+                        if adapter.s.node(action)["attrs"].get("status") == "selected"]
+            assert len(selected) == 1
+            action = selected[0]
+            action_attrs = adapter.s.node(action)["attrs"]
+            authorization = adapter.s.add_node("ActionAuthorization", {
+                "status": "pending", "request_id": action_attrs["request_id"],
+                "action_key": action_attrs["action_key"],
+                "sink_route": action_attrs["sink_route"],
+                "source_epoch": action_attrs["source_epoch"],
+            })
+            adapter.inner.add_edge_unchecked(
+                action, "has_action_authorization", authorization)
+            adapter.inner.set_attr(mode, "epoch", action_attrs["source_epoch"])
+            assert adapter.fire_reflexes() == [action_attrs["action_key"]]
+            emitted = adapter.s.node(action)["attrs"]
+            assert emitted["status"] == "emitted"
+            assert adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+            observation = adapter.s.add_node("ProcedureActionObservation", {
+                "status": "verified", "action_request_id": emitted["request_id"],
+                "sink_receipt_id": emitted["sink_receipt_id"],
+                "source_epoch": emitted["source_epoch"],
+                "observed_state_key": observed_by_request[emitted["request_id"]],
+                "side_effect_status": side_effect_status_by_request[
+                    emitted["request_id"]],
+            })
+            adapter.inner.add_edge_unchecked(
+                action, "has_procedure_action_observation", observation)
+            context_actions.append(action)
+            _run_to_fixpoint(adapter)
+        assert adapter.s.node(call)["attrs"]["status"] == "completed"
+        assert world["state"] == archive_state_map["goal"]
+        branch_flags = tuple(adapter.s.node(action)["attrs"].get(
+            "procedure_branch", False) for action in context_actions)
+        expected_parent = runs["parent"][cases.index(next(case for case in cases
+            if case[0] == context_id))]
+        assert expected_parent["goal_reached"] or world["state"] == archive_state_map["goal"]
+        assert bool(any(branch_flags)) == blocked
+        archive_family_runs.append({
+            "context_id": context_id,
+            "parent_goal_reached": expected_parent["goal_reached"],
+            "goal_reached": True,
+            "action_count": len(context_actions),
+            "branch_flags": branch_flags,
+            "receipt_ids": tuple(adapter.s.node(action)["attrs"][
+                "sink_receipt_id"] for action in context_actions),
+        })
+    assert tuple(item["action_count"] for item in archive_family_runs) == (3, 3, 4, 4)
+    assert sum(not item["parent_goal_reached"] and item["goal_reached"]
+               for item in archive_family_runs) == 2
+    assert sum(item["parent_goal_reached"] and not item["goal_reached"]
+               for item in archive_family_runs) == 0
+    archive_family_receipts = tuple(
+        receipt for item in archive_family_runs for receipt in item["receipt_ids"])
+    assert len(archive_family_receipts) == len(set(archive_family_receipts)) == 14
     native_extension = (Path(__file__).resolve().parents[1] /
                         "runners/dsl/python/substrate_rs/_native.abi3.so")
     native_sha256 = (hashlib.sha256(native_extension.read_bytes()).hexdigest()
@@ -13999,6 +14365,40 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
         "promotion_evaluation_id": adapter.s.node(promotion_eval)["attrs"][
             "evaluation_id"],
         "promoted_expansion_version_id": promoted_expansion_attrs["version_id"],
+        "cross_domain_branch_transfer": {
+            "family_id": adapter.s.node(record_source_family)["attrs"]["family_id"],
+            "source_models": adapter.s.node(record_source_family)["attrs"][
+                "source_models"],
+            "source_revision_ids": tuple(adapter.s.node(source)["attrs"][
+                "procedure_id"] for source in adapter.inner.neighbours(
+                    record_source_family, "has_source_procedure")),
+            "cell_source_witness_contexts": source_cell_witness_contexts,
+            "record_source_witness_contexts": record_contexts,
+            "target_model_id": "paired-archive-model",
+            "target_adaptation_context": archive_context,
+            "target_branch_binding_id": adapter.s.node(
+                archive_family_binding)["attrs"]["binding_id"],
+            "target_branch_binding_status": adapter.s.node(
+                archive_family_binding)["attrs"].get("status"),
+            "target_branch_binding_provenance": adapter.s.node(
+                archive_family_binding)["attrs"].get("provenance"),
+            "target_heldout_context_ids": archive_frozen_context_ids,
+            "main_binding_provenance": "fixture_supplied_target_main_path_binding",
+            "parent_successes": sum(item["parent_goal_reached"]
+                                     for item in archive_family_runs),
+            "transferred_successes": sum(item["goal_reached"]
+                                          for item in archive_family_runs),
+            "newly_covered_contexts": sum(
+                not item["parent_goal_reached"] and item["goal_reached"]
+                for item in archive_family_runs),
+            "regressions": sum(
+                item["parent_goal_reached"] and not item["goal_reached"]
+                for item in archive_family_runs),
+            "action_counts": tuple(item["action_count"]
+                                   for item in archive_family_runs),
+            "unique_sink_receipt_count": len(archive_family_receipts),
+            "runs": archive_family_runs,
+        },
         "promoted_expansion_executable": promoted_expansion_attrs["executable"],
         "promoted_main_binding_id": adapter.s.node(
             promoted_expansion_bindings[0])["attrs"]["binding_id"],

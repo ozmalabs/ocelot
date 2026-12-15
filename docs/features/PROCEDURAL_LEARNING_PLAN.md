@@ -24,6 +24,21 @@ main and target-local branch bindings from receipt-linked evidence, then
 completes a fresh blocked call through the generic invocation path with
 `branch_transfer_enabled=1`. The four-domain comparison still shows the
 expansion's coverage gains and the warmup regressions caused by simplification.
+The same frozen-context fixture now also forms a branch family from the
+cell-domain promoted expansion and a record-domain revision, qualifies an
+archive target branch binding from a fresh native adaptation receipt, and runs
+the transferred branch in four held-out archive contexts. The parent succeeds
+in 2/4; the transferred procedure succeeds in 4/4, newly covering both blocked
+contexts with no regression. It emits 14 unique native sink receipts across
+those calls. This is initial cross-domain integration evidence: the record
+revision's structure is fixture-constructed around real frozen native receipts,
+and the archive main-path binding is fixture-supplied. It does not yet prove a
+fully acquired end-to-end target procedure or broad transfer benefit. The
+focused test passed on working-tree base `3f8cae61` (`1 passed in 1.35s`) with
+native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`; its
+artifact is `paired_frozen_revision_work.json` under pytest's temporary
+directory. Python compilation and `git diff --check` also passed.
 On the same fixed dependent-participant fact, the planner sink changed its
 selected action and observed consequence under resource-priority versus
 option-priority weights. The acquired parent and source-family revision were
@@ -35,10 +50,10 @@ channels; it does not establish that the procedures themselves choose between
 those weighted alternatives. No native artifact was rebuilt. The teaching
 daemon remains active; its files and live state were left untouched. These
 focused checks do not replace the 66-test full-module run or close
-complete-work and developmental gates. Next planner task: connect this
-promoted, locally qualified expansion to cross-domain family transfer on the
-same frozen cases, then connect acquired held-out transfer to net savings per
-plan. No known planner failure blocks that work.
+complete-work and developmental gates. The next planner task is to connect the
+cross-domain transferred procedure to the acquired held-out cost comparison on
+matched plans, including procedure acquisition/adaptation and per-plan net
+savings. No known planner failure blocks that work.
 
 The full planner module passed on the working tree based on `4b57f2c4`
 (`66 passed in 630.82s`); it has not been rerun on the current revision. The
