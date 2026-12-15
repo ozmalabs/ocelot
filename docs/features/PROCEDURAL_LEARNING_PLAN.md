@@ -1559,6 +1559,28 @@ cross-domain, source-assisted learning:
 The process-lifting source and seed are consistent at SHA-256
 `c51ea70f5b7e550c026f7dd5eea675f999c17ba64d109a07b079cff55d63f342`.
 
+#### Paired revision comparison update, 2026-12-15
+
+Directly reran `test_expansion_and_simplification_compete_on_one_frozen_native_context_set` (1 passed). It evaluates the same immutable parent and graph-proposed simplified, expanded and expanded-then-simplified versions over 16 held-out contexts in four renamed task worlds. The parent covers eight contexts with 40 receipt-backed actions. Simplification alone covers four, regresses four warmup-dependent callers and uses 20 actions. Expansion covers all 16, adding the eight blocked contexts with no regression or false activation, at 56 actions including eight recovery actions. The composed expansion-plus-simplification covers eight: it adds the four blocked contexts but again regresses the four warmup-dependent callers, using 28 actions including four recoveries. A simplified-then-parent fallback arm restores the parent's eight contexts at 40 actions, with no added coverage.
+
+This is useful paired coverage evidence and directly shows why the composed
+revision cannot replace the parent by itself. The parent and revision
+definitions/proposals are graph-resident and the action outcomes are linked to
+native G3 receipts. The comparison's `run_definition` harness still reads the
+program and chooses each next operation in Python, using explicit domain
+operation/state maps. It is not a graph-native invocation comparison and does
+not show that the learned cross-domain binding selected those adapted
+operations. The paired evaluation also starts from a fixture-supplied parent,
+does not include an independent-learning or unrelated-source execution arm,
+and omits acquisition/search/rollback totals. Keep the revision lifecycle and
+break-even checkboxes open. The next implementation step is to run these same
+frozen cases through acquired, target-qualified bindings and the ordinary
+receipt-gated invocation/fallback rules, while deriving target operation and
+state bindings from their own histories.
+
+Current generated process-lifting seed SHA-256:
+`0e4bbe57df248f1134c4505c933385f520a05289cfb19e1a7aac251b27bd5548`.
+
 This checkpoint does not mark the cross-domain or revision exit gates
 complete. Existing fixtures establish transfer and revision behavior under
 explicit bindings; they do not yet establish that the system can discover,
