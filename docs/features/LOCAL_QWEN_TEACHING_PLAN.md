@@ -56,7 +56,12 @@ recovered from the saved 146,880-node checkpoint and is online with no pending
 work. ArcAngel/Qwen and the continuous curriculum worker were not restarted;
 the worker resumed its idle loop for batch `139098`. No panel was launched and
 no live learner graph was edited during isolated verification. This reload
-ensures the scheduled report ingestion uses the new helper.
+ensures the scheduled report ingestion uses the new helper. By 13:59 the
+runtime was stably ticking with `work_pending=false`; the checkpoint watcher
+retained post-reload snapshot
+`snapshot-20261215T025835_110614.save` (SHA-256
+`72f47c7b8089581077f422513353b18fe9ec3c169fbb378e37ca51d1505a9216`) as the
+current panel-baseline hardlink. The scheduled panel still has not run.
 
 **Next trigger:** preserve the new panel and checkpoint digest, inspect whether
 the shared-route evidence qualifies, then let Jabberwock's selector choose
