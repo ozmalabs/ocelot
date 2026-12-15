@@ -31,6 +31,11 @@ _DURATION = re.compile(
 _WEEKDAY = re.compile(
     r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b",
     re.IGNORECASE)
+_ANCHOR_STOPWORDS = frozenset({
+    "a", "an", "and", "as", "at", "by", "for", "from", "in", "is",
+    "it", "me", "my", "of", "on", "or", "said", "says", "that",
+    "the", "this", "to", "was", "within",
+})
 
 
 def _source_text(text: str) -> str | None:
@@ -83,6 +88,12 @@ def _measurements(text: str) -> list[tuple[str, str]]:
     return values
 
 
+def _comparison_anchors(text: str) -> set[str]:
+    """Require a shared subject/action cue before comparing same-unit values."""
+    return {token for token in re.findall(r"[a-z]+", text.casefold())
+            if len(token) > 2 and token not in _ANCHOR_STOPWORDS}
+
+
 def compare_source_claim(text: str) -> dict[str, Any]:
     """Return a grounded supported/contradicted/insufficient comparison.
 
@@ -101,12 +112,14 @@ def compare_source_claim(text: str) -> dict[str, Any]:
 
     source_values = _measurements(source)
     claim_values = _measurements(claim)
+    anchored = bool(_comparison_anchors(source)
+                    & _comparison_anchors(claim))
     source_by_kind: dict[str, set[str]] = {}
     for kind, value in source_values:
         source_by_kind.setdefault(kind, set()).add(value)
     matched = []
     conflicts = []
-    for kind, value in claim_values:
+    for kind, value in (claim_values if anchored else []):
         available = source_by_kind.get(kind)
         if not available:
             continue
@@ -118,7 +131,7 @@ def compare_source_claim(text: str) -> dict[str, Any]:
     if conflicts:
         status = "contradicted"
         verdict = "not supported by the supplied source"
-    elif matched:
+    elif matched and anchored:
         status = "supported"
         verdict = "supported by the supplied source"
     else:
