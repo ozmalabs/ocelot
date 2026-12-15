@@ -15,19 +15,23 @@ measurable even after charging for learning, lookup, feedback and repair.
 ### Current checkpoint — 2026-12-15
 
 The planner module passed on `920a2208` (`66 passed in 608.19s`). The
-setup-attributed expanded ledger passed twice on working trees based on
-`8ddf99e9` and `6e7356c5` (most recent focused run: `1 passed in 622.50s`),
-with native extension SHA-256
+setup-attributed expanded ledger passed three times on working trees based on
+`8ddf99e9`, `6e7356c5` and `61f2595a` (most recent focused run:
+`1 passed in 612.02s`), with native extension SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. It
 reproduced the 11-target graph-progress counts (286 source-assisted vs 396
 independent-local), graph node deltas (12,485/12,760), edge deltas
 (36,828/37,356), and planner expansions (22/44). With measured inter-fixpoint
 residuals and role-attributed setup imports/fixpoints included, the latest
-partial wall sums are 75.083s source-assisted vs 82.139s independent-local, a
-7.056s margin. The preceding expanded run measured 75.797s vs 81.732s, a
-5.935s margin. Absolute times varied materially; both are partial comparisons
-and do not establish total-work break-even. Remaining uninstrumented revision work,
-other graph/setup phases, parent-only recovery and teacher/human effort remain
+partial wall sums are 72.981s source-assisted vs 79.091s independent-local, a
+6.111s margin. The two preceding runs measured 75.083s vs 82.139s and
+75.797s vs 81.732s. Absolute times varied materially; these are partial
+comparisons and do not establish total-work break-even. Each of 11 added
+targets saved 2 native actions across two held-out plans (1 per plan on
+average), but the initial acquisition deficit remained: cumulative actions
+including measured recovery were 157 source-assisted vs 158 independent-local
+at the 11-target crossover. Remaining uninstrumented revision work, other
+graph/setup phases, parent-only recovery and teacher/human effort remain
 outside the arm sums. See “Repeat the partial wall comparison” for run records.
 
 In the underlying lifecycle measurements, the acquired source family retrieves
@@ -90,7 +94,7 @@ graph firing, teacher/developer effort and other setup, and therefore keeps
 
 The repeated-use trial now performs graph-native retrieval on both arms for
 all 44 invocations across 11 additional target models. Every call sees 1,576
-bindings in the population and resolves one eligible exact match. The six
+bindings in the population and resolves one eligible exact match. The seven
 latest integrated runs measured 286 source-assisted versus 396
 independent-local graph rule-progress steps, 12,485 versus 12,760 graph nodes,
 36,828 versus 37,356 graph edges, and 22 versus 44 planner expansions.
@@ -100,21 +104,26 @@ call, with one model-eligible and one exact binding. Across those six calls,
 the source-assisted vs independent-local arm records 13 vs 12 resolver
 rule-progress steps, 26 vs 24 total invocation rule steps, identical
 12-node/48-edge resolution deltas and identical 48-node/96-edge total
-invocation deltas. In the latest focused run, resolution took 2.097 vs 2.109
-seconds and total invocation took 6.352 vs 6.521 seconds in an earlier run.
-For the 11 additional targets, measured acquisition, arm import and invocation
-phases were 60.482 vs 63.744 seconds in the latest focused run. Its expanded
-partial measured wall sum was 75.083 vs 82.139 seconds. It includes
+invocation deltas. In the latest focused run, the initial six-call invocation
+totals were 6.179 vs 6.223 seconds. For the 11 additional targets, measured
+acquisition, arm import and invocation phases were 58.703 vs 61.272 seconds.
+Its expanded partial measured wall sum was 72.981 vs 79.091 seconds. It includes
 revision-evidence replay, attributed revision fixpoints, setup import/fixpoint
-work and paired recovery; parent-only recovery remains separate. Six latest runs
+work and paired recovery; parent-only recovery remains separate. Seven latest runs
 match node, edge, action and graph
 rule-progress vectors; an older run's graph rule-progress counts (297/385)
 differ from these runs (286/396). These single-host times remain diagnostic, not
 portable latency claims. The action-only results remain 141 source-assisted
 vs 142 independent-local actions after 11 additional targets, or 157 vs 158
 with the separately measured recovery actions. This includes measured
-retrieval in both the initial and additional target calls. These work
-dimensions remain separate rather than collapsed into an unsupported
+retrieval in both the initial and additional target calls. Each additional
+target covers two held-out plans and counts 6 source-assisted vs 8
+independent-local native actions, a net 2 actions saved per target or an
+average of 1 per held-out plan. This amortized per-plan action count does not
+include the initial acquisition deficit: after 11 added targets, cumulative
+measured actions including revision recovery are 157 source-assisted vs 158
+independent-local. It is not a wall-time or total-work break-even result. These
+work dimensions remain separate rather than collapsed into an unsupported
 total-work score.
 
 **Next:** attribute revision-construction wall time and graph/setup work
@@ -144,6 +153,18 @@ reuse in the measured components, while total wall times vary. This is not
 total-work break-even: revision work outside the measured intervals, other
 graph/setup phases, parent-only recovery and teacher/human effort remain
 unaccounted or separate.
+
+The next repeat passed on the working tree based on `61f2595a` (`1 passed in
+612.02s`) with the same native extension SHA-256. Partial totals were 72.981s
+source-assisted vs 79.091s independent-local, a 6.111s margin; the 11-target
+slice was 58.703s vs 61.272s. Per-target action accounting now records 6 vs 8
+native actions across two held-out plans (2 saved per target, 1 per plan on
+average) for every added target. The 21-action initial deficit is offset at
+the 11-target crossover; after equal measured revision-recovery actions, totals
+are 157 vs 158. Graph progress, node and edge deltas, and planner expansions
+remain 286/396, 12,485/12,760, 36,828/37,356, and 22/44. Python compilation
+and `git diff --check` passed. These remain partial and host-sensitive results;
+`full_work_accounting_complete=false`.
 
 The setup-fixpoint phases were split by arm on the working tree based on
 `8ddf99e9`. The focused lifecycle passed (`1 passed in 627.66s`) with native

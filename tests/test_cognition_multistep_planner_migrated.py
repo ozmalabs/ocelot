@@ -5344,9 +5344,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                    run["resolution_rule_progress_steps"] > 0
                    for run in source_runs + local_runs)
         assert unrelated_qualified_count == 0
+        source_counted_native_actions = len(target_package["steps"]) + sum(
+            run["native_actions"] for run in source_runs)
+        local_counted_native_actions = (
+            len(target_package["steps"]) + len(local_package["steps"]) +
+            sum(run["native_actions"] for run in local_runs))
         domain_cost = {
             "model_id": model_id,
             "frozen_context_ids": contexts,
+            "matched_held_out_plan_count": len(contexts),
             "target_acquisition_native_actions": len(target_package["steps"]),
             "independent_second_history_native_actions": len(local_package["steps"]),
             "target_acquisition_wall_seconds": target_acquisition_wall_seconds,
@@ -5402,11 +5408,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 run["graph_edge_delta"] for run in source_runs),
             "independent_local_invocation_graph_edge_delta": sum(
                 run["graph_edge_delta"] for run in local_runs),
-            "source_assisted_counted_native_actions": len(target_package["steps"]) +
-                sum(run["native_actions"] for run in source_runs),
-            "independent_local_counted_native_actions": (
-                len(target_package["steps"]) + len(local_package["steps"]) +
-                sum(run["native_actions"] for run in local_runs)),
+            "source_assisted_counted_native_actions": source_counted_native_actions,
+            "independent_local_counted_native_actions": local_counted_native_actions,
+            "net_native_action_savings_vs_independent_local": (
+                local_counted_native_actions - source_counted_native_actions),
+            "mean_native_action_savings_per_held_out_plan": (
+                (local_counted_native_actions - source_counted_native_actions) /
+                len(contexts)),
             "target_receipt_learning_rule_steps": target_package[
                 "receipt_learning_graph_rule_progress_steps"],
             "independent_receipt_learning_rule_steps": local_package[
@@ -5425,6 +5433,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         }
         assert domain_cost["source_assisted_counted_native_actions"] == 6
         assert domain_cost["independent_local_counted_native_actions"] == 8
+        assert domain_cost["matched_held_out_plan_count"] == 2
+        assert domain_cost["net_native_action_savings_vs_independent_local"] == 2
+        assert domain_cost["mean_native_action_savings_per_held_out_plan"] == 1
         assert domain_cost["unrelated_qualified_binding_count"] == 0
         repeated_domain_costs.append(domain_cost)
         repeated_source_actions += domain_cost["source_assisted_counted_native_actions"]
@@ -5521,6 +5532,19 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "additional_target_model_ids": tuple(cost["model_id"]
                                                   for cost in repeated_domain_costs),
             "matched_contexts_per_target": 2,
+            "per_target_native_action_savings": tuple({
+                "model_id": cost["model_id"],
+                "matched_held_out_plan_count": cost[
+                    "matched_held_out_plan_count"],
+                "source_assisted_native_actions": cost[
+                    "source_assisted_counted_native_actions"],
+                "independent_local_native_actions": cost[
+                    "independent_local_counted_native_actions"],
+                "net_native_action_savings_vs_independent_local": cost[
+                    "net_native_action_savings_vs_independent_local"],
+                "mean_native_action_savings_per_held_out_plan": cost[
+                    "mean_native_action_savings_per_held_out_plan"],
+            } for cost in repeated_domain_costs),
             "source_assisted_initial_native_actions": 75,
             "independent_local_initial_native_actions": 54,
             "source_assisted_measured_recovery_native_actions":
