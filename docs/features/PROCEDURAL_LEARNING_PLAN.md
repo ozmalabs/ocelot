@@ -12,6 +12,20 @@ procedure that a lower order can execute. A subsequent plan can invoke that
 procedure as one operation. The amount of deliberation saved should be
 measurable even after charging for learning, lookup, feedback and repair.
 
+### Current checkpoint — 2026-12-15
+
+The acquired parent, source-family and independent-local procedures now pass
+through graph-native goal retrieval in the paired relational sink trial
+(`1 passed in 599.21s` on revision `7ee34a6bc9ab6766a0594a6b426cf8011fe837c8`,
+native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`). Each
+arm resolved one isolated qualified binding without a call-supplied binding
+edge, then preserved request-specific authorization and receipt-backed
+relational observations. Ambiguous retrieval is covered separately by graph
+tests. Next: measure end-to-end retrieval and graph costs on matched arms and
+continue held-out cross-domain revision transfer; full-work accounting and
+developmental evidence remain open.
+
 ### Scope priority
 
 The remaining objective is reusable, revisable procedure structure. A procedure
@@ -248,6 +262,22 @@ The teaching-plan
 later-learning/reload and mistaken-teacher checks remain distinct evidence;
 this joined sink comparison does not establish compounding, broad relational
 sensitivity or a reuse break-even point.
+
+#### Acquired goal retrieval in the paired relational trial, 2026-12-15
+
+The three acquired cell-model arms (immutable parent, source-family revision
+and independent-local revision) now enter the paired sink comparison without
+a `calls_through_binding` edge. Each call supplies only target model, entry
+state and goal state. In each isolated arm, the resolver selected the expected
+receipt-qualified binding with one exact match; the resulting action still
+passed through the native request-specific authorization and receipt path.
+The dependent and non-dependent contexts retained their distinct facts and
+observed consequences for each arm. This integration fixture isolates one
+qualified binding per arm to test successful evidence-derived retrieval; it
+does not establish automatic preference among competing same-signature
+procedures. The graph tests cover ambiguous exact-match abstention. The fixture
+took 599.21 seconds, longer than the prior 534.33-second run. Candidate counts
+are recorded, but retrieval runtime and total graph work remain unmeasured.
 
 #### Add independent-local arm to acquired relational comparison, 2026-12-15
 

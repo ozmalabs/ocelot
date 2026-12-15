@@ -3555,7 +3555,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     def invoke_frozen_simplification_case(binding, model_id, action_prefix,
                                           context_id, epoch, scenario, procedure_kind,
                                           participant_depends_on_last_unit=False,
-                                          relational_trial=False):
+                                          relational_trial=False,
+                                          retrieve_binding=False):
         child = fork_world_adapter(simplified_transfer_assembly)
         child_mode = child.s.nodes("NetworkModeState")[0]
         for operation in (f"prepare_{action_prefix}", f"inspect_{action_prefix}",
@@ -3581,10 +3582,53 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "entry_state_key": entry, "goal_state_key": "goal",
             "allow_parent_fallback_on_no_change": procedure_kind == "revision",
         })
+        retrieval_evidence = {}
+        if retrieve_binding:
+            # Isolate one already-qualified arm so this call tests evidence-
+            # derived matching without embedding the binding edge in the call.
+            # Ambiguous multi-binding behavior is covered by the graph tests.
+            policy = child.s.nodes("ProcessLiftingPolicy")[0]
+            child.inner.set_attr(
+                policy, "evidence_derived_call_binding_selection_enabled", 1.0)
+            selected_binding_id = child.s.node(binding)["attrs"]["binding_id"]
+            eligible_bindings = []
+            for candidate in child.inner.neighbours(
+                    child.agent, "has_procedure_program_binding"):
+                candidate_attrs = child.s.node(candidate)["attrs"]
+                if candidate_attrs.get("target_model_id") != model_id:
+                    continue
+                if candidate_attrs.get("execution_eligible") is True and \
+                        candidate_attrs.get("executable") is True and \
+                        candidate_attrs.get("status") == "target_qualified":
+                    eligible_bindings.append(candidate)
+                    if candidate_attrs.get("binding_id") != selected_binding_id:
+                        child.inner.set_attr(candidate, "execution_eligible", False)
+            assert any(child.s.node(candidate)["attrs"].get("binding_id") ==
+                       selected_binding_id for candidate in eligible_bindings)
+            child.inner.set_attr(call, "target_model_id", model_id)
         child.inner.add_edge_unchecked(child.agent,
                                        "has_procedure_call_request", call)
-        child.inner.add_edge_unchecked(call, "calls_through_binding", binding)
+        if not retrieve_binding:
+            child.inner.add_edge_unchecked(call, "calls_through_binding", binding)
         _run_to_fixpoint(child)
+        if retrieve_binding:
+            selected = child.inner.neighbours(call, "calls_through_binding")
+            assert selected == [binding], {
+                "context": context_id,
+                "selected": [child.s.node(item)["attrs"] for item in selected],
+                "call": child.s.node(call)["attrs"],
+            }
+            call_attrs = child.s.node(call)["attrs"]
+            assert call_attrs["binding_retrieval_status"] == "selected_unique"
+            retrieval_evidence = {
+                "binding_retrieval_status": call_attrs["binding_retrieval_status"],
+                "retrieval_binding_population_count": call_attrs[
+                    "retrieval_binding_population_count"],
+                "retrieval_model_eligible_count": call_attrs[
+                    "retrieval_model_eligible_count"],
+                "retrieval_exact_match_count": call_attrs[
+                    "retrieval_exact_match_count"],
+            }
         actions = []
 
         def execute_until_terminal(active_call):
@@ -3688,6 +3732,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 child.s.node(report)["attrs"].get("last_verified_state_key") !=
                 child.s.node(report)["attrs"].get("expected_state_key")
                 for report in failure_reports),
+            **retrieval_evidence,
         }
 
     matrix_bindings = {
@@ -3771,17 +3816,17 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             cell_bindings["parent"], "cell-model", "cell",
             f"cell-model:relational-pair:{index}:parent", 1000.0 + index,
             "ordinary", "parent", participant_depends_on_last_unit=participant_depends,
-            relational_trial=True))
+            relational_trial=True, retrieve_binding=True))
         relational_revision_runs.append(invoke_frozen_simplification_case(
             cell_bindings["source-family"], "cell-model", "cell",
             f"cell-model:relational-pair:{index}:revision", 1004.0 + index,
             "ordinary", "revision", participant_depends_on_last_unit=participant_depends,
-            relational_trial=True))
+            relational_trial=True, retrieve_binding=True))
         relational_independent_local_runs.append(invoke_frozen_simplification_case(
             cell_bindings["independent-local"], "cell-model", "cell",
             f"cell-model:relational-pair:{index}:independent-local", 1008.0 + index,
             "ordinary", "revision", participant_depends_on_last_unit=participant_depends,
-            relational_trial=True))
+            relational_trial=True, retrieve_binding=True))
     for parent_run, revision_run in zip(relational_parent_runs,
                                         relational_revision_runs):
         assert parent_run["success"] and revision_run["success"]
@@ -3802,11 +3847,16 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         assert parent_profile["receipt_id"] and revision_profile["receipt_id"]
     for independent_run in relational_independent_local_runs:
         assert independent_run["success"]
+        assert independent_run["binding_retrieval_status"] == "selected_unique"
+        assert independent_run["retrieval_exact_match_count"] == 1
         assert len(independent_run["relational_profiles"]) == 1
         independent_profile = independent_run["relational_profiles"][0]
         assert independent_profile["request_matches"] and \
             independent_profile["receipt_matches"]
         assert independent_profile["authorization_consumed"]
+    assert all(run["binding_retrieval_status"] == "selected_unique" and
+               run["retrieval_exact_match_count"] == 1
+               for run in relational_parent_runs + relational_revision_runs)
     assert relational_parent_runs[0]["relational_profiles"][0]["fact"] != \
         relational_parent_runs[1]["relational_profiles"][0]["fact"]
     assert relational_parent_runs[0]["relational_profiles"][0]["consequence"] != \
@@ -3830,6 +3880,26 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "participant_depends_on_last_unit": bool(index),
             "parent_context_id": parent_run["context_id"],
             "revision_context_id": revision_run["context_id"],
+            "parent_binding_retrieval_status":
+                parent_run["binding_retrieval_status"],
+            "revision_binding_retrieval_status":
+                revision_run["binding_retrieval_status"],
+            "independent_local_binding_retrieval_status":
+                relational_independent_local_runs[index][
+                    "binding_retrieval_status"],
+            "parent_retrieval_candidate_counts": (
+                parent_run["retrieval_binding_population_count"],
+                parent_run["retrieval_model_eligible_count"],
+                parent_run["retrieval_exact_match_count"]),
+            "revision_retrieval_candidate_counts": (
+                revision_run["retrieval_binding_population_count"],
+                revision_run["retrieval_model_eligible_count"],
+                revision_run["retrieval_exact_match_count"]),
+            "independent_local_retrieval_candidate_counts": tuple(
+                relational_independent_local_runs[index][key]
+                for key in ("retrieval_binding_population_count",
+                            "retrieval_model_eligible_count",
+                            "retrieval_exact_match_count")),
             "parent_request_id": parent_profile["request_id"],
             "revision_request_id": revision_profile["request_id"],
             "parent_receipt_id": parent_profile["receipt_id"],
