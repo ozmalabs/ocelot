@@ -84,10 +84,21 @@ procedure sink observation. Thus this fixture now checks that weight-sensitive
 planner choice and compressed procedure consequence remain separate evidence
 channels; it does not establish that the procedures themselves choose between
 those weighted alternatives. No native artifact was rebuilt. The latest full
-planner module run and repeated acquired branch ledger now pass, but full-work
-accounting and the developmental gates remain open. Extend the paired branch
-comparison beyond its four-domain action-count tie, then instrument graph,
-planner, teacher and revision work before claiming total-work break-even.
+planner module run and repeated acquired branch ledger now pass. The paired
+branch comparison has since extended through five target domains: cumulative
+native action counts are 134 source-family vs. 139 independent-local. Separately,
+the 11-target repeated-use trial has shown a consistent measured wall-time
+advantage in its accounted components, with timing variation across runs. These
+results support cross-domain procedure reuse in the tested fixtures, and
+suggest its initial cost can be amortized with repeated use. They do not show
+total-work break-even: uninstrumented revision construction and graph/setup,
+plus teacher/human effort, remain outside or separate from the paired sums.
+Developmental gates also remain open: later-skill acquisition after reuse,
+independent judgment against a mistaken trusted teacher, and relational
+consequence retention through the acquired revision lifecycle are not yet
+established together. Next, attribute the remaining revision construction and
+graph/setup work by arm, then integrate acquired transfer with the developmental
+checks before making a broader cognitive-development claim.
 
 **New acquired-branch ledger:** the same four-context comparison now charges
 the source-family and independent-local branches in native actions. Both
