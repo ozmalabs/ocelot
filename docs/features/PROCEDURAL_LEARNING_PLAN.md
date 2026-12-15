@@ -31,10 +31,11 @@ Retrieval adds 120 rule-progress steps across 48 calls; native action and graph
 settlement counts remain equal. Wall-time differences are preliminary. The
 full-matrix run passed (`1 passed in 719.66s` on the working tree based at
 revision `9ad6fdb05375ab4aa780405dbed268e63559deaf`, native extension SHA-256
-`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`). Next:
-continue held-out acquired revision transfer and wider-coverage regression
-tests, then charge full work before estimating break-even. Developmental
-evidence remains open.
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`).
+Interior reuse is now also retrieved across target models, with the target
+prefix and suffix preserved. Continue held-out acquired revision transfer and
+wider-coverage regression tests, then charge full work before estimating
+break-even. Developmental evidence remains open.
 
 ### Scope priority
 
@@ -348,6 +349,26 @@ Validation: `1 passed in 719.66s` on the working tree based at revision
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`;
 `py_compile` and `git diff --check` passed. Whole-graph ambiguous-match
 abstention remains separately covered by the process-lifting suite.
+
+#### Interior segment reuse through goal retrieval, 2026-12-15
+
+The acquired source family is a two-step contiguous segment matched at target
+window start index 1. The cell and archive targets each execute a
+target-specific prefix, invoke the shared segment from its interior entry state
+to its interior subgoal using only target-model and state context, then execute
+the target-specific suffix to the overall goal. The calls resolve their
+receipt-qualified interior binding uniquely without a caller-supplied binding
+edge. Two further cell-task calls use the same retrieval path. The existing
+checks retain native authorizations, sink receipts and zero planner expansions
+for repeated use.
+
+Validation: the acquired lifecycle passed (`1 passed in 617.95s`) on the
+working tree based at revision
+`33f1963d73f414b0bf21d79dae27aa8133b27a25`, native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`;
+`py_compile` and `git diff --check` passed. This closes the call-time retrieval
+path for an interior shared segment in two target domains. It does not charge
+the full source-family construction, target adaptation or long-run work cost.
 
 #### Add independent-local arm to acquired relational comparison, 2026-12-15
 

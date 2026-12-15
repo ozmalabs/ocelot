@@ -6808,14 +6808,47 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     prefix_receipt = dispatch_target_operation("prepare_cell", "cell-entry",
                                                "parent-prefix-prepare-cell")
     assert prefix_receipt
+
+    def add_retrieved_call_binding(call, expected_binding):
+        retrieval_policy = assembly.s.nodes("ProcessLiftingPolicy")[0]
+        assembly.inner.set_attr(
+            retrieval_policy,
+            "evidence_derived_call_binding_selection_enabled", 1.0)
+        target_model_id = assembly.s.node(expected_binding)["attrs"][
+            "target_model_id"]
+        assembly.inner.set_attr(call, "target_model_id", target_model_id)
+        assembly.inner.add_edge_unchecked(
+            assembly.agent, "has_procedure_call_request", call)
+        retrieval_rule_progress_steps = _run_to_fixpoint(assembly)
+        selected_bindings = assembly.inner.neighbours(
+            call, "calls_through_binding")
+        call_attrs = assembly.s.node(call)["attrs"]
+        assert selected_bindings == [expected_binding], {
+            "call": call_attrs,
+            "expected_binding": assembly.s.node(expected_binding)["attrs"],
+            "selected_bindings": [assembly.s.node(node)["attrs"]
+                                  for node in selected_bindings],
+        }
+        assert call_attrs["binding_retrieval_status"] == "selected_unique"
+        assert call_attrs["retrieval_exact_match_count"] == 1
+        return {
+            "binding_id": assembly.s.node(expected_binding)["attrs"]["binding_id"],
+            "target_model_id": target_model_id,
+            "entry_state_key": call_attrs["entry_state_key"],
+            "goal_state_key": call_attrs["goal_state_key"],
+            "rule_progress_steps": retrieval_rule_progress_steps,
+            "retrieval_candidate_counts": (
+                call_attrs["retrieval_binding_population_count"],
+                call_attrs["retrieval_model_eligible_count"],
+                call_attrs["retrieval_exact_match_count"]),
+        }
+
     call = assembly.s.add_node("ProcedureCallRequest", {
         "call_id": "acquired-family-target-call", "status": "pending",
         "source_epoch": 17.0, "entry_state_key": "cell-entry",
         "goal_state_key": "cell-core-done",
     })
-    assembly.inner.add_edge_unchecked(assembly.agent, "has_procedure_call_request", call)
-    assembly.inner.add_edge_unchecked(call, "calls_through_binding", binding)
-    _run_to_fixpoint(assembly)
+    cell_interior_retrieval = add_retrieved_call_binding(call, binding)
     shared_actions = ("inspect_cell", "locate_cell")
     for expected_action in shared_actions:
         actions = assembly.inner.neighbours(call, "has_action_request")
@@ -6922,9 +6955,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "source_epoch": archive_epoch, "entry_state_key": "archive-entry",
         "goal_state_key": "archive-core-done",
     })
-    assembly.inner.add_edge_unchecked(assembly.agent, "has_procedure_call_request", archive_call)
-    assembly.inner.add_edge_unchecked(archive_call, "calls_through_binding", archive_binding)
-    _run_to_fixpoint(assembly)
+    archive_interior_retrieval = add_retrieved_call_binding(
+        archive_call, archive_binding)
     for expected_action in ("inspect_archive", "locate_archive"):
         pending = [node for node in assembly.inner.neighbours(archive_call, "has_action_request")
                    if assembly.s.node(node)["attrs"].get("status") == "selected"]
@@ -7198,9 +7230,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 "source_epoch": epoch, "entry_state_key": "cell-entry",
             "goal_state_key": "cell-core-done",
         })
-        assembly.inner.add_edge_unchecked(assembly.agent, "has_procedure_call_request", run_call)
-        assembly.inner.add_edge_unchecked(run_call, "calls_through_binding", binding)
-        _run_to_fixpoint(assembly)
+        retrieval_record = add_retrieved_call_binding(run_call, binding)
         receipts = [run_prefix]
         for expected_action in shared_actions:
             action = next(node for node in assembly.inner.neighbours(run_call, "has_action_request")
@@ -7243,6 +7273,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         ])
         return {"status": assembly.s.node(run_call)["attrs"]["status"],
                 "native_actions": len(receipts), "receipts": receipts,
+                "retrieval": retrieval_record,
                 "planner_expansions": len(assembly.s.nodes("CognitionPlanRequest"))}
 
     repeated_reuses = [run_reused_target_task(index) for index in range(2)]
@@ -7291,6 +7322,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "deliberative_expansions": 0,
             "native_action_count": treatment_action_count,
             "target_specific_prefix_suffix_actions": 3,
+            "interior_goal_retrieval": {
+                "cell": cell_interior_retrieval,
+                "archive": archive_interior_retrieval,
+                "repeated_cell_calls": tuple(
+                    run["retrieval"] for run in repeated_reuses),
+            },
             "full_target_action_count": treatment_action_count + 3,
             "acquisition_work": {
                 "planner_expansions": sum(
@@ -7330,7 +7367,27 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             },
         },
     }
-    assert comparison["family_enabled"] == {
+    interior_retrieval = comparison["family_enabled"]["interior_goal_retrieval"]
+    assert (interior_retrieval["cell"]["target_model_id"],
+            interior_retrieval["cell"]["entry_state_key"],
+            interior_retrieval["cell"]["goal_state_key"]) == (
+                "cell-model", "cell-entry", "cell-core-done")
+    assert (interior_retrieval["archive"]["target_model_id"],
+            interior_retrieval["archive"]["entry_state_key"],
+            interior_retrieval["archive"]["goal_state_key"]) == (
+                "archive-model", "archive-entry", "archive-core-done")
+    repeated_retrievals = interior_retrieval["repeated_cell_calls"]
+    assert len(repeated_retrievals) == 2
+    assert all(run["binding_id"] == interior_retrieval["cell"]["binding_id"] and
+               run["retrieval_candidate_counts"][-1] == 1 and
+               run["rule_progress_steps"] > 0 for run in repeated_retrievals)
+    assert all(record["retrieval_candidate_counts"][-1] == 1
+               for record in (interior_retrieval["cell"],
+                              interior_retrieval["archive"]))
+    family_enabled_without_retrieval_record = {
+        key: value for key, value in comparison["family_enabled"].items()
+        if key != "interior_goal_retrieval"}
+    assert family_enabled_without_retrieval_record == {
         "target_completed": True, "target_local_histories": 1,
         "deliberative_expansions": 0, "native_action_count": 2,
         "target_specific_prefix_suffix_actions": 3,
