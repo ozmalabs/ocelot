@@ -4540,6 +4540,33 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert set(revision_history_execution_costs_by_group) == {
         "source_family", "shared_target", "independent_local",
         "unrelated_source_control"}
+    revision_inter_fixpoint_residual_wall_by_group = {}
+    for group in sorted(revision_history_execution_costs_by_group):
+        gross = revision_inter_fixpoint_graph_work_by_group[group][
+            "gross_wall_seconds"]
+        recorded_execution = revision_history_execution_costs_by_group[group][
+            "wall_seconds"]
+        assert gross >= recorded_execution, {
+            "group": group, "gross_inter_fixpoint_seconds": gross,
+            "recorded_history_execution_seconds": recorded_execution,
+        }
+        revision_inter_fixpoint_residual_wall_by_group[group] = {
+            "gross_inter_fixpoint_wall_seconds": gross,
+            "recorded_history_execution_wall_seconds": recorded_execution,
+            "residual_wall_seconds": gross - recorded_execution,
+            "scope": (
+                "instrumented inter-fixpoint interval after subtracting "
+                "recorded source-program execution; includes graph writes "
+                "and Python orchestration"),
+        }
+    source_assisted_inter_fixpoint_residual = sum(
+        revision_inter_fixpoint_residual_wall_by_group[group][
+            "residual_wall_seconds"]
+        for group in ("source_family", "shared_target"))
+    independent_local_inter_fixpoint_residual = sum(
+        revision_inter_fixpoint_residual_wall_by_group[group][
+            "residual_wall_seconds"]
+        for group in ("independent_local", "shared_target"))
     revision_graph_phase_wall_by_arm = {
         "source_assisted": sum(revision_graph_costs[phase]["wall_seconds"]
                                 for phase in (
@@ -4608,6 +4635,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             dict(record) for record in revision_inter_fixpoint_graph_work),
         "revision_inter_fixpoint_graph_work_by_group":
             revision_inter_fixpoint_graph_work_by_group,
+        "revision_inter_fixpoint_residual_wall_by_group":
+            revision_inter_fixpoint_residual_wall_by_group,
+        "source_assisted_inter_fixpoint_residual_wall_seconds":
+            source_assisted_inter_fixpoint_residual,
+        "independent_local_inter_fixpoint_residual_wall_seconds":
+            independent_local_inter_fixpoint_residual,
         "revision_inter_fixpoint_graph_work_scope": (
             "net_graph_node_edge_deltas_between_instrumented_fixpoints; "
             "gross_wall_intervals_include_execution_and_python_orchestration; "
@@ -6120,6 +6153,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "independent_local_revision_history_execution":
             revision_history_execution_costs_by_group["independent_local"][
                 "wall_seconds"],
+        "source_assisted_inter_fixpoint_residual":
+            source_assisted_inter_fixpoint_residual,
+        "independent_local_inter_fixpoint_residual":
+            independent_local_inter_fixpoint_residual,
     }
     measured_partial_wall_comparison = {
         "source_assisted_seconds": (
@@ -6135,7 +6172,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             partial_wall_components[
                 "source_family_revision_history_execution"] +
             partial_wall_components[
-                "shared_target_revision_history_execution_charged_to_both_arms"]),
+                "shared_target_revision_history_execution_charged_to_both_arms"] +
+            partial_wall_components[
+                "source_assisted_inter_fixpoint_residual"]),
         "independent_local_seconds": (
             partial_wall_components[
                 "shared_target_histories_charged_to_both_arms"] +
@@ -6149,11 +6188,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             partial_wall_components[
                 "independent_local_revision_history_execution"] +
             partial_wall_components[
-                "shared_target_revision_history_execution_charged_to_both_arms"]),
+                "shared_target_revision_history_execution_charged_to_both_arms"] +
+            partial_wall_components[
+                "independent_local_inter_fixpoint_residual"]),
         "components": partial_wall_components,
         "scope": "matched_measured_components_only_not_total_work",
         "unaccounted": (
-            "uninstrumented_revision_work_outside_attributed_fixpoints",
+            "uninstrumented_revision_work_outside_measured_inter_fixpoint_windows",
             "parent_only_recovery_control_reported_separately_not_in_arm_sums",
             "other_graph_firing_and_setup_outside_reported_setup_fixpoints",
             "human_or_teacher_work"),
