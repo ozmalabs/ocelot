@@ -7606,3 +7606,28 @@ is still 09:10 AEDT, and the continuous worker is active and reporting
 `conversation_curriculum_no_open_gap` for the exhausted batch; no competing
 panel was launched. The live dispatch and post-reload Qwen-free transfer
 checks remain open.
+
+#### Preference-update proposal now has a replay path (2026-12-15, 11:57 AEDT)
+
+The current graph contains Qwen's earlier proposal `conversation preference
+update` (construction `139608`, evidence `139595`). Its pattern matches the new
+independent replay compiler, but Jabberwock marked the evidence ambiguous and
+did not stage a `LessonCandidate`; I did not force it into replay or adopt it.
+The new held-out evaluator checks three renamed option pairs across both
+time-first and cost-first corrections, numeric trade-offs, and abstention when
+the prior values are absent. The current consumer executes it only when a
+graph-adopted `conversation_preference_update` construction enables grounded
+dialogue context. The graph adoption rule now accepts its evaluator ID.
+
+Focused verification: 14 curriculum, dialogue, and construction-judgement
+tests pass; the preference evaluator cases are 4/4 in an isolated graph, and
+a route-level check confirms an adopted operation makes the dialogue context
+available to the existing graph-owned bulk consumer. This is test evidence,
+not a live learner result. At 11:57 AEDT Jabberwock is healthy with
+`work_pending=false`; batch `139098` has zero active requests, 25 selections,
+and 84 terminal requests. The old `conversation preference update` Qwen
+evidence remains ambiguous and unstaged. Next: safely reload these evaluator
+and seed changes, then let the scheduled fresh panel create the next graph
+selection. Verify a role-separated live request, let Jabberwock align/stage
+or reject the proposal, replay only if staged, and credit retention only after
+a successful adoption and distinct unseen Qwen-free transfer.

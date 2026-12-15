@@ -3,10 +3,12 @@ from __future__ import annotations
 
 from domains.grounded_multistep import execute_grounded_multistep
 from domains.teacher_construction_replay import (
+    BULK_CONVERSATION_OPERATION,
     _PREFERENCE_UPDATE_EVALUATOR_ID,
     _PREFERENCE_UPDATE_OPERATION,
     _evaluate_preference_update_cases,
     evaluate_pending,
+    record_bulk_conversation_route,
 )
 from substrate.world_adapter import WorldAdapter
 
@@ -40,6 +42,33 @@ def test_held_out_preference_evaluator_checks_two_axes_and_abstention():
 
     assert len(cases) == 4
     assert all(case["passed"] for case in cases), cases
+
+
+def test_adopted_preference_lesson_activates_graph_owned_dialogue_consumer():
+    adapter = WorldAdapter(seeds=())
+    try:
+        for operation in (BULK_CONVERSATION_OPERATION,
+                          _PREFERENCE_UPDATE_OPERATION):
+            adapter.s.add_node("LearnedInstructionConstruction", {
+                "status": "adopted", "operation": operation,
+                "name": operation, "pattern": "independently replayed",
+            })
+        adapter.add_inbound(
+            "Compare bus ($7, 65 minutes) and train ($12, 30 minutes). "
+            "Recommend the cheaper option.")
+        current = adapter.add_inbound(
+            "Actually, arriving quickly matters more to me than saving money.")
+
+        route = record_bulk_conversation_route(adapter, current)
+
+        assert route is not None
+        attrs = adapter.s.node(route)["attrs"]
+        assert "grounded_multi_step_instruction" in attrs["intent_families"]
+        assert attrs["grounded_context_turns"] == [
+            "Compare bus ($7, 65 minutes) and train ($12, 30 minutes). "
+            "Recommend the cheaper option."]
+    finally:
+        adapter.close()
 
 
 def test_qwen_preference_proposal_is_replayed_without_automatic_adoption():
