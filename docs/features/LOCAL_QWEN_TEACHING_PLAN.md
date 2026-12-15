@@ -7542,3 +7542,37 @@ the running daemon has not loaded this code change. On a safe drained reload,
 verify the first completion's exact transcript, request fingerprint, and
 history profile in live evidence, then evaluate a distinct unseen multi-turn
 episode Qwen-free after reload.
+
+#### The actual single-turn handoff defect (2026-12-15, 11:35 AEDT)
+
+The graph confirms the curriculum did select complete dialogue tasks; the
+failure was after selection. In batch `139098`, selections `139329`, `139580`,
+`139824`, `140072`, `140312`, `140566`, and `140816` each point to a source
+concern with four ordered `observed_dialogue` messages. Their initial teacher
+requests (`139341`, `139591`, `139835`, `140083`, `140323`, `140577`, and
+`140827`) had no `task_dialogue_required` or `task_dialogue`; for the early
+requests the recorded history profile was `none.v1`. So Qwen received the
+flattened instruction-context summary as one user prompt, not the actual
+user/Jabberwock trajectory as role-separated turns.
+
+The selector had inferred whether to carry an episode from a small set of
+dimension-name prefixes. That excluded real multi-turn labels such as
+`conversation preference update`, `conversation revision follow-up`, and
+`conversation code constraint follow-up`. I changed the handoff to treat an
+observed sequence of at least four messages as an episode regardless of its
+label, preserve the full ordered role/text sequence, and leave malformed
+episodes intact for the dispatcher's fail-closed validation instead of
+filtering or shifting turns. The regression fixture now uses the real
+unprefixed `conversation preference update` label; the focused suite passes
+8/8 and `py_compile`/`git diff --check` pass.
+
+This explains both meanings of “single turn”: Qwen still receives one
+stateless completion per graph request, but that completion will now contain
+the selected episode as ordered user/assistant messages. I have not yet
+reloaded the daemon or observed a live request carrying this corrected
+payload. No learning claim follows. The next action is a drained Jabberwock
+reload, then the next scheduled panel selection: verify transcript, digest,
+and `task_episode.v1`/`task_episode_plus_parent_exchanges.v1` provenance on
+the initial request and any clarification. Continue only with Jabberwock's
+judgment and then verify retained transfer on an unseen Qwen-free conversation
+after reload.
