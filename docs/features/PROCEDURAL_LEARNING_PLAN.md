@@ -188,6 +188,13 @@ Source-family training and acquisition, revision promotion and adaptation,
 binding lookup, uninstrumented graph firing, teacher/human effort and recovery
 remain incomplete, so `full_work_accounting_complete=false`.
 
+The complete planner module passed on revision
+`4d0bb2712fad9724b8c209a077f70387236d4b87` (`66 passed in 544.11s`),
+including the acquired lifecycle, simplification promotion and
+expansion/recovery cases that were previously reported as failures. This is
+module-level validation; it does not close total-work, cumulative break-even
+or developmental evidence gates.
+
 **Next:** charge source-family and target acquisition, revision/adaptation,
 binding lookup, graph firing and recovery on both source-assisted and
 independent-local arms, then repeat matched comparisons to estimate break-even.
@@ -4909,8 +4916,25 @@ and native artifact SHA-256
 
 This connects weighted planner choices and acquired parent/revision outcomes
 inside one evaluation, but it is not an independently repeated break-even
-trial or proof of general relational sensitivity. The earlier full planner
-module result (`60 passed, 4 failed`) has not been replaced by a full-module
-rerun; its four named cases have now passed in focused runs. Next, charge the
-source/revision investments and all per-arm adaptation, lookup, execution and
-recovery before comparing cumulative source-assisted and independent work.
+trial or proof of general relational sensitivity. At the time of this
+checkpoint, the earlier full planner module result (`60 passed, 4 failed`) had
+not yet been replaced by a full-module rerun; see the later full-module
+verification below. Next, charge the source/revision investments and all
+per-arm adaptation, lookup, execution and recovery before comparing
+cumulative source-assisted and independent work.
+
+#### Full planner module regression after paired-arm integration, 2026-12-15
+
+On revision `4d0bb2712fad9724b8c209a077f70387236d4b87`, the entire
+`tests/test_cognition_multistep_planner_migrated.py` module passed:
+`66 passed in 544.11s`. This includes the acquired parent/source-family/
+independent-local relational pair, weighted planner sink comparison, and the
+previously failing acquired lifecycle, simplification promotion and
+expansion/recovery tests. Native artifact SHA-256 remained
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
+
+The passing planner module does not establish full repository regression,
+complete effort accounting, repeated cost break-even, or the teaching-plan
+later-learning and reload requirements. Continue with measured acquisition,
+adaptation, lookup, execution, graph and recovery work across source-assisted
+and independent-local controls.
