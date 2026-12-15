@@ -10051,6 +10051,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     normal_ledger_actions = invoke_ledger(
         "ledger-normal", 110.0, False, qualification_mode="source_family",
         task_context_id="ledger-frozen-normal")
+    normal_ledger_local_actions = invoke_ledger(
+        "ledger-normal-local", 116.5, False, qualification_mode="independent_local",
+        task_context_id="ledger-frozen-normal")
     recovered_ledger_actions = invoke_ledger(
         "ledger-recovered-local", 111.0, True, qualification_mode="independent_local",
         task_context_id="ledger-frozen-recovered")
@@ -10118,6 +10121,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert [branch_adapter.s.node(action)["attrs"]["action_key"]
             for action in ledger_warmup_revision][0] == "prepare_ledger"
     assert len(normal_ledger_actions) == len(ledger_program)
+    assert len(normal_ledger_local_actions) == len(ledger_program)
     assert len(recovered_ledger_actions) == len(ledger_program) + 1
     assert len(recovered_ledger_source_actions) == len(ledger_program) + 1
     assert len(parent_normal_actions) == ledger_parent_step_count
@@ -10170,6 +10174,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                               *recovered_ledger_source_actions))
     invocation_receipts = [branch_adapter.s.node(action)["attrs"]["sink_receipt_id"]
                            for action in (*normal_ledger_actions,
+                                          *normal_ledger_local_actions,
                                           *recovered_ledger_actions,
                                           *recovered_ledger_source_actions,
                                           *parent_normal_actions,
@@ -10180,10 +10185,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         *(step["action"]["sink_receipt_id"]
           for step in independent_ledger_history["steps"])]
     assert len(invocation_receipts) == sum(map(len, (
-        normal_ledger_actions, recovered_ledger_actions,
+        normal_ledger_actions, normal_ledger_local_actions, recovered_ledger_actions,
         recovered_ledger_source_actions, parent_normal_actions, parent_blocked_actions,
         parent_unknown_actions, revision_unknown_actions)))
-    assert len(complete_onward_receipts) == 28 + len(parent_normal_actions) + \
+    assert len(complete_onward_receipts) == 32 + len(parent_normal_actions) + \
         len(parent_blocked_actions) + len(parent_unknown_actions) + \
         len(revision_unknown_actions)
     assert len(set(complete_onward_receipts)) == len(complete_onward_receipts)
@@ -10194,7 +10199,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     complete_onward_actions = [*onward_witness_actions, *ledger_failure_actions,
                                *ledger_adaptation_actions,
                                *(step["action"] for step in onward_target_history["steps"]),
-                               *normal_ledger_actions, *recovered_ledger_actions,
+                               *normal_ledger_actions, *normal_ledger_local_actions,
+                               *recovered_ledger_actions,
                                *recovered_ledger_source_actions,
                                *parent_normal_actions, *parent_blocked_actions,
                                *parent_unknown_actions, *revision_unknown_actions,
@@ -10206,6 +10212,67 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             branch_adapter.s.node(action)["attrs"].get("sink_receipt_id"))
         for action in complete_onward_actions]
     assert len(set(scoped_receipt_events)) == len(scoped_receipt_events)
+    ledger_source_family_heldout_actions = (
+        len(normal_ledger_actions) + len(recovered_ledger_source_actions))
+    ledger_independent_local_heldout_actions = (
+        len(normal_ledger_local_actions) + len(recovered_ledger_actions))
+    paired_ledger_branch_action_costs = {
+        "source_family_onward_witness_actions": len(onward_witness_actions),
+        "shared_ledger_acquisition_and_failure_actions": (
+            len(onward_target_history["steps"]) + len(ledger_failure_actions)),
+        "source_family_target_branch_witness_actions": 1,
+        "independent_local_second_main_history_actions": len(
+            independent_ledger_history["steps"]),
+        "independent_local_target_branch_witness_actions": 2,
+        "source_family_heldout_actions": ledger_source_family_heldout_actions,
+        "independent_local_heldout_actions": ledger_independent_local_heldout_actions,
+        "source_family_total_measured_actions": (
+            len(onward_witness_actions) + len(onward_target_history["steps"]) +
+            len(ledger_failure_actions) + 1 + ledger_source_family_heldout_actions),
+        "independent_local_total_measured_actions": (
+            len(onward_target_history["steps"]) + len(ledger_failure_actions) +
+            len(independent_ledger_history["steps"]) + 2 +
+            ledger_independent_local_heldout_actions),
+        "source_family_minus_independent_local_actions": 0,
+        "scope": "ledger onward target only; native actions; graph/planner firing and teacher effort excluded",
+        "full_work_accounting_complete": False,
+    }
+    paired_ledger_branch_action_costs[
+        "source_family_minus_independent_local_actions"] = (
+            paired_ledger_branch_action_costs["source_family_total_measured_actions"] -
+            paired_ledger_branch_action_costs["independent_local_total_measured_actions"])
+    assert paired_ledger_branch_action_costs[
+        "source_family_heldout_actions"] == \
+        paired_ledger_branch_action_costs["independent_local_heldout_actions"] == 9
+    assert paired_ledger_branch_action_costs["source_family_total_measured_actions"] == 18
+    assert paired_ledger_branch_action_costs["independent_local_total_measured_actions"] == 21
+    assert paired_ledger_branch_action_costs[
+        "source_family_minus_independent_local_actions"] == -3
+    ledger_cost_record = branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "archive-family-ledger-independent-local-action-costs",
+        "comparison_kind": "acquired_branch_onward_transfer_vs_independent_local",
+        **paired_ledger_branch_action_costs,
+        "source_family_heldout_contexts": (
+            "ledger-frozen-normal", "ledger-frozen-recovered"),
+        "independent_local_heldout_contexts": (
+            "ledger-frozen-normal", "ledger-frozen-recovered"),
+        "source_family_heldout_receipt_ids": tuple(
+            branch_adapter.s.node(action)["attrs"]["sink_receipt_id"]
+            for action in (*normal_ledger_actions, *recovered_ledger_source_actions)),
+        "independent_local_heldout_receipt_ids": tuple(
+            branch_adapter.s.node(action)["attrs"]["sink_receipt_id"]
+            for action in (*normal_ledger_local_actions, *recovered_ledger_actions)),
+        "all_heldout_receipts_verified": True,
+        "evidence_origin": "native_g3_matched_onward_branch_comparison",
+    })
+    ledger_cost_attrs = branch_adapter.s.node(ledger_cost_record)["attrs"]
+    assert len(set(ledger_cost_attrs["source_family_heldout_receipt_ids"])) == 9
+    assert len(set(ledger_cost_attrs["independent_local_heldout_receipt_ids"])) == 9
+    local_branch_artifact = json.loads(local_branch_artifact_path.read_text())
+    local_branch_artifact["paired_ledger_branch_action_costs"] = (
+        paired_ledger_branch_action_costs)
+    local_branch_artifact_path.write_text(json.dumps(
+        local_branch_artifact, indent=2, sort_keys=True))
     branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
         "evaluation_id": "archive-source-to-ledger-native-execution-costs",
         "comparison_kind": "acquired_revision_onward_native_execution_costs",
@@ -10216,6 +10283,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "ledger_failure_action_count": len(ledger_failure_actions),
         "ledger_adaptation_action_count": len(ledger_adaptation_actions),
         "ledger_normal_invocation_action_count": len(normal_ledger_actions),
+        "ledger_local_normal_invocation_action_count": len(normal_ledger_local_actions),
         "ledger_local_recovery_invocation_action_count": len(recovered_ledger_actions),
         "ledger_source_family_recovery_invocation_action_count": len(
             recovered_ledger_source_actions),
@@ -10238,6 +10306,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "distinct_raw_sink_receipt_id_count": len(set(complete_onward_receipts)),
         "raw_receipt_id_collision_count": raw_receipt_id_collision_count,
         "all_request_receipt_pairs_unique": True,
+        "paired_branch_action_cost_evaluation_id": ledger_cost_attrs["evaluation_id"],
         "evidence_origin": "native_g3_acquired_revision_onward_transfer",
     })
 

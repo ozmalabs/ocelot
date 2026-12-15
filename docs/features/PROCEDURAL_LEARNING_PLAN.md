@@ -106,6 +106,24 @@ does not establish break-even. The focused test passed on base `9ded32af`
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`; artifact:
 `/tmp/pytest-of-matt/pytest-1620/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
 
+The onward archive-to-ledger target is now paired against its independent-local
+branch on the same normal and blocked-recovery contexts. Each arm completes
+both contexts with 9 held-out actions. Charging 2 fresh archive source-witness
+actions, 6 shared ledger acquisition/failure actions, and one source-family
+target branch witness gives 18 measured actions for source-family. The local
+arm charges the same 6 shared actions, its second four-action main-path
+history, two local branch witnesses and 9 held-out actions, for 21. Across the
+archive and ledger targets together, the measured sums are 63 source-family
+actions and 52 independent-local actions. Thus the onward target recovers 3
+actions of the initial 14-action deficit, leaving an 11-action measured deficit
+after two targets. This is still partial action accounting, not total-work
+break-even. The paired onward comparison passed on base `a8d62898` (`1 passed
+in 614.12s`) with the same native extension SHA-256. Its artifact records both
+per-target ledgers at
+`/tmp/pytest-of-matt/pytest-1621/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`;
+the measured workspace artifact path may resolve through pytest's
+`pytest-current` symlink.
+
 The full planner module passed on the working tree based on `4b57f2c4`
 (`66 passed in 630.82s`); it has not been rerun on the current revision. The
 setup-attributed acquired lifecycle passed again on working-tree base
@@ -5779,5 +5797,7 @@ passed on base `9ded32af` in 613.71s; native extension SHA-256 was
 Next, repeat the complete action comparison across additional target domains
 with fixed matched contexts and consistent accounting for shared and
 arm-specific histories. Keep graph/planner and teacher work unmeasured until
-those costs are instrumented. Do not infer a break-even point from this
-single-target action ledger.
+those costs are instrumented. The archive plus ledger result remains an
+11-action deficit after two target domains; continue with a third acquired
+target and then expand the ledger toward the action-count crossover without
+calling that total-work break-even.
