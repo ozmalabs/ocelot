@@ -12897,13 +12897,19 @@ def test_simplified_first_step_falls_back_to_unique_parent_only_after_verified_n
     adapter.close()
 
 
-def test_expansion_and_simplification_compete_on_one_frozen_native_context_set():
+def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
+        tmp_path):
+    import hashlib
+    import json
+    import subprocess
+    from pathlib import Path
     from scripts.gen_process_lifting_seed import build as build_process_lifting_seed
     from scripts.gen_process_schema_seed import build as build_process_schema_seed
     from scripts.gen_response_inhibition_seed import build_seed as build_response_inhibition_seed
     from substrate.dsl import Lit
     from substrate.jsonio import term_to_json
     from substrate.world_adapter import WorldAdapter
+    from time import perf_counter
 
     adapter = WorldAdapter(seeds=())
     for seed in (build_process_schema_seed(), build_process_lifting_seed(),
@@ -13112,11 +13118,13 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
                    ("warmup-and-blocked", True, True)))
     variants = ("parent", "simplified", "expanded", "expanded_simplified")
 
+    source_acquisition_started = perf_counter()
     acquired_parent = _acquire_source_procedure_package(
         "paired-world-model", "paired-training-goal", "paired-parent-acquisition",
         [("warm_index", "s0", "prepared"),
          ("inspect_item", "prepared", "inspected"),
          ("locate_item", "inspected", "goal")])
+    source_acquisition_wall_seconds = perf_counter() - source_acquisition_started
     parent = _import_acquired_procedure_package(acquired_parent, adapter)
     parent_id = acquired_parent["definition"]["procedure_id"]
     parent_attrs = adapter.s.node(parent)["attrs"]
@@ -13126,6 +13134,7 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
 
     # Repeated verified failures generate the expansion's guard. The planner
     # supplies the recovery operation after this graph proposal.
+    expansion_proposal_started = perf_counter()
     expansion_binding = adapter.s.add_node("ProcedureProgramBinding", {
         "binding_id": "paired-expansion-source-binding",
         "status": "target_qualified", "target_procedure_id": parent_id,
@@ -13169,10 +13178,12 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
     expansion_proposal = expansion_proposals[0]
     expansion_proposal_attrs = adapter.s.node(expansion_proposal)["attrs"]
     assert expansion_proposal_attrs["counterexample_state_key"] == "blocked"
+    expansion_proposal_wall_seconds = perf_counter() - expansion_proposal_started
 
     # Plan the missing guarded operation from the observed counterexample to
     # the parent's expected successor. The branch operation comes from this
     # graph candidate rather than a fixture-selected action.
+    recovery_planning_started = perf_counter()
     _planner_adapter, recovery_request, recovery_budget = _graph_planner(
         [("blocked", "recover_item", "inspected", 2)],
         required_horizon=1.0, model_id="paired-recovery-model",
@@ -13198,7 +13209,9 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
     recovery_planner_expansions = adapter.s.node(recovery_request)["attrs"]["expanded_count"]
     assert recovery_planner_expansions == 1.0
     assert adapter.s.node(recovery_budget)["attrs"]["remaining"] < 16.0
+    recovery_planning_wall_seconds = perf_counter() - recovery_planning_started
 
+    simplification_proposal_started = perf_counter()
     ablation_runs = [
         run_variant("simplified", f"proposal-ablation-{suffix}", False, False,
                     145.0 + index)
@@ -13240,6 +13253,8 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
     assert [instruction[2] for instruction in proposed_simplification] == [
         "inspect_item", "locate_item"]
     assert proposed_simplification[0][3] == "s0"
+    simplification_proposal_wall_seconds = (
+        perf_counter() - simplification_proposal_started)
 
     variant_definitions = {}
     simplification_candidate = [
@@ -13298,6 +13313,7 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
     revision_graph_ready = (adapter.s.node_count(), adapter.s.edge_count())
 
     def run_definition(name, context_id, warmup_required, blocked, epoch, domain="cell"):
+        execution_started = perf_counter()
         definition = parent if name == "parent" else variant_definitions[name]
         attrs = adapter.s.node(definition)["attrs"]
         action_map, state_map = domain_bindings[domain]
@@ -13345,6 +13361,7 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
                 adapter.s.node(item["authorization"])["attrs"]["status"] == "consumed" and
                 adapter.s.node(item["observation"])["attrs"]["status"] == "verified"
                 for item in receipts),
+            "execution_wall_seconds": perf_counter() - execution_started,
         }
 
     runs = {
@@ -13354,11 +13371,13 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
                   in enumerate(cases)]
         for variant_index, variant in enumerate(variants)
     }
+    fallback_execution_started = perf_counter()
     fallback_runs = [run_variant("simplified_fallback", context_id,
                                  warmup_required, blocked,
                                  240.0 + case_index, domain)
                      for case_index, (context_id, warmup_required, blocked, domain)
                      in enumerate(cases)]
+    fallback_execution_wall_seconds = perf_counter() - fallback_execution_started
     execution_graph_ready = (adapter.s.node_count(), adapter.s.edge_count())
     for variant_runs in runs.values():
         assert all(run["receipts_verified"] for run in variant_runs)
@@ -13430,6 +13449,8 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
                 if not blocked),
             "native_action_count": sum(run["native_action_count"]
                                        for run in runs[name]),
+            "execution_wall_seconds": sum(
+                run["execution_wall_seconds"] for run in runs[name]),
         }
     fallback_reached = [run["goal_reached"] for run in fallback_runs]
     metrics["simplified_parent_fallback"] = {
@@ -13456,6 +13477,7 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
         "recovery_action_count": 0,
         "false_activation_count": 0,
         "native_action_count": sum(run["native_action_count"] for run in fallback_runs),
+        "execution_wall_seconds": fallback_execution_wall_seconds,
     }
     assert metrics["simplified"]["regressed_context_ids"] == (
         "cell-warmup-required", "record-warmup-required",
@@ -13530,6 +13552,18 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
         "recovery_planner_expanded_count": recovery_planner_expansions,
         "proposal_acquisition_action_count": len(proposal_acquisition_actions),
         "proposal_acquisition_unique_receipt_count": len(set(proposal_acquisition_receipts)),
+        "work_timing_seconds": {
+            "parent_source_acquisition": source_acquisition_wall_seconds,
+            "expansion_counterexample_and_proposal": expansion_proposal_wall_seconds,
+            "recovery_planner": recovery_planning_wall_seconds,
+            "simplification_ablation_and_proposal": simplification_proposal_wall_seconds,
+            "held_out_variant_execution": {
+                **{name: metrics[name]["execution_wall_seconds"]
+                   for name in variants},
+                "simplified_parent_fallback": fallback_execution_wall_seconds,
+            },
+            "scope": "single_host_fixture_diagnostics_not_paired_break_even",
+        },
         "revision_construction_graph_node_delta":
             revision_graph_ready[0] - proposal_graph_start[0],
         "revision_construction_graph_edge_delta":
@@ -13551,6 +13585,15 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
         "proposal_acquisition_unique_receipt_count"] == 6
     assert adapter.s.node(comparison)["attrs"]["variant_metrics"] == metrics
     comparison_attrs = adapter.s.node(comparison)["attrs"]
+    work_timing = comparison_attrs["work_timing_seconds"]
+    assert work_timing["parent_source_acquisition"] > 0
+    assert work_timing["expansion_counterexample_and_proposal"] > 0
+    assert work_timing["recovery_planner"] > 0
+    assert work_timing["simplification_ablation_and_proposal"] > 0
+    assert all(seconds > 0 for seconds in
+               work_timing["held_out_variant_execution"].values())
+    assert work_timing["scope"] == \
+        "single_host_fixture_diagnostics_not_paired_break_even"
     assert comparison_attrs["revision_construction_graph_node_delta"] > 0
     assert comparison_attrs["revision_construction_graph_edge_delta"] > 0
     assert comparison_attrs["heldout_execution_graph_node_delta"] >= 3 * sum(
@@ -13570,6 +13613,32 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
     assert adapter.inner.neighbours(
         variant_definitions["expanded_simplified"], "revises_procedure") == [
             variant_definitions["expanded"]]
+    native_extension = (Path(__file__).resolve().parents[1] /
+                        "runners/dsl/python/substrate_rs/_native.abi3.so")
+    native_sha256 = (hashlib.sha256(native_extension.read_bytes()).hexdigest()
+                     if native_extension.exists() else None)
+    working_tree_base_revision = subprocess.check_output(
+        ["git", "rev-parse", "--short", "HEAD"], text=True).strip()
+    (tmp_path / "paired_frozen_revision_work.json").write_text(json.dumps({
+        "working_tree_base_revision": working_tree_base_revision,
+        "native_extension_sha256": native_sha256,
+        "comparison_kind": comparison_attrs["comparison_kind"],
+        "parent_version_id": comparison_attrs["parent_version_id"],
+        "candidate_version_ids": comparison_attrs["candidate_version_ids"],
+        "frozen_context_ids": comparison_attrs["frozen_context_ids"],
+        "target_domain_ids": comparison_attrs["target_domain_ids"],
+        "variant_metrics": metrics,
+        "proposal_acquisition_action_count": len(proposal_acquisition_actions),
+        "work_timing_seconds": work_timing,
+        "revision_construction_graph_node_delta": comparison_attrs[
+            "revision_construction_graph_node_delta"],
+        "revision_construction_graph_edge_delta": comparison_attrs[
+            "revision_construction_graph_edge_delta"],
+        "heldout_execution_graph_node_delta": comparison_attrs[
+            "heldout_execution_graph_node_delta"],
+        "heldout_execution_graph_edge_delta": comparison_attrs[
+            "heldout_execution_graph_edge_delta"],
+    }, indent=2, sort_keys=True))
     adapter.close()
 
 

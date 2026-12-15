@@ -2078,8 +2078,11 @@ margin. Keep both mechanisms opt-in until those gates are complete.
 #### Frozen expansion and simplification comparison, 2026-12-16
 
 `test_expansion_and_simplification_compete_on_one_frozen_native_context_set`
-passed on revision `72414c13` (`1 passed in 0.37s`). The same parent and
-graph-proposed candidate structures were evaluated on 16 native-sink cases:
+passed after timing instrumentation on working tree base `54b87dd2`
+with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`
+(`1 passed in 1.23s`, 0.29s pytest call). The same parent and graph-proposed
+candidate structures were evaluated on 16 native-sink cases:
 four contexts each in cell, record, archive and specimen domains. The graph
 proposed an expansion from two verified blocked-state failures and a
 simplification from two successful ablations; both candidates remained
@@ -2097,6 +2100,19 @@ recovery activations. Each released action had a consumed authorization,
 distinct receipt and verified sink observation. The evaluator reports coverage,
 regressions, false activations, action counts, graph deltas and six proposal
 acquisition actions.
+
+Each run writes a `paired_frozen_revision_work.json` artifact to pytest's
+temporary directory. The latest records parent acquisition (0.0125s),
+counterexample/proposal work (0.00091s), recovery planning (0.00696s),
+simplification ablation/proposal (0.00134s), and held-out execution by variant
+(parent 0.00343s, simplified 0.00169s, expanded 0.00466s, combined 0.00235s,
+simplified-parent fallback 0.00317s). Across two instrumented artifact runs,
+parent acquisition varied from 0.0125–0.0151s, recovery planning from
+0.00696–0.00751s, and expansion execution from 0.00466–0.00556s. Graph deltas
+were 45 nodes/79 edges for revision construction and 552 nodes/368 edges for
+held-out execution. These are one-host fixture diagnostics, not comparable
+total-work or break-even estimates; the separate phases do not charge all
+Python orchestration or human/teacher work.
 
 This is evidence that a graph-proposed expansion can widen coverage across
 four surface-renamed fixture domains without regressing the tested parent
