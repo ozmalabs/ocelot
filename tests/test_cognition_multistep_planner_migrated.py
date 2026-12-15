@@ -4498,7 +4498,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                                           if phase.startswith("unrelated_source_")),
     }
     capture_revision_inter_fixpoint_graph_work(
-        "after_weighted_planner_and_recovery_before_cost_aggregation")
+        "after_weighted_planner_and_followup_before_cost_aggregation")
     revision_inter_fixpoint_graph_work_by_group = {}
     for record in revision_inter_fixpoint_graph_work:
         phase = record["window"]
@@ -4508,8 +4508,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             group = "unassigned_four_domain_retrieval_comparison"
         elif phase.startswith("after_acquired_relational_pair"):
             group = "unassigned_acquired_relational_pair"
-        elif phase.startswith("after_weighted_planner_and_recovery"):
-            group = "unassigned_weighted_planner_and_recovery"
+        elif phase.startswith("after_weighted_planner_and_followup"):
+            group = "unassigned_weighted_planner_followup"
         elif phase.startswith("unrelated_source_"):
             group = "unrelated_source_control"
         elif phase.startswith("independent_") or \
@@ -4699,6 +4699,73 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "role invocations; residual covers evidence assembly and other "
             "test/graph overhead and remains unassigned by arm"),
     }
+    frozen_matrix_wall_by_arm = {
+        arm: cost["invocation_wall_seconds"]
+        for arm, cost in frozen_16_context_invocation_cost_by_arm.items()}
+    frozen_matrix_measured_wall_seconds = sum(frozen_matrix_wall_by_arm.values())
+    frozen_matrix_gross_wall_seconds = revision_inter_fixpoint_graph_work_by_group[
+        "unassigned_frozen_16_context_matrix"]["gross_wall_seconds"]
+    assert frozen_matrix_gross_wall_seconds >= frozen_matrix_measured_wall_seconds, {
+        "gross_frozen_matrix_wall_seconds": frozen_matrix_gross_wall_seconds,
+        "measured_invocation_wall_seconds": frozen_matrix_measured_wall_seconds,
+        "invocation_wall_by_arm": frozen_matrix_wall_by_arm,
+    }
+    frozen_matrix_wall_accounting = {
+        "gross_inter_fixpoint_wall_seconds": frozen_matrix_gross_wall_seconds,
+        "measured_invocation_wall_seconds": frozen_matrix_measured_wall_seconds,
+        "measured_invocation_wall_by_arm": frozen_matrix_wall_by_arm,
+        "residual_wall_seconds": frozen_matrix_gross_wall_seconds -
+            frozen_matrix_measured_wall_seconds,
+        "scope": (
+            "48 parent/source-family/independent-local invocations are measured; "
+            "remaining interval includes test orchestration and graph/evidence "
+            "work not assigned by arm"),
+    }
+    four_domain_retrieval_gross_wall_seconds = revision_inter_fixpoint_graph_work_by_group[
+        "unassigned_four_domain_retrieval_comparison"]["gross_wall_seconds"]
+    four_domain_retrieval_invocation_wall_seconds = four_domain_retrieval_summary[
+        "invocation_wall_seconds"]
+    assert four_domain_retrieval_gross_wall_seconds >= (
+        four_domain_retrieval_invocation_wall_seconds), {
+            "gross_four_domain_retrieval_wall_seconds":
+                four_domain_retrieval_gross_wall_seconds,
+            "measured_retrieval_invocation_wall_seconds":
+                four_domain_retrieval_invocation_wall_seconds,
+        }
+    four_domain_retrieval_wall_accounting = {
+        "gross_inter_fixpoint_wall_seconds":
+            four_domain_retrieval_gross_wall_seconds,
+        "retrieved_invocation_count": four_domain_retrieval_summary["run_count"],
+        "retrieved_invocation_wall_seconds":
+            four_domain_retrieval_invocation_wall_seconds,
+        "residual_wall_seconds": four_domain_retrieval_gross_wall_seconds -
+            four_domain_retrieval_invocation_wall_seconds,
+        "scope": (
+            "48 retrieved calls; explicit-binding controls ran in the preceding "
+            "frozen matrix window and are not included here"),
+    }
+    weighted_planner_followup_gross_wall_seconds = (
+        revision_inter_fixpoint_graph_work_by_group[
+            "unassigned_weighted_planner_followup"]["gross_wall_seconds"])
+    weighted_planner_wall_seconds = sum(
+        run["invocation_wall_seconds"] for run in weighted_planner_runs)
+    assert weighted_planner_followup_gross_wall_seconds >= (
+        weighted_planner_wall_seconds), {
+            "gross_weighted_planner_followup_wall_seconds":
+                weighted_planner_followup_gross_wall_seconds,
+            "measured_weighted_planner_wall_seconds": weighted_planner_wall_seconds,
+        }
+    weighted_planner_followup_wall_accounting = {
+        "gross_inter_fixpoint_wall_seconds":
+            weighted_planner_followup_gross_wall_seconds,
+        "measured_weighted_planner_call_count": len(weighted_planner_runs),
+        "measured_weighted_planner_wall_seconds": weighted_planner_wall_seconds,
+        "residual_wall_seconds": weighted_planner_followup_gross_wall_seconds -
+            weighted_planner_wall_seconds,
+        "scope": (
+            "two weight-varied planner sink runs are timed; remaining interval "
+            "covers follow-up evidence/graph work and remains unassigned by arm"),
+    }
     planner_parent_revision_work = {
         "planner_native_actions": sum(run["action_count"]
                                        for run in weighted_planner_runs),
@@ -4708,6 +4775,14 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             paired_relational_sink_invocation_wall_by_role,
         "acquired_relational_pair_wall_accounting":
             acquired_relational_pair_wall_accounting,
+        "validation_window_wall_accounting": {
+            "frozen_16_context_matrix": frozen_matrix_wall_accounting,
+            "four_domain_retrieval": four_domain_retrieval_wall_accounting,
+            "acquired_relational_pair": acquired_relational_pair_wall_accounting,
+            "weighted_planner_followup":
+                weighted_planner_followup_wall_accounting,
+            "full_work_accounting_complete": False,
+        },
         "parent_native_actions": relational_parent_runs[1]["native_actions"],
         "revision_native_actions": relational_revision_runs[1]["native_actions"],
         "independent_local_native_actions": sum(
