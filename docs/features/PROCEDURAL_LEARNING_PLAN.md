@@ -14,27 +14,28 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-15
 
-On revision `0a449198`, a fresh focused lifecycle rerun passed
-(`1 passed in 598.54s`) with native extension SHA-256
-`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
-It reproduced the 11-target graph-progress counts (286 source-assisted vs 396
+The current planner test revision is `920a2208` (full module: `66 passed in
+608.19s`). Its focused acquired lifecycle also passed (`1 passed in 600.21s`)
+with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. It
+reproduced the 11-target graph-progress counts (286 source-assisted vs 396
 independent-local), graph node and edge deltas (12,485/12,760 and
 36,828/37,356), and planner expansions (22/44). The refreshed partial measured
-wall sum is 71.692s source-assisted vs 76.954s independent-local, a 5.262s
-margin. Prior measured margins were 5.571s, 5.821s and 5.898s; thus the
-direction persisted across these runs while magnitude varied. This remains a
-partial ledger: revision construction, some setup/graph work, parent-only
-recovery, and teacher/human effort are not fully assigned, so it does not
-establish total-work break-even. See “Repeat the partial wall comparison” for
-the run record.
+wall sum is 72.086s source-assisted vs 77.298s independent-local, a 5.212s
+margin. Earlier margins were 5.262s, 5.571s, 5.821s and 5.898s; reuse remains
+directionally favorable across these runs while the margin varies. This
+remains a partial ledger: revision construction, some setup/graph work,
+parent-only recovery, and teacher/human effort are not fully assigned, so it
+does not establish total-work break-even. See “Repeat the partial wall
+comparison” for the run record.
 
 In the underlying lifecycle measurements, the acquired source family retrieves
 an interior procedure segment
 across target models using target model, entry and goal, while preserving the
-target-specific prefix and suffix. The full planner module passed (`66 passed
-in 678.64s`) before the latest timing-only additions; the focused lifecycle
-with all current measurements passed (`1 passed in 617.41s`). The native
-extension SHA-256 was
+target-specific prefix and suffix. An earlier full planner module passed
+(`66 passed in 678.64s`); the current planner module also passed on
+`920a2208` as noted above. The native extension SHA-256 for the recorded cost
+runs was
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
 The instrumentation times native acquisition histories, revision-evidence
 replays, attributed revision graph fixpoints, paired revision-to-parent
@@ -96,11 +97,11 @@ rule-progress steps, 26 vs 24 total invocation rule steps, identical
 12-node/48-edge resolution deltas and identical 48-node/96-edge total
 invocation deltas. In the latest focused run, resolution took 2.097 vs 2.109
 seconds and total invocation took 6.352 vs 6.521 seconds. For the 11 additional
-targets, measured acquisition, arm import and invocation phases were 59.78 vs
-62.74 seconds. The expanded partial measured wall sum was 74.982 vs 80.553
-seconds, including revision-evidence replay, attributed revision fixpoints
-and paired recovery; parent-only recovery and setup fixpoints remain separate.
-Six latest runs match node, edge, action and graph
+targets, measured acquisition, arm import and invocation phases were 58.287 vs
+61.137 seconds in the latest focused run. Its partial measured wall sum was
+72.086 vs 77.298 seconds, including revision-evidence replay, attributed
+revision fixpoints and paired recovery; parent-only recovery and setup
+fixpoints remain separate. Six latest runs match node, edge, action and graph
 rule-progress vectors; an older run's graph rule-progress counts (297/385)
 differ from these runs (286/396). These single-host times remain diagnostic, not
 portable latency claims. The action-only results remain 141 source-assisted
@@ -121,6 +122,23 @@ teacher, and preservation of relational consequences during compression
 remain separate developmental gates.
 
 #### Repeat the partial wall comparison, 2026-12-15
+
+The focused acquired-source lifecycle was rerun on `920a2208` and passed
+(`1 passed in 600.21s`) with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. Across
+the 11 additional targets, source-assisted vs independent-local measured
+acquisition/import/invocation was 58.287s vs 61.137s. Including the other
+currently attributed components, partial totals were 72.086s vs 77.298s, or
+5.212s less measured work for source-assisted reuse. The rerun reproduced the
+286/396 graph-progress counts, 12,485/12,760 node deltas, 36,828/37,356 edge
+deltas, and 22/44 planner expansions. Final native actions were 141/142
+(157/158 including measured recovery). The three recorded but unassigned setup
+fixpoints took 0.479s total (target-history import 0.161s, parent-history
+import 0.318s, independent-revision binding effectively zero). The
+parent-only recovery control was 5.291s for 12 actions and 16 graph-progress
+steps; it remains a separate control and is not charged to either arm. Full-
+work accounting remains incomplete: this rerun does not close the open
+construction, other graph, or teacher/human cost categories.
 
 The focused acquired-source lifecycle was rerun on revision `0a449198` to
 measure variation in the partial wall ledger. It passed (`1 passed in
