@@ -118,18 +118,22 @@ replays target skills, but its target histories were acquired before
 source-family qualification. It does not show that reuse enabled acquisition
 of a later skill. Likewise, the trusted-teacher counterexample and relational
 sink comparison are evidence in the acquired revision fixture, but are not
-joined to a post-reuse learning episode. Next, run an integrated expanded-
-revision transfer on additional held-out target models against matched
-independent-local qualification, charging source acquisition, revision
-construction, target adaptation, lookup-plus-dispatch, invocation and graph
-work in one lifecycle. Then, after executing the acquired procedure, acquire
-a distinct new skill and compare reuse with selective withdrawal, examples
-without abstraction, fresh and unrelated-source controls. Keep teacher help,
+joined to a post-reuse learning episode. Next, repeat the expanded-revision
+transfer on additional held-out target models against matched independent-
+local qualification, extending the current five-domain comparison. Charge
+source acquisition, procedure/family import, revision construction, target
+adaptation, lookup-plus-dispatch, invocation and graph work per arm so net
+savings per target and any crossover are measured in one lifecycle. Then
+extend the post-reuse family-versus-local comparison with all-procedure
+selective withdrawal, the same examples without abstraction, a fresh learner
+and an unrelated source. Keep teacher help,
 developer edits, reload retention, independent judgment and relational
 consequences explicit; do not credit target histories acquired before reuse as
-procedure-enabled later learning. Retain teacher/human work as a separate cost.
+procedure-enabled later learning. Teacher and human work remain separate
+unmeasured costs.
 
-**Post-reuse sequence evidence, not yet a causal comparison:** the native
+**Post-reuse acquisition with independent-local control; broader causal
+attribution remains open:** the native
 simplification fixture now executes its reloaded source-family procedure to a
 verified sink goal, then acquires the first history of a distinct two-action
 archive skill from that exact resulting state with the same learner graph's
@@ -141,19 +145,33 @@ capability to the prior family, binding, call, prior verified observations,
 and later planner candidate and observations. The native receipt-gated
 acquisition rule now assigns each completed definition an explicit immutable
 `version_id` (`<procedure_id>:v1`); the learning record points to that version.
+One preserved-relation case forks the same checkpoint and compares the family
+arm with an independent-local prior-procedure arm. The local arm disables six
+target source-family bindings while retaining their source procedures and
+receipt evidence, uses the independently qualified local archive procedure to
+reach the same state, then acquires the identical later procedure and version.
+Both arms use two planner expansions and two target-history actions for that
+later acquisition. The family arm also replays the new skill after reload; the
+local arm's acquired version and qualification survive reload. This shows the
+family route is not necessary for later acquisition when an independent local
+program is available. It does not test withdrawal of every executable program
+or examples without abstraction.
+
 Validation passes for the seed-backed acquisition check and preserved case
-(`2 passed in 3.99s`), all five relational cases (`5 passed in 6.39s`), and
-the process-lifting suite (`59 passed in 33.81s`) on base `5cf7e813`. The
-native extension SHA-256 is
+(`2 passed in 3.99s`), all five relational cases including the local control
+(`5 passed in 8.00s`), and the process-lifting suite (`59 passed in 33.81s`)
+on base `d9abce8d`. The native extension SHA-256 is
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`;
-the preserved-relation checkpoint artifact is
-`/tmp/pytest-of-matt/pytest-1651/test_simplification_promotion_1/native-post-reuse-skill-final.graph`.
+the paired preserved-relation artifacts are
+`/tmp/pytest-of-matt/pytest-1660/test_simplification_promotion_1/native-post-reuse-skill-final.graph` and
+`/tmp/pytest-of-matt/pytest-1660/test_simplification_promotion_1/native-independent-local-later-skill.graph`.
 Python compilation and `git diff --check` pass. This is a controlled fixture
-sequence, not evidence that reuse caused acquisition: withdrawal,
-examples-only, fresh and unrelated-source arms remain incomplete, and teacher
-and human work are not measured. Independent judgment and its linkage to this
-episode also remain open. Keep the later-learning gate open until the matched
-arms and retention checks in the teaching plan are run.
+sequence, not evidence that prior procedure execution caused the later
+acquisition: all-procedure withdrawal, examples-only, fresh and unrelated-
+source arms remain incomplete, and teacher and human work are not measured.
+Independent judgment and its linkage to this episode also remain open. Keep
+the later-learning gate open until the remaining matched arms and retention
+checks in the teaching plan are run.
 
 The acquired expanded-transfer lifecycle was rerun after adding explicit
 versions to receipt-acquired definitions. It passed (`1 passed in 915.67s`)
@@ -165,6 +183,14 @@ plant run, four-call invocation took 105.549s vs. 103.853s, and first-action
 selection (lookup-plus-dispatch upper slice) took 20.086s vs. 19.877s. These
 timings do not show a latency advantage. The artifact is
 `/tmp/pytest-of-matt/pytest-1652/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
+
+**Next check:** repeat expanded-branch reuse on additional held-out target
+models and complete the paired additive ledger, beginning with source/family
+imports and each revision-construction phase; keep teacher/human effort as a
+separate term. Then extend the post-reuse source-family versus local control
+with all-procedure withdrawal, examples-only, fresh and unrelated-source arms.
+The blockers are incomplete per-arm cost coverage and missing developmental
+controls, not a failing focused test.
 
 **New acquired-branch ledger:** the same four-context comparison now charges
 the source-family and independent-local branches in native actions. Both

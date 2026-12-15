@@ -13967,6 +13967,10 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         "later_skill_target_receipts": tuple(
             step["action"]["sink_receipt_id"]
             for step in later_skill_target_history["steps"]),
+        "later_skill_planner_expansion_count":
+            later_skill_target_history["planner_expansion_count"],
+        "later_skill_target_history_action_count": len(
+            later_skill_target_history["steps"]),
         "later_skill_acquisition_request_id": resumed.s.node(
             later_acquisition_request)["attrs"]["request_id"],
         "later_skill_planner_candidate_id": resumed.s.node(
@@ -14165,6 +14169,258 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
     assert verified_learning_attrs["teacher_access_during_later_acquisition"] is False
     assert verified_learning_attrs["selective_withdrawal_control_complete"] is False
     post_reuse_verified.close()
+
+    if relational_case == "preserved":
+        # Matched independent-local arm: withdraw the source-family bindings
+        # while preserving their source evidence and the independently
+        # qualified local target procedure, then perform the same later task
+        # in a copy of the pre-invocation checkpoint.
+        local_control = WorldAdapter.load(developmental_checkpoint)
+        local_family_bindings = [binding for binding in
+            local_control.s.nodes("ProcedureProgramBinding")
+            if local_control.s.node(binding)["attrs"].get("target_model_id") ==
+            "archive-model" and local_control.inner.neighbours(
+                binding, "binds_procedure_family")]
+        assert local_family_bindings
+        retained_family = local_control.inner.neighbours(
+            local_family_bindings[0], "binds_procedure_family")[0]
+        retained_source_procedures = local_control.inner.neighbours(
+            retained_family, "has_source_procedure")
+        assert len(retained_source_procedures) == 2
+        for retained_source in retained_source_procedures:
+            retained_steps = local_control.inner.neighbours(
+                retained_source, "has_procedure_step")
+            assert retained_steps
+            for retained_step in retained_steps:
+                source_action = local_control.inner.neighbours(
+                    retained_step, "derived_from_action_request")[0]
+                assert local_control.inner.neighbours(
+                    source_action, "has_action_authorization")
+                assert local_control.inner.neighbours(
+                    source_action, "has_action_observation")
+        for binding in local_family_bindings:
+            local_control.inner.set_attr(binding, "status", "selectively_withdrawn")
+            local_control.inner.set_attr(binding, "execution_eligible", False)
+            local_control.inner.set_attr(binding, "executable", False)
+        local_bindings = [binding for binding in
+            local_control.s.nodes("ProcedureProgramBinding")
+            if local_control.s.node(binding)["attrs"].get("target_model_id") ==
+            "archive-model" and local_control.s.node(binding)["attrs"].get(
+                "status") == "target_qualified" and local_control.s.node(
+                    binding)["attrs"].get("binding_status") ==
+                "independently_qualified_local_procedure" and not
+                local_control.inner.neighbours(binding, "binds_procedure_family")]
+        assert len(local_bindings) == 1
+        local_binding = local_bindings[0]
+        local_target = local_control.inner.neighbours(
+            local_binding, "has_target_procedure")[0]
+        local_target_attrs = local_control.s.node(local_target)["attrs"]
+        local_world = {"state": local_target_attrs["entry_state_key"]}
+        local_effects = effects_by_model[local_target_attrs["source_model_id"]]
+
+        def local_control_sink(current):
+            dispatching = [action for action in current.inner.neighbours(
+                current.agent, "has_action_request")
+                if current.s.node(action)["attrs"].get("status") == "dispatching"]
+            assert len(dispatching) == 1
+            attrs = current.s.node(dispatching[0])["attrs"]
+            transition = (local_world["state"], attrs["action_key"])
+            assert transition in local_effects, transition
+            local_world["state"] = local_effects[transition]
+
+        local_control._merge_seed_loaded_reflexes()
+        for action_key in (step[2] for step in local_target_attrs["program_term"]):
+            route = f"post-reuse-local-control:{action_key}"
+            local_control.install_reflex(action_key, term_to_json(Lit(True)), route)
+            local_control.register_reflex_response(route, local_control_sink)
+        local_mode = local_control.inner.neighbours(
+            local_control.agent, "has_network_mode_state")[0]
+        local_call_epoch = 880.0
+        local_control.inner.set_attr(local_mode, "epoch", local_call_epoch)
+        for stale_action in local_control.inner.neighbours(
+                local_control.agent, "has_action_request"):
+            if local_control.s.node(stale_action)["attrs"].get("status") == "selected":
+                local_control.inner.set_attr(
+                    stale_action, "status", "cancelled_stale_local_control_action")
+        local_call = local_control.s.add_node("ProcedureCallRequest", {
+            "call_id": "independent-local-prior-skill-control",
+            "task_context_id": "independent-local-prior-skill-control",
+            "status": "pending", "source_epoch": local_call_epoch,
+            "entry_state_key": local_target_attrs["entry_state_key"],
+            "goal_state_key": local_target_attrs["goal_state_key"],
+        })
+        local_control.inner.add_edge_unchecked(
+            local_control.agent, "has_procedure_call_request", local_call)
+        local_control.inner.add_edge_unchecked(
+            local_call, "calls_through_binding", local_binding)
+        _run_to_fixpoint(local_control)
+        local_prior_receipts = []
+        while local_control.s.node(local_call)["attrs"]["status"] == "running":
+            selected = [action for action in local_control.inner.neighbours(
+                local_call, "has_action_request")
+                if local_control.s.node(action)["attrs"].get("status") == "selected"]
+            assert len(selected) == 1
+            action = selected[0]
+            attrs = local_control.s.node(action)["attrs"]
+            authorization = local_control.s.add_node("ActionAuthorization", {
+                "status": "pending", "request_id": attrs["request_id"],
+                "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
+                "source_epoch": local_call_epoch,
+            })
+            local_control.inner.add_edge_unchecked(
+                action, "has_action_authorization", authorization)
+            assert attrs["action_key"] in local_control.fire_reflexes()
+            emitted = local_control.s.node(action)["attrs"]
+            assert emitted["status"] == "emitted"
+            assert local_control.s.node(authorization)["attrs"]["status"] == "consumed"
+            local_prior_receipts.append(emitted["sink_receipt_id"])
+            observation = local_control.s.add_node("ProcedureActionObservation", {
+                "status": "verified", "action_request_id": attrs["request_id"],
+                "sink_receipt_id": emitted["sink_receipt_id"],
+                "source_epoch": local_call_epoch,
+                "observed_state_key": local_world["state"],
+            })
+            local_control.inner.add_edge_unchecked(
+                action, "has_procedure_action_observation", observation)
+            _run_to_fixpoint(local_control)
+        assert local_control.s.node(local_call)["attrs"]["status"] == "completed"
+        assert local_world["state"] == local_target_attrs["goal_state_key"]
+        assert len(local_prior_receipts) == 2
+
+        local_later_history = acquire_source_procedure(
+            "archive-model", "archive-post-reuse-summary-goal",
+            "archive-post-reuse-summary-task-a", later_skill_operations,
+            adapter=local_control, mode=local_mode, source_epoch=910.0)
+        local_later_witness = acquire_source_procedure(
+            "archive-model", "archive-post-reuse-summary-goal",
+            "archive-post-reuse-summary-task-b", later_skill_operations)
+        assert local_later_history["definition"]["procedure_id"] == \
+            later_target_procedure_id
+        local_later_definition = local_later_history["definition_node"]
+        local_later_request = local_later_history["request_node"]
+        local_later_candidate = local_later_history["candidate_node"]
+        assert local_later_definition in local_control.inner.neighbours(
+            local_later_candidate, "produced_procedure")
+        local_later_observations = []
+        local_later_revisions = local_control.inner.neighbours(
+            local_later_candidate, "has_system_two_decision_revision")
+        assert len(local_later_revisions) == 1
+        for acquisition_action in local_control.inner.neighbours(
+                local_later_revisions[0], "has_action_request"):
+            observations = local_control.inner.neighbours(
+                acquisition_action, "has_action_observation")
+            assert len(observations) == 1
+            local_later_observations.extend(observations)
+        assert len(local_later_observations) == 2
+        local_witness_definition = import_acquired_package(
+            local_later_witness, local_control)
+        _run_to_fixpoint(local_control)
+        local_later_procedure_id = local_control.s.node(
+            local_later_definition)["attrs"]["procedure_id"]
+        local_later_bindings = [binding for binding in
+            local_control.s.nodes("ProcedureProgramBinding")
+            if local_control.s.node(binding)["attrs"].get(
+                "target_procedure_id") == local_later_procedure_id and
+            local_control.s.node(binding)["attrs"].get("status") ==
+            "target_qualified" and local_control.s.node(binding)["attrs"].get(
+                "binding_status") == "independently_qualified_local_procedure"]
+        assert len(local_later_bindings) == 1
+        local_later_binding = local_later_bindings[0]
+        local_later_qualification = local_control.inner.neighbours(
+            local_later_binding, "has_binding_qualification")[0]
+        local_later_attrs = local_control.s.node(local_later_definition)["attrs"]
+        assert local_later_attrs["version_id"] == \
+            f"{local_later_procedure_id}:v1"
+        local_evaluation = local_control.s.add_node(
+            "ProcedureLearningTransferEvaluation", {
+                "evaluation_id": "native-independent-local-later-skill-control",
+                "status": "later_skill_acquired_after_independent_local_execution",
+                "prior_procedure_id": local_target_attrs["procedure_id"],
+                "prior_procedure_version_id": local_target_attrs["version_id"],
+                "prior_procedure_binding_id": local_control.s.node(local_binding)[
+                    "attrs"]["binding_id"],
+                "prior_procedure_call_id": local_control.s.node(local_call)[
+                    "attrs"]["call_id"],
+                "prior_procedure_sink_receipts": tuple(local_prior_receipts),
+                "source_family_bindings_withdrawn": len(local_family_bindings),
+                "source_examples_retained": True,
+                "retained_source_procedure_ids": tuple(
+                    local_control.s.node(source)["attrs"]["procedure_id"]
+                    for source in retained_source_procedures),
+                "later_skill_procedure_id": local_later_procedure_id,
+                "later_skill_version_id": local_later_attrs["version_id"],
+                "later_skill_planner_expansion_count": local_later_history[
+                    "planner_expansion_count"],
+                "later_skill_target_history_action_count": len(
+                    local_later_history["steps"]),
+                "matched_reuse_prior_execution_arm": "source_family",
+                "matched_reuse_later_skill_procedure_id":
+                    verified_learning_attrs["later_skill_procedure_id"],
+                "matched_reuse_planner_expansion_count":
+                    verified_learning_attrs["later_skill_planner_expansion_count"],
+                "matched_reuse_target_history_action_count":
+                    verified_learning_attrs["later_skill_target_history_action_count"],
+                "matched_later_skill_acquisition_work_tied": True,
+                "later_skill_binding_id": local_control.s.node(
+                    local_later_binding)["attrs"]["binding_id"],
+                "later_skill_history_task_ids": (
+                    "archive-post-reuse-summary-task-a",
+                    "archive-post-reuse-summary-task-b"),
+                "teacher_access_during_later_acquisition": False,
+                "all_procedure_withdrawal_control_complete": False,
+                "examples_without_abstraction_control_complete": False,
+                "fresh_learner_control_complete": False,
+                "unrelated_source_control_complete": False,
+                "human_effort_measurement_complete": False,
+            })
+        local_control.inner.add_edge_unchecked(
+            local_control.agent, "has_procedure_learning_transfer_evaluation",
+            local_evaluation)
+        local_control.inner.add_edge_unchecked(
+            local_evaluation, "has_prior_procedure_call", local_call)
+        local_control.inner.add_edge_unchecked(
+            local_evaluation, "uses_prior_procedure_binding", local_binding)
+        local_control.inner.add_edge_unchecked(
+            local_evaluation, "has_prior_procedure_definition", local_target)
+        local_control.inner.add_edge_unchecked(
+            local_evaluation, "has_later_target_capability", local_later_definition)
+        local_control.inner.add_edge_unchecked(
+            local_evaluation, "has_later_skill_acquisition_request", local_later_request)
+        local_control.inner.add_edge_unchecked(
+            local_evaluation, "uses_later_skill_planner_candidate", local_later_candidate)
+        local_control.inner.add_edge_unchecked(
+            local_evaluation, "uses_later_skill_qualification", local_later_qualification)
+        for observation in local_later_observations:
+            local_control.inner.add_edge_unchecked(
+                local_evaluation, "has_later_skill_acquisition_observation", observation)
+        local_control.inner.add_edge_unchecked(
+            local_evaluation, "has_later_skill_training_history",
+            local_witness_definition)
+        local_control_path = tmp_path / "native-independent-local-later-skill.graph"
+        local_control.save(local_control_path)
+        local_control.close()
+        local_control = WorldAdapter.load(local_control_path)
+        local_control_evaluation = next(node for node in local_control.s.nodes(
+            "ProcedureLearningTransferEvaluation")
+            if local_control.s.node(node)["attrs"].get("evaluation_id") ==
+            "native-independent-local-later-skill-control")
+        local_control_attrs = local_control.s.node(local_control_evaluation)["attrs"]
+        assert local_control_attrs["source_family_bindings_withdrawn"] > 0
+        assert local_control_attrs["source_examples_retained"] is True
+        assert len(local_control_attrs["retained_source_procedure_ids"]) == 2
+        assert local_control_attrs["later_skill_version_id"] == \
+            verified_learning_attrs["later_skill_procedure_id"] + ":v1"
+        assert local_control_attrs["matched_reuse_prior_execution_arm"] == "source_family"
+        assert local_control_attrs["matched_reuse_later_skill_procedure_id"] == \
+            local_control_attrs["later_skill_procedure_id"]
+        assert local_control_attrs["matched_later_skill_acquisition_work_tied"] is True
+        assert local_control_attrs["later_skill_planner_expansion_count"] == \
+            verified_learning_attrs["later_skill_planner_expansion_count"]
+        assert local_control_attrs["later_skill_target_history_action_count"] == \
+            verified_learning_attrs["later_skill_target_history_action_count"]
+        assert len(local_control.inner.neighbours(
+            local_control_evaluation, "has_later_skill_acquisition_observation")) == 2
+        local_control.close()
 
     adapter.inner.set_attr(mode, "epoch", 24.0)
     world["state"] = "s0"
