@@ -14,18 +14,21 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-16
 
-**Short status:** seven distinct focused planner regressions passed on
-`72414c13` in 5.01s: multi-step branch transfer, four-domain target retrieval,
-held-out expansion/recovery, frozen expansion/simplification comparison,
-weight-varied planner sinks with observed relations, receipt-backed
-cross-domain invocation and independent-local branch qualification. The
-frozen revision comparison is detailed below. These focused checks do not
-replace the 66-test full-module run or close complete-work and developmental
-gates. The teaching daemon remains active in the shared checkout; no planner
-or native artifact changes were made during these checks. Next planner
-evidence: continue the frozen third-domain revision comparison, then charge
-remaining construction/graph costs. No known planner failure is blocking
-those steps.
+**Short status:** seven focused planner regressions passed together on working
+tree base `4eb79115` after the frozen expansion-promotion change (`7 passed in
+4.27s`). The cell-domain held-out slice now creates a versioned expansion
+candidate from two receipt-linked branch dispatches; its graph status remains
+non-executable. The four-domain comparison still shows the expansion's
+coverage gains and the warmup regressions caused by simplification. Timing,
+graph deltas, revision identity and native-extension SHA-256 are written to
+pytest's temporary artifact. No native artifact was rebuilt. The teaching
+daemon remains active; its files and live state were left untouched. These
+focused checks do not replace the 66-test full-module run or close
+complete-work and developmental gates. Next planner task: qualify and invoke
+the promoted expansion through a target-local binding on the same frozen
+cases, then connect that evidence to cross-domain family transfer and continue
+source/independent cost attribution. No known planner failure blocks that
+work.
 
 The full planner module passed on the working tree based on `4b57f2c4`
 (`66 passed in 630.82s`). The setup-attributed expanded ledger has now passed
@@ -2100,6 +2103,26 @@ recovery activations. Each released action had a consumed authorization,
 distinct receipt and verified sink observation. The evaluator reports coverage,
 regressions, false activations, action counts, graph deltas and six proposal
 acquisition actions.
+
+The frozen cell slice is now joined to graph promotion. Its four contexts
+include two branch dispatches; the corresponding emitted requests, consumed
+authorizations and verified observations are linked as
+`recovery_branch` evidence to the evaluation. The graph creates the immutable
+version ending in `:held-out:v1`, with zero measured regressions and false
+activations. The promotion added eight graph nodes and 23 edges (about 1.6ms
+in this run). The version remains `executable=false`: no target-local branch
+binding or invocation of this promoted version has yet been shown. Record,
+archive and specimen remain comparative sink runs of the inert candidate,
+not promoted cross-domain callers. The separate cross-domain lifecycle tests
+do exercise family-qualified branch invocation; joining that transfer to
+this same frozen expansion/simplification population remains open.
+
+Validation on working tree base `4eb79115` with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`:
+the frozen comparison passed (`1 passed in 1.18s`, 0.27s pytest call), and the
+seven focused transfer, promotion, sink and local-qualification regressions
+passed together (`7 passed in 4.27s`). Python compilation and
+`git diff --check` passed; the native artifact was not rebuilt.
 
 Each run writes a `paired_frozen_revision_work.json` artifact to pytest's
 temporary directory. The latest records parent acquisition (0.0125s),

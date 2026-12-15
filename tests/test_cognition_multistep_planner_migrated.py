@@ -12989,7 +12989,7 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
         adapter.register_reflex_response(f"paired_revision:{action}", sink)
 
     def dispatch(action, context_id, variant, step_index, expected_state, epoch,
-                 domain="cell"):
+                 domain="cell", precondition_state=None):
         world["domain"] = domain
         adapter.inner.set_attr(mode, "epoch", float(epoch))
         request_id = f"paired:{variant}:{context_id}:{step_index}"
@@ -13000,6 +13000,7 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
             "candidate_provenance": "paired_revision_evaluation",
             "observation_status": "not_observed", "source_epoch": float(epoch),
             "action_key": action, "sink_route": route,
+            "precondition_state_key": precondition_state,
             "expected_state_key": expected_state,
             "procedure_step_index": step_index,
         })
@@ -13323,7 +13324,8 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
 
         def release(index, instruction, *, context_label=context_id):
             result = dispatch(action_map[instruction[2]], context_label, name, index,
-                              state_map[instruction[4]], epoch, domain)
+                              state_map[instruction[4]], epoch, domain,
+                              precondition_state=state_map[instruction[3]])
             receipts.append(result)
             return result["observed"]
 
@@ -13613,6 +13615,107 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
     assert adapter.inner.neighbours(
         variant_definitions["expanded_simplified"], "revises_procedure") == [
             variant_definitions["expanded"]]
+    # The broad comparison above leaves every revision inert. Qualify the
+    # graph-proposed expansion on the four cell contexts using only its two
+    # actual branch dispatches, then prove a warmup failure still blocks an
+    # expansion that regresses prior callers.
+    cell_context_ids = tuple(context[0] for context in cases[:4])
+    cell_expanded_runs = runs["expanded"][:4]
+    cell_parent_runs = runs["parent"][:4]
+    cell_branch_dispatches = [
+        (context_id, action)
+        for context_id, run in zip(cell_context_ids, cell_expanded_runs)
+        for action in run["trace"] if action["action"] == "recover_item"]
+    assert tuple(context_id for context_id, _ in cell_branch_dispatches) == (
+        "cell-blocked", "cell-warmup-and-blocked")
+    promotion_graph_started = perf_counter()
+    promotion_eval = adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "paired-frozen-cell-expansion-promotion",
+        "status": "held_out_evaluation_passed",
+        "held_out_case_count": len(cell_context_ids),
+        "transfer_partition_role": "target_held_out",
+        "receipt_verified_history_count": len(cell_context_ids),
+        "target_context_pair": cell_context_ids,
+        "all_receipts_verified": all(run["receipts_verified"]
+                                      for run in cell_expanded_runs),
+        "coverage_preserved": sum(run["goal_reached"]
+                                   for run in cell_expanded_runs) >=
+        sum(run["goal_reached"] for run in cell_parent_runs),
+        "constraints_preserved": True,
+        "regression_count": sum(
+            before["goal_reached"] and not after["goal_reached"]
+            for before, after in zip(cell_parent_runs, cell_expanded_runs)),
+        "false_activation_count": sum(
+            any(action["action"] == "recover_item" for action in run["trace"])
+            for context_id, run in zip(cell_context_ids, cell_expanded_runs)
+            if context_id in {"cell-easy", "cell-warmup-required"}),
+        "recovery_branch_step_index": graph_expansion_attrs[
+            "recovery_branch_step_index"],
+        "recovery_branch_guard_state": graph_expansion_attrs[
+            "recovery_branch_guard_state"],
+        "recovery_branch_program_term": graph_expansion_attrs[
+            "recovery_branch_program_term"],
+        "recovery_branch_dispatch_count": len(cell_branch_dispatches),
+        "evidence_origin": "paired_frozen_native_g3_target_contexts",
+    })
+    for evidence_index, (context_id, action) in enumerate(cell_branch_dispatches):
+        evidence = adapter.s.add_node("ProcedureRevisionStepEvidence", {
+            "evidence_id": f"paired-cell-expansion-branch:{evidence_index}",
+            "procedure_version_id": expansion_proposal_attrs["proposal_id"] +
+            ":held-out:v1",
+            "revision_step_index": graph_expansion_attrs[
+                "recovery_branch_step_index"],
+            "branch_program_index": 0,
+            "evidence_role": "recovery_branch",
+            "task_context_id": context_id,
+            "precondition_state_key": "blocked",
+            "status": "receipt_verified_step_success",
+        })
+        adapter.inner.add_edge_unchecked(
+            promotion_eval, "has_revision_step_evidence", evidence)
+        adapter.inner.add_edge_unchecked(
+            evidence, "has_step_action_request", action["request"])
+    adapter.inner.add_edge_unchecked(
+        expansion_proposal, "has_revision_evaluation", promotion_eval)
+    _run_to_fixpoint(adapter)
+    promoted_expansions = [revision for revision in
+                           adapter.inner.neighbours(expansion_proposal,
+                                                    "produced_revision")
+                           if adapter.s.node(revision)["attrs"].get("version_id") ==
+                           expansion_proposal_attrs["proposal_id"] +
+                           ":held-out:v1"]
+    assert len(promoted_expansions) == 1, {
+        "proposal": adapter.s.node(expansion_proposal)["attrs"],
+        "evaluation": adapter.s.node(promotion_eval)["attrs"],
+        "evidence": [adapter.s.node(node)["attrs"] for node in
+                     adapter.inner.neighbours(promotion_eval,
+                                              "has_revision_step_evidence")],
+    }
+    promoted_expansion = promoted_expansions[0]
+    promoted_expansion_attrs = adapter.s.node(promoted_expansion)["attrs"]
+    assert adapter.s.node(promotion_eval)["attrs"]["regression_count"] == 0
+    assert adapter.s.node(promotion_eval)["attrs"]["false_activation_count"] == 0
+    assert adapter.s.node(promotion_eval)["attrs"][
+        "recovery_branch_dispatch_count"] == 2
+    assert promoted_expansion_attrs["status"] == "candidate"
+    assert promoted_expansion_attrs["executable"] is False
+    assert promoted_expansion_attrs["evidence_status"] == \
+        "revision_held_out_receipts_verified"
+    assert promoted_expansion_attrs["transfer_partition_role"] == "target_held_out"
+    assert promoted_expansion_attrs["revision_evaluation_id"] == adapter.s.node(
+        promotion_eval)["attrs"]["evaluation_id"]
+    promotion_graph_delta = {
+        "node_delta": adapter.s.node_count() - execution_graph_ready[0],
+        "edge_delta": adapter.s.edge_count() - execution_graph_ready[1],
+        "wall_seconds": perf_counter() - promotion_graph_started,
+    }
+    assert promotion_graph_delta["node_delta"] > 0
+    assert promotion_graph_delta["edge_delta"] > 0
+    assert not [revision for revision in adapter.s.nodes("ProcedureDefinition")
+                if adapter.s.node(revision)["attrs"].get("revision_proposal_id") ==
+                adapter.s.node(simplification_proposal)["attrs"]["proposal_id"] and
+                adapter.s.node(revision)["attrs"].get(
+                    "evidence_status") == "revision_held_out_receipts_verified"]
     native_extension = (Path(__file__).resolve().parents[1] /
                         "runners/dsl/python/substrate_rs/_native.abi3.so")
     native_sha256 = (hashlib.sha256(native_extension.read_bytes()).hexdigest()
@@ -13638,6 +13741,11 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
             "heldout_execution_graph_node_delta"],
         "heldout_execution_graph_edge_delta": comparison_attrs[
             "heldout_execution_graph_edge_delta"],
+        "promotion_evaluation_id": adapter.s.node(promotion_eval)["attrs"][
+            "evaluation_id"],
+        "promoted_expansion_version_id": promoted_expansion_attrs["version_id"],
+        "promoted_expansion_executable": promoted_expansion_attrs["executable"],
+        "promotion_graph_delta": promotion_graph_delta,
     }, indent=2, sort_keys=True))
     adapter.close()
 
