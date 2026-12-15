@@ -41,26 +41,23 @@ same frozen cases, then connect acquired held-out transfer to net savings per
 plan. No known planner failure blocks that work.
 
 The full planner module passed on the working tree based on `4b57f2c4`
-(`66 passed in 630.82s`). The setup-attributed expanded ledger has now passed
-eight times, most recently on the working tree based on `cb2db361` (`1 passed
-in 670.78s`). The recorded native extension SHA-256 was
+(`66 passed in 630.82s`); it has not been rerun on the current revision. The
+setup-attributed acquired lifecycle passed again on working-tree base
+`b3a0b903` (`1 passed in 617.32s`) with native extension SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. It
 reproduced the 11-target graph-progress counts (286 source-assisted vs 396
 independent-local), graph node deltas (12,485/12,760), edge deltas
-(36,828/37,356), and planner expansions (22/44). With measured inter-fixpoint
-residuals and role-attributed setup imports/fixpoints included, the latest
-partial wall sums are 80.751s source-assisted vs 86.557s independent-local, a
-5.805s margin. The two preceding runs measured 81.925s vs 89.429s and
-74.274s vs 80.727s; the earlier focused runs ranged from 72.981/79.091s to
-75.797/81.732s.
-Absolute times varied materially; these are partial
-comparisons and do not establish total-work break-even. Each of 11 added
-targets saved 2 native actions across two held-out plans (1 per plan on
-average), but the initial acquisition deficit remained: cumulative actions
-including measured recovery were 157 source-assisted vs 158 independent-local
-at the 11-target crossover. Remaining uninstrumented revision work, other
-graph/setup phases, parent-only recovery and teacher/human effort remain
-outside the arm sums. See “Repeat the partial wall comparison” for run records.
+(36,828/37,356), and planner expansions (22/44). The latest measured partial
+wall sums are 73.452s source-assisted vs 80.070s independent-local, a 6.618s
+margin; the 11-target slice was 59.267s vs 62.422s. Each of the 11 added
+targets used 6 vs 8 native actions across two held-out plans, saving one
+action per plan. Cumulative measured actions including recovery are 157 vs
+158 at the 11-target crossover; the initial three-target baseline was 91 vs
+70, so the measured-action deficit is offset at that point. Absolute wall
+times vary materially, and this remains partial cost evidence, not total-work
+break-even. Uninstrumented revision work, other graph/setup phases,
+parent-only recovery and teacher/human effort remain outside the arm sums. See
+“Repeat the partial wall comparison” for run records.
 
 In the underlying lifecycle measurements, the acquired source family retrieves
 an interior procedure segment
@@ -384,6 +381,17 @@ work with arm attribution; the paired sink comparison is already joined to
 the acquired evaluation. Developmental checks for later-skill learning,
 independent judgment, and relational consequences through compression remain
 separate gates.
+
+The next acquired-lifecycle rerun, on working-tree base `b3a0b903`, passed
+(`1 passed in 617.32s`) with the same native extension SHA-256. Its saved
+partial ledger measured 73.452s vs 80.070s overall and 59.267s vs 62.422s for
+the 11-target slice. Per-target records show 6 source-assisted vs 8
+independent-local native actions across the same two held-out plans for every
+target: two actions saved per target, or one per plan. The baseline deficit
+was 21 actions (91 vs 70 including measured recovery); after eleven targets
+the cumulative measured totals are 157 vs 158. The action-count break-even is
+therefore observed at 11 in this fixture, but total-work break-even remains
+unproven because important costs are still outside the paired sums.
 
 ### Scope priority
 
@@ -5583,7 +5591,7 @@ sink choices retain distinct weight signatures and select
 `collect_last_unit` or `leave_last_unit` as expected. Procedure sink records
 carry no decision-weight signature. The evaluation stores the paired profile,
 procedure role, call context, action and receipt IDs, relational fact and
-consequence separately, and charges their 12 native actions in the measured
+consequence separately, and charges their 10 native actions in the measured
 work ledger.
 
 This supports separation of relational consequence evidence from planner
