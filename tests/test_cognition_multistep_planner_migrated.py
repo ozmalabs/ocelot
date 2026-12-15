@@ -2227,21 +2227,26 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         return executed
 
     revision_graph_costs = {}
+    from time import perf_counter
     revision_inter_fixpoint_graph_work = []
+    revision_graph_work_time_cursor = perf_counter()
     revision_graph_work_cursor = (
         simplified_transfer_assembly.s.node_count(),
         simplified_transfer_assembly.s.edge_count())
 
     def capture_revision_inter_fixpoint_graph_work(window):
-        nonlocal revision_graph_work_cursor
+        nonlocal revision_graph_work_cursor, revision_graph_work_time_cursor
+        captured_at = perf_counter()
         current = (simplified_transfer_assembly.s.node_count(),
                    simplified_transfer_assembly.s.edge_count())
         revision_inter_fixpoint_graph_work.append({
             "window": window,
+            "gross_wall_seconds": captured_at - revision_graph_work_time_cursor,
             "node_delta": current[0] - revision_graph_work_cursor[0],
             "edge_delta": current[1] - revision_graph_work_cursor[1],
         })
         revision_graph_work_cursor = current
+        revision_graph_work_time_cursor = captured_at
 
     setup_graph_fixpoint_costs = {}
 
@@ -2262,6 +2267,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         }
 
     def settle_revision_graph(phase):
+        nonlocal revision_graph_work_cursor, revision_graph_work_time_cursor
         from time import perf_counter
         capture_revision_inter_fixpoint_graph_work(phase)
         before = (simplified_transfer_assembly.s.node_count(),
@@ -2280,6 +2286,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         cost["edge_delta"] += after[1] - before[1]
         cost["fixpoint_calls"] += 1
         cost["wall_seconds"] += wall_seconds
+        revision_graph_work_cursor = after
+        revision_graph_work_time_cursor = perf_counter()
 
     simplified_source_proposals = {}
     for parent in (space_parent, records_parent):
@@ -3677,6 +3685,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                                           participant_depends_on_last_unit=False,
                                           relational_trial=False,
                                           retrieve_binding=False):
+        invocation_started = perf_counter()
         child = fork_world_adapter(simplified_transfer_assembly)
         child_mode = child.s.nodes("NetworkModeState")[0]
         for operation in (f"prepare_{action_prefix}", f"inspect_{action_prefix}",
@@ -3855,6 +3864,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                     })
         return {
             "context_id": context_id, "scenario": scenario,
+            "invocation_wall_seconds": perf_counter() - invocation_started,
             "status": child.s.node(terminal)["attrs"].get("status"),
             "success": child.s.node(terminal)["attrs"].get("status") == "completed",
             "native_actions": len(actions), "actions": tuple(
@@ -3887,6 +3897,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     def summarize_invocation_graph_work(runs):
         return {
             "run_count": len(runs),
+            "invocation_wall_seconds": sum(
+                run["invocation_wall_seconds"] for run in runs),
             "native_action_count": sum(run["native_actions"] for run in runs),
             "rule_rewrite_steps": sum(
                 run["graph_rule_rewrite_steps"] for run in runs),
@@ -3962,6 +3974,11 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert all(run["success"] for arm in ("source-family", "independent-local")
                for run in acquired_simplification_16_context_runs[arm]
                if run["scenario"] in {"ordinary", "warmup-required"})
+    frozen_16_context_invocation_cost_by_arm = {
+        arm: summarize_invocation_graph_work(runs)
+        for arm, runs in acquired_simplification_16_context_runs.items()}
+    capture_revision_inter_fixpoint_graph_work(
+        "after_frozen_16_context_matrix_before_retrieval_comparison")
 
     # Compare graph-native goal retrieval against explicit binding across all
     # four acquired target domains and the full frozen scenario matrix, using
@@ -4028,7 +4045,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             key: four_domain_retrieval_summary[key] -
             four_domain_explicit_summary[key]
             for key in ("native_action_count", "rule_rewrite_steps",
-                        "graph_settle_count", "graph_settle_wall_seconds")},
+                        "graph_settle_count", "graph_settle_wall_seconds",
+                        "invocation_wall_seconds")},
+        "frozen_16_context_invocation_cost_by_arm":
+            frozen_16_context_invocation_cost_by_arm,
         "target_model_ids": tuple(matrix_bindings),
         "paired_invocation_count_per_arm": 48,
         "full_work_accounting_complete": False,
@@ -4059,6 +4079,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     (tmp_path / "acquired_four_domain_retrieval_graph_work.json").write_text(
         json.dumps(four_domain_graph_work_comparison, indent=2,
                    sort_keys=True) + "\n")
+    capture_revision_inter_fixpoint_graph_work(
+        "after_four_domain_retrieval_comparison_before_relational_pair")
 
     # Acquired-revision relational pair: only the other participant's
     # dependency on the last unit changes. Both versions still reach the same
@@ -4240,6 +4262,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "decision_weight_signature": None,
         })
     relational_pair_records = tuple(relational_pair_records)
+    capture_revision_inter_fixpoint_graph_work(
+        "after_acquired_relational_pair_before_weighted_planner")
     retrieved_graph_runs = (relational_parent_runs + relational_revision_runs +
                             relational_independent_local_runs)
     explicit_graph_runs = (explicit_relational_parent_runs +
@@ -4459,12 +4483,18 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                                           if phase.startswith("unrelated_source_")),
     }
     capture_revision_inter_fixpoint_graph_work(
-        "after_revision_fixpoints_before_cost_aggregation")
+        "after_weighted_planner_and_recovery_before_cost_aggregation")
     revision_inter_fixpoint_graph_work_by_group = {}
     for record in revision_inter_fixpoint_graph_work:
         phase = record["window"]
-        if phase == "after_revision_fixpoints_before_cost_aggregation":
-            group = "post_revision_fixpoint_unassigned"
+        if phase.startswith("after_frozen_16_context_matrix"):
+            group = "unassigned_frozen_16_context_matrix"
+        elif phase.startswith("after_four_domain_retrieval_comparison"):
+            group = "unassigned_four_domain_retrieval_comparison"
+        elif phase.startswith("after_acquired_relational_pair"):
+            group = "unassigned_acquired_relational_pair"
+        elif phase.startswith("after_weighted_planner_and_recovery"):
+            group = "unassigned_weighted_planner_and_recovery"
         elif phase.startswith("unrelated_source_"):
             group = "unrelated_source_control"
         elif phase.startswith("independent_") or \
@@ -4479,10 +4509,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         else:
             group = "unclassified"
         cost = revision_inter_fixpoint_graph_work_by_group.setdefault(
-            group, {"window_count": 0, "node_delta": 0, "edge_delta": 0})
+            group, {"window_count": 0, "node_delta": 0, "edge_delta": 0,
+                    "gross_wall_seconds": 0.0})
         cost["window_count"] += 1
         cost["node_delta"] += record["node_delta"]
         cost["edge_delta"] += record["edge_delta"]
+        cost["gross_wall_seconds"] += record["gross_wall_seconds"]
     assert all(record["node_delta"] >= 0 and record["edge_delta"] >= 0
                for record in revision_inter_fixpoint_graph_work)
     assert sum(record["node_delta"] for record in
@@ -4578,7 +4610,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             revision_inter_fixpoint_graph_work_by_group,
         "revision_inter_fixpoint_graph_work_scope": (
             "net_graph_node_edge_deltas_between_instrumented_fixpoints; "
-            "includes evidence and receipt traces; no wall-time attribution"),
+            "gross_wall_intervals_include_execution_and_python_orchestration; "
+            "overlaps other measured phases and is not additive"),
         "revision_graph_phase_wall_by_arm": revision_graph_phase_wall_by_arm,
         "unassigned_setup_graph_fixpoint_costs": setup_graph_fixpoint_costs,
         "unassigned_setup_graph_fixpoint_wall_seconds": sum(
