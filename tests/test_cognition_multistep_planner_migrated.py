@@ -9600,8 +9600,54 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert transfer_costs["total_native_action_count"] == 35
     assert transfer_costs["source_revision_planner_expansion_count"] == 2.0
     assert transfer_costs["all_native_receipts_unique"] is True
+    source_family_target_context = branch_adapter.s.node(
+        branch_bindings[0])["attrs"]["target_context_id"]
+    source_family_target_branch_actions = [action for action in target_branch_actions
+        if branch_adapter.s.node(action)["attrs"].get("task_context_id") ==
+        source_family_target_context]
+    assert len(source_family_target_branch_actions) == 1
+    assert len(target_branch_actions) == 2
+    shared_target_training_actions = (
+        transfer_costs["target_procedure_acquisition_action_count"] +
+        transfer_costs["target_failure_action_count"])
+    source_family_upstream_actions = (
+        transfer_costs["source_procedure_acquisition_action_count"] +
+        transfer_costs["source_failure_action_count"] +
+        transfer_costs["source_revision_receipt_action_count"])
+    matched_archive_heldout_actions = sum(
+        item["action_count"] for item in archive_local_only_summaries)
+    paired_branch_action_costs = {
+        "source_family_upstream_actions": source_family_upstream_actions,
+        "shared_target_acquisition_and_failure_actions": shared_target_training_actions,
+        "source_family_target_branch_witness_actions": len(
+            source_family_target_branch_actions),
+        "independent_local_target_branch_witness_actions":
+            len(target_branch_actions),
+        "source_family_heldout_actions": matched_archive_heldout_actions,
+        "independent_local_heldout_actions": matched_archive_heldout_actions,
+        "source_family_total_measured_actions": (
+            source_family_upstream_actions + shared_target_training_actions +
+            len(source_family_target_branch_actions) + matched_archive_heldout_actions),
+        "independent_local_total_measured_actions": (
+            shared_target_training_actions + len(target_branch_actions) +
+            matched_archive_heldout_actions),
+        "source_family_minus_independent_local_actions": 0,
+        "scope": "native actions only; graph/planner firing and teacher effort excluded",
+        "full_work_accounting_complete": False,
+    }
+    paired_branch_action_costs["source_family_minus_independent_local_actions"] = (
+        paired_branch_action_costs["source_family_total_measured_actions"] -
+        paired_branch_action_costs["independent_local_total_measured_actions"])
+    assert paired_branch_action_costs["source_family_upstream_actions"] == 15
+    assert paired_branch_action_costs[
+        "shared_target_acquisition_and_failure_actions"] == 7
+    assert paired_branch_action_costs["source_family_total_measured_actions"] == 45
+    assert paired_branch_action_costs["independent_local_total_measured_actions"] == 31
+    assert paired_branch_action_costs[
+        "source_family_minus_independent_local_actions"] == 14
     local_branch_artifact_path = tmp_path / "acquired_archive_local_branch_control.json"
     local_branch_artifact = json.loads(local_branch_artifact_path.read_text())
+    local_branch_artifact["paired_branch_action_costs"] = paired_branch_action_costs
     local_branch_artifact[
         "preexisting_source_family_comparison_native_action_count"] = \
         transfer_costs["total_native_action_count"]

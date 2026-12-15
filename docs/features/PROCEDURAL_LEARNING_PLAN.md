@@ -92,6 +92,20 @@ plans for this transferred revision, then report per-plan net savings or keep
 the result explicitly marginal if total-work break-even remains unmeasured. No
 known planner failure blocks that work.
 
+**New acquired-branch ledger:** the same four-context comparison now charges
+the source-family and independent-local branches in native actions. Both
+revisions complete 4/4 held-out contexts with 22 actions; the parent completes
+2/4. Source-family totals 45 actions (15 upstream source actions, 7 shared
+target acquisition/failure actions, 1 target branch witness, 22 held-out
+actions); independent-local totals 31 (the same 7 shared target actions, 2
+local branch witnesses, 22 held-out actions). This is a 14-action source-family
+deficit for one target, despite saving one branch witness. The ledger excludes
+graph/planner firing, teacher effort, and repeated-target amortization, so it
+does not establish break-even. The focused test passed on base `9ded32af`
+(`1 passed in 613.71s`), native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`; artifact:
+`/tmp/pytest-of-matt/pytest-1620/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
+
 The full planner module passed on the working tree based on `4b57f2c4`
 (`66 passed in 630.82s`); it has not been rerun on the current revision. The
 setup-attributed acquired lifecycle passed again on working-tree base
@@ -5739,3 +5753,31 @@ rebuilt. This resolves the local-main-path comparison gap for this fixture.
 Full work accounting, repeated total-work break-even, broader unfixed
 cross-domain trials, and the developmental compounding, reload and
 independent-judgment gates remain open.
+
+#### Complete the acquired archive branch action ledger, 2026-12-16
+
+The acquired source-family comparison now charges native actions across source
+and target sides. The matched frozen-context evidence is unchanged: parent
+success is 2/4, while source-family and independent-local revisions both
+succeed in 4/4 with 22 verified held-out actions each. The source-family arm
+has 15 upstream source acquisition/failure/revision actions, 7 shared target
+acquisition/failure actions, one target branch witness and 22 held-out actions,
+for 45 measured actions. The independent-local arm has the same 7 shared
+target actions, two local branch witnesses and 22 held-out actions, for 31.
+Source-family therefore costs 14 more measured actions for this one target,
+although it uses one fewer target branch witness.
+
+The pytest artifact records the paired ledger, distinct receipt IDs, successful
+held-out counts and `full_work_accounting_complete=false`. It excludes graph
+and planner firing, teacher effort, and repeated-target amortization. This
+single-target measurement is evidence against assuming that a target-side
+witness saving already repays source-family construction. The focused test
+passed on base `9ded32af` in 613.71s; native extension SHA-256 was
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. Artifact:
+`/tmp/pytest-of-matt/pytest-1620/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
+
+Next, repeat the complete action comparison across additional target domains
+with fixed matched contexts and consistent accounting for shared and
+arm-specific histories. Keep graph/planner and teacher work unmeasured until
+those costs are instrumented. Do not infer a break-even point from this
+single-target action ledger.
