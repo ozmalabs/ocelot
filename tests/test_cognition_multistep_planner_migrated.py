@@ -3462,6 +3462,27 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
 
     def invoke_acquired_parent(binding, model_id, prepare_action, inspect_action,
                                report_action, call_id, epoch):
+        from time import perf_counter
+        recovery_started = perf_counter()
+        graph_progress_steps = 0
+        graph_wall_seconds = 0.0
+        graph_node_delta = 0
+        graph_edge_delta = 0
+
+        def settle_parent_graph():
+            nonlocal graph_progress_steps, graph_wall_seconds
+            nonlocal graph_node_delta, graph_edge_delta
+            before = (simplified_transfer_assembly.s.node_count(),
+                      simplified_transfer_assembly.s.edge_count())
+            graph_started = perf_counter()
+            progress = _run_to_fixpoint(simplified_transfer_assembly)
+            graph_wall_seconds += perf_counter() - graph_started
+            after = (simplified_transfer_assembly.s.node_count(),
+                     simplified_transfer_assembly.s.edge_count())
+            graph_progress_steps += progress
+            graph_node_delta += after[0] - before[0]
+            graph_edge_delta += after[1] - before[1]
+
         active_native_world.update(
             state="s0", effects=effects_by_model[model_id],
             no_change_actions={inspect_action}, blocked_actions=set())
@@ -3476,7 +3497,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             simplified_transfer_assembly.agent, "has_procedure_call_request", call)
         simplified_transfer_assembly.inner.add_edge_unchecked(
             call, "calls_through_binding", binding)
-        _run_to_fixpoint(simplified_transfer_assembly)
+        settle_parent_graph()
         actions = []
         while simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "running":
             selected = [action for action in simplified_transfer_assembly.inner.neighbours(
@@ -3509,7 +3530,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             assert simplified_transfer_assembly.s.node(auth)["attrs"][
                 "status"] == "consumed"
             actions.append(action)
-            _run_to_fixpoint(simplified_transfer_assembly)
+            settle_parent_graph()
         assert simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "completed"
         assert active_native_world["state"] == "goal"
         assert [simplified_transfer_assembly.s.node(action)["attrs"]["action_key"]
@@ -3518,7 +3539,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "sink_receipt_id"] for action in actions)
         assert len(receipts) == len(set(receipts)) == 3
         return {"context_id": call_id, "native_action_count": len(actions),
-                "receipts": receipts}
+                "receipts": receipts,
+                "recovery_wall_seconds": perf_counter() - recovery_started,
+                "recovery_graph_rule_progress_steps": graph_progress_steps,
+                "recovery_graph_wall_seconds": graph_wall_seconds,
+                "recovery_graph_node_delta": graph_node_delta,
+                "recovery_graph_edge_delta": graph_edge_delta}
 
     acquired_parent_only_run = invoke_acquired_parent(
         archive_parent_fallback_binding, "archive-model", "prepare_archive",
@@ -4360,6 +4386,36 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                record["contextual_failure_retained"] and
                record["parent_binding_preserved"]
                for record in paired_recovery_work_records)
+    revision_graph_phase_groups = {
+        "source_family": tuple(phase for phase in sorted(revision_graph_costs)
+                                if phase.startswith("source_")),
+        "independent_local": tuple(phase for phase in sorted(revision_graph_costs)
+                                   if phase.startswith("independent_") or
+                                   "_independent_target_simplification_" in phase),
+        "shared_target": tuple(phase for phase in sorted(revision_graph_costs)
+                               if phase.startswith("target_archive_") or
+                               ("_target_simplification_" in phase and
+                                "_independent_target_simplification_" not in phase)),
+        "unrelated_source_control": tuple(phase for phase in sorted(revision_graph_costs)
+                                          if phase.startswith("unrelated_source_")),
+    }
+    attributed_revision_phases = tuple(sorted(
+        phase for phases in revision_graph_phase_groups.values() for phase in phases))
+    assert attributed_revision_phases == tuple(sorted(revision_graph_costs))
+    revision_graph_phase_wall_by_arm = {
+        "source_assisted": sum(revision_graph_costs[phase]["wall_seconds"]
+                                for phase in (
+                                    *revision_graph_phase_groups["source_family"],
+                                    *revision_graph_phase_groups["shared_target"])),
+        "independent_local": sum(revision_graph_costs[phase]["wall_seconds"]
+                                  for phase in (
+                                      *revision_graph_phase_groups["independent_local"],
+                                      *revision_graph_phase_groups["shared_target"])),
+        "unrelated_source_control": sum(
+            revision_graph_costs[phase]["wall_seconds"]
+            for phase in revision_graph_phase_groups["unrelated_source_control"]),
+        "scope": "attributed_instrumented_fixpoints_only_not_full_revision_work",
+    }
     planner_parent_revision_work = {
         "planner_native_actions": sum(run["action_count"]
                                        for run in weighted_planner_runs),
@@ -4377,6 +4433,14 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             independent_cell_simplification_target["steps"]),
         "parent_only_recovery_control_native_actions": sum(
             run["native_action_count"] for run in acquired_domain_parent_runs.values()),
+        "parent_only_recovery_wall_seconds": sum(
+            run["recovery_wall_seconds"] for run in acquired_domain_parent_runs.values()),
+        "parent_only_recovery_graph_wall_seconds": sum(
+            run["recovery_graph_wall_seconds"]
+            for run in acquired_domain_parent_runs.values()),
+        "parent_only_recovery_graph_rule_progress_steps": sum(
+            run["recovery_graph_rule_progress_steps"]
+            for run in acquired_domain_parent_runs.values()),
         "source_family_recovery_native_actions": sum(
             record["source_family_native_actions"]
             for record in paired_recovery_work_records),
@@ -4398,6 +4462,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "paired_recovery_work_records": paired_recovery_work_records,
         "revision_graph_phase_costs": {
             phase: dict(cost) for phase, cost in sorted(revision_graph_costs.items())},
+        "revision_graph_phase_groups": revision_graph_phase_groups,
+        "revision_graph_phase_wall_by_arm": revision_graph_phase_wall_by_arm,
         "revision_graph_cost_scope": "settle_revision_graph_instrumented_phases_only",
         "revision_graph_phase_costs_complete": False,
         "work_comparison_scope": "measured_components_only_not_total_work",
@@ -5885,6 +5951,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "source_family_recovery_wall_seconds"],
         "independent_local_paired_recovery": planner_parent_revision_work[
             "independent_local_recovery_wall_seconds"],
+        "source_assisted_instrumented_revision_graph_fixpoints":
+            revision_graph_phase_wall_by_arm["source_assisted"],
+        "independent_local_instrumented_revision_graph_fixpoints":
+            revision_graph_phase_wall_by_arm["independent_local"],
     }
     measured_partial_wall_comparison = {
         "source_assisted_seconds": (
@@ -5894,7 +5964,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             partial_wall_components["initial_source_assisted_invocation"] +
             partial_wall_components[
                 "eleven_target_source_assisted_acquisition_import_invocation"] +
-            partial_wall_components["source_family_paired_recovery"]),
+            partial_wall_components["source_family_paired_recovery"] +
+            partial_wall_components[
+                "source_assisted_instrumented_revision_graph_fixpoints"]),
         "independent_local_seconds": (
             partial_wall_components[
                 "shared_target_histories_charged_to_both_arms"] +
@@ -5902,12 +5974,14 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             partial_wall_components["initial_independent_local_invocation"] +
             partial_wall_components[
                 "eleven_target_independent_local_acquisition_import_invocation"] +
-            partial_wall_components["independent_local_paired_recovery"]),
+            partial_wall_components["independent_local_paired_recovery"] +
+            partial_wall_components[
+                "independent_local_instrumented_revision_graph_fixpoints"]),
         "components": partial_wall_components,
         "scope": "matched_measured_components_only_not_total_work",
         "unaccounted": (
-            "revision_graph_fixpoints_mixed_across_arms",
-            "parent_only_recovery_control",
+            "uninstrumented_revision_work_outside_attributed_fixpoints",
+            "parent_only_recovery_control_reported_separately_not_in_arm_sums",
             "other_graph_firing_and_setup",
             "human_or_teacher_work"),
         "full_work_accounting_complete": False,
