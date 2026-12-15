@@ -14,6 +14,19 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-16
 
+**Short status:** five focused planner regressions passed on `db98bf0a` in
+1.38s: multi-step branch transfer, frozen expansion/simplification comparison,
+weight-varied planner sinks with observed relations, receipt-backed
+cross-domain invocation and independent-local branch qualification. This is
+focused regression evidence only; it does not replace the 66-test full-module
+run or close the open frozen-population, complete-work, or developmental
+gates. The teaching daemon and a conversation child are active in the shared
+checkout; no planner or native artifact changes were made during this check.
+Next planner evidence: rerun the acquired cross-domain lifecycle after the
+shared teaching run is clear, then continue the frozen third-domain revision
+comparison and charge remaining construction/graph costs. No known planner
+failure is blocking that next step.
+
 The full planner module passed on the working tree based on `4b57f2c4`
 (`66 passed in 630.82s`). The setup-attributed expanded ledger has now passed
 eight times, most recently on the working tree based on `cb2db361` (`1 passed
