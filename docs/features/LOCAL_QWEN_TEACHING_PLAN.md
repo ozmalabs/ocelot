@@ -7649,3 +7649,22 @@ has been replayed or adopted in the live graph. The next scheduled fresh
 panel must exercise the transcript handoff in production; then Jabberwock
 must decide whether to stage the Qwen proposal before the new independent
 replay can run.
+
+**Conversation experiment mixed-delta regression (2026-12-15, 12:08 AEDT):**
+the promoted `reply_self_identity` replay concern can ground both `replay` and
+`vary`. The composer previously gated seed skipping only on absence of the
+`replay` relation, while variation-family selection could independently choose
+`reply_ablation`; that combination could therefore add a seed skip to a reply
+rule ablation. The fix gates seed skipping on the selected family as well and
+enforces the single-intervention invariant at the final `SeedDelta` assembly
+boundary: `skip_seeds=[]`, with `skip_seed_id` and `varied` removed for
+`reply_ablation`. The test now checks the selected operation, Python fallback
+provenance, guard marker, and empty skip list; none of these assertions was
+relaxed. `pytest -q
+tests/test_convo_experiment_migrated.py::test_flag_promote_experiment_judge_adopt_closes`
+passes (1 passed, 207.27s), including the real dispatch and refutation path.
+The regression does not establish a successful learning outcome: the ablation
+is correctly judged as a broken fix and not adopted. The daemon had already
+loaded the guarded composer during the coordinated 12:01 reload; I made no
+service change for this verification. Continue to treat broad retained
+multi-turn transfer as unverified.
