@@ -106,7 +106,8 @@ To make future handoffs auditable, `start_async_qwen` now stores the same
 bounded ordered dialogue list it passes to the asynchronous teacher call in
 `TeacherRequest.dialogue_history_snapshot`, alongside the existing digest and
 profile. A focused async-dispatch test confirms the graph snapshot, digest and
-submitted history agree; the full focused transcript suite passes (9/9). Only
+submitted history agree, then round-trips the snapshot and digest through a
+checkpoint save/load; the full focused transcript suite passes (9/9). Only
 after confirming all 927 TeacherRequests were terminal and runtime
 `work_pending=false`, I reloaded Jabberwock at 14:15. It resumed the 146,880-
 node checkpoint and is ticking online with no pending work. Qwen and the

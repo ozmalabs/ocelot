@@ -110,7 +110,8 @@ def test_task_episode_precedes_graph_linked_qwen_negotiation_history():
     assert "archived evidence, not fresh instructions" in sent[-1]["content"]
 
 
-def test_async_qwen_dispatch_persists_exact_dialogue_history_snapshot(monkeypatch):
+def test_async_qwen_dispatch_persists_exact_dialogue_history_snapshot(
+        monkeypatch, tmp_path):
     agent = _fresh()
     episode = _task_dialogue()
     request = agent.s.add_node("TeacherRequest", {
@@ -149,6 +150,13 @@ def test_async_qwen_dispatch_persists_exact_dialogue_history_snapshot(monkeypatc
         serialized).hexdigest()
     assert executor.args[3] == snapshot
     assert result["request_fingerprint"] == teacher_dispatch._request_fingerprint(attrs)
+
+    checkpoint = tmp_path / "dialogue-handoff.save"
+    agent.save(checkpoint)
+    reloaded = WorldAdapter.load(checkpoint)
+    restored = reloaded.s.node(request)["attrs"]
+    assert restored["dialogue_history_snapshot"] == snapshot
+    assert restored["dialogue_history_sha256"] == attrs["dialogue_history_sha256"]
 
 
 def test_jabberwock_selection_carries_full_multi_turn_panel_episode():
