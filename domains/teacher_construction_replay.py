@@ -28,6 +28,7 @@ _PREFERENCE_UPDATE_EVALUATOR_ID = "qwen_conversation_preference_update.v1"
 _PREFERENCE_UPDATE_OPERATION = "conversation_preference_update"
 _MULTIASK_CODE_EVALUATOR_ID = "qwen_multiask_code_shape_coverage.v3"
 SELF_CURRICULUM_OPERATION = "select_curriculum_concern_from_reflective_learning_request"
+REPLAY_COMPILER_VERSION = "teacher_construction_replay.v1"
 BULK_CONVERSATION_OPERATION = "bulk_conversational_intent_preservation"
 RETRY_DELAY_SECONDS = 60.0
 _HELD_OUT = (
@@ -626,6 +627,49 @@ def _evaluate_multiask_code_cases(adapter: Any) -> list[dict[str, Any]]:
             "passed": case_passed,
         })
     return results
+
+
+def _record_unmatched_replay_blocker(adapter: Any, lesson: Any,
+                                     proposal: Any, attrs: dict) -> None:
+    """Keep unsupported staged proposals visible without treating them as failures.
+
+    A missing independent evaluator is a blocked transition, not an abstention,
+    a semantic counterexample, or a reason to adopt. Keep one durable marker
+    linked to both the proposal and its lesson. If a later code revision adds a
+    matching evaluator, ``evaluate_pending`` closes the marker before replay.
+    """
+    blockers = [node for node in adapter.inner.neighbours(
+        proposal, "has_replay_blocker") if adapter.s.has_node(node)
+        and adapter.s.node(node)["attrs"].get("status") == "blocked"]
+    if blockers:
+        return
+    blocker = adapter.s.add_node("IndependentConstructionReplayBlocker", {
+        "status": "blocked",
+        "reason": "no_registered_independent_evaluator",
+        "compiler_version": REPLAY_COMPILER_VERSION,
+        "candidate_name": str(attrs.get("name") or "")[:200],
+        "candidate_pattern": str(attrs.get("pattern") or "")[:4000],
+        "verification_policy": "independent_witness",
+        "adoption_allowed": False,
+        "observed_at": time.time(),
+    })
+    adapter.inner.add_edge_unchecked(proposal, "has_replay_blocker", blocker)
+    adapter.inner.add_edge_unchecked(lesson, "has_replay_blocker", blocker)
+
+
+def _resolve_replay_blockers(adapter: Any, proposal: Any,
+                             evaluator_id: str) -> None:
+    """Close old matcher blockers when a registered evaluator becomes usable."""
+    for blocker in adapter.inner.neighbours(proposal, "has_replay_blocker"):
+        if not adapter.s.has_node(blocker):
+            continue
+        ba = adapter.s.node(blocker)["attrs"]
+        if ba.get("status") != "blocked":
+            continue
+        adapter.inner.set_attr(blocker, "status", "resolved")
+        adapter.inner.set_attr(blocker, "resolution", "registered_independent_evaluator")
+        adapter.inner.set_attr(blocker, "evaluator_id", evaluator_id)
+        adapter.inner.set_attr(blocker, "resolved_at", time.time())
 
 
 def _evaluate_context_fact_lookup_cases() -> list[dict[str, Any]]:
@@ -1277,7 +1321,9 @@ def evaluate_pending(adapter: Any) -> int:
                 ):
                     continue
             else:
+                _record_unmatched_replay_blocker(adapter, lesson, proposal, pa)
                 continue
+            _resolve_replay_blockers(adapter, proposal, evaluator_id)
             if any(adapter.s.has_node(n)
                    and adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
                    for n in adapter.inner.neighbours(proposal, "has_independent_witness")):
