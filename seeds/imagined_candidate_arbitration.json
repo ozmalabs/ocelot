@@ -5868,6 +5868,58 @@
                 ]
               }
             },
+            "version_id": {
+              "__term__": {
+                "type": "StringConcat",
+                "parts": [
+                  {
+                    "type": "StringConcat",
+                    "parts": [
+                      {
+                        "type": "Lit",
+                        "value": "procedure:"
+                      },
+                      {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "revision"
+                        },
+                        "key": "model_id"
+                      },
+                      {
+                        "type": "Lit",
+                        "value": ":"
+                      },
+                      {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "revision"
+                        },
+                        "key": "request_id"
+                      },
+                      {
+                        "type": "Lit",
+                        "value": ":"
+                      },
+                      {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "candidate"
+                        },
+                        "key": "path_identity"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Lit",
+                    "value": ":v1"
+                  }
+                ]
+              }
+            },
             "status": "candidate",
             "candidate_id": {
               "__term__": {

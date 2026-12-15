@@ -13930,6 +13930,8 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
     later_qualification_attrs = resumed.s.node(later_qualification)["attrs"]
     prior_family = resumed.inner.neighbours(
         resumed_binding, "binds_procedure_family")[0]
+    assert resumed_target_attrs["version_id"] == \
+        f"{resumed_target_attrs['procedure_id']}:v1"
     prior_call_observations = []
     for prior_action in resumed.inner.neighbours(resumed_call, "has_action_request"):
         action_observations = resumed.inner.neighbours(
@@ -13950,11 +13952,8 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         "status": "later_skill_acquired_from_post_reuse_state",
         "prior_procedure_id": resumed_target_attrs["procedure_id"],
         "prior_procedure_definition_node_id": resumed_target,
-        "prior_procedure_version_id": resumed_target_attrs.get(
-            "version_id", resumed_target_attrs.get("procedure_version_id")) or
-            f"definition:{resumed_target_attrs['procedure_id']}",
-        "prior_procedure_version_identity_basis":
-            "procedure_definition_id_fallback_no_explicit_version_field",
+        "prior_procedure_version_id": resumed_target_attrs["version_id"],
+        "prior_procedure_version_identity_basis": "native_acquisition_rule_v1",
         "prior_procedure_binding_id": resumed.s.node(resumed_binding)["attrs"][
             "binding_id"],
         "prior_procedure_call_id": resumed.s.node(resumed_call)["attrs"]["call_id"],
@@ -14152,7 +14151,7 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
     assert len(verified_learning_attrs["later_skill_replay_receipts"]) == 2
     assert verified_learning_attrs["prior_procedure_version_id"]
     assert verified_learning_attrs["prior_procedure_version_identity_basis"] == \
-        "procedure_definition_id_fallback_no_explicit_version_field"
+        "native_acquisition_rule_v1"
     assert len(post_reuse_verified.inner.neighbours(
         verified_learning, "uses_prior_procedure_observation")) == 2
     assert len(post_reuse_verified.inner.neighbours(

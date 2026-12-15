@@ -138,15 +138,16 @@ supplies the independent witness for target-local qualification. The newly
 acquired capability is then invoked through fresh native authorization and sink
 receipts after a second graph reload. The learner graph links the later
 capability to the prior family, binding, call, prior verified observations,
-and later planner candidate and observations. This fixture's acquired
-definitions have no explicit `version_id`; the exact prior definition is
-identified by its immutable procedure ID, and explicit version metadata
-remains a schema gap.
-The focused fixture passes all five relational cases (`5 passed in 6.33s`) on
-base `5095e535`, native extension SHA-256
+and later planner candidate and observations. The native receipt-gated
+acquisition rule now assigns each completed definition an explicit immutable
+`version_id` (`<procedure_id>:v1`); the learning record points to that version.
+Validation passes for the seed-backed acquisition check and preserved case
+(`2 passed in 3.99s`), all five relational cases (`5 passed in 6.39s`), and
+the process-lifting suite (`59 passed in 33.81s`) on base `5cf7e813`. The
+native extension SHA-256 is
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`;
 the preserved-relation checkpoint artifact is
-`/tmp/pytest-of-matt/pytest-1649/test_simplification_promotion_1/native-post-reuse-skill-final.graph`.
+`/tmp/pytest-of-matt/pytest-1651/test_simplification_promotion_1/native-post-reuse-skill-final.graph`.
 Python compilation and `git diff --check` pass. This is a controlled fixture
 sequence, not evidence that reuse caused acquisition: withdrawal,
 examples-only, fresh and unrelated-source arms remain incomplete, and teacher

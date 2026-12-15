@@ -571,6 +571,10 @@ def halt_invocation_without_unique_successor_reflex_rule():
 
 
 def qualify_complete_procedure_path_rule():
+    procedure_id = Concat(L("procedure:"), A("revision", "model_id"), L(":"),
+                          A("revision", "request_id"), L(":"),
+                          A("candidate", "path_identity"))
+    version_id = Concat(procedure_id, L(":v1"))
     ordered_requests = SortBy(N("revision", "has_action_request"), "program_step",
                               A("program_step", "procedure_step_index"))
     path_arrival = IndexAt(N("program_step", "has_path_arrival"), L(0))
@@ -643,9 +647,7 @@ def qualify_complete_procedure_path_rule():
             Not(Exists(N("candidate", "produced_procedure"), "existing_procedure", L(True))),
         ),
         "effects": [["add_node_if_absent", "procedure", "ProcedureDefinition", {
-                        "procedure_id": T(Concat(L("procedure:"), A("revision", "model_id"),
-                                                  L(":"), A("revision", "request_id"), L(":"),
-                                                  A("candidate", "path_identity"))),
+                        "procedure_id": T(procedure_id), "version_id": T(version_id),
                         "status": "candidate", "candidate_id": T(A("candidate", "path_identity")),
                         "source_model_id": T(A("revision", "model_id")),
                         "source_task_id": T(A("revision", "request_id")),
