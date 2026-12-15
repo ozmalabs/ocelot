@@ -14,6 +14,159 @@ This is growth in Jabberwock's own retained capabilities, not a Qwen weight
 update. Logs and checks help it notice whether a lesson helped, diagnose
 mistakes and choose what to do next. They are subordinate to useful learning.
 
+## Current operational checkpoint — 2026-12-15, 14:41 AEDT
+
+The owner clarified that the work should proceed now and has no required
+schedule. I ran the fresh broad Qwen-free panel immediately (details below).
+Jabberwock's follow-up selected concern `146923` in selection `149486`, but
+TeacherRequest `149493` is now terminal `unavailable`: its first and fourth
+transport attempts disconnected, while two intermediate completions only
+performed repository reads and did not provide a lesson. There is no candidate,
+replay, adoption, or capability gain from this request. Do not call the
+transport failure abstention or lesson evidence.
+
+Jabberwock has continued its own pipeline: after ingest it promoted the
+27/95 no-response concern to standing concern `149243`, promoted the selected
+whole-turn gap to `149244`, and promoted semantic answer grounding to `149263`.
+The daemon then launched graph-linked conversation child run `149258-0`; its
+stored delta removes `reply_selected_rule_firing_history` from the production
+turn path. At 14:41 this process and its control child were still consuming a
+CPU core each after roughly 15 minutes, with an empty run log. Preserve this
+live experiment and inspect its terminal receipt before treating its choice as
+an adopted change. The continuous curriculum worker, Jabberwock and ArcAngel
+are active; the runtime is online and checkpointing. Curriculum batch `146900`
+has zero active TeacherRequests, and all six requests in that batch are
+terminal.
+
+The 180-second `OCELOT_QWEN_READ_TIMEOUT` is present in the systemd unit
+configuration, but not in the running Jabberwock process environment. It was
+installed to prevent Qwen generations being cancelled by the previous 60-
+second client timeout. Do not restart while run `149258-0` is active. Once that
+run reaches a durable terminal state, reload Jabberwock alone, verify it
+resumed from its newest checkpoint and has the timeout in `/proc/<pid>/environ`,
+then follow Jabberwock's next selection and complete a real Qwen request. Keep
+the worker running; ArcAngel need not be restarted. The immediate blocker is
+the active production-path experiment, followed by reliable Qwen transport.
+Next useful learning cycle: let Jabberwock select a fresh useful gap, retain
+the complete dialogue episode in the teacher handoff, and follow Qwen's help
+through Jabberwock's stage/reject decision and (if staged) independent replay
+plus distinct Qwen-free transfer after reload. Growth remains unverified.
+
+**Live continuation at 14:43 AEDT:** Jabberwock selected a new distinct gap,
+`146968` (multi-turn correction and recomputation), in selection `149644` and
+created TeacherRequest `149649`. Call 1 returned after 47.2 seconds with three
+repository-search tool calls. Calls 2–4 then read a symbol and searched the
+repository; call 4 returned a 3,713-character completion. Qwen's linked
+TeacherEvidence `149652` remains `ambiguous`: it identified that the observed
+`statement/assert` parse bypasses the bulk consumer and proposed a correction
+and recomputation ability at the upstream classifier, but did not identify the
+exact classifier implementation. Jabberwock opened its own clarification
+request `149668`, adding the parent exchanges to the six-message task episode
+(`task_episode_plus_parent_exchanges.v1`); its second request is now running.
+The journal records the API/tool provenance, and the selected transcript is
+stored in the graph. This is useful diagnosis, not an adopted lesson. The
+earlier `149493` transport failure is superseded by this new request and does
+not count as abstention. `149258-0` is still running as well. Once both the
+clarification and that child run are durably terminal, apply the configured
+timeout via a Jabberwock-only reload and follow Jabberwock's own stage/reject
+decision; do not start a competing request or lesson.
+
+**Follow-up at 14:48 AEDT:** Qwen's requests `149668` and `149684` both
+returned ambiguous evidence (`149671`, `149687`) on the correction task. The
+second explicitly says an executable fix is blocked by missing classifier
+function/input evidence and requests parse instrumentation. The ensuing
+clarification `149700` received the compacted parent dialogue and repeated
+that blocker. Independently, source inspection now pinpoints the production
+classification path: `WorldAdapter.ingest_turn` calls
+`WorldAdapter._graph_kind_for`, which writes `kind_signals` (question mark,
+first parsed role and POS) and runs the held `sak_kind_*` rules from
+`seeds/speech_act_classify.json`; `sak_kind_statement` is the conservative
+fallback if no question or first-word imperative rule matches. The recorded
+`statement/assert` trace names an early parse mismatch, but alone does not show
+whether the later bulk route was built or released. This source trace
+identifies the classifier and its decision inputs, but the selected
+panel record does not retain those exact per-turn input signal values; the
+correction marker followed by later imperative clauses is a plausible reason,
+not yet a proven live cause. I have not changed the classifier or the running
+learner. Jabberwock then chose a distinct gap, `146966` (multi-turn original
+requested mapping), in selection `149903`; TeacherRequest `149908` is running
+with its ordered two-turn task episode. At 14:48 the prior request in this
+batch, `149700`, is terminal and `149908` is the live teacher call; replay run
+`149258-0` and its control are still active. Keep following Jabberwock's
+choices. Reload only after `149908` and the replay are terminal, then verify
+the 180-second timeout in the relaunched process.
+
+**Independent retained-skill audit at 14:50 AEDT:** the live graph already
+contains adopted construction `106296` (`grounded_dialogue_context_and_correction`),
+bulk route contract `46007`, and subtask-enumeration construction `105122`.
+The independent witness `106294` passed all three context-evaluation cases,
+including (1) a correction over prior facts, (2) the same “who has more /
+difference / total / mapping” follow-up shape selected as concern `146966`, and
+(3) a corrected value plus a further calculation. This is helper-level replay
+evidence, not proof that the full production dialogue path works. It conflicts
+with Qwen evidence `149948`'s unverified claim that context may be disabled or
+that no prior-turn store is available: in this graph the adopted operation
+makes `_grounded_dialogue_context_enabled` true, and `_prior_dialogue_texts`
+reads earlier turns from the graph. `record_bulk_conversation_route` is called
+from `release_graph_selected_response`, checks the adopted bulk contract, and
+then invokes `enumerate_bulk_conversation_subtasks`; this route does not require
+an `ask_world` goal. The panel's stored dispatch trace alone does not prove the
+route was absent. Keep these as developer/source findings, not as Jabberwock's
+judgement or a learned gain. The next diagnostic is an isolated matched trace
+of the failed production turn, comparing its actual `follows_turn` inputs,
+context gate, enumerated subtasks, route receipt and released response against
+the passing helper evidence. This identifies the helper-to-production bridge
+where current skill reuse breaks.
+
+Jabberwock has continued its own curriculum: it selected concern `146956`
+(`multi-turn correction incorporation`) in selection `150158`, completed
+request `150163`, and opened clarification `150183` (running at 14:50).
+Preserve that negotiation. The exact selected mapping chain `149903` has now
+reached terminal request `149965`, whose ambiguous evidence `149968` proposed
+no construction and requested source inspection. Request `150183` and the
+paired production experiment `149258-0` are still active, so the timeout reload
+remains deferred until both drain.
+
+**Replay and routing audit at 14:53 AEDT:** Jabberwock's paired production
+replay `149258-0` finished from its preserved snapshot after 1,572.13 seconds:
+235 turns, 15 flagged, zero flagged changes, zero regressions, score 0,
+`won=false`; the ablation of `reply_selected_rule_firing_history` was
+inconclusive and changed no measured reply quality. This is a valid null
+experiment, not a learned change. Completion freed the two replay children.
+Jabberwock then autonomously started three new paired ablations
+(`150509-0`, `150516-0`, `150519-0`); two target
+`reply_to_natively_selected_correction` from distinct snapshots and one
+targets `iu_apply_retained_after_ordering_construction`. Preserve them. The
+service was within its configured 4-GiB memory cap (about 2.8 GiB used at this
+check); do not launch another replay. The progress API reported four active or
+queued TeacherRequests (one running, three requested), including follow-up
+work from the selected gaps. Do not reload while any are outstanding.
+
+Source audit found a useful correction to Qwen's current upstream-gate
+diagnoses. `release_graph_selected_response` calls
+`record_bulk_conversation_route` at entry. That function needs the adopted bulk
+construction (present as graph node `46007`), but it does not require
+`comp_intent` to be an instruction or require a graph goal; it independently
+enumerates prior-turn context, arithmetic and subtasks. The current code then
+checks `_terminalize_native_no_response` and `_graph_selected_explicit_error`
+before attempting the compound bulk composition. Thus an earlier native
+terminal/error may block an already-built route before its consumer runs.
+Qwen evidence `150524` assumes the route was never invoked because the parse
+was a statement; the source call order does not establish that. Likewise the
+selected panel report's `route=unknown` records no released communication
+route, not proof that no internal `BulkConversationIntentRoute` node was
+created. Distinguish route construction, terminal guard, consumer execution
+and final release in the next matched production trace.
+
+The actionable follow-up is a single isolated replay of a panel case from the
+saved `72876f3f…` checkpoint, with no service changes: record the exact
+`follows_turn` chain, confirm the context gate and retrieved text, inspect
+enumerated task families and route receipt, note whether the terminal/error
+guard returns early, and compare with the 3/3 helper witness `106294`. Run it
+only after the active Jabberwock experiments and Qwen calls drain, to avoid
+competing with the current curriculum. This distinguishes a missing language
+ability from a working ability stranded behind production orchestration.
+
 ## Operational update — 2026-12-15, 13:57 AEDT
 
 I read and incorporated the companion [conversation acceleration proposal](QWEN_CONVERSATION_ACCELERATION.md).
