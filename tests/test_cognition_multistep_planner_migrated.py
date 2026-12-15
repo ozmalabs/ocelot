@@ -5659,7 +5659,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             ("s0", f"inspect_{domain}"): f"{domain}-mid",
             (f"{domain}-mid", f"report_{domain}"): "goal",
         }
+        child_fork_started = perf_counter()
         child = fork_world_adapter(simplified_transfer_assembly)
+        child_fork_wall_seconds = perf_counter() - child_fork_started
         child_mode = child.s.nodes("NetworkModeState")[0]
         for operation in (f"inspect_{domain}", f"report_{domain}"):
             route = f"acquired_simplification:{operation}"
@@ -5736,7 +5738,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         finally:
             simplified_transfer_assembly, simplified_transfer_mode = (
                 base_assembly, base_mode)
+            child_close_started = perf_counter()
             child.close()
+            child_close_wall_seconds = perf_counter() - child_close_started
         assert all(run["native_actions"] == 2 and
                    run["planner_expansions"] == 0
                    for run in source_runs + local_runs)
@@ -5761,6 +5765,14 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "target_acquisition_wall_seconds": target_acquisition_wall_seconds,
             "independent_second_history_acquisition_wall_seconds":
                 independent_acquisition_wall_seconds,
+            "shared_experimental_child_fork_wall_seconds":
+                child_fork_wall_seconds,
+            "shared_experimental_child_close_wall_seconds":
+                child_close_wall_seconds,
+            "shared_experimental_child_setup_scope": (
+                "one copy-on-write child hosts both matched arms; fork and close "
+                "are reported separately as fixture overhead and are not assigned "
+                "to either learner arm"),
             "source_transfer_import_wall_seconds": source_import_wall_seconds,
             "independent_local_import_wall_seconds": local_import_wall_seconds,
             "source_assisted_invocation_native_actions": sum(

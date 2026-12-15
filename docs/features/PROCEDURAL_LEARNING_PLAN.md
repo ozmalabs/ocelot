@@ -748,6 +748,26 @@ the cumulative measured totals are 157 vs 158. The action-count break-even is
 therefore observed at 11 in this fixture, but total-work break-even remains
 unproven because important costs are still outside the paired sums.
 
+#### Record repeated-target fixture setup overhead, 2026-12-16
+
+The 11-target simplified-family ledger now records the copy-on-write child
+fork and close used to host each matched source-family/local pair. Across the
+11 children, fork time totaled 0.03313s and close time 0.00042s. Each child
+hosts both arms, so these are reported as shared experimental setup rather
+than assigned to either learner strategy. This closes the missing timing
+field for this fixture; it does not account for discarded child graph work in
+other lifecycle comparisons or complete total-work accounting.
+
+Validation: the acquired lifecycle passed on working-tree base `00bc25a6`
+(`1 passed in 868.23s`) with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
+Artifact:
+`/tmp/pytest-of-matt/pytest-1729/test_native_acquired_source_pr0/acquired_repeated_reuse_work.json`.
+Python compilation and `git diff --check` passed. The next gate
+remains repeated acquired expanded-revision transfer against matched local
+controls; this measurement covers the separate simplified-family repeated-use
+trial only.
+
 ### Scope priority
 
 The remaining objective is reusable, revisable procedure structure. A procedure
