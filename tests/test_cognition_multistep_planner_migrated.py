@@ -11138,6 +11138,297 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         paired_four_target_costs)
     local_branch_artifact_path.write_text(json.dumps(
         local_branch_artifact, indent=2, sort_keys=True))
+
+    plant_operations = [
+        ("prepare_plant", "s0", "plant-entry", 1.0, 1.0),
+        ("inspect_plant", "plant-entry", "plant-mid", 3.0, 1.5),
+        ("process_plant", "plant-mid", "plant-core-done", 9.0, 1.5),
+        ("finish_plant", "plant-core-done", "goal", 1.0, 1.0),
+    ]
+    plant_history = acquire(
+        "plant-model", "plant-goal", "plant-task-onward-transfer",
+        plant_operations, source_epoch=8.0, scope_authority=True)
+    plant_parent = import_package(branch_adapter, plant_history)
+    plant_failure_proposal = create_failure_driven_proposal(
+        plant_parent, model_prefix="plant-target", guard="plant-stale")
+    plant_proposal, plant_version_id, plant_plan, _plant_budget = plan_source_expansion(
+        plant_parent, plant_failure_proposal, guard="plant-stale",
+        resume="plant-entry", operation="repair_plant", duration=1.0,
+        reuse_manifold=False)
+    assert branch_adapter.s.node(plant_plan)["attrs"]["status"] == "solved"
+    plant_branch_actions = []
+    plant_branch_evidence = []
+    for suffix, epoch in (("a", 330.0), ("b", 331.0)):
+        action, evidence = record_branch_history(
+            None, plant_version_id, context_id=f"plant-branch-{suffix}",
+            operation="repair_plant", guard="plant-stale", resume="plant-entry",
+            epoch=epoch, duration=1.0)
+        plant_branch_actions.append(action)
+        plant_branch_evidence.append(evidence)
+    plant_evaluation = branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": f"{plant_version_id}:native-heldout-evaluation",
+        "status": "held_out_evaluation_passed", "held_out_case_count": 2,
+        "transfer_partition_role": "target_held_out",
+        "receipt_verified_history_count": 2,
+        "target_context_pair": ("plant-target-control", "plant-branch-a",
+                                "plant-branch-b"),
+        "all_receipts_verified": True, "coverage_preserved": True,
+        "constraints_preserved": True, "regression_count": 0,
+        "false_activation_count": 0, "recovery_branch_step_index": 0,
+        "recovery_branch_guard_state": "plant-stale",
+        "recovery_branch_program_term": [
+            ("step", 0, "repair_plant", "plant-stale", "plant-entry", 1.0,
+             [[0.0]], [1.0], [[0.0]], [1.0], "joule")],
+        "recovery_branch_dispatch_count": 2,
+        "evidence_origin": "native_g3_held_out_execution",
+    })
+    branch_adapter.inner.add_edge_unchecked(
+        plant_proposal, "has_revision_evaluation", plant_evaluation)
+    for evidence in plant_branch_evidence:
+        branch_adapter.inner.add_edge_unchecked(
+            plant_evaluation, "has_revision_step_evidence", evidence)
+    _run_to_fixpoint(branch_adapter)
+    plant_revision = next(revision for revision in
+        branch_adapter.inner.neighbours(plant_proposal, "produced_revision")
+        if branch_adapter.s.node(revision)["attrs"].get("version_id") == plant_version_id)
+    plant_revision_id = branch_adapter.s.node(plant_revision)["attrs"]["procedure_id"]
+    plant_family_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get(
+            "target_procedure_id") == plant_revision_id and
+        isinstance(branch_adapter.s.node(binding)["attrs"].get("family_id"), str) and
+        branch_adapter.s.node(binding)["attrs"].get("family_id") in ledger_family_ids and
+        branch_adapter.s.node(binding)["attrs"].get("status") == "target_qualified"]
+    assert plant_family_bindings, {
+        "revision": branch_adapter.s.node(plant_revision)["attrs"],
+        "bindings": [branch_adapter.s.node(binding)["attrs"] for binding in
+                     branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+                     if branch_adapter.s.node(binding)["attrs"].get(
+                         "target_procedure_id") == plant_revision_id],
+    }
+    plant_independent_history = acquire(
+        "plant-model", "plant-goal", "plant-task-independent-replay",
+        plant_operations, source_epoch=9.0, scope_authority=True)
+    import_package(branch_adapter, plant_independent_history)
+    _run_to_fixpoint(branch_adapter)
+    plant_local_branch_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get(
+            "target_procedure_id") == plant_revision_id and
+        branch_adapter.s.node(binding)["attrs"].get(
+            "binding_status") == "independently_qualified_local_branch" and
+        branch_adapter.s.node(binding)["attrs"].get("status") == "target_qualified"]
+    assert len(plant_local_branch_bindings) == 1
+    assert branch_adapter.s.node(plant_local_branch_bindings[0])["attrs"][
+        "target_local_history_count"] == 2
+    plant_main_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get(
+            "target_procedure_id") == plant_revision_id and
+        branch_adapter.s.node(binding)["attrs"].get("status") == "target_qualified" and
+        branch_adapter.s.node(binding)["attrs"].get(
+            "binding_status") == "expanded_parent_path_qualified"]
+    assert len(plant_main_bindings) == 1
+    plant_program = branch_adapter.s.node(plant_revision)["attrs"]["program_term"]
+    plant_worlds = {}
+    plant_warmup_state = {}
+
+    def plant_sink(current):
+        dispatching = [action for action in current.inner.neighbours(
+            current.agent, "has_action_request")
+            if current.s.node(action)["attrs"].get("status") == "dispatching"]
+        assert len(dispatching) == 1
+        action = dispatching[0]
+        attrs = current.s.node(action)["attrs"]
+        _state, block_first, warmup_required, warmed = plant_worlds[
+            attrs["request_id"]]
+        warmed = plant_warmup_state.get(attrs["task_context_id"], warmed)
+        if attrs.get("procedure_branch") is True:
+            effect, warmed = "plant-entry", True
+        elif block_first and attrs.get("procedure_step_index") == 0:
+            effect = "plant-stale"
+        elif warmup_required and not warmed and attrs["action_key"] != "prepare_plant":
+            effect = "plant-stale"
+        else:
+            effect = attrs["expected_state_key"]
+            if attrs["action_key"] == "prepare_plant":
+                warmed = True
+        plant_worlds[attrs["request_id"]] = (
+            effect, block_first, warmup_required, warmed)
+        plant_warmup_state[attrs["task_context_id"]] = warmed
+
+    for operation in [step[2] for step in plant_program] + ["repair_plant"]:
+        if not [node for node in branch_adapter.s.nodes("Reflex")
+                if branch_adapter.s.node(node)["attrs"].get("name") == operation]:
+            branch_adapter.install_reflex(
+                operation, term_to_json(Lit(True)), f"plant-native:{operation}")
+        reflex = next(node for node in branch_adapter.s.nodes("Reflex")
+                      if branch_adapter.s.node(node)["attrs"].get("name") == operation)
+        branch_adapter.register_reflex_response(
+            branch_adapter.s.node(reflex)["attrs"]["response"], plant_sink)
+
+    def invoke_plant(call_id, epoch, *, branch_qualification, context_id,
+                     block_first=False, warmup_required=False):
+        active_branch_binding = (plant_family_bindings[0]
+                                 if branch_qualification == "source_family"
+                                 else plant_local_branch_bindings[0])
+        for branch_binding in (*plant_family_bindings, *plant_local_branch_bindings):
+            active = branch_binding == active_branch_binding
+            branch_adapter.inner.set_attr(
+                branch_binding, "status",
+                "target_qualified" if active else "inactive_matched_control")
+            branch_adapter.inner.set_attr(branch_binding, "execution_eligible", active)
+            branch_adapter.inner.set_attr(branch_binding, "executable", active)
+        branch_adapter.inner.set_attr(branch_mode, "epoch", float(epoch))
+        plant_warmup_state[context_id] = not warmup_required
+        selected_program = branch_adapter.s.node(branch_adapter.inner.neighbours(
+            plant_main_bindings[0], "has_target_procedure")[0])["attrs"]["program_term"]
+        call = branch_adapter.s.add_node("ProcedureCallRequest", {
+            "call_id": call_id, "status": "pending", "task_context_id": context_id,
+            "source_epoch": float(epoch),
+            "entry_state_key": selected_program[0][3],
+            "goal_state_key": selected_program[-1][4],
+        })
+        branch_adapter.inner.add_edge_unchecked(
+            branch_adapter.agent, "has_procedure_call_request", call)
+        branch_adapter.inner.add_edge_unchecked(
+            call, "calls_through_binding", plant_main_bindings[0])
+        for _ in range(25):
+            _run_to_fixpoint(branch_adapter)
+            if branch_adapter.s.node(call)["attrs"].get("status") == "completed":
+                break
+            selected = [action for action in branch_adapter.inner.neighbours(
+                call, "has_action_request")
+                if branch_adapter.s.node(action)["attrs"].get("status") == "selected"]
+            if not selected:
+                continue
+            assert len(selected) == 1
+            action = selected[0]
+            attrs = branch_adapter.s.node(action)["attrs"]
+            plant_worlds[attrs["request_id"]] = (
+                attrs.get("precondition_state_key", selected_program[0][3]),
+                block_first, warmup_required,
+                plant_warmup_state.get(context_id, False))
+            authorization = branch_adapter.s.add_node("ActionAuthorization", {
+                "status": "pending", "request_id": attrs["request_id"],
+                "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
+                "source_epoch": attrs["source_epoch"],
+                **({"authority_scope_token": attrs["authority_scope_token"]}
+                   if attrs.get("authority_scope_required") else {}),
+            })
+            branch_adapter.inner.add_edge_unchecked(
+                action, "has_action_authorization", authorization)
+            assert branch_adapter.fire_reflexes() == [attrs["action_key"]]
+            emitted = branch_adapter.s.node(action)["attrs"]
+            assert emitted["status"] == "emitted"
+            assert branch_adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+            observation = branch_adapter.s.add_node("ProcedureActionObservation", {
+                "status": "verified", "action_request_id": attrs["request_id"],
+                "sink_receipt_id": emitted["sink_receipt_id"],
+                "source_epoch": attrs["source_epoch"],
+                "observed_state_key": plant_worlds[attrs["request_id"]][0],
+            })
+            branch_adapter.inner.add_edge_unchecked(
+                action, "has_procedure_action_observation", observation)
+        assert branch_adapter.s.node(call)["attrs"]["status"] == "completed"
+        actions = branch_adapter.inner.neighbours(call, "has_action_request")
+        assert all(branch_adapter.s.node(action)["attrs"].get("sink_receipt_id") and
+                   branch_adapter.s.node(branch_adapter.inner.neighbours(
+                       action, "has_action_authorization")[0])["attrs"]["status"] ==
+                   "consumed" and branch_adapter.s.node(branch_adapter.inner.neighbours(
+                       action, "has_procedure_action_observation")[0])["attrs"][
+                           "status"] == "verified" for action in actions)
+        return {"actions": actions, "branch_taken": any(
+            branch_adapter.s.node(action)["attrs"].get("procedure_branch") is True
+            for action in actions)}
+
+    plant_cases = (("normal", False, False), ("warmup", True, False),
+                   ("blocked", False, True), ("warmup-blocked", True, True))
+    plant_family_results = []
+    plant_local_results = []
+    for index, (name, warmup, blocked) in enumerate(plant_cases):
+        context = f"plant-frozen-{name}"
+        plant_family_result = invoke_plant(
+            f"plant-family-{name}", 340.0 + index,
+            branch_qualification="source_family", context_id=context,
+            block_first=blocked, warmup_required=warmup)
+        plant_local_result = invoke_plant(
+            f"plant-local-{name}", 350.0 + index,
+            branch_qualification="independent_local", context_id=context,
+            block_first=blocked, warmup_required=warmup)
+        assert plant_family_result["branch_taken"] is blocked
+        assert plant_local_result["branch_taken"] is blocked
+        assert len(plant_family_result["actions"]) == len(plant_local_result["actions"])
+        plant_family_results.append(plant_family_result)
+        plant_local_results.append(plant_local_result)
+    plant_family_heldout_actions = sum(
+        len(result["actions"]) for result in plant_family_results)
+    plant_local_heldout_actions = sum(
+        len(result["actions"]) for result in plant_local_results)
+    assert plant_family_heldout_actions == plant_local_heldout_actions == 18
+    plant_shared_actions = len(plant_history["steps"]) + len(
+        branch_adapter.inner.neighbours(plant_failure_proposal,
+                                       "motivated_by_action_receipt"))
+    plant_family_context = branch_adapter.s.node(
+        plant_family_bindings[0])["attrs"]["target_context_id"]
+    plant_family_witnesses = sum(
+        branch_adapter.s.node(action)["attrs"].get("task_context_id") ==
+        plant_family_context for action in plant_branch_actions)
+    plant_local_witnesses = int(branch_adapter.s.node(
+        plant_local_branch_bindings[0])["attrs"]["target_local_history_count"])
+    assert plant_family_witnesses == 1 and plant_local_witnesses == 2
+    paired_plant_branch_action_costs = {
+        "shared_plant_acquisition_and_failure_actions": plant_shared_actions,
+        "source_family_target_branch_witness_actions": plant_family_witnesses,
+        "independent_local_second_main_history_actions": len(
+            plant_independent_history["steps"]),
+        "independent_local_target_branch_witness_actions": plant_local_witnesses,
+        "source_family_heldout_actions": plant_family_heldout_actions,
+        "independent_local_heldout_actions": plant_local_heldout_actions,
+        "source_family_total_measured_actions": (
+            plant_shared_actions + plant_family_witnesses + plant_family_heldout_actions),
+        "independent_local_total_measured_actions": (
+            plant_shared_actions + len(plant_independent_history["steps"]) +
+            plant_local_witnesses + plant_local_heldout_actions),
+        "source_family_minus_independent_local_actions": 0,
+        "scope": "plant target only; four matched contexts; native actions; graph/planner firing and teacher effort excluded",
+        "full_work_accounting_complete": False,
+    }
+    paired_plant_branch_action_costs[
+        "source_family_minus_independent_local_actions"] = (
+            paired_plant_branch_action_costs["source_family_total_measured_actions"] -
+            paired_plant_branch_action_costs["independent_local_total_measured_actions"])
+    assert plant_shared_actions == 6
+    assert paired_plant_branch_action_costs["source_family_total_measured_actions"] == 25
+    assert paired_plant_branch_action_costs["independent_local_total_measured_actions"] == 30
+    assert paired_plant_branch_action_costs[
+        "source_family_minus_independent_local_actions"] == -5
+    local_branch_artifact = json.loads(local_branch_artifact_path.read_text())
+    local_branch_artifact["paired_plant_branch_action_costs"] = (
+        paired_plant_branch_action_costs)
+    prior_four_target_costs = local_branch_artifact[
+        "paired_four_target_branch_action_costs"]
+    paired_five_target_costs = {
+        "target_domain_count": 5,
+        "source_family_total_measured_actions": (
+            prior_four_target_costs["source_family_total_measured_actions"] +
+            paired_plant_branch_action_costs["source_family_total_measured_actions"]),
+        "independent_local_total_measured_actions": (
+            prior_four_target_costs["independent_local_total_measured_actions"] +
+            paired_plant_branch_action_costs["independent_local_total_measured_actions"]),
+        "scope": "five acquired target domains; native actions only; graph/planner firing and teacher effort excluded",
+        "full_work_accounting_complete": False,
+    }
+    paired_five_target_costs["source_family_minus_independent_local_actions"] = (
+        paired_five_target_costs["source_family_total_measured_actions"] -
+        paired_five_target_costs["independent_local_total_measured_actions"])
+    assert paired_five_target_costs["source_family_total_measured_actions"] == 134
+    assert paired_five_target_costs["independent_local_total_measured_actions"] == 139
+    assert paired_five_target_costs["source_family_minus_independent_local_actions"] == -5
+    local_branch_artifact["paired_five_target_branch_action_costs"] = (
+        paired_five_target_costs)
+    local_branch_artifact_path.write_text(json.dumps(
+        local_branch_artifact, indent=2, sort_keys=True))
     assert [result["status"] for result in cell_parent_results] == [
         "completed", "completed", "failed_verified_effect_mismatch",
         "failed_verified_effect_mismatch"]

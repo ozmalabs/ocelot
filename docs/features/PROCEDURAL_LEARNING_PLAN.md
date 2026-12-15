@@ -151,9 +151,23 @@ work remain excluded. The focused lifecycle passed on working-tree base
 The artifact is
 `/tmp/pytest-of-matt/pytest-1626/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
 
+The fifth target uses renamed `plant_*` operations and a separately acquired
+main path, so transfer is exercised across a new role vocabulary. Its source-
+family and independent-local arms both complete four matched contexts with 18
+held-out actions. The source-family arm measures 25 actions (6 shared target
+acquisition/failure, 1 branch witness, 18 held-out); independent-local measures
+30 (the same 6 shared actions, a second four-action main history, 2 witnesses
+and 18 held-out). The five-domain cumulative totals are 134 source-family vs.
+139 independent-local actions, five fewer in the source-family arm. This
+remains native-action accounting; graph/planner firing, teacher work and
+unmeasured revision effort are excluded. The focused lifecycle passed on base
+`95c03953` (`1 passed in 930.33s`), with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. Artifact:
+`/tmp/pytest-of-matt/pytest-1628/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
+
 An earlier full planner module run passed on the working tree based on
 `4b57f2c4` (`66 passed in 630.82s`). The latest full-module run passed on the
-working tree based on `7ef9cb12` (`66 passed in 672.75s`) after the four-target
+working tree based on `95c03953` (`66 passed in 920.94s`) after the five-target
 branch comparison was added. It used native extension SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. The
 setup-attributed acquired lifecycle passed again on working-tree base
@@ -5856,6 +5870,12 @@ The full planner module passed on working-tree base `7ef9cb12`
 (`66 passed in 672.75s`) with native extension SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
 
-Next, add a fifth target to test whether the action-count tie persists beyond
-four domains. Keep full-work break-even open until graph/planner, teacher and
-unmeasured revision work are included.
+The fifth-target comparison passed with a 5-action cumulative native-action
+advantage for source-family reuse. The full planner module passed on working-
+tree base `95c03953` (`66 passed in 920.94s`) with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
+
+Next, extend total-work attribution across the matched arms: measure graph and
+planner firing and revision work, account for lookup, and retain teacher and
+human effort as separate costs until they are paired. Do not equate this
+native-action advantage with total-work break-even.
