@@ -41,10 +41,11 @@ with tied planner expansion and action counts. Its prior path is fixture-
 supplied to the planner, so this does not show the withdrawn procedures were
 needed or that the planner derived the path from the examples. All five
 relational variants passed after these controls (`5 passed in 9.99s`),
-and the focused arbitration regressions passed (`2 passed in 0.14s`). The
-full planner module passed earlier on this working tree (`66 passed in
-886.40s`), before the final witness-link and developmental-control assertions;
-it has not been rerun after those test additions. The controls show the later
+and the focused arbitration regressions passed (`2 passed in 0.14s`). The full
+planner module then passed on `dd68eb4f` (`66 passed in 901.19s`) with native
+extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. The
+controls show the later
 skill is learnable without prior procedure execution in this fixture; it does
 not show a causal benefit from procedure reuse because the prior task's
 planner transitions are explicit. A reopen-rule join was also tightened to
