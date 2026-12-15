@@ -83,23 +83,27 @@ relational fact and consequence, with no decision-weight signature on the
 procedure sink observation. Thus this fixture now checks that weight-sensitive
 planner choice and compressed procedure consequence remain separate evidence
 channels; it does not establish that the procedures themselves choose between
-those weighted alternatives. No native artifact was rebuilt. The latest full
-planner module run and repeated acquired branch ledger now pass. The paired
-branch comparison has since extended through five target domains: cumulative
-native action counts are 134 source-family vs. 139 independent-local. Separately,
-the 11-target repeated-use trial has shown a consistent measured wall-time
-advantage in its accounted components, with timing variation across runs. These
-results support cross-domain procedure reuse in the tested fixtures, and
-suggest its initial cost can be amortized with repeated use. They do not show
-total-work break-even: uninstrumented revision construction and graph/setup,
-plus teacher/human effort, remain outside or separate from the paired sums.
+those weighted alternatives. The latest acquired lifecycle run corrected a
+lineage-accounting asymmetry in the paired five-domain branch ledger: the
+second target main-path history is required by both arms, so it must be charged
+to both. The corrected cumulative native-action totals are 151 source-family
+vs. 139 independent-local, a 12-action source-family deficit. This supersedes
+the earlier 134 vs. 139 result and claimed five-action crossover. The
+11-target repeated-use trial reports an advantage in its accounted wall-time
+components, but it does not include all paired construction, graph/setup,
+teacher and human effort; it cannot establish total-work break-even.
 The fifth-domain held-out pair has equal actions and graph growth (18 actions,
-22 fixpoints, 62 nodes and 142 edges per arm). Across two runs, invocation
-wall-time direction reversed (103.644s vs. 105.004s, then 105.925s vs.
-103.739s), so the small difference is not a reliable advantage. A new partial
-acquisition record captures 0.413s for two source histories, 0.333s for the
-shared target history, and 0.233s for the independent-local second history;
-imports and revision construction remain unmeasured in this branch comparison.
+22 fixpoints, 62 nodes and 142 edges per arm). Across three runs, invocation
+wall-time direction varies (103.644s vs. 105.004s; 105.925s vs. 103.739s;
+104.946s vs. 104.681s), so the small differences do not show a reliable
+latency advantage. The latest partial acquisition record captures 0.541s for
+two source histories, 0.307s for the shared target history and 0.219s for the
+second main-path history charged to both arms. Imports and complete per-arm
+revision construction remain outside the summed action ledger. The corrected
+focused lifecycle passed against base `fad30864` (`1 passed in 911.51s`) with
+the recorded native extension; its artifact and component costs are summarized
+below. The full planner module has not been rerun after this accounting
+correction.
 Developmental gates also remain open: later-skill acquisition after reuse,
 independent judgment against a mistaken trusted teacher, and relational
 consequence retention through the acquired revision lifecycle are not yet
@@ -129,10 +133,10 @@ actions, 6 shared ledger acquisition/failure actions, and one source-family
 target branch witness gives 18 measured actions for source-family. The local
 arm charges the same 6 shared actions, its second four-action main-path
 history, two local branch witnesses and 9 held-out actions, for 21. Across the
-archive and ledger targets together, the measured sums are 63 source-family
-actions and 52 independent-local actions. Thus the onward target recovers 3
-actions of the initial 14-action deficit, leaving an 11-action measured deficit
-after two targets. This is still partial action accounting, not total-work
+archive and ledger targets together, the corrected measured sums are 67
+source-family actions and 52 independent-local actions. The shared second
+main-path history changes the ledger target from 18 to 22 source-family actions;
+the corrected two-target deficit is 15 actions. This is still partial action accounting, not total-work
 break-even. The paired onward comparison passed on base `a8d62898` (`1 passed
 in 614.12s`) with the same native extension SHA-256. Its artifact records both
 per-target ledgers at
@@ -147,8 +151,8 @@ contexts with 9 held-out actions. The source-family arm measures 16 actions
 (6 shared acquisition/failure, 1 target witness, 9 held-out); independent-local
 measures 21 (the same 6 shared actions, a second four-action main history, 2
 branch witnesses and 9 held-out). Across archive, ledger and specimen, the
-measured cumulative totals are 79 source-family actions and 73 independent-
-local actions, leaving a 6-action deficit after three target domains. This
+corrected measured cumulative totals are 87 source-family actions and 73
+independent-local actions, leaving a 14-action deficit after three domains. This
 remains native-action-only evidence: graph/planner firing and teacher work are
 excluded. The acquired lifecycle passed on base `3647bce4` (`1 passed in
 630.75s`), using native extension SHA-256
@@ -161,9 +165,10 @@ normal, warmup-required, blocked-first and warmup-plus-blocked. Both arms
 succeed in all four contexts with 22 held-out actions. Source-family measures
 30 actions (7 shared acquisition/failure, 1 target witness and 22 held-out);
 independent-local measures 36 (the same 7 shared actions, a second five-action
-main history, 2 branch witnesses and 22 held-out). Across archive, ledger,
-specimen and cell the action totals are 109 vs. 109. This is an observed
-native-action-count crossover in this four-domain fixture, not total-work
+main history, 2 branch witnesses and 22 held-out). Charging the shared second
+main-path history to both arms gives corrected cell costs of 35 vs. 36. Across
+archive, ledger, specimen and cell the corrected totals are 122 vs. 109. The
+source-family action deficit is 13; this remains far short of total-work
 break-even: graph/planner firing, teacher effort and uninstrumented revision
 work remain excluded. The focused lifecycle passed on working-tree base
 `7ef9cb12` (`1 passed in 665.64s`) with the native extension SHA-256 above.
@@ -173,13 +178,14 @@ The artifact is
 The fifth target uses renamed `plant_*` operations and a separately acquired
 main path, so transfer is exercised across a new role vocabulary. Its source-
 family and independent-local arms both complete four matched contexts with 18
-held-out actions. The source-family arm measures 25 actions (6 shared target
-acquisition/failure, 1 branch witness, 18 held-out); independent-local measures
-30 (the same 6 shared actions, a second four-action main history, 2 witnesses
-and 18 held-out). The five-domain cumulative totals are 134 source-family vs.
-139 independent-local actions, five fewer in the source-family arm. This
-remains native-action accounting; graph/planner firing, teacher work and
-unmeasured revision effort are excluded. The focused lifecycle passed on base
+held-out actions. The source-family arm measures 29 actions (6 shared target
+acquisition/failure, the 4-action second main-path history required by both
+arms, 1 branch witness, 18 held-out); independent-local measures 30 (the same
+shared actions and second history, 2 witnesses and 18 held-out). The corrected
+five-domain cumulative totals are 151 source-family vs. 139 independent-local
+actions, 12 more in the source-family arm. This remains native-action
+accounting; graph/planner firing, teacher work and unmeasured revision effort
+are excluded. The focused lifecycle passed on base
 `95c03953` (`1 passed in 930.33s`), with native extension SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. Artifact:
 `/tmp/pytest-of-matt/pytest-1628/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
@@ -5896,8 +5902,8 @@ tree base `95c03953` (`66 passed in 920.94s`) with native extension SHA-256
 
 Next, extend total-work attribution across the matched arms: measure graph and
 planner firing and revision work, account for lookup, and retain teacher and
-human effort as separate costs until they are paired. Do not equate this
-native-action advantage with total-work break-even.
+human effort as separate costs until they are paired. Do not equate native
+action counts with total-work break-even.
 
 #### Matched fifth-domain invocation and acquisition work, 2026-12-16
 
@@ -5939,3 +5945,32 @@ unstable. Do not use it as a latency benefit. Updated artifact:
 Python compilation and `git diff --check` passed. Revision construction,
 lookup cost attribution in this target branch ledger, and teacher/human effort
 remain open.
+
+#### Correct shared inherited-path costs in the five-domain ledger, 2026-12-16
+
+The fifth-target branch invocation inherits the independently qualified main
+path, which requires two distinct target histories. The prior ledger charged
+the second history's native actions to independent-local alone even though
+source-family invocation uses the same parent-path binding. The test now
+verifies the history pair on the exact main-path binding in ledger, specimen,
+cell and plant, and charges the second history to both arms. The archive
+comparison also shares its common main-path requirement; its displayed
+branch-only partial costs exclude that common path symmetrically.
+
+Corrected native-action branch totals are: ledger, 22 source-family vs. 21
+independent-local; specimen, 20 vs. 21; cell, 35 vs. 36; plant, 29 vs. 30.
+With archive at 45 vs. 31, cumulative totals are 67 vs. 52 after two targets,
+87 vs. 73 after three, 122 vs. 109 after four, and 151 vs. 139 after five.
+Source-family is therefore 12 actions higher across these fixtures. These are
+partial native-action totals; graph/planner work, complete revision and lookup
+costs, and teacher/human effort are not included in that sum.
+
+The focused acquired lifecycle passed (`1 passed in 911.51s`) against working-
+tree base `fad30864`, with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
+Artifact: `/tmp/pytest-of-matt/pytest-1633/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
+It records paired plant invocation and phase-specific work. Invocation matched
+at 18 actions, 22 fixpoints, 62 nodes and 142 edges per arm; wall time was
+104.946s source-family vs. 104.681s local in this run, consistent with the
+prior direction-varying results. This corrects the apparent action crossover;
+it does not close total-work accounting or establish repeated-use break-even.

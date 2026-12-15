@@ -8671,6 +8671,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 revision, "has_branch_evidence", evidence)
         return action, evidence
 
+    source_revision_construction_started = perf_counter()
+    source_revision_graph_before = (
+        branch_adapter.s.node_count(), branch_adapter.s.edge_count())
     source_revisions = []
     source_proposals = []
     source_failure_actions = []
@@ -8733,6 +8736,32 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         assert len(branch_adapter.inner.neighbours(
             revision, "implements_capability_invariant")) == 1
     assert source_planner_expansions == 2.0
+    source_revision_graph_after = (
+        branch_adapter.s.node_count(), branch_adapter.s.edge_count())
+    source_revision_construction_cost = {
+        "wall_seconds": perf_counter() - source_revision_construction_started,
+        "graph_node_delta": (source_revision_graph_after[0] -
+                             source_revision_graph_before[0]),
+        "graph_edge_delta": (source_revision_graph_after[1] -
+                             source_revision_graph_before[1]),
+        "planner_expansions": source_planner_expansions,
+        "failure_action_count": len(source_failure_actions),
+        "source_branch_witness_action_count": sum(
+            len(branch_adapter.inner.neighbours(evidence, "has_step_action_request"))
+            for revision in source_revisions
+            for step in branch_adapter.inner.neighbours(
+                revision, "has_recovery_branch_step")
+            for evidence in branch_adapter.inner.neighbours(
+                step, "has_revision_step_evidence")),
+        "scope": (
+            "two source branch revisions from repeated parent failures through "
+            "held-out promotion; includes graph work, planner and witness setup; "
+            "source parent acquisition measured separately"),
+    }
+    assert source_revision_construction_cost["wall_seconds"] > 0
+    assert source_revision_construction_cost["graph_node_delta"] > 0
+    assert source_revision_construction_cost["graph_edge_delta"] > 0
+    assert source_revision_construction_cost["source_branch_witness_action_count"] == 4
     # Build an explicit same-target rediscovery control from the target's two
     # native branch receipts. It shares the frozen archive held-out contexts
     # with source-family qualification below.
@@ -9879,6 +9908,19 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         branch_adapter.s.node(binding)["attrs"].get("status") == "target_qualified" and
         branch_adapter.s.node(binding)["attrs"].get("binding_status") ==
         "expanded_parent_path_qualified"]
+    def inherited_parent_history_pair(main_binding):
+        inherited = branch_adapter.inner.neighbours(
+            main_binding, "inherits_parent_path_binding")
+        assert len(inherited) == 1
+        qualifications = branch_adapter.inner.neighbours(
+            inherited[0], "has_binding_qualification")
+        local_qualifications = [qualification for qualification in qualifications
+            if branch_adapter.s.node(qualification)["attrs"].get("status") ==
+            "qualified_from_independent_target_histories"]
+        assert len(local_qualifications) == 1
+        qualification_attrs = branch_adapter.s.node(local_qualifications[0])["attrs"]
+        return tuple(qualification_attrs["target_task_pair"])
+
     assert ledger_main_bindings, {
         "procedure_bindings": [branch_adapter.s.node(binding)["attrs"] for binding in
                                branch_adapter.s.nodes("ProcedureProgramBinding")
@@ -9887,6 +9929,11 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "procedure_families": [branch_adapter.s.node(family)["attrs"]
                                for family in branch_adapter.s.nodes(
                                    "ProcedureProgramFamily")],
+    }
+    ledger_main_history_pair = inherited_parent_history_pair(ledger_main_bindings[0])
+    assert set(ledger_main_history_pair) == {
+        branch_adapter.s.node(ledger_parent)["attrs"]["source_task_id"],
+        independent_ledger_history["definition"]["source_task_id"],
     }
     ledger_failure_actions = branch_adapter.inner.neighbours(
         ledger_failure_proposal, "motivated_by_action_receipt")
@@ -10221,20 +10268,25 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "shared_ledger_acquisition_and_failure_actions": (
             len(onward_target_history["steps"]) + len(ledger_failure_actions)),
         "source_family_target_branch_witness_actions": 1,
-        "independent_local_second_main_history_actions": len(
+        "shared_target_main_path_second_history_actions": len(
             independent_ledger_history["steps"]),
         "independent_local_target_branch_witness_actions": 2,
         "source_family_heldout_actions": ledger_source_family_heldout_actions,
         "independent_local_heldout_actions": ledger_independent_local_heldout_actions,
         "source_family_total_measured_actions": (
             len(onward_witness_actions) + len(onward_target_history["steps"]) +
-            len(ledger_failure_actions) + 1 + ledger_source_family_heldout_actions),
+            len(ledger_failure_actions) +
+            len(independent_ledger_history["steps"]) + 1 +
+            ledger_source_family_heldout_actions),
         "independent_local_total_measured_actions": (
             len(onward_target_history["steps"]) + len(ledger_failure_actions) +
             len(independent_ledger_history["steps"]) + 2 +
             ledger_independent_local_heldout_actions),
         "source_family_minus_independent_local_actions": 0,
-        "scope": "ledger onward target only; native actions; graph/planner firing and teacher effort excluded",
+        "scope": ("ledger onward target only; native actions; the second main-path "
+                  "history is charged to both branch arms because both invoke the "
+                  "same independently qualified parent path; graph/planner firing "
+                  "and teacher effort excluded"),
         "full_work_accounting_complete": False,
     }
     paired_ledger_branch_action_costs[
@@ -10244,10 +10296,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert paired_ledger_branch_action_costs[
         "source_family_heldout_actions"] == \
         paired_ledger_branch_action_costs["independent_local_heldout_actions"] == 9
-    assert paired_ledger_branch_action_costs["source_family_total_measured_actions"] == 18
+    assert paired_ledger_branch_action_costs["source_family_total_measured_actions"] == 22
     assert paired_ledger_branch_action_costs["independent_local_total_measured_actions"] == 21
     assert paired_ledger_branch_action_costs[
-        "source_family_minus_independent_local_actions"] == -3
+        "source_family_minus_independent_local_actions"] == 1
     ledger_cost_record = branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
         "evaluation_id": "archive-family-ledger-independent-local-action-costs",
         "comparison_kind": "acquired_branch_onward_transfer_vs_independent_local",
@@ -10445,6 +10497,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "expanded_parent_path_qualified" and
         branch_adapter.s.node(binding)["attrs"].get("status") == "target_qualified"]
     assert len(specimen_main_bindings) == 1
+    specimen_main_history_pair = inherited_parent_history_pair(
+        specimen_main_bindings[0])
+    assert set(specimen_main_history_pair) == {
+        branch_adapter.s.node(specimen_parent)["attrs"]["source_task_id"],
+        specimen_independent_history["definition"]["source_task_id"],
+    }
     specimen_program = branch_adapter.s.node(specimen_revision)["attrs"]["program_term"]
     specimen_worlds = {}
     specimen_warmup_state = {}
@@ -10615,19 +10673,23 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     paired_specimen_branch_action_costs = {
         "shared_specimen_acquisition_and_failure_actions": specimen_shared_target_actions,
         "source_family_target_branch_witness_actions": specimen_family_target_witnesses,
-        "independent_local_second_main_history_actions": len(
+        "shared_target_main_path_second_history_actions": len(
             specimen_independent_history["steps"]),
         "independent_local_target_branch_witness_actions": specimen_local_target_witnesses,
         "source_family_heldout_actions": specimen_family_heldout_actions,
         "independent_local_heldout_actions": specimen_local_heldout_actions,
         "source_family_total_measured_actions": (
-            specimen_shared_target_actions + specimen_family_target_witnesses +
-            specimen_family_heldout_actions),
+            specimen_shared_target_actions +
+            len(specimen_independent_history["steps"]) +
+            specimen_family_target_witnesses + specimen_family_heldout_actions),
         "independent_local_total_measured_actions": (
             specimen_shared_target_actions + len(specimen_independent_history["steps"]) +
             specimen_local_target_witnesses + specimen_local_heldout_actions),
         "source_family_minus_independent_local_actions": 0,
-        "scope": "specimen onward target only; native actions; graph/planner firing and teacher effort excluded",
+        "scope": ("specimen onward target only; native actions; the second main-path "
+                  "history is charged to both branch arms because both invoke the "
+                  "same independently qualified parent path; graph/planner firing "
+                  "and teacher effort excluded"),
         "full_work_accounting_complete": False,
     }
     paired_specimen_branch_action_costs[
@@ -10637,10 +10699,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert paired_specimen_branch_action_costs[
         "source_family_heldout_actions"] == \
         paired_specimen_branch_action_costs["independent_local_heldout_actions"] == 9
-    assert paired_specimen_branch_action_costs["source_family_total_measured_actions"] == 16
+    assert paired_specimen_branch_action_costs["source_family_total_measured_actions"] == 20
     assert paired_specimen_branch_action_costs["independent_local_total_measured_actions"] == 21
     assert paired_specimen_branch_action_costs[
-        "source_family_minus_independent_local_actions"] == -5
+        "source_family_minus_independent_local_actions"] == -1
     specimen_cost_record = branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
         "evaluation_id": "archive-family-specimen-independent-local-action-costs",
         "comparison_kind": "acquired_branch_onward_transfer_vs_independent_local",
@@ -10680,9 +10742,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     paired_three_target_costs["source_family_minus_independent_local_actions"] = (
         paired_three_target_costs["source_family_total_measured_actions"] -
         paired_three_target_costs["independent_local_total_measured_actions"])
-    assert paired_three_target_costs["source_family_total_measured_actions"] == 79
+    assert paired_three_target_costs["source_family_total_measured_actions"] == 87
     assert paired_three_target_costs["independent_local_total_measured_actions"] == 73
-    assert paired_three_target_costs["source_family_minus_independent_local_actions"] == 6
+    assert paired_three_target_costs["source_family_minus_independent_local_actions"] == 14
     local_branch_artifact["paired_three_target_branch_action_costs"] = (
         paired_three_target_costs)
     local_branch_artifact_path.write_text(json.dumps(
@@ -10861,6 +10923,11 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "binding_status") == "expanded_parent_path_qualified" and
         branch_adapter.s.node(binding)["attrs"].get("status") == "target_qualified"]
     assert len(cell_main_bindings) == 1
+    cell_main_history_pair = inherited_parent_history_pair(cell_main_bindings[0])
+    assert set(cell_main_history_pair) == {
+        branch_adapter.s.node(cell_parent)["attrs"]["source_task_id"],
+        cell_independent_history["definition"]["source_task_id"],
+    }
     cell_local_branch_bindings = [binding for binding in
         branch_adapter.s.nodes("ProcedureBranchProgramBinding")
         if branch_adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
@@ -11088,19 +11155,23 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     paired_cell_branch_action_costs = {
         "shared_cell_acquisition_and_failure_actions": cell_shared_target_actions,
         "source_family_target_branch_witness_actions": cell_family_target_witnesses,
-        "independent_local_second_main_history_actions": len(
+        "shared_target_main_path_second_history_actions": len(
             cell_independent_history["steps"]),
         "independent_local_target_branch_witness_actions": cell_local_target_witnesses,
         "source_family_heldout_actions": cell_source_heldout_actions,
         "independent_local_heldout_actions": cell_local_heldout_actions,
         "source_family_total_measured_actions": (
-            cell_shared_target_actions + cell_family_target_witnesses +
-            cell_source_heldout_actions),
+            cell_shared_target_actions +
+            len(cell_independent_history["steps"]) +
+            cell_family_target_witnesses + cell_source_heldout_actions),
         "independent_local_total_measured_actions": (
             cell_shared_target_actions + len(cell_independent_history["steps"]) +
             cell_local_target_witnesses + cell_local_heldout_actions),
         "source_family_minus_independent_local_actions": 0,
-        "scope": "cell target only; four matched contexts; native actions; graph/planner firing and teacher effort excluded",
+        "scope": ("cell target only; four matched contexts; native actions; the "
+                  "second main-path history is charged to both branch arms because "
+                  "both invoke the same independently qualified parent path; "
+                  "graph/planner firing and teacher effort excluded"),
         "full_work_accounting_complete": False,
     }
     paired_cell_branch_action_costs[
@@ -11108,10 +11179,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             paired_cell_branch_action_costs["source_family_total_measured_actions"] -
             paired_cell_branch_action_costs["independent_local_total_measured_actions"])
     assert paired_cell_branch_action_costs["shared_cell_acquisition_and_failure_actions"] == 7
-    assert paired_cell_branch_action_costs["source_family_total_measured_actions"] == 30
+    assert paired_cell_branch_action_costs["source_family_total_measured_actions"] == 35
     assert paired_cell_branch_action_costs["independent_local_total_measured_actions"] == 36
     assert paired_cell_branch_action_costs[
-        "source_family_minus_independent_local_actions"] == -6
+        "source_family_minus_independent_local_actions"] == -1
     local_branch_artifact = json.loads(local_branch_artifact_path.read_text())
     local_branch_artifact["paired_cell_branch_action_costs"] = (
         paired_cell_branch_action_costs)
@@ -11131,9 +11202,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     paired_four_target_costs["source_family_minus_independent_local_actions"] = (
         paired_four_target_costs["source_family_total_measured_actions"] -
         paired_four_target_costs["independent_local_total_measured_actions"])
-    assert paired_four_target_costs["source_family_total_measured_actions"] == 109
+    assert paired_four_target_costs["source_family_total_measured_actions"] == 122
     assert paired_four_target_costs["independent_local_total_measured_actions"] == 109
-    assert paired_four_target_costs["source_family_minus_independent_local_actions"] == 0
+    assert paired_four_target_costs["source_family_minus_independent_local_actions"] == 13
     local_branch_artifact["paired_four_target_branch_action_costs"] = (
         paired_four_target_costs)
     local_branch_artifact_path.write_text(json.dumps(
@@ -11148,6 +11219,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     plant_history = acquire(
         "plant-model", "plant-goal", "plant-task-onward-transfer",
         plant_operations, source_epoch=8.0, scope_authority=True)
+    plant_shared_adaptation_started = perf_counter()
+    plant_shared_adaptation_graph_before = (
+        branch_adapter.s.node_count(), branch_adapter.s.edge_count())
     plant_parent = import_package(branch_adapter, plant_history)
     plant_failure_proposal = create_failure_driven_proposal(
         plant_parent, model_prefix="plant-target", guard="plant-stale")
@@ -11206,11 +11280,33 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                      if branch_adapter.s.node(binding)["attrs"].get(
                          "target_procedure_id") == plant_revision_id],
     }
+    plant_shared_adaptation_graph_after = (
+        branch_adapter.s.node_count(), branch_adapter.s.edge_count())
+    plant_shared_adaptation_cost = {
+        "wall_seconds": perf_counter() - plant_shared_adaptation_started,
+        "graph_node_delta": (plant_shared_adaptation_graph_after[0] -
+                             plant_shared_adaptation_graph_before[0]),
+        "graph_edge_delta": (plant_shared_adaptation_graph_after[1] -
+                             plant_shared_adaptation_graph_before[1]),
+        "planner_expansions": branch_adapter.s.node(plant_plan)["attrs"][
+            "expanded_count"],
+        "target_branch_witness_action_count": len(plant_branch_actions),
+        "scope": (
+            "shared target import, failure-driven proposal, branch planning, two "
+            "target witness receipts, promotion and source-family qualification; "
+            "the target witness histories also support the local-branch control"),
+    }
+    assert plant_shared_adaptation_cost["wall_seconds"] > 0
+    assert plant_shared_adaptation_cost["graph_node_delta"] > 0
+    assert plant_shared_adaptation_cost["graph_edge_delta"] > 0
     plant_independent_history = acquire(
         "plant-model", "plant-goal", "plant-task-independent-replay",
         plant_operations, source_epoch=9.0, scope_authority=True)
+    plant_local_qualification_started = perf_counter()
+    plant_local_qualification_graph_before = (
+        branch_adapter.s.node_count(), branch_adapter.s.edge_count())
     import_package(branch_adapter, plant_independent_history)
-    _run_to_fixpoint(branch_adapter)
+    plant_local_qualification_rule_steps = _run_to_fixpoint(branch_adapter)
     plant_local_branch_bindings = [binding for binding in
         branch_adapter.s.nodes("ProcedureBranchProgramBinding")
         if branch_adapter.s.node(binding)["attrs"].get(
@@ -11221,6 +11317,22 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert len(plant_local_branch_bindings) == 1
     assert branch_adapter.s.node(plant_local_branch_bindings[0])["attrs"][
         "target_local_history_count"] == 2
+    plant_local_qualification_graph_after = (
+        branch_adapter.s.node_count(), branch_adapter.s.edge_count())
+    plant_local_qualification_cost = {
+        "wall_seconds": perf_counter() - plant_local_qualification_started,
+        "graph_rule_progress_steps": plant_local_qualification_rule_steps,
+        "graph_node_delta": (plant_local_qualification_graph_after[0] -
+                             plant_local_qualification_graph_before[0]),
+        "graph_edge_delta": (plant_local_qualification_graph_after[1] -
+                             plant_local_qualification_graph_before[1]),
+        "scope": (
+            "import and graph qualification of the independent-local second main "
+            "history; the history's receipt-learning cost is measured separately"),
+    }
+    assert plant_local_qualification_cost["wall_seconds"] > 0
+    assert plant_local_qualification_cost["graph_node_delta"] > 0
+    assert plant_local_qualification_cost["graph_edge_delta"] > 0
     plant_main_bindings = [binding for binding in
         branch_adapter.s.nodes("ProcedureProgramBinding")
         if branch_adapter.s.node(binding)["attrs"].get(
@@ -11229,6 +11341,11 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         branch_adapter.s.node(binding)["attrs"].get(
             "binding_status") == "expanded_parent_path_qualified"]
     assert len(plant_main_bindings) == 1
+    plant_main_history_pair = inherited_parent_history_pair(plant_main_bindings[0])
+    assert set(plant_main_history_pair) == {
+        branch_adapter.s.node(plant_parent)["attrs"]["source_task_id"],
+        plant_independent_history["definition"]["source_task_id"],
+    }
     plant_program = branch_adapter.s.node(plant_revision)["attrs"]["program_term"]
     plant_worlds = {}
     plant_warmup_state = {}
@@ -11441,13 +11558,29 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "source_family_source_histories": summarize_acquisition_work(acquired[:2]),
         "shared_target_history_charged_to_both_arms":
             summarize_acquisition_work([plant_history]),
-        "independent_local_second_history": summarize_acquisition_work(
+        "shared_target_main_path_second_history_charged_to_both_arms":
+            summarize_acquisition_work(
             [plant_independent_history]),
         "scope": (
             "planner receipt-learning phases only; source-family source histories, "
             "the shared plant target history and the independent-local second "
             "history remain separate; excludes imports, revision construction, "
             "branch adaptation, held-out invocation and teacher/human work"),
+    }
+    paired_plant_revision_construction_costs = {
+        "source_family_source_revision_construction":
+            source_revision_construction_cost,
+        "shared_target_import_and_branch_adaptation": plant_shared_adaptation_cost,
+        "shared_second_history_import_and_parent_path_qualification":
+            plant_local_qualification_cost,
+        "expanded_parent_path_qualification_history_tasks":
+            plant_main_history_pair,
+        "scope": (
+            "phase-specific wall and graph deltas; source revisions are charged "
+            "to source-family, target adaptation is shared, and the second main-"
+            "path history/import is charged to both arms because the source-family "
+            "branch invocation inherits the same independently qualified parent "
+            "path; not a complete per-arm sum"),
     }
     plant_shared_actions = len(plant_history["steps"]) + len(
         branch_adapter.inner.neighbours(plant_failure_proposal,
@@ -11462,19 +11595,23 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert plant_family_witnesses == 1 and plant_local_witnesses == 2
     paired_plant_branch_action_costs = {
         "shared_plant_acquisition_and_failure_actions": plant_shared_actions,
-        "source_family_target_branch_witness_actions": plant_family_witnesses,
-        "independent_local_second_main_history_actions": len(
+        "shared_target_main_path_second_history_actions": len(
             plant_independent_history["steps"]),
+        "source_family_target_branch_witness_actions": plant_family_witnesses,
         "independent_local_target_branch_witness_actions": plant_local_witnesses,
         "source_family_heldout_actions": plant_family_heldout_actions,
         "independent_local_heldout_actions": plant_local_heldout_actions,
         "source_family_total_measured_actions": (
-            plant_shared_actions + plant_family_witnesses + plant_family_heldout_actions),
+            plant_shared_actions + len(plant_independent_history["steps"]) +
+            plant_family_witnesses + plant_family_heldout_actions),
         "independent_local_total_measured_actions": (
             plant_shared_actions + len(plant_independent_history["steps"]) +
             plant_local_witnesses + plant_local_heldout_actions),
         "source_family_minus_independent_local_actions": 0,
-        "scope": "plant target only; four matched contexts; native actions; graph/planner firing and teacher effort excluded",
+        "scope": ("plant target only; four matched contexts; native actions; the "
+                  "second main-path history is charged to both branch arms because "
+                  "both invoke the same independently qualified parent path; "
+                  "graph/planner firing and teacher effort excluded"),
         "full_work_accounting_complete": False,
     }
     paired_plant_branch_action_costs[
@@ -11482,11 +11619,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             paired_plant_branch_action_costs["source_family_total_measured_actions"] -
             paired_plant_branch_action_costs["independent_local_total_measured_actions"])
     assert plant_shared_actions == 6
-    assert paired_plant_branch_action_costs["source_family_total_measured_actions"] == 25
+    assert paired_plant_branch_action_costs["source_family_total_measured_actions"] == 29
     assert paired_plant_branch_action_costs["independent_local_total_measured_actions"] == 30
     assert paired_plant_branch_action_costs[
-        "source_family_minus_independent_local_actions"] == -5
+        "source_family_minus_independent_local_actions"] == -1
     local_branch_artifact = json.loads(local_branch_artifact_path.read_text())
+    local_branch_artifact["paired_plant_revision_construction_costs"] = (
+        paired_plant_revision_construction_costs)
     local_branch_artifact["paired_plant_acquisition_costs"] = (
         paired_plant_acquisition_costs)
     local_branch_artifact["paired_plant_invocation_costs"] = (
@@ -11503,15 +11642,18 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "independent_local_total_measured_actions": (
             prior_four_target_costs["independent_local_total_measured_actions"] +
             paired_plant_branch_action_costs["independent_local_total_measured_actions"]),
-        "scope": "five acquired target domains; native actions only; graph/planner firing and teacher effort excluded",
+        "scope": ("five acquired target domains; native actions only. Shared second "
+                  "main-path histories required by both branch arms are now charged "
+                  "to the source-family side where prior ledgers charged them only "
+                  "to local; graph/planner firing and teacher effort excluded"),
         "full_work_accounting_complete": False,
     }
     paired_five_target_costs["source_family_minus_independent_local_actions"] = (
         paired_five_target_costs["source_family_total_measured_actions"] -
         paired_five_target_costs["independent_local_total_measured_actions"])
-    assert paired_five_target_costs["source_family_total_measured_actions"] == 134
+    assert paired_five_target_costs["source_family_total_measured_actions"] == 151
     assert paired_five_target_costs["independent_local_total_measured_actions"] == 139
-    assert paired_five_target_costs["source_family_minus_independent_local_actions"] == -5
+    assert paired_five_target_costs["source_family_minus_independent_local_actions"] == 12
     local_branch_artifact["paired_five_target_branch_action_costs"] = (
         paired_five_target_costs)
     local_branch_artifact_path.write_text(json.dumps(
