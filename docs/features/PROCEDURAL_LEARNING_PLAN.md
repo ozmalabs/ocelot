@@ -1583,6 +1583,38 @@ frozen cases through acquired, target-qualified bindings and the ordinary
 receipt-gated invocation/fallback rules, while deriving target operation and
 state bindings from their own histories.
 
+#### Four-domain acquired target-binding checkpoint, 2026-12-15
+
+Added test_acquired_source_family_qualifies_and_runs_target_histories_across_four_domains.
+It acquires two source procedures from distinct models and four target
+procedures, one per renamed domain, from planner-selected actions and native
+sink receipts. The graph forms the source family, aligns each target history,
+and qualifies each binding through the opt-in two-source/one-target route.
+Each qualification records two source histories, one target-local history
+and three receipt-verified histories. The test then invokes each acquired target
+procedure through ProcedureCallRequest and the ordinary bound-call rules.
+Each three-step call completes only after its action receives a consumed
+authorization, native sink receipt and matching observed effect.
+
+The measured work is 6 source-history actions, 12 target-history actions, 18
+planner expansions across the six acquisitions, and 12 held-out invocation
+actions. All 18 acquisition receipts and all 12 invocation receipts are
+unique. This is evidence that distinct source procedures can help qualify
+later acquired target procedures across four renamed worlds and that those
+target procedures execute through receipt-gated calls. The target task
+operations and transitions are supplied as observed training cases in this
+deterministic fixture; this does not yet establish that the system discovers
+which tasks to acquire or choose independently. Nor does it run the paired
+parent/revision comparison, independent-learning or unrelated-source
+controls, or price family discovery and adaptation. The next step remains to
+run the frozen revision contexts through these acquired target bindings,
+including revision-specific branch and fallback qualification. It also does
+not satisfy the developmental compounding test: there is no later distinct
+learning problem, same-examples-without-abstraction control, selective
+withdrawal comparison, or post-reload teacher-off transfer in this fixture.
+The independent-judgement and relational-consequence requirements remain
+separate gates.
+
 Current generated process-lifting seed SHA-256:
 `0e4bbe57df248f1134c4505c933385f520a05289cfb19e1a7aac251b27bd5548`.
 

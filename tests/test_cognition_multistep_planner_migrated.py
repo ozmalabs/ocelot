@@ -1103,14 +1103,16 @@ def _verify_procedure_action(adapter, action_request, receipt_id, observed_state
     return observation
 
 
-def _acquire_source_procedure_package(model_id, goal_id, request_id, operations):
+def _acquire_source_procedure_package(model_id, goal_id, request_id, operations,
+                                      *, source_epoch=4.0):
     from scripts.gen_response_inhibition_seed import build_seed as build_response_inhibition_seed
 
     transitions = [(source, action, effect, 2)
                    for action, source, effect in operations]
     source_adapter, request, _context, _policy = _imagined_arbitration_case(
         transitions, model_id=model_id, goal_id=goal_id, request_id=request_id,
-        start_state_key=operations[0][1], goal_state_key=operations[-1][2])
+        start_state_key=operations[0][1], goal_state_key=operations[-1][2],
+        source_epoch=source_epoch)
     candidate_construction_rule_steps = getattr(
         source_adapter, "_candidate_construction_rule_steps", 0)
     inhibition = source_adapter.inner.load_seed_manifest(
@@ -11962,6 +11964,209 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set()
     assert adapter.inner.neighbours(
         variant_definitions["expanded_simplified"], "revises_procedure") == [
             variant_definitions["expanded"]]
+    adapter.close()
+
+
+def test_acquired_source_family_qualifies_and_runs_target_histories_across_four_domains():
+    from scripts.gen_process_lifting_seed import build as build_process_lifting_seed
+    from scripts.gen_process_schema_seed import build as build_process_schema_seed
+    from scripts.gen_response_inhibition_seed import build_seed as build_response_inhibition_seed
+    from substrate.dsl import Lit
+    from substrate.jsonio import term_to_json
+    from substrate.world_adapter import WorldAdapter
+
+    adapter = WorldAdapter(seeds=())
+    for seed in (build_process_schema_seed(), build_process_lifting_seed(),
+                 build_response_inhibition_seed()):
+        summary = adapter.inner.load_seed_manifest(seed, adapter.agent)
+        assert summary["rules_skipped"] == [], summary
+    policy = adapter.s.nodes("ProcessLiftingPolicy")[0]
+    adapter.inner.set_attr(policy, "enabled", 1.0)
+    adapter.inner.set_attr(policy, "source_assisted_target_qualification_enabled", 1.0)
+    adapter.inner.set_attr(policy, "require_shared_capability_invariant_for_transfer", 0.0)
+    adapter.inner.set_attr(
+        adapter.s.nodes("ResponseInhibitionPolicy")[0], "enabled", 1.0)
+    mode = adapter.s.add_node("NetworkModeState", {"epoch": 500.0, "mode": "awake"})
+    adapter.inner.add_edge_unchecked(adapter.agent, "has_network_mode_state", mode)
+
+    source_specs = (
+        ("family-seed-alpha", "family-goal-alpha", "family-task-alpha", [
+            ("warm_index", "alpha-start", "alpha-prepared"),
+            ("inspect_item", "alpha-prepared", "alpha-inspected"),
+            ("locate_item", "alpha-inspected", "alpha-goal")]),
+        ("family-seed-beta", "family-goal-beta", "family-task-beta", [
+            ("open_crate", "beta-start", "beta-open"),
+            ("examine_crate", "beta-open", "beta-examined"),
+            ("place_token", "beta-examined", "beta-goal")]),
+    )
+    target_specs = {
+        "cell": ("cell-world", "cell-goal", "cell-task", "cell-start",
+                 "cell-goal-state", [
+                     ("warm_index", "cell-start", "cell-ready"),
+                     ("inspect_item", "cell-ready", "cell-inspected"),
+                     ("locate_item", "cell-inspected", "cell-goal-state")]),
+        "record": ("record-world", "record-goal", "record-task", "record-start",
+                   "record-goal-state", [
+                       ("open_record", "record-start", "record-open"),
+                       ("read_record", "record-open", "record-read"),
+                       ("store_record", "record-read", "record-goal-state")]),
+        "archive": ("archive-world", "archive-goal", "archive-task", "archive-start",
+                    "archive-goal-state", [
+                        ("index_archive", "archive-start", "archive-ready"),
+                        ("scan_archive", "archive-ready", "archive-read"),
+                        ("seal_archive", "archive-read", "archive-goal-state")]),
+        "specimen": ("specimen-world", "specimen-goal", "specimen-task", "specimen-start",
+                     "specimen-goal-state", [
+                         ("calibrate_assay", "specimen-start", "assay-ready"),
+                         ("measure_sample", "assay-ready", "sample-read"),
+                         ("publish_assay", "sample-read", "specimen-goal-state")]),
+    }
+
+    acquired = []
+    for index, (model_id, goal_id, request_id, operations) in enumerate(source_specs):
+        acquired.append(_acquire_source_procedure_package(
+            model_id, goal_id, request_id, operations, source_epoch=4.0 + index))
+    for index, (model_id, goal_id, request_id, _entry, _goal, operations) in \
+            enumerate(target_specs.values()):
+        acquired.append(_acquire_source_procedure_package(
+            model_id, goal_id, f"{request_id}-acquisition", operations,
+            source_epoch=6.0 + index))
+    definitions = [_import_acquired_procedure_package(package, adapter)
+                   for package in acquired]
+    _run_to_fixpoint(adapter)
+
+    source_models = {spec[0] for spec in source_specs}
+    families = [node for node in adapter.s.nodes("ProcedureProgramFamily")
+                if set(adapter.s.node(node)["attrs"].get("source_models", ())) ==
+                source_models]
+    assert len(families) == 1
+    family = families[0]
+    assert adapter.s.node(family)["attrs"]["status"] == "witnessed_candidate"
+
+    target_definitions = {
+        adapter.s.node(definition)["attrs"]["source_model_id"]: definition
+        for definition in definitions[2:]
+    }
+    bindings = {}
+    for domain, spec in target_specs.items():
+        model_id = spec[0]
+        target_id = adapter.s.node(target_definitions[model_id])["attrs"]["procedure_id"]
+        matches = [node for node in adapter.s.nodes("ProcedureProgramBinding")
+                   if adapter.s.node(node)["attrs"].get("target_procedure_id") == target_id
+                   and adapter.s.node(node)["attrs"].get("family_id") ==
+                   adapter.s.node(family)["attrs"]["family_id"]]
+        assert len(matches) == 1, (domain, matches)
+        binding = matches[0]
+        bindings[domain] = binding
+        attrs = adapter.s.node(binding)["attrs"]
+        assert attrs["status"] == "target_qualified"
+        assert attrs["execution_eligible"] is True
+        qualification = adapter.inner.neighbours(binding, "has_binding_qualification")
+        assert len(qualification) == 1
+        qualification_attrs = adapter.s.node(qualification[0])["attrs"]
+        assert qualification_attrs["source_history_count"] == 2
+        assert qualification_attrs["target_local_history_count"] == 1
+        assert qualification_attrs["receipt_verified_history_count"] == 3
+
+    domain_world = {"domain": None, "state": None, "transitions": {}}
+    emitted = []
+
+    def sink(current):
+        requests = [node for node in current.inner.neighbours(
+            current.agent, "has_action_request")
+                    if current.s.node(node)["attrs"].get("status") == "dispatching"]
+        assert len(requests) == 1
+        attrs = current.s.node(requests[0])["attrs"]
+        key = (domain_world["state"], attrs["action_key"])
+        assert key in domain_world["transitions"], (domain_world["domain"], key)
+        domain_world["state"] = domain_world["transitions"][key]
+        emitted.append((domain_world["domain"], attrs["action_key"],
+                        attrs["request_id"], domain_world["state"]))
+
+    target_action_keys = {
+        action for _model, _goal, _request, _entry, _end, operations
+        in target_specs.values() for action, _source, _effect in operations
+    }
+    for action in target_action_keys:
+        route = f"acquired_target:{action}"
+        adapter.install_reflex(action, term_to_json(Lit(True)), route)
+        adapter.register_reflex_response(route, sink)
+
+    calls = {}
+    for index, (domain, spec) in enumerate(target_specs.items()):
+        _model_id, _goal_id, _request_id, entry, goal, operations = spec
+        domain_world.update(
+            domain=domain, state=entry,
+            transitions={(source, action): effect for action, source, effect in operations})
+        epoch = 510.0 + index
+        adapter.inner.set_attr(mode, "epoch", epoch)
+        call = adapter.s.add_node("ProcedureCallRequest", {
+            "call_id": f"acquired-target-call:{domain}", "status": "pending",
+            "source_epoch": epoch, "entry_state_key": entry,
+            "goal_state_key": goal, "task_context_id": f"heldout-call:{domain}",
+        })
+        adapter.inner.add_edge_unchecked(adapter.agent, "has_procedure_call_request", call)
+        adapter.inner.add_edge_unchecked(call, "calls_through_binding", bindings[domain])
+        _run_to_fixpoint(adapter)
+        while adapter.s.node(call)["attrs"]["status"] == "running":
+            pending = [node for node in adapter.inner.neighbours(call, "has_action_request")
+                       if adapter.s.node(node)["attrs"].get("status") == "selected"]
+            assert len(pending) == 1
+            action = pending[0]
+            attrs = adapter.s.node(action)["attrs"]
+            authorization = adapter.s.add_node("ActionAuthorization", {
+                "status": "pending", "request_id": attrs["request_id"],
+                "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
+                "source_epoch": attrs["source_epoch"],
+            })
+            adapter.inner.add_edge_unchecked(action, "has_action_authorization", authorization)
+            assert adapter.fire_reflexes() == [attrs["action_key"]]
+            attrs = adapter.s.node(action)["attrs"]
+            assert attrs["status"] == "emitted"
+            assert adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+            observation = adapter.s.add_node("ProcedureActionObservation", {
+                "status": "verified", "action_request_id": attrs["request_id"],
+                "sink_receipt_id": attrs["sink_receipt_id"],
+                "source_epoch": attrs["source_epoch"],
+                "observed_state_key": domain_world["state"],
+            })
+            adapter.inner.add_edge_unchecked(
+                action, "has_procedure_action_observation", observation)
+            _run_to_fixpoint(adapter)
+        invocation = adapter.inner.neighbours(call, "has_procedure_execution")[0]
+        assert adapter.s.node(call)["attrs"]["status"] == "completed"
+        assert adapter.s.node(invocation)["attrs"]["status"] == "completed"
+        assert adapter.s.node(invocation)["attrs"]["verified_step_count"] == 3.0
+        assert domain_world["state"] == goal
+        calls[domain] = call
+
+    assert {item[0] for item in emitted} == set(target_specs)
+    assert len(emitted) == 12
+    assert len({item[2] for item in emitted}) == 12
+    invocation_actions = [
+        action for call in calls.values()
+        for action in adapter.inner.neighbours(call, "has_action_request")
+    ]
+    invocation_receipts = [
+        adapter.s.node(action)["attrs"].get("sink_receipt_id")
+        for action in invocation_actions
+    ]
+    assert len(invocation_actions) == 12
+    assert None not in invocation_receipts and len(set(invocation_receipts)) == 12
+    history_receipts = [
+        step["action"].get("sink_receipt_id")
+        for package in acquired for step in package["steps"]
+    ]
+    assert len(history_receipts) == 18
+    assert None not in history_receipts and len(set(history_receipts)) == 18
+    assert sum(package["planner_expansion_count"] for package in acquired) == 18
+    for domain, call in calls.items():
+        invocation = adapter.inner.neighbours(call, "has_procedure_execution")[0]
+        assert adapter.inner.neighbours(
+            invocation, "uses_procedure_binding") == [bindings[domain]]
+        target_procedure = adapter.inner.neighbours(
+            invocation, "executes_target_procedure")[0]
+        assert target_procedure == target_definitions[target_specs[domain][0]]
     adapter.close()
 
 
