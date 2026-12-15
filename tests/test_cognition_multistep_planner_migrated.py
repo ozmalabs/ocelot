@@ -4549,72 +4549,6 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert simplified_transfer_assembly.s.node(acquired_fallback_evaluation)[
         "attrs"]["distinct_fallback_receipt_count"] == 8
 
-    # Invoke the source-qualified target revision in two frozen contexts. Each
-    # step must still pass through the native sink, consumed authorization,
-    # and a verified observation before the call can advance.
-    simplified_invocation_runs = []
-    for context_index, context_id in enumerate(("archive-frozen-a", "archive-frozen-b")):
-        active_native_world["state"] = "s0"
-        active_native_world["effects"] = effects_by_model["archive-model"]
-        active_native_world["no_change_actions"] = set()
-        epoch = 110.0 + context_index
-        simplified_transfer_assembly.inner.set_attr(
-            simplified_transfer_mode, "epoch", epoch)
-        call = simplified_transfer_assembly.s.add_node("ProcedureCallRequest", {
-            "call_id": f"simplified-family-target:{context_id}",
-            "task_context_id": context_id, "status": "pending",
-            "source_epoch": epoch, "entry_state_key": "s0", "goal_state_key": "goal",
-        })
-        simplified_transfer_assembly.inner.add_edge_unchecked(
-            simplified_transfer_assembly.agent, "has_procedure_call_request", call)
-        simplified_transfer_assembly.inner.add_edge_unchecked(
-            call, "calls_through_binding", simplified_archive_bindings[0])
-        _run_to_fixpoint(simplified_transfer_assembly)
-        executed = []
-        while simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "running":
-            selected = [action for action in simplified_transfer_assembly.inner.neighbours(
-                call, "has_action_request")
-                if simplified_transfer_assembly.s.node(action)["attrs"].get(
-                    "status") == "selected"]
-            assert len(selected) == 1
-            action = selected[0]
-            attrs = simplified_transfer_assembly.s.node(action)["attrs"]
-            authorization = simplified_transfer_assembly.s.add_node(
-                "ActionAuthorization", {
-                    "status": "pending", "request_id": attrs["request_id"],
-                    "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
-                    "source_epoch": epoch,
-                })
-            simplified_transfer_assembly.inner.add_edge_unchecked(
-                action, "has_action_authorization", authorization)
-            assert simplified_transfer_assembly.fire_reflexes() == [attrs["action_key"]]
-            emitted = simplified_transfer_assembly.s.node(action)["attrs"]
-            assert simplified_transfer_assembly.s.node(authorization)["attrs"][
-                "status"] == "consumed"
-            observation = simplified_transfer_assembly.s.add_node(
-                "ProcedureActionObservation", {
-                    "status": "verified", "action_request_id": emitted["request_id"],
-                    "sink_receipt_id": emitted["sink_receipt_id"],
-                    "source_epoch": epoch,
-                    "observed_state_key": active_native_world["state"],
-                })
-            simplified_transfer_assembly.inner.add_edge_unchecked(
-                action, "has_procedure_action_observation", observation)
-            executed.append(action)
-            _run_to_fixpoint(simplified_transfer_assembly)
-        assert simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "completed"
-        assert active_native_world["state"] == "goal"
-        assert [simplified_transfer_assembly.s.node(action)["attrs"]["action_key"]
-                for action in executed] == ["inspect_archive", "report_archive"]
-        receipts = [simplified_transfer_assembly.s.node(action)["attrs"][
-            "sink_receipt_id"] for action in executed]
-        assert len(receipts) == len(set(receipts)) == 2
-        simplified_invocation_runs.append({
-            "context_id": context_id, "native_actions": len(executed),
-            "receipts": tuple(receipts), "planner_expansions": 0,
-        })
-    assert len(simplified_invocation_runs) == 2
-
     # Reuse the same acquired family in a second, held-out target domain. The
     # target's operation and state labels differ, and execution still needs a
     # fresh single-use authorization and receipt for each step.
@@ -4776,6 +4710,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 **retrieval_evidence,
             })
         return runs
+
+    # The archive calls contribute to the initial three-target comparison.
+    # Use the same graph-native retrieval path that is measured on the
+    # eleven additional targets below.
+    simplified_invocation_runs = invoke_domain_binding(
+        simplified_archive_bindings[0], "simplified-family-target", 110.0,
+        "archive-model", ("archive-frozen-a", "archive-frozen-b"),
+        ("inspect_archive", "report_archive"), retrieve_binding=True)
+    assert len(simplified_invocation_runs) == 2
 
     # Exercise the acquired target binding with the authority gate enabled,
     # against the same acquired source and target histories under a matched
@@ -5303,9 +5246,6 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 "human/teacher work"),
             "evidence_origin": "isolated_native_planner_acquisition_and_g3_invocation",
         })
-    (tmp_path / "acquired_repeated_reuse_work.json").write_text(
-        json.dumps(simplified_transfer_assembly.s.node(
-            repeated_break_even_cost)["attrs"], indent=2, sort_keys=True))
     assert simplified_transfer_assembly.s.node(repeated_break_even_cost)["attrs"][
         "source_assisted_final_native_actions"] < simplified_transfer_assembly.s.node(
             repeated_break_even_cost)["attrs"]["independent_local_final_native_actions"]
@@ -5315,7 +5255,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     ledger_actions = ("inspect_ledger", "report_ledger")
     ledger_invocation_runs = invoke_domain_binding(
         simplified_ledger_bindings[0], "simplified-family-ledger", 112.0,
-        "ledger-model", ledger_contexts, ledger_actions)
+        "ledger-model", ledger_contexts, ledger_actions, retrieve_binding=True)
     assert [run["context_id"] for run in ledger_invocation_runs] == [
         "ledger-frozen-a", "ledger-frozen-b"]
     ledger_local_binding = next(binding for binding in
@@ -5327,7 +5267,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "independently_qualified_local_procedure")
     ledger_local_invocation_runs = invoke_domain_binding(
         ledger_local_binding, "independent-local-ledger", 117.0,
-        "ledger-model", ledger_contexts, ledger_actions)
+        "ledger-model", ledger_contexts, ledger_actions, retrieve_binding=True)
     assert [run["context_id"] for run in ledger_invocation_runs] == [
         run["context_id"] for run in ledger_local_invocation_runs]
     assert all(run["native_actions"] == 2 and run["planner_expansions"] == 0
@@ -5339,7 +5279,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     specimen_actions = ("inspect_specimen", "report_specimen")
     specimen_invocation_runs = invoke_domain_binding(
         simplified_specimen_bindings[0], "simplified-family-specimen", 122.0,
-        "specimen-model", specimen_contexts, specimen_actions)
+        "specimen-model", specimen_contexts, specimen_actions,
+        retrieve_binding=True)
     specimen_local_binding = next(binding for binding in
         simplified_transfer_assembly.s.nodes("ProcedureProgramBinding")
         if simplified_transfer_assembly.s.node(binding)["attrs"].get(
@@ -5349,7 +5290,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "binding_status") == "independently_qualified_local_procedure")
     specimen_local_invocation_runs = invoke_domain_binding(
         specimen_local_binding, "independent-local-specimen", 127.0,
-        "specimen-model", specimen_contexts, specimen_actions)
+        "specimen-model", specimen_contexts, specimen_actions,
+        retrieve_binding=True)
     assert [run["context_id"] for run in specimen_invocation_runs] == list(
         specimen_contexts)
     assert [run["context_id"] for run in specimen_local_invocation_runs] == list(
@@ -5399,67 +5341,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert third_domain_cost["source_assisted_counted_native_actions"] == 6
     assert third_domain_cost["independent_local_counted_native_actions"] == 8
     assert third_domain_cost["full_work_accounting_complete"] is False
-    independent_local_invocation_runs = []
-    for context_index, context_id in enumerate(("archive-frozen-a", "archive-frozen-b")):
-        active_native_world["state"] = "s0"
-        active_native_world["effects"] = effects_by_model["archive-model"]
-        active_native_world["no_change_actions"] = set()
-        epoch = 115.0 + context_index
-        simplified_transfer_assembly.inner.set_attr(
-            simplified_transfer_mode, "epoch", epoch)
-        call = simplified_transfer_assembly.s.add_node("ProcedureCallRequest", {
-            "call_id": f"independent-local-target:{context_id}",
-            "task_context_id": context_id, "status": "pending",
-            "source_epoch": epoch, "entry_state_key": "s0", "goal_state_key": "goal",
-        })
-        simplified_transfer_assembly.inner.add_edge_unchecked(
-            simplified_transfer_assembly.agent, "has_procedure_call_request", call)
-        simplified_transfer_assembly.inner.add_edge_unchecked(
-            call, "calls_through_binding", independent_local_binding)
-        _run_to_fixpoint(simplified_transfer_assembly)
-        executed = []
-        while simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "running":
-            selected = [action for action in simplified_transfer_assembly.inner.neighbours(
-                call, "has_action_request")
-                if simplified_transfer_assembly.s.node(action)["attrs"].get(
-                    "status") == "selected"]
-            assert len(selected) == 1
-            action = selected[0]
-            attrs = simplified_transfer_assembly.s.node(action)["attrs"]
-            authorization = simplified_transfer_assembly.s.add_node(
-                "ActionAuthorization", {
-                    "status": "pending", "request_id": attrs["request_id"],
-                    "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
-                    "source_epoch": epoch,
-                })
-            simplified_transfer_assembly.inner.add_edge_unchecked(
-                action, "has_action_authorization", authorization)
-            assert simplified_transfer_assembly.fire_reflexes() == [attrs["action_key"]]
-            emitted = simplified_transfer_assembly.s.node(action)["attrs"]
-            assert simplified_transfer_assembly.s.node(authorization)["attrs"][
-                "status"] == "consumed"
-            observation = simplified_transfer_assembly.s.add_node(
-                "ProcedureActionObservation", {
-                    "status": "verified", "action_request_id": emitted["request_id"],
-                    "sink_receipt_id": emitted["sink_receipt_id"],
-                    "source_epoch": epoch,
-                    "observed_state_key": active_native_world["state"],
-                })
-            simplified_transfer_assembly.inner.add_edge_unchecked(
-                action, "has_procedure_action_observation", observation)
-            executed.append(action)
-            _run_to_fixpoint(simplified_transfer_assembly)
-        assert simplified_transfer_assembly.s.node(call)["attrs"]["status"] == "completed"
-        assert active_native_world["state"] == "goal"
-        assert [simplified_transfer_assembly.s.node(action)["attrs"]["action_key"]
-                for action in executed] == ["inspect_archive", "report_archive"]
-        receipts = [simplified_transfer_assembly.s.node(action)["attrs"][
-            "sink_receipt_id"] for action in executed]
-        assert len(receipts) == len(set(receipts)) == 2
-        independent_local_invocation_runs.append({
-            "context_id": context_id, "native_actions": len(executed),
-            "receipts": tuple(receipts), "planner_expansions": 0,
-        })
+    independent_local_invocation_runs = invoke_domain_binding(
+        independent_local_binding, "independent-local-target", 115.0,
+        "archive-model", ("archive-frozen-a", "archive-frozen-b"),
+        ("inspect_archive", "report_archive"), retrieve_binding=True)
     assert [run["context_id"] for run in simplified_invocation_runs] == [
         run["context_id"] for run in independent_local_invocation_runs]
 
@@ -5795,9 +5680,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert additional_domain_cost["source_assisted_invocation_planner_expansions"] == 0
     assert additional_domain_cost["independent_local_invocation_planner_expansions"] == 0
     assert additional_domain_cost[
-        "source_assisted_invocation_graph_rule_progress_steps"] == 6
+        "source_assisted_invocation_graph_rule_progress_steps"] == 8
     assert additional_domain_cost[
-        "independent_local_invocation_graph_rule_progress_steps"] == 6
+        "independent_local_invocation_graph_rule_progress_steps"] == 8
     assert additional_domain_cost["source_assisted_invocation_graph_node_delta"] == 16
     assert additional_domain_cost["independent_local_invocation_graph_node_delta"] == 16
     assert additional_domain_cost["source_assisted_invocation_graph_edge_delta"] == 32
@@ -5837,12 +5722,67 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert cumulative_three_domain_counted_native_actions == {
         "source_assisted": 75, "independent_local": 54,
     }
+    initial_source_retrieval_runs = [
+        *simplified_invocation_runs,
+        *ledger_invocation_runs,
+        *specimen_invocation_runs,
+    ]
+    initial_local_retrieval_runs = [
+        *independent_local_invocation_runs,
+        *ledger_local_invocation_runs,
+        *specimen_local_invocation_runs,
+    ]
+    assert len(initial_source_retrieval_runs) == len(initial_local_retrieval_runs) == 6
+    assert all(run["binding_retrieval_status"] == "selected_unique" and
+               run["retrieval_candidate_counts"][1:] == (1, 1)
+               for run in initial_source_retrieval_runs +
+               initial_local_retrieval_runs)
+
+    def summarize_initial_retrieval_runs(runs):
+        return {
+            "call_count": len(runs),
+            "candidate_counts_by_call": tuple(
+                run["retrieval_candidate_counts"] for run in runs),
+            "resolution_rule_progress_steps": sum(
+                run["resolution_rule_progress_steps"] for run in runs),
+            "resolution_wall_seconds": sum(
+                run["resolution_wall_seconds"] for run in runs),
+            "resolution_graph_node_delta": sum(
+                run["resolution_graph_node_delta"] for run in runs),
+            "resolution_graph_edge_delta": sum(
+                run["resolution_graph_edge_delta"] for run in runs),
+            "invocation_rule_progress_steps": sum(
+                run["graph_rule_progress_steps"] for run in runs),
+            "invocation_graph_node_delta": sum(
+                run["graph_node_delta"] for run in runs),
+            "invocation_graph_edge_delta": sum(
+                run["graph_edge_delta"] for run in runs),
+            "invocation_wall_seconds": sum(
+                run["invocation_wall_seconds"] for run in runs),
+        }
+
+    initial_three_target_retrieval_cost = {
+        "source_assisted": summarize_initial_retrieval_runs(
+            initial_source_retrieval_runs),
+        "independent_local": summarize_initial_retrieval_runs(
+            initial_local_retrieval_runs),
+        "scope": (
+            "six source-assisted and six independent-local invocation calls "
+            "across archive, ledger and specimen; excludes acquisition, "
+            "revision construction, recovery, and human/teacher work"),
+    }
+    simplified_transfer_assembly.inner.set_attr(
+        repeated_break_even_cost, "initial_three_target_retrieval_cost",
+        initial_three_target_retrieval_cost)
     assert simplified_transfer_assembly.s.node(repeated_break_even_cost)["attrs"][
         "source_assisted_initial_native_actions"] == \
         cumulative_three_domain_counted_native_actions["source_assisted"]
     assert simplified_transfer_assembly.s.node(repeated_break_even_cost)["attrs"][
         "independent_local_initial_native_actions"] == \
         cumulative_three_domain_counted_native_actions["independent_local"]
+    (tmp_path / "acquired_repeated_reuse_work.json").write_text(
+        json.dumps(simplified_transfer_assembly.s.node(
+            repeated_break_even_cost)["attrs"], indent=2, sort_keys=True))
 
     evidence_assembly, _evidence_sources = assemble(
         acquired[:2], require_induced_evidence=True)

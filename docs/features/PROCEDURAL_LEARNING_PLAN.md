@@ -37,29 +37,35 @@ work, and therefore keeps `full_work_accounting_complete=false`.
 The repeated-use trial now performs graph-native retrieval on both arms for
 all 44 invocations across 11 additional target models. Every call sees 1,576
 bindings in the population and resolves one eligible exact match. On this
-single run, the added-target vector measured 297 source-assisted versus 385
+integrated run, the added-target vector measured 297 source-assisted versus 385
 independent-local graph rule-progress steps, 12,485 versus 12,760 graph nodes,
 36,828 versus 37,356 graph edges, and 22 versus 44 planner expansions.
-Measured wall time was 59.46 versus 62.39 seconds for the timed acquisition,
-arm import and invocation phases in the first run. A second run of the same
-test on commit `8ad86c3d` passed (`1 passed in 614.00s`): action, graph,
-rule-progress, planner-expansion and resolver-count vectors matched exactly;
-the timed phase totals were 59.38 vs 62.38 seconds. This repeat supports
-stability for these fixture measurements on the current host, not portable
-latency. The action-only results remain 141 source-assisted
+The initial three-target action baseline now also uses retrieval in its six
+archive, ledger and specimen calls per arm. Its population count is 923 per
+call, with one model-eligible and one exact binding. Across those six calls,
+the source-assisted vs independent-local arm records 13 vs 12 resolver
+rule-progress steps, 26 vs 24 total invocation rule steps, identical
+12-node/48-edge resolution deltas and identical 48-node/96-edge total
+invocation deltas. Resolution time was 2.065 vs 2.059 seconds and total
+invocation time was 6.272 vs 6.219 seconds in this run. For the 11 additional
+targets, measured timed acquisition, arm import and invocation phases were
+59.29 vs 62.03 seconds. A previous repeat of that added-target slice showed
+the same graph, action and resolver-count vectors; these single-host times
+remain diagnostic, not portable latency claims. The action-only results remain 141 source-assisted
 vs 142 independent-local actions after 11 additional targets, or 157 vs 158
 with the separately measured recovery actions. This includes measured
-retrieval in those additional calls but leaves the initial three-target
-baseline's lookup work outside this paired vector. These work dimensions
-remain separate rather than collapsed into an unsupported total-work score.
+retrieval in both the initial and additional target calls. These work
+dimensions remain separate rather than collapsed into an unsupported
+total-work score.
 
-**Next:** extend retrieval and graph-work accounting to the initial
-three-target baseline and remaining acquisition, revision/adaptation and
-recovery-planning phases. Keep human/teacher effort visible as unmeasured until
-it is actually paired. Do not infer total-work break-even from the one-action
-11-target margin. Later-skill learning, independent judgment against a trusted
-mistaken teacher, and preservation of relational consequences during
-compression remain separate developmental gates.
+**Next:** join the measured initial and added-target retrieval vectors to the
+remaining source-family construction, revision/adaptation and recovery-planning
+phases. Repeat the integrated comparison to check the initial-baseline wall
+times. Keep human/teacher effort visible as unmeasured until it is actually
+paired. Do not infer total-work break-even from the one-action 11-target
+margin. Later-skill learning, independent judgment against a trusted mistaken
+teacher, and preservation of relational consequences during compression
+remain separate developmental gates.
 
 ### Scope priority
 
@@ -280,9 +286,11 @@ or developmental evidence gates.
 
 **Next:** complete repeated total-work measurements and charge source-family
 acquisition, revision/adaptation, graph firing, human/teacher effort and
-recovery planning/graph overhead on both arms. The new added-target run
-includes graph-native lookup, but the initial three-target baseline still
-needs lookup costs. Preserve the existing native authorization gate. The
+recovery planning/graph overhead on both arms. The latest run measures
+graph-native lookup in both the initial three-target baseline and added-target
+reuse calls. Remaining source-family construction, revision and recovery
+costs still need complete paired accounting. Preserve the existing native
+authorization gate. The
 action-only repeated-use crossover is
 11 additional targets. The measured baseline components are 75 source-assisted
 and 54 independent-local actions; after eleven additional targets they are
@@ -309,23 +317,26 @@ resolver candidate counts, resolution-fixpoint rule-progress steps and graph
 node/edge deltas; total invocation deltas also include subsequent action and
 observation graph work.
 
-Validation used the same test code and native extension in two runs, first on
-the working tree based at `23e90df8`, then on commit `8ad86c3d`:
+Validation of the integrated initial and added-target retrieval ledger used
+the working tree based at `14867a5e`:
 `PYTHONPATH=runners/dsl/python python -m pytest -q
 tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
--> `1 passed in 618.13s` and `1 passed in 614.00s`. Native extension SHA-256 was
+-> `1 passed in 632.77s`. Native extension SHA-256 was
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`;
 `py_compile` and `git diff --check` passed. The 11 additional targets record
 297 vs 385 total graph rule-progress steps, 12,485 vs 12,760 graph nodes,
 36,828 vs 37,356 graph edges, and 22 vs 44 planner expansions for
 source-assisted vs independent-local. The resolver contributes 55 vs 44
-rule-progress steps within those totals. Measured timed acquisition, arm import
-and invocation phases sum to 59.46 vs 62.39 seconds in the first run and 59.38
-vs 62.38 in the repeat. This small paired sample is host-sensitive. The
-native-action crossover remains 11
+rule-progress steps within those totals. The initial three-target six-call
+per-arm retrieval vector and invocation graph deltas are attached to the same
+evaluation node. Measured timed acquisition, arm import and invocation phases
+sum to 59.29 vs 62.03 seconds for the added targets; the initial calls take
+6.272 vs 6.219 seconds total. These are single-run host-sensitive measures.
+The native-action crossover remains 11
 additional targets (141 vs 142 cumulative actions, or 157 vs 158 including
-measured recovery). This run adds matched retrieval measurements to those 11
-targets, but does not add lookup work to the initial three-target baseline.
+measured recovery). The retrieval ledger now covers both the initial
+three-target baseline and the 11 added targets; source-family construction,
+revision work and human/teacher effort are still not fully paired.
 The paired evaluation remains `full_work_accounting_complete=false`; source
 family construction, recovery planning/execution, uninstrumented graph work
 and human/teacher effort remain outside the comparison.
