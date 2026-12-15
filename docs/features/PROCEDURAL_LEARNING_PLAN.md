@@ -124,6 +124,22 @@ per-target ledgers at
 the measured workspace artifact path may resolve through pytest's
 `pytest-current` symlink.
 
+The specimen target extends the same paired design using the source family's
+one target-context receipt and the independent-local binding's two distinct
+receipt histories. Both arms complete the matched normal and blocked-recovery
+contexts with 9 held-out actions. The source-family arm measures 16 actions
+(6 shared acquisition/failure, 1 target witness, 9 held-out); independent-local
+measures 21 (the same 6 shared actions, a second four-action main history, 2
+branch witnesses and 9 held-out). Across archive, ledger and specimen, the
+measured cumulative totals are 79 source-family actions and 73 independent-
+local actions, leaving a 6-action deficit after three target domains. This
+remains native-action-only evidence: graph/planner firing and teacher work are
+excluded. The acquired lifecycle passed on base `3647bce4` (`1 passed in
+630.75s`), using native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. The
+artifact is
+`/tmp/pytest-of-matt/pytest-1624/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
+
 The full planner module passed on the working tree based on `4b57f2c4`
 (`66 passed in 630.82s`); it has not been rerun on the current revision. The
 setup-attributed acquired lifecycle passed again on working-tree base
@@ -5794,10 +5810,22 @@ passed on base `9ded32af` in 613.71s; native extension SHA-256 was
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. Artifact:
 `/tmp/pytest-of-matt/pytest-1620/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
 
-Next, repeat the complete action comparison across additional target domains
-with fixed matched contexts and consistent accounting for shared and
-arm-specific histories. Keep graph/planner and teacher work unmeasured until
-those costs are instrumented. The archive plus ledger result remains an
-11-action deficit after two target domains; continue with a third acquired
-target and then expand the ledger toward the action-count crossover without
-calling that total-work break-even.
+The second, onward ledger target is paired over normal and blocked-recovery
+contexts: source-family totals 18 native actions, including two fresh archive
+source-witness actions; independent-local totals 21, including its second
+four-action main history. The third, specimen target holds the same two
+contexts and uses one graph-recorded target witness for family transfer versus
+two local witnesses; source-family totals 16 actions and independent-local 21.
+Both pairs have nine verified held-out actions per arm. Including the archive
+target's 45 versus 31 gives cumulative measured totals of 79 versus 73 after
+three targets. Artifact:
+`/tmp/pytest-of-matt/pytest-1624/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
+The acquired lifecycle passed on base `3647bce4` (`1 passed in 630.75s`), with
+the recorded native extension SHA-256 above. Python compilation and
+`git diff --check` passed. The total remains action-only; graph/planner firing,
+teacher work and uninstrumented revision effort are uncharged.
+
+Next, add a fourth acquired target using matched held-out contexts and the same
+arm-specific accounting. Continue toward the action-count crossover, while
+keeping full-work break-even open until graph/planner and teacher work are
+instrumented.

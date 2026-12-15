@@ -10409,6 +10409,22 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         source_epoch=7.0, scope_authority=True)
     import_package(branch_adapter, specimen_independent_history)
     _run_to_fixpoint(branch_adapter)
+    specimen_local_branch_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get(
+            "target_procedure_id") == specimen_revision_id and
+        branch_adapter.s.node(binding)["attrs"].get(
+            "binding_status") == "independently_qualified_local_branch" and
+        branch_adapter.s.node(binding)["attrs"].get("status") == "target_qualified"]
+    assert len(specimen_local_branch_bindings) == 1, {
+        "target": branch_adapter.s.node(specimen_revision)["attrs"],
+        "bindings": [branch_adapter.s.node(binding)["attrs"] for binding in
+                     branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+                     if branch_adapter.s.node(binding)["attrs"].get(
+                         "target_procedure_id") == specimen_revision_id],
+    }
+    assert branch_adapter.s.node(specimen_local_branch_bindings[0])["attrs"][
+        "target_local_history_count"] == 2
     specimen_parent_id = branch_adapter.s.node(specimen_parent)["attrs"]["procedure_id"]
     specimen_step_count = branch_adapter.s.node(specimen_parent)["attrs"]["step_count"]
     specimen_parent_bindings = [binding for binding in
@@ -10543,12 +10559,134 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         }
         return branch_adapter.inner.neighbours(call, "has_action_request")
 
+    specimen_all_branch_bindings = [binding for binding in
+        branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+        if branch_adapter.s.node(binding)["attrs"].get(
+            "target_procedure_id") == specimen_revision_id and
+        ((isinstance(branch_adapter.s.node(binding)["attrs"].get("family_id"), str) and
+          branch_adapter.s.node(binding)["attrs"].get("family_id") in ledger_family_ids) or
+         branch_adapter.s.node(binding)["attrs"].get(
+             "binding_status") == "independently_qualified_local_branch")]
+
+    def select_specimen_branch_binding(active_binding):
+        for binding in specimen_all_branch_bindings:
+            active = binding == active_binding
+            branch_adapter.inner.set_attr(
+                binding, "status",
+                "target_qualified" if active else "inactive_matched_control")
+            branch_adapter.inner.set_attr(binding, "execution_eligible", active)
+            branch_adapter.inner.set_attr(binding, "executable", active)
+
+    specimen_family_binding = specimen_family_bindings[0]
+    specimen_local_branch_binding = specimen_local_branch_bindings[0]
+    select_specimen_branch_binding(specimen_family_binding)
     specimen_normal = invoke_specimen(
         "specimen-revision-normal", 170.0, False, binding=specimen_main_bindings[0],
         context_id="specimen-frozen-normal")
     specimen_recovered = invoke_specimen(
         "specimen-revision-recovered", 171.0, True, binding=specimen_main_bindings[0],
         context_id="specimen-frozen-recovered")
+    select_specimen_branch_binding(specimen_local_branch_binding)
+    specimen_local_normal = invoke_specimen(
+        "specimen-revision-normal-local", 176.0, False,
+        binding=specimen_main_bindings[0], context_id="specimen-frozen-normal")
+    specimen_local_recovered = invoke_specimen(
+        "specimen-revision-recovered-local", 177.0, True,
+        binding=specimen_main_bindings[0], context_id="specimen-frozen-recovered")
+    select_specimen_branch_binding(specimen_family_binding)
+    assert len(specimen_normal) == len(specimen_local_normal) == len(specimen_program)
+    assert len(specimen_recovered) == len(specimen_local_recovered) == \
+        len(specimen_program) + 1
+    specimen_family_heldout_actions = len(specimen_normal) + len(specimen_recovered)
+    specimen_local_heldout_actions = (
+        len(specimen_local_normal) + len(specimen_local_recovered))
+    specimen_shared_target_actions = (
+        len(specimen_history["steps"]) + len(branch_adapter.inner.neighbours(
+            specimen_failure_proposal, "motivated_by_action_receipt")))
+    specimen_family_target_context = branch_adapter.s.node(
+        specimen_family_binding)["attrs"]["target_context_id"]
+    specimen_family_target_witnesses = sum(
+        branch_adapter.s.node(action)["attrs"].get("task_context_id") ==
+        specimen_family_target_context for action in specimen_branch_actions)
+    specimen_local_target_witnesses = int(branch_adapter.s.node(
+        specimen_local_branch_binding)["attrs"]["target_local_history_count"])
+    assert specimen_family_target_witnesses == 1
+    assert specimen_local_target_witnesses == 2
+    paired_specimen_branch_action_costs = {
+        "shared_specimen_acquisition_and_failure_actions": specimen_shared_target_actions,
+        "source_family_target_branch_witness_actions": specimen_family_target_witnesses,
+        "independent_local_second_main_history_actions": len(
+            specimen_independent_history["steps"]),
+        "independent_local_target_branch_witness_actions": specimen_local_target_witnesses,
+        "source_family_heldout_actions": specimen_family_heldout_actions,
+        "independent_local_heldout_actions": specimen_local_heldout_actions,
+        "source_family_total_measured_actions": (
+            specimen_shared_target_actions + specimen_family_target_witnesses +
+            specimen_family_heldout_actions),
+        "independent_local_total_measured_actions": (
+            specimen_shared_target_actions + len(specimen_independent_history["steps"]) +
+            specimen_local_target_witnesses + specimen_local_heldout_actions),
+        "source_family_minus_independent_local_actions": 0,
+        "scope": "specimen onward target only; native actions; graph/planner firing and teacher effort excluded",
+        "full_work_accounting_complete": False,
+    }
+    paired_specimen_branch_action_costs[
+        "source_family_minus_independent_local_actions"] = (
+            paired_specimen_branch_action_costs["source_family_total_measured_actions"] -
+            paired_specimen_branch_action_costs["independent_local_total_measured_actions"])
+    assert paired_specimen_branch_action_costs[
+        "source_family_heldout_actions"] == \
+        paired_specimen_branch_action_costs["independent_local_heldout_actions"] == 9
+    assert paired_specimen_branch_action_costs["source_family_total_measured_actions"] == 16
+    assert paired_specimen_branch_action_costs["independent_local_total_measured_actions"] == 21
+    assert paired_specimen_branch_action_costs[
+        "source_family_minus_independent_local_actions"] == -5
+    specimen_cost_record = branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
+        "evaluation_id": "archive-family-specimen-independent-local-action-costs",
+        "comparison_kind": "acquired_branch_onward_transfer_vs_independent_local",
+        **paired_specimen_branch_action_costs,
+        "source_family_heldout_contexts": (
+            "specimen-frozen-normal", "specimen-frozen-recovered"),
+        "independent_local_heldout_contexts": (
+            "specimen-frozen-normal", "specimen-frozen-recovered"),
+        "source_family_heldout_receipt_ids": tuple(
+            branch_adapter.s.node(action)["attrs"]["sink_receipt_id"]
+            for action in (*specimen_normal, *specimen_recovered)),
+        "independent_local_heldout_receipt_ids": tuple(
+            branch_adapter.s.node(action)["attrs"]["sink_receipt_id"]
+            for action in (*specimen_local_normal, *specimen_local_recovered)),
+        "all_heldout_receipts_verified": True,
+        "evidence_origin": "native_g3_matched_onward_branch_comparison",
+    })
+    specimen_cost_attrs = branch_adapter.s.node(specimen_cost_record)["attrs"]
+    assert len(set(specimen_cost_attrs["source_family_heldout_receipt_ids"])) == 9
+    assert len(set(specimen_cost_attrs["independent_local_heldout_receipt_ids"])) == 9
+    local_branch_artifact = json.loads(local_branch_artifact_path.read_text())
+    local_branch_artifact["paired_specimen_branch_action_costs"] = (
+        paired_specimen_branch_action_costs)
+    paired_archive = local_branch_artifact["paired_branch_action_costs"]
+    paired_ledger = local_branch_artifact["paired_ledger_branch_action_costs"]
+    paired_three_target_costs = {
+        "target_domain_count": 3,
+        "source_family_total_measured_actions": sum(item[
+            "source_family_total_measured_actions"] for item in (
+                paired_archive, paired_ledger, paired_specimen_branch_action_costs)),
+        "independent_local_total_measured_actions": sum(item[
+            "independent_local_total_measured_actions"] for item in (
+                paired_archive, paired_ledger, paired_specimen_branch_action_costs)),
+        "scope": "three matched target domains; native actions only; graph/planner firing and teacher effort excluded",
+        "full_work_accounting_complete": False,
+    }
+    paired_three_target_costs["source_family_minus_independent_local_actions"] = (
+        paired_three_target_costs["source_family_total_measured_actions"] -
+        paired_three_target_costs["independent_local_total_measured_actions"])
+    assert paired_three_target_costs["source_family_total_measured_actions"] == 79
+    assert paired_three_target_costs["independent_local_total_measured_actions"] == 73
+    assert paired_three_target_costs["source_family_minus_independent_local_actions"] == 6
+    local_branch_artifact["paired_three_target_branch_action_costs"] = (
+        paired_three_target_costs)
+    local_branch_artifact_path.write_text(json.dumps(
+        local_branch_artifact, indent=2, sort_keys=True))
     specimen_parent_normal = invoke_specimen(
         "specimen-parent-normal", 172.0, False, binding=specimen_parent_bindings[0],
         context_id="specimen-frozen-normal")
@@ -11104,14 +11242,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         *branch_adapter.inner.neighbours(
             specimen_failure_proposal, "motivated_by_action_receipt"),
         *specimen_parent_normal, *specimen_parent_blocked, *specimen_parent_unknown,
-        *specimen_revision_unknown, *specimen_normal, *specimen_recovered]
+        *specimen_revision_unknown, *specimen_normal, *specimen_recovered,
+        *specimen_local_normal, *specimen_local_recovered]
     specimen_receipt_ids = [
         action["action"].get("sink_receipt_id") if isinstance(action, dict) else
         branch_adapter.s.node(action)["attrs"].get("sink_receipt_id")
         for action in specimen_receipt_actions]
     assert None not in specimen_receipt_ids
     assert len(specimen_receipt_ids) == len(set(specimen_receipt_ids))
-    assert len(specimen_receipt_ids) == 26
+    assert len(specimen_receipt_ids) == 35
     branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
         "evaluation_id": "archive-source-to-specimen-acquired-revision-coverage",
         "comparison_kind": "acquired_revision_parent_coverage_by_target_domain",
