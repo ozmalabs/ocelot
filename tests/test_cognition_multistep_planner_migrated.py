@@ -2150,8 +2150,14 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         },
     }
 
+    revision_history_execution_costs = []
+
     def run_simplified_source_program(program, model_id, context_id, epoch,
                                       rebase_first=False):
+        from time import perf_counter
+        execution_started = perf_counter()
+        graph_before = (simplified_transfer_assembly.s.node_count(),
+                        simplified_transfer_assembly.s.edge_count())
         active_native_world["state"] = "s0"
         active_native_world["effects"] = effects_by_model[model_id]
         active_native_world["no_change_actions"] = set()
@@ -2199,6 +2205,25 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 simplified_transfer_assembly.agent, "has_action_request", request)
             assert active_native_world["state"] == expected
             executed.append(request)
+        graph_after = (simplified_transfer_assembly.s.node_count(),
+                       simplified_transfer_assembly.s.edge_count())
+        if model_id.startswith("unrelated-"):
+            cost_group = "unrelated_source_control"
+        elif model_id in {"space-model", "records-model"}:
+            cost_group = "source_family"
+        elif "independent" in context_id:
+            cost_group = "independent_local"
+        else:
+            cost_group = "shared_target"
+        revision_history_execution_costs.append({
+            "cost_group": cost_group,
+            "model_id": model_id,
+            "context_id": context_id,
+            "native_action_count": len(executed),
+            "wall_seconds": perf_counter() - execution_started,
+            "graph_node_delta": graph_after[0] - graph_before[0],
+            "graph_edge_delta": graph_after[1] - graph_before[1],
+        })
         return executed
 
     revision_graph_costs = {}
@@ -4402,6 +4427,22 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     attributed_revision_phases = tuple(sorted(
         phase for phases in revision_graph_phase_groups.values() for phase in phases))
     assert attributed_revision_phases == tuple(sorted(revision_graph_costs))
+    revision_history_execution_costs_by_group = {}
+    for record in revision_history_execution_costs:
+        cost = revision_history_execution_costs_by_group.setdefault(
+            record["cost_group"], {
+                "call_count": 0, "native_action_count": 0,
+                "wall_seconds": 0.0, "graph_node_delta": 0,
+                "graph_edge_delta": 0,
+            })
+        cost["call_count"] += 1
+        cost["native_action_count"] += record["native_action_count"]
+        cost["wall_seconds"] += record["wall_seconds"]
+        cost["graph_node_delta"] += record["graph_node_delta"]
+        cost["graph_edge_delta"] += record["graph_edge_delta"]
+    assert set(revision_history_execution_costs_by_group) == {
+        "source_family", "shared_target", "independent_local",
+        "unrelated_source_control"}
     revision_graph_phase_wall_by_arm = {
         "source_assisted": sum(revision_graph_costs[phase]["wall_seconds"]
                                 for phase in (
@@ -4464,6 +4505,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             phase: dict(cost) for phase, cost in sorted(revision_graph_costs.items())},
         "revision_graph_phase_groups": revision_graph_phase_groups,
         "revision_graph_phase_wall_by_arm": revision_graph_phase_wall_by_arm,
+        "revision_history_execution_costs_by_group":
+            revision_history_execution_costs_by_group,
+        "revision_history_execution_costs": tuple(
+            dict(record) for record in revision_history_execution_costs),
         "revision_graph_cost_scope": "settle_revision_graph_instrumented_phases_only",
         "revision_graph_phase_costs_complete": False,
         "work_comparison_scope": "measured_components_only_not_total_work",
@@ -5955,6 +6000,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             revision_graph_phase_wall_by_arm["source_assisted"],
         "independent_local_instrumented_revision_graph_fixpoints":
             revision_graph_phase_wall_by_arm["independent_local"],
+        "source_family_revision_history_execution":
+            revision_history_execution_costs_by_group["source_family"][
+                "wall_seconds"],
+        "shared_target_revision_history_execution_charged_to_both_arms":
+            revision_history_execution_costs_by_group["shared_target"][
+                "wall_seconds"],
+        "independent_local_revision_history_execution":
+            revision_history_execution_costs_by_group["independent_local"][
+                "wall_seconds"],
     }
     measured_partial_wall_comparison = {
         "source_assisted_seconds": (
@@ -5966,7 +6020,11 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 "eleven_target_source_assisted_acquisition_import_invocation"] +
             partial_wall_components["source_family_paired_recovery"] +
             partial_wall_components[
-                "source_assisted_instrumented_revision_graph_fixpoints"]),
+                "source_assisted_instrumented_revision_graph_fixpoints"] +
+            partial_wall_components[
+                "source_family_revision_history_execution"] +
+            partial_wall_components[
+                "shared_target_revision_history_execution_charged_to_both_arms"]),
         "independent_local_seconds": (
             partial_wall_components[
                 "shared_target_histories_charged_to_both_arms"] +
@@ -5976,7 +6034,11 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 "eleven_target_independent_local_acquisition_import_invocation"] +
             partial_wall_components["independent_local_paired_recovery"] +
             partial_wall_components[
-                "independent_local_instrumented_revision_graph_fixpoints"]),
+                "independent_local_instrumented_revision_graph_fixpoints"] +
+            partial_wall_components[
+                "independent_local_revision_history_execution"] +
+            partial_wall_components[
+                "shared_target_revision_history_execution_charged_to_both_arms"]),
         "components": partial_wall_components,
         "scope": "matched_measured_components_only_not_total_work",
         "unaccounted": (

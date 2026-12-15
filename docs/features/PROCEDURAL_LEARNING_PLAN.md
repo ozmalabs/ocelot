@@ -14,41 +14,46 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-15
 
-On the checkout based on revision `9d6a2ccc` with arm-attributed revision
-fixpoint and parent-only recovery timing, the acquired source family retrieves
-an interior procedure segment across target models using target model, entry
-and goal, while preserving the target-specific prefix and suffix. The full
-planner module passed (`66 passed in 678.64s`); the native extension SHA-256
-was
+On the checkout based on revision `66b8883f` with native revision-history
+replay timing, the acquired source family retrieves an interior procedure
+segment across target models using target model, entry and goal, while
+preserving the target-specific prefix and suffix. The full planner module
+passed (`66 passed in 678.64s`) before that instrumentation; the latest focused
+lifecycle run with it passed (`1 passed in 652.73s`). The native extension
+SHA-256 was
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
-The run times native acquisition histories, explicitly instrumented revision
-graph fixpoints, paired revision-to-parent recovery and the parent-only
-recovery control. Initial three-target histories took 0.028s for source
-histories, 0.041s for shared target histories and 0.041s for independent-local
-second histories. Instrumented revision fixpoints are attributed as 0.284s to
-source-assisted (including 0.216s shared target phases), 2.674s to
-independent-local (including the same shared phases), and 0.181s to the
-unrelated-source control. Paired revision-to-parent recovery across four target
-domains took 7.740s source-assisted and 7.749s independent-local. The
-parent-only control took 5.604s for four calls and 12 native actions; it is
+The instrumentation times native acquisition histories, revision-evidence
+replays, attributed revision graph fixpoints, paired revision-to-parent
+recovery and the parent-only recovery control. Initial three-target histories
+took 0.033s for source histories, 0.047s for shared target histories and
+0.044s for independent-local second histories. Revision-evidence replay
+covered 16 source-family, 24 shared-target, 18 independent-local and 16
+unrelated-control calls, with 0.005s, 0.007s, 0.007s and 0.005s aggregate
+execution time, respectively. Instrumented revision fixpoints are attributed
+as 0.292s to source-assisted and 2.774s to independent-local, including shared
+target phases in both; unrelated-source control is separate. Paired
+revision-to-parent recovery across four target domains took 7.892s
+source-assisted and 7.873s independent-local. The parent-only control took
+5.714s for four calls, 12 native actions and 16 graph-progress steps; it is
 reported separately, not charged to either arm. Across 11 additional targets,
-measured acquisition/import/invocation wall time was 65.83s source-assisted
-and 69.27s independent-local. The expanded partial ledger sums initial
-histories and invocation, the 11-target slice, paired recovery, and attributed
-revision fixpoints: 80.893s source-assisted versus 86.714s independent-local,
-a 5.821s measured margin in this run. A preceding full-module run measured a
-3.087s margin, so timing variation is material. Both results exclude
-uninstrumented revision work, the separately reported parent-only control,
-other graph firing/setup, and human or teacher work; neither establishes
-total-work break-even. The 44
+measured acquisition/import/invocation wall time was 63.25s source-assisted
+and 66.61s independent-local. The expanded partial ledger sums initial
+histories and invocation, revision-evidence replay, the 11-target slice,
+paired recovery, and attributed revision fixpoints: 78.190s source-assisted
+versus 84.089s independent-local, a 5.898s measured margin in this run. A
+preceding full-module run measured a 5.821s margin on a narrower set of
+measured components. Absolute timings varied, while the partial margin was
+similar. Both ledgers exclude uninstrumented revision work, the separately
+reported parent-only control, other graph firing/setup, and human or teacher
+work; neither establishes total-work break-even. The 44
 retrievals still resolved exact eligible bindings, with 12,485/12,760 node
 deltas and 36,828/37,356 edge deltas. Native action totals remain 141/142, or
-157/158 including measured recovery. Four latest runs match the 286/396
+157/158 including measured recovery. Five latest runs match the 286/396
 added-target graph-progress counts; an older 297/385 run remains an
 unexplained outlier. These wall times are single-host diagnostics, not
-portable latency claims. This full-module regression is the current planner
-validation; it covers the retrieval and partial-ledger changes in this
-checkout.
+portable latency claims. The full-module regression covers retrieval, the
+partial ledger and parent-control timing; the latest focused rerun includes
+revision-history replay timing.
 
 The matched relational comparison now joins weighted planner runs to
 receipt-backed parent and revised-procedure outcomes. With the dependency fact
@@ -63,7 +68,7 @@ graph firing, teacher/developer effort and other setup, and therefore keeps
 
 The repeated-use trial now performs graph-native retrieval on both arms for
 all 44 invocations across 11 additional target models. Every call sees 1,576
-bindings in the population and resolves one eligible exact match. The four
+bindings in the population and resolves one eligible exact match. The five
 latest integrated runs measured 286 source-assisted versus 396
 independent-local graph rule-progress steps, 12,485 versus 12,760 graph nodes,
 36,828 versus 37,356 graph edges, and 22 versus 44 planner expansions.
@@ -73,12 +78,13 @@ call, with one model-eligible and one exact binding. Across those six calls,
 the source-assisted vs independent-local arm records 13 vs 12 resolver
 rule-progress steps, 26 vs 24 total invocation rule steps, identical
 12-node/48-edge resolution deltas and identical 48-node/96-edge total
-invocation deltas. In the latest full-module run, resolution took 2.308 vs
-2.287 seconds and total invocation took 6.975 vs 6.938 seconds. For the 11
-additional targets, measured acquisition, arm import and invocation phases
-were 65.83 vs 69.27 seconds. The expanded partial measured wall sum was
-80.893 vs 86.714 seconds, including attributed revision fixpoints and paired
-recovery; parent-only recovery remains a separate control. Four latest runs
+invocation deltas. In the latest focused run, resolution took 2.188 vs 2.215
+seconds and total invocation took 6.664 vs 6.734 seconds. For the 11 additional
+targets, measured acquisition, arm import and invocation phases were 63.25 vs
+66.61 seconds. The expanded partial measured wall sum was 78.190 vs 84.089
+seconds, including revision-evidence replay, attributed revision fixpoints
+and paired recovery; parent-only recovery remains a separate control. Five
+latest runs
 match node, edge, action and graph
 rule-progress vectors; an older run's graph rule-progress counts (297/385)
 differ from these runs (286/396). These single-host times remain diagnostic, not
