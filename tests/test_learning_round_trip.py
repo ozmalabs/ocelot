@@ -1,6 +1,7 @@
 """Curriculum work can advance within one audit without replaying a selection."""
 import io
 import json
+from datetime import datetime as RealDateTime, timezone
 
 from scripts import qwen_curriculum_wait as worker
 from scripts import qwen_bulk_conversation_panel as panel
@@ -69,3 +70,73 @@ def test_parallel_panel_preserves_traces_and_scores(monkeypatch, tmp_path):
     parallel = panel.evaluate(checkpoint)
     for key in ('summary', 'cases', 'diagnostic_traces', 'checkpoint_sha256'):
         assert serial[key] == parallel[key]
+
+
+def test_scheduled_panel_runs_once_from_latest_checkpoint_when_due(
+        monkeypatch, tmp_path):
+    monkeypatch.setattr(worker.Path, 'home', lambda: tmp_path)
+    report_path = worker._conversation_panel_path()
+    report_path.parent.mkdir(parents=True)
+    report_path.write_text(json.dumps({
+        'schema': 'jabberwock_bulk_conversation_panel.v5',
+        'evaluated_at': '2026-12-14T22:10:39.108701+00:00',
+        'checkpoint_sha256': 'a' * 64,
+        'graph_ingestion': {'ok': True, 'batch_id': 7},
+    }))
+    checkpoint_dir = (tmp_path / '.local/state/jabberwock-local-qwen'
+                      / 'checkpoints')
+    checkpoint_dir.mkdir(parents=True)
+    old = checkpoint_dir / 'snapshot-old.save'
+    latest = checkpoint_dir / 'snapshot-latest.save'
+    old.write_bytes(b'old')
+    latest.write_bytes(b'latest')
+
+    now = RealDateTime(2026, 12, 15, 4, 11, tzinfo=timezone.utc)
+
+    class Clock:
+        @staticmethod
+        def now(tz=None):
+            return now if tz is not None else now.replace(tzinfo=None)
+
+        @staticmethod
+        def fromisoformat(value):
+            return RealDateTime.fromisoformat(value)
+
+    monkeypatch.setattr(worker, 'datetime', Clock)
+    invocations = []
+
+    def run(argv, **kwargs):
+        invocations.append((argv, kwargs))
+        output = argv[argv.index('--output') + 1]
+        report = {
+            'schema': 'jabberwock_bulk_conversation_panel.v5',
+            'evaluated_at': now.isoformat(),
+            'checkpoint_sha256': 'b' * 64,
+            'summary': {'passed': 3, 'total': 5},
+            'graph_ingestion': {
+                'ok': True, 'batch_id': 8, 'concern_ids': [101, 102],
+            },
+        }
+        with open(output, 'w', encoding='utf-8') as stream:
+            json.dump(report, stream)
+
+    monkeypatch.setattr(worker.subprocess, 'run', run)
+    log_path = tmp_path / 'status.log'
+    result = worker._maybe_refresh_conversation_panel(log_path)
+
+    assert result == {
+        'state': 'conversation_panel_completed',
+        'passed_cases': 3, 'total_cases': 5,
+        'batch_id': 8, 'concern_count': 2,
+    }
+    assert len(invocations) == 1
+    argv, kwargs = invocations[0]
+    assert argv[2] == str(latest)
+    assert argv[-1] == '--ingest'
+    assert kwargs['timeout'] == 1800
+
+    # The just-completed report is current, so idle polling must not start a
+    # second panel or re-ingest its batch.
+    assert worker._maybe_refresh_conversation_panel(log_path)['state'] == \
+        'conversation_panel_current'
+    assert len(invocations) == 1

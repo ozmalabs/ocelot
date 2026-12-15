@@ -116,17 +116,59 @@ continuous worker were not restarted; the worker remains idle on batch
 snapshot applies to future teacher requests and does not repair the historical
 missing payload.
 
-**Next trigger:** preserve the new panel and checkpoint digest, inspect whether
-the shared-route evidence qualifies, then let Jabberwock's selector choose
-among it and its other concerns. Follow its choice through the exact ordered
-multi-turn transcript, digest/profile and Qwen handoff; retain the staging or
-rejection decision. If a candidate is staged, test it against the first failed
-step and compare existing capability recovery with compact teaching. Use
-procedure acquisition only if the selected gap lacks a usable operation.
-Replay independently and require unseen Qwen-free transfer after reload. If
-the detector does not qualify or Jabberwock selects elsewhere, record the
-first missing evidence and follow the learner's choice instead of forcing this
-route. No current bulk conversational growth is verified.
+### Immediate broad-panel run and learner response — 2026-12-15, 14:34 AEDT
+
+The owner clarified that no particular scheduled time was required and asked
+to execute the work now. I preserved the prior 09:10 report, then ran the full
+Qwen-free panel from the newest saved checkpoint at 14:21. The panel's actual
+checkpoint argument was hardlinked by the process watcher; both retained copies
+hash to `72876f3f09ce8a21f212538894b15814e2cfbc99471d34836d1ab317aa10358b`.
+The run completed in 167.52 seconds and ingested as batch `146900` at
+14:24. It scored 3/95 overall, 0/14 complete turns, 0/35 subtasks, 2/38
+portfolio tasks, 0/4 mixed conversations, with 18 no-response dialogue rows.
+The graph's no-response concern counts 27 rows because some failed multi-ask
+turns create several component rows. This is an adverse result, not growth.
+The wait-loop regression now also verifies that once a report is six hours old,
+the worker runs one panel from the newest checkpoint and does not duplicate
+the just-completed run; `tests/test_learning_round_trip.py` passes 3/3.
+
+The previous 54/95 report came from a different, now-pruned checkpoint. Of 75
+same-key cases, 37 formerly passing cases failed here and none flipped from
+failure to pass; 20 cases differed. This is a serious checkpoint/runtime
+change signal, but not a matched causal comparison because the source snapshot
+and 20 panel cases differ. The new report's traces include `statement/assert`
+classification for ordered task prompts and multiple no-response surfaces.
+Ingestion refreshed response-availability concern `100278` with 27 failed
+rows, alongside the individual dialogue gaps.
+
+Jabberwock selected concern `146937`, `whole-turn grounded multi-step
+completion`, in selection `149233`. Qwen evidence `149267` identified the
+observed trace (`comp_kind=statement`, `comp_intent=assert`) as bypassing the
+multi-family route, but left the classifier module/function unidentified.
+After Jabberwock's follow-up, Qwen evidence `149303` remained ambiguous and
+explicitly blocked a fix until that classifier boundary is located. The
+clarification requests `149298` and `149315` exhausted their attempts with
+`TeacherTransportError`; neither produced a staged lesson or replay. Their
+stored history snapshots show the separate negotiation turns, with matching
+digests, but the original task episode was one user message and therefore did
+not require a four-message task transcript.
+
+Jabberwock then selected a different concern, `146923` (`whole-turn
+same-family arithmetic completeness`), as selection `149486`; its Qwen request
+`149493` is running. I preserve this graph choice even though response
+availability has 27 observed failed rows. No new capability is verified.
+
+ArcAngel logs show slow generations were cancelled after clients disconnected
+(including 86.9- and 79.5-second generations); the Jabberwock unit had no
+`OCELOT_QWEN_READ_TIMEOUT` override and the transport defaults to 60 seconds.
+I installed a user-unit drop-in for a 180-second read timeout and reloaded the
+systemd user manager, but have not restarted Jabberwock while request `149493`
+is active. After it reaches a terminal state, verify the learner's response
+and selection, then safely reload only Jabberwock so later negotiations use
+the larger timeout. Continue tracing the classifier from the selected
+evidence; do not turn Qwen's hypothesis into an adopted repair without
+Jabberwock's decision and independent replay. The panel remains a diagnostic,
+not the learning objective.
 
 ## Live checkpoint — 2026-12-15, 12:42 AEDT
 
