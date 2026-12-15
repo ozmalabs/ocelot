@@ -79,6 +79,15 @@ includes it, and the journaled Qwen payload has the same ordered roles and
 texts. A request without those fields is genuinely a single-question prompt;
 do not infer multi-turn teaching from linked clarification calls alone.
 
+At 14:06 AEDT the panel was not yet due. A passive process watcher is now
+waiting for the scheduled panel process and will hardlink the exact checkpoint
+path in its argv to `~/.local/state/jabberwock-local-qwen/acceleration-baseline/panel-run-*.save`,
+with a sidecar digest. This complements the periodic latest-checkpoint link:
+the latter can advance during a long panel run, while the run-specific copy
+will preserve the actual input checkpoint for matched comparisons. The worker
+continues to report batch `139098` as exhausted and Jabberwock has no pending
+work; the panel is the next trigger.
+
 **Next trigger:** preserve the new panel and checkpoint digest, inspect whether
 the shared-route evidence qualifies, then let Jabberwock's selector choose
 among it and its other concerns. Follow its choice through the exact ordered
