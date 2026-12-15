@@ -20,8 +20,13 @@ replays that skill after reload. Its matched independent-local, examples-only,
 all-procedure-withdrawal and unrelated-source controls also acquire the later
 skill when given the fixture's planner route. This establishes later learning
 after procedure execution in the fixture, but neither a causal learning
-benefit nor a need for the source family; the route is not derived from prior
-experience. The full planner module passed on commit `23b4a81b` (`66 passed in
+benefit nor a need for the source family. The preserved-relation positive arm
+now resolves its prior family binding from target model, entry and goal using
+the graph's evidence-derived resolver, with competing eligible archive
+bindings isolated for this test; the control routes remain fixture-supplied.
+This is graph-based retrieval from qualified experience, not planner discovery
+from raw examples or selection among competing procedures. The full planner
+module passed on commit `23b4a81b` (`66 passed in
 895.34s`). The repeated 11-target ledger now records shared child fork/close
 overhead separately; its focused acquired lifecycle passed on `00bc25a6`
 (`1 passed in 868.23s`). Native extension SHA-256:
@@ -32,10 +37,10 @@ targets against matched independent-local controls, with a paired per-plan
 ledger for acquisition, setup/import, planner and graph work, revision,
 lookup/dispatch and invocation. Existing five-target partial action totals
 favor independent-local by 12 actions; material costs remain omitted, so
-break-even is unproven. Then derive the earlier route from experience and join
-that comparison to mistaken-teacher judgement and relational-consequence
-retention through compression. Teacher and human effort remain separately
-unmeasured.
+break-even is unproven. Then remove eligible-binding isolation from the
+post-reuse retrieval test and join procedure selection to mistaken-teacher
+judgement and relational-consequence retention through compression. Teacher
+and human effort remain separately unmeasured.
 After the ledger instrumentation, the full planner module also passed on
 `9abf1c12` (`66 passed in 900.44s`); no failures were reported. This validates
 the module against the instrumentation changes, not the repository as a whole.
@@ -201,6 +206,16 @@ family route is not necessary for later acquisition when an independent local
 program is available. It does not test withdrawal of every executable program
 or examples without abstraction.
 
+The preserved-relation positive arm now retrieves the prior archive binding
+from a call containing only the target model, entry and goal. The test enables
+the evidence-derived resolver, isolates one eligible archive binding, and
+asserts that the resolver selects the source-family binding with one exact
+match; the call no longer supplies a `calls_through_binding` edge. This shows
+that qualification evidence can drive call retrieval in the post-reuse
+episode. Because competing bindings are disabled and the resolver receives an
+explicit task signature, it does not show autonomous planner discovery from
+raw examples or arbitration among eligible procedures.
+
 Validation passes for the seed-backed acquisition check and preserved case
 (`2 passed in 3.99s`), all five relational cases including the local control
 (`5 passed in 8.00s`), and the process-lifting suite (`59 passed in 33.81s`)
@@ -220,6 +235,13 @@ separate no-abstraction condition and also uses fixture-supplied transitions.
 Independent judgment and its linkage to this episode also remain open. Keep
 the later-learning gate open until the remaining matched arms and retention
 checks in the teaching plan are run.
+
+Validation after adding evidence-derived retrieval:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_simplification_promotion_requires_native_heldout_sink_runs`
+-> `5 passed in 8.54s`; the preserved-relation parameter passed alone in
+`6.35s`. Python compilation and `git diff --check` passed. The full planner
+module has not been rerun after this change.
 
 **Fresh examples-only later-learning control:** from a clean seeded learner,
 the fixture retains four raw source action/authorization/observation examples

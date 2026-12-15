@@ -13941,18 +13941,46 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
     ]
     for stale_action in stale_selected_actions:
         resumed.inner.set_attr(stale_action, "status", "cancelled_stale_checkpoint_action")
+    resumed_policy = resumed.s.nodes("ProcessLiftingPolicy")[0]
+    resumed.inner.set_attr(
+        resumed_policy, "evidence_derived_call_binding_selection_enabled", 1.0)
+    resumed_eligible_archive_bindings = [
+        binding for binding in resumed.inner.neighbours(
+            resumed.agent, "has_procedure_program_binding")
+        if resumed.s.node(binding)["attrs"].get("target_model_id") == resumed_model and
+        resumed.s.node(binding)["attrs"].get("execution_eligible") is True and
+        resumed.s.node(binding)["attrs"].get("executable") is True and
+        resumed.s.node(binding)["attrs"].get("status") == "target_qualified"]
+    assert resumed_binding in resumed_eligible_archive_bindings
+    for competing_binding in resumed_eligible_archive_bindings:
+        if competing_binding != resumed_binding:
+            resumed.inner.set_attr(competing_binding, "execution_eligible", False)
     resumed_call = resumed.s.add_node("ProcedureCallRequest", {
         "call_id": "reloaded-source-assisted-later-skill",
         "task_context_id": "reloaded-source-assisted-later-skill",
         "status": "pending", "source_epoch": resumed_epoch,
+        "target_model_id": resumed_model,
         "entry_state_key": resumed_target_attrs["entry_state_key"],
         "goal_state_key": resumed_target_attrs["goal_state_key"],
     })
     resumed.inner.add_edge_unchecked(
         resumed.agent, "has_procedure_call_request", resumed_call)
-    resumed.inner.add_edge_unchecked(
-        resumed_call, "calls_through_binding", resumed_binding)
     _run_to_fixpoint(resumed)
+    assert resumed.inner.neighbours(
+        resumed_call, "calls_through_binding") == [resumed_binding]
+    assert resumed.s.node(resumed_call)["attrs"].get(
+        "binding_retrieval_status") == "selected_unique"
+    resumed_binding_retrieval = {
+        "status": resumed.s.node(resumed_call)["attrs"][
+            "binding_retrieval_status"],
+        "candidate_count": resumed.s.node(resumed_call)["attrs"].get(
+            "retrieval_binding_population_count"),
+        "eligible_count": resumed.s.node(resumed_call)["attrs"].get(
+            "retrieval_model_eligible_count"),
+        "exact_match_count": resumed.s.node(resumed_call)["attrs"].get(
+            "retrieval_exact_match_count"),
+    }
+    assert resumed_binding_retrieval["exact_match_count"] == 1
     resumed_receipts = []
     while resumed.s.node(resumed_call)["attrs"]["status"] == "running":
         selected = [action for action in resumed.inner.neighbours(
@@ -14109,6 +14137,7 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         "prior_procedure_binding_id": resumed.s.node(resumed_binding)["attrs"][
             "binding_id"],
         "prior_procedure_call_id": resumed.s.node(resumed_call)["attrs"]["call_id"],
+        "prior_binding_retrieval": resumed_binding_retrieval,
         "prior_procedure_sink_receipts": tuple(resumed_receipts),
         "post_reuse_state_key": post_reuse_start_state,
         "later_skill_procedure_id": later_target_procedure_id,
@@ -14144,7 +14173,9 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         "fresh_learner_control_complete": False,
         "unrelated_source_control_complete": False,
         "human_effort_measurement_complete": False,
-        "evidence_origin": "same_reloaded_graph_native_planner_acquisition_after_family_call",
+        "evidence_origin": (
+            "same_reloaded_graph_native_planner_acquisition_after_evidence_derived_"
+            "family_binding_retrieval"),
     })
     resumed.inner.add_edge_unchecked(
         resumed.agent, "has_procedure_learning_transfer_evaluation",
