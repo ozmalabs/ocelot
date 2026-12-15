@@ -113,14 +113,21 @@ this accounting correction.
 Developmental gates also remain open: later-skill acquisition after reuse,
 independent judgment against a mistaken trusted teacher, and relational
 consequence retention through the acquired revision lifecycle are not yet
-established together. Next, pair the remaining revision construction and
-lookup work with an integrated acquired expanded-revision reuse trial across
-additional held-out target models. Pair source-family transfer with
-independent-local qualification on matched contexts, charging source
-acquisition, revision construction, target adaptation, lookup-plus-dispatch,
-invocation and graph work in one lifecycle. Retain teacher/human work as a
-separately reported cost. Then join this acquired-transfer trial to the
-developmental checks before making a broader cognitive-development claim.
+established together. The three-target developmental comparison qualifies and
+replays target skills, but its target histories were acquired before
+source-family qualification. It does not show that reuse enabled acquisition
+of a later skill. Likewise, the trusted-teacher counterexample and relational
+sink comparison are evidence in the acquired revision fixture, but are not
+joined to a post-reuse learning episode. Next, run an integrated expanded-
+revision transfer on additional held-out target models against matched
+independent-local qualification, charging source acquisition, revision
+construction, target adaptation, lookup-plus-dispatch, invocation and graph
+work in one lifecycle. Then, after executing the acquired procedure, acquire
+a distinct new skill and compare reuse with selective withdrawal, examples
+without abstraction, fresh and unrelated-source controls. Keep teacher help,
+developer edits, reload retention, independent judgment and relational
+consequences explicit; do not credit target histories acquired before reuse as
+procedure-enabled later learning. Retain teacher/human work as a separate cost.
 
 **New acquired-branch ledger:** the same four-context comparison now charges
 the source-family and independent-local branches in native actions. Both
