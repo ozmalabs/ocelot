@@ -4768,6 +4768,30 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "independent_local_invocation_graph_edge_delta"))
     assert min(repeated_source_graph_node_delta, repeated_local_graph_node_delta,
                repeated_source_graph_edge_delta, repeated_local_graph_edge_delta) > 0
+    measured_source_recovery_actions = sum(
+        domain_runs[0]["native_action_count"]
+        for domain_runs in all_acquired_fallback_runs.values())
+    measured_local_recovery_actions = sum(
+        domain_runs[1]["native_action_count"]
+        for domain_runs in all_acquired_fallback_runs.values())
+    measured_parent_only_recovery_actions = sum(
+        run["native_action_count"] for run in acquired_domain_parent_runs.values())
+    source_initial_with_recovery = 75 + measured_source_recovery_actions
+    local_initial_with_recovery = 54 + measured_local_recovery_actions
+    source_final_with_recovery = repeated_source_actions + measured_source_recovery_actions
+    local_final_with_recovery = repeated_local_actions + measured_local_recovery_actions
+    assert (measured_source_recovery_actions,
+            measured_local_recovery_actions,
+            measured_parent_only_recovery_actions) == (16, 16, 12)
+    assert (source_initial_with_recovery, local_initial_with_recovery) == (91, 70)
+    assert (source_final_with_recovery, local_final_with_recovery) == (157, 158)
+    assert next(index for index, cost in enumerate(repeated_domain_costs, 1)
+                if source_initial_with_recovery + sum(
+                    item["source_assisted_counted_native_actions"]
+                    for item in repeated_domain_costs[:index]) <=
+                local_initial_with_recovery + sum(
+                    item["independent_local_counted_native_actions"]
+                    for item in repeated_domain_costs[:index])) == 11
     repeated_break_even_cost = simplified_transfer_assembly.s.add_node(
         "ProcedureRevisionEvaluation", {
             "evaluation_id": "simplified-family-repeated-domain-action-break-even",
@@ -4779,9 +4803,25 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "matched_contexts_per_target": 2,
             "source_assisted_initial_native_actions": 75,
             "independent_local_initial_native_actions": 54,
+            "source_assisted_measured_recovery_native_actions":
+                measured_source_recovery_actions,
+            "independent_local_measured_recovery_native_actions":
+                measured_local_recovery_actions,
+            "parent_only_recovery_native_actions":
+                measured_parent_only_recovery_actions,
+            "source_assisted_initial_native_actions_including_measured_recovery":
+                source_initial_with_recovery,
+            "independent_local_initial_native_actions_including_measured_recovery":
+                local_initial_with_recovery,
             "source_assisted_final_native_actions": repeated_source_actions,
             "independent_local_final_native_actions": repeated_local_actions,
+            "source_assisted_final_native_actions_including_measured_recovery":
+                source_final_with_recovery,
+            "independent_local_final_native_actions_including_measured_recovery":
+                local_final_with_recovery,
             "additional_reuses_until_native_action_break_even": 11,
+            "additional_reuses_until_native_action_break_even_including_measured_recovery":
+                11,
             "target_domain_costs": tuple(repeated_domain_costs),
             "source_assisted_graph_rule_progress_steps":
                 repeated_source_graph_rule_steps,

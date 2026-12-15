@@ -195,7 +195,11 @@ actions as the matched control.
 The complete planner module was rerun with the recovery records linked on the
 working tree based at `7c7ce1ae4ea45897d004d7872ed334b350132ebf` and passed
 (`66 passed in 547.20s`). The source-family, independent-local and parent-only
-fallback counts and their receipt-backed invariants passed in that run.
+fallback counts and their receipt-backed invariants passed in that run. The
+separate cumulative action accounting then passed on revision
+`a9f9060e84210f4b2795aa3590dc69746ffbfa2d` (`1 passed in 535.03s`), asserting
+that measured equal recovery additions leave the action-count crossover at
+eleven reuses. Full-work accounting remains open.
 
 The complete planner module passed on revision
 `4d0bb2712fad9724b8c209a077f70387236d4b87` (`66 passed in 544.11s`),
@@ -207,7 +211,14 @@ or developmental evidence gates.
 **Next:** charge source-family and target acquisition, revision/adaptation,
 binding lookup, graph firing and recovery planning/graph overhead on both
 source-assisted and independent-local arms, then repeat matched comparisons
-to estimate break-even.
+to estimate break-even. The existing action-only repeated-use crossover is
+11 additional targets. The measured baseline components are 75 source-assisted
+and 54 independent-local actions; after eleven additional targets they are
+141 and 142. Adding the separately measured equal recovery work (16 native
+actions per revision arm, 12 parent-only) gives cumulative measured action
+totals of 91 versus 70 at baseline and 157 versus 158 after eleven additional
+targets. The crossover remains at 11, but this is still an action-count result,
+not total-work break-even.
 The teaching-plan
 later-learning/reload and mistaken-teacher checks remain distinct evidence;
 this joined sink comparison does not establish compounding, broad relational
