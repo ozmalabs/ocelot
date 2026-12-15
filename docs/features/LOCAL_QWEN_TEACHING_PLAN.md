@@ -63,6 +63,22 @@ retained post-reload snapshot
 `72f47c7b8089581077f422513353b18fe9ec3c169fbb378e37ca51d1505a9216`) as the
 current panel-baseline hardlink. The scheduled panel still has not run.
 
+### Transcript handoff check — 2026-12-15, 14:04 AEDT
+
+The “single-turn request” concern has two distinct cases. A TeacherRequest is
+one graph work item and normally causes one Qwen API call; it can nevertheless
+carry a full ordered task episode as role-separated messages. The request
+builder includes that episode only when `task_dialogue_required` and the
+validated `task_dialogue` are present. Graph-linked clarification requests
+then add their negotiation turns after the task episode. The saved panel
+contains 23 rows with more than two observed dialogue messages, and the focused
+selection/request/payload tests pass (8/8). This proves the available path,
+not that the live next selection will use it. For the next panel, verify the
+selected concern preserves its complete episode, the request fingerprint
+includes it, and the journaled Qwen payload has the same ordered roles and
+texts. A request without those fields is genuinely a single-question prompt;
+do not infer multi-turn teaching from linked clarification calls alone.
+
 **Next trigger:** preserve the new panel and checkpoint digest, inspect whether
 the shared-route evidence qualifies, then let Jabberwock's selector choose
 among it and its other concerns. Follow its choice through the exact ordered
