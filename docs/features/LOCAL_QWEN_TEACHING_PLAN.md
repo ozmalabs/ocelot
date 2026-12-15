@@ -55,6 +55,18 @@ summary likewise records an unhandled turn and no learning. Keep this human
 intervention visible; the next automated broad panel remains the trigger for
 the multi-turn transcript test.
 
+At 12:29 AEDT I invoked Jabberwock's existing self-curriculum conversation
+route again (turn `146638`) to let it choose whether the new report mattered.
+The graph completed `select_curriculum` goal `146897`, returned “none is
+eligible for a bulk curriculum request,” and issued no TeacherRequest. The
+prompt itself became noted explicit-report concern `146892`; it is not an
+independent evaluation gap or evidence of a new skill. The worker's 12:34
+plain-text Qwen status says “No unhandled turns; no new learning verified,”
+and still reports batch `139098` as exhausted. I left the selector and live
+graph unchanged: the evidence does not justify turning an operator report
+into a staged lesson. The next trigger remains the scheduled broad panel
+refresh, which can provide fresh independent cases for Jabberwock to select.
+
 ## Developmental requirements — 2026-12-14
 
 Jabberwock is intended to develop as a non-human cognitive entity. Ocelot
