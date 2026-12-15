@@ -14906,6 +14906,57 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
     adapter.inner.add_edge_unchecked(record_evidence, "has_step_action_request", record_action)
     adapter.inner.add_edge_unchecked(record_target, "has_branch_evidence", record_evidence)
 
+    # Learn the independent-local main path from two successful target-local
+    # histories. These are separate from the blocked-context branch witnesses.
+    record_local_main_histories = []
+    for history_index in range(2):
+        history_actions = []
+        context_id = f"record-local-main-history-{history_index}"
+        for step_index, step in enumerate(record_program):
+            action = dispatch_source_task_action(
+                step[2], context_id, f"main-step-{step_index}",
+                step[3], step[4], step[4])
+            history_actions.append(action)
+        record_local_main_histories.append((context_id, tuple(history_actions)))
+
+    def attach_record_main_steps(procedure, history_actions):
+        for step_index, (step, action) in enumerate(
+                zip(record_program, history_actions), start=1):
+            action_attrs = adapter.s.node(action)["attrs"]
+            step_node = adapter.s.add_node("ProcedureStep", {
+                "step_id": f"{adapter.s.node(procedure)['attrs']['procedure_id']}:{step_index}",
+                "step_index": step_index, "binding_status": "source_local_verified",
+                "operation_key": action_attrs["action_key"],
+                "precondition_state_key": action_attrs["precondition_state_key"],
+                "expected_state_key": action_attrs["expected_state_key"],
+                "effect_duration": step[5], "effect_values": step[6],
+                "required_effort": step[7], "effect_times": step[8],
+                "effect_widths": step[9], "intervention_unit": step[10],
+                "source_request_id": action_attrs["request_id"],
+                "source_receipt_id": action_attrs["sink_receipt_id"],
+                "source_epoch": action_attrs["source_epoch"],
+            })
+            adapter.inner.add_edge_unchecked(procedure, "has_procedure_step", step_node)
+            adapter.inner.add_edge_unchecked(
+                step_node, "derived_from_action_request", action)
+
+    attach_record_main_steps(record_target, record_local_main_histories[0][1])
+    record_local_second_history = adapter.s.add_node("ProcedureDefinition", {
+        "procedure_id": "record-domain-independent-local-history-b",
+        "version_id": "record-domain-independent-local-history-b:v1",
+        "status": "candidate", "source_model_id": "record-domain-target-model",
+        "source_task_id": "record-domain-target-task-b",
+        "transfer_partition_role": "target_held_out",
+        "entry_state_key": "records-start", "goal_state_key": "records-found",
+        "evidence_status": "whole_path_receipt_verified",
+        "feedback_chain_status": "verified", "step_count": len(record_program),
+        "program_term": record_program,
+    })
+    adapter.inner.add_edge_unchecked(
+        adapter.agent, "has_procedure_definition", record_local_second_history)
+    attach_record_main_steps(
+        record_local_second_history, record_local_main_histories[1][1])
+
     # A third held-out domain has no shared action or state labels. Its local
     # receipt must bind the specimen-specific repair to the shared guard/resume
     # role before graph invocation can use that branch.
@@ -15237,7 +15288,22 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
         conflicting_branch, "has_revision_step_evidence", conflicting_evidence)
     adapter.inner.add_edge_unchecked(
         conflicting_target, "has_recovery_branch_step", conflicting_branch)
+    lifting_policy = adapter.s.nodes("ProcessLiftingPolicy")[0]
+    adapter.inner.set_attr(
+        lifting_policy, "require_induced_effect_evidence_for_transfer", 1.0)
     _run_to_fixpoint(adapter)
+    adapter.inner.set_attr(
+        lifting_policy, "require_induced_effect_evidence_for_transfer", 0.0)
+    assert adapter.s.node(record_target)["attrs"]["role_program_provenance"] == \
+        "receipt_verified_target_history"
+    local_main_bindings = [binding for binding in adapter.s.nodes("ProcedureProgramBinding")
+                           if adapter.s.node(binding)["attrs"].get(
+                               "target_procedure_id") == record_target_id and
+                           adapter.s.node(binding)["attrs"].get("binding_status") ==
+                           "independently_qualified_local_procedure"]
+    assert len(local_main_bindings) == 1
+    assert adapter.s.node(local_main_bindings[0])["attrs"]["provenance"] == \
+        "two_distinct_local_tasks_receipt_verified"
     inferred_single_branches = adapter.inner.neighbours(
         single_target, "has_recovery_branch_step")
     assert len(inferred_single_branches) == 1
@@ -15329,6 +15395,51 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
         record_branch_binding, "qualifies_branch_family")[0]
     assert adapter.s.node(record_branch_family)["attrs"]["family_id"] == \
         family_attrs["family_id"]
+
+    # Qualify the local branch independently as well. Use a second fresh local
+    # repair receipt and temporarily disable family binding generation while the
+    # local-history rule runs.
+    world["state"], world["mode"] = "records-stale", "record-target-blocked"
+    local_branch_probe = dispatch_action(
+        "repair_record", "record-local-branch-history-b", 0, 93.0,
+        "records-stale", "records-lower")
+    local_branch_probe_action = local_branch_probe["action"]
+    local_branch_evidence = adapter.s.add_node("ProcedureRevisionStepEvidence", {
+        "evidence_id": "record-local-branch-history-b-evidence",
+        "procedure_version_id": record_target_version, "revision_step_index": 0,
+        "branch_program_index": 0, "evidence_role": "recovery_branch",
+        "task_context_id": "record-local-branch-history-b",
+        "precondition_state_key": "records-stale",
+        "status": "receipt_verified_step_success",
+    })
+    adapter.inner.add_edge_unchecked(
+        local_branch_evidence, "has_step_action_request", local_branch_probe_action)
+    adapter.inner.add_edge_unchecked(
+        inferred_record_branches[0], "has_revision_step_evidence", local_branch_evidence)
+    prior_branch_transfer = adapter.s.node(lifting_policy)["attrs"][
+        "branch_transfer_enabled"]
+    prior_local_qualification = adapter.s.node(lifting_policy)["attrs"][
+        "independent_branch_qualification_enabled"]
+    adapter.inner.set_attr(lifting_policy, "branch_transfer_enabled", 0.0)
+    adapter.inner.set_attr(
+        lifting_policy, "independent_branch_qualification_enabled", 1.0)
+    _run_to_fixpoint(adapter)
+    adapter.inner.set_attr(lifting_policy, "branch_transfer_enabled", prior_branch_transfer)
+    adapter.inner.set_attr(
+        lifting_policy, "independent_branch_qualification_enabled",
+        prior_local_qualification)
+    record_local_branch_bindings = [
+        binding for binding in adapter.s.nodes("ProcedureBranchProgramBinding")
+        if adapter.s.node(binding)["attrs"].get("target_procedure_id") == record_target_id
+        and adapter.s.node(binding)["attrs"].get("binding_status") ==
+        "independently_qualified_local_branch"]
+    assert len(record_local_branch_bindings) == 1
+    record_local_branch_binding = record_local_branch_bindings[0]
+    assert adapter.s.node(record_local_branch_binding)["attrs"][
+        "target_context_pair"] == (
+            "record-blocked-context", "record-local-branch-history-b")
+    assert adapter.inner.neighbours(
+        record_local_branch_binding, "qualifies_branch_family") == []
     ambiguous_bindings = [node for node in adapter.s.nodes("ProcedureBranchProgramBinding")
                           if adapter.s.node(node)["attrs"].get("target_procedure_id") ==
                           ambiguous_target_id]
@@ -15348,8 +15459,10 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
     restored_record_bindings = [
         node for node in restored.s.nodes("ProcedureBranchProgramBinding")
         if restored.s.node(node)["attrs"].get("target_procedure_id") == record_target_id]
-    assert len(restored_record_bindings) == 1
-    restored_binding = restored_record_bindings[0]
+    assert len(restored_record_bindings) == 2
+    restored_binding = next(
+        binding for binding in restored_record_bindings
+        if restored.inner.neighbours(binding, "qualifies_branch_family"))
     assert restored.s.node(restored_binding)["attrs"]["status"] == "target_qualified"
     assert restored.s.node(restored_binding)["attrs"]["execution_eligible"] is True
     restored_family = restored.inner.neighbours(
@@ -15672,18 +15785,7 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
             for action in single_family_heldout_actions].count("recover_target") == 2
     assert len(set(single_family_heldout_receipts)) == 8
 
-    record_program_binding = adapter.s.add_node("ProcedureProgramBinding", {
-        "binding_id": "record-domain-expanded-program-binding",
-        "status": "target_qualified", "binding_status": "local_target_history_verified",
-        "target_procedure_id": record_target_id,
-        "target_model_id": "record-domain-target-model",
-        "target_task_id": "record-domain-target-task",
-        "execution_eligible": True, "executable": True,
-    })
-    adapter.inner.add_edge_unchecked(adapter.agent, "has_procedure_program_binding",
-                                     record_program_binding)
-    adapter.inner.add_edge_unchecked(record_program_binding, "has_target_procedure",
-                                     record_target)
+    record_program_binding = local_main_bindings[0]
 
     world["state"], world["mode"] = "records-start", "normal"
     adapter.inner.set_attr(mode, "epoch", 44.0)
@@ -15742,12 +15844,17 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
         adapter.s.node(action)["attrs"]["action_key"] for action in normal_actions]
     record_revision_call_statuses = [
         adapter.s.node(record_normal_call)["attrs"]["status"]]
+    record_revision_actions_by_context = {}
+    family_branch_status = adapter.s.node(record_branch_binding)["attrs"]["status"]
+    adapter.inner.set_attr(record_branch_binding, "status", "disabled_for_local_control")
     for repeat, epoch in enumerate((42.0, 43.0)):
+        context_id = f"record-blocked-context-{repeat}"
         world["state"], world["mode"] = "records-start", "record-target-blocked"
         adapter.inner.set_attr(mode, "epoch", epoch)
         record_call = adapter.s.add_node("ProcedureCallRequest", {
             "call_id": f"record-domain-expanded-invocation-{repeat}",
             "status": "pending", "source_epoch": epoch,
+            "task_context_id": context_id,
             "entry_state_key": "records-start", "goal_state_key": "records-found",
         })
         adapter.inner.add_edge_unchecked(adapter.agent, "has_procedure_call_request",
@@ -15774,11 +15881,13 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
         record_revision_call_statuses.append(
             adapter.s.node(record_call)["attrs"]["status"])
         assert world["state"] == "records-found"
+        record_revision_actions_by_context[context_id] = tuple(actions_for_call)
         record_call_receipts.extend(
             adapter.s.node(action)["attrs"]["sink_receipt_id"]
             for action in actions_for_call)
         record_revision_action_keys.extend(
             adapter.s.node(action)["attrs"]["action_key"] for action in actions_for_call)
+    adapter.inner.set_attr(record_branch_binding, "status", family_branch_status)
     assert len(record_call_receipts) == 6
     assert len(set(record_call_receipts)) == 6
     record_revision_goal_reached = sum(
@@ -16070,28 +16179,35 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
     assert record_revision_attrs["recovery_branch_guard_state"] == "record-stale"
     assert garden_revision_attrs["recovery_branch_guard_state"] == "garden-jammed"
 
-    independent_actions, independent_receipts = [], []
-    local_trace = (
-        ("inspect_record", "record-start", "record-lower", "record-stale"),
-        ("repair_record", "record-stale", "record-ready", "record-ready"),
-        ("locate_record", "record-ready", "record-goal", "record-goal"),
-    )
-    for context_index, context_id in enumerate(contexts):
-        for step_index, (action_key, before, expected, observed) in enumerate(local_trace):
-            action = dispatch_source_task_action(
-                action_key, context_id,
-                f"matched-independent-{context_index}-{step_index}",
-                before, expected, observed)
-            attrs = adapter.s.node(action)["attrs"]
-            authorizations = adapter.inner.neighbours(action, "has_action_authorization")
-            observations = adapter.inner.neighbours(
-                action, "has_procedure_action_observation")
-            assert attrs["status"] == "emitted" and attrs.get("sink_receipt_id")
-            assert len(authorizations) == len(observations) == 1
-            assert adapter.s.node(authorizations[0])["attrs"]["status"] == "consumed"
-            assert adapter.s.node(observations[0])["attrs"]["status"] == "verified"
-            independent_actions.append(action)
-            independent_receipts.append(attrs["sink_receipt_id"])
+    independent_actions = [action for context_id in contexts
+                           for action in record_revision_actions_by_context[context_id]]
+    independent_receipts = [adapter.s.node(action)["attrs"]["sink_receipt_id"]
+                            for action in independent_actions]
+    independent_acquisition_actions = [
+        action for _context, actions in record_local_main_histories for action in actions]
+    independent_acquisition_actions.extend((record_action, local_branch_probe_action))
+    independent_acquisition_receipts = [
+        adapter.s.node(action)["attrs"]["sink_receipt_id"]
+        for action in independent_acquisition_actions]
+    assert len(independent_acquisition_receipts) == 6
+    assert len(set(independent_acquisition_receipts)) == 6
+    assert all(adapter.s.node(action)["attrs"]["status"] == "emitted" and
+               adapter.inner.neighbours(action, "has_action_authorization") and
+               adapter.inner.neighbours(action, "has_procedure_action_observation")
+               for action in independent_acquisition_actions)
+    assert adapter.s.node(record_local_branch_binding)["attrs"]["execution_eligible"] is True
+    assert [adapter.s.node(action)["attrs"]["action_key"]
+            for action in independent_actions] == [
+                "inspect_record", "repair_record", "locate_record",
+                "inspect_record", "repair_record", "locate_record"]
+    assert all(adapter.s.node(action)["attrs"]["candidate_provenance"] ==
+               "procedure_binding" and
+               adapter.s.node(action)["attrs"]["procedure_branch"] ==
+               (adapter.s.node(action)["attrs"]["action_key"] == "repair_record")
+               for action in independent_actions)
+    assert all(adapter.inner.neighbours(action, "has_action_authorization") and
+               adapter.inner.neighbours(action, "has_procedure_action_observation")
+               for action in independent_actions)
 
     independent_revision = record_target
     assert adapter.s.node(independent_revision)["attrs"]["source_model_id"] == \
@@ -16151,11 +16267,30 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
         "independent_local_revision_receipt_ids": tuple(independent_receipts),
         "parent_acquisition_action_count": 0,
         "acquired_revision_acquisition_action_count": 6,
-        "independent_local_revision_acquisition_action_count": 3,
+        "independent_local_revision_acquisition_action_count": 6,
+        "independent_local_main_path_history_action_count": sum(
+            len(actions) for _context, actions in record_local_main_histories),
+        "independent_local_branch_history_action_count": 2,
+        "independent_local_acquisition_request_ids": tuple(
+            adapter.s.node(action)["attrs"]["request_id"]
+            for _context, actions in record_local_main_histories
+            for action in actions) + (
+                adapter.s.node(record_action)["attrs"]["request_id"],
+                adapter.s.node(local_branch_probe_action)["attrs"]["request_id"]),
+        "independent_local_acquisition_receipt_ids": tuple(
+            adapter.s.node(action)["attrs"]["sink_receipt_id"]
+            for _context, actions in record_local_main_histories
+            for action in actions) + (
+                adapter.s.node(record_action)["attrs"]["sink_receipt_id"],
+                adapter.s.node(local_branch_probe_action)["attrs"]["sink_receipt_id"]),
+        "independent_local_branch_binding_id": adapter.s.node(
+            record_local_branch_binding)["attrs"]["binding_id"],
+        "independent_family_branch_binding_disabled_during_replay": True,
         "unrelated_source_revision_acquisition_action_count": 6,
         "independent_revision_origin_note": (
-            "target-local record revision with graph-inferred branch and qualified binding; "
-            "its original local acquisition used three native actions"),
+            "target-local procedure with graph-derived role signatures and main binding "
+            "from two verified task histories, plus an independently qualified branch "
+            "from two local recovery receipts"),
         "unrelated_source_control_note": (
             "garden guard tested against record-stale; no branch dispatch"),
     })
@@ -16163,6 +16298,12 @@ def test_expansion_promotion_and_recovery_use_native_heldout_receipts(tmp_path):
     assert comparison_attrs["acquired_revision_goal_reached_by_context"] == (True, True)
     assert comparison_attrs["independent_local_revision_goal_reached_by_context"] == (
         True, True)
+    assert comparison_attrs["independent_local_revision_acquisition_action_count"] == 6
+    assert comparison_attrs["independent_local_main_path_history_action_count"] == 4
+    assert comparison_attrs["independent_local_branch_history_action_count"] == 2
+    assert len(comparison_attrs["independent_local_acquisition_receipt_ids"]) == 6
+    assert len(set(comparison_attrs["independent_local_acquisition_receipt_ids"])) == 6
+    assert comparison_attrs["independent_family_branch_binding_disabled_during_replay"] is True
     assert comparison_attrs["unrelated_source_guard_matches_by_context"] == (False, False)
     assert len(set(independent_receipts)) == len(independent_receipts) == 6
     adapter.close()

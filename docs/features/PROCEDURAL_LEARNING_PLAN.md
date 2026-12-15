@@ -5292,8 +5292,39 @@ again (`1 passed in 1.16s`). Python compilation and `git diff --check` passed;
 the native extension was not rebuilt.
 
 This closes the fixture-authored main-binding gap for the local branch test.
-The larger four-arm acquired-revision comparison still uses a fixture-authored
-local main path, and this local learning test has not yet been joined to that
-same frozen-context evaluation. Total-work accounting, repeated break-even,
-and the developmental later-learning/reload and independent-judgment gates
-remain open.
+At this point the larger four-arm comparison still used a fixture-authored
+main path; the following update joins receipt-derived local qualification to
+that matched evaluation. Total-work accounting, repeated break-even, and the
+developmental later-learning/reload and independent-judgment gates remain
+open.
+
+#### Join the independently learned local procedure to matched revision contexts, 2026-12-15
+
+The four-arm acquired-revision comparison now acquires the independent-local
+main path in two distinct target-model histories. Every main-path step links
+to its native action request, consumed authorization and verified sink
+observation. The graph derives both local role programs and creates the
+target's `ProcedureProgramBinding` under the expanded-local, two-history rule.
+The local recovery branch has two distinct receipt contexts and receives its
+own `ProcedureBranchProgramBinding` from the local qualification rule. During
+the two matched held-out replays, the family-qualified branch binding is
+disabled; the procedure executes through G3 using only the local branch
+qualification. Both contexts complete the same `inspect_record` →
+`repair_record` → `locate_record` sequence with six unique replay receipts.
+
+The matched evaluation records six local acquisition actions (four main-path
+history actions and two branch-history actions), their request and receipt
+IDs, the local binding ID, and the six held-out replay receipts. This replaces
+the direct test-authored replay trace and manual main binding in that arm.
+Action and state traces and the per-step profile estimates remain defined by
+the fixture, so this is evidence that receipt-backed local histories support
+graph qualification and execution, not evidence that the learner independently
+selected the training task or discovered its plan without scaffolding.
+
+Validation: the focused four-arm promotion/recovery test passed (`1 passed in
+3.74s`). The complete planner module passed (`66 passed in 608.19s`). Python
+compilation and `git diff --check` passed; the native extension was not
+rebuilt. This resolves the local-main-path comparison gap for this fixture.
+Full work accounting, repeated total-work break-even, broader unfixed
+cross-domain trials, and the developmental compounding, reload and
+independent-judgment gates remain open.
