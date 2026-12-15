@@ -14,6 +14,62 @@ This is growth in Jabberwock's own retained capabilities, not a Qwen weight
 update. Logs and checks help it notice whether a lesson helped, diagnose
 mistakes and choose what to do next. They are subordinate to useful learning.
 
+## Operational update — 2026-12-15, 13:57 AEDT
+
+I read and incorporated the companion [conversation acceleration proposal](QWEN_CONVERSATION_ACCELERATION.md).
+Its priorities are now the active next-cycle plan: first identify whether
+Jabberwock can recruit abilities it already has, then compare compact teaching
+and existing procedure acquisition only for gaps the learner still selects.
+Preserve a frozen checkpoint and matched held-out dialogue set for any A/B
+comparison; count growth only after independent replay, reload and distinct
+Qwen-free transfer. The proposal is not itself evidence of a gain.
+
+The shared panel-ingest change now calls the existing shared actionable-route
+detector on new batches and duplicate deliveries. It adds a shared concern only
+for at least four distinct failed `conversation ...` dimensions that exhibit
+the same `bulk_conversation_intent_preservation` route and “I hear that
+request:” response. It links the concern to its batch and matching cases,
+deduplicates links, increments recurrence for later batches, resolves it when
+a newer batch falls below threshold, and ignores stale duplicate reports. The
+focused isolated regression passes (1 test): fresh links, duplicate delivery,
+recurrence, below-threshold resolution, stale duplicate and a different-route
+negative control. This synthetic test does not establish that the next real
+panel will satisfy the detector or that the selector will choose the concern.
+
+At 13:54 AEDT the Jabberwock runtime endpoint reported `online`, 146,880 graph
+nodes, no active tick and no pending work; Qwen/ArcAngel and the continuous
+curriculum worker were present as live processes. The worker's latest state is
+`conversation_curriculum_no_open_gap` for batch `139098`, checkpoint
+`fe476401...0180956`; its plain-text summary says no new learning is verified.
+The current broad panel remains unchanged from 09:10 and v16 (54/95, 0/4
+complete mixed conversations). A read-only live-graph check found the latest
+self-curriculum selection is still `145734` (`double_value`), its three
+TeacherRequests through `145793` are terminal, and there is no newer request;
+the staged `145395` response-generation candidate still has no replay. Thus no
+new learning is verified and no teacher request is currently being worked.
+The next scheduled panel refresh is due around 15:10 AEDT. The daemon loads
+panel ingestion on report receipt, but a prior current-report check could have
+cached the old module. Before changing the code's live eligibility, I verified
+all 927 graph TeacherRequests were terminal and `/api/runtime/status` reported
+`work_pending=false`; I then restarted only Jabberwock at 13:58 AEDT. It
+recovered from the saved 146,880-node checkpoint and is online with no pending
+work. ArcAngel/Qwen and the continuous curriculum worker were not restarted;
+the worker resumed its idle loop for batch `139098`. No panel was launched and
+no live learner graph was edited during isolated verification. This reload
+ensures the scheduled report ingestion uses the new helper.
+
+**Next trigger:** preserve the new panel and checkpoint digest, inspect whether
+the shared-route evidence qualifies, then let Jabberwock's selector choose
+among it and its other concerns. Follow its choice through the exact ordered
+multi-turn transcript, digest/profile and Qwen handoff; retain the staging or
+rejection decision. If a candidate is staged, test it against the first failed
+step and compare existing capability recovery with compact teaching. Use
+procedure acquisition only if the selected gap lacks a usable operation.
+Replay independently and require unseen Qwen-free transfer after reload. If
+the detector does not qualify or Jabberwock selects elsewhere, record the
+first missing evidence and follow the learner's choice instead of forcing this
+route. No current bulk conversational growth is verified.
+
 ## Live checkpoint — 2026-12-15, 12:42 AEDT
 
 Jabberwock, the continuous Qwen worker and ArcAngel remain active. The worker

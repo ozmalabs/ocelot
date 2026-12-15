@@ -215,10 +215,24 @@ def _record_shared_actionable_route_concern(adapter: Any, batch: Any,
                      and adapter.s.node(node)["attrs"].get(
                          "evaluation_dimension")
                      == _SHARED_ACTIONABLE_ROUTE_DIMENSION), None)
+    old = adapter.s.node(existing)["attrs"] if existing is not None else {}
+    # A delayed duplicate of an older panel must not reopen or resolve a
+    # concern that already reflects a newer independent batch.
+    if int(old.get("latest_evaluation_batch_id") or 0) > batch_id:
+        return None
+
+    def add_edge_once(source: Any, relation: str, target: Any) -> None:
+        if any(int(node.value) == int(target.value)
+               for node in adapter.inner.neighbours(source, relation)):
+            return
+        adapter.inner.add_edge_unchecked(source, relation, target)
+
     if not qualifying:
         if existing is not None:
-            attrs = adapter.s.node(existing)["attrs"]
-            if attrs.get("status") in {"noted", "promoted"}:
+            attrs = old
+            if (attrs.get("status") in {"noted", "promoted"}
+                    and int(attrs.get("latest_evaluation_batch_id") or 0)
+                    < batch_id):
                 adapter.inner.set_attr(existing, "status", "resolved")
                 adapter.inner.set_attr(existing, "evaluation_passed", True)
                 adapter.inner.set_attr(
@@ -261,7 +275,6 @@ def _record_shared_actionable_route_concern(adapter: Any, batch: Any,
     recurrence = 1
     status = "noted"
     if existing is not None:
-        old = adapter.s.node(existing)["attrs"]
         recurrence = int(old.get("evaluation_recurrence_count") or 1)
         if int(old.get("latest_evaluation_batch_id") or 0) != batch_id:
             recurrence += 1
@@ -303,7 +316,7 @@ def _record_shared_actionable_route_concern(adapter: Any, batch: Any,
             "content": content,
         })
         adapter.inner.add_edge_unchecked(adapter.agent, "has_self_concern", concern)
-    adapter.inner.add_edge_unchecked(batch, "produced_concern", concern)
+    add_edge_once(batch, "produced_concern", concern)
     case_by_key = {
         adapter.s.node(node)["attrs"].get("case_key"): node
         for node in adapter.inner.neighbours(batch, "contains_case")
@@ -315,7 +328,7 @@ def _record_shared_actionable_route_concern(adapter: Any, batch: Any,
             "prompt": row["prompt"]})
         case = case_by_key.get(row_key)
         if case is not None:
-            adapter.inner.add_edge_unchecked(case, "grounds_self_concern", concern)
+            add_edge_once(case, "grounds_self_concern", concern)
     return int(concern.value)
 
 
@@ -361,12 +374,18 @@ def ingest(adapter: Any, report: Any) -> dict:
                      and adapter.s.node(node)["attrs"].get("evaluation_key")
                      == evaluation_key), None)
     if existing is not None:
+        shared_concern_id = _record_shared_actionable_route_concern(
+            adapter, existing, normalized, batch_id=int(existing.value),
+            checkpoint_hash=checkpoint_hash.lower())
+        concern_ids = [int(node.value) for node in
+                       adapter.inner.neighbours(existing, "produced_concern")
+                       if adapter.s.has_node(node)]
+        if (shared_concern_id is not None
+                and shared_concern_id not in concern_ids):
+            concern_ids.append(shared_concern_id)
         return {"ok": True, "duplicate": True,
                 "batch_id": int(existing.value),
-                "concern_ids": [int(node.value) for node in
-                                adapter.inner.neighbours(existing,
-                                                         "produced_concern")
-                                if adapter.s.has_node(node)]}
+                "concern_ids": concern_ids}
 
     passed = sum(row["passed"] for row in normalized)
     no_response_rows = [row for row in normalized
@@ -575,6 +594,13 @@ def ingest(adapter: Any, report: Any) -> dict:
         if int(concern.value) not in concern_ids:
             concern_ids.append(int(concern.value))
         adapter.inner.add_edge_unchecked(batch, "produced_concern", concern)
+
+    shared_concern_id = _record_shared_actionable_route_concern(
+        adapter, batch, normalized, batch_id=int(batch.value),
+        checkpoint_hash=checkpoint_hash.lower())
+    if (shared_concern_id is not None
+            and shared_concern_id not in concern_ids):
+        concern_ids.append(shared_concern_id)
 
     return {"ok": True, "duplicate": False,
             "batch_id": int(batch.value), "evaluation_key": evaluation_key,
