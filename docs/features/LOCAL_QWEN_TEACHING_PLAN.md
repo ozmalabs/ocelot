@@ -7470,3 +7470,33 @@ the exact transcript through the first Qwen request and any clarification,
 and that the recorded digest/profile matches it. Current Qwen-free breadth
 remains 0/4 complete mixed-family conversations; no growth claim follows from
 this plumbing change.
+
+#### Safe reload and live state after episode-context change (2026-12-15, 11:23 AEDT)
+
+Experiment `145751` and both paired replay processes terminated. Its result is
+`inconclusive`: 0 flagged changes, 0 improvements, 0 regressions, quality delta
+0.0, and adoption denied. This is not learning. At the drained point there
+were no active TeacherRequests, Experiments, or HostActionRequests. I restarted
+only `jabberwock-local-qwen.service`; Qwen/ArcAngel and the continuous worker
+were left running. Jabberwock resumed checkpoint
+`snapshot-20261215T002051_902202.save` with 146,043 nodes, refreshed six
+changed rules from `self_curriculum_teacher_dispatch`, installed 12 missing
+rules, and is online with healthy ticks. The loaded
+`request_qwen_for_jabberwock_selected_conversation_gap_once` rule explicitly
+copies `task_dialogue` and `task_dialogue_required` from its graph-owned
+concern. The current 139098 panel progress remains 25 selections, 84 linked
+requests, zero active; it has no unselected dimensions for Jabberwock to
+continue from. Its v16 profile remains 54/95 overall, 0/4 complete mixed
+conversations, 8/14 complete turns, and 33/35 subtasks.
+
+The continuous worker is healthy and waiting. Its six-hour panel interval
+means the current Qwen-free report (batch 139098, evaluated 09:10 AEDT) is due
+for the next refresh at approximately 15:10 AEDT. No competing panel was
+launched. The selector preference for whole-turn/multi-turn concerns and the
+role-separated transcript handoff are now loaded, but no fresh multi-turn
+selection has exercised them yet. On the next scheduled batch, verify the
+selected case is a multi-turn or mixed-conversation trajectory, confirm the
+request carries the exact observed transcript and matching history digest,
+and let Jabberwock judge the Qwen evidence before replay. Preserve the
+automatically appended inconclusive `TaughtHint` for experiment 145751; it is
+runtime lineage and was not staged as part of this documentation change.
