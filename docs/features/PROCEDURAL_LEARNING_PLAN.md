@@ -15,21 +15,19 @@ measurable even after charging for learning, lookup, feedback and repair.
 ### Current checkpoint — 2026-12-15
 
 The planner module passed on `920a2208` (`66 passed in 608.19s`). The expanded
-ledger passed twice on working trees based on `996925ae` and `6f56dead` (most
-recent focused run: `1 passed in 617.61s`), with native extension SHA-256
+ledger passed on working trees based on `996925ae`, `6f56dead` and `8ddf99e9`
+(most recent focused run: `1 passed in 627.66s`), with native extension SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. It
 reproduced the 11-target graph-progress counts (286 source-assisted vs 396
 independent-local), graph node deltas (12,485/12,760), edge deltas
 (36,828/37,356), and planner expansions (22/44). With measured inter-fixpoint
-residuals included, the latest partial wall sums are 74.903s source-assisted
-vs 80.555s independent-local, a 5.651s margin. The preceding expanded run
-measured 77.982s vs 84.446s, a 6.463s margin. Absolute times varied
-materially; both are partial comparisons and do not establish total-work
-break-even.
-This remains a partial ledger: revision construction, some setup/graph work,
-parent-only recovery, and teacher/human effort are not fully assigned, so it
-does not establish total-work break-even. See “Repeat the partial wall
-comparison” for the run record.
+residuals and role-attributed setup fixpoints included, the latest partial wall
+sums are 75.797s source-assisted vs 81.732s independent-local, a 5.935s
+margin. The preceding expanded run measured 74.903s vs 80.555s, a 5.651s
+margin. Absolute times varied materially; both are partial comparisons and do
+not establish total-work break-even. Remaining uninstrumented revision work,
+other graph/setup phases, parent-only recovery and teacher/human effort remain
+outside the arm sums. See “Repeat the partial wall comparison” for run records.
 
 In the underlying lifecycle measurements, the acquired source family retrieves
 an interior procedure segment
@@ -100,8 +98,8 @@ rule-progress steps, 26 vs 24 total invocation rule steps, identical
 invocation deltas. In the latest focused run, resolution took 2.097 vs 2.109
 seconds and total invocation took 6.352 vs 6.521 seconds in an earlier run.
 For the 11 additional targets, measured acquisition, arm import and invocation
-phases were 60.658 vs 63.239 seconds in the latest focused run. Its expanded
-partial measured wall sum was 74.903 vs 80.555 seconds. It includes
+phases were 61.265 vs 63.858 seconds in the latest focused run. Its expanded
+partial measured wall sum was 75.797 vs 81.732 seconds. It includes
 revision-evidence replay, attributed revision fixpoints and paired recovery;
 parent-only recovery and setup fixpoints remain separate. Six latest runs
 match node, edge, action and graph
@@ -126,6 +124,23 @@ teacher, and preservation of relational consequences during compression
 remain separate developmental gates.
 
 #### Repeat the partial wall comparison, 2026-12-15
+
+The setup-fixpoint phases were split by arm on the working tree based on
+`8ddf99e9`. The focused lifecycle passed (`1 passed in 627.66s`) with native
+extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. The
+11-target acquisition/import/invocation slice measured 61.265s vs 63.858s;
+the expanded partial totals were 75.797s vs 81.732s, a 5.935s margin.
+Graph-progress counts remained 286/396, node deltas 12,485/12,760, edge
+deltas 36,828/37,356, and planner expansions 22/44.
+
+Package-import wall time and its graph fixpoint are now assigned by arm.
+Source-family target import plus qualification took 0.082s. Independent-local
+target import/qualification, independent parent import/qualification and local
+revision binding together took 0.496s. The measured components are retained
+separately in the evaluation output. They add 0.082s to the source-assisted
+arm and 0.496s to independent-local; remaining uninstrumented graph/setup and
+revision phases are still excluded.
 
 The expanded ledger was repeated on the working tree based on `6f56dead` and
 passed (`1 passed in 617.61s`) with native extension SHA-256

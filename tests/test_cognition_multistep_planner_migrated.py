@@ -2249,6 +2249,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         revision_graph_work_time_cursor = captured_at
 
     setup_graph_fixpoint_costs = {}
+    setup_package_import_wall_costs = {}
 
     def settle_setup_graph(phase):
         from time import perf_counter
@@ -3212,19 +3213,27 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     # Add the independently acquired short histories only after the source
     # family has qualified its one target history. This keeps the source and
     # independent-local evidence arms distinguishable.
+    from time import perf_counter
+    source_target_import_started = perf_counter()
     ledger_target = import_package(
         simplified_transfer_assembly, ledger_simplification_target)
-    independent_ledger_target = import_package(
-        simplified_transfer_assembly, independent_ledger_simplification_target)
     specimen_target = import_package(
         simplified_transfer_assembly, specimen_simplification_target)
-    independent_specimen_target = import_package(
-        simplified_transfer_assembly, independent_specimen_simplification_target)
     cell_target = import_package(
         simplified_transfer_assembly, cell_simplification_target)
+    setup_package_import_wall_costs["source_family_target_history_import"] = (
+        perf_counter() - source_target_import_started)
+    settle_setup_graph("source_family_target_history_import")
+    independent_target_import_started = perf_counter()
+    independent_ledger_target = import_package(
+        simplified_transfer_assembly, independent_ledger_simplification_target)
+    independent_specimen_target = import_package(
+        simplified_transfer_assembly, independent_specimen_simplification_target)
     independent_cell_target = import_package(
         simplified_transfer_assembly, independent_cell_simplification_target)
-    settle_setup_graph("target_history_import")
+    setup_package_import_wall_costs["independent_local_target_history_import"] = (
+        perf_counter() - independent_target_import_started)
+    settle_setup_graph("independent_local_target_history_import")
     cell_local_bindings = [binding for binding in
         simplified_transfer_assembly.s.nodes("ProcedureProgramBinding")
         if simplified_transfer_assembly.s.node(binding)["attrs"].get(
@@ -3319,12 +3328,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert simplified_transfer_assembly.s.node(specimen_source_qualification)["attrs"][
         "target_local_history_count"] == 1
 
+    independent_parent_import_started = perf_counter()
     ledger_long_parent_independent = import_package(
         simplified_transfer_assembly, independent_ledger_simplification_parent)
     specimen_long_parent_independent = import_package(
         simplified_transfer_assembly, independent_specimen_simplification_parent)
     cell_long_parent_independent = import_package(
         simplified_transfer_assembly, independent_cell_simplification_parent)
+    setup_package_import_wall_costs["independent_local_parent_history_import"] = (
+        perf_counter() - independent_parent_import_started)
     settle_setup_graph("parent_history_import")
 
     def local_parent_binding(parent, model_id):
@@ -4582,8 +4594,29 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "scope": "attributed_instrumented_fixpoints_only_not_full_revision_work",
     }
     assert set(setup_graph_fixpoint_costs) == {
-        "target_history_import", "parent_history_import",
+        "source_family_target_history_import",
+        "independent_local_target_history_import", "parent_history_import",
         "independent_revision_binding"}
+    assert set(setup_package_import_wall_costs) == {
+        "source_family_target_history_import",
+        "independent_local_target_history_import",
+        "independent_local_parent_history_import"}
+    source_assisted_setup_import_and_fixpoint_wall_seconds = (
+        setup_package_import_wall_costs[
+            "source_family_target_history_import"] +
+        setup_graph_fixpoint_costs[
+            "source_family_target_history_import"]["wall_seconds"])
+    independent_local_setup_import_and_fixpoint_wall_seconds = sum((
+        setup_package_import_wall_costs[
+            "independent_local_target_history_import"],
+        setup_graph_fixpoint_costs[
+            "independent_local_target_history_import"]["wall_seconds"],
+        setup_package_import_wall_costs[
+            "independent_local_parent_history_import"],
+        setup_graph_fixpoint_costs["parent_history_import"]["wall_seconds"],
+        setup_graph_fixpoint_costs[
+            "independent_revision_binding"]["wall_seconds"],
+    ))
     planner_parent_revision_work = {
         "planner_native_actions": sum(run["action_count"]
                                        for run in weighted_planner_runs),
@@ -4646,9 +4679,17 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "gross_wall_intervals_include_execution_and_python_orchestration; "
             "overlaps other measured phases and is not additive"),
         "revision_graph_phase_wall_by_arm": revision_graph_phase_wall_by_arm,
-        "unassigned_setup_graph_fixpoint_costs": setup_graph_fixpoint_costs,
-        "unassigned_setup_graph_fixpoint_wall_seconds": sum(
-            cost["wall_seconds"] for cost in setup_graph_fixpoint_costs.values()),
+        "setup_graph_fixpoint_costs": setup_graph_fixpoint_costs,
+        "setup_package_import_wall_costs": setup_package_import_wall_costs,
+        "setup_graph_fixpoint_wall_by_arm": {
+            "source_assisted_import_plus_fixpoint":
+                source_assisted_setup_import_and_fixpoint_wall_seconds,
+            "independent_local_target_parent_imports_plus_fixpoints":
+                independent_local_setup_import_and_fixpoint_wall_seconds,
+            "scope": (
+                "target histories split by qualification arm; independent "
+                "parent histories and local binding charged to local arm"),
+        },
         "revision_history_execution_costs_by_group":
             revision_history_execution_costs_by_group,
         "revision_history_execution_costs": tuple(
@@ -6157,6 +6198,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             source_assisted_inter_fixpoint_residual,
         "independent_local_inter_fixpoint_residual":
             independent_local_inter_fixpoint_residual,
+        "source_assisted_setup_import_and_fixpoints":
+            source_assisted_setup_import_and_fixpoint_wall_seconds,
+        "independent_local_setup_imports_and_fixpoints":
+            independent_local_setup_import_and_fixpoint_wall_seconds,
     }
     measured_partial_wall_comparison = {
         "source_assisted_seconds": (
@@ -6174,7 +6219,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             partial_wall_components[
                 "shared_target_revision_history_execution_charged_to_both_arms"] +
             partial_wall_components[
-                "source_assisted_inter_fixpoint_residual"]),
+                "source_assisted_inter_fixpoint_residual"] +
+            partial_wall_components[
+                "source_assisted_setup_import_and_fixpoints"]),
         "independent_local_seconds": (
             partial_wall_components[
                 "shared_target_histories_charged_to_both_arms"] +
@@ -6190,13 +6237,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             partial_wall_components[
                 "shared_target_revision_history_execution_charged_to_both_arms"] +
             partial_wall_components[
-                "independent_local_inter_fixpoint_residual"]),
+                "independent_local_inter_fixpoint_residual"] +
+            partial_wall_components[
+                "independent_local_setup_imports_and_fixpoints"]),
         "components": partial_wall_components,
         "scope": "matched_measured_components_only_not_total_work",
         "unaccounted": (
             "uninstrumented_revision_work_outside_measured_inter_fixpoint_windows",
             "parent_only_recovery_control_reported_separately_not_in_arm_sums",
-            "other_graph_firing_and_setup_outside_reported_setup_fixpoints",
+            "other_graph_firing_and_setup_outside_instrumented_phases",
             "human_or_teacher_work"),
         "full_work_accounting_complete": False,
     }
