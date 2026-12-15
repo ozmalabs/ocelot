@@ -3551,6 +3551,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "parent_binding_preserved_count"] == 8
 
     from domains.world_adapter_cow import fork_world_adapter
+    from time import perf_counter
 
     def invoke_frozen_simplification_case(binding, model_id, action_prefix,
                                           context_id, epoch, scenario, procedure_kind,
@@ -3583,6 +3584,17 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "allow_parent_fallback_on_no_change": procedure_kind == "revision",
         })
         retrieval_evidence = {}
+        graph_work = {"rule_rewrite_steps": 0, "settle_wall_seconds": 0.0,
+                      "settle_count": 0}
+
+        def settle_child_graph():
+            started = perf_counter()
+            rewrites = _run_to_fixpoint(child)
+            graph_work["settle_wall_seconds"] += perf_counter() - started
+            graph_work["rule_rewrite_steps"] += rewrites
+            graph_work["settle_count"] += 1
+            return rewrites
+
         if retrieve_binding:
             # Isolate one already-qualified arm so this call tests evidence-
             # derived matching without embedding the binding edge in the call.
@@ -3610,7 +3622,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                                        "has_procedure_call_request", call)
         if not retrieve_binding:
             child.inner.add_edge_unchecked(call, "calls_through_binding", binding)
-        _run_to_fixpoint(child)
+        settle_child_graph()
         if retrieve_binding:
             selected = child.inner.neighbours(call, "calls_through_binding")
             assert selected == [binding], {
@@ -3663,7 +3675,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                     action, "has_procedure_action_observation", observation)
                 assert child.s.node(authorization)["attrs"]["status"] == "consumed"
                 actions.append(action)
-                _run_to_fixpoint(child)
+                settle_child_graph()
 
         execute_until_terminal(call)
         fallback_call = None
@@ -3732,6 +3744,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 child.s.node(report)["attrs"].get("last_verified_state_key") !=
                 child.s.node(report)["attrs"].get("expected_state_key")
                 for report in failure_reports),
+            "graph_rule_rewrite_steps": graph_work["rule_rewrite_steps"],
+            "graph_settle_wall_seconds": graph_work["settle_wall_seconds"],
+            "graph_settle_count": graph_work["settle_count"],
             **retrieval_evidence,
         }
 
@@ -3811,22 +3826,42 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     relational_parent_runs = []
     relational_revision_runs = []
     relational_independent_local_runs = []
+    explicit_relational_parent_runs = []
+    explicit_relational_revision_runs = []
+    explicit_relational_independent_local_runs = []
     for index, participant_depends in enumerate((False, True)):
         relational_parent_runs.append(invoke_frozen_simplification_case(
             cell_bindings["parent"], "cell-model", "cell",
             f"cell-model:relational-pair:{index}:parent", 1000.0 + index,
             "ordinary", "parent", participant_depends_on_last_unit=participant_depends,
             relational_trial=True, retrieve_binding=True))
+        explicit_relational_parent_runs.append(invoke_frozen_simplification_case(
+            cell_bindings["parent"], "cell-model", "cell",
+            f"cell-model:relational-pair:{index}:parent:explicit", 1002.0 + index,
+            "ordinary", "parent", participant_depends_on_last_unit=participant_depends,
+            relational_trial=True))
         relational_revision_runs.append(invoke_frozen_simplification_case(
             cell_bindings["source-family"], "cell-model", "cell",
             f"cell-model:relational-pair:{index}:revision", 1004.0 + index,
             "ordinary", "revision", participant_depends_on_last_unit=participant_depends,
             relational_trial=True, retrieve_binding=True))
+        explicit_relational_revision_runs.append(invoke_frozen_simplification_case(
+            cell_bindings["source-family"], "cell-model", "cell",
+            f"cell-model:relational-pair:{index}:revision:explicit", 1006.0 + index,
+            "ordinary", "revision", participant_depends_on_last_unit=participant_depends,
+            relational_trial=True))
         relational_independent_local_runs.append(invoke_frozen_simplification_case(
             cell_bindings["independent-local"], "cell-model", "cell",
             f"cell-model:relational-pair:{index}:independent-local", 1008.0 + index,
             "ordinary", "revision", participant_depends_on_last_unit=participant_depends,
             relational_trial=True, retrieve_binding=True))
+        explicit_relational_independent_local_runs.append(
+            invoke_frozen_simplification_case(
+                cell_bindings["independent-local"], "cell-model", "cell",
+                f"cell-model:relational-pair:{index}:independent-local:explicit",
+                1010.0 + index, "ordinary", "revision",
+                participant_depends_on_last_unit=participant_depends,
+                relational_trial=True))
     for parent_run, revision_run in zip(relational_parent_runs,
                                         relational_revision_runs):
         assert parent_run["success"] and revision_run["success"]
@@ -3857,6 +3892,18 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert all(run["binding_retrieval_status"] == "selected_unique" and
                run["retrieval_exact_match_count"] == 1
                for run in relational_parent_runs + relational_revision_runs)
+    for retrieved_runs, explicit_runs in (
+            (relational_parent_runs, explicit_relational_parent_runs),
+            (relational_revision_runs, explicit_relational_revision_runs),
+            (relational_independent_local_runs,
+             explicit_relational_independent_local_runs)):
+        for retrieved, explicit in zip(retrieved_runs, explicit_runs):
+            assert retrieved["success"] and explicit["success"]
+            assert retrieved["actions"] == explicit["actions"]
+            assert retrieved["relational_profiles"][0]["fact"] == \
+                explicit["relational_profiles"][0]["fact"]
+            assert retrieved["relational_profiles"][0]["consequence"] == \
+                explicit["relational_profiles"][0]["consequence"]
     assert relational_parent_runs[0]["relational_profiles"][0]["fact"] != \
         relational_parent_runs[1]["relational_profiles"][0]["fact"]
     assert relational_parent_runs[0]["relational_profiles"][0]["consequence"] != \
@@ -3900,6 +3947,39 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 for key in ("retrieval_binding_population_count",
                             "retrieval_model_eligible_count",
                             "retrieval_exact_match_count")),
+            "retrieval_graph_work": (
+                parent_run["graph_rule_rewrite_steps"],
+                parent_run["graph_settle_wall_seconds"],
+                parent_run["graph_settle_count"]),
+            "explicit_graph_work": (
+                explicit_relational_parent_runs[index][
+                    "graph_rule_rewrite_steps"],
+                explicit_relational_parent_runs[index][
+                    "graph_settle_wall_seconds"],
+                explicit_relational_parent_runs[index]["graph_settle_count"]),
+            "retrieval_revision_graph_work": (
+                revision_run["graph_rule_rewrite_steps"],
+                revision_run["graph_settle_wall_seconds"],
+                revision_run["graph_settle_count"]),
+            "explicit_revision_graph_work": (
+                explicit_relational_revision_runs[index][
+                    "graph_rule_rewrite_steps"],
+                explicit_relational_revision_runs[index][
+                    "graph_settle_wall_seconds"],
+                explicit_relational_revision_runs[index]["graph_settle_count"]),
+            "retrieval_independent_local_graph_work": (
+                relational_independent_local_runs[index][
+                    "graph_rule_rewrite_steps"],
+                relational_independent_local_runs[index][
+                    "graph_settle_wall_seconds"],
+                relational_independent_local_runs[index]["graph_settle_count"]),
+            "explicit_independent_local_graph_work": (
+                explicit_relational_independent_local_runs[index][
+                    "graph_rule_rewrite_steps"],
+                explicit_relational_independent_local_runs[index][
+                    "graph_settle_wall_seconds"],
+                explicit_relational_independent_local_runs[index][
+                    "graph_settle_count"]),
             "parent_request_id": parent_profile["request_id"],
             "revision_request_id": revision_profile["request_id"],
             "parent_receipt_id": parent_profile["receipt_id"],

@@ -15,16 +15,19 @@ measurable even after charging for learning, lookup, feedback and repair.
 ### Current checkpoint — 2026-12-15
 
 The acquired parent, source-family and independent-local procedures now pass
-through graph-native goal retrieval in the paired relational sink trial
-(`1 passed in 599.21s` on revision `7ee34a6bc9ab6766a0594a6b426cf8011fe837c8`,
+through graph-native goal retrieval in matched relational sink trials
+(`1 passed in 943.00s` on revision
+`fb87d6437acf830d8b5c0fbe708f31cdd90a1f8c`,
 native extension SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`). Each
 arm resolved one isolated qualified binding without a call-supplied binding
 edge, then preserved request-specific authorization and receipt-backed
-relational observations. Ambiguous retrieval is covered separately by graph
-tests. Next: measure end-to-end retrieval and graph costs on matched arms and
-continue held-out cross-domain revision transfer; full-work accounting and
-developmental evidence remain open.
+relational observations. Matched explicit-binding controls preserved the same
+actions and sink consequences. Per-call rewrite, settlement and wall-time
+counters are now stored alongside retrieval candidate counts. Next: inspect and
+aggregate that matched graph-work evidence, then charge acquisition, adaptation,
+human/teacher effort and recovery before estimating break-even. Broader held-out
+revision transfer and developmental evidence remain open.
 
 ### Scope priority
 
@@ -243,14 +246,12 @@ expansion/recovery cases that were previously reported as failures. This is
 module-level validation; it does not close total-work, cumulative break-even
 or developmental evidence gates.
 
-**Next:** run the acquired four-domain source-family, independent-local and
-revision comparisons through this retrieval path, including the held-out
-relational cases. Add candidate-count work to both matched cost arms and
-measure retrieval and graph runtime overhead separately. Then charge source-
-family and target acquisition, revision/adaptation, graph firing and recovery
-planning/graph overhead on both arms, and repeat matched comparisons to
-estimate break-even. Preserve the existing native authorization gate. The
-action-only repeated-use crossover is
+**Next:** summarize the per-call rewrite, settlement and wall-time counters in
+the matched retrieval versus explicit-binding evidence, then charge source-
+family and target acquisition, revision/adaptation, graph firing, human/teacher
+effort and recovery planning/graph overhead on both arms. Repeat matched
+comparisons to estimate break-even. Preserve the existing native authorization
+gate. The action-only repeated-use crossover is
 11 additional targets. The measured baseline components are 75 source-assisted
 and 54 independent-local actions; after eleven additional targets they are
 141 and 142. Adding the separately measured equal recovery work (16 native
@@ -275,9 +276,14 @@ The dependent and non-dependent contexts retained their distinct facts and
 observed consequences for each arm. This integration fixture isolates one
 qualified binding per arm to test successful evidence-derived retrieval; it
 does not establish automatic preference among competing same-signature
-procedures. The graph tests cover ambiguous exact-match abstention. The fixture
-took 599.21 seconds, longer than the prior 534.33-second run. Candidate counts
-are recorded, but retrieval runtime and total graph work remain unmeasured.
+procedures. The graph tests cover ambiguous exact-match abstention. A second
+matched run added explicit-binding controls for each arm and records native
+rule rewrites, graph-fixpoint count and fixpoint wall time for every call. The
+fixture passed in 943.00 seconds on revision
+`fb87d6437acf830d8b5c0fbe708f31cdd90a1f8c` with the native
+extension SHA-256 recorded above. The per-call counters are attached to the
+paired evaluation record but are not summarized here as a retrieval penalty
+or saving; timing includes host noise, and full lifecycle costs remain open.
 
 #### Add independent-local arm to acquired relational comparison, 2026-12-15
 
