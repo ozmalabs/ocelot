@@ -28,6 +28,9 @@ phase results are detailed below. The next experiment remains repeated
 expanded-branch transfer on additional held-out target models against matched
 local controls, with full per-arm cost coverage and the missing developmental
 controls still required.
+After the ledger instrumentation, the full planner module also passed on
+`9abf1c12` (`66 passed in 900.44s`); no failures were reported. This validates
+the module against the instrumentation changes, not the repository as a whole.
 The cell-domain expansion now receives graph-derived
 main and target-local branch bindings from receipt-linked evidence, then
 completes a fresh blocked call through the generic invocation path with
