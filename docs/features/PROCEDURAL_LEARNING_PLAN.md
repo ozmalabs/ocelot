@@ -39,6 +39,20 @@ native extension SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`; its
 artifact is `paired_frozen_revision_work.json` under pytest's temporary
 directory. Python compilation and `git diff --check` also passed.
+The same fixture now compares transfer with independent local branch
+qualification on those same four archive contexts. Both revisions complete all
+four with 14 held-out native actions each, while the unchanged parent completes
+the two unblocked contexts only. Target branch qualification uses one archive
+adaptation action for transfer and two distinct local witness actions for
+independent learning. Including the shared 14-action held-out execution gives
+15 vs. 16 target-side partial actions, or one action saved total (0.25 per
+held-out plan). The comparison explicitly excludes source-family construction
+and acquisition, and both arms share a fixture-supplied main-path binding; it
+is marginal adaptation evidence, not amortized net savings or full-work
+break-even. The focused test passed on base `3405691d` (`1 passed in 1.42s`)
+with the same native extension; its temporary artifact records both arms,
+receipt IDs, witness contexts and cost exclusions. Python compilation and
+`git diff --check` passed.
 On the same fixed dependent-participant fact, the planner sink changed its
 selected action and observed consequence under resource-priority versus
 option-priority weights. The acquired parent and source-family revision were
@@ -50,10 +64,11 @@ channels; it does not establish that the procedures themselves choose between
 those weighted alternatives. No native artifact was rebuilt. The teaching
 daemon remains active; its files and live state were left untouched. These
 focused checks do not replace the 66-test full-module run or close
-complete-work and developmental gates. The next planner task is to connect the
-cross-domain transferred procedure to the acquired held-out cost comparison on
-matched plans, including procedure acquisition/adaptation and per-plan net
-savings. No known planner failure blocks that work.
+complete-work and developmental gates. The next planner task is to charge
+source-family construction and acquisition against repeated matched held-out
+plans for this transferred revision, then report per-plan net savings or keep
+the result explicitly marginal if total-work break-even remains unmeasured. No
+known planner failure blocks that work.
 
 The full planner module passed on the working tree based on `4b57f2c4`
 (`66 passed in 630.82s`); it has not been rerun on the current revision. The

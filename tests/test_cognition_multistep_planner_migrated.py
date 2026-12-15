@@ -14334,9 +14334,206 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
                for item in archive_family_runs) == 2
     assert sum(item["parent_goal_reached"] and not item["goal_reached"]
                for item in archive_family_runs) == 0
+
+    # Compare the transferred branch with an independently witnessed local
+    # branch on the same archive target cases. The main path is held constant
+    # and explicitly fixture supplied in both arms; this charges only the
+    # target-side branch evidence and common held-out execution.
+    independent_archive_revision_id = "paired-archive-independent-expansion"
+    independent_archive_version_id = f"{independent_archive_revision_id}:v1"
+    independent_witness_contexts = (
+        "archive-independent-blocked-a", "archive-independent-blocked-b")
+    independent_witness_runs = []
+    for index, context_id in enumerate(independent_witness_contexts):
+        world.update(state=archive_state_map["blocked"], warmup_required=False,
+                     blocked=True, domain="archive")
+        witness = dispatch(
+            archive_action_map["recover_item"], context_id,
+            "archive-independent-witness", index,
+            archive_state_map["inspected"], 350.0 + index, "archive",
+            precondition_state=archive_state_map["blocked"])
+        independent_witness_runs.append(witness)
+    independent_archive_attrs = dict(archive_target_attrs)
+    independent_archive_attrs.update({
+        "procedure_id": independent_archive_revision_id,
+        "version_id": independent_archive_version_id,
+        "source_task_id": "paired-archive-independent-local-task",
+        "transfer_partition_role": "target_held_out",
+    })
+    independent_archive_target = adapter.s.add_node(
+        "ProcedureDefinition", independent_archive_attrs)
+    adapter.inner.add_edge_unchecked(
+        adapter.agent, "has_procedure_definition", independent_archive_target)
+    independent_archive_branch_attrs = dict(adapter.s.node(
+        archive_target_branch_steps[0])["attrs"])
+    independent_archive_branch_attrs.update({
+        "step_id": f"{independent_archive_version_id}:branch:0",
+        "provenance": "two_distinct_target_context_native_branch_witnesses",
+        "source_request_id": adapter.s.node(
+            independent_witness_runs[0]["request"])["attrs"]["request_id"],
+        "source_receipt_id": independent_witness_runs[0]["receipt_id"],
+        "source_epoch": adapter.s.node(
+            independent_witness_runs[0]["request"])["attrs"]["source_epoch"],
+        "evidence_contexts": independent_witness_contexts,
+    })
+    independent_archive_branch = adapter.s.add_node(
+        "ProcedureStep", independent_archive_branch_attrs)
+    adapter.inner.add_edge_unchecked(
+        independent_archive_target, "has_recovery_branch_step",
+        independent_archive_branch)
+    for index, (context_id, witness) in enumerate(zip(
+            independent_witness_contexts, independent_witness_runs)):
+        evidence = adapter.s.add_node("ProcedureRevisionStepEvidence", {
+            "evidence_id": f"paired-archive-independent-branch-evidence:{index}",
+            "procedure_version_id": independent_archive_version_id,
+            "revision_step_index": independent_archive_attrs[
+                "recovery_branch_step_index"],
+            "branch_program_index": 0, "evidence_role": "recovery_branch",
+            "task_context_id": context_id,
+            "precondition_state_key": archive_state_map["blocked"],
+            "status": "receipt_verified_step_success",
+        })
+        adapter.inner.add_edge_unchecked(
+            evidence, "has_step_action_request", witness["request"])
+        adapter.inner.add_edge_unchecked(
+            independent_archive_branch, "has_revision_step_evidence", evidence)
+    _run_to_fixpoint(adapter)
+    independent_archive_bindings = [binding for binding in adapter.s.nodes(
+        "ProcedureBranchProgramBinding")
+        if adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        independent_archive_revision_id and adapter.s.node(binding)["attrs"].get(
+            "binding_status") == "independently_qualified_local_branch"]
+    assert len(independent_archive_bindings) == 1
+    independent_archive_branch_binding = independent_archive_bindings[0]
+    independent_branch_binding_attrs = adapter.s.node(
+        independent_archive_branch_binding)["attrs"]
+    assert independent_branch_binding_attrs["target_local_history_count"] == 2
+    assert independent_branch_binding_attrs["source_history_count"] == 0
+    assert not adapter.inner.neighbours(
+        independent_archive_branch_binding, "qualifies_branch_family")
+    independent_archive_main_binding = adapter.s.add_node(
+        "ProcedureProgramBinding", {
+            "binding_id": "paired-archive-independent-main-binding",
+            "status": "target_qualified",
+            "binding_status": "heldout_main_path_fixture",
+            "target_procedure_id": independent_archive_revision_id,
+            "target_model_id": "paired-archive-model",
+            "target_task_id": independent_archive_attrs["source_task_id"],
+            "target_program_term": archive_program,
+            "execution_eligible": True, "executable": True,
+        })
+    adapter.inner.add_edge_unchecked(
+        adapter.agent, "has_procedure_program_binding",
+        independent_archive_main_binding)
+    adapter.inner.add_edge_unchecked(
+        independent_archive_main_binding, "has_target_procedure",
+        independent_archive_target)
+    archive_independent_runs = []
+    for context_index, context_id in enumerate(archive_frozen_context_ids):
+        warmup_required = context_id.endswith("warmup-required") or \
+            context_id.endswith("warmup-and-blocked")
+        blocked = context_id.endswith("blocked")
+        world.update(state=archive_state_map["s0"],
+                     warmup_required=warmup_required, blocked=blocked,
+                     domain="archive")
+        call_epoch = 360.0 + context_index
+        adapter.inner.set_attr(mode, "epoch", call_epoch)
+        call = adapter.s.add_node("ProcedureCallRequest", {
+            "call_id": f"paired-archive-independent-heldout:{context_id}",
+            "status": "pending", "source_epoch": call_epoch,
+            "entry_state_key": archive_state_map["s0"],
+            "goal_state_key": archive_state_map["goal"],
+            "target_model_id": "paired-archive-model",
+            "task_context_id": context_id,
+        })
+        adapter.inner.add_edge_unchecked(
+            adapter.agent, "has_procedure_call_request", call)
+        adapter.inner.add_edge_unchecked(
+            call, "calls_through_binding", independent_archive_main_binding)
+        _run_to_fixpoint(adapter)
+        context_actions = []
+        while adapter.s.node(call)["attrs"]["status"] == "running":
+            selected = [action for action in adapter.inner.neighbours(
+                call, "has_action_request")
+                        if adapter.s.node(action)["attrs"].get("status") == "selected"]
+            assert len(selected) == 1
+            action = selected[0]
+            action_attrs = adapter.s.node(action)["attrs"]
+            authorization = adapter.s.add_node("ActionAuthorization", {
+                "status": "pending", "request_id": action_attrs["request_id"],
+                "action_key": action_attrs["action_key"],
+                "sink_route": action_attrs["sink_route"],
+                "source_epoch": action_attrs["source_epoch"],
+            })
+            adapter.inner.add_edge_unchecked(
+                action, "has_action_authorization", authorization)
+            adapter.inner.set_attr(mode, "epoch", action_attrs["source_epoch"])
+            assert adapter.fire_reflexes() == [action_attrs["action_key"]]
+            emitted = adapter.s.node(action)["attrs"]
+            assert emitted["status"] == "emitted"
+            assert adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+            observation = adapter.s.add_node("ProcedureActionObservation", {
+                "status": "verified", "action_request_id": emitted["request_id"],
+                "sink_receipt_id": emitted["sink_receipt_id"],
+                "source_epoch": emitted["source_epoch"],
+                "observed_state_key": observed_by_request[emitted["request_id"]],
+                "side_effect_status": side_effect_status_by_request[
+                    emitted["request_id"]],
+            })
+            adapter.inner.add_edge_unchecked(
+                action, "has_procedure_action_observation", observation)
+            context_actions.append(action)
+            _run_to_fixpoint(adapter)
+        assert adapter.s.node(call)["attrs"]["status"] == "completed"
+        assert world["state"] == archive_state_map["goal"]
+        branch_flags = tuple(adapter.s.node(action)["attrs"].get(
+            "procedure_branch", False) for action in context_actions)
+        assert bool(any(branch_flags)) == blocked
+        archive_independent_runs.append({
+            "context_id": context_id,
+            "goal_reached": True,
+            "action_count": len(context_actions),
+            "branch_flags": branch_flags,
+            "receipt_ids": tuple(adapter.s.node(action)["attrs"][
+                "sink_receipt_id"] for action in context_actions),
+        })
+    assert tuple(item["action_count"] for item in archive_independent_runs) == (3, 3, 4, 4)
+    assert all(item["goal_reached"] for item in archive_independent_runs)
+
     archive_family_receipts = tuple(
         receipt for item in archive_family_runs for receipt in item["receipt_ids"])
     assert len(archive_family_receipts) == len(set(archive_family_receipts)) == 14
+    archive_independent_receipts = tuple(
+        receipt for item in archive_independent_runs for receipt in item["receipt_ids"])
+    assert len(archive_independent_receipts) == \
+        len(set(archive_independent_receipts)) == 14
+    transferred_target_witness_actions = sum(
+        item["action"] == "refresh_archive" for item in archive_adaptation["trace"])
+    assert transferred_target_witness_actions == 1
+    branch_adaptation_action_counts = {
+        "source_family_target_witness_actions": transferred_target_witness_actions,
+        "independent_local_target_witness_actions": len(independent_witness_runs),
+        "source_family_heldout_actions": len(archive_family_receipts),
+        "independent_local_heldout_actions": len(archive_independent_receipts),
+        "source_family_target_side_partial_actions":
+            transferred_target_witness_actions + len(archive_family_receipts),
+        "independent_local_target_side_partial_actions":
+            len(independent_witness_runs) + len(archive_independent_receipts),
+        "target_side_partial_native_action_savings":
+            len(independent_witness_runs) + len(archive_independent_receipts) -
+            transferred_target_witness_actions - len(archive_family_receipts),
+        "mean_target_side_partial_savings_per_heldout_plan":
+            (len(independent_witness_runs) + len(archive_independent_receipts) -
+             transferred_target_witness_actions - len(archive_family_receipts)) /
+            len(archive_frozen_context_ids),
+        "excluded_source_family_construction_and_acquisition": True,
+        "excluded_fixture_supplied_common_main_path_binding": True,
+        "full_work_accounting_complete": False,
+    }
+    assert branch_adaptation_action_counts[
+        "target_side_partial_native_action_savings"] == 1
+    assert branch_adaptation_action_counts[
+        "mean_target_side_partial_savings_per_heldout_plan"] == 0.25
     native_extension = (Path(__file__).resolve().parents[1] /
                         "runners/dsl/python/substrate_rs/_native.abi3.so")
     native_sha256 = (hashlib.sha256(native_extension.read_bytes()).hexdigest()
@@ -14398,6 +14595,12 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
                                    for item in archive_family_runs),
             "unique_sink_receipt_count": len(archive_family_receipts),
             "runs": archive_family_runs,
+            "independent_local_branch_binding_id": adapter.s.node(
+                independent_archive_branch_binding)["attrs"]["binding_id"],
+            "independent_local_target_context_pair":
+                independent_branch_binding_attrs["target_context_pair"],
+            "independent_local_runs": archive_independent_runs,
+            "branch_adaptation_action_counts": branch_adaptation_action_counts,
         },
         "promoted_expansion_executable": promoted_expansion_attrs["executable"],
         "promoted_main_binding_id": adapter.s.node(
