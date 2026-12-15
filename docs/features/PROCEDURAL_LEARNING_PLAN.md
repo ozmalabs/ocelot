@@ -14,17 +14,18 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-15
 
-The planner module passed on `920a2208` (`66 passed in 608.19s`). On the
-working tree based on `996925ae`, the focused acquired lifecycle passed
-(`1 passed in 637.04s`) with native extension SHA-256
+The planner module passed on `920a2208` (`66 passed in 608.19s`). The expanded
+ledger passed twice on working trees based on `996925ae` and `6f56dead` (most
+recent focused run: `1 passed in 617.61s`), with native extension SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. It
 reproduced the 11-target graph-progress counts (286 source-assisted vs 396
-36,828/37,356), and planner expansions (22/44). The refreshed partial measured
-wall sum, now including residual inter-fixpoint intervals after subtracting
-tracked receipt executions, is 77.982s source-assisted vs 84.446s
-independent-local, a 6.463s margin. Earlier values came from the smaller
-partial ledger and are not directly comparable. Timing varies by run; this
-does not establish total-work break-even.
+independent-local), graph node deltas (12,485/12,760), edge deltas
+(36,828/37,356), and planner expansions (22/44). With measured inter-fixpoint
+residuals included, the latest partial wall sums are 74.903s source-assisted
+vs 80.555s independent-local, a 5.651s margin. The preceding expanded run
+measured 77.982s vs 84.446s, a 6.463s margin. Absolute times varied
+materially; both are partial comparisons and do not establish total-work
+break-even.
 This remains a partial ledger: revision construction, some setup/graph work,
 parent-only recovery, and teacher/human effort are not fully assigned, so it
 does not establish total-work break-even. See “Repeat the partial wall
@@ -99,11 +100,11 @@ rule-progress steps, 26 vs 24 total invocation rule steps, identical
 invocation deltas. In the latest focused run, resolution took 2.097 vs 2.109
 seconds and total invocation took 6.352 vs 6.521 seconds in an earlier run.
 For the 11 additional targets, measured acquisition, arm import and invocation
-phases were 63.087 vs 66.514 seconds in the latest focused run. Its expanded
-partial measured wall sum was 77.982 vs 84.446 seconds, including revision-evidence
-replay, attributed
-revision fixpoints and paired recovery; parent-only recovery and setup
-fixpoints remain separate. Six latest runs match node, edge, action and graph
+phases were 60.658 vs 63.239 seconds in the latest focused run. Its expanded
+partial measured wall sum was 74.903 vs 80.555 seconds. It includes
+revision-evidence replay, attributed revision fixpoints and paired recovery;
+parent-only recovery and setup fixpoints remain separate. Six latest runs
+match node, edge, action and graph
 rule-progress vectors; an older run's graph rule-progress counts (297/385)
 differ from these runs (286/396). These single-host times remain diagnostic, not
 portable latency claims. The action-only results remain 141 source-assisted
@@ -125,6 +126,27 @@ teacher, and preservation of relational consequences during compression
 remain separate developmental gates.
 
 #### Repeat the partial wall comparison, 2026-12-15
+
+The expanded ledger was repeated on the working tree based on `6f56dead` and
+passed (`1 passed in 617.61s`) with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. Partial
+totals were 74.903s source-assisted vs 80.555s independent-local, a 5.651s
+margin. The 11-target slice was 60.658s vs 63.239s. This lower absolute run
+contrasts with the preceding 637.04s run (77.982s vs 84.446s), so the repeated
+direction is consistent but absolute wall time is host-sensitive.
+
+The newly charged residuals were 0.0091s source-assisted (source-family plus
+shared-target) and 0.5694s independent-local (own plus shared-target). This
+compares with 0.0098s and 0.5836s in the previous run. The residual is small
+relative to the full invocation workload and remains graph-write/orchestration
+time, not a pure construction timer.
+
+Complete invocation time in the frozen 16-context matrix was 23.853s
+source-family vs 23.851s independent-local, both with 48 actions and 88 graph
+rewrites; parent was 19.065s for 40 actions and 56 rewrites. In the
+four-domain retrieval comparison, 48 retrieved calls took 67.688s vs 66.770s
+explicit calls, a 0.918s increase and 120 more rewrites with equal action and
+settle counts. These remain separate validation-scope measures.
 
 The focused lifecycle was rerun on the working tree based on `996925ae` and
 passed (`1 passed in 637.04s`) with native extension SHA-256
