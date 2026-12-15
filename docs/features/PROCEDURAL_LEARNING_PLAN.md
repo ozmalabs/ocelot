@@ -14,26 +14,25 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-15
 
-On revision `cc02e068af003546924f2b11469a6dfe9cb18210` plus the measured
-partial-wall ledger, the acquired source family retrieves an interior
-procedure segment across target models using target model, entry and goal,
-while preserving the target-specific prefix and suffix. The latest focused
-native lifecycle run passed (`1 passed in 622.85s`); the native extension
-SHA-256 was
+On the checkout based on revision `8856ac0dd2a6728d3de10f393a2c63d18ac23520`
+with the measured partial-wall ledger, the acquired source family retrieves
+an interior procedure segment across target models using target model, entry
+and goal, while preserving the target-specific prefix and suffix. The full
+planner module passed (`66 passed in 619.83s`); the native extension SHA-256
+was
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
 The run times native acquisition histories, explicitly instrumented revision
 graph fixpoints, and paired revision-to-parent recovery. Initial three-target
-histories took 0.028s for source histories, 0.041s for shared target histories
-and 0.039s for the independent-local second histories. Instrumented revision
-graph fixpoints sum to 2.929s across both arms; the phase ledger remains
-incomplete. Across 11 additional targets, measured acquisition/import/
-invocation wall time was 60.52s source-assisted and 64.25s independent-local.
-Paired revision-to-parent recovery across four target domains took 7.934s
-source-assisted and 7.600s independent-local, with 28 graph-progress steps
-per arm. A derived partial ledger sums initial histories and invocation, the
-11-target acquisition/import/invocation slice, and paired recovery: 74.945s
-source-assisted versus 78.334s independent-local, a 3.389s measured margin
-for source-assisted reuse. It excludes the mixed-arm revision graph phases,
+histories took 0.027s for source histories, 0.041s for shared target histories
+and 0.039s for independent-local second histories. Instrumented revision graph
+fixpoints sum to 2.834s across both arms; the phase ledger remains incomplete.
+Across 11 additional targets, measured acquisition/import/invocation wall time
+was 58.54s source-assisted and 61.59s independent-local. Paired revision-to-
+parent recovery across four target domains took 7.418s source-assisted and
+7.408s independent-local. A derived partial ledger sums initial histories and
+invocation, the 11-target acquisition/import/invocation slice, and paired
+recovery: 72.256s source-assisted versus 75.344s independent-local, a 3.087s
+measured margin for source-assisted reuse. It excludes the mixed-arm revision graph phases,
 parent-only recovery control, other graph firing/setup, and human or teacher
 work, so it does not establish total-work break-even. The 44
 retrievals still resolved exact eligible bindings, with 12,485/12,760 node
@@ -41,10 +40,9 @@ deltas and 36,828/37,356 edge deltas. Native action totals remain 141/142, or
 157/158 including measured recovery. Two latest runs match the 286/396
 added-target graph-progress counts; an older 297/385 run remains an
 unexplained outlier. These wall times are single-host diagnostics, not
-portable latency claims. The last full
-planner-module pass is older (`66 passed in 544.11s` on
-`4d0bb2712fad9724b8c209a077f70387236d4b87`) and has not been repeated after
-retrieval and cost changes.
+portable latency claims. This full-module regression is the current planner
+validation; it covers the retrieval and partial-ledger changes in this
+checkout.
 
 The matched relational comparison now joins weighted planner runs to
 receipt-backed parent and revised-procedure outcomes. With the dependency fact
@@ -59,7 +57,7 @@ work, and therefore keeps `full_work_accounting_complete=false`.
 
 The repeated-use trial now performs graph-native retrieval on both arms for
 all 44 invocations across 11 additional target models. Every call sees 1,576
-bindings in the population and resolves one eligible exact match. The two
+bindings in the population and resolves one eligible exact match. The three
 latest integrated runs measured 286 source-assisted versus 396
 independent-local graph rule-progress steps, 12,485 versus 12,760 graph nodes,
 36,828 versus 37,356 graph edges, and 22 versus 44 planner expansions.
@@ -69,12 +67,12 @@ call, with one model-eligible and one exact binding. Across those six calls,
 the source-assisted vs independent-local arm records 13 vs 12 resolver
 rule-progress steps, 26 vs 24 total invocation rule steps, identical
 12-node/48-edge resolution deltas and identical 48-node/96-edge total
-invocation deltas. In the latest run, resolution took 2.108 vs 2.105 seconds
-and total invocation took 6.423 vs 6.401 seconds. For the 11 additional
+invocation deltas. In the full-module run, resolution took 2.108 vs 2.105
+seconds and total invocation took 6.423 vs 6.401 seconds. For the 11 additional
 targets, measured timed acquisition, arm import and invocation phases were
-60.52 vs 64.25 seconds. The latest partial measured wall sum is 74.945 vs
-78.334 seconds, with omitted work listed above. The two latest runs match
-node, edge, action and graph
+58.54 vs 61.59 seconds. The full-module run's partial measured wall sum was
+72.256 vs 75.344 seconds, with omitted work listed above. Three latest runs
+match node, edge, action and graph
 rule-progress vectors; an older run's graph rule-progress counts (297/385)
 differ from these runs (286/396). These single-host times remain diagnostic, not
 portable latency claims. The action-only results remain 141 source-assisted
@@ -84,11 +82,11 @@ retrieval in both the initial and additional target calls. These work
 dimensions remain separate rather than collapsed into an unsupported
 total-work score.
 
-**Next:** investigate the non-repeatable graph rule-progress counts, then charge
-the remaining source-family construction, revision/adaptation and
-recovery-planning phases against the matched control. Keep human/teacher effort
-visible as unmeasured until it is actually paired. Do not infer total-work
-break-even from the one-action 11-target margin. Later-skill learning,
+**Next:** attribute the mixed revision graph fixpoints to source-assisted and
+independent-local arms, and measure the parent-only recovery and remaining
+graph/setup work against the matched control. Keep human/teacher effort visible
+as unmeasured until it is actually paired. Do not infer total-work break-even
+from the 3.087s partial margin. Later-skill learning,
 independent judgment against a trusted mistaken
 teacher, and preservation of relational consequences during compression
 remain separate developmental gates.
