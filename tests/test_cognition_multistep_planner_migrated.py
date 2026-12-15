@@ -2227,6 +2227,22 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         return executed
 
     revision_graph_costs = {}
+    revision_inter_fixpoint_graph_work = []
+    revision_graph_work_cursor = (
+        simplified_transfer_assembly.s.node_count(),
+        simplified_transfer_assembly.s.edge_count())
+
+    def capture_revision_inter_fixpoint_graph_work(window):
+        nonlocal revision_graph_work_cursor
+        current = (simplified_transfer_assembly.s.node_count(),
+                   simplified_transfer_assembly.s.edge_count())
+        revision_inter_fixpoint_graph_work.append({
+            "window": window,
+            "node_delta": current[0] - revision_graph_work_cursor[0],
+            "edge_delta": current[1] - revision_graph_work_cursor[1],
+        })
+        revision_graph_work_cursor = current
+
     setup_graph_fixpoint_costs = {}
 
     def settle_setup_graph(phase):
@@ -2247,6 +2263,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
 
     def settle_revision_graph(phase):
         from time import perf_counter
+        capture_revision_inter_fixpoint_graph_work(phase)
         before = (simplified_transfer_assembly.s.node_count(),
                   simplified_transfer_assembly.s.edge_count())
         started = perf_counter()
@@ -4441,6 +4458,37 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "unrelated_source_control": tuple(phase for phase in sorted(revision_graph_costs)
                                           if phase.startswith("unrelated_source_")),
     }
+    capture_revision_inter_fixpoint_graph_work(
+        "after_revision_fixpoints_before_cost_aggregation")
+    revision_inter_fixpoint_graph_work_by_group = {}
+    for record in revision_inter_fixpoint_graph_work:
+        phase = record["window"]
+        if phase == "after_revision_fixpoints_before_cost_aggregation":
+            group = "post_revision_fixpoint_unassigned"
+        elif phase.startswith("unrelated_source_"):
+            group = "unrelated_source_control"
+        elif phase.startswith("independent_") or \
+                "_independent_target_simplification_" in phase:
+            group = "independent_local"
+        elif phase.startswith("target_archive_") or \
+                ("_target_simplification_" in phase and
+                 "_independent_target_simplification_" not in phase):
+            group = "shared_target"
+        elif phase.startswith("source_"):
+            group = "source_family"
+        else:
+            group = "unclassified"
+        cost = revision_inter_fixpoint_graph_work_by_group.setdefault(
+            group, {"window_count": 0, "node_delta": 0, "edge_delta": 0})
+        cost["window_count"] += 1
+        cost["node_delta"] += record["node_delta"]
+        cost["edge_delta"] += record["edge_delta"]
+    assert all(record["node_delta"] >= 0 and record["edge_delta"] >= 0
+               for record in revision_inter_fixpoint_graph_work)
+    assert sum(record["node_delta"] for record in
+               revision_inter_fixpoint_graph_work) > 0
+    assert sum(record["edge_delta"] for record in
+               revision_inter_fixpoint_graph_work) > 0
     attributed_revision_phases = tuple(sorted(
         phase for phases in revision_graph_phase_groups.values() for phase in phases))
     assert attributed_revision_phases == tuple(sorted(revision_graph_costs))
@@ -4524,6 +4572,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "revision_graph_phase_costs": {
             phase: dict(cost) for phase, cost in sorted(revision_graph_costs.items())},
         "revision_graph_phase_groups": revision_graph_phase_groups,
+        "revision_inter_fixpoint_graph_work": tuple(
+            dict(record) for record in revision_inter_fixpoint_graph_work),
+        "revision_inter_fixpoint_graph_work_by_group":
+            revision_inter_fixpoint_graph_work_by_group,
+        "revision_inter_fixpoint_graph_work_scope": (
+            "net_graph_node_edge_deltas_between_instrumented_fixpoints; "
+            "includes evidence and receipt traces; no wall-time attribution"),
         "revision_graph_phase_wall_by_arm": revision_graph_phase_wall_by_arm,
         "unassigned_setup_graph_fixpoint_costs": setup_graph_fixpoint_costs,
         "unassigned_setup_graph_fixpoint_wall_seconds": sum(
