@@ -1,6 +1,6 @@
 # Jabberwock-driven capability growth with local Qwen
 
-## Live checkpoint — 2026-12-15, 17:05 AEDT
+## Live checkpoint — 2026-12-15, 17:08 AEDT
 
 Jabberwock, ArcAngel and the continuous curriculum worker are active. Jabberwock
 reloaded at 16:57 from final checkpoint
@@ -11,9 +11,9 @@ semicolon allowed the command to continue after the failed assertion. The
 daemon wrote a final checkpoint, then systemd killed the process after its
 30-second stop timeout. One ArcAngel generation was cancelled during shutdown;
 its graph-owned request resumed and later completed. Requests `156478`,
-`156485`, `156600` and `156618` completed. Requests `156638` and `156658` are
-active. No more restart is needed or planned while these calls are active. The
-service is healthy and answering its API.
+`156485`, `156600`, `156618`, `156638` and `156658` completed. Selected
+request `156675` is running. No more restart is needed or planned while this
+call is active. The service is healthy and answering its API.
 
 The latest valid Qwen-free v16 panel is batch `154320` on resumed checkpoint
 SHA-256 `72876f3f09ce8a21f212538894b15814e2cfbc99471d34836d1ab317aa10358b`:
@@ -73,10 +73,10 @@ claim that `acknowledge_bulk_declarative` handled the instruction turn. The
 actual dispatch trace has `comp_kind=instruction` / `comp_intent=do:Make(it)`;
 our isolated route probe with those values yields family `other`, while the
 acknowledgement helper is called only for `declarative_assertion`. Jabberwock
-has not staged a rewrite candidate from this clarification. The corrected v16
+has not staged a rewrite candidate from these clarifications. The corrected v16
 panel predates these proposals; none can explain its score.
 
-**Next trigger:** let `156638` and `156658` finish. Keep the services running.
+**Next trigger:** preserve and finish `156675`. Keep the services running.
 The focused routing and two-history tests pass (4/4); they verify the exact
 blocked transition without claiming task completion. Continue from Jabberwock's
 judgement, and only propose code changes after the graph supplies an executable
@@ -297,6 +297,16 @@ transcript. There is still no completed rewrite or retained transfer.
 
 Commit `996b2daa` contains the replay-blocker diagnostic, focused controls and
 plan update; it is pushed to `main`. Other shared changes remain unstaged.
+
+**Operational update at 17:08 AEDT:** requests `156638` and `156658` completed;
+the selected curriculum request `156675` is now running. Evidence `156661` and
+`156678` remains ambiguous with no staged rewrite candidate. The latest Qwen
+reply again assigns the failure to `acknowledge_bulk_declarative`, although
+the selected turn is classified as an instruction and the isolated route
+probe maps that input to `other`. Jabberwock's clarification request remains
+open. No rewrite replay, adoption, or Qwen-free transfer has occurred. The
+focused changes are pushed in commits `996b2daa` and `fb4ee0ef`; the services
+remain active without another reload.
 
 ## Historical checkpoint — 2026-12-15, 15:37 AEDT (superseded)
 
