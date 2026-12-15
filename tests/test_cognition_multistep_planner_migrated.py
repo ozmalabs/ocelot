@@ -2735,6 +2735,27 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     def invoke_acquired_simplification_fallback(
             revision_binding, parent_binding, model_id, prepare_action,
             inspect_action, report_action, call_id, epoch):
+        from time import perf_counter
+        recovery_started = perf_counter()
+        recovery_graph_progress_steps = 0
+        recovery_graph_wall_seconds = 0.0
+        recovery_graph_node_delta = 0
+        recovery_graph_edge_delta = 0
+
+        def settle_recovery_graph():
+            nonlocal recovery_graph_progress_steps, recovery_graph_wall_seconds
+            nonlocal recovery_graph_node_delta, recovery_graph_edge_delta
+            graph_before = (simplified_transfer_assembly.s.node_count(),
+                            simplified_transfer_assembly.s.edge_count())
+            graph_started = perf_counter()
+            progress_steps = _run_to_fixpoint(simplified_transfer_assembly)
+            recovery_graph_wall_seconds += perf_counter() - graph_started
+            graph_after = (simplified_transfer_assembly.s.node_count(),
+                           simplified_transfer_assembly.s.edge_count())
+            recovery_graph_progress_steps += progress_steps
+            recovery_graph_node_delta += graph_after[0] - graph_before[0]
+            recovery_graph_edge_delta += graph_after[1] - graph_before[1]
+
         active_native_world.update(
             state="s0", effects=effects_by_model[model_id],
             no_change_actions={inspect_action}, blocked_actions=set())
@@ -2749,7 +2770,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             simplified_transfer_assembly.agent, "has_procedure_call_request", call)
         simplified_transfer_assembly.inner.add_edge_unchecked(
             call, "calls_through_binding", revision_binding)
-        _run_to_fixpoint(simplified_transfer_assembly)
+        settle_recovery_graph()
         actions = []
         first = next(action for action in simplified_transfer_assembly.inner.neighbours(
             call, "has_action_request")
@@ -2778,7 +2799,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         simplified_transfer_assembly.inner.add_edge_unchecked(
             first, "has_procedure_action_observation", observation)
         actions.append(first)
-        _run_to_fixpoint(simplified_transfer_assembly)
+        settle_recovery_graph()
         assert simplified_transfer_assembly.s.node(call)["attrs"]["status"] == \
             "recovered_by_parent_fallback", {
                 "call": simplified_transfer_assembly.s.node(call)["attrs"],
@@ -2863,7 +2884,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             assert simplified_transfer_assembly.s.node(auth)["attrs"][
                 "status"] == "consumed"
             actions.append(action)
-            _run_to_fixpoint(simplified_transfer_assembly)
+            settle_recovery_graph()
         assert simplified_transfer_assembly.s.node(fallback_call)["attrs"][
             "status"] == "completed"
         assert active_native_world["state"] == "goal"
@@ -2884,6 +2905,11 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 "sink_receipt_id"] for action in actions),
             "contextual_failure_retained": True,
             "parent_binding_preserved": True,
+            "recovery_wall_seconds": perf_counter() - recovery_started,
+            "recovery_graph_rule_progress_steps": recovery_graph_progress_steps,
+            "recovery_graph_wall_seconds": recovery_graph_wall_seconds,
+            "recovery_graph_node_delta": recovery_graph_node_delta,
+            "recovery_graph_edge_delta": recovery_graph_edge_delta,
         }
 
     # Unrelated-source control: native acquired procedures have the same
@@ -4309,6 +4335,14 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "independent_local_native_actions": domain_runs[1]["native_action_count"],
         "source_family_receipts": domain_runs[0]["receipts"],
         "independent_local_receipts": domain_runs[1]["receipts"],
+        "source_family_recovery_wall_seconds": domain_runs[0][
+            "recovery_wall_seconds"],
+        "independent_local_recovery_wall_seconds": domain_runs[1][
+            "recovery_wall_seconds"],
+        "source_family_recovery_graph_rule_progress_steps": domain_runs[0][
+            "recovery_graph_rule_progress_steps"],
+        "independent_local_recovery_graph_rule_progress_steps": domain_runs[1][
+            "recovery_graph_rule_progress_steps"],
         "contextual_failure_retained": (
             domain_runs[0]["contextual_failure_retained"] and
             domain_runs[1]["contextual_failure_retained"]),
@@ -4319,6 +4353,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert len(paired_recovery_work_records) == 4
     assert all(record["source_family_native_actions"] ==
                record["independent_local_native_actions"] == 4 and
+               record["source_family_recovery_wall_seconds"] >= 0 and
+               record["independent_local_recovery_wall_seconds"] >= 0 and
+               record["source_family_recovery_graph_rule_progress_steps"] >= 0 and
+               record["independent_local_recovery_graph_rule_progress_steps"] >= 0 and
                record["contextual_failure_retained"] and
                record["parent_binding_preserved"]
                for record in paired_recovery_work_records)
@@ -4344,6 +4382,18 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             for record in paired_recovery_work_records),
         "independent_local_recovery_native_actions": sum(
             record["independent_local_native_actions"]
+            for record in paired_recovery_work_records),
+        "source_family_recovery_wall_seconds": sum(
+            record["source_family_recovery_wall_seconds"]
+            for record in paired_recovery_work_records),
+        "independent_local_recovery_wall_seconds": sum(
+            record["independent_local_recovery_wall_seconds"]
+            for record in paired_recovery_work_records),
+        "source_family_recovery_graph_rule_progress_steps": sum(
+            record["source_family_recovery_graph_rule_progress_steps"]
+            for record in paired_recovery_work_records),
+        "independent_local_recovery_graph_rule_progress_steps": sum(
+            record["independent_local_recovery_graph_rule_progress_steps"]
             for record in paired_recovery_work_records),
         "paired_recovery_work_records": paired_recovery_work_records,
         "revision_graph_phase_costs": {
