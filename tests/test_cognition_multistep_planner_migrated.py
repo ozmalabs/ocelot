@@ -11222,7 +11222,16 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     plant_shared_adaptation_started = perf_counter()
     plant_shared_adaptation_graph_before = (
         branch_adapter.s.node_count(), branch_adapter.s.edge_count())
+    plant_target_import_started = perf_counter()
     plant_parent = import_package(branch_adapter, plant_history)
+    plant_imported_graph = (branch_adapter.s.node_count(), branch_adapter.s.edge_count())
+    plant_target_import_cost = {
+        "wall_seconds": perf_counter() - plant_target_import_started,
+        "graph_node_delta": plant_imported_graph[0] - plant_shared_adaptation_graph_before[0],
+        "graph_edge_delta": plant_imported_graph[1] - plant_shared_adaptation_graph_before[1],
+        "scope": "target parent package import only",
+    }
+    plant_proposal_planning_started = perf_counter()
     plant_failure_proposal = create_failure_driven_proposal(
         plant_parent, model_prefix="plant-target", guard="plant-stale")
     plant_proposal, plant_version_id, plant_plan, _plant_budget = plan_source_expansion(
@@ -11230,6 +11239,17 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         resume="plant-entry", operation="repair_plant", duration=1.0,
         reuse_manifold=False)
     assert branch_adapter.s.node(plant_plan)["attrs"]["status"] == "solved"
+    plant_proposal_graph = (branch_adapter.s.node_count(), branch_adapter.s.edge_count())
+    plant_proposal_planning_cost = {
+        "wall_seconds": perf_counter() - plant_proposal_planning_started,
+        "graph_node_delta": plant_proposal_graph[0] - plant_imported_graph[0],
+        "graph_edge_delta": plant_proposal_graph[1] - plant_imported_graph[1],
+        "planner_expansions": branch_adapter.s.node(plant_plan)["attrs"][
+            "expanded_count"],
+        "scope": "failure proposal creation and target branch planning",
+    }
+    plant_witness_started = perf_counter()
+    plant_witness_graph_before = (branch_adapter.s.node_count(), branch_adapter.s.edge_count())
     plant_branch_actions = []
     plant_branch_evidence = []
     for suffix, epoch in (("a", 330.0), ("b", 331.0)):
@@ -11239,6 +11259,16 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             epoch=epoch, duration=1.0)
         plant_branch_actions.append(action)
         plant_branch_evidence.append(evidence)
+    plant_witness_graph_after = (branch_adapter.s.node_count(), branch_adapter.s.edge_count())
+    plant_witness_cost = {
+        "wall_seconds": perf_counter() - plant_witness_started,
+        "graph_node_delta": plant_witness_graph_after[0] - plant_witness_graph_before[0],
+        "graph_edge_delta": plant_witness_graph_after[1] - plant_witness_graph_before[1],
+        "native_action_count": len(plant_branch_actions),
+        "scope": "two native target branch witness receipts",
+    }
+    plant_promotion_started = perf_counter()
+    plant_promotion_graph_before = (branch_adapter.s.node_count(), branch_adapter.s.edge_count())
     plant_evaluation = branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
         "evaluation_id": f"{plant_version_id}:native-heldout-evaluation",
         "status": "held_out_evaluation_passed", "held_out_case_count": 2,
@@ -11280,6 +11310,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                      if branch_adapter.s.node(binding)["attrs"].get(
                          "target_procedure_id") == plant_revision_id],
     }
+    plant_promotion_graph_after = (branch_adapter.s.node_count(), branch_adapter.s.edge_count())
+    plant_promotion_cost = {
+        "wall_seconds": perf_counter() - plant_promotion_started,
+        "graph_node_delta": plant_promotion_graph_after[0] - plant_promotion_graph_before[0],
+        "graph_edge_delta": plant_promotion_graph_after[1] - plant_promotion_graph_before[1],
+        "scope": "held-out evaluation attachment, graph promotion and family qualification",
+    }
     plant_shared_adaptation_graph_after = (
         branch_adapter.s.node_count(), branch_adapter.s.edge_count())
     plant_shared_adaptation_cost = {
@@ -11291,6 +11328,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "planner_expansions": branch_adapter.s.node(plant_plan)["attrs"][
             "expanded_count"],
         "target_branch_witness_action_count": len(plant_branch_actions),
+        "phase_costs": {
+            "target_parent_import": plant_target_import_cost,
+            "failure_proposal_and_planning": plant_proposal_planning_cost,
+            "target_branch_witnesses": plant_witness_cost,
+            "promotion_and_family_qualification": plant_promotion_cost,
+        },
         "scope": (
             "shared target import, failure-driven proposal, branch planning, two "
             "target witness receipts, promotion and source-family qualification; "
@@ -11299,6 +11342,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert plant_shared_adaptation_cost["wall_seconds"] > 0
     assert plant_shared_adaptation_cost["graph_node_delta"] > 0
     assert plant_shared_adaptation_cost["graph_edge_delta"] > 0
+    assert all(phase["wall_seconds"] > 0 and
+               phase["graph_node_delta"] > 0 and phase["graph_edge_delta"] > 0
+               for phase in plant_shared_adaptation_cost["phase_costs"].values())
     plant_independent_history = acquire(
         "plant-model", "plant-goal", "plant-task-independent-replay",
         plant_operations, source_epoch=9.0, scope_authority=True)
@@ -11390,6 +11436,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         graph_before = (branch_adapter.s.node_count(), branch_adapter.s.edge_count())
         invocation_fixpoint_calls = 0
         invocation_rule_progress_steps = 0
+        first_action_selection_wall_seconds = None
         active_branch_binding = (plant_family_bindings[0]
                                  if branch_qualification == "source_family"
                                  else plant_local_branch_bindings[0])
@@ -11425,6 +11472,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             if not selected:
                 continue
             assert len(selected) == 1
+            if first_action_selection_wall_seconds is None:
+                first_action_selection_wall_seconds = perf_counter() - invocation_started
             action = selected[0]
             attrs = branch_adapter.s.node(action)["attrs"]
             plant_worlds[attrs["request_id"]] = (
@@ -11453,6 +11502,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             branch_adapter.inner.add_edge_unchecked(
                 action, "has_procedure_action_observation", observation)
         assert branch_adapter.s.node(call)["attrs"]["status"] == "completed"
+        assert first_action_selection_wall_seconds is not None
         actions = branch_adapter.inner.neighbours(call, "has_action_request")
         assert all(branch_adapter.s.node(action)["attrs"].get("sink_receipt_id") and
                    branch_adapter.s.node(branch_adapter.inner.neighbours(
@@ -11467,6 +11517,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 branch_adapter.s.node(action)["attrs"].get("procedure_branch") is True
                 for action in actions),
             "invocation_wall_seconds": perf_counter() - invocation_started,
+            "first_action_selection_wall_seconds": first_action_selection_wall_seconds,
+            "fixpoint_calls_to_first_action_selection": invocation_fixpoint_calls,
             "graph_rule_progress_steps": invocation_rule_progress_steps,
             "graph_fixpoint_calls": invocation_fixpoint_calls,
             "graph_node_delta": graph_after[0] - graph_before[0],
@@ -11498,6 +11550,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         len(result["actions"]) for result in plant_local_results)
     assert plant_family_heldout_actions == plant_local_heldout_actions == 18
     assert all(result["invocation_wall_seconds"] > 0 and
+               0 < result["first_action_selection_wall_seconds"] <=
+               result["invocation_wall_seconds"] and
                result["graph_fixpoint_calls"] > 0 and
                result["graph_node_delta"] > 0 and
                result["graph_edge_delta"] > 0
@@ -11508,6 +11562,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "native_action_count": plant_family_heldout_actions,
             "wall_seconds": sum(result["invocation_wall_seconds"]
                                 for result in plant_family_results),
+            "first_action_selection_wall_seconds": sum(
+                result["first_action_selection_wall_seconds"]
+                for result in plant_family_results),
+            "fixpoint_calls_to_first_action_selection": sum(
+                result["fixpoint_calls_to_first_action_selection"]
+                for result in plant_family_results),
             "graph_rule_progress_steps": sum(
                 result["graph_rule_progress_steps"] for result in plant_family_results),
             "graph_fixpoint_calls": sum(
@@ -11522,6 +11582,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "native_action_count": plant_local_heldout_actions,
             "wall_seconds": sum(result["invocation_wall_seconds"]
                                 for result in plant_local_results),
+            "first_action_selection_wall_seconds": sum(
+                result["first_action_selection_wall_seconds"]
+                for result in plant_local_results),
+            "fixpoint_calls_to_first_action_selection": sum(
+                result["fixpoint_calls_to_first_action_selection"]
+                for result in plant_local_results),
             "graph_rule_progress_steps": sum(
                 result["graph_rule_progress_steps"] for result in plant_local_results),
             "graph_fixpoint_calls": sum(
@@ -11532,9 +11598,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 result["graph_edge_delta"] for result in plant_local_results),
         },
         "scope": (
-            "four matched plant held-out calls per arm; includes binding activation, "
-            "retrieval, graph fixpoints, authorization and sink observation; excludes "
-            "acquisition, revision construction and teacher/human work"),
+            "four matched plant held-out calls per arm; first-action selection wall "
+            "time is a lookup-plus-dispatch upper slice, not pure lookup; total call "
+            "wall includes graph fixpoints, authorization and sink observation; "
+            "excludes acquisition, revision construction and teacher/human work"),
     }
 
     def summarize_acquisition_work(packages):

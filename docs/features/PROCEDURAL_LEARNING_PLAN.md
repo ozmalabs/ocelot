@@ -93,17 +93,19 @@ the earlier 134 vs. 139 result and claimed five-action crossover. The
 components, but it does not include all paired construction, graph/setup,
 teacher and human effort; it cannot establish total-work break-even.
 The fifth-domain held-out pair has equal actions and graph growth (18 actions,
-22 fixpoints, 62 nodes and 142 edges per arm). Across three runs, invocation
+22 fixpoints, 62 nodes and 142 edges per arm). Across four runs, invocation
 wall-time direction varies (103.644s vs. 105.004s; 105.925s vs. 103.739s;
-104.946s vs. 104.681s), so the small differences do not show a reliable
-latency advantage. The latest partial acquisition record captures 0.541s for
-two source histories, 0.307s for the shared target history and 0.219s for the
+104.946s vs. 104.681s; 103.966s vs. 103.839s), so these small differences do
+not show a reliable latency advantage. In the latest run, first-action
+selection took 19.886s source-family and 19.736s local across four calls. This
+is an upper slice containing binding lookup plus graph dispatch, not a pure
+lookup measurement. The partial acquisition record captures 0.409s for two
+source histories, 0.339s for the shared target history and 0.217s for the
 second main-path history charged to both arms. Imports and complete per-arm
 revision construction remain outside the summed action ledger. The corrected
-focused lifecycle passed against base `fad30864` (`1 passed in 911.51s`) with
-the recorded native extension; its artifact and component costs are summarized
-below. The full planner module has not been rerun after this accounting
-correction.
+focused lifecycle passed against base `6c8a7696` (`1 passed in 904.90s`) with
+the recorded native extension; the full planner module has not been rerun after
+this accounting correction.
 Developmental gates also remain open: later-skill acquisition after reuse,
 independent judgment against a mistaken trusted teacher, and relational
 consequence retention through the acquired revision lifecycle are not yet
@@ -5974,3 +5976,34 @@ at 18 actions, 22 fixpoints, 62 nodes and 142 edges per arm; wall time was
 104.946s source-family vs. 104.681s local in this run, consistent with the
 prior direction-varying results. This corrects the apparent action crossover;
 it does not close total-work accounting or establish repeated-use break-even.
+
+#### Split plant revision phases and measure first-action selection, 2026-12-16
+
+The acquired plant comparison now records the target parent import, failure-
+proposal/planning, target branch witness execution, and promotion/family
+qualification as separate wall and graph-delta phases. In the latest run these
+phases took 0.0007s, 8.423s, 0.0013s and 4.154s respectively; the full shared
+target adaptation interval was 12.579s. The two source branch revisions took
+0.0595s and added 99 nodes/232 edges, with two planner expansions. Import and
+qualification of the second main-path history took 5.185s and added 490
+nodes/1424 edges; its receipt acquisition cost is reported separately.
+
+Each matched plant invocation also records time from request submission to
+first selected action. Across four calls it was 19.886s source-family and
+19.736s independent-local, compared with total invocation times 103.966s and
+103.839s. This is a lookup-plus-dispatch slice, not pure lookup, and it is
+contained within total invocation time; do not add it again to a cost sum.
+Both arms still match at 18 native actions, 22 graph fixpoints, 62 nodes and
+142 edges. The phase records make the previously opaque construction and
+first-action intervals inspectable, but a complete additive paired work ledger
+is still missing: preparation phases are shared in the current graph fixture,
+teacher/human work is unmeasured, and the plant measurement has not yet been
+joined to the repeated-use savings trial.
+
+Validation: focused acquired lifecycle passed on working-tree base `6c8a7696`
+(`1 passed in 904.90s`) with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
+Artifact: `/tmp/pytest-of-matt/pytest-1634/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
+Python compilation and `git diff --check` passed. Next, join the phase costs to
+the 11-target repeated-use ledger and add acquired held-out transfer costs per
+plan; preserve teacher/human effort as a separate unmeasured term until paired.
