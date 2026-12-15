@@ -92,6 +92,10 @@ the earlier 134 vs. 139 result and claimed five-action crossover. The
 11-target repeated-use trial reports an advantage in its accounted wall-time
 components, but it does not include all paired construction, graph/setup,
 teacher and human effort; it cannot establish total-work break-even.
+That trial measures the simplified-family lifecycle and is distinct from the
+expanded branch-revision comparison below. Do not combine its 11-target
+action crossover with the expanded-branch ledger as if they measured one
+lifecycle.
 The fifth-domain held-out pair has equal actions and graph growth (18 actions,
 22 fixpoints, 62 nodes and 142 edges per arm). Across four runs, invocation
 wall-time direction varies (103.644s vs. 105.004s; 105.925s vs. 103.739s;
@@ -110,9 +114,13 @@ Developmental gates also remain open: later-skill acquisition after reuse,
 independent judgment against a mistaken trusted teacher, and relational
 consequence retention through the acquired revision lifecycle are not yet
 established together. Next, pair the remaining revision construction and
-lookup work with the repeated-use ledger, then integrate acquired transfer
-with the developmental checks before making a broader cognitive-development
-claim.
+lookup work with an integrated acquired expanded-revision reuse trial across
+additional held-out target models. Pair source-family transfer with
+independent-local qualification on matched contexts, charging source
+acquisition, revision construction, target adaptation, lookup-plus-dispatch,
+invocation and graph work in one lifecycle. Retain teacher/human work as a
+separately reported cost. Then join this acquired-transfer trial to the
+developmental checks before making a broader cognitive-development claim.
 
 **New acquired-branch ledger:** the same four-context comparison now charges
 the source-family and independent-local branches in native actions. Both
@@ -6004,6 +6012,8 @@ Validation: focused acquired lifecycle passed on working-tree base `6c8a7696`
 (`1 passed in 904.90s`) with native extension SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
 Artifact: `/tmp/pytest-of-matt/pytest-1634/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
-Python compilation and `git diff --check` passed. Next, join the phase costs to
-the 11-target repeated-use ledger and add acquired held-out transfer costs per
-plan; preserve teacher/human effort as a separate unmeasured term until paired.
+Python compilation and `git diff --check` passed. The 11-target trial measures
+a simplified procedure family; its savings cannot be applied to expanded
+branch revisions. Next, measure repeated acquired expanded-revision transfer
+with matched local controls and the same per-plan cost ledger. Keep
+teacher/human effort as a separate unmeasured term until paired.
