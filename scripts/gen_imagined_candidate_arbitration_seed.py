@@ -145,6 +145,7 @@ def reopen_rule():
             Eq(A("candidate", "goal_epoch"), A("planner_request", "goal_epoch")),
             Eq(A("candidate", "manifold_epoch"), A("planner_request", "manifold_epoch")),
             Eq(A("candidate", "first_action_key"), A("terminal_arrival", "root_action_key")),
+            Eq(A("reflex", "name"), A("candidate", "first_action_key")),
             unique_reflex(A("candidate", "first_action_key")),
             native_feasible,
         ),

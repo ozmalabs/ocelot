@@ -31,6 +31,18 @@ controls still required.
 After the ledger instrumentation, the full planner module also passed on
 `9abf1c12` (`66 passed in 900.44s`); no failures were reported. This validates
 the module against the instrumentation changes, not the repository as a whole.
+The latest focused rerun adds a fresh examples-only later-learning control
+with an imported independent history and a graph-derived local qualification.
+All five relational variants passed after that change (`5 passed in 9.04s`),
+and the focused arbitration regressions passed (`2 passed in 0.14s`). The
+full planner module passed earlier on this working tree (`66 passed in
+886.40s`), before the final witness-link and control-status assertions; it has
+not been rerun after those test-only additions. The control shows the later
+skill is learnable without prior procedure execution in this fixture; it does
+not show a causal benefit from procedure reuse because the prior task's
+planner transitions are explicit. A reopen-rule join was also tightened to
+bind its reflex to the candidate's first action key, avoiding ambiguous
+matches when a learner graph contains multiple task contexts.
 The cell-domain expansion now receives graph-derived
 main and target-local branch bindings from receipt-linked evidence, then
 completes a fresh blocked call through the generic invocation path with
@@ -179,11 +191,42 @@ the paired preserved-relation artifacts are
 `/tmp/pytest-of-matt/pytest-1660/test_simplification_promotion_1/native-independent-local-later-skill.graph`.
 Python compilation and `git diff --check` pass. This is a controlled fixture
 sequence, not evidence that prior procedure execution caused the later
-acquisition: all-procedure withdrawal, examples-only, fresh and unrelated-
-source arms remain incomplete, and teacher and human work are not measured.
+acquisition: all-procedure withdrawal and unrelated-source arms remain
+incomplete, and teacher and human work are not measured. The fresh examples-
+only control below tests a separate no-abstraction condition; it does not
+remove the prior task's fixture-supplied planner transitions.
 Independent judgment and its linkage to this episode also remain open. Keep
 the later-learning gate open until the remaining matched arms and retention
 checks in the teaching plan are run.
+
+**Fresh examples-only later-learning control:** from a clean seeded learner,
+the fixture retains four raw source action/authorization/observation examples
+without importing any `ProcedureDefinition`. It plans and executes the archive
+path through native receipts while withholding terminal procedure promotion,
+then enables learning and acquires the same distinct two-action skill as the
+reloaded source-family and independent-local arms. The later capability has
+the same procedure ID/version, two planner expansions and two target-history
+actions; an independent history supplies its witness. No teacher is used.
+The witness definition is imported into the learner graph, the resulting
+target-local procedure binding is independently qualified, and these links
+survive saving and reloading the graph. The control explicitly records that
+all-procedure withdrawal, unrelated-source, independent-judgment and
+relational-consequence lifecycle controls are incomplete.
+The checkpoint artifact is
+`/tmp/pytest-of-matt/pytest-current/test_simplification_promotion_1/native-examples-only-later-skill.graph`
+(latest run; pytest temporary paths may change on rerun).
+This establishes that prior procedure execution is not necessary for later
+learning in this explicit-planner fixture. The planner is given the prior
+target transition sequence by the fixture, so it does not establish that the
+raw examples alone induce that sequence or that reuse improves acquisition.
+All-procedure selective withdrawal against the same trained checkpoint and the
+unrelated-source arm remain open; keep the broader developmental gate open.
+
+The arbitration seed generator and checked-in seed now constrain the reopen
+rule's reflex by `candidate.first_action_key`. This addresses ambiguous
+duplicate matches in graphs carrying multiple manifold contexts. The focused
+arbitration regressions pass; this rule fix is a correctness guard for the
+fixture and does not close the broader developmental gates.
 
 The acquired expanded-transfer lifecycle was rerun after adding explicit
 versions to receipt-acquired definitions. It passed (`1 passed in 915.67s`)

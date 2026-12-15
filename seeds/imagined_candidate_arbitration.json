@@ -1498,6 +1498,25 @@
             }
           },
           {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "reflex"
+              },
+              "key": "name"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "candidate"
+              },
+              "key": "first_action_key"
+            }
+          },
+          {
             "type": "And",
             "items": [
               {

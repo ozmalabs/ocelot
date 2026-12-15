@@ -692,7 +692,7 @@ def _imagined_arbitration_case(transitions, *, reflexes=None, model_id="model-1"
                                required_horizon=2.0, source_epoch=4.0,
                                intervention_unit="joule", decision_weight_profile=None,
                                adapter=None, mode=None, transition_id_prefix="t",
-                               deadline_epoch=10.0):
+                               deadline_epoch=10.0, reuse_manifold_context=False):
     from scripts.gen_imagined_candidate_arbitration_seed import build_seed
 
     adapter, request, _budget = _graph_planner(
@@ -700,7 +700,8 @@ def _imagined_arbitration_case(transitions, *, reflexes=None, model_id="model-1"
         goal_id=goal_id, request_id=request_id, start_state_key=start_state_key,
         goal_state_key=goal_state_key, source_epoch=source_epoch,
         intervention_unit=intervention_unit, adapter=adapter, mode=mode,
-        transition_id_prefix=transition_id_prefix, deadline_epoch=deadline_epoch)
+        transition_id_prefix=transition_id_prefix, deadline_epoch=deadline_epoch,
+        reuse_manifold_context=reuse_manifold_context)
     if decision_weight_profile is not None:
         profile_node = adapter.s.add_node("CognitionDecisionWeightProfile", {
             "status": "active", "profile_kind": "two_value_terminal_outcome",
@@ -13270,15 +13271,17 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
     assert adapter.s.node(local_bindings[0])["attrs"]["execution_eligible"] is True
 
     def acquire_source_procedure(model_id, goal_id, request_id, operations, *,
-                                 adapter=None, mode=None, source_epoch=4.0):
+                                 adapter=None, mode=None, source_epoch=4.0,
+                                 reuse_manifold_context=False):
         transitions = [(source, action, effect, 2)
                        for action, source, effect in operations]
-        source_adapter, request, _context, _policy = _imagined_arbitration_case(
+        source_adapter, request, source_context, _policy = _imagined_arbitration_case(
             transitions, model_id=model_id, goal_id=goal_id, request_id=request_id,
             start_state_key=operations[0][1], goal_state_key=operations[-1][2],
             source_epoch=source_epoch, adapter=adapter, mode=mode,
             transition_id_prefix=f"{request_id}:transition:",
-            deadline_epoch=source_epoch + 10.0)
+            deadline_epoch=source_epoch + 10.0,
+            reuse_manifold_context=reuse_manifold_context)
         candidate_construction_rule_steps = getattr(
             source_adapter, "_candidate_construction_rule_steps", 0)
         inhibition = source_adapter.inner.load_seed_manifest(
@@ -13313,8 +13316,25 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
                 'CognitionPlannerPolicy')[0])['attrs'].get('enabled')!r}"
         )
         candidate = candidates[0]
-        revision = source_adapter.inner.neighbours(
-            candidate, "has_system_two_decision_revision")[0]
+        candidate_revisions = source_adapter.inner.neighbours(
+            candidate, "has_system_two_decision_revision")
+        assert candidate_revisions, {
+            "request": source_adapter.s.node(request)["attrs"],
+            "candidate": source_adapter.s.node(candidate)["attrs"],
+            "mode": ([source_adapter.s.node(node)["attrs"]
+                      for node in source_adapter.s.nodes("NetworkModeState")]),
+            "policies": ([source_adapter.s.node(node)["attrs"]
+                          for node in source_adapter.s.nodes(
+                              "ImaginedArbitrationPolicy")[-3:]]),
+        }
+        context_revisions = source_adapter.inner.neighbours(
+            source_context, "has_system_two_decision_revision")
+        assert len(context_revisions) == 1, {
+            "context": source_adapter.s.node(source_context)["attrs"],
+            "candidate_revision_count": len(candidate_revisions),
+        }
+        revision = context_revisions[0]
+        assert revision in candidate_revisions
         receipt_learning_graph_start = (
             source_adapter.s.node_count(), source_adapter.s.edge_count())
         receipt_learning_rule_steps = 0
@@ -13334,7 +13354,15 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
             source_adapter.inner.add_edge_unchecked(
                 action, "has_action_authorization", authorization)
             fired_source_actions = source_adapter.fire_reflexes()
-            assert action_attrs["action_key"] in fired_source_actions
+            assert action_attrs["action_key"] in fired_source_actions, {
+                "expected_action": action_attrs["action_key"],
+                "fired": fired_source_actions,
+                "action": action_attrs,
+                "reflexes": [source_adapter.s.node(node)["attrs"]
+                             for node in source_adapter.s.nodes("Reflex")],
+                "registered_responses": sorted(source_adapter._master[
+                    "reflex_responses"]),
+            }
             emitted_attrs = source_adapter.s.node(action)["attrs"]
             assert emitted_attrs["status"] == "emitted"
             assert source_adapter.s.node(authorization)["attrs"]["status"] == "consumed"
@@ -14533,6 +14561,269 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         assert len(local_control.inner.neighbours(
             local_control_evaluation, "has_later_skill_acquisition_observation")) == 2
         local_control.close()
+
+        # Fresh examples-only control: retain raw receipt-backed examples, but
+        # execute the earlier target path through the planner while procedure
+        # learning is disabled. Then enable learning and acquire the same later
+        # skill from the resulting state. This isolates later learning from prior
+        # procedure execution and from an already learned abstraction.
+        examples_only = WorldAdapter(seeds=())
+        for seed in (build_process_schema_seed(), build_process_lifting_seed(),
+                     build_response_inhibition_seed()):
+            summary = examples_only.inner.load_seed_manifest(seed, examples_only.agent)
+            assert summary["rules_skipped"] == [], summary
+        for policy_type in ("ProcessLiftingPolicy", "ResponseInhibitionPolicy"):
+            examples_only.inner.set_attr(
+                examples_only.s.nodes(policy_type)[0], "enabled", 1.0)
+        examples_only_mode = examples_only.s.add_node("NetworkModeState", {
+            "epoch": 920.0, "mode": "awake"})
+        examples_only.inner.add_edge_unchecked(
+            examples_only.agent, "has_network_mode_state", examples_only_mode)
+
+        raw_example_evidence = []
+        for source_package in acquired_sources:
+            for item in source_package["steps"]:
+                example_action = examples_only.s.add_node(
+                    "ActionRequest", item["action"])
+                example_authorization = examples_only.s.add_node(
+                    "ActionAuthorization", item["authorization"])
+                example_observation = examples_only.s.add_node(
+                    "ImaginedActionObservation", item["observation"])
+                examples_only.inner.add_edge_unchecked(
+                    example_action, "has_action_authorization", example_authorization)
+                examples_only.inner.add_edge_unchecked(
+                    example_action, "has_action_observation", example_observation)
+                raw_example_evidence.append(
+                    (example_action, example_authorization, example_observation))
+        assert len(raw_example_evidence) == 4
+        assert not examples_only.s.nodes("ProcedureDefinition"), [
+            examples_only.s.node(node)["attrs"] for node in
+            examples_only.s.nodes("ProcedureDefinition")]
+
+        prior_example_operations = target_domains[0][3]
+        prior_transitions = [(source, action, effect, 2)
+                             for action, source, effect in prior_example_operations]
+        examples_only, prior_request, prior_candidate, prior_policy = (
+            _imagined_arbitration_case(
+                prior_transitions, model_id="archive-model",
+                goal_id="archive-post-reuse-summary-goal",
+                request_id="archive-examples-only-prior-task",
+                start_state_key=prior_example_operations[0][1],
+                goal_state_key=prior_example_operations[-1][2],
+                source_epoch=920.0, adapter=examples_only,
+                mode=examples_only_mode,
+                transition_id_prefix="archive-examples-only-prior:transition:",
+                deadline_epoch=930.0))
+        examples_only_world = {"state": prior_example_operations[0][1]}
+        prior_effects = {(source, action): effect
+                         for action, source, effect in prior_example_operations}
+
+        def examples_only_prior_sink(current):
+            dispatching = [action for action in current.inner.neighbours(
+                current.agent, "has_action_request")
+                if current.s.node(action)["attrs"].get("status") == "dispatching"]
+            assert len(dispatching) == 1
+            attrs = current.s.node(dispatching[0])["attrs"]
+            transition = (examples_only_world["state"], attrs["action_key"])
+            assert transition in prior_effects, transition
+            examples_only_world["state"] = prior_effects[transition]
+
+        prior_keys = [operation[0] for operation in prior_example_operations]
+        for action_key in prior_keys:
+            examples_only.register_reflex_response(
+                f"procedure_sink:{action_key}", examples_only_prior_sink)
+        prior_revision = examples_only.inner.neighbours(
+            prior_request, "has_system_two_decision_revision")[0]
+        prior_observations = []
+        examples_only._merge_seed_loaded_reflexes()
+        while examples_only.s.node(prior_request)["attrs"]["status"] == "solved":
+            selected = [action for action in examples_only.inner.neighbours(
+                prior_revision, "has_action_request")
+                if examples_only.s.node(action)["attrs"].get("status") == "selected"]
+            if not selected:
+                break
+            assert len(selected) == 1
+            action = selected[0]
+            attrs = examples_only.s.node(action)["attrs"]
+            if attrs["action_key"] == prior_keys[-1]:
+                # The planner has already selected the terminal action. Allow
+                # its native sink effect and receipt, then keep the acquisition
+                # gate off so the path remains an example rather than a program.
+                examples_only.inner.set_attr(prior_policy, "enabled", 0.0)
+            authorization = examples_only.s.add_node("ActionAuthorization", {
+                "status": "pending", "request_id": attrs["request_id"],
+                "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
+                "source_epoch": attrs["source_epoch"],
+            })
+            examples_only.inner.add_edge_unchecked(
+                action, "has_action_authorization", authorization)
+            assert attrs["action_key"] in examples_only.fire_reflexes()
+            emitted = examples_only.s.node(action)["attrs"]
+            assert emitted["status"] == "emitted"
+            assert examples_only.s.node(authorization)["attrs"]["status"] == "consumed"
+            observation = examples_only.s.add_node("ImaginedActionObservation", {
+                "status": "verified", "action_request_id": emitted["request_id"],
+                "sink_receipt_id": emitted["sink_receipt_id"],
+                "source_epoch": emitted["source_epoch"],
+                "observed_state_key": examples_only_world["state"],
+            })
+            examples_only.inner.add_edge_unchecked(
+                action, "has_action_observation", observation)
+            prior_observations.append(observation)
+            _run_to_fixpoint(examples_only)
+        assert examples_only_world["state"] == prior_example_operations[-1][2]
+        assert not examples_only.s.nodes("ProcedureDefinition"), [
+            examples_only.s.node(node)["attrs"] for node in
+            examples_only.s.nodes("ProcedureDefinition")]
+        assert len(prior_observations) == len(prior_example_operations)
+        examples_only.inner.set_attr(
+            prior_candidate, "status", "planner_completed_without_procedure_acquisition")
+        # Reflex refractory state is tick-based; begin the distinct later task
+        # on a new substrate tick after the prior native planner episode.
+        examples_only._master["tick"] += 1
+        # Keep the prior plan and receipt graph for audit, while removing its
+        # transitions from the planner's active model index. They are historical
+        # examples, not candidate routes for the distinct later task.
+        for transition in list(examples_only.inner.neighbours(
+                examples_only.agent, "has_cognition_plan_transition")):
+            if examples_only.s.node(transition)["attrs"].get(
+                    "transition_id", "").startswith(
+                        "archive-examples-only-prior:transition:"):
+                examples_only.inner.remove_edge(
+                    examples_only.agent, "has_cognition_plan_transition", transition)
+        examples_only.inner.set_attr(examples_only_mode, "epoch", 930.0)
+        examples_only_later = acquire_source_procedure(
+            "archive-model", "archive-post-reuse-summary-goal",
+            "archive-post-reuse-summary-task-a", later_skill_operations,
+            adapter=examples_only, mode=examples_only_mode, source_epoch=930.0,
+            reuse_manifold_context=True)
+        examples_only_witness = acquire_source_procedure(
+            "archive-model", "archive-post-reuse-summary-goal",
+            "archive-post-reuse-summary-task-b", later_skill_operations)
+        assert examples_only_later["definition"]["entry_state_key"] == \
+            later_skill_operations[0][1]
+        assert examples_only_later["definition"]["procedure_id"] == \
+            verified_learning_attrs["later_skill_procedure_id"]
+        assert examples_only_later["planner_expansion_count"] == \
+            verified_learning_attrs["later_skill_planner_expansion_count"]
+        assert len(examples_only_later["steps"]) == \
+            verified_learning_attrs["later_skill_target_history_action_count"]
+        examples_only_witness_definition = import_acquired_package(
+            examples_only_witness, examples_only)
+        _run_to_fixpoint(examples_only)
+        examples_only_later_definition = examples_only_later["definition_node"]
+        examples_only_later_bindings = [binding for binding in
+            examples_only.s.nodes("ProcedureProgramBinding")
+            if examples_only.s.node(binding)["attrs"].get("target_procedure_id") ==
+            examples_only_later["definition"]["procedure_id"] and
+            examples_only.s.node(binding)["attrs"].get("status") ==
+            "target_qualified" and examples_only.s.node(binding)["attrs"].get(
+                "binding_status") == "independently_qualified_local_procedure"]
+        assert len(examples_only_later_bindings) == 1
+        assert not examples_only.s.nodes("ProcedureBranchProgramBinding")
+        examples_only_evaluation = examples_only.s.add_node(
+            "ProcedureLearningTransferEvaluation", {
+                "evaluation_id": "native-examples-only-later-skill-control",
+                "status": "later_skill_acquired_without_prior_procedure_execution",
+                "prior_procedure_execution_count": 0,
+                "prior_planner_native_action_count": len(prior_observations),
+                "prior_planner_expansion_count": examples_only.s.node(
+                    prior_request)["attrs"]["expanded_count"],
+                "prior_definition_count_before_later_learning": 0,
+                "source_examples_retained": True,
+                "retained_source_example_count": len(raw_example_evidence),
+                "prior_planner_transitions_fixture_supplied": True,
+                "later_skill_procedure_id": examples_only_later[
+                    "definition"]["procedure_id"],
+                "later_skill_version_id": examples_only_later[
+                    "definition"]["version_id"],
+                "later_skill_planner_expansion_count": examples_only_later[
+                    "planner_expansion_count"],
+                "later_skill_target_history_action_count": len(
+                    examples_only_later["steps"]),
+                "matched_reuse_later_skill_procedure_id":
+                    verified_learning_attrs["later_skill_procedure_id"],
+                "matched_later_skill_acquisition_work_tied": True,
+                "teacher_access_during_later_acquisition": False,
+                "examples_without_abstraction_control_complete": True,
+                "fresh_learner_control_complete": True,
+                "all_procedure_withdrawal_control_complete": False,
+                "unrelated_source_control_complete": False,
+                "independent_judgment_control_complete": False,
+                "relational_consequence_lifecycle_complete": False,
+                "scope": (
+                    "fresh seeded learner retains four raw source action/receipt "
+                    "examples without ProcedureDefinition abstractions; it plans "
+                    "and executes the earlier archive path with procedure "
+                    "learning disabled, then learns the same novel skill after "
+                    "enabling learning"),
+            })
+        examples_only.inner.add_edge_unchecked(
+            examples_only.agent, "has_procedure_learning_transfer_evaluation",
+            examples_only_evaluation)
+        for action, authorization, observation in raw_example_evidence:
+            examples_only.inner.add_edge_unchecked(
+                examples_only_evaluation, "has_source_example_action", action)
+            examples_only.inner.add_edge_unchecked(
+                examples_only_evaluation, "has_source_example_authorization", authorization)
+            examples_only.inner.add_edge_unchecked(
+                examples_only_evaluation, "has_source_example_observation", observation)
+        examples_only.inner.add_edge_unchecked(
+            examples_only_evaluation, "has_prior_planner_request", prior_request)
+        examples_only.inner.add_edge_unchecked(
+            examples_only_evaluation, "has_later_target_capability",
+            examples_only_later_definition)
+        examples_only.inner.add_edge_unchecked(
+            examples_only_evaluation, "has_independent_training_history",
+            examples_only_witness_definition)
+        examples_only.inner.add_edge_unchecked(
+            examples_only_evaluation, "uses_later_skill_qualification",
+            examples_only.inner.neighbours(
+                examples_only_later_bindings[0], "has_binding_qualification")[0])
+        for observation in prior_observations:
+            examples_only.inner.add_edge_unchecked(
+                examples_only_evaluation, "has_prior_planner_observation", observation)
+        for package, edge in ((examples_only_later, "has_later_training_history"),
+                              (examples_only_witness, "has_independent_training_history")):
+            definition_node = package.get("definition_node")
+            if definition_node is not None:
+                examples_only.inner.add_edge_unchecked(
+                    examples_only_evaluation, edge, definition_node)
+            for key, relation in (("request_node", "has_later_acquisition_request"),
+                                  ("candidate_node", "uses_later_planner_candidate")):
+                node = package.get(key)
+                if node is not None:
+                    examples_only.inner.add_edge_unchecked(
+                        examples_only_evaluation, relation, node)
+        examples_only_path = tmp_path / "native-examples-only-later-skill.graph"
+        examples_only.save(examples_only_path)
+        examples_only.close()
+        examples_only = WorldAdapter.load(examples_only_path)
+        examples_only_evaluation = next(node for node in examples_only.s.nodes(
+            "ProcedureLearningTransferEvaluation")
+            if examples_only.s.node(node)["attrs"].get("evaluation_id") ==
+            "native-examples-only-later-skill-control")
+        examples_only_attrs = examples_only.s.node(examples_only_evaluation)["attrs"]
+        assert examples_only_attrs["status"] == \
+            "later_skill_acquired_without_prior_procedure_execution"
+        assert examples_only_attrs["prior_definition_count_before_later_learning"] == 0
+        assert examples_only_attrs["source_examples_retained"] is True
+        assert examples_only_attrs["prior_planner_transitions_fixture_supplied"] is True
+        assert examples_only_attrs["examples_without_abstraction_control_complete"] is True
+        assert examples_only_attrs["fresh_learner_control_complete"] is True
+        assert examples_only_attrs["all_procedure_withdrawal_control_complete"] is False
+        assert examples_only_attrs["unrelated_source_control_complete"] is False
+        assert examples_only_attrs["later_skill_version_id"] == \
+            verified_learning_attrs["later_skill_procedure_id"] + ":v1"
+        assert len(examples_only.inner.neighbours(
+            examples_only_evaluation, "has_prior_planner_observation")) == 2
+        assert len(examples_only.inner.neighbours(
+            examples_only_evaluation, "has_later_training_history")) == 1
+        assert len(examples_only.inner.neighbours(
+            examples_only_evaluation, "has_independent_training_history")) == 1
+        assert len(examples_only.inner.neighbours(
+            examples_only_evaluation, "uses_later_skill_qualification")) == 1
+        examples_only.close()
 
     adapter.inner.set_attr(mode, "epoch", 24.0)
     world["state"] = "s0"
