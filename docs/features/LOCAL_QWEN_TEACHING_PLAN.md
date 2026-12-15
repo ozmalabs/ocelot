@@ -14,6 +14,27 @@ This is growth in Jabberwock's own retained capabilities, not a Qwen weight
 update. Logs and checks help it notice whether a lesson helped, diagnose
 mistakes and choose what to do next. They are subordinate to useful learning.
 
+## Live checkpoint — 2026-12-15, 12:15 AEDT
+
+Jabberwock, the continuous Qwen worker and ArcAngel are active. The runtime
+reports online, 146,043 nodes, no tick error and `work_pending=false`; batch
+`139098` has 25 selections and no active TeacherRequests. The worker is
+appending status and reports `conversation_curriculum_no_open_gap`. Its current
+independent panel is v16, evaluated at 09:10 AEDT; the six-hour refresh is due
+around 15:10. The next required live evidence is a fresh panel selection of a
+multi-turn or whole-turn dialogue, followed by an initial Qwen request carrying
+the exact ordered transcript and matching digest/profile. No fresh panel has
+exercised that path yet.
+
+The graph still has staged LessonCandidate `145395` (“response generation
+availability”), but no replay witness. Its later Qwen clarification evidence
+`145438` remains ambiguous and describes a possible mismatch in the earlier
+route diagnosis. The tested panel checkpoint was pruned; although the current
+live graph contains an adopted bulk-conversation construction, that does not
+establish whether it was present in the older panel snapshot. Keep this
+candidate provisional until the snapshot/route discrepancy and a suitable
+independent replay are resolved. No current adoption or broad-transfer claim.
+
 ## Developmental requirements — 2026-12-14
 
 Jabberwock is intended to develop as a non-human cognitive entity. Ocelot
