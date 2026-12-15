@@ -42,33 +42,25 @@ directory. Python compilation and `git diff --check` also passed.
 The same fixture now compares transfer with independent local branch
 qualification on those same four archive contexts. Both revisions complete all
 four with 14 held-out native actions each, while the unchanged parent completes
-the two unblocked contexts only. Target branch qualification uses one archive
-adaptation action for transfer and two distinct local witness actions for
-independent learning. Including the shared 14-action held-out execution gives
-15 vs. 16 target-side partial actions, or one action saved total (0.25 per
-held-out plan). The comparison explicitly excludes source-family construction
-and acquisition, and both arms share a fixture-supplied main-path binding; it
-is marginal adaptation evidence, not amortized net savings or full-work
-break-even. The test artifact separately counts 25 upstream source-side native
-actions: 3 for the acquired parent, 6 for expansion proposal evidence, and 16
-across the cell and record source-witness executions. That count still excludes
-graph-rule work and teacher effort; its asymmetry with the fixture-supplied
-target main path prevents treating it as a complete paired cost ledger. The
-focused test passed on base `290798f9` (`1 passed in 1.41s`) with the same native
-extension; its temporary artifact records both arms, receipt IDs, witness
-contexts and cost scopes. Python compilation and `git diff --check` passed.
-The added combined action ledger and assertions passed on working-tree base
-`2f84c51d` (`1 passed in 1.41s`) with the same native extension; its pytest
-artifact is `/tmp/pytest-of-matt/pytest-1615/test_expansion_and_simplificat0/paired_frozen_revision_work.json`.
-Combining the measured source-side actions with target adaptation and the
-matched held-out calls yields 40 source-family actions versus 16 independent-
-local branch actions for this one target, a 24-action deficit before the
-unmeasured graph and teacher work. Because the source-family arm also charges
-its upstream acquisition and proposal work while the common target main path is
-fixture supplied, this remains an action ledger for the fixture rather than
-complete-work accounting. It shows the one-action target-side adaptation
-advantage has not paid back source construction in this one-target trial; no
-break-even point is projected.
+the two unblocked contexts only, using 10 actions across all four cases.
+Charging each complete native adaptation
+episode gives 4 actions for source-family transfer and 8 across two independent
+local witnesses. Including the shared 14-action held-out execution gives 18 vs.
+22 target-side partial actions, or four actions saved total (one per held-out
+plan). The artifact separately counts 25 upstream source-side native actions:
+3 for the acquired parent, 6 for expansion proposal evidence, and 16 across the
+cell and record source-witness executions. Adding these measured components
+yields 43 source-family actions versus 22 independent-local branch actions for
+this one target, a 21-action deficit before graph-rule work and teacher effort.
+Both arms share a fixture-supplied main-path binding, so this remains an
+action-only fixture ledger rather than full-work accounting. The focused test
+passed on working-tree base `fb5ab100` (`1 passed in 1.44s`) with native
+extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`; its
+artifact is `/tmp/pytest-of-matt/pytest-1617/test_expansion_and_simplificat0/paired_frozen_revision_work.json`.
+Python compilation and `git diff --check` passed. The marginal per-plan action
+saving does not pay back source construction on this one target; no break-even
+point is projected.
 On the same fixed dependent-participant fact, the planner sink changed its
 selected action and observed consequence under resource-priority versus
 option-priority weights. The acquired parent and source-family revision were

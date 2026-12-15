@@ -14345,14 +14345,13 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
         "archive-independent-blocked-a", "archive-independent-blocked-b")
     independent_witness_runs = []
     for index, context_id in enumerate(independent_witness_contexts):
-        world.update(state=archive_state_map["blocked"], warmup_required=False,
-                     blocked=True, domain="archive")
-        witness = dispatch(
-            archive_action_map["recover_item"], context_id,
-            "archive-independent-witness", index,
-            archive_state_map["inspected"], 350.0 + index, "archive",
-            precondition_state=archive_state_map["blocked"])
-        independent_witness_runs.append(witness)
+        run = run_variant("expanded", context_id, False, True,
+                          350.0 + index, domain="archive")
+        assert run["goal_reached"] and run["receipts_verified"]
+        witness = next(item for item in run["trace"]
+                       if item["action"] == "refresh_archive")
+        independent_witness_runs.append({
+            "context_id": context_id, "run": run, "branch_witness": witness})
     independent_archive_attrs = dict(archive_target_attrs)
     independent_archive_attrs.update({
         "procedure_id": independent_archive_revision_id,
@@ -14370,10 +14369,13 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
         "step_id": f"{independent_archive_version_id}:branch:0",
         "provenance": "two_distinct_target_context_native_branch_witnesses",
         "source_request_id": adapter.s.node(
-            independent_witness_runs[0]["request"])["attrs"]["request_id"],
-        "source_receipt_id": independent_witness_runs[0]["receipt_id"],
+            independent_witness_runs[0]["branch_witness"]["request"])["attrs"][
+                "request_id"],
+        "source_receipt_id": independent_witness_runs[0]["branch_witness"][
+            "receipt_id"],
         "source_epoch": adapter.s.node(
-            independent_witness_runs[0]["request"])["attrs"]["source_epoch"],
+            independent_witness_runs[0]["branch_witness"]["request"])["attrs"][
+                "source_epoch"],
         "evidence_contexts": independent_witness_contexts,
     })
     independent_archive_branch = adapter.s.add_node(
@@ -14381,8 +14383,9 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
     adapter.inner.add_edge_unchecked(
         independent_archive_target, "has_recovery_branch_step",
         independent_archive_branch)
-    for index, (context_id, witness) in enumerate(zip(
-            independent_witness_contexts, independent_witness_runs)):
+    for index, witness_run in enumerate(independent_witness_runs):
+        context_id = witness_run["context_id"]
+        witness = witness_run["branch_witness"]
         evidence = adapter.s.add_node("ProcedureRevisionStepEvidence", {
             "evidence_id": f"paired-archive-independent-branch-evidence:{index}",
             "procedure_version_id": independent_archive_version_id,
@@ -14499,6 +14502,14 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
         })
     assert tuple(item["action_count"] for item in archive_independent_runs) == (3, 3, 4, 4)
     assert all(item["goal_reached"] for item in archive_independent_runs)
+    archive_parent_runs = tuple({
+        "context_id": case[0],
+        "goal_reached": runs["parent"][index]["goal_reached"],
+        "action_count": runs["parent"][index]["native_action_count"],
+        "actions": runs["parent"][index]["actions"],
+    } for index, case in enumerate(cases) if case[3] == "archive")
+    assert tuple(item["action_count"] for item in archive_parent_runs) == (3, 3, 2, 2)
+    assert sum(item["goal_reached"] for item in archive_parent_runs) == 2
 
     archive_family_receipts = tuple(
         receipt for item in archive_family_runs for receipt in item["receipt_ids"])
@@ -14507,33 +14518,38 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
         receipt for item in archive_independent_runs for receipt in item["receipt_ids"])
     assert len(archive_independent_receipts) == \
         len(set(archive_independent_receipts)) == 14
-    transferred_target_witness_actions = sum(
-        item["action"] == "refresh_archive" for item in archive_adaptation["trace"])
-    assert transferred_target_witness_actions == 1
+    transferred_target_adaptation_actions = archive_adaptation["native_action_count"]
+    independent_target_adaptation_actions = sum(
+        witness_run["run"]["native_action_count"]
+        for witness_run in independent_witness_runs)
+    assert transferred_target_adaptation_actions == 4
+    assert independent_target_adaptation_actions == 8
     branch_adaptation_action_counts = {
-        "source_family_target_witness_actions": transferred_target_witness_actions,
-        "independent_local_target_witness_actions": len(independent_witness_runs),
+        "source_family_target_adaptation_actions":
+            transferred_target_adaptation_actions,
+        "independent_local_target_adaptation_actions":
+            independent_target_adaptation_actions,
         "source_family_heldout_actions": len(archive_family_receipts),
         "independent_local_heldout_actions": len(archive_independent_receipts),
         "source_family_target_side_partial_actions":
-            transferred_target_witness_actions + len(archive_family_receipts),
+            transferred_target_adaptation_actions + len(archive_family_receipts),
         "independent_local_target_side_partial_actions":
-            len(independent_witness_runs) + len(archive_independent_receipts),
+            independent_target_adaptation_actions + len(archive_independent_receipts),
         "target_side_partial_native_action_savings":
-            len(independent_witness_runs) + len(archive_independent_receipts) -
-            transferred_target_witness_actions - len(archive_family_receipts),
+            independent_target_adaptation_actions + len(archive_independent_receipts) -
+            transferred_target_adaptation_actions - len(archive_family_receipts),
         "mean_target_side_partial_savings_per_heldout_plan":
-            (len(independent_witness_runs) + len(archive_independent_receipts) -
-             transferred_target_witness_actions - len(archive_family_receipts)) /
+            (independent_target_adaptation_actions + len(archive_independent_receipts) -
+             transferred_target_adaptation_actions - len(archive_family_receipts)) /
             len(archive_frozen_context_ids),
         "excluded_source_family_construction_and_acquisition": True,
         "excluded_fixture_supplied_common_main_path_binding": True,
         "full_work_accounting_complete": False,
     }
     assert branch_adaptation_action_counts[
-        "target_side_partial_native_action_savings"] == 1
+        "target_side_partial_native_action_savings"] == 4
     assert branch_adaptation_action_counts[
-        "mean_target_side_partial_savings_per_heldout_plan"] == 0.25
+        "mean_target_side_partial_savings_per_heldout_plan"] == 1.0
     upstream_family_source_training = {
         "acquired_parent_native_actions": len(acquired_parent["steps"]),
         "expansion_proposal_native_actions": len(proposal_acquisition_actions),
@@ -14554,10 +14570,10 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
         upstream_family_source_training["acquired_parent_native_actions"] +
         upstream_family_source_training["expansion_proposal_native_actions"] +
         upstream_family_source_training["cell_and_record_witness_native_action_total"] +
-        branch_adaptation_action_counts["source_family_target_witness_actions"] +
+        branch_adaptation_action_counts["source_family_target_adaptation_actions"] +
         branch_adaptation_action_counts["source_family_heldout_actions"])
     independent_local_measured_native_actions = (
-        branch_adaptation_action_counts["independent_local_target_witness_actions"] +
+        branch_adaptation_action_counts["independent_local_target_adaptation_actions"] +
         branch_adaptation_action_counts["independent_local_heldout_actions"])
     branch_family_action_comparison = {
         "source_family_measured_native_actions": source_family_measured_native_actions,
@@ -14568,11 +14584,11 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
         "scope": "measured native actions only; common fixture main path, graph work and teacher effort excluded",
         "full_work_accounting_complete": False,
     }
-    assert branch_family_action_comparison["source_family_measured_native_actions"] == 40
+    assert branch_family_action_comparison["source_family_measured_native_actions"] == 43
     assert branch_family_action_comparison[
-        "independent_local_measured_native_actions"] == 16
+        "independent_local_measured_native_actions"] == 22
     assert branch_family_action_comparison[
-        "source_family_minus_independent_local_native_actions"] == 24
+        "source_family_minus_independent_local_native_actions"] == 21
     native_extension = (Path(__file__).resolve().parents[1] /
                         "runners/dsl/python/substrate_rs/_native.abi3.so")
     native_sha256 = (hashlib.sha256(native_extension.read_bytes()).hexdigest()
@@ -14634,6 +14650,7 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
                                    for item in archive_family_runs),
             "unique_sink_receipt_count": len(archive_family_receipts),
             "runs": archive_family_runs,
+            "parent_runs": archive_parent_runs,
             "independent_local_branch_binding_id": adapter.s.node(
                 independent_archive_branch_binding)["attrs"]["binding_id"],
             "independent_local_target_context_pair":
