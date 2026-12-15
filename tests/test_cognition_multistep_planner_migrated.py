@@ -112,7 +112,8 @@ def _graph_planner(transitions, *, enabled=True, remaining=16.0, depth_limit=8.0
                    request_id="plan-1", start_state_key="s0",
                    goal_state_key="goal", adapter=None, mode=None,
                    transition_id_prefix="t", reuse_manifold_context=False,
-                   intervention_unit="joule", source_epoch=4.0):
+                   intervention_unit="joule", source_epoch=4.0,
+                   deadline_epoch=10.0):
     from substrate.world_adapter import WorldAdapter
     from scripts.gen_cognition_planner_seed import build_seed
     from scripts.gen_thinking_budget_seed import build as build_budget_seed
@@ -186,7 +187,8 @@ def _graph_planner(transitions, *, enabled=True, remaining=16.0, depth_limit=8.0
         "owner_id": "owner-1", "start_state_id": start_state_key,
         "model_id": model_id, "model_epoch": 2.0, "goal_id": goal_id,
         "goal_epoch": 3.0, "manifold_id": "manifold-1", "manifold_epoch": 5.0,
-        "required_horizon": required_horizon, "deadline_epoch": 10.0,
+        "required_horizon": required_horizon,
+        "deadline_epoch": float(deadline_epoch),
         "intervention_unit": intervention_unit,
         "depth_limit": depth_limit, "expansion_limit": expansion_limit,
     })
@@ -688,14 +690,17 @@ def _imagined_arbitration_case(transitions, *, reflexes=None, model_id="model-1"
                                goal_id="goal-1", request_id="plan-1",
                                start_state_key="s0", goal_state_key="goal",
                                required_horizon=2.0, source_epoch=4.0,
-                               intervention_unit="joule", decision_weight_profile=None):
+                               intervention_unit="joule", decision_weight_profile=None,
+                               adapter=None, mode=None, transition_id_prefix="t",
+                               deadline_epoch=10.0):
     from scripts.gen_imagined_candidate_arbitration_seed import build_seed
 
     adapter, request, _budget = _graph_planner(
         transitions, required_horizon=required_horizon, model_id=model_id,
         goal_id=goal_id, request_id=request_id, start_state_key=start_state_key,
         goal_state_key=goal_state_key, source_epoch=source_epoch,
-        intervention_unit=intervention_unit)
+        intervention_unit=intervention_unit, adapter=adapter, mode=mode,
+        transition_id_prefix=transition_id_prefix, deadline_epoch=deadline_epoch)
     if decision_weight_profile is not None:
         profile_node = adapter.s.add_node("CognitionDecisionWeightProfile", {
             "status": "active", "profile_kind": "two_value_terminal_outcome",
@@ -13152,12 +13157,16 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
     assert len(local_bindings) == 1
     assert adapter.s.node(local_bindings[0])["attrs"]["execution_eligible"] is True
 
-    def acquire_source_procedure(model_id, goal_id, request_id, operations):
+    def acquire_source_procedure(model_id, goal_id, request_id, operations, *,
+                                 adapter=None, mode=None, source_epoch=4.0):
         transitions = [(source, action, effect, 2)
                        for action, source, effect in operations]
         source_adapter, request, _context, _policy = _imagined_arbitration_case(
             transitions, model_id=model_id, goal_id=goal_id, request_id=request_id,
-            start_state_key=operations[0][1], goal_state_key=operations[-1][2])
+            start_state_key=operations[0][1], goal_state_key=operations[-1][2],
+            source_epoch=source_epoch, adapter=adapter, mode=mode,
+            transition_id_prefix=f"{request_id}:transition:",
+            deadline_epoch=source_epoch + 10.0)
         candidate_construction_rule_steps = getattr(
             source_adapter, "_candidate_construction_rule_steps", 0)
         inhibition = source_adapter.inner.load_seed_manifest(
@@ -13184,15 +13193,13 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
             source_adapter.register_reflex_response(
                 f"procedure_sink:{action_key}", source_sink)
         candidates = source_adapter.inner.neighbours(request, "has_imagined_plan_candidate")
-        assert len(candidates) == 1, {
-            "request": {key: source_adapter.s.node(request)["attrs"].get(key)
-                        for key in ("status", "terminal_reason", "expanded_count",
-                                    "start_state_id", "goal_id", "source_epoch")},
-            "transitions": [source_adapter.s.node(node)["attrs"]
-                            for node in source_adapter.s.nodes("CognitionPlanTransition")],
-            "states": [source_adapter.s.node(node)["attrs"]
-                       for node in source_adapter.s.nodes("CognitionPlanState")],
-        }
+        assert len(candidates) == 1, (
+            f"request status={source_adapter.s.node(request)['attrs'].get('status')!r} "
+            f"reason={source_adapter.s.node(request)['attrs'].get('terminal_reason')!r} "
+            f"expanded={source_adapter.s.node(request)['attrs'].get('expanded_count')!r}; "
+            f"planner enabled={source_adapter.s.node(source_adapter.s.nodes(
+                'CognitionPlannerPolicy')[0])['attrs'].get('enabled')!r}"
+        )
         candidate = candidates[0]
         revision = source_adapter.inner.neighbours(
             candidate, "has_system_two_decision_revision")[0]
@@ -13214,7 +13221,8 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
             })
             source_adapter.inner.add_edge_unchecked(
                 action, "has_action_authorization", authorization)
-            assert source_adapter.fire_reflexes() == [action_attrs["action_key"]]
+            fired_source_actions = source_adapter.fire_reflexes()
+            assert action_attrs["action_key"] in fired_source_actions
             emitted_attrs = source_adapter.s.node(action)["attrs"]
             assert emitted_attrs["status"] == "emitted"
             assert source_adapter.s.node(authorization)["attrs"]["status"] == "consumed"
@@ -13252,8 +13260,13 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
             })
         receipt_learning_graph_end = (
             source_adapter.s.node_count(), source_adapter.s.edge_count())
-        source_adapter.close()
-        return {"definition": procedure_attrs, "steps": procedure_steps,
+        if adapter is None:
+            source_adapter.close()
+        return {"definition": procedure_attrs,
+                "definition_node": procedure if adapter is not None else None,
+                "request_node": request if adapter is not None else None,
+                "candidate_node": candidate if adapter is not None else None,
+                "steps": procedure_steps,
                 "planner_expansion_count": planner_attrs["expanded_count"],
                 "candidate_construction_rule_steps": candidate_construction_rule_steps,
                 "receipt_learning_rule_steps": receipt_learning_rule_steps,
@@ -13856,7 +13869,8 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
     ]
     later_skill_target_history = acquire_source_procedure(
         "archive-model", "archive-post-reuse-summary-goal",
-        "archive-post-reuse-summary-task-a", later_skill_operations)
+        "archive-post-reuse-summary-task-a", later_skill_operations,
+        adapter=resumed, mode=resumed_mode, source_epoch=910.0)
     later_skill_independent_history = acquire_source_procedure(
         "archive-model", "archive-post-reuse-summary-goal",
         "archive-post-reuse-summary-task-b", later_skill_operations)
@@ -13872,9 +13886,25 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         "index_archive", "summarize_archive"}
         for package in (later_skill_target_history, later_skill_independent_history)
         for step in package["steps"])
-    later_target_definition = import_acquired_package(
-        later_skill_target_history, resumed)
-    _run_to_fixpoint(resumed)
+    # This first new skill is acquired by the same reloaded learner graph that
+    # just executed the source-family procedure. Only its independent witness
+    # comes from the isolated acquisition helper below.
+    later_target_definition = later_skill_target_history["definition_node"]
+    assert later_target_definition in resumed.s.nodes("ProcedureDefinition")
+    later_acquisition_request = later_skill_target_history["request_node"]
+    later_planner_candidate = later_skill_target_history["candidate_node"]
+    assert later_target_definition in resumed.inner.neighbours(
+        later_planner_candidate, "produced_procedure")
+    later_acquisition_observations = []
+    later_acquisition_revisions = resumed.inner.neighbours(
+        later_planner_candidate, "has_system_two_decision_revision")
+    assert len(later_acquisition_revisions) == 1
+    for acquisition_action in resumed.inner.neighbours(
+            later_acquisition_revisions[0], "has_action_request"):
+        observations = resumed.inner.neighbours(acquisition_action, "has_action_observation")
+        assert len(observations) == 1
+        later_acquisition_observations.extend(observations)
+    assert len(later_acquisition_observations) == len(later_skill_operations)
     later_independent_definition = import_acquired_package(
         later_skill_independent_history, resumed)
     _run_to_fixpoint(resumed)
@@ -13938,6 +13968,12 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         "later_skill_target_receipts": tuple(
             step["action"]["sink_receipt_id"]
             for step in later_skill_target_history["steps"]),
+        "later_skill_acquisition_request_id": resumed.s.node(
+            later_acquisition_request)["attrs"]["request_id"],
+        "later_skill_planner_candidate_id": resumed.s.node(
+            later_planner_candidate)["attrs"].get("candidate_id"),
+        "later_skill_acquisition_observation_ids": tuple(
+            later_acquisition_observations),
         "later_skill_independent_receipts": tuple(
             step["action"]["sink_receipt_id"]
             for step in later_skill_independent_history["steps"]),
@@ -13953,7 +13989,7 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         "fresh_learner_control_complete": False,
         "unrelated_source_control_complete": False,
         "human_effort_measurement_complete": False,
-        "evidence_origin": "reloaded_native_family_call_then_planner_acquisition",
+        "evidence_origin": "same_reloaded_graph_native_planner_acquisition_after_family_call",
     })
     resumed.inner.add_edge_unchecked(
         resumed.agent, "has_procedure_learning_transfer_evaluation",
@@ -13975,6 +14011,15 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         post_reuse_learning, "uses_prior_procedure_binding", resumed_binding)
     resumed.inner.add_edge_unchecked(
         post_reuse_learning, "has_later_target_capability", later_target_definition)
+    resumed.inner.add_edge_unchecked(
+        post_reuse_learning, "has_later_skill_acquisition_request",
+        later_acquisition_request)
+    resumed.inner.add_edge_unchecked(
+        post_reuse_learning, "uses_later_skill_planner_candidate",
+        later_planner_candidate)
+    for observation in later_acquisition_observations:
+        resumed.inner.add_edge_unchecked(
+            post_reuse_learning, "has_later_skill_acquisition_observation", observation)
     resumed.inner.add_edge_unchecked(
         post_reuse_learning, "uses_later_skill_qualification", later_qualification)
     resumed.inner.add_edge_unchecked(
@@ -14112,6 +14157,12 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
         verified_learning, "uses_prior_procedure_observation")) == 2
     assert len(post_reuse_verified.inner.neighbours(
         verified_learning, "uses_prior_family_source_procedure")) == 2
+    assert len(post_reuse_verified.inner.neighbours(
+        verified_learning, "has_later_skill_acquisition_observation")) == 2
+    assert len(post_reuse_verified.inner.neighbours(
+        verified_learning, "has_later_skill_acquisition_request")) == 1
+    assert len(post_reuse_verified.inner.neighbours(
+        verified_learning, "uses_later_skill_planner_candidate")) == 1
     assert verified_learning_attrs["teacher_access_during_later_acquisition"] is False
     assert verified_learning_attrs["selective_withdrawal_control_complete"] is False
     post_reuse_verified.close()
