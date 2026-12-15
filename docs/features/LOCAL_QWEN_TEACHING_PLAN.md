@@ -1,18 +1,18 @@
 # Jabberwock-driven capability growth with local Qwen
 
-## Live checkpoint — 2026-12-15, 17:44 AEDT
+## Live checkpoint — 2026-12-15, 17:47 AEDT
 
 The Jabberwock API on `127.0.0.1:8788` is responding. The named systemd
 units still report `inactive`; current daemon supervision remains unconfirmed.
-Jabberwock closed speed-priority selection `157944` without staging a
-candidate: final evidence `158100` was ambiguous and had an empty candidate
-list. It then selected concern `116017`, conversation trusted-source judgement
-pair, at selection `158298`. Initial evidence `158316` and clarification
-`158354` remain ambiguous; the standing response `158333` also remains
-ambiguous. Requests `158305` and `158312` completed; the latest pair,
-`158349` and `158368`, is running. The task asks for distinct supported and
-contradicted judgements over two same-facts source/claim pairs. Preserve these
-requests and Jabberwock's judgement; do not restart while they are active.
+Speed-priority selection `157944` ended without a staged candidate
+(`158100` ambiguous). Trusted-source pair selection `158298` also ended
+without staging; its latest Qwen evidence `158424` remained ambiguous. Jabberwock
+selected concern `98927`, “multi-ask temporal subtask,” at selection `158660`.
+Requests `158667` and `158674` are running. The selected panel result appears
+to be a scorer false negative: the recorded reply says “Earliest to latest:
+Inez sent a message, then Pavel answered the call,” which correctly answers
+which event happened first. Preserve the live dialogue and Jabberwock's
+judgement; do not restart while requests are active.
 
 The preceding pair-selection dialogue ended with ambiguous Qwen evidence
 `157696` and no staged candidate. The exact task used identical bike/taxi
@@ -37,15 +37,26 @@ than” correction, so it cannot consume this same-turn request. The smallest
 useful next bridge is a candidate-specific parser/consumer for explicit option
 facts plus a priority, with semantic controls for cost-first, speed-first,
 matching priorities, missing values, and ambiguity. Keep it provisional until
-Jabberwock stages it and Qwen-free replay succeeds. The new trusted-source pair requires two distinct
-judgements over identical evidence: same source/claim values should be
-supported, differing time should be contradicted. Qwen proposed such a pair
-operation in `158316` and `158333`, but both are ambiguous; the selected record
+Jabberwock stages it and Qwen-free replay succeeds. The trusted-source pair required distinct judgements over identical evidence:
+same source/claim values should be supported, differing time contradicted.
+Qwen's proposals remained ambiguous (`158316`, `158333`, `158354`, `158371`,
+`158389`, `158406`, `158424`); no candidate was staged. That selected record
 has no dispatch trace, so the exact route and consumer remain unconfirmed. The
 committed `conversation_evidence` helper handles one explicit source/claim
 question and does not segment `PAIR CASE:` prompts; it must not be credited for
-this task as written. Extend its evaluator/consumer only if Jabberwock selects
-and stages a pair construction.
+that task as written.
+
+For current concern `98927`, the exact user asked which event happened first.
+The actual reply orders “Inez sent a message” before “Pavel answered the call”
+and labels it “Earliest to latest.” However,
+`scripts/qwen_bulk_conversation_panel.py::_bulk_rows` sets `temporal_ok` only
+when the expected earlier-event text occurs before the literal word `first`.
+Since this valid answer uses “Earliest to latest,” the check returns false.
+The recorded dispatch trace is `compound_bulk_faculty_composition` with
+`goal_kinds=[]`, not the assertion echo from earlier concerns. Treat this as a
+likely evaluator false negative, not as a verified temporal capability gap;
+Jabberwock should decide whether to challenge the panel evidence before any
+lesson is staged.
 
 The previous selection `157227` (evidence disagreement) produced staged
 candidate `157278` from supported evidence `157261`. Its independent replay
@@ -122,16 +133,16 @@ branch is inapplicable to the selected trace, and its standalone-rewrite
 fallback has no registered evaluator or production consumer. The full
 Qwen-free trace is the observed echo. No rewrite lesson is verified.
 
-**Operational update at 17:44 AEDT:** same-facts priority selection `157559`
-ended without a staged lesson (`157696` ambiguous). Speed-priority selection
-`157944` also ended without staging (`158100` ambiguous). On trusted-source
-judgement pair selection `158298`, evidence `158316` and `158333` remain
-ambiguous; a selected/standing follow-up pair (`158349`, `158368`) is active.
-No candidate is staged for this concern. The separate evidence-disagreement
+**Operational update at 17:47 AEDT:** trusted-source judgement selection
+`158298` closed without staging; final Qwen evidence `158424` remained
+ambiguous. Jabberwock selected multi-ask temporal concern `98927` at `158660`.
+Its actual reply contains the requested temporal ordering, while the panel
+scorer appears to reject the phrasing “Earliest to latest” because it requires
+a literal `first`; the turn followed `compound_bulk_faculty_composition`.
+Requests `158667` and `158674` are active. The separate evidence-disagreement
 candidate `157278` remains staged behind blocker `157283`; its single-turn
 replay evaluator and receipt-backed consumer are committed and pushed, but not
-loaded. That helper does not handle paired source/claim prompts. The worker has
-not been restarted.
+loaded. The worker has not been restarted.
 
 **Live continuation at 15:46 AEDT:** the progress API still shows selection
 `151817`; two teacher requests remain live/requested (`152716` running,
