@@ -161,6 +161,35 @@ in this order:
    can establish a reuse break-even point, or report that the evidence remains
    insufficient. Do not substitute projected costs for a paired control.
 
+### Current execution checkpoint — 2026-12-15
+
+At baseline revision `529832cae9ccbf26c2f6d452b0fe5d0aa3ba780b`, the tracked
+native extension `runners/dsl/python/substrate_rs/_native.abi3.so` had SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. The
+acquired source-family, target-binding, scoped invocation and expanded-revision
+lifecycle passed on that checkout (`1 passed in 531.14s`). This fixture is
+materially slower than its earlier 361–373 second measurements; use the current
+duration when scheduling follow-up runs. The previously reported three
+promotion/recovery failures also passed with their held-out sink controls. The
+combined focused planner/sink selection passed (`8 passed in 6.35s`).
+
+A new native G3 sink comparison now exercises decision-weight variation on a
+fixed participant-dependency fact. The planner selects different actions for
+resource-priority and option-priority profiles; each consumed authorization
+and receipt is linked to the observed fact and action-specific relational
+consequence. This closes the standalone planner-to-sink choice gap. The
+existing held-out relational promotion fixture compares parent and revision
+consequences across paired dependency contexts, but these controls are not yet
+joined to the acquired four-domain lifecycle or one common paired-world
+planner/parent/revision evaluation.
+
+**Next:** connect the paired-world planner choice and sink observation to the
+acquired held-out parent/revision arms, then charge acquisition, adaptation,
+lookup, execution and recovery for matched reuse and independent controls.
+The teaching-plan later-learning/reload and mistaken-teacher checks remain
+separate evidence; no compounding, general relational sensitivity or reuse
+break-even claim is established.
+
 ### Developmental evidence status — 2026-12-14
 
 The acquired simplification comparison above remains the primary revision

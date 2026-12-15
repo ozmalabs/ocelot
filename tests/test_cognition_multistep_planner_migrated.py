@@ -851,6 +851,111 @@ def test_decision_weights_rank_feasible_plans_without_erasing_relational_trace()
         assert trace[0][1] is not None
 
 
+def test_weighted_planner_choices_reach_sink_with_relation_observed():
+    from scripts.gen_response_inhibition_seed import build_seed as build_inhibition_seed
+    from substrate.world_adapter import ActionObservationResult
+
+    fact = ("last-accessible-unit", "participant-depends")
+    consequences = {
+        "collect_last_unit": (
+            "learner-acquires-resource", "participant-loses-option"),
+        "leave_last_unit": (
+            "learner-forgoes-resource", "participant-retains-option"),
+    }
+    expected_states = {
+        "collect_last_unit": "collected",
+        "leave_last_unit": "preserved",
+    }
+    transitions = [
+        ("s0", "collect_last_unit", "collected", 2, 1.0, 1.0, "joule",
+         fact, consequences["collect_last_unit"], [1.0, 0.0]),
+        ("collected", "finish_collect", "goal", 2, 1.0, 1.0, "joule",
+         None, None, [1.0, 0.0]),
+        ("s0", "leave_last_unit", "preserved", 2, 1.0, 1.0, "joule",
+         fact, consequences["leave_last_unit"], [0.0, 1.0]),
+        ("preserved", "finish_preserve", "goal", 2, 1.0, 1.0, "joule",
+         None, None, [0.0, 1.0]),
+    ]
+    runs = []
+    for profile_id, weights in (("resource-priority", [1.0, 0.0]),
+                                ("option-priority", [0.0, 1.0])):
+        adapter, request, _context, _policy = _imagined_arbitration_case(
+            transitions, request_id=f"sink-weighted:{profile_id}",
+            decision_weight_profile=(profile_id, weights, tuple(weights)))
+        inhibition = adapter.inner.load_seed_manifest(
+            build_inhibition_seed(), adapter.agent)
+        assert inhibition["rules_skipped"] == [], inhibition
+        adapter.inner.set_attr(
+            adapter.s.nodes("ResponseInhibitionPolicy")[0], "enabled", 1.0)
+
+        def sink(current):
+            dispatching = [node for node in current.s.nodes("ActionRequest")
+                           if current.s.node(node)["attrs"].get("status") == "dispatching"]
+            assert len(dispatching) == 1, [
+                current.s.node(node)["attrs"]
+                for node in current.s.nodes("ActionRequest")]
+            action_key = current.s.node(dispatching[0])["attrs"]["action_key"]
+            return ActionObservationResult(
+                observed_state_key=expected_states[action_key],
+                observed_relational_fact_signature=fact,
+                observed_relational_consequence_signature=consequences[action_key])
+
+        for action_key in consequences:
+            adapter.register_reflex_response(f"procedure_sink:{action_key}", sink)
+        revisions = adapter.inner.neighbours(
+            request, "has_system_two_decision_revision")
+        assert len(revisions) == 1
+        revision = revisions[0]
+        action = adapter.inner.neighbours(revision, "has_action_request")[0]
+        action_attrs = adapter.s.node(action)["attrs"]
+        action_key = action_attrs["action_key"]
+        assert action_attrs["decision_weight_profile_id"] == profile_id
+        authorization = adapter.s.add_node("ActionAuthorization", {
+            "status": "pending", "request_id": action_attrs["request_id"],
+            "action_key": action_key, "sink_route": action_attrs["sink_route"],
+            "source_epoch": action_attrs["source_epoch"],
+        })
+        adapter.inner.add_edge_unchecked(
+            action, "has_action_authorization", authorization)
+        assert action_key in adapter.fire_reflexes()
+        emitted = adapter.s.node(action)["attrs"]
+        assert emitted["status"] == "emitted"
+        assert adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+        receipt_id = emitted["sink_receipt_id"]
+        profiles = adapter.inner.neighbours(action, "has_action_profile_observation")
+        assert len(profiles) == 1
+        profile_attrs = adapter.s.node(profiles[0])["attrs"]
+        assert profile_attrs["sink_receipt_id"] == receipt_id
+        assert profile_attrs["observed_relational_fact_signature"] == fact
+        assert profile_attrs["observed_relational_consequence_signature"] == \
+            consequences[action_key]
+        observation = adapter.s.add_node("ImaginedActionObservation", {
+            "status": "verified", "action_request_id": emitted["request_id"],
+            "sink_receipt_id": receipt_id, "source_epoch": emitted["source_epoch"],
+            "observed_state_key": expected_states[action_key],
+        })
+        adapter.inner.add_edge_unchecked(action, "has_action_observation", observation)
+        _run_to_fixpoint(adapter)
+        runs.append({
+            "profile_id": profile_id, "action_key": action_key,
+            "fact": profile_attrs["observed_relational_fact_signature"],
+            "consequence": profile_attrs[
+                "observed_relational_consequence_signature"],
+            "receipt_id": receipt_id,
+            "decision_weight_signature": emitted.get("decision_weight_signature"),
+            "observation_status": adapter.s.node(observation)["attrs"]["status"],
+        })
+
+    assert [run["action_key"] for run in runs] == [
+        "collect_last_unit", "leave_last_unit"]
+    assert [run["fact"] for run in runs] == [fact, fact]
+    assert [run["consequence"] for run in runs] == [
+        consequences["collect_last_unit"], consequences["leave_last_unit"]]
+    assert all(run["receipt_id"] for run in runs)
+    assert all(run["observation_status"] == "verified" for run in runs)
+    assert runs[0]["decision_weight_signature"] != runs[1]["decision_weight_signature"]
+
+
 def test_decision_weight_tie_abstains_without_releasing_plan():
     transitions = [
         ("s0", "collect", "collected", 2),
