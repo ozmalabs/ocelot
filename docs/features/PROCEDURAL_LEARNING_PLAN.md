@@ -93,12 +93,18 @@ results support cross-domain procedure reuse in the tested fixtures, and
 suggest its initial cost can be amortized with repeated use. They do not show
 total-work break-even: uninstrumented revision construction and graph/setup,
 plus teacher/human effort, remain outside or separate from the paired sums.
+The latest fifth-domain held-out invocation pair has equal actions and graph
+growth (18 actions, 22 fixpoints, 62 nodes and 142 edges per arm); wall times
+were 103.644s source-family and 105.004s independent-local in one host run.
+This narrows invocation-cost uncertainty but excludes acquisition and revision
+construction.
 Developmental gates also remain open: later-skill acquisition after reuse,
 independent judgment against a mistaken trusted teacher, and relational
 consequence retention through the acquired revision lifecycle are not yet
-established together. Next, attribute the remaining revision construction and
-graph/setup work by arm, then integrate acquired transfer with the developmental
-checks before making a broader cognitive-development claim.
+established together. Next, pair the remaining revision construction and
+lookup work with the repeated-use ledger, then integrate acquired transfer
+with the developmental checks before making a broader cognitive-development
+claim.
 
 **New acquired-branch ledger:** the same four-context comparison now charges
 the source-family and independent-local branches in native actions. Both
@@ -5890,3 +5896,22 @@ Next, extend total-work attribution across the matched arms: measure graph and
 planner firing and revision work, account for lookup, and retain teacher and
 human effort as separate costs until they are paired. Do not equate this
 native-action advantage with total-work break-even.
+
+#### Matched fifth-domain invocation work, 2026-12-16
+
+The paired plant-domain held-out calls now record wall time and graph work by
+qualification arm across the same four contexts. Source-family and
+independent-local each used 18 native actions, 22 graph fixpoints, 62 graph
+nodes and 142 graph edges. Rule progress was 41 vs. 44 steps; measured wall
+time was 103.644s vs. 105.004s. This single-run invocation slice shows near-
+equal graph growth and a small wall-time difference, not a reliable latency
+advantage. It excludes the acquisition and revision work that produced the
+bindings, so it cannot establish total-work break-even.
+
+Validation: focused acquired lifecycle on base `b9c67013` passed (`1 passed
+in 903.51s`) with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
+Artifact: `/tmp/pytest-of-matt/pytest-1630/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
+Python compilation and `git diff --check` passed. Next, pair the remaining
+revision construction and lookup work with the repeated-use ledger; keep
+teacher and human effort explicitly separate until matched measurements exist.

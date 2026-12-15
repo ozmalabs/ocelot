@@ -11269,6 +11269,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
 
     def invoke_plant(call_id, epoch, *, branch_qualification, context_id,
                      block_first=False, warmup_required=False):
+        invocation_started = perf_counter()
+        graph_before = (branch_adapter.s.node_count(), branch_adapter.s.edge_count())
+        invocation_fixpoint_calls = 0
+        invocation_rule_progress_steps = 0
         active_branch_binding = (plant_family_bindings[0]
                                  if branch_qualification == "source_family"
                                  else plant_local_branch_bindings[0])
@@ -11294,7 +11298,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         branch_adapter.inner.add_edge_unchecked(
             call, "calls_through_binding", plant_main_bindings[0])
         for _ in range(25):
-            _run_to_fixpoint(branch_adapter)
+            invocation_rule_progress_steps += _run_to_fixpoint(branch_adapter)
+            invocation_fixpoint_calls += 1
             if branch_adapter.s.node(call)["attrs"].get("status") == "completed":
                 break
             selected = [action for action in branch_adapter.inner.neighbours(
@@ -11338,9 +11343,18 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                    "consumed" and branch_adapter.s.node(branch_adapter.inner.neighbours(
                        action, "has_procedure_action_observation")[0])["attrs"][
                            "status"] == "verified" for action in actions)
-        return {"actions": actions, "branch_taken": any(
-            branch_adapter.s.node(action)["attrs"].get("procedure_branch") is True
-            for action in actions)}
+        graph_after = (branch_adapter.s.node_count(), branch_adapter.s.edge_count())
+        return {
+            "actions": actions,
+            "branch_taken": any(
+                branch_adapter.s.node(action)["attrs"].get("procedure_branch") is True
+                for action in actions),
+            "invocation_wall_seconds": perf_counter() - invocation_started,
+            "graph_rule_progress_steps": invocation_rule_progress_steps,
+            "graph_fixpoint_calls": invocation_fixpoint_calls,
+            "graph_node_delta": graph_after[0] - graph_before[0],
+            "graph_edge_delta": graph_after[1] - graph_before[1],
+        }
 
     plant_cases = (("normal", False, False), ("warmup", True, False),
                    ("blocked", False, True), ("warmup-blocked", True, True))
@@ -11366,6 +11380,45 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     plant_local_heldout_actions = sum(
         len(result["actions"]) for result in plant_local_results)
     assert plant_family_heldout_actions == plant_local_heldout_actions == 18
+    assert all(result["invocation_wall_seconds"] > 0 and
+               result["graph_fixpoint_calls"] > 0 and
+               result["graph_node_delta"] > 0 and
+               result["graph_edge_delta"] > 0
+               for result in (*plant_family_results, *plant_local_results))
+    paired_plant_invocation_costs = {
+        "source_family": {
+            "call_count": len(plant_family_results),
+            "native_action_count": plant_family_heldout_actions,
+            "wall_seconds": sum(result["invocation_wall_seconds"]
+                                for result in plant_family_results),
+            "graph_rule_progress_steps": sum(
+                result["graph_rule_progress_steps"] for result in plant_family_results),
+            "graph_fixpoint_calls": sum(
+                result["graph_fixpoint_calls"] for result in plant_family_results),
+            "graph_node_delta": sum(
+                result["graph_node_delta"] for result in plant_family_results),
+            "graph_edge_delta": sum(
+                result["graph_edge_delta"] for result in plant_family_results),
+        },
+        "independent_local": {
+            "call_count": len(plant_local_results),
+            "native_action_count": plant_local_heldout_actions,
+            "wall_seconds": sum(result["invocation_wall_seconds"]
+                                for result in plant_local_results),
+            "graph_rule_progress_steps": sum(
+                result["graph_rule_progress_steps"] for result in plant_local_results),
+            "graph_fixpoint_calls": sum(
+                result["graph_fixpoint_calls"] for result in plant_local_results),
+            "graph_node_delta": sum(
+                result["graph_node_delta"] for result in plant_local_results),
+            "graph_edge_delta": sum(
+                result["graph_edge_delta"] for result in plant_local_results),
+        },
+        "scope": (
+            "four matched plant held-out calls per arm; includes binding activation, "
+            "retrieval, graph fixpoints, authorization and sink observation; excludes "
+            "acquisition, revision construction and teacher/human work"),
+    }
     plant_shared_actions = len(plant_history["steps"]) + len(
         branch_adapter.inner.neighbours(plant_failure_proposal,
                                        "motivated_by_action_receipt"))
@@ -11404,6 +11457,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert paired_plant_branch_action_costs[
         "source_family_minus_independent_local_actions"] == -5
     local_branch_artifact = json.loads(local_branch_artifact_path.read_text())
+    local_branch_artifact["paired_plant_invocation_costs"] = (
+        paired_plant_invocation_costs)
     local_branch_artifact["paired_plant_branch_action_costs"] = (
         paired_plant_branch_action_costs)
     prior_four_target_costs = local_branch_artifact[
