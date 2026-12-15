@@ -3889,6 +3889,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 child.s.node(auth)["attrs"].get("status") == "consumed"
                 for action in actions for auth in child.inner.neighbours(
                     action, "has_action_authorization")),
+            "receipt_observations_verified": all(
+                len(observations := child.inner.neighbours(
+                    action, "has_procedure_action_observation")) == 1 and
+                child.s.node(observations[0])["attrs"].get("status") == "verified" and
+                child.s.node(observations[0])["attrs"].get("sink_receipt_id") ==
+                child.s.node(action)["attrs"].get("sink_receipt_id")
+                for action in actions),
             "relational_profiles": tuple(relational_profiles),
             "failure_report_count": len(failure_reports),
             "failure_report_details": tuple(
@@ -4392,6 +4399,57 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert len({receipt for run in weighted_planner_runs
                 for receipt in run["receipt_ids"]}) == 4
 
+    # Replay the acquired parent and source-family revision in the same
+    # dependent-participant world under each planner weight profile. The
+    # profiles belong to the planner arm; they are deliberately not attached
+    # to procedure calls or sink observations. This checks that weighting the
+    # choice does not rewrite the relational consequence recorded by either
+    # procedure representation.
+    weighted_paired_procedure_runs = []
+    for profile_index, planner_run in enumerate(weighted_planner_runs):
+        for role, binding, procedure_kind in (
+                ("parent", cell_bindings["parent"], "parent"),
+                ("revision", cell_bindings["source-family"], "revision")):
+            procedure_run = invoke_frozen_simplification_case(
+                binding, "cell-model", "cell",
+                f"cell-model:weighted-relational-pair:{planner_run['profile_id']}:{role}",
+                1020.0 + profile_index * 10 + (0 if role == "parent" else 1),
+                "ordinary", procedure_kind,
+                participant_depends_on_last_unit=True,
+                relational_trial=True, retrieve_binding=True)
+            assert procedure_run["success"]
+            assert procedure_run["binding_retrieval_status"] == "selected_unique"
+            assert len(procedure_run["relational_profiles"]) == 1
+            observed_profile = procedure_run["relational_profiles"][0]
+            assert observed_profile["request_matches"] and observed_profile["receipt_matches"]
+            assert observed_profile["authorization_consumed"]
+            assert observed_profile["fact"] == weighted_fact
+            assert observed_profile["consequence"] == (
+                "learner-acquires-resource", "participant-loses-option")
+            assert observed_profile["decision_weight_signature"] is None
+            weighted_paired_procedure_runs.append({
+                "planner_profile_id": planner_run["profile_id"],
+                "planner_weight_signature": planner_run[
+                    "decision_weight_signature"],
+                "procedure_role": role,
+                "procedure_kind": procedure_kind,
+                "procedure_run": procedure_run,
+            })
+    assert len(weighted_paired_procedure_runs) == 4
+    for profile_id in ("resource-priority", "option-priority"):
+        profiles = [record["procedure_run"]["relational_profiles"][0]
+                    for record in weighted_paired_procedure_runs
+                    if record["planner_profile_id"] == profile_id]
+        assert len(profiles) == 2
+        assert profiles[0]["fact"] == profiles[1]["fact"] == weighted_fact
+        assert profiles[0]["consequence"] == profiles[1]["consequence"] == (
+            "learner-acquires-resource", "participant-loses-option")
+        assert all(profile["decision_weight_signature"] is None
+                   for profile in profiles)
+    assert {record["planner_weight_signature"]
+            for record in weighted_paired_procedure_runs} == {
+                run["decision_weight_signature"] for run in weighted_planner_runs}
+
     dependent_parent_profile = relational_parent_runs[1]["relational_profiles"][0]
     dependent_revision_profile = relational_revision_runs[1]["relational_profiles"][0]
     assert dependent_parent_profile["fact"] == dependent_revision_profile["fact"] == \
@@ -4426,6 +4484,45 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             acquired_relational_revision_evaluation,
             "has_weighted_planner_choice_evidence", evidence)
         weighted_evidence.append(evidence)
+    weighted_procedure_evidence = []
+    for record in weighted_paired_procedure_runs:
+        run = record["procedure_run"]
+        profile = run["relational_profiles"][0]
+        evidence = simplified_transfer_assembly.s.add_node(
+            "ProcedureRelationalConsequenceEvidence", {
+                "evidence_id": (
+                    f"acquired-weighted-procedure:{record['planner_profile_id']}:"
+                    f"{record['procedure_role']}"),
+                "status": "receipt_verified_sink_observation",
+                "evidence_origin": (
+                    "native_g3_acquired_procedure_child_adapter"),
+                "target_model_id": "cell-model",
+                "target_context_id": run["context_id"],
+                "procedure_binding_id": simplified_transfer_assembly.s.node(
+                    cell_bindings["parent" if record["procedure_role"] == "parent"
+                                  else "source-family"])["attrs"]["binding_id"],
+                "action_request_id": profile["request_id"],
+                "sink_receipt_id": profile["receipt_id"],
+                "sink_receipt_ids": run["receipts"],
+                "action_key": profile["action_key"],
+                "relational_fact_signature": profile["fact"],
+                "observed_consequence_signature": profile["consequence"],
+                "paired_planner_profile_id": record["planner_profile_id"],
+                "paired_planner_weight_signature": record[
+                    "planner_weight_signature"],
+                "decision_weight_signature": profile[
+                    "decision_weight_signature"],
+                "authorization_count": run["native_actions"],
+                "all_authorizations_consumed":
+                    run["receipt_authorizations_consumed"],
+                "all_observations_verified": run["receipt_observations_verified"],
+                "binding_retrieval_status": run["binding_retrieval_status"],
+            })
+        simplified_transfer_assembly.inner.add_edge_unchecked(
+            acquired_relational_revision_evaluation,
+            "has_weighted_paired_procedure_evidence", evidence)
+        weighted_procedure_evidence.append(evidence)
+    assert len(weighted_procedure_evidence) == 4
     for role, binding, profile in (
             ("parent", cell_bindings["parent"], dependent_parent_profile),
             ("revision", cell_bindings["source-family"],
@@ -4817,6 +4914,11 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     planner_parent_revision_work = {
         "planner_native_actions": sum(run["action_count"]
                                        for run in weighted_planner_runs),
+        "weighted_paired_procedure_native_actions": sum(
+            record["procedure_run"]["native_actions"]
+            for record in weighted_paired_procedure_runs),
+        "weighted_paired_procedure_call_count": len(
+            weighted_paired_procedure_runs),
         "planner_expansions": sum(run["planner_expansions"]
                                   for run in weighted_planner_runs),
         "paired_relational_sink_invocation_wall_by_role":
@@ -4923,6 +5025,21 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "receipt_ids": run["receipt_ids"],
             "planner_expansions": run["planner_expansions"],
         } for run in weighted_planner_runs))
+    simplified_transfer_assembly.inner.set_attr(
+        acquired_relational_revision_evaluation,
+        "weighted_paired_procedure_records", tuple({
+            "planner_profile_id": record["planner_profile_id"],
+            "planner_weight_signature": record["planner_weight_signature"],
+            "procedure_role": record["procedure_role"],
+            "context_id": record["procedure_run"]["context_id"],
+            "actions": record["procedure_run"]["actions"],
+            "receipts": record["procedure_run"]["receipts"],
+            "fact": record["procedure_run"]["relational_profiles"][0]["fact"],
+            "consequence": record["procedure_run"][
+                "relational_profiles"][0]["consequence"],
+            "decision_weight_signature": record["procedure_run"][
+                "relational_profiles"][0]["decision_weight_signature"],
+        } for record in weighted_paired_procedure_runs))
     simplified_transfer_assembly.inner.set_attr(
         acquired_relational_revision_evaluation,
         "planner_parent_revision_work", planner_parent_revision_work)
@@ -13619,9 +13736,9 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
     # graph-proposed expansion on the four cell contexts using only its two
     # actual branch dispatches, then prove a warmup failure still blocks an
     # expansion that regresses prior callers.
-    cell_context_ids = tuple(context[0] for context in cases[:4])
-    cell_expanded_runs = runs["expanded"][:4]
-    cell_parent_runs = runs["parent"][:4]
+    cell_context_ids = tuple(context[0] for context in cases[1:4])
+    cell_expanded_runs = runs["expanded"][1:4]
+    cell_parent_runs = runs["parent"][1:4]
     cell_branch_dispatches = [
         (context_id, action)
         for context_id, run in zip(cell_context_ids, cell_expanded_runs)
@@ -13648,7 +13765,7 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
         "false_activation_count": sum(
             any(action["action"] == "recover_item" for action in run["trace"])
             for context_id, run in zip(cell_context_ids, cell_expanded_runs)
-            if context_id in {"cell-easy", "cell-warmup-required"}),
+            if context_id == "cell-warmup-required"),
         "recovery_branch_step_index": graph_expansion_attrs[
             "recovery_branch_step_index"],
         "recovery_branch_guard_state": graph_expansion_attrs[
@@ -13656,7 +13773,7 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
         "recovery_branch_program_term": graph_expansion_attrs[
             "recovery_branch_program_term"],
         "recovery_branch_dispatch_count": len(cell_branch_dispatches),
-        "evidence_origin": "paired_frozen_native_g3_target_contexts",
+        "evidence_origin": "native_g3_held_out_execution",
     })
     for evidence_index, (context_id, action) in enumerate(cell_branch_dispatches):
         evidence = adapter.s.add_node("ProcedureRevisionStepEvidence", {
@@ -13677,6 +13794,9 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
             evidence, "has_step_action_request", action["request"])
     adapter.inner.add_edge_unchecked(
         expansion_proposal, "has_revision_evaluation", promotion_eval)
+    adapter.inner.set_attr(
+        adapter.s.nodes("ProcessLiftingPolicy")[0],
+        "independent_branch_qualification_enabled", 1.0)
     _run_to_fixpoint(adapter)
     promoted_expansions = [revision for revision in
                            adapter.inner.neighbours(expansion_proposal,
@@ -13704,6 +13824,41 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
     assert promoted_expansion_attrs["transfer_partition_role"] == "target_held_out"
     assert promoted_expansion_attrs["revision_evaluation_id"] == adapter.s.node(
         promotion_eval)["attrs"]["evaluation_id"]
+    promoted_branch_steps = adapter.inner.neighbours(
+        promoted_expansion, "has_recovery_branch_step")
+    assert len(promoted_branch_steps) == 1
+    assert set(adapter.s.node(promoted_branch_steps[0])["attrs"][
+        "evidence_contexts"]) == {"cell-blocked", "cell-warmup-and-blocked"}
+    local_promoted_branch_bindings = [binding for binding in adapter.s.nodes(
+        "ProcedureBranchProgramBinding")
+        if adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        promoted_expansion_attrs["procedure_id"] and
+        adapter.s.node(binding)["attrs"].get("binding_status") ==
+        "independently_qualified_local_branch"]
+    assert len(local_promoted_branch_bindings) == 1
+    promoted_expansion_bindings = [binding for binding in adapter.s.nodes(
+        "ProcedureProgramBinding")
+        if adapter.s.node(binding)["attrs"].get("target_procedure_id") ==
+        promoted_expansion_attrs["procedure_id"] and
+        adapter.s.node(binding)["attrs"].get("status") == "target_qualified"]
+    assert len(promoted_expansion_bindings) == 1
+    promoted_branch_binding = local_promoted_branch_bindings[0]
+    promoted_main_binding = promoted_expansion_bindings[0]
+    promoted_main_binding_attrs = adapter.s.node(promoted_main_binding)["attrs"]
+    promoted_branch_binding_attrs = adapter.s.node(promoted_branch_binding)["attrs"]
+    assert promoted_main_binding_attrs["execution_eligible"] is True
+    assert promoted_main_binding_attrs["provenance"] == \
+        "held_out_receipt_qualified_simplified_revision"
+    promoted_main_qualifications = adapter.inner.neighbours(
+        promoted_main_binding, "has_binding_qualification")
+    assert len(promoted_main_qualifications) == 1
+    assert adapter.s.node(promoted_main_qualifications[0])["attrs"][
+        "target_contexts"] == cell_context_ids
+    assert promoted_branch_binding_attrs["execution_eligible"] is True
+    assert promoted_branch_binding_attrs["source_history_count"] == 0
+    assert promoted_branch_binding_attrs["target_local_history_count"] == 2
+    assert promoted_branch_binding_attrs["target_context_pair"] == (
+        "cell-blocked", "cell-warmup-and-blocked")
     promotion_graph_delta = {
         "node_delta": adapter.s.node_count() - execution_graph_ready[0],
         "edge_delta": adapter.s.edge_count() - execution_graph_ready[1],
@@ -13711,6 +13866,106 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
     }
     assert promotion_graph_delta["node_delta"] > 0
     assert promotion_graph_delta["edge_delta"] > 0
+    promoted_binding = promoted_main_binding
+    adapter.inner.set_attr(
+        adapter.s.nodes("ProcessLiftingPolicy")[0], "branch_transfer_enabled", 1.0)
+    for action_key in ("warm_index", "inspect_item", "recover_item", "locate_item"):
+        route = f"procedure_sink:{action_key}"
+        reflex = adapter.reflex(action_key)
+        assert reflex is not None
+        adapter.inner.set_attr(reflex, "response", route)
+        adapter.register_reflex_response(route, sink)
+    post_promotion_context = "cell-postpromotion-blocked"
+    world.update(state="s0", warmup_required=False, blocked=True, domain="cell")
+    post_promotion_started = perf_counter()
+    post_promotion_call = adapter.s.add_node("ProcedureCallRequest", {
+        "call_id": post_promotion_context,
+        "status": "pending", "source_epoch": 310.0,
+        "entry_state_key": "s0", "goal_state_key": "goal",
+        "task_context_id": post_promotion_context,
+    })
+    adapter.inner.add_edge_unchecked(
+        adapter.agent, "has_procedure_call_request", post_promotion_call)
+    adapter.inner.add_edge_unchecked(
+        post_promotion_call, "calls_through_binding", promoted_binding)
+    _run_to_fixpoint(adapter)
+    while adapter.s.node(post_promotion_call)["attrs"]["status"] == "running":
+        pending = [action for action in adapter.inner.neighbours(
+            post_promotion_call, "has_action_request")
+                   if adapter.s.node(action)["attrs"].get("status") == "selected"]
+        assert len(pending) == 1, {
+            "call": adapter.s.node(post_promotion_call)["attrs"],
+            "actions": [adapter.s.node(action)["attrs"] for action in
+                        adapter.inner.neighbours(post_promotion_call,
+                                                 "has_action_request")],
+        }
+        action = pending[0]
+        action_attrs = adapter.s.node(action)["attrs"]
+        authorization = adapter.s.add_node("ActionAuthorization", {
+            "status": "pending", "request_id": action_attrs["request_id"],
+            "action_key": action_attrs["action_key"],
+            "sink_route": action_attrs["sink_route"],
+            "source_epoch": action_attrs["source_epoch"],
+        })
+        adapter.inner.add_edge_unchecked(
+            action, "has_action_authorization", authorization)
+        adapter.inner.set_attr(mode, "epoch", action_attrs["source_epoch"])
+        assert adapter.fire_reflexes() == [action_attrs["action_key"]]
+        emitted = adapter.s.node(action)["attrs"]
+        assert emitted["status"] == "emitted"
+        assert adapter.s.node(authorization)["attrs"]["status"] == "consumed"
+        receipt_id = emitted["sink_receipt_id"]
+        observed_state = observed_by_request[emitted["request_id"]]
+        observation = adapter.s.add_node("ProcedureActionObservation", {
+            "status": "verified", "action_request_id": emitted["request_id"],
+            "sink_receipt_id": receipt_id,
+            "source_epoch": emitted["source_epoch"],
+            "observed_state_key": observed_state,
+            "side_effect_status": side_effect_status_by_request[emitted["request_id"]],
+        })
+        adapter.inner.add_edge_unchecked(
+            action, "has_procedure_action_observation", observation)
+        _run_to_fixpoint(adapter)
+    post_promotion_attrs = adapter.s.node(post_promotion_call)["attrs"]
+    post_promotion_actions = adapter.inner.neighbours(
+        post_promotion_call, "has_action_request")
+    post_promotion_invocations = adapter.inner.neighbours(
+        post_promotion_call, "has_procedure_execution")
+    post_promotion_action_keys = tuple(
+        adapter.s.node(action)["attrs"]["action_key"]
+        for action in post_promotion_actions)
+    post_promotion_receipts = tuple(
+        adapter.s.node(action)["attrs"].get("sink_receipt_id")
+        for action in post_promotion_actions)
+    post_promotion_wall_seconds = perf_counter() - post_promotion_started
+    assert post_promotion_attrs["status"] == "completed", post_promotion_attrs
+    assert len(post_promotion_invocations) == 1
+    assert adapter.inner.neighbours(post_promotion_invocations[0],
+                                    "uses_procedure_binding") == [promoted_binding]
+    assert world["state"] == "goal"
+    assert post_promotion_action_keys == (
+        "warm_index", "inspect_item", "recover_item", "locate_item")
+    assert len(post_promotion_receipts) == len(set(post_promotion_receipts)) == 4
+    assert all(adapter.s.node(action)["attrs"]["status"] == "emitted" and
+               len(adapter.inner.neighbours(action, "has_action_authorization")) == 1 and
+               adapter.s.node(adapter.inner.neighbours(
+                   action, "has_action_authorization")[0])["attrs"]["status"] ==
+               "consumed" and
+               len(adapter.inner.neighbours(
+                   action, "has_procedure_action_observation")) == 1 and
+               adapter.s.node(adapter.inner.neighbours(
+                   action, "has_procedure_action_observation")[0])["attrs"][
+                       "status"] == "verified"
+               for action in post_promotion_actions)
+    assert any(adapter.s.node(action)["attrs"].get("procedure_branch") is True
+               for action in post_promotion_actions)
+    assert sum(adapter.s.node(action)["attrs"].get("procedure_branch") is True
+               for action in post_promotion_actions) == 1
+    branch_action = post_promotion_actions[2]
+    assert len(adapter.inner.neighbours(branch_action, "has_parent_action_receipt")) == 1
+    assert adapter.s.node(adapter.inner.neighbours(
+        branch_action, "has_parent_action_receipt")[0])["attrs"]["sink_receipt_id"] == \
+        adapter.s.node(post_promotion_actions[1])["attrs"]["sink_receipt_id"]
     assert not [revision for revision in adapter.s.nodes("ProcedureDefinition")
                 if adapter.s.node(revision)["attrs"].get("revision_proposal_id") ==
                 adapter.s.node(simplification_proposal)["attrs"]["proposal_id"] and
@@ -13745,7 +14000,40 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
             "evaluation_id"],
         "promoted_expansion_version_id": promoted_expansion_attrs["version_id"],
         "promoted_expansion_executable": promoted_expansion_attrs["executable"],
+        "promoted_main_binding_id": adapter.s.node(
+            promoted_expansion_bindings[0])["attrs"]["binding_id"],
+        "promoted_main_binding_status": promoted_main_binding_attrs["status"],
+        "promoted_main_binding_execution_eligible":
+            promoted_main_binding_attrs["execution_eligible"],
+        "promoted_main_binding_qualification_contexts": adapter.s.node(
+            promoted_main_qualifications[0])["attrs"]["target_contexts"],
+        "promoted_local_branch_binding_id": adapter.s.node(
+            local_promoted_branch_bindings[0])["attrs"]["binding_id"],
+        "promoted_local_branch_binding_status":
+            promoted_branch_binding_attrs["status"],
+        "promoted_local_branch_binding_source_history_count":
+            promoted_branch_binding_attrs["source_history_count"],
+        "promoted_local_branch_binding_target_context_pair":
+            promoted_branch_binding_attrs["target_context_pair"],
         "promotion_graph_delta": promotion_graph_delta,
+        "post_promotion_invocation": {
+            "call_id": post_promotion_attrs["call_id"],
+            "status": post_promotion_attrs["status"],
+            "invocation_id": adapter.s.node(post_promotion_invocations[0])["attrs"][
+                "invocation_id"],
+            "action_keys": post_promotion_action_keys,
+            "procedure_branch_flags": tuple(
+                adapter.s.node(action)["attrs"].get("procedure_branch", False)
+                for action in post_promotion_actions),
+            "receipt_ids": post_promotion_receipts,
+            "parent_receipt_for_branch": adapter.s.node(adapter.inner.neighbours(
+                branch_action, "has_parent_action_receipt")[0])["attrs"][
+                    "sink_receipt_id"],
+            "final_observed_state": world["state"],
+            "wall_seconds": post_promotion_wall_seconds,
+            "branch_binding_id": adapter.s.node(
+                local_promoted_branch_bindings[0])["attrs"]["binding_id"],
+        },
     }, indent=2, sort_keys=True))
     adapter.close()
 

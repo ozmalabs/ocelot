@@ -14,21 +14,31 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-16
 
-**Short status:** seven focused planner regressions passed together on working
-tree base `4eb79115` after the frozen expansion-promotion change (`7 passed in
-4.27s`). The cell-domain held-out slice now creates a versioned expansion
-candidate from two receipt-linked branch dispatches; its graph status remains
-non-executable. The four-domain comparison still shows the expansion's
-coverage gains and the warmup regressions caused by simplification. Timing,
-graph deltas, revision identity and native-extension SHA-256 are written to
-pytest's temporary artifact. No native artifact was rebuilt. The teaching
+**Short status:** the acquired planner/sink lifecycle, now including paired
+parent and source-family procedure sink calls under both decision-weight
+profiles, passed on working-tree base `b3a0b903` (`1 passed in 617.32s`). The
+seven focused promotion/transfer regressions also passed (`7 passed in 8.00s`;
+the frozen comparison alone passes in 0.36s, 0.28s call).
+The cell-domain expansion now receives graph-derived
+main and target-local branch bindings from receipt-linked evidence, then
+completes a fresh blocked call through the generic invocation path with
+`branch_transfer_enabled=1`. The four-domain comparison still shows the
+expansion's coverage gains and the warmup regressions caused by simplification.
+On the same fixed dependent-participant fact, the planner sink changed its
+selected action and observed consequence under resource-priority versus
+option-priority weights. The acquired parent and source-family revision were
+also invoked under both profiles: each retained the same receipt-linked
+relational fact and consequence, with no decision-weight signature on the
+procedure sink observation. Thus this fixture now checks that weight-sensitive
+planner choice and compressed procedure consequence remain separate evidence
+channels; it does not establish that the procedures themselves choose between
+those weighted alternatives. No native artifact was rebuilt. The teaching
 daemon remains active; its files and live state were left untouched. These
 focused checks do not replace the 66-test full-module run or close
-complete-work and developmental gates. Next planner task: qualify and invoke
-the promoted expansion through a target-local binding on the same frozen
-cases, then connect that evidence to cross-domain family transfer and continue
-source/independent cost attribution. No known planner failure blocks that
-work.
+complete-work and developmental gates. Next planner task: connect this
+promoted, locally qualified expansion to cross-domain family transfer on the
+same frozen cases, then connect acquired held-out transfer to net savings per
+plan. No known planner failure blocks that work.
 
 The full planner module passed on the working tree based on `4b57f2c4`
 (`66 passed in 630.82s`). The setup-attributed expanded ledger has now passed
@@ -2104,25 +2114,38 @@ distinct receipt and verified sink observation. The evaluator reports coverage,
 regressions, false activations, action counts, graph deltas and six proposal
 acquisition actions.
 
-The frozen cell slice is now joined to graph promotion. Its four contexts
+The frozen cell slice is now joined to graph promotion. Its three contexts
 include two branch dispatches; the corresponding emitted requests, consumed
 authorizations and verified observations are linked as
 `recovery_branch` evidence to the evaluation. The graph creates the immutable
 version ending in `:held-out:v1`, with zero measured regressions and false
-activations. The promotion added eight graph nodes and 23 edges (about 1.6ms
-in this run). The version remains `executable=false`: no target-local branch
-binding or invocation of this promoted version has yet been shown. Record,
-archive and specimen remain comparative sink runs of the inert candidate,
-not promoted cross-domain callers. The separate cross-domain lifecycle tests
-do exercise family-qualified branch invocation; joining that transfer to
-this same frozen expansion/simplification population remains open.
+activations. Graph rules derive its main `ProcedureProgramBinding` and a
+target-local `ProcedureBranchProgramBinding` from those held-out receipts; the
+branch binding records zero source histories and two target-local histories.
+The promotion and binding graph work added 10 nodes and 30 edges (about 1.8ms
+in this run).
 
-Validation on working tree base `4eb79115` with native extension SHA-256
+Although the version definition keeps `executable=false`, the qualified
+bindings authorize its generic invocation. With `branch_transfer_enabled=1`,
+a fresh blocked call dispatches `warm_index`, `inspect_item`, the locally
+qualified `recover_item` branch, then resumes `locate_item`. It completes at
+the goal with four unique native G3 sink receipts in about 5.7ms. The branch
+action links to the receipt for the preceding blocked observation. This
+establishes target-local qualification and execution for the cell slice.
+Record, archive and specimen remain comparative executions of the inert
+candidate, not promoted cross-domain callers. The separate cross-domain
+lifecycle tests exercise family-qualified branch invocation; joining that
+transfer to this same frozen expansion/simplification population remains
+open.
+
+Validation on working tree base `b3a0b903` with native extension SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`:
-the frozen comparison passed (`1 passed in 1.18s`, 0.27s pytest call), and the
-seven focused transfer, promotion, sink and local-qualification regressions
-passed together (`7 passed in 4.27s`). Python compilation and
-`git diff --check` passed; the native artifact was not rebuilt.
+the frozen comparison and fresh post-promotion invocation passed (`1 passed in
+0.36s`, 0.28s pytest call), and the seven focused transfer, promotion, sink and
+local-qualification regressions passed together (`7 passed in 8.00s`). The
+latest artifact measured promotion/binding at 1.84ms and the completed fresh
+invocation at 5.66ms. Python compilation and `git diff --check` passed; the
+native artifact was not rebuilt.
 
 Each run writes a `paired_frozen_revision_work.json` artifact to pytest's
 temporary directory. The latest records parent acquisition (0.0125s),
@@ -5547,6 +5570,36 @@ not yet been replaced by a full-module rerun; see the later full-module
 verification below. Next, charge the source/revision investments and all
 per-arm adaptation, lookup, execution and recovery before comparing
 cumulative source-assisted and independent work.
+
+#### Repeat parent and revised-procedure sinks under both weight profiles, 2026-12-16
+
+The acquired relational lifecycle now replays the planner-acquired parent
+and its source-family revision in the same dependent-participant world under
+both decision-weight profiles. All four procedure calls use the same
+`last-accessible-unit` / `participant-depends` fact. Both procedure forms
+produce the same receipt-linked `learner-acquires-resource` /
+`participant-loses-option` consequence under each profile, while the planner
+sink choices retain distinct weight signatures and select
+`collect_last_unit` or `leave_last_unit` as expected. Procedure sink records
+carry no decision-weight signature. The evaluation stores the paired profile,
+procedure role, call context, action and receipt IDs, relational fact and
+consequence separately, and charges their 12 native actions in the measured
+work ledger.
+
+This supports separation of relational consequence evidence from planner
+decision weights through the acquired parent/revision comparison. It does not
+show that the procedures themselves select between the weighted alternatives;
+that remains a distinct decision-level behavior. It also does not close
+cross-domain expansion transfer on the frozen expansion/simplification cases
+or establish total-work break-even.
+
+Validation on working-tree base `b3a0b903` with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`:
+`PYTHONPATH=runners/dsl/python python -m pytest -q
+tests/test_cognition_multistep_planner_migrated.py::test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain`
+passed (`1 passed in 617.32s`). Python compilation and `git diff --check`
+passed. No native rebuild was performed. The full planner module has not been
+rerun against this working-tree change.
 
 #### Full planner module regression after paired-arm integration, 2026-12-15
 
