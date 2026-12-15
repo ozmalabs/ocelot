@@ -196,10 +196,11 @@ The complete planner module was rerun with the recovery records linked on the
 working tree based at `7c7ce1ae4ea45897d004d7872ed334b350132ebf` and passed
 (`66 passed in 547.20s`). The source-family, independent-local and parent-only
 fallback counts and their receipt-backed invariants passed in that run. The
-separate cumulative action accounting then passed on revision
+separate cumulative action accounting passed on the working tree based at
 `a9f9060e84210f4b2795aa3590dc69746ffbfa2d` (`1 passed in 535.03s`), asserting
 that measured equal recovery additions leave the action-count crossover at
-eleven reuses. Full-work accounting remains open.
+eleven reuses. The tested changes were committed as `476bd13e`. Full-work
+accounting remains open.
 
 The complete planner module passed on revision
 `4d0bb2712fad9724b8c209a077f70387236d4b87` (`66 passed in 544.11s`),
