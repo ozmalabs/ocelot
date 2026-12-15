@@ -14825,6 +14825,283 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
             examples_only_evaluation, "uses_later_skill_qualification")) == 1
         examples_only.close()
 
+        # Same-checkpoint all-procedure withdrawal control: keep the acquired
+        # definitions, bindings and receipt evidence for audit, but make every
+        # prior procedure non-executable. The prior task is then completed by
+        # the planner from an explicitly supplied transition path, and the
+        # distinct later skill is acquired from that resulting state.
+        withdrawn = WorldAdapter.load(developmental_checkpoint)
+        withdrawn_definitions = list(withdrawn.s.nodes("ProcedureDefinition"))
+        withdrawn_bindings = list(withdrawn.s.nodes("ProcedureProgramBinding"))
+        assert withdrawn_definitions and withdrawn_bindings
+        withdrawn_definition_ids = {
+            withdrawn.s.node(node)["attrs"].get("procedure_id")
+            for node in withdrawn_definitions}
+        withdrawn_binding_ids = {
+            withdrawn.s.node(node)["attrs"].get("binding_id")
+            for node in withdrawn_bindings}
+        retained_prior_receipts = set()
+        for definition in withdrawn_definitions:
+            for step in withdrawn.inner.neighbours(definition, "has_procedure_step"):
+                retained_prior_receipts.add(withdrawn.s.node(step)["attrs"].get(
+                    "source_receipt_id"))
+            withdrawn.inner.set_attr(definition, "status", "withdrawn_from_execution")
+            withdrawn.inner.set_attr(definition, "executable", False)
+        retained_prior_receipts.discard(None)
+        for binding in withdrawn_bindings:
+            withdrawn.inner.set_attr(binding, "status", "selectively_withdrawn")
+            withdrawn.inner.set_attr(binding, "execution_eligible", False)
+            withdrawn.inner.set_attr(binding, "executable", False)
+        assert all(not withdrawn.s.node(node)["attrs"].get("execution_eligible", False)
+                   and not withdrawn.s.node(node)["attrs"].get("executable", False)
+                   for node in withdrawn_bindings)
+        assert all(not withdrawn.s.node(node)["attrs"].get("executable", False)
+                   for node in withdrawn_definitions)
+        withdrawn_mode = withdrawn.inner.neighbours(
+            withdrawn.agent, "has_network_mode_state")[0]
+        withdrawn_epoch = 940.0
+        withdrawn.inner.set_attr(withdrawn_mode, "epoch", withdrawn_epoch)
+        # The checkpoint predates the planner's manifold policy seed. Retain
+        # old episodes as evidence but detach them from the active planner and
+        # provide one fresh planning episode, so this arm has one well-defined
+        # manifold context rather than a cross-product of historical contexts.
+        for episode in list(withdrawn.inner.neighbours(
+                withdrawn.agent, "has_cognition_manifold_episode")):
+            withdrawn.inner.remove_edge(
+                withdrawn.agent, "has_cognition_manifold_episode", episode)
+        withdrawn_manifold_policy = withdrawn.s.add_node(
+            "CognitionManifoldPolicy", {
+                "enabled": 1.0, "future_manifold_projection_budget": 16.0,
+                "future_manifold_physical_horizon": float(len(target_domains[0][3])),
+            })
+        withdrawn_manifold_episode = withdrawn.s.add_node(
+            "CognitionManifoldEpisode", {
+                "future_manifold_target": [[0.0] for _ in target_domains[0][3]],
+                "future_manifold_bounds": [[1.0] for _ in target_domains[0][3]],
+            })
+        withdrawn.inner.add_edge_unchecked(
+            withdrawn.agent, "has_cognition_manifold_policy", withdrawn_manifold_policy)
+        withdrawn.inner.add_edge_unchecked(
+            withdrawn.agent, "has_cognition_manifold_episode", withdrawn_manifold_episode)
+        withdrawn_operations = target_domains[0][3]
+        withdrawn_action_keys = {operation[0] for operation in withdrawn_operations}
+        for reflex in list(withdrawn.inner.neighbours(withdrawn.agent, "has_reflex")):
+            if withdrawn.s.node(reflex)["attrs"].get("name") in withdrawn_action_keys:
+                withdrawn.inner.remove_edge(withdrawn.agent, "has_reflex", reflex)
+        withdrawn_transitions = [
+            (source, action, effect, 2)
+            for action, source, effect in withdrawn_operations]
+        withdrawn, withdrawn_request, withdrawn_context, withdrawn_policy = (
+            _imagined_arbitration_case(
+                withdrawn_transitions, model_id="archive-model",
+                goal_id="archive-all-procedure-withdrawal-prior-goal",
+                request_id="archive-all-procedure-withdrawal-prior-plan",
+                start_state_key=withdrawn_operations[0][1],
+                goal_state_key=withdrawn_operations[-1][2],
+                source_epoch=withdrawn_epoch, adapter=withdrawn,
+                mode=withdrawn_mode,
+                transition_id_prefix="archive-withdrawn-prior:transition:",
+                deadline_epoch=withdrawn_epoch + 10.0,
+                reuse_manifold_context=True))
+        withdrawn_candidates = withdrawn.inner.neighbours(
+            withdrawn_request, "has_imagined_plan_candidate")
+        assert len(withdrawn_candidates) == 1
+        withdrawn_candidate = withdrawn_candidates[0]
+        withdrawn_prior_revisions = withdrawn.inner.neighbours(
+            withdrawn_candidate, "has_system_two_decision_revision")
+        assert len(withdrawn_prior_revisions) == 1, {
+            "request": {key: withdrawn.s.node(withdrawn_request)["attrs"].get(key)
+                        for key in ("status", "terminal_reason", "expanded_count",
+                                    "model_id", "goal_id", "manifold_id")},
+            "candidate": {key: withdrawn.s.node(withdrawn_candidate)["attrs"].get(key)
+                          for key in ("status", "candidate_id", "path_identity",
+                                      "active_model_id", "active_goal_id",
+                                      "active_manifold_id")},
+            "contexts": [{key: withdrawn.s.node(node)["attrs"].get(key)
+                          for key in ("status", "epoch", "active_model_id",
+                                      "active_goal_id", "active_manifold_id")}
+                         for node in withdrawn.s.nodes("DualProcessContext")[-4:]],
+            "revisions": [withdrawn.s.node(node)["attrs"]
+                          for node in withdrawn.s.nodes(
+                              "SystemTwoDecisionRevision")[-4:]],
+        }
+        withdrawn_revision = withdrawn_prior_revisions[0]
+        withdrawn_world = {"state": withdrawn_operations[0][1]}
+        withdrawn_effects = {(source, action): effect
+                             for action, source, effect in withdrawn_operations}
+
+        def withdrawn_prior_sink(current):
+            dispatching = [action for action in current.inner.neighbours(
+                current.agent, "has_action_request")
+                if current.s.node(action)["attrs"].get("status") == "dispatching"]
+            assert len(dispatching) == 1
+            attrs = current.s.node(dispatching[0])["attrs"]
+            key = (withdrawn_world["state"], attrs["action_key"])
+            assert key in withdrawn_effects, key
+            withdrawn_world["state"] = withdrawn_effects[key]
+
+        for operation, _source, _effect in withdrawn_operations:
+            withdrawn.register_reflex_response(
+                f"procedure_sink:{operation}", withdrawn_prior_sink)
+        withdrawn._merge_seed_loaded_reflexes()
+        withdrawn_prior_observations = []
+        for index, (operation, _source, expected) in enumerate(withdrawn_operations):
+            selected = [action for action in withdrawn.inner.neighbours(
+                withdrawn_revision, "has_action_request")
+                if withdrawn.s.node(action)["attrs"].get("status") == "selected"]
+            assert len(selected) == 1
+            action = selected[0]
+            attrs = withdrawn.s.node(action)["attrs"]
+            assert attrs["action_key"] == operation
+            if index == len(withdrawn_operations) - 1:
+                withdrawn.inner.set_attr(withdrawn_policy, "enabled", 0.0)
+            authorization = withdrawn.s.add_node("ActionAuthorization", {
+                "status": "pending", "request_id": attrs["request_id"],
+                "action_key": operation, "sink_route": attrs["sink_route"],
+                "source_epoch": withdrawn_epoch,
+            })
+            withdrawn.inner.add_edge_unchecked(
+                action, "has_action_authorization", authorization)
+            assert operation in withdrawn.fire_reflexes()
+            emitted = withdrawn.s.node(action)["attrs"]
+            assert emitted["status"] == "emitted"
+            assert withdrawn.s.node(authorization)["attrs"]["status"] == "consumed"
+            observation = withdrawn.s.add_node("ImaginedActionObservation", {
+                "status": "verified", "action_request_id": attrs["request_id"],
+                "sink_receipt_id": emitted["sink_receipt_id"],
+                "source_epoch": withdrawn_epoch,
+                "observed_state_key": withdrawn_world["state"],
+            })
+            withdrawn.inner.add_edge_unchecked(
+                action, "has_action_observation", observation)
+            assert withdrawn_world["state"] == expected
+            withdrawn_prior_observations.append(observation)
+            _run_to_fixpoint(withdrawn)
+        assert withdrawn_world["state"] == withdrawn_operations[-1][2]
+        assert not withdrawn.s.nodes("ProcedureDefinition") or all(
+            withdrawn.s.node(node)["attrs"].get("status") != "candidate"
+            for node in withdrawn.s.nodes("ProcedureDefinition"))
+        withdrawn.inner.set_attr(
+            withdrawn_context, "status", "planner_completed_without_procedure_acquisition")
+        for transition in list(withdrawn.inner.neighbours(
+                withdrawn.agent, "has_cognition_plan_transition")):
+            if withdrawn.s.node(transition)["attrs"].get(
+                    "transition_id", "").startswith(
+                        "archive-withdrawn-prior:transition:"):
+                withdrawn.inner.remove_edge(
+                    withdrawn.agent, "has_cognition_plan_transition", transition)
+
+        withdrawn_later = acquire_source_procedure(
+            "archive-model", "archive-post-reuse-summary-goal",
+            "archive-post-reuse-summary-task-a", later_skill_operations,
+            adapter=withdrawn, mode=withdrawn_mode, source_epoch=950.0,
+            reuse_manifold_context=True)
+        withdrawn_witness = acquire_source_procedure(
+            "archive-model", "archive-post-reuse-summary-goal",
+            "archive-post-reuse-summary-task-b", later_skill_operations)
+        assert withdrawn_later["definition"]["procedure_id"] == \
+            verified_learning_attrs["later_skill_procedure_id"]
+        assert withdrawn_later["definition"]["version_id"] == \
+            verified_learning_attrs["later_skill_procedure_id"] + ":v1"
+        assert withdrawn_later["planner_expansion_count"] == \
+            verified_learning_attrs["later_skill_planner_expansion_count"]
+        assert len(withdrawn_later["steps"]) == \
+            verified_learning_attrs["later_skill_target_history_action_count"]
+        withdrawn_witness_definition = import_acquired_package(
+            withdrawn_witness, withdrawn)
+        _run_to_fixpoint(withdrawn)
+        withdrawn_later_definition = withdrawn_later["definition_node"]
+        withdrawn_later_bindings = [binding for binding in
+            withdrawn.s.nodes("ProcedureProgramBinding")
+            if withdrawn.s.node(binding)["attrs"].get("target_procedure_id") ==
+            withdrawn_later["definition"]["procedure_id"] and
+            withdrawn.s.node(binding)["attrs"].get("status") == "target_qualified" and
+            withdrawn.s.node(binding)["attrs"].get("binding_status") ==
+            "independently_qualified_local_procedure"]
+        assert len(withdrawn_later_bindings) == 1
+        withdrawn_evaluation = withdrawn.s.add_node(
+            "ProcedureLearningTransferEvaluation", {
+                "evaluation_id": "native-all-procedure-withdrawal-later-skill-control",
+                "status": "later_skill_acquired_after_all_prior_procedures_withdrawn",
+                "prior_procedure_definition_count": len(withdrawn_definitions),
+                "prior_procedure_binding_count": len(withdrawn_bindings),
+                "prior_procedure_execution_count": 0,
+                "prior_planner_native_action_count": len(withdrawn_prior_observations),
+                "prior_planner_expansion_count": withdrawn.s.node(
+                    withdrawn_request)["attrs"]["expanded_count"],
+                "prior_evidence_receipt_count_retained": len(retained_prior_receipts),
+                "prior_planner_transitions_fixture_supplied": True,
+                "later_skill_procedure_id": withdrawn_later["definition"]["procedure_id"],
+                "later_skill_version_id": withdrawn_later["definition"]["version_id"],
+                "later_skill_planner_expansion_count": withdrawn_later[
+                    "planner_expansion_count"],
+                "later_skill_target_history_action_count": len(withdrawn_later["steps"]),
+                "matched_reuse_later_skill_procedure_id":
+                    verified_learning_attrs["later_skill_procedure_id"],
+                "matched_later_skill_acquisition_work_tied": True,
+                "teacher_access_during_later_acquisition": False,
+                "all_procedure_withdrawal_control_complete": True,
+                "examples_without_abstraction_control_complete": False,
+                "fresh_learner_control_complete": False,
+                "unrelated_source_control_complete": False,
+                "independent_judgment_control_complete": False,
+                "relational_consequence_lifecycle_complete": False,
+            })
+        withdrawn.inner.add_edge_unchecked(
+            withdrawn.agent, "has_procedure_learning_transfer_evaluation",
+            withdrawn_evaluation)
+        withdrawn.inner.add_edge_unchecked(
+            withdrawn_evaluation, "has_prior_planner_request", withdrawn_request)
+        for observation in withdrawn_prior_observations:
+            withdrawn.inner.add_edge_unchecked(
+                withdrawn_evaluation, "has_prior_planner_observation", observation)
+        withdrawn.inner.add_edge_unchecked(
+            withdrawn_evaluation, "has_later_target_capability",
+            withdrawn_later_definition)
+        withdrawn.inner.add_edge_unchecked(
+            withdrawn_evaluation, "has_independent_training_history",
+            withdrawn_witness_definition)
+        withdrawn_path = tmp_path / "native-all-procedure-withdrawal-later-skill.graph"
+        withdrawn.save(withdrawn_path)
+        withdrawn.close()
+        withdrawn = WorldAdapter.load(withdrawn_path)
+        withdrawn_evaluation = next(node for node in withdrawn.s.nodes(
+            "ProcedureLearningTransferEvaluation")
+            if withdrawn.s.node(node)["attrs"].get("evaluation_id") ==
+            "native-all-procedure-withdrawal-later-skill-control")
+        withdrawn_attrs = withdrawn.s.node(withdrawn_evaluation)["attrs"]
+        assert withdrawn_attrs["status"] == \
+            "later_skill_acquired_after_all_prior_procedures_withdrawn"
+        assert withdrawn_attrs["all_procedure_withdrawal_control_complete"] is True
+        assert withdrawn_attrs["prior_procedure_execution_count"] == 0
+        assert withdrawn_attrs["prior_procedure_definition_count"] == len(
+            withdrawn_definitions)
+        assert withdrawn_attrs["prior_procedure_binding_count"] == len(withdrawn_bindings)
+        assert withdrawn_attrs["prior_evidence_receipt_count_retained"] == len(
+            retained_prior_receipts)
+        reloaded_definitions = {
+            withdrawn.s.node(node)["attrs"].get("procedure_id"):
+                withdrawn.s.node(node)["attrs"]
+            for node in withdrawn.s.nodes("ProcedureDefinition")}
+        reloaded_bindings = {
+            withdrawn.s.node(node)["attrs"].get("binding_id"):
+                withdrawn.s.node(node)["attrs"]
+            for node in withdrawn.s.nodes("ProcedureProgramBinding")}
+        assert all(reloaded_definitions[procedure_id].get("executable") is False
+                   and reloaded_definitions[procedure_id].get("status") ==
+                   "withdrawn_from_execution"
+                   for procedure_id in withdrawn_definition_ids)
+        assert all(reloaded_bindings[binding_id].get("execution_eligible") is False
+                   and reloaded_bindings[binding_id].get("executable") is False
+                   and reloaded_bindings[binding_id].get("status") ==
+                   "selectively_withdrawn"
+                   for binding_id in withdrawn_binding_ids)
+        assert len(withdrawn.inner.neighbours(
+            withdrawn_evaluation, "has_prior_planner_observation")) == 2
+        assert len(withdrawn.inner.neighbours(
+            withdrawn_evaluation, "has_independent_training_history")) == 1
+        withdrawn.close()
+
     adapter.inner.set_attr(mode, "epoch", 24.0)
     world["state"] = "s0"
     world["target_available"] = True

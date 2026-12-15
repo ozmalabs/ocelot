@@ -24,20 +24,27 @@ setup ledger then passed on base `ee1fb5c0` (`1 passed in 893.77s`). It records
 the previously missing source setup and package import slices, but copy-on-
 write discarded-child work and teacher/human effort remain outside a complete
 additive comparison; the full-work flag remains false. The latest artifact and
-phase results are detailed below. The next experiment remains repeated
-expanded-branch transfer on additional held-out target models against matched
-local controls, with full per-arm cost coverage and the missing developmental
-controls still required.
+phase results are detailed below. Next, add the unrelated-source and
+experience-derived planner-path arms, then extend repeated expanded-branch
+transfer on additional held-out target models against matched local controls.
+Complete per-arm cost coverage, including graph, planner and revision work;
+teacher and human effort remain separate unmeasured terms.
 After the ledger instrumentation, the full planner module also passed on
 `9abf1c12` (`66 passed in 900.44s`); no failures were reported. This validates
 the module against the instrumentation changes, not the repository as a whole.
 The latest focused rerun adds a fresh examples-only later-learning control
 with an imported independent history and a graph-derived local qualification.
-All five relational variants passed after that change (`5 passed in 9.04s`),
+The same-checkpoint all-procedure-withdrawal arm now retains the learned
+definitions and receipts while disabling all 12 prior definitions and 26 prior
+bindings; it still acquires and independently qualifies the same later skill
+with tied planner expansion and action counts. Its prior path is fixture-
+supplied to the planner, so this does not show the withdrawn procedures were
+needed or that the planner derived the path from the examples. All five
+relational variants passed after these controls (`5 passed in 9.99s`),
 and the focused arbitration regressions passed (`2 passed in 0.14s`). The
 full planner module passed earlier on this working tree (`66 passed in
-886.40s`), before the final witness-link and control-status assertions; it has
-not been rerun after those test-only additions. The control shows the later
+886.40s`), before the final witness-link and developmental-control assertions;
+it has not been rerun after those test additions. The controls show the later
 skill is learnable without prior procedure execution in this fixture; it does
 not show a causal benefit from procedure reuse because the prior task's
 planner transitions are explicit. A reopen-rule join was also tightened to
@@ -148,9 +155,10 @@ local qualification, extending the current five-domain comparison. Charge
 source acquisition, procedure/family import, revision construction, target
 adaptation, lookup-plus-dispatch, invocation and graph work per arm so net
 savings per target and any crossover are measured in one lifecycle. Then
-extend the post-reuse family-versus-local comparison with all-procedure
-selective withdrawal, the same examples without abstraction, a fresh learner
-and an unrelated source. Keep teacher help,
+extend the post-reuse family-versus-local comparison with an unrelated source
+and a planner route learned or derived rather than fixture supplied.
+All-procedure withdrawal, the same examples without abstraction, and a fresh
+learner now have passing explicit-path controls. Keep teacher help,
 developer edits, reload retention, independent judgment and relational
 consequences explicit; do not credit target histories acquired before reuse as
 procedure-enabled later learning. Teacher and human work remain separate
@@ -191,10 +199,12 @@ the paired preserved-relation artifacts are
 `/tmp/pytest-of-matt/pytest-1660/test_simplification_promotion_1/native-independent-local-later-skill.graph`.
 Python compilation and `git diff --check` pass. This is a controlled fixture
 sequence, not evidence that prior procedure execution caused the later
-acquisition: all-procedure withdrawal and unrelated-source arms remain
-incomplete, and teacher and human work are not measured. The fresh examples-
-only control below tests a separate no-abstraction condition; it does not
-remove the prior task's fixture-supplied planner transitions.
+acquisition. At that validation point, all-procedure withdrawal and unrelated-
+source arms were incomplete. The all-procedure control below now covers a
+narrow same-checkpoint planner-path condition; it still does not establish a
+benefit from procedure execution because that path is fixture supplied. Teacher
+and human work are not measured. The fresh examples-only control below tests a
+separate no-abstraction condition and also uses fixture-supplied transitions.
 Independent judgment and its linkage to this episode also remain open. Keep
 the later-learning gate open until the remaining matched arms and retention
 checks in the teaching plan are run.
@@ -210,8 +220,8 @@ actions; an independent history supplies its witness. No teacher is used.
 The witness definition is imported into the learner graph, the resulting
 target-local procedure binding is independently qualified, and these links
 survive saving and reloading the graph. The control explicitly records that
-all-procedure withdrawal, unrelated-source, independent-judgment and
-relational-consequence lifecycle controls are incomplete.
+unrelated-source, independent-judgment and relational-consequence lifecycle
+controls are incomplete.
 The checkpoint artifact is
 `/tmp/pytest-of-matt/pytest-current/test_simplification_promotion_1/native-examples-only-later-skill.graph`
 (latest run; pytest temporary paths may change on rerun).
@@ -219,8 +229,25 @@ This establishes that prior procedure execution is not necessary for later
 learning in this explicit-planner fixture. The planner is given the prior
 target transition sequence by the fixture, so it does not establish that the
 raw examples alone induce that sequence or that reuse improves acquisition.
-All-procedure selective withdrawal against the same trained checkpoint and the
-unrelated-source arm remain open; keep the broader developmental gate open.
+The same-checkpoint all-procedure-withdrawal arm below now covers the prior
+execution condition, but its fixture-supplied planner path means it cannot
+establish that prior procedure execution improves later acquisition. The
+unrelated-source arm remains open; keep the broader developmental gate open.
+
+**Same-checkpoint all-procedure withdrawal control:** from the reloaded
+developmental checkpoint, the fixture retained the prior 12 definitions, 26
+bindings and 16 distinct source receipts, then withdrew execution from every
+prior definition and binding. A two-expansion planner path, supplied by the
+fixture, completed the prior archive task with two native actions. The learner
+then acquired and independently qualified the same later skill/version as the
+source-family arm, using two expansions and two later-history actions, with no
+teacher. The test saves and reloads this graph and confirms the prior
+definitions and bindings remain withdrawn while the new capability and its
+independent witness are retained. Artifact:
+`/tmp/pytest-of-matt/pytest-current/test_simplification_promotion_1/native-all-procedure-withdrawal-later-skill.graph`.
+This demonstrates later acquisition can occur with all prior procedures
+withdrawn when the planner is given the prior route. It does not show whether
+procedure execution enables acquisition beyond that explicit planner access.
 
 The arbitration seed generator and checked-in seed now constrain the reopen
 rule's reflex by `candidate.first_action_key`. This addresses ambiguous
@@ -266,9 +293,11 @@ paired. Artifact:
 models and complete the paired additive ledger, beginning with source/family
 imports and each revision-construction phase; keep teacher/human effort as a
 separate term. Then extend the post-reuse source-family versus local control
-with all-procedure withdrawal, examples-only, fresh and unrelated-source arms.
-The blockers are incomplete per-arm cost coverage and missing developmental
-controls, not a failing focused test.
+with an unrelated-source arm and a planner route that is learned or derived
+rather than fixture supplied. The all-procedure, examples-only and fresh
+learner controls now pass in explicit-path fixtures. Per-arm cost coverage and
+the remaining developmental controls are still open; the focused tests are
+not failing.
 
 **New acquired-branch ledger:** the same four-context comparison now charges
 the source-family and independent-local branches in native actions. Both
