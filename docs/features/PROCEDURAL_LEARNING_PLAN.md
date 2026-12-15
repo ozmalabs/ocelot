@@ -14,18 +14,19 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-15
 
-The planner module passed on `920a2208` (`66 passed in 608.19s`). The expanded
-ledger passed on working trees based on `996925ae`, `6f56dead` and `8ddf99e9`
-(most recent focused run: `1 passed in 627.66s`), with native extension SHA-256
+The planner module passed on `920a2208` (`66 passed in 608.19s`). The
+setup-attributed expanded ledger passed twice on working trees based on
+`8ddf99e9` and `6e7356c5` (most recent focused run: `1 passed in 622.50s`),
+with native extension SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. It
 reproduced the 11-target graph-progress counts (286 source-assisted vs 396
 independent-local), graph node deltas (12,485/12,760), edge deltas
 (36,828/37,356), and planner expansions (22/44). With measured inter-fixpoint
-residuals and role-attributed setup fixpoints included, the latest partial wall
-sums are 75.797s source-assisted vs 81.732s independent-local, a 5.935s
-margin. The preceding expanded run measured 74.903s vs 80.555s, a 5.651s
-margin. Absolute times varied materially; both are partial comparisons and do
-not establish total-work break-even. Remaining uninstrumented revision work,
+residuals and role-attributed setup imports/fixpoints included, the latest
+partial wall sums are 75.083s source-assisted vs 82.139s independent-local, a
+7.056s margin. The preceding expanded run measured 75.797s vs 81.732s, a
+5.935s margin. Absolute times varied materially; both are partial comparisons
+and do not establish total-work break-even. Remaining uninstrumented revision work,
 other graph/setup phases, parent-only recovery and teacher/human effort remain
 outside the arm sums. See “Repeat the partial wall comparison” for run records.
 
@@ -98,10 +99,10 @@ rule-progress steps, 26 vs 24 total invocation rule steps, identical
 invocation deltas. In the latest focused run, resolution took 2.097 vs 2.109
 seconds and total invocation took 6.352 vs 6.521 seconds in an earlier run.
 For the 11 additional targets, measured acquisition, arm import and invocation
-phases were 61.265 vs 63.858 seconds in the latest focused run. Its expanded
-partial measured wall sum was 75.797 vs 81.732 seconds. It includes
-revision-evidence replay, attributed revision fixpoints and paired recovery;
-parent-only recovery and setup fixpoints remain separate. Six latest runs
+phases were 60.482 vs 63.744 seconds in the latest focused run. Its expanded
+partial measured wall sum was 75.083 vs 82.139 seconds. It includes
+revision-evidence replay, attributed revision fixpoints, setup import/fixpoint
+work and paired recovery; parent-only recovery remains separate. Six latest runs
 match node, edge, action and graph
 rule-progress vectors; an older run's graph rule-progress counts (297/385)
 differ from these runs (286/396). These single-host times remain diagnostic, not
@@ -124,6 +125,21 @@ teacher, and preservation of relational consequences during compression
 remain separate developmental gates.
 
 #### Repeat the partial wall comparison, 2026-12-15
+
+The setup-attributed ledger was repeated on the working tree based on
+`6e7356c5` and passed (`1 passed in 622.50s`) with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. Partial
+totals were 75.083s source-assisted vs 82.139s independent-local, a 7.056s
+margin. The 11-target slice was 60.482s vs 63.744s. Setup imports plus
+qualification fixpoints were 0.0811s source-family and 0.4963s independent-
+local, closely matching the preceding run's 0.0817s and 0.4959s. The graph
+progress, node/edge deltas and planner-expansion counts remained unchanged.
+
+Across these two setup-attributed runs, both trials favor source-assisted
+reuse in the measured components, while total wall times vary. This is not
+total-work break-even: revision work outside the measured intervals, other
+graph/setup phases, parent-only recovery and teacher/human effort remain
+unaccounted or separate.
 
 The setup-fixpoint phases were split by arm on the working tree based on
 `8ddf99e9`. The focused lifecycle passed (`1 passed in 627.66s`) with native
