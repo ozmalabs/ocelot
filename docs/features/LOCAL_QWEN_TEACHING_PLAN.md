@@ -52,6 +52,13 @@ Jabberwock select the next concern and judge any Qwen proposal. If it stages a
 lesson, require independent replay and distinct Qwen-free post-reload transfer.
 The point skill is verified on one prompt; broad multi-turn growth is not.
 
+**Live continuation at 15:46 AEDT:** the progress API still shows selection
+`151817`; two teacher requests remain live/requested (`152716` running,
+`152735` requested). The worker appended through 15:46. The fixed plain-text
+Qwen summary was refreshed at 15:44:37 and its status count matched the graph
+at that check. The corrected full panel is still running without graph
+ingestion; no report exists yet.
+
 ## Historical checkpoint — 2026-12-15, 15:37 AEDT (superseded)
 
 The user clarified that the goal is to execute the learning work now; no fixed
