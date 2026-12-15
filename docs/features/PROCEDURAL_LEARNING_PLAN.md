@@ -182,9 +182,11 @@ planner, sink, promotion and recovery selection passed before the joined test
 refactor (`8 passed in 6.35s`). The paired ledger now records source-family
 and target training action counts, parent/revision/independent-local execution
 counts, and planner expansions. It labels these as measured components, not
-total work. Source-family training and acquisition, revision promotion and
-adaptation, binding lookup, graph firing, teacher/human effort and recovery
-remain uncharged, so `full_work_accounting_complete=false`.
+total work. The measured phase deltas from `settle_revision_graph` are now
+attached by phase, but they cover only explicitly instrumented phases.
+Source-family training and acquisition, revision promotion and adaptation,
+binding lookup, uninstrumented graph firing, teacher/human effort and recovery
+remain incomplete, so `full_work_accounting_complete=false`.
 
 **Next:** charge source-family and target acquisition, revision/adaptation,
 binding lookup, graph firing and recovery on both source-assisted and
@@ -208,10 +210,12 @@ sink observations.
 The partial work record now includes native action counts for source-family
 training examples, target training examples, the independent target examples,
 parent and source-family execution, independent-local execution, and planner
-execution, plus planner expansions. These are component counts, not a summed
-break-even comparison. Binding lookup, source/revision adaptation and
-promotion, graph firing, human/teacher work and recovery are uncharged; the
-evaluation continues to set `full_work_accounting_complete=false`.
+execution, plus planner expansions. It also snapshots the explicitly
+instrumented `settle_revision_graph` counters by phase. These are component
+counts, not a summed break-even comparison. Binding lookup, source/revision
+adaptation and promotion, uninstrumented graph firing, human/teacher work and
+recovery remain incomplete; the evaluation continues to set
+`full_work_accounting_complete=false`.
 
 Validation on revision `9311fa2cede8559b87e35eaf690bdd7b26023dfc` with native
 artifact SHA-256
@@ -226,6 +230,14 @@ the cost gate or prove a reuse break-even point. The next test should charge
 lookup, acquisition, revision/adaptation, graph and recovery work on matched
 source-assisted and independent-local arms before cumulative break-even is
 estimated.
+
+The phase-counter snapshot was added and revalidated on revision
+`c7701269fa4be53551e3764a293998fac7feca1a`, with the same native artifact
+SHA-256. The full acquired lifecycle passed again (`1 passed in 534.30s`),
+including assertions that source proposal, held-out promotion, fresh-witness
+promotion and source-family target-qualification counters are present. This
+captures only explicitly instrumented graph phases; it does not count every
+graph firing in the lifecycle.
 
 ### Developmental evidence status — 2026-12-14
 

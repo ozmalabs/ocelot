@@ -4004,6 +4004,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "target_training_native_actions": len(cell_simplification_target["steps"]),
         "independent_target_training_native_actions": len(
             independent_cell_simplification_target["steps"]),
+        "revision_graph_phase_costs": {
+            phase: dict(cost) for phase, cost in sorted(revision_graph_costs.items())},
+        "revision_graph_cost_scope": "settle_revision_graph_instrumented_phases_only",
+        "revision_graph_phase_costs_complete": False,
         "work_comparison_scope": "measured_components_only_not_total_work",
         "full_work_accounting_complete": False,
         "unaccounted": ("source_family_training_and_acquisition",
@@ -4040,6 +4044,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert planner_parent_revision_work["source_family_source_training_native_actions"] == \
         sum(len(package["steps"]) for package in (
             space_repeat, records_simplification_source))
+    assert {"source_revision_proposal", "source_heldout_promotion",
+            "source_fresh_witness_promotion", "source_family_target_qualification"} <= \
+        set(planner_parent_revision_work["revision_graph_phase_costs"])
 
     # A trusted teacher's claim is replayed against the acquired revision's
     # own measured consequence. Trust does not override the receipt; retaining
