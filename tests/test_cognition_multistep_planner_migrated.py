@@ -3604,6 +3604,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             child.inner.set_attr(
                 policy, "evidence_derived_call_binding_selection_enabled", 1.0)
             selected_binding_id = child.s.node(binding)["attrs"]["binding_id"]
+            fallback_parent_binding = (
+                matrix_bindings[model_id]["parent"]
+                if procedure_kind == "revision" else None)
+            fallback_parent_binding_id = (
+                child.s.node(fallback_parent_binding)["attrs"]["binding_id"]
+                if fallback_parent_binding is not None else None)
             eligible_bindings = []
             for candidate in child.inner.neighbours(
                     child.agent, "has_procedure_program_binding"):
@@ -3676,6 +3682,15 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                     action, "has_procedure_action_observation", observation)
                 assert child.s.node(authorization)["attrs"]["status"] == "consumed"
                 actions.append(action)
+                if (retrieve_binding and fallback_parent_binding_id is not None and
+                        attrs.get("procedure_step_index") == 0 and
+                        active_native_world["last_side_effect_status"] ==
+                        "verified_none"):
+                    # The parent is withheld only while resolving the initial
+                    # call. Restore its independent qualification after a
+                    # receipt verifies the revision's no-change fallback case.
+                    child.inner.set_attr(fallback_parent_binding,
+                                         "execution_eligible", True)
                 settle_child_graph()
 
         execute_until_terminal(call)
@@ -3831,56 +3846,59 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                if run["scenario"] in {"ordinary", "warmup-required"})
 
     # Compare graph-native goal retrieval against explicit binding across all
-    # four acquired target domains, using the exact ordinary contexts already
-    # run by the parent/source-family/independent-local control matrix.
+    # four acquired target domains and the full frozen scenario matrix, using
+    # the exact contexts already run by the explicit-binding controls.
     four_domain_retrieval_runs = []
     four_domain_explicit_runs = []
     four_domain_retrieval_records = []
     for domain_index, (model_id, bindings) in enumerate(matrix_bindings.items()):
-        context = f"{model_id}:simplification-16:ordinary"
-        epoch = 400.0 + domain_index * 100.0
-        for arm_index, arm in enumerate(("parent", "source-family",
-                                         "independent-local")):
-            arm_epoch = epoch if arm == "parent" else \
-                epoch + 4.0 + (arm_index - 1) * 4.0
-            explicit_run_index = domain_index * len(scenario_order)
-            explicit_run = acquired_simplification_16_context_runs[arm][
-                explicit_run_index]
-            retrieved_run = invoke_frozen_simplification_case(
-                bindings[arm], model_id, bindings["prefix"],
-                f"{context}:{arm}", arm_epoch, "ordinary",
-                "parent" if arm == "parent" else "revision",
-                retrieve_binding=True)
-            assert retrieved_run["success"] == explicit_run["success"]
-            assert retrieved_run["actions"] == explicit_run["actions"]
-            assert retrieved_run["native_actions"] == explicit_run["native_actions"]
-            assert retrieved_run["binding_retrieval_status"] == "selected_unique"
-            assert retrieved_run["retrieval_exact_match_count"] == 1
-            four_domain_retrieval_runs.append(retrieved_run)
-            four_domain_explicit_runs.append(explicit_run)
-            four_domain_retrieval_records.append({
-                "target_model_id": model_id,
-                "procedure_arm": arm,
-                "context_id": context,
-                "retrieved_binding_status": retrieved_run[
-                    "binding_retrieval_status"],
-                "retrieval_candidate_counts": (
-                    retrieved_run["retrieval_binding_population_count"],
-                    retrieved_run["retrieval_model_eligible_count"],
-                    retrieved_run["retrieval_exact_match_count"]),
-                "retrieved_graph_work": (
-                    retrieved_run["graph_rule_rewrite_steps"],
-                    retrieved_run["graph_settle_count"],
-                    retrieved_run["graph_settle_wall_seconds"]),
-                "explicit_graph_work": (
-                    explicit_run["graph_rule_rewrite_steps"],
-                    explicit_run["graph_settle_count"],
-                    explicit_run["graph_settle_wall_seconds"]),
-                "native_actions_equal": retrieved_run["native_actions"] ==
-                explicit_run["native_actions"],
-                "actions_equal": retrieved_run["actions"] ==
-                explicit_run["actions"],
-            })
+        for scenario_index, scenario in enumerate(scenario_order):
+            context = f"{model_id}:simplification-16:{scenario}"
+            epoch = 400.0 + domain_index * 100.0 + scenario_index * 20.0
+            explicit_run_index = domain_index * len(scenario_order) + scenario_index
+            for arm_index, arm in enumerate(("parent", "source-family",
+                                             "independent-local")):
+                arm_epoch = epoch if arm == "parent" else \
+                    epoch + 4.0 + (arm_index - 1) * 4.0
+                explicit_run = acquired_simplification_16_context_runs[arm][
+                    explicit_run_index]
+                retrieved_run = invoke_frozen_simplification_case(
+                    bindings[arm], model_id, bindings["prefix"],
+                    f"{context}:{arm}", arm_epoch, scenario,
+                    "parent" if arm == "parent" else "revision",
+                    retrieve_binding=True)
+                assert retrieved_run["success"] == explicit_run["success"]
+                assert retrieved_run["status"] == explicit_run["status"]
+                assert retrieved_run["actions"] == explicit_run["actions"]
+                assert retrieved_run["native_actions"] == explicit_run["native_actions"]
+                assert retrieved_run["binding_retrieval_status"] == "selected_unique"
+                assert retrieved_run["retrieval_exact_match_count"] == 1
+                four_domain_retrieval_runs.append(retrieved_run)
+                four_domain_explicit_runs.append(explicit_run)
+                four_domain_retrieval_records.append({
+                    "target_model_id": model_id,
+                    "scenario": scenario,
+                    "procedure_arm": arm,
+                    "context_id": context,
+                    "retrieved_binding_status": retrieved_run[
+                        "binding_retrieval_status"],
+                    "retrieval_candidate_counts": (
+                        retrieved_run["retrieval_binding_population_count"],
+                        retrieved_run["retrieval_model_eligible_count"],
+                        retrieved_run["retrieval_exact_match_count"]),
+                    "retrieved_graph_work": (
+                        retrieved_run["graph_rule_rewrite_steps"],
+                        retrieved_run["graph_settle_count"],
+                        retrieved_run["graph_settle_wall_seconds"]),
+                    "explicit_graph_work": (
+                        explicit_run["graph_rule_rewrite_steps"],
+                        explicit_run["graph_settle_count"],
+                        explicit_run["graph_settle_wall_seconds"]),
+                    "native_actions_equal": retrieved_run["native_actions"] ==
+                    explicit_run["native_actions"],
+                    "actions_equal": retrieved_run["actions"] ==
+                    explicit_run["actions"],
+                })
     four_domain_retrieval_summary = summarize_invocation_graph_work(
         four_domain_retrieval_runs)
     four_domain_explicit_summary = summarize_invocation_graph_work(
@@ -3894,12 +3912,12 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             for key in ("native_action_count", "rule_rewrite_steps",
                         "graph_settle_count", "graph_settle_wall_seconds")},
         "target_model_ids": tuple(matrix_bindings),
-        "paired_invocation_count_per_arm": 12,
+        "paired_invocation_count_per_arm": 48,
         "full_work_accounting_complete": False,
     }
-    assert len(four_domain_retrieval_records) == 12
-    assert four_domain_retrieval_summary["run_count"] == 12
-    assert four_domain_explicit_summary["run_count"] == 12
+    assert len(four_domain_retrieval_records) == 48
+    assert four_domain_retrieval_summary["run_count"] == 48
+    assert four_domain_explicit_summary["run_count"] == 48
     assert all(record["actions_equal"] and record["native_actions_equal"]
                and record["retrieved_binding_status"] == "selected_unique"
                for record in four_domain_retrieval_records)

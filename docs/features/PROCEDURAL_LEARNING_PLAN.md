@@ -23,16 +23,18 @@ native extension SHA-256
 arm resolved one isolated qualified binding without a call-supplied binding
 edge, then preserved request-specific authorization and receipt-backed
 relational observations. Matched explicit-binding controls preserved the same
-actions and sink consequences. The comparison now covers twelve matched
-ordinary invocations across archive, ledger, specimen and cell. Each retrieved
-call adds two rule-progress steps in these runs, with no added native actions
-or graph settlements. Wall-time differences vary and are preliminary. The
-four-domain run passed (`1 passed in 616.37s` on the working tree based at
-revision `d350277efba89592ed3b397fce0d8b6a3deace39`, native extension SHA-256
+actions and sink consequences. The retrieval comparison now covers all 48
+parent, source-family and independent-local calls in the frozen four-domain,
+four-scenario matrix. Status, action sequence, and native action counts match
+the explicit-binding controls, including verified no-change parent fallback.
+Retrieval adds 120 rule-progress steps across 48 calls; native action and graph
+settlement counts remain equal. Wall-time differences are preliminary. The
+full-matrix run passed (`1 passed in 719.66s` on the working tree based at
+revision `9ad6fdb05375ab4aa780405dbed268e63559deaf`, native extension SHA-256
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`). Next:
-extend retrieval comparisons to warmup and failure/recovery contexts, then
 continue held-out acquired revision transfer and wider-coverage regression
-tests. Full-work accounting and developmental evidence remain open.
+tests, then charge full work before estimating break-even. Developmental
+evidence remains open.
 
 ### Scope priority
 
@@ -251,10 +253,9 @@ expansion/recovery cases that were previously reported as failures. This is
 module-level validation; it does not close total-work, cumulative break-even
 or developmental evidence gates.
 
-**Next:** extend retrieval versus explicit-binding comparisons to warmup and
-failure/recovery contexts across the frozen domains, including whole-graph
-ambiguity controls, and continue held-out acquired revision transfer and
-wider-coverage regression tests. Then charge source-family and target
+**Next:** continue held-out acquired revision transfer and wider-coverage
+regression tests, including whole-graph ambiguity controls. Then charge
+source-family and target
 acquisition, revision/adaptation, graph firing, human/teacher effort and
 recovery planning/graph overhead on both arms. Repeat matched comparisons to
 estimate break-even. Preserve the existing native authorization gate. The
@@ -321,6 +322,32 @@ context per model; retrieval on warmup, blocked and parent-fallback contexts
 still needs matched evidence. Ambiguous exact-match abstention remains covered
 by the process-lifting graph tests. Full acquisition and adaptation costs
 remain uncharged.
+
+#### Retrieval across the frozen four-domain scenario matrix, 2026-12-15
+
+Extended retrieval matching to all four scenarios (ordinary,
+warmup-required, blocked-first, and warmup-and-blocked) for each of the four
+acquired target models and each procedure arm: immutable parent, source-family
+revision and independent-local revision. This yields 48 retrieved calls
+matched to the existing 48 explicit-binding controls. Every call selected one
+unique exact binding; status, actions and native action counts matched the
+control. When a revision's first step produced a receipt-verified no-change,
+the test restored the independently qualified parent binding before the
+existing fallback rule ran. The fallback path therefore remained available
+without making the initial retrieval ambiguous.
+
+Each arm used 136 native actions and 184 graph settlements. Retrieval required
+352 rule-progress steps versus 232 for explicit binding, a difference of 120
+steps (2.5 per call). Aggregate settlement wall time was 80.72 seconds versus
+78.01 seconds. This is one test run; wall time is host-sensitive, while the
+rule-progress count is the more repeatable measurement. It is still only
+invocation and fallback work, not acquisition or full lifecycle cost.
+
+Validation: `1 passed in 719.66s` on the working tree based at revision
+`9ad6fdb05375ab4aa780405dbed268e63559deaf`, native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`;
+`py_compile` and `git diff --check` passed. Whole-graph ambiguous-match
+abstention remains separately covered by the process-lifting suite.
 
 #### Add independent-local arm to acquired relational comparison, 2026-12-15
 
