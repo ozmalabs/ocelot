@@ -1,26 +1,47 @@
 # Jabberwock-driven capability growth with local Qwen
 
-## Live checkpoint — 2026-12-15, 17:38 AEDT
+## Live checkpoint — 2026-12-15, 17:43 AEDT
 
 The Jabberwock API on `127.0.0.1:8788` is responding. The named systemd
 units still report `inactive`; current daemon supervision remains unconfirmed.
-Jabberwock moved from the unresolved same-facts priority-pair concern `116023`
-to selection `157944`, concern `116021` (conversation speed-priority
-recommendation). Request `157951` completed with ambiguous Qwen evidence
-`157962`; Jabberwock opened continuation `157976`. Requests `157958` and
-`157976` are running. Preserve both requests and Jabberwock's judgement; do
-not restart while they are active.
+Jabberwock closed speed-priority selection `157944` without staging a
+candidate: final evidence `158100` was ambiguous and had an empty candidate
+list. It then selected concern `116017`, conversation trusted-source judgement
+pair, at selection `158298`. Requests `158305` (selected curriculum) and
+`158312` (standing concern) are running. The selected task compares two same-
+facts source/claim questions, one supported and one contradicted. Preserve
+these requests and Jabberwock's judgement; do not restart while they are active.
 
 The preceding pair-selection dialogue ended with ambiguous Qwen evidence
 `157696` and no staged candidate. The exact task used identical bike/taxi
 facts in two same-turn prompts, with opposing cost and speed priorities. The
 existing `_preference_update` handles a changed priority in a later turn; it
 cannot satisfy this paired task with no prior conversation. On the related
-single-turn speed-priority concern, Qwen's first answer `157962` again blamed
-the upstream classifier and proposed a recommendation consumer, but Jabberwock
-marked it ambiguous and has not staged a candidate. Its continuations are
-active; do not assume the same fix applies before seeing Jabberwock's
-judgement.
+single-turn speed-priority concern, the live trace confirms
+`comp_kind=statement`, `comp_intent=assert`, route
+`bulk_conversation_intent_preservation`, and `goal_kinds=[bulk_conversation_assertion]`.
+Qwen's first evidence `157979` proposed a recommendation consumer; standing
+evidence `158020` and final evidence `158100` remained ambiguous. Jabberwock
+did not stage a candidate. Source inspection locates the boundary: `WorldAdapter._graph_kind_for`
+sets `sak_ends_q` from `kind_signals` and runs the graph's `sak_kind` rules.
+For this utterance `kind_signals` reports `ends_q=False` because the whole turn
+ends with the imperative “State the dollar difference and the time tradeoff.”
+That makes `statement` a predictable final-sentence classification; a
+question-only reclassification would still not separate recommendation,
+numeric tradeoff, and paired task components. `record_bulk_conversation_route`
+has no cost/speed recommendation family. The existing
+`_preference_update` requires prior-turn options plus an explicit “matters more
+than” correction, so it cannot consume this same-turn request. The smallest
+useful next bridge is a candidate-specific parser/consumer for explicit option
+facts plus a priority, with semantic controls for cost-first, speed-first,
+matching priorities, missing values, and ambiguity. Keep it provisional until
+Jabberwock stages it and Qwen-free replay succeeds. The new trusted-source pair requires two distinct
+judgements over identical evidence: same source/claim values should be
+supported, differing time should be contradicted. The committed
+`conversation_evidence` helper currently handles one explicit source/claim
+question and does not segment `PAIR CASE:` prompts; it must not be credited for
+this new task as written. Extend its evaluator/consumer only if Jabberwock
+selects and stages a pair construction.
 
 The previous selection `157227` (evidence disagreement) produced staged
 candidate `157278` from supported evidence `157261`. Its independent replay
@@ -97,15 +118,15 @@ branch is inapplicable to the selected trace, and its standalone-rewrite
 fallback has no registered evaluator or production consumer. The full
 Qwen-free trace is the observed echo. No rewrite lesson is verified.
 
-**Operational update at 17:38 AEDT:** the same-facts priority-pair dialogue
-for selection `157559` ended without a staged lesson; its final Qwen evidence
-`157696` remained ambiguous. Jabberwock selected the related speed-priority
-gap `116021` at selection `157944`. Qwen's first response `157962` proposed
-an upstream classifier change, but Jabberwock marked the evidence ambiguous
-and continued with `157976`; requests `157958` and `157976` are running. The
-evidence-disagreement candidate `157278` remains staged behind blocker
-`157283`. Its evaluator and graph-gated consumer are on disk but not loaded,
-and the active worker has not been restarted.
+**Operational update at 17:43 AEDT:** same-facts priority selection `157559`
+ended without a staged lesson (`157696` ambiguous). Speed-priority selection
+`157944` also ended without staging (`158100` ambiguous). Jabberwock has
+selected trusted-source judgement pair `116017` at `158298`; requests `158305`
+and `158312` are running. The evidence-disagreement candidate `157278` remains
+staged behind blocker `157283`; its single-turn replay evaluator and
+receipt-backed consumer are committed and pushed, but not loaded. That helper
+does not yet handle paired source/claim prompts. The worker has not been
+restarted.
 
 **Live continuation at 15:46 AEDT:** the progress API still shows selection
 `151817`; two teacher requests remain live/requested (`152716` running,
