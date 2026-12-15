@@ -14,7 +14,7 @@ This is growth in Jabberwock's own retained capabilities, not a Qwen weight
 update. Logs and checks help it notice whether a lesson helped, diagnose
 mistakes and choose what to do next. They are subordinate to useful learning.
 
-## Live checkpoint — 2026-12-15, 12:40 AEDT
+## Live checkpoint — 2026-12-15, 12:42 AEDT
 
 Jabberwock, the continuous Qwen worker and ArcAngel remain active. The worker
 has appended through 12:37; Qwen's fixed-location plain-text status says “No
@@ -45,6 +45,14 @@ payload with a stub teacher. This confirms the implementation path, not a live
 firing. Production evidence still requires the fresh panel to select an
 episode and the resulting graph request/evidence to show the same digest,
 profile and ordered transcript at handoff.
+
+The 12:39 plain-text Qwen status adds two language attempts that failed
+semantic verification through clause-order reversal, and reports concerns
+`145363` and `144856` blocked because they lack a `CapabilityAxis`. These are
+unresolved attempts and selector blockers, not newly acquired language
+capability. The report still says no new learning is verified; existing
+independently replayed programming skills and conversation constructions do
+not establish broad conversational transfer.
 
 The graph still has staged LessonCandidate `145395` (“response generation
 availability”), but no replay witness. Its later Qwen clarification evidence
