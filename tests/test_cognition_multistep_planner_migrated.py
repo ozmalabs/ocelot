@@ -4623,6 +4623,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                               retrieve_binding=False):
         runs = []
         for context_index, context_id in enumerate(context_ids):
+            invocation_started = perf_counter()
             graph_size_before = (simplified_transfer_assembly.s.node_count(),
                                  simplified_transfer_assembly.s.edge_count())
             graph_rule_progress_steps = 0
@@ -4674,8 +4675,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             resolution_graph_before = (
                 simplified_transfer_assembly.s.node_count(),
                 simplified_transfer_assembly.s.edge_count())
+            resolution_started = perf_counter()
             resolution_rule_progress_steps = _run_to_fixpoint(
                 simplified_transfer_assembly)
+            resolution_wall_seconds = perf_counter() - resolution_started
             graph_rule_progress_steps += resolution_rule_progress_steps
             resolution_graph_after = (
                 simplified_transfer_assembly.s.node_count(),
@@ -4704,6 +4707,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                         resolution_graph_after[0] - resolution_graph_before[0]),
                     "resolution_graph_edge_delta": (
                         resolution_graph_after[1] - resolution_graph_before[1]),
+                    "resolution_wall_seconds": resolution_wall_seconds,
                 }
                 for candidate, was_eligible in prior_binding_eligibility:
                     if was_eligible is not None:
@@ -4768,6 +4772,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 "graph_rule_progress_steps": graph_rule_progress_steps,
                 "graph_node_delta": graph_size_after[0] - graph_size_before[0],
                 "graph_edge_delta": graph_size_after[1] - graph_size_before[1],
+                "invocation_wall_seconds": perf_counter() - invocation_started,
                 **retrieval_evidence,
             })
         return runs
@@ -4936,16 +4941,21 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         domain = f"reuse{domain_index:02d}"
         model_id = f"{domain}-model"
         goal_id = f"{domain}-goal"
+        target_acquisition_started = perf_counter()
         target_package = acquire(
             model_id, goal_id, f"{domain}-target-acquisition",
             [(f"inspect_{domain}", "s0", f"{domain}-mid", 3.0, 1.5),
              (f"report_{domain}", f"{domain}-mid", "goal", 1.0, 1.0)],
             required_horizon=4.0)
+        target_acquisition_wall_seconds = perf_counter() - target_acquisition_started
+        independent_acquisition_started = perf_counter()
         local_package = acquire(
             model_id, goal_id, f"{domain}-independent-acquisition",
             [(f"inspect_{domain}", "s0", f"{domain}-mid", 3.0, 1.5),
              (f"report_{domain}", f"{domain}-mid", "goal", 1.0, 1.0)],
             source_epoch=5.0, required_horizon=4.0)
+        independent_acquisition_wall_seconds = (
+            perf_counter() - independent_acquisition_started)
         effects_by_model[model_id] = {
             ("s0", f"inspect_{domain}"): f"{domain}-mid",
             (f"{domain}-mid", f"report_{domain}"): "goal",
@@ -4957,8 +4967,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             child.install_reflex(operation, term_to_json(Lit(True)), route)
             child.register_reflex_response(route, simplified_source_sink)
         source_import_graph_before = (child.s.node_count(), child.s.edge_count())
+        source_import_started = perf_counter()
         target_procedure = import_package(child, target_package)
         source_import_rule_steps = _run_to_fixpoint(child)
+        source_import_wall_seconds = perf_counter() - source_import_started
         source_import_graph_after = (child.s.node_count(), child.s.edge_count())
         source_import_graph_delta = tuple(
             after - before for before, after in zip(
@@ -4978,8 +4990,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                              "target_procedure_id") == target_procedure_id],
         }
         local_import_graph_before = (child.s.node_count(), child.s.edge_count())
+        local_import_started = perf_counter()
         local_procedure = import_package(child, local_package)
         local_import_rule_steps = _run_to_fixpoint(child)
+        local_import_wall_seconds = perf_counter() - local_import_started
         local_import_graph_after = (child.s.node_count(), child.s.edge_count())
         local_import_graph_delta = tuple(
             after - before for before, after in zip(
@@ -5039,10 +5053,19 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "frozen_context_ids": contexts,
             "target_acquisition_native_actions": len(target_package["steps"]),
             "independent_second_history_native_actions": len(local_package["steps"]),
+            "target_acquisition_wall_seconds": target_acquisition_wall_seconds,
+            "independent_second_history_acquisition_wall_seconds":
+                independent_acquisition_wall_seconds,
+            "source_transfer_import_wall_seconds": source_import_wall_seconds,
+            "independent_local_import_wall_seconds": local_import_wall_seconds,
             "source_assisted_invocation_native_actions": sum(
                 run["native_actions"] for run in source_runs),
             "independent_local_invocation_native_actions": sum(
                 run["native_actions"] for run in local_runs),
+            "source_assisted_invocation_wall_seconds": sum(
+                run["invocation_wall_seconds"] for run in source_runs),
+            "independent_local_invocation_wall_seconds": sum(
+                run["invocation_wall_seconds"] for run in local_runs),
             "source_assisted_retrieval_candidate_counts": tuple(
                 run["retrieval_candidate_counts"] for run in source_runs),
             "independent_local_retrieval_candidate_counts": tuple(
@@ -5051,6 +5074,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 run["resolution_rule_progress_steps"] for run in source_runs),
             "independent_local_resolution_rule_progress_steps": sum(
                 run["resolution_rule_progress_steps"] for run in local_runs),
+            "source_assisted_resolution_wall_seconds": sum(
+                run["resolution_wall_seconds"] for run in source_runs),
+            "independent_local_resolution_wall_seconds": sum(
+                run["resolution_wall_seconds"] for run in local_runs),
             "source_assisted_resolution_graph_delta": tuple(sum(
                 run[f"resolution_graph_{dimension}_delta"] for run in source_runs)
                 for dimension in ("node", "edge")),
@@ -5232,6 +5259,17 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "additional_independent_local_resolution_rule_progress_steps": sum(
                 cost["independent_local_resolution_rule_progress_steps"]
                 for cost in repeated_domain_costs),
+            "additional_source_assisted_measured_wall_seconds": sum(
+                cost["target_acquisition_wall_seconds"] +
+                cost["source_transfer_import_wall_seconds"] +
+                cost["source_assisted_invocation_wall_seconds"]
+                for cost in repeated_domain_costs),
+            "additional_independent_local_measured_wall_seconds": sum(
+                cost["target_acquisition_wall_seconds"] +
+                cost["independent_second_history_acquisition_wall_seconds"] +
+                cost["independent_local_import_wall_seconds"] +
+                cost["independent_local_invocation_wall_seconds"]
+                for cost in repeated_domain_costs),
             "retrieval_candidate_counts_by_additional_target": tuple({
                 "model_id": cost["model_id"],
                 "source_assisted": cost["source_assisted_retrieval_candidate_counts"],
@@ -5258,8 +5296,16 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "additional_independent_local_graph_edge_delta":
                 repeated_local_graph_edge_delta,
             "full_work_accounting_complete": False,
+            "measured_wall_scope": (
+                "11 additional targets; includes target acquisition, "
+                "arm-specific import and 44 retrieved invocations; excludes "
+                "initial source-family construction, recovery planning/execution and "
+                "human/teacher work"),
             "evidence_origin": "isolated_native_planner_acquisition_and_g3_invocation",
         })
+    (tmp_path / "acquired_repeated_reuse_work.json").write_text(
+        json.dumps(simplified_transfer_assembly.s.node(
+            repeated_break_even_cost)["attrs"], indent=2, sort_keys=True))
     assert simplified_transfer_assembly.s.node(repeated_break_even_cost)["attrs"][
         "source_assisted_final_native_actions"] < simplified_transfer_assembly.s.node(
             repeated_break_even_cost)["attrs"]["independent_local_final_native_actions"]
