@@ -3993,7 +3993,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         arm: summarize_invocation_graph_work(runs)
         for arm, runs in acquired_simplification_16_context_runs.items()}
     capture_revision_inter_fixpoint_graph_work(
-        "after_frozen_16_context_matrix_before_retrieval_comparison")
+        "after_recovery_and_frozen_16_context_matrix_before_retrieval_comparison")
 
     # Compare graph-native goal retrieval against explicit binding across all
     # four acquired target domains and the full frozen scenario matrix, using
@@ -4502,8 +4502,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     revision_inter_fixpoint_graph_work_by_group = {}
     for record in revision_inter_fixpoint_graph_work:
         phase = record["window"]
-        if phase.startswith("after_frozen_16_context_matrix"):
-            group = "unassigned_frozen_16_context_matrix"
+        if phase.startswith("after_recovery_and_frozen_16_context_matrix"):
+            group = "unassigned_pre_retrieval_recovery_and_matrix"
         elif phase.startswith("after_four_domain_retrieval_comparison"):
             group = "unassigned_four_domain_retrieval_comparison"
         elif phase.startswith("after_acquired_relational_pair"):
@@ -4699,27 +4699,75 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "role invocations; residual covers evidence assembly and other "
             "test/graph overhead and remains unassigned by arm"),
     }
-    frozen_matrix_wall_by_arm = {
+    frozen_matrix_invocation_wall_by_arm = {
         arm: cost["invocation_wall_seconds"]
         for arm, cost in frozen_16_context_invocation_cost_by_arm.items()}
-    frozen_matrix_measured_wall_seconds = sum(frozen_matrix_wall_by_arm.values())
-    frozen_matrix_gross_wall_seconds = revision_inter_fixpoint_graph_work_by_group[
-        "unassigned_frozen_16_context_matrix"]["gross_wall_seconds"]
-    assert frozen_matrix_gross_wall_seconds >= frozen_matrix_measured_wall_seconds, {
-        "gross_frozen_matrix_wall_seconds": frozen_matrix_gross_wall_seconds,
-        "measured_invocation_wall_seconds": frozen_matrix_measured_wall_seconds,
-        "invocation_wall_by_arm": frozen_matrix_wall_by_arm,
+    source_family_recovery_wall_seconds = sum(
+        record["source_family_recovery_wall_seconds"]
+        for record in paired_recovery_work_records)
+    independent_local_recovery_wall_seconds = sum(
+        record["independent_local_recovery_wall_seconds"]
+        for record in paired_recovery_work_records)
+    parent_only_recovery_wall_seconds = sum(
+        run["recovery_wall_seconds"]
+        for run in acquired_domain_parent_runs.values())
+    independent_revision_binding_fixpoint_wall_seconds = setup_graph_fixpoint_costs[
+        "independent_revision_binding"]["wall_seconds"]
+    pre_retrieval_window_wall_by_role = {
+        "source_assisted": {
+            "frozen_matrix_invocation_wall_seconds":
+                frozen_matrix_invocation_wall_by_arm["source-family"],
+            "paired_recovery_wall_seconds":
+                source_family_recovery_wall_seconds,
+            "total_wall_seconds": (
+                frozen_matrix_invocation_wall_by_arm["source-family"] +
+                source_family_recovery_wall_seconds),
+        },
+        "independent_local": {
+            "frozen_matrix_invocation_wall_seconds":
+                frozen_matrix_invocation_wall_by_arm["independent-local"],
+            "paired_recovery_wall_seconds":
+                independent_local_recovery_wall_seconds,
+            "revision_binding_fixpoint_wall_seconds":
+                independent_revision_binding_fixpoint_wall_seconds,
+            "total_wall_seconds": (
+                frozen_matrix_invocation_wall_by_arm["independent-local"] +
+                independent_local_recovery_wall_seconds +
+                independent_revision_binding_fixpoint_wall_seconds),
+        },
+        "parent_only_control": {
+            "frozen_matrix_invocation_wall_seconds":
+                frozen_matrix_invocation_wall_by_arm["parent"],
+            "recovery_wall_seconds": parent_only_recovery_wall_seconds,
+            "total_wall_seconds": (
+                frozen_matrix_invocation_wall_by_arm["parent"] +
+                parent_only_recovery_wall_seconds),
+        },
     }
-    frozen_matrix_wall_accounting = {
-        "gross_inter_fixpoint_wall_seconds": frozen_matrix_gross_wall_seconds,
-        "measured_invocation_wall_seconds": frozen_matrix_measured_wall_seconds,
-        "measured_invocation_wall_by_arm": frozen_matrix_wall_by_arm,
-        "residual_wall_seconds": frozen_matrix_gross_wall_seconds -
-            frozen_matrix_measured_wall_seconds,
+    pre_retrieval_window_measured_wall_seconds = sum(
+        record["total_wall_seconds"]
+        for record in pre_retrieval_window_wall_by_role.values())
+    pre_retrieval_window_gross_wall_seconds = revision_inter_fixpoint_graph_work_by_group[
+        "unassigned_pre_retrieval_recovery_and_matrix"]["gross_wall_seconds"]
+    assert pre_retrieval_window_gross_wall_seconds >= (
+        pre_retrieval_window_measured_wall_seconds), {
+            "gross_pre_retrieval_window_wall_seconds":
+                pre_retrieval_window_gross_wall_seconds,
+            "measured_role_wall_seconds":
+                pre_retrieval_window_measured_wall_seconds,
+            "measured_wall_by_role": pre_retrieval_window_wall_by_role,
+        }
+    pre_retrieval_window_wall_accounting = {
+        "gross_inter_fixpoint_wall_seconds":
+            pre_retrieval_window_gross_wall_seconds,
+        "measured_role_wall_seconds": pre_retrieval_window_measured_wall_seconds,
+        "measured_wall_by_role": pre_retrieval_window_wall_by_role,
+        "residual_wall_seconds": pre_retrieval_window_gross_wall_seconds -
+            pre_retrieval_window_measured_wall_seconds,
         "scope": (
-            "48 parent/source-family/independent-local invocations are measured; "
-            "remaining interval includes test orchestration and graph/evidence "
-            "work not assigned by arm"),
+            "interval includes independent revision binding, four paired recovery "
+            "calls per revised arm, four parent-only controls and 48 frozen-matrix "
+            "calls; components overlap other partial ledgers and are not additive"),
     }
     four_domain_retrieval_gross_wall_seconds = revision_inter_fixpoint_graph_work_by_group[
         "unassigned_four_domain_retrieval_comparison"]["gross_wall_seconds"]
@@ -4776,7 +4824,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "acquired_relational_pair_wall_accounting":
             acquired_relational_pair_wall_accounting,
         "validation_window_wall_accounting": {
-            "frozen_16_context_matrix": frozen_matrix_wall_accounting,
+            "pre_retrieval_recovery_and_frozen_matrix":
+                pre_retrieval_window_wall_accounting,
             "four_domain_retrieval": four_domain_retrieval_wall_accounting,
             "acquired_relational_pair": acquired_relational_pair_wall_accounting,
             "weighted_planner_followup":
