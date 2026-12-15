@@ -61,6 +61,20 @@ artifact is `/tmp/pytest-of-matt/pytest-1617/test_expansion_and_simplificat0/pai
 Python compilation and `git diff --check` passed. The marginal per-plan action
 saving does not pay back source construction on this one target; no break-even
 point is projected.
+The acquired four-domain lifecycle now also isolates the archive target's
+independent-local branch on the same four frozen contexts. In a copy-on-write
+fork the source-family branch binding is disabled and the locally qualified
+branch remains enabled. The parent succeeds on 2/4 contexts; both source-family
+and local-only revisions succeed on 4/4 with 22 distinct verified held-out
+actions each. The family qualification uses one target branch witness, while
+the local qualification uses two, giving a one-action branch-witness
+difference over four plans (0.25 per plan) with held-out execution tied. The
+acquired lifecycle test passed on working-tree base `02694ab1` (`1 passed in
+611.39s`) with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. Its
+artifact is `/tmp/pytest-of-matt/pytest-1619/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
+This branch-only marginal comparison excludes common parent/main-path costs,
+graph work and teacher effort; full-work accounting remains open.
 On the same fixed dependent-participant fact, the planner sink changed its
 selected action and observed consequence under resource-priority versus
 option-priority weights. The acquired parent and source-family revision were
@@ -4433,9 +4447,9 @@ branch family qualifies the cell target; two target-local cell branch histories
 also qualify and independently recover both blocked contexts. The red/blue
 unrelated family has no qualified cell binding. Archive, ledger and specimen
 retain their existing unrelated-source controls. Ledger and specimen also
-have matched source-family versus local-recovery executions; the archive local
-branch is qualified but is not isolated as a local-only invocation in this
-matrix.
+have matched source-family versus local-recovery executions. The archive local
+branch now has a matched local-only execution over the same four frozen
+contexts, with the source-family binding disabled in a CoW fork.
 
 This closes the acquired expansion coverage comparison at the frozen
 four-domain, 16-context scale. It does not establish the same-set acquired

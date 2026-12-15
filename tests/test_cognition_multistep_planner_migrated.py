@@ -1414,7 +1414,10 @@ def _import_acquired_procedure_package(package, adapter):
 
 def test_native_acquired_source_procedures_form_family_and_run_expanded_revision_in_target_domain(
         tmp_path):
+    import hashlib
     import json
+    import subprocess
+    from pathlib import Path
     from scripts.gen_imagined_candidate_arbitration_seed import build_seed as build_arbitration_seed
     from scripts.gen_process_lifting_seed import build as build_process_lifting_seed
     from scripts.gen_process_schema_seed import build as build_process_schema_seed
@@ -1422,6 +1425,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     from scripts.gen_experience_signature_seed import build_seed as build_experience_signature_seed
     from scripts.gen_process_induction_seed import build_seed as build_process_induction_seed
     from scripts.gen_response_inhibition_seed import build_seed as build_response_inhibition_seed
+    from domains.world_adapter_cow import fork_world_adapter
     from substrate.dsl import Lit
     from substrate.jsonio import term_to_json
     from substrate.world_adapter import ActionObservationResult, WorldAdapter
@@ -9249,6 +9253,214 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     finally:
         branch_adapter = archive_base_adapter
         archive_combined_parent_child.close()
+
+    # Run the independently qualified archive branch on the same four
+    # scenarios as the source-family revision. Disable only the family binding
+    # in a copy-on-write fork; this keeps the family-backed result intact and
+    # ensures the local arm cannot silently use the transferred qualification.
+    archive_local_only_child = fork_world_adapter(branch_adapter)
+    archive_base_adapter = branch_adapter
+    try:
+        branch_adapter = archive_local_only_child
+        local_only_family_bindings = [binding for binding in
+            branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+            if branch_adapter.s.node(binding)["attrs"].get("binding_id") ==
+            branch_adapter.s.node(branch_bindings[0])["attrs"]["binding_id"]]
+        local_only_target_bindings = [binding for binding in
+            branch_adapter.s.nodes("ProcedureBranchProgramBinding")
+            if branch_adapter.s.node(binding)["attrs"].get("binding_id") ==
+            branch_adapter.s.node(local_branch_bindings[0])["attrs"]["binding_id"]]
+        assert len(local_only_family_bindings) == 1
+        assert len(local_only_target_bindings) == 1
+        branch_adapter.inner.set_attr(
+            local_only_family_bindings[0], "execution_eligible", False)
+        branch_adapter.inner.set_attr(local_only_family_bindings[0], "executable", False)
+        assert branch_adapter.s.node(local_only_target_bindings[0])["attrs"][
+            "execution_eligible"] is True
+        archive_local_only_specs = (
+            ("archive-local-only-normal", "archive-frozen-normal",
+             370.0, False, False),
+            ("archive-local-only-warmup", "archive-frozen-warmup-required",
+             371.0, False, True),
+            ("archive-local-only-blocked", "archive-frozen-recovered",
+             372.0, True, False),
+            ("archive-local-only-warmup-blocked",
+             "archive-frozen-warmup-and-blocked", 373.0, True, True),
+        )
+        archive_local_only_summaries = []
+        for call_id, context_id, epoch, blocked, warmup_required in \
+                archive_local_only_specs:
+            actions = invoke_acquired_revision(
+                call_id, epoch, blocked, task_context_id=context_id,
+                warmup_required=warmup_required, expect_branch=blocked)
+            action_attrs = [branch_adapter.s.node(action)["attrs"] for action in actions]
+            branch_actions = [attrs for attrs in action_attrs
+                              if attrs.get("procedure_branch") is True]
+            assert len(branch_actions) == int(blocked)
+            assert all(attrs["action_key"] == "repair_archive"
+                       for attrs in branch_actions)
+            assert len(actions) == target_count + int(blocked)
+            archive_local_only_summaries.append({
+                "call_id": call_id,
+                "context_id": context_id,
+                "blocked": blocked,
+                "warmup_required": warmup_required,
+                "success": branch_adapter.s.node(
+                    next(call for call in branch_adapter.s.nodes(
+                        "ProcedureCallRequest")
+                         if branch_adapter.s.node(call)["attrs"].get(
+                             "call_id") == call_id))["attrs"]["status"] == "completed",
+                "action_count": len(actions),
+                "action_keys": tuple(attrs["action_key"] for attrs in action_attrs),
+                "receipt_ids": tuple(attrs["sink_receipt_id"]
+                                      for attrs in action_attrs),
+                "all_receipts_verified": all(
+                    attrs.get("status") == "emitted" and attrs.get("sink_receipt_id") and
+                    branch_adapter.s.node(branch_adapter.inner.neighbours(
+                        action, "has_action_authorization")[0])["attrs"].get(
+                            "status") == "consumed" and
+                    branch_adapter.s.node(branch_adapter.inner.neighbours(
+                        action, "has_procedure_action_observation")[0])["attrs"].get(
+                            "status") == "verified"
+                    for action, attrs in zip(actions, action_attrs)),
+            })
+        assert tuple(item["action_count"] for item in
+                     archive_local_only_summaries) == (
+                         target_count, target_count,
+                         target_count + 1, target_count + 1)
+        assert all(item["success"] for item in archive_local_only_summaries)
+        assert all(item["all_receipts_verified"]
+                   for item in archive_local_only_summaries)
+        archive_local_only_receipts = tuple(
+            receipt for item in archive_local_only_summaries
+            for receipt in item["receipt_ids"])
+        assert len(archive_local_only_receipts) == len(set(
+            archive_local_only_receipts))
+        assert len(archive_local_only_receipts) == 4 * target_count + 2
+    finally:
+        branch_adapter = archive_base_adapter
+        archive_local_only_child.close()
+    archive_local_only_evaluation = branch_adapter.s.add_node(
+        "ProcedureRevisionEvaluation", {
+            "evaluation_id": "archive-acquired-revision-local-only-four-context-control",
+            "comparison_kind": "same_target_frozen_context_families",
+            "target_model_id": "archive-model",
+            "target_procedure_id": branch_adapter.s.node(
+                target_revision)["attrs"]["procedure_id"],
+            "frozen_context_ids": tuple(item[1]
+                                         for item in archive_local_only_specs),
+            "parent_success_count": 2,
+            "local_revision_success_count": sum(
+                item["success"] for item in archive_local_only_summaries),
+            "newly_covered_context_count": 2,
+            "regression_count": 0,
+            "false_activation_count": 0,
+            "independent_local_branch_binding_id": branch_adapter.s.node(
+                local_branch_bindings[0])["attrs"]["binding_id"],
+            "target_local_history_count": branch_adapter.s.node(
+                local_branch_bindings[0])["attrs"]["target_local_history_count"],
+            "source_branch_binding_disabled_in_fork": True,
+            "heldout_native_action_count": sum(
+                item["action_count"] for item in archive_local_only_summaries),
+            "source_family_heldout_native_action_count": sum(map(len, (
+                normal_target_actions, blocked_target_actions,
+                archive_warmup_revision, archive_combined_revision))),
+            "source_family_target_branch_witness_action_count": 1,
+            "independent_local_target_branch_witness_action_count": len(
+                target_branch_actions),
+            "source_family_target_side_partial_action_count": (
+                1 + sum(map(len, (normal_target_actions, blocked_target_actions,
+                                  archive_warmup_revision,
+                                  archive_combined_revision)))),
+            "independent_local_target_side_partial_action_count": (
+                len(target_branch_actions) + sum(
+                    item["action_count"] for item in archive_local_only_summaries)),
+            "target_side_partial_action_savings": (
+                len(target_branch_actions) + sum(
+                    item["action_count"] for item in archive_local_only_summaries) -
+                1 - sum(map(len, (normal_target_actions, blocked_target_actions,
+                                  archive_warmup_revision,
+                                  archive_combined_revision)))),
+            "mean_target_side_partial_action_savings_per_frozen_context": (
+                (len(target_branch_actions) + sum(
+                    item["action_count"] for item in archive_local_only_summaries) -
+                 1 - sum(map(len, (normal_target_actions, blocked_target_actions,
+                                   archive_warmup_revision,
+                                   archive_combined_revision)))) / 4),
+            "heldout_receipt_ids": tuple(
+                receipt for item in archive_local_only_summaries
+                for receipt in item["receipt_ids"]),
+            "all_receipts_verified": all(
+                item["all_receipts_verified"]
+                for item in archive_local_only_summaries),
+            "evidence_origin": "copy_on_write_native_g3_independent_local_branch_control",
+        })
+    archive_local_only_evaluation_attrs = branch_adapter.s.node(
+        archive_local_only_evaluation)["attrs"]
+    assert len(target_branch_actions) == 2
+    assert archive_local_only_evaluation_attrs[
+        "source_family_heldout_native_action_count"] == \
+        archive_local_only_evaluation_attrs["heldout_native_action_count"]
+    assert archive_local_only_evaluation_attrs[
+        "target_side_partial_action_savings"] == 1
+    assert archive_local_only_evaluation_attrs[
+        "mean_target_side_partial_action_savings_per_frozen_context"] == 0.25
+    branch_adapter.inner.add_edge_unchecked(
+        target_revision, "has_revision_evaluation", archive_local_only_evaluation)
+    native_extension = (Path(__file__).resolve().parents[1] /
+                        "runners/dsl/python/substrate_rs/_native.abi3.so")
+    native_extension_sha256 = (hashlib.sha256(native_extension.read_bytes()).hexdigest()
+                               if native_extension.exists() else None)
+    working_tree_base_revision = subprocess.check_output(
+        ["git", "rev-parse", "--short", "HEAD"], text=True).strip()
+    source_family_heldout_actions = [
+        *normal_target_actions, *blocked_target_actions,
+        *archive_warmup_revision, *archive_combined_revision]
+    source_family_heldout_receipts = tuple(
+        branch_adapter.s.node(action)["attrs"].get("sink_receipt_id")
+        for action in source_family_heldout_actions)
+    assert len(source_family_heldout_receipts) == len(set(
+        source_family_heldout_receipts))
+    assert None not in source_family_heldout_receipts
+    (tmp_path / "acquired_archive_local_branch_control.json").write_text(
+        json.dumps({
+            "working_tree_base_revision": working_tree_base_revision,
+            "native_extension_sha256": native_extension_sha256,
+            "target_model_id": "archive-model",
+            "target_procedure_id": branch_adapter.s.node(
+                target_revision)["attrs"]["procedure_id"],
+            "source_family_id": branch_adapter.s.node(
+                branch_families[0])["attrs"]["family_id"],
+            "source_family_branch_binding_id": branch_adapter.s.node(
+                branch_bindings[0])["attrs"]["binding_id"],
+            "independent_local_branch_binding_id": branch_adapter.s.node(
+                local_branch_bindings[0])["attrs"]["binding_id"],
+            "independent_local_target_context_pair": branch_adapter.s.node(
+                local_branch_bindings[0])["attrs"]["target_context_pair"],
+            "frozen_context_ids": tuple(item["context_id"]
+                                         for item in archive_local_only_summaries),
+            "parent_success_count": 2,
+            "source_family_success_count": 4,
+            "independent_local_success_count": sum(
+                item["success"] for item in archive_local_only_summaries),
+            "source_family_heldout_action_count": len(source_family_heldout_actions),
+            "independent_local_heldout_action_count": sum(
+                item["action_count"] for item in archive_local_only_summaries),
+            "source_family_target_branch_witness_action_count": 1,
+            "independent_local_target_branch_witness_action_count": len(
+                target_branch_actions),
+            "source_family_heldout_receipt_ids": source_family_heldout_receipts,
+            "independent_local_heldout_receipt_ids": tuple(
+                receipt for item in archive_local_only_summaries
+                for receipt in item["receipt_ids"]),
+            "all_local_receipts_verified": all(
+                item["all_receipts_verified"]
+                for item in archive_local_only_summaries),
+            "independent_local_scope": (
+                "branch witnesses and matched held-out invocations; common acquired "
+                "parent/main-path work excluded"),
+            "full_work_accounting_complete": False,
+        }, indent=2, sort_keys=True))
     assert branch_adapter.s.node(archive_parent_bindings[0])["attrs"]["status"] == \
         "revoked_verified_failure"
     assert [branch_adapter.s.node(action)["attrs"]["action_key"]
@@ -9388,6 +9600,17 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert transfer_costs["total_native_action_count"] == 35
     assert transfer_costs["source_revision_planner_expansion_count"] == 2.0
     assert transfer_costs["all_native_receipts_unique"] is True
+    local_branch_artifact_path = tmp_path / "acquired_archive_local_branch_control.json"
+    local_branch_artifact = json.loads(local_branch_artifact_path.read_text())
+    local_branch_artifact[
+        "preexisting_source_family_comparison_native_action_count"] = \
+        transfer_costs["total_native_action_count"]
+    local_branch_artifact["preexisting_source_family_comparison_scope"] = (
+        "measured source/target acquisition, failures, branch witnesses, adaptation "
+        "and normal/blocked invocations; excludes these added warmup and combined "
+        "held-out invocations")
+    local_branch_artifact_path.write_text(json.dumps(
+        local_branch_artifact, indent=2, sort_keys=True))
 
     overlapping_evaluation = branch_adapter.s.add_node("ProcedureRevisionEvaluation", {
         "evaluation_id": f"{target_version_id}:overlapping-source-witness",
