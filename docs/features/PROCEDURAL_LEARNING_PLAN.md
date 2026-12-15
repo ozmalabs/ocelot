@@ -19,6 +19,15 @@ parent and source-family procedure sink calls under both decision-weight
 profiles, passed on working-tree base `b3a0b903` (`1 passed in 617.32s`). The
 seven focused promotion/transfer regressions also passed (`7 passed in 8.00s`;
 the frozen comparison alone passes in 0.36s, 0.28s call).
+The acquired five-domain expanded-transfer lifecycle and instrumented import/
+setup ledger then passed on base `ee1fb5c0` (`1 passed in 893.77s`). It records
+the previously missing source setup and package import slices, but copy-on-
+write discarded-child work and teacher/human effort remain outside a complete
+additive comparison; the full-work flag remains false. The latest artifact and
+phase results are detailed below. The next experiment remains repeated
+expanded-branch transfer on additional held-out target models against matched
+local controls, with full per-arm cost coverage and the missing developmental
+controls still required.
 The cell-domain expansion now receives graph-derived
 main and target-local branch bindings from receipt-linked evidence, then
 completes a fresh blocked call through the generic invocation path with
@@ -183,6 +192,29 @@ plant run, four-call invocation took 105.549s vs. 103.853s, and first-action
 selection (lookup-plus-dispatch upper slice) took 20.086s vs. 19.877s. These
 timings do not show a latency advantage. The artifact is
 `/tmp/pytest-of-matt/pytest-1652/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
+
+**Expanded-transfer import and setup ledger:** the same acquired lifecycle now
+records source-family setup, procedure imports, initial qualification and
+plant-target imports separately. On base `ee1fb5c0`, it passed
+(`1 passed in 893.77s`) with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
+The two source procedure imports took 0.00068s and added 47 graph nodes/57
+edges; seed, policy and mode setup took 0.169s; initial family/target
+qualification took 0.0056s. The two plant history package imports took
+0.00149s and added 78 nodes/112 edges. These measurements are inspectable, but
+do not form a complete additive arm ledger: target import details cover the
+active adapter lineage, and discarded copy-on-write child work is not fully
+captured. Source revision construction took 0.0599s with 99 nodes, 232 edges
+and two planner expansions. Shared target adaptation took 12.490s; the
+independent second main-path history import and qualification took 5.149s and
+added 490 nodes/1424 edges. Four plant held-out calls took 102.310s
+source-family and 102.001s independent-local, with 18 actions and equal graph
+growth per arm. First-action selection took 19.755s vs. 19.588s and remains a
+lookup-plus-dispatch upper slice. The five-domain partial action totals remain
+151 vs. 139, a 12-action source-family deficit. Full-work accounting remains
+false; discarded branch preparation and teacher/human effort are not fully
+paired. Artifact:
+`/tmp/pytest-of-matt/pytest-current/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
 
 **Next check:** repeat expanded-branch reuse on additional held-out target
 models and complete the paired additive ledger, beginning with source/family

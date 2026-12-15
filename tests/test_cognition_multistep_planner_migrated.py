@@ -1422,6 +1422,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     import hashlib
     import json
     import subprocess
+    from time import perf_counter
     from pathlib import Path
     from scripts.gen_imagined_candidate_arbitration_seed import build_seed as build_arbitration_seed
     from scripts.gen_process_lifting_seed import build as build_process_lifting_seed
@@ -1430,10 +1431,25 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     from scripts.gen_experience_signature_seed import build_seed as build_experience_signature_seed
     from scripts.gen_process_induction_seed import build_seed as build_process_induction_seed
     from scripts.gen_response_inhibition_seed import build_seed as build_response_inhibition_seed
-    from domains.world_adapter_cow import fork_world_adapter
+    from domains.world_adapter_cow import fork_world_adapter as _fork_world_adapter
     from substrate.dsl import Lit
     from substrate.jsonio import term_to_json
     from substrate.world_adapter import ActionObservationResult, WorldAdapter
+
+    def fork_world_adapter(adapter):
+        started = perf_counter()
+        child = _fork_world_adapter(adapter)
+        child._procedure_package_import_work = list(
+            getattr(adapter, "_procedure_package_import_work", ()))
+        child._procedure_assembly_work = getattr(
+            adapter, "_procedure_assembly_work", None)
+        child._procedure_fork_work = list(
+            getattr(adapter, "_procedure_fork_work", ()))
+        child._procedure_fork_work.append({
+            "wall_seconds": perf_counter() - started,
+            "scope": "copy-on-write adapter fork; shared graph pages are not cloned",
+        })
+        return child
 
     def acquire(model_id, goal_id, request_id, operations, ground_outcome=True,
                 outcome_invariant_id="shared-locate-result", source_epoch=4.0,
@@ -1772,6 +1788,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
          ("report_cell", "cell-verified", "goal", 1.0, 1.0)])
 
     def import_package(adapter, package, include_transition_evidence=True):
+        import_started = perf_counter()
+        graph_before = (adapter.s.node_count(), adapter.s.edge_count())
         definition = adapter.s.add_node("ProcedureDefinition", package["definition"])
         adapter.inner.add_edge_unchecked(adapter.agent, "has_procedure_definition", definition)
         imported_actions = {}
@@ -1845,13 +1863,30 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                     transition, "sourced_from_planner_action", action)
                 adapter.inner.add_edge_unchecked(
                     transition, "observed_in_plan_revision", revision)
+        graph_after = (adapter.s.node_count(), adapter.s.edge_count())
+        import_work = getattr(adapter, "_procedure_package_import_work", [])
+        import_work.append({
+            "procedure_id": package["definition"].get("procedure_id"),
+            "version_id": package["definition"].get("version_id"),
+            "source_model_id": package["definition"].get("source_model_id"),
+            "source_task_id": package["definition"].get("source_task_id"),
+            "step_count": len(package["steps"]),
+            "transition_evidence_included": bool(
+                include_transition_evidence and package.get("transition_observations")),
+            "wall_seconds": perf_counter() - import_started,
+            "graph_node_delta": graph_after[0] - graph_before[0],
+            "graph_edge_delta": graph_after[1] - graph_before[1],
+        })
+        adapter._procedure_package_import_work = import_work
         return definition
 
     def assemble(packages, require_induced_evidence=False,
                  source_assisted_target_qualification=True,
                  require_measured_profiles=False,
                  require_authority_scope_for_transfer=False):
+        assembly_started = perf_counter()
         adapter = WorldAdapter(seeds=())
+        setup_graph_start = (adapter.s.node_count(), adapter.s.edge_count())
         from scripts.gen_thinking_budget_seed import build as build_thinking_budget_seed
         seeds = [build_process_schema_seed(), build_process_lifting_seed(),
                  build_arbitration_seed(), build_response_inhibition_seed()]
@@ -1895,9 +1930,40 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         mode = adapter.s.add_node(
             "NetworkModeState", {"epoch": 17.0, "mode": "awake"})
         adapter.inner.add_edge_unchecked(adapter.agent, "has_network_mode_state", mode)
+        setup_graph_end = (adapter.s.node_count(), adapter.s.edge_count())
+        import_start_index = len(getattr(adapter, "_procedure_package_import_work", ()))
+        package_import_start = perf_counter()
         definitions = [import_package(adapter, package, require_induced_evidence)
                        for package in packages]
-        _run_to_fixpoint(adapter)
+        package_import_seconds = perf_counter() - package_import_start
+        qualification_started = perf_counter()
+        qualification_graph_start = (adapter.s.node_count(), adapter.s.edge_count())
+        qualification_rule_progress_steps = _run_to_fixpoint(adapter)
+        qualification_graph_end = (adapter.s.node_count(), adapter.s.edge_count())
+        adapter._procedure_assembly_work = {
+            "seed_policy_and_mode_setup": {
+                "wall_seconds": package_import_start - assembly_started,
+                "graph_node_delta": setup_graph_end[0] - setup_graph_start[0],
+                "graph_edge_delta": setup_graph_end[1] - setup_graph_start[1],
+                "scope": "seed load, policy configuration and network mode setup",
+            },
+            "initial_package_imports": {
+                "package_count": len(packages),
+                "wall_seconds": package_import_seconds,
+                "items": list(getattr(adapter, "_procedure_package_import_work", ()))
+                [import_start_index:],
+                "scope": "source/target procedure package nodes and receipt evidence",
+            },
+            "initial_family_and_target_qualification": {
+                "wall_seconds": perf_counter() - qualification_started,
+                "graph_node_delta": qualification_graph_end[0] - qualification_graph_start[0],
+                "graph_edge_delta": qualification_graph_end[1] - qualification_graph_start[1],
+                "rule_progress_steps": qualification_rule_progress_steps,
+                "scope": "initial family induction and target binding qualification",
+            },
+            "total_assembly_wall_seconds": perf_counter() - assembly_started,
+            "scope": "one adapter lineage; phase values are disjoint except nested import detail",
+        }
         return adapter, definitions
 
     space_repeat = acquire("space-model", "space-goal", "space-task-evidence-repeat",
@@ -11639,9 +11705,52 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "history remain separate; excludes imports, revision construction, "
             "branch adaptation, held-out invocation and teacher/human work"),
     }
+    source_family_assembly_work = getattr(
+        branch_adapter, "_procedure_assembly_work", None)
+    assert source_family_assembly_work is not None
+    package_import_work = list(getattr(
+        branch_adapter, "_procedure_package_import_work", ()))
+    plant_package_import_work = [
+        item for item in package_import_work
+        if item.get("source_model_id") == "plant-model"]
+    source_family_source_import_work = [
+        item for item in source_family_assembly_work[
+            "initial_package_imports"]["items"]
+        if item.get("source_model_id") in {"space-model", "records-model"}]
+    assert {item.get("source_model_id") for item in
+            source_family_source_import_work} == {"space-model", "records-model"}
+    paired_plant_import_costs = {
+        "source_family_assembly": source_family_assembly_work,
+        "source_family_source_package_imports": {
+            "items": source_family_source_import_work,
+            "wall_seconds": sum(item["wall_seconds"]
+                                for item in source_family_source_import_work),
+            "graph_node_delta": sum(item["graph_node_delta"]
+                                     for item in source_family_source_import_work),
+            "graph_edge_delta": sum(item["graph_edge_delta"]
+                                     for item in source_family_source_import_work),
+        },
+        "plant_target_package_imports": {
+            "items": plant_package_import_work,
+            "wall_seconds": sum(item["wall_seconds"]
+                                for item in plant_package_import_work),
+            "graph_node_delta": sum(item["graph_node_delta"]
+                                     for item in plant_package_import_work),
+            "graph_edge_delta": sum(item["graph_edge_delta"]
+                                     for item in plant_package_import_work),
+        },
+        "scope": (
+            "package imports are listed individually and nested in assembly where "
+            "applicable; do not add nested wall or graph values twice. Target "
+            "imports reflect the active adapter lineage only; copy-on-write child "
+            "work discarded from that lineage is not fully captured"),
+    }
     paired_plant_revision_construction_costs = {
         "source_family_source_revision_construction":
             source_revision_construction_cost,
+        "source_family_import_and_initial_qualification":
+            source_family_assembly_work,
+        "paired_procedure_import_costs": paired_plant_import_costs,
         "shared_target_import_and_branch_adaptation": plant_shared_adaptation_cost,
         "shared_second_history_import_and_parent_path_qualification":
             plant_local_qualification_cost,
@@ -11652,7 +11761,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "to source-family, target adaptation is shared, and the second main-"
             "path history/import is charged to both arms because the source-family "
             "branch invocation inherits the same independently qualified parent "
-            "path; not a complete per-arm sum"),
+            "path; import and assembly phases are now partly itemized, but this "
+            "is not a complete per-arm sum because discarded child-lineage work, "
+            "some shared graph preparation, and teacher/human effort remain "
+            "unmeasured"),
     }
     plant_shared_actions = len(plant_history["steps"]) + len(
         branch_adapter.inner.neighbours(plant_failure_proposal,
