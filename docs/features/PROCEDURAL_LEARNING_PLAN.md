@@ -14,21 +14,24 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-16
 
-**Short status:** the acquired planner/sink lifecycle, now including paired
-parent and source-family procedure sink calls under both decision-weight
-profiles, passed on working-tree base `b3a0b903` (`1 passed in 617.32s`). The
-seven focused promotion/transfer regressions also passed (`7 passed in 8.00s`;
-the frozen comparison alone passes in 0.36s, 0.28s call).
-The acquired five-domain expanded-transfer lifecycle and instrumented import/
-setup ledger then passed on base `ee1fb5c0` (`1 passed in 893.77s`). It records
-the previously missing source setup and package import slices, but copy-on-
-write discarded-child work and teacher/human effort remain outside a complete
-additive comparison; the full-work flag remains false. The latest artifact and
-phase results are detailed below. Next, add the unrelated-source and
-experience-derived planner-path arms, then extend repeated expanded-branch
-transfer on additional held-out target models against matched local controls.
-Complete per-arm cost coverage, including graph, planner and revision work;
-teacher and human effort remain separate unmeasured terms.
+**Short status:** examples-only, all-procedure-withdrawal, and unrelated-source
+later-learning controls are implemented. The latter two were run as five
+focused variants (`5 passed in 10.01s`); their prior route is supplied by the
+fixture, so they establish learnability without prior procedure execution in
+that setup, not experience-derived planning or a causal benefit from reuse.
+The full planner module then passed on commit `23b4a81b` (`66 passed in
+895.34s`). Native extension SHA-256:
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
+
+**Next:** measure repeated acquired expanded-revision transfer on additional
+held-out targets against matched independent-local controls, using one paired
+per-plan ledger for acquisition, setup/import, planner and graph work, revision,
+lookup/dispatch, and invocation. Existing five-target partial action totals
+favor independent-local by 12 actions; they omit material costs and do not
+establish break-even. Then join the acquired transfer comparison to a planner
+route learned or derived from experience and the developmental gates for
+mistaken-teacher judgement and relational-consequence retention. Teacher and
+human effort remain separately unmeasured.
 After the ledger instrumentation, the full planner module also passed on
 `9abf1c12` (`66 passed in 900.44s`); no failures were reported. This validates
 the module against the instrumentation changes, not the repository as a whole.
