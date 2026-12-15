@@ -49,10 +49,14 @@ independent learning. Including the shared 14-action held-out execution gives
 held-out plan). The comparison explicitly excludes source-family construction
 and acquisition, and both arms share a fixture-supplied main-path binding; it
 is marginal adaptation evidence, not amortized net savings or full-work
-break-even. The focused test passed on base `3405691d` (`1 passed in 1.42s`)
-with the same native extension; its temporary artifact records both arms,
-receipt IDs, witness contexts and cost exclusions. Python compilation and
-`git diff --check` passed.
+break-even. The test artifact separately counts 25 upstream source-side native
+actions: 3 for the acquired parent, 6 for expansion proposal evidence, and 16
+across the cell and record source-witness executions. That count still excludes
+graph-rule work and teacher effort; its asymmetry with the fixture-supplied
+target main path prevents treating it as a complete paired cost ledger. The
+focused test passed on base `290798f9` (`1 passed in 1.41s`) with the same native
+extension; its temporary artifact records both arms, receipt IDs, witness
+contexts and cost scopes. Python compilation and `git diff --check` passed.
 On the same fixed dependent-participant fact, the planner sink changed its
 selected action and observed consequence under resource-priority versus
 option-priority weights. The acquired parent and source-family revision were

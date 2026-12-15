@@ -14534,6 +14534,22 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
         "target_side_partial_native_action_savings"] == 1
     assert branch_adaptation_action_counts[
         "mean_target_side_partial_savings_per_heldout_plan"] == 0.25
+    upstream_family_source_training = {
+        "acquired_parent_native_actions": len(acquired_parent["steps"]),
+        "expansion_proposal_native_actions": len(proposal_acquisition_actions),
+        "cell_source_witness_native_actions": tuple(
+            run["native_action_count"] for run in cell_source_witness_runs),
+        "record_source_witness_native_actions": tuple(
+            run["native_action_count"] for run in record_runs),
+        "cell_and_record_witness_native_action_total": (
+            sum(run["native_action_count"] for run in cell_source_witness_runs) +
+            sum(run["native_action_count"] for run in record_runs)),
+        "scope": "measured source-side native actions only; graph and teacher work excluded",
+    }
+    assert upstream_family_source_training["acquired_parent_native_actions"] == 3
+    assert upstream_family_source_training["expansion_proposal_native_actions"] == 6
+    assert upstream_family_source_training[
+        "cell_and_record_witness_native_action_total"] == 16
     native_extension = (Path(__file__).resolve().parents[1] /
                         "runners/dsl/python/substrate_rs/_native.abi3.so")
     native_sha256 = (hashlib.sha256(native_extension.read_bytes()).hexdigest()
@@ -14601,6 +14617,8 @@ def test_expansion_and_simplification_compete_on_one_frozen_native_context_set(
                 independent_branch_binding_attrs["target_context_pair"],
             "independent_local_runs": archive_independent_runs,
             "branch_adaptation_action_counts": branch_adaptation_action_counts,
+            "upstream_family_source_training_action_ledger":
+                upstream_family_source_training,
         },
         "promoted_expansion_executable": promoted_expansion_attrs["executable"],
         "promoted_main_binding_id": adapter.s.node(
