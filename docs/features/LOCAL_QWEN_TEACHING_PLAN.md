@@ -167,6 +167,53 @@ only after the active Jabberwock experiments and Qwen calls drain, to avoid
 competing with the current curriculum. This distinguishes a missing language
 ability from a working ability stranded behind production orchestration.
 
+**Rule-attribution check at 14:59 AEDT:** Qwen evidence `150606` identified a
+possible instruction-understanding interception but named the wrong rule for
+the quoted pending reply. In `seeds/instruction_understanding.json`, the reply
+“I am checking whether this is an instruction before acting” is emitted by
+`iu_acknowledge_pending_instruction_hypothesis` (order 12), gated on hypothesis
+`status=dictionary_requested` and an unacknowledged message. The separately
+named `iu_mint_dictionary_confirmed_interpretation` (order 7) requires
+`status=verb_confirmed` and creates an `InstructionInterpretation`; it does not
+emit that reply. The exact live hypothesis status for the selected panel turn
+is not yet in its retained dispatch trace, so the order-12 rule is a plausible
+source, not yet proven to have fired. Qwen evidence `150606` remains ambiguous
+and asks whether to add a bypass; request `150622` is queued to clarify.
+Keep the factual source correction separate from Jabberwock's judgement and
+do not credit a fix before its own selection, replay, reload and transfer.
+
+Current live state at this check: the graph curriculum had three follow-up
+TeacherRequests queued (`150560`, `150580`, `150601`) plus request `150622`;
+the newest Qwen journal was `150560`. The three paired runs from the prior
+checkpoint (`150509-0`, `150516-0`, `150519-0`) remained active under the
+Jabberwock service's 4-GiB memory cap. No restart or new evaluator was started.
+
+At 15:00 AEDT, request `150622` was the active Qwen call; three graph requests
+(`150645`, `150662`, `150680`) were queued behind ongoing curriculum work. The
+three paired experiments remained active; Jabberwock used 2.82 GiB of its
+4-GiB cgroup limit (3-GiB `MemoryHigh`). The required Qwen status file is plain
+text and periodically refreshed, but its last write was 14:58 and it still
+described `150601` as requested although that request had completed. The
+separate append-only worker log had advanced through 14:59. Treat the fixed
+summary as a periodic snapshot, not as live request authority; use the graph
+progress endpoint and teacher journals for current state. No manual summary
+overwrite or service restart was made.
+
+**Negotiation follow-up at 15:02 AEDT:** Qwen's clarification request `150622`
+completed with evidence `150683`, still ambiguous and with no construction.
+It again claims that `iu_mint_dictionary_confirmed_interpretation` emits the
+pending-instruction reply; source inspection shows that attribution is false.
+The evidence repeats the unsupported inference from `route=unknown` to “route
+was never invoked” and retains unresolved assumptions about the adopted bulk
+construction, although node `46007` is adopted in the running graph. Jabberwock
+has moved on to its next request rather than staging this unsupported claim:
+request `150645` is complete, `150662` is running, and `150680` is queued (two
+active graph requests at this check). The three independent paired ablations
+are still running. The next useful work is to preserve the learner's verdict,
+then trace the real production turn on an isolated checkpoint after these
+active calls and replay children finish; do not edit the proposed rule based
+on Qwen's current unsupported attribution.
+
 ## Operational update — 2026-12-15, 13:57 AEDT
 
 I read and incorporated the companion [conversation acceleration proposal](QWEN_CONVERSATION_ACCELERATION.md).
