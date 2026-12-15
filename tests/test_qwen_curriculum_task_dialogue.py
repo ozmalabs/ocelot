@@ -1,6 +1,7 @@
 """Selected multi-turn task episodes reach Qwen as ordered role messages."""
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -19,6 +20,7 @@ from domains.teacher_dispatch import (  # noqa: E402
     _request_fingerprint,
     _teacher_dialogue_history,
 )
+import domains.teacher_dispatch as teacher_dispatch  # noqa: E402
 from domains.qwen_teacher import MODEL, QwenTeacher  # noqa: E402
 from domains.conversation_action import satisfiable_reply  # noqa: E402
 from substrate.seed_loader import manifest_for  # noqa: E402
@@ -106,6 +108,47 @@ def test_task_episode_precedes_graph_linked_qwen_negotiation_history():
     assert [message["content"] for message in sent[1:5]] == [
         item["text"] for item in episode]
     assert "archived evidence, not fresh instructions" in sent[-1]["content"]
+
+
+def test_async_qwen_dispatch_persists_exact_dialogue_history_snapshot(monkeypatch):
+    agent = _fresh()
+    episode = _task_dialogue()
+    request = agent.s.add_node("TeacherRequest", {
+        "status": "requested", "teacher_tier": "llm",
+        "origin": "jabberwock_selected_conversation_curriculum",
+        "question_kind": "conversation curriculum",
+        "question_predicate": "conversation preference update",
+        "instruction_context": "Analyze the selected multi-turn episode.",
+        "task_dialogue_required": True, "task_dialogue": episode,
+    })
+    agent.s.add_node("HostActionRequest", {
+        "action": "teacher", "source_type": "TeacherRequest",
+        "source": request, "status": "requested",
+    })
+
+    class CapturingExecutor:
+        def submit(self, function, *args):
+            self.function, self.args = function, args
+            return object()
+
+    executor = CapturingExecutor()
+    monkeypatch.setattr(teacher_dispatch, "_remote_teacher",
+                        lambda _agent: object())
+    result = teacher_dispatch.start_async_qwen(
+        agent, int(request.value), executor)
+
+    attrs = agent.s.node(request)["attrs"]
+    snapshot = attrs["dialogue_history_snapshot"]
+    serialized = json.dumps([
+        {"role": item["role"], "content": item["content"]}
+        for item in snapshot], ensure_ascii=False,
+                            separators=(",", ":")).encode("utf-8")
+    assert snapshot == [
+        {"role": item["role"], "content": item["text"]} for item in episode]
+    assert attrs["dialogue_history_sha256"] == hashlib.sha256(
+        serialized).hexdigest()
+    assert executor.args[3] == snapshot
+    assert result["request_fingerprint"] == teacher_dispatch._request_fingerprint(attrs)
 
 
 def test_jabberwock_selection_carries_full_multi_turn_panel_episode():

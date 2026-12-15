@@ -805,6 +805,13 @@ def start_async_qwen(adapter: Any, request_id: int, executor: Any) -> dict[str, 
     history_digest = hashlib.sha256(history_bytes).hexdigest()
     attrs["dialogue_history_sha256"] = history_digest
     adapter.inner.set_attr(request, "dialogue_history_sha256", history_digest)
+    # Keep the exact bounded role-separated input on the graph request. The
+    # parent/evidence chain is useful provenance, but those source nodes can
+    # change after dispatch; the digest alone cannot recover what Qwen saw.
+    # This snapshot is the handoff record corresponding to the hash.
+    history_snapshot = json.loads(history_bytes.decode("utf-8"))
+    attrs["dialogue_history_snapshot"] = history_snapshot
+    adapter.inner.set_attr(request, "dialogue_history_snapshot", history_snapshot)
     # Exclude user/Jabberwock messages in the embedded task episode. Preserve
     # the existing negotiation-turn count for ordinary and legacy requests.
     adapter.inner.set_attr(request, "dialogue_turn_index",

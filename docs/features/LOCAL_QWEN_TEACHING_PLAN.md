@@ -88,6 +88,33 @@ will preserve the actual input checkpoint for matched comparisons. The worker
 continues to report batch `139098` as exhausted and Jabberwock has no pending
 work; the panel is the next trigger.
 
+### Clarification-chain audit and transcript retention — 2026-12-15, 14:15 AEDT
+
+The earlier `double_value` sequence explains the apparent single-turn teaching.
+Jabberwock selected one evaluator row containing a single user message with
+two code requests. TeacherRequest `145745` therefore recorded
+`dialogue_history_profile=none.v1` and the canonical empty-history digest. Its
+clarification requests `145771` and `145793` recorded two and four prior
+role-separated messages respectively. Reconstructing from the current graph
+reproduces the first two hashes, but not `145793`'s stored hash. The journals
+retain request hashes and token/call metadata, not message bodies, so the exact
+historical payload for that last call is not recoverable from the archived
+record. Treat the mismatch as an unresolved provenance discrepancy, not proof
+that the teacher received the reconstructed text.
+
+To make future handoffs auditable, `start_async_qwen` now stores the same
+bounded ordered dialogue list it passes to the asynchronous teacher call in
+`TeacherRequest.dialogue_history_snapshot`, alongside the existing digest and
+profile. A focused async-dispatch test confirms the graph snapshot, digest and
+submitted history agree; the full focused transcript suite passes (9/9). Only
+after confirming all 927 TeacherRequests were terminal and runtime
+`work_pending=false`, I reloaded Jabberwock at 14:15. It resumed the 146,880-
+node checkpoint and is ticking online with no pending work. Qwen and the
+continuous worker were not restarted; the worker remains idle on batch
+`139098`. The fresh panel is still scheduled for about 15:10 AEDT. The new
+snapshot applies to future teacher requests and does not repair the historical
+missing payload.
+
 **Next trigger:** preserve the new panel and checkpoint digest, inspect whether
 the shared-route evidence qualifies, then let Jabberwock's selector choose
 among it and its other concerns. Follow its choice through the exact ordered
