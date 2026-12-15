@@ -14,28 +14,37 @@ measurable even after charging for learning, lookup, feedback and repair.
 
 ### Current checkpoint — 2026-12-15
 
-The acquired parent, source-family and independent-local procedures now pass
-through graph-native goal retrieval in matched relational sink trials
-(`1 passed in 943.00s` on revision
-`fb87d6437acf830d8b5c0fbe708f31cdd90a1f8c`,
-native extension SHA-256
-`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`). Each
-arm resolved one isolated qualified binding without a call-supplied binding
-edge, then preserved request-specific authorization and receipt-backed
-relational observations. Matched explicit-binding controls preserved the same
-actions and sink consequences. The retrieval comparison now covers all 48
-parent, source-family and independent-local calls in the frozen four-domain,
-four-scenario matrix. Status, action sequence, and native action counts match
-the explicit-binding controls, including verified no-change parent fallback.
-Retrieval adds 120 rule-progress steps across 48 calls; native action and graph
-settlement counts remain equal. Wall-time differences are preliminary. The
-full-matrix run passed (`1 passed in 719.66s` on the working tree based at
-revision `9ad6fdb05375ab4aa780405dbed268e63559deaf`, native extension SHA-256
-`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`).
-Interior reuse is now also retrieved across target models, with the target
-prefix and suffix preserved. Continue held-out acquired revision transfer and
-wider-coverage regression tests, then charge full work before estimating
-break-even. Developmental evidence remains open.
+At revision `a94f31edb1fc641875cec0adc43465b572bad168`, the acquired source
+family retrieves an interior procedure segment across target models using
+target model, entry and goal, while preserving the target-specific prefix and
+suffix. The acquired source-family/revision lifecycle, including per-call
+retrieval graph-delta assertions, passed on this exact checkout
+(`1 passed in 616.97s`) with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`. This is
+the current focused validation; the most recent full planner-module pass is
+older (`66 passed in 544.11s` on `4d0bb2712fad9724b8c209a077f70387236d4b87`)
+and has not been repeated after the interior-retrieval change.
+
+The matched relational comparison now joins weighted planner runs to
+receipt-backed parent and revised-procedure outcomes. With the dependency fact
+fixed, varied decision weights select different planner actions while the
+observed sink consequence remains recorded separately. Across three target
+domains the measured native-action total is 45 with transfer versus 51 for
+independent-local learning and execution; two-domain transfer is tied at 34
+actions. Those are partial action counts, not full-work savings. The current
+paired ledger still excludes some source/revision construction, lookup,
+uninstrumented graph firing, teacher/developer effort and recovery-planning
+work, and therefore keeps `full_work_accounting_complete=false`.
+
+**Next:** complete the paired work ledger for source-assisted and
+independent-local arms, starting with retrieval/lookup and graph firing costs
+that can be measured in the existing native lifecycle. Keep already measured
+native actions, planner expansions, graph deltas, revision phases and recovery
+separate from unmeasured human effort; do not infer total-work break-even from
+the current six-action three-domain advantage. Then repeat the same matched
+comparison before estimating a crossover. Later-skill learning, independent
+judgment against a trusted mistaken teacher, and preservation of relational
+consequences during compression remain separate developmental gates.
 
 ### Scope priority
 
@@ -369,6 +378,15 @@ working tree based at revision
 `py_compile` and `git diff --check` passed. This closes the call-time retrieval
 path for an interior shared segment in two target domains. It does not charge
 the full source-family construction, target adaptation or long-run work cost.
+
+A follow-up on revision `a94f31edb1fc641875cec0adc43465b572bad168` passed
+(`1 passed in 616.97s`) with the same native extension hash. Each interior
+retrieval now records resolver candidate counts, rule-progress steps and graph
+node/edge deltas during the resolution fixpoint; the calls assert that the
+selected binding edge is present. These deltas include any graph changes made
+by the same fixpoint after binding selection, so they are a measured lookup
+and initial-call graph slice, not an isolated lookup cost. Full paired work
+accounting remains open.
 
 #### Add independent-local arm to acquired relational comparison, 2026-12-15
 

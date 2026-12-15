@@ -6819,7 +6819,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         assembly.inner.set_attr(call, "target_model_id", target_model_id)
         assembly.inner.add_edge_unchecked(
             assembly.agent, "has_procedure_call_request", call)
+        graph_before_retrieval = (assembly.s.node_count(), assembly.s.edge_count())
         retrieval_rule_progress_steps = _run_to_fixpoint(assembly)
+        graph_after_retrieval = (assembly.s.node_count(), assembly.s.edge_count())
         selected_bindings = assembly.inner.neighbours(
             call, "calls_through_binding")
         call_attrs = assembly.s.node(call)["attrs"]
@@ -6837,6 +6839,10 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "entry_state_key": call_attrs["entry_state_key"],
             "goal_state_key": call_attrs["goal_state_key"],
             "rule_progress_steps": retrieval_rule_progress_steps,
+            "retrieval_graph_node_delta": (
+                graph_after_retrieval[0] - graph_before_retrieval[0]),
+            "retrieval_graph_edge_delta": (
+                graph_after_retrieval[1] - graph_before_retrieval[1]),
             "retrieval_candidate_counts": (
                 call_attrs["retrieval_binding_population_count"],
                 call_attrs["retrieval_model_eligible_count"],
@@ -7380,8 +7386,11 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert len(repeated_retrievals) == 2
     assert all(run["binding_id"] == interior_retrieval["cell"]["binding_id"] and
                run["retrieval_candidate_counts"][-1] == 1 and
-               run["rule_progress_steps"] > 0 for run in repeated_retrievals)
+               run["rule_progress_steps"] > 0 and
+               run["retrieval_graph_edge_delta"] >= 1
+               for run in repeated_retrievals)
     assert all(record["retrieval_candidate_counts"][-1] == 1
+               and record["retrieval_graph_edge_delta"] >= 1
                for record in (interior_retrieval["cell"],
                               interior_retrieval["archive"]))
     family_enabled_without_retrieval_record = {
