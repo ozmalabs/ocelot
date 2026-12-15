@@ -39,6 +39,12 @@ _REQUEST_IDENTITY_FIELDS = (
     "request_revision", "evaluator_id",
     "dialogue_history_sha256",
     "dialogue_history_profile",
+    # The task episode is part of request identity, just like negotiation
+    # history. Otherwise two curriculum requests with the same short prompt
+    # but different observed conversations can alias in dedupe/stale-result
+    # checks, and an in-flight result could be committed after the episode is
+    # edited.
+    "task_dialogue_required", "task_dialogue",
     "instruction_context", "tool_policy", "local_speech_act", "local_dispatch_path", "local_intent",
     "local_topic", "origin",
 )

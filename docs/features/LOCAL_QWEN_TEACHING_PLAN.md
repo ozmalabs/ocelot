@@ -7511,3 +7511,34 @@ dimension and copied all four exact messages to the opened concern with
 handoff against real observed dialogue. It does not exercise the loaded
 production TeacherRequest rule or Qwen dispatch; those still await the next
 fresh scheduled panel batch and live selection.
+
+#### Atomic Qwen completion versus single-turn learning task (2026-12-15, 11:31 AEDT)
+
+The request is one completion by design: ArcAngel's completion API is
+stateless, and a graph-owned request gives each attempt, retry, evidence
+result, and Jabberwock adoption decision a durable identity. A clarification
+creates a later graph request and replays bounded, linked Qwen/Jabberwock
+history. This boundary is not itself a single-turn task. The task should be
+multi-turn when the selected concern is a dialogue episode; its ordered
+user/Jabberwock turns are supplied as messages on that one completion. The
+previous language blurred these two meanings of “turn.”
+
+There was a concrete hole in that handoff's reliability: async request
+fingerprints included the digest of reconstructed dialogue history, but not
+the selected `task_dialogue` itself. That could make two requests with the
+same instruction but different conversation episodes collide in duplicate
+suppression, or allow an in-flight result to survive an edit to its episode.
+I added `task_dialogue_required` and the exact ordered transcript to request
+identity. A focused regression test confirms distinct episodes yield distinct
+fingerprints; all eight tests in `test_qwen_curriculum_task_dialogue.py`
+pass.
+
+This fixes identity/provenance for multi-turn task payloads; it does not make
+every selected curriculum concern multi-turn, nor claim live conversational
+growth. The current graph still selects one concern per step, and the next
+scheduled panel selection must choose a complete dialogue case before this
+path is exercised in live Qwen traffic. No service restart was performed;
+the running daemon has not loaded this code change. On a safe drained reload,
+verify the first completion's exact transcript, request fingerprint, and
+history profile in live evidence, then evaluate a distinct unseen multi-turn
+episode Qwen-free after reload.

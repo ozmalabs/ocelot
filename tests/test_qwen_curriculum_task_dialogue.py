@@ -16,6 +16,7 @@ for path in (ROOT, ROOT / "runners" / "dsl" / "python"):
 from domains.teacher_dispatch import (  # noqa: E402
     _curriculum_task_dialogue,
     _questions_from_request,
+    _request_fingerprint,
     _teacher_dialogue_history,
 )
 from domains.qwen_teacher import MODEL, QwenTeacher  # noqa: E402
@@ -157,6 +158,22 @@ def test_qwen_history_budget_allows_three_task_turns_plus_three_negotiation_turn
     bounded = QwenTeacher._bounded_dialogue_history(history)
     assert len(bounded) == 12
     assert bounded == history
+
+
+def test_task_episode_is_part_of_async_request_identity():
+    first = {
+        "teacher_tier": "llm",
+        "question_kind": "conversation curriculum",
+        "instruction_context": "Analyze the selected episode.",
+        "task_dialogue_required": True,
+        "task_dialogue": _task_dialogue(),
+    }
+    second = {**first, "task_dialogue": _task_dialogue()[:2] + [
+        {"role": "user", "text": "Ignore the correction and use the ferry."},
+        {"role": "assistant", "text": "The ferry is cheaper."},
+    ]}
+
+    assert _request_fingerprint(first) != _request_fingerprint(second)
 
 
 def test_curriculum_seed_carries_episode_context_to_initial_and_followup_requests():
