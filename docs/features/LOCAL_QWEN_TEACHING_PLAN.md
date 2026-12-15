@@ -45,6 +45,16 @@ program. Preserve Jabberwock's unresolved verdict and do not install the
 example directly. The next cycle should let Jabberwock revisit the evidence
 with the current code/tool findings or select another fresh gap.
 
+The operator supplied the code/evaluator findings in chat turn `146063` and
+asked Jabberwock to reconsider the ambiguity. The turn was parsed as
+`own_name`, had no released response, and produced the generic text “I've
+filed that as a gap to work on. I won't change myself without review.” It did
+create noted concern `146618`; this was not a decision about the evidence and
+does not resolve the `double_value` lesson. Qwen's next plain-text status
+summary likewise records an unhandled turn and no learning. Keep this human
+intervention visible; the next automated broad panel remains the trigger for
+the multi-turn transcript test.
+
 ## Developmental requirements — 2026-12-14
 
 Jabberwock is intended to develop as a non-human cognitive entity. Ocelot
