@@ -2227,6 +2227,23 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         return executed
 
     revision_graph_costs = {}
+    setup_graph_fixpoint_costs = {}
+
+    def settle_setup_graph(phase):
+        from time import perf_counter
+        before = (simplified_transfer_assembly.s.node_count(),
+                  simplified_transfer_assembly.s.edge_count())
+        started = perf_counter()
+        progress = _run_to_fixpoint(simplified_transfer_assembly)
+        wall_seconds = perf_counter() - started
+        after = (simplified_transfer_assembly.s.node_count(),
+                 simplified_transfer_assembly.s.edge_count())
+        setup_graph_fixpoint_costs[phase] = {
+            "rule_progress_steps": progress,
+            "wall_seconds": wall_seconds,
+            "node_delta": after[0] - before[0],
+            "edge_delta": after[1] - before[1],
+        }
 
     def settle_revision_graph(phase):
         from time import perf_counter
@@ -3182,7 +3199,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         simplified_transfer_assembly, cell_simplification_target)
     independent_cell_target = import_package(
         simplified_transfer_assembly, independent_cell_simplification_target)
-    _run_to_fixpoint(simplified_transfer_assembly)
+    settle_setup_graph("target_history_import")
     cell_local_bindings = [binding for binding in
         simplified_transfer_assembly.s.nodes("ProcedureProgramBinding")
         if simplified_transfer_assembly.s.node(binding)["attrs"].get(
@@ -3283,7 +3300,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         simplified_transfer_assembly, independent_specimen_simplification_parent)
     cell_long_parent_independent = import_package(
         simplified_transfer_assembly, independent_cell_simplification_parent)
-    _run_to_fixpoint(simplified_transfer_assembly)
+    settle_setup_graph("parent_history_import")
 
     def local_parent_binding(parent, model_id):
         parent_id = simplified_transfer_assembly.s.node(parent)["attrs"]["procedure_id"]
@@ -3411,7 +3428,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "cell-model": promote_independent_simplification(
             cell_long_parent_independent, "cell-model", 210.0),
     }
-    _run_to_fixpoint(simplified_transfer_assembly)
+    settle_setup_graph("independent_revision_binding")
     independent_revision_fallback_bindings = {
         model_id: next(binding for binding in
             simplified_transfer_assembly.s.nodes("ProcedureProgramBinding")
@@ -4457,6 +4474,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             for phase in revision_graph_phase_groups["unrelated_source_control"]),
         "scope": "attributed_instrumented_fixpoints_only_not_full_revision_work",
     }
+    assert set(setup_graph_fixpoint_costs) == {
+        "target_history_import", "parent_history_import",
+        "independent_revision_binding"}
     planner_parent_revision_work = {
         "planner_native_actions": sum(run["action_count"]
                                        for run in weighted_planner_runs),
@@ -4505,6 +4525,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             phase: dict(cost) for phase, cost in sorted(revision_graph_costs.items())},
         "revision_graph_phase_groups": revision_graph_phase_groups,
         "revision_graph_phase_wall_by_arm": revision_graph_phase_wall_by_arm,
+        "unassigned_setup_graph_fixpoint_costs": setup_graph_fixpoint_costs,
+        "unassigned_setup_graph_fixpoint_wall_seconds": sum(
+            cost["wall_seconds"] for cost in setup_graph_fixpoint_costs.values()),
         "revision_history_execution_costs_by_group":
             revision_history_execution_costs_by_group,
         "revision_history_execution_costs": tuple(
@@ -6044,7 +6067,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "unaccounted": (
             "uninstrumented_revision_work_outside_attributed_fixpoints",
             "parent_only_recovery_control_reported_separately_not_in_arm_sums",
-            "other_graph_firing_and_setup",
+            "other_graph_firing_and_setup_outside_reported_setup_fixpoints",
             "human_or_teacher_work"),
         "full_work_accounting_complete": False,
     }
