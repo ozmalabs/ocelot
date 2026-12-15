@@ -129,6 +129,28 @@ developer edits, reload retention, independent judgment and relational
 consequences explicit; do not credit target histories acquired before reuse as
 procedure-enabled later learning. Retain teacher/human work as a separate cost.
 
+**Post-reuse sequence evidence, not yet a causal comparison:** the native
+simplification fixture now executes its reloaded source-family procedure to a
+verified sink goal, acquires a distinct two-action archive skill from that
+exact resulting state in two receipt-verified planner histories, qualifies a
+target-local procedure from the pair, and invokes that capability through
+fresh native authorization and sink receipts after a second graph reload. The
+learner graph links the later capability to the prior family, binding, call,
+and verified observation nodes. This fixture's acquired definitions have no
+explicit `version_id`; the exact prior definition is identified by its
+immutable procedure ID, and explicit version metadata remains a schema gap.
+The focused fixture passes all five relational cases (`5 passed in 7.34s`) on
+base `2d83efb1`, native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`;
+the preserved-relation checkpoint artifact is
+`/tmp/pytest-of-matt/pytest-1639/test_simplification_promotion_1/native-post-reuse-skill-final.graph`.
+Python compilation and `git diff --check` pass. This is a controlled fixture
+sequence, not evidence that reuse caused acquisition: withdrawal,
+examples-only, fresh and unrelated-source arms remain incomplete, and teacher
+and human work are not measured. Independent judgment and its linkage to this
+episode also remain open. Keep the later-learning gate open until the matched
+arms and retention checks in the teaching plan are run.
+
 **New acquired-branch ledger:** the same four-context comparison now charges
 the source-family and independent-local branches in native actions. Both
 revisions complete 4/4 held-out contexts with 22 actions; the parent completes

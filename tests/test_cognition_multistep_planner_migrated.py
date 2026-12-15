@@ -13334,6 +13334,7 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
                 source_action, "has_action_authorization", source_authorization)
             target_adapter.inner.add_edge_unchecked(
                 source_action, "has_action_observation", source_observation)
+        return definition
 
     def measure_clean_import_qualification(packages, enable_source_assistance):
         clean = WorldAdapter(seeds=())
@@ -13842,7 +13843,278 @@ def test_simplification_promotion_requires_native_heldout_sink_runs(
     }
     assert resumed_world["state"] == resumed_target_attrs["goal_state_key"]
     assert len(resumed_receipts) == len(set(resumed_receipts)) == len(resumed_actions)
+
+    # After the reloaded source-family procedure reaches its observed goal,
+    # acquire a distinct skill from that exact state in two new task histories.
+    # The novel actions are not part of the reused procedure or its source
+    # examples; the resulting local procedure is retained and replayed after a
+    # second graph reload.
+    post_reuse_start_state = resumed_world["state"]
+    later_skill_operations = [
+        ("index_archive", post_reuse_start_state, "archive-indexed"),
+        ("summarize_archive", "archive-indexed", "archive-summary-ready"),
+    ]
+    later_skill_target_history = acquire_source_procedure(
+        "archive-model", "archive-post-reuse-summary-goal",
+        "archive-post-reuse-summary-task-a", later_skill_operations)
+    later_skill_independent_history = acquire_source_procedure(
+        "archive-model", "archive-post-reuse-summary-goal",
+        "archive-post-reuse-summary-task-b", later_skill_operations)
+    assert later_skill_target_history["definition"]["entry_state_key"] == \
+        post_reuse_start_state
+    assert later_skill_independent_history["definition"]["entry_state_key"] == \
+        post_reuse_start_state
+    assert later_skill_target_history["definition"]["goal_state_key"] == \
+        "archive-summary-ready"
+    assert later_skill_independent_history["definition"]["goal_state_key"] == \
+        "archive-summary-ready"
+    assert all(step["action"]["action_key"] in {
+        "index_archive", "summarize_archive"}
+        for package in (later_skill_target_history, later_skill_independent_history)
+        for step in package["steps"])
+    later_target_definition = import_acquired_package(
+        later_skill_target_history, resumed)
+    _run_to_fixpoint(resumed)
+    later_independent_definition = import_acquired_package(
+        later_skill_independent_history, resumed)
+    _run_to_fixpoint(resumed)
+    later_target_procedure_id = resumed.s.node(later_target_definition)["attrs"][
+        "procedure_id"]
+    later_bindings = [binding for binding in resumed.s.nodes("ProcedureProgramBinding")
+        if resumed.s.node(binding)["attrs"].get("target_procedure_id") ==
+        later_target_procedure_id and
+        resumed.s.node(binding)["attrs"].get("status") == "target_qualified" and
+        resumed.s.node(binding)["attrs"].get(
+            "binding_status") == "independently_qualified_local_procedure"]
+    assert len(later_bindings) == 1, {
+        "target_definition": resumed.s.node(later_target_definition)["attrs"],
+        "independent_definition": resumed.s.node(later_independent_definition)["attrs"],
+        "bindings": [resumed.s.node(binding)["attrs"]
+                     for binding in resumed.s.nodes("ProcedureProgramBinding")
+                     if resumed.s.node(binding)["attrs"].get(
+                         "target_procedure_id") == later_target_procedure_id],
+    }
+    later_binding = later_bindings[0]
+    later_qualification = resumed.inner.neighbours(
+        later_binding, "has_binding_qualification")[0]
+    later_qualification_attrs = resumed.s.node(later_qualification)["attrs"]
+    prior_family = resumed.inner.neighbours(
+        resumed_binding, "binds_procedure_family")[0]
+    prior_call_observations = []
+    for prior_action in resumed.inner.neighbours(resumed_call, "has_action_request"):
+        action_observations = resumed.inner.neighbours(
+            prior_action, "has_procedure_action_observation")
+        assert len(action_observations) == 1
+        observation = action_observations[0]
+        assert resumed.s.node(observation)["attrs"]["status"] == "verified"
+        prior_call_observations.append(observation)
+    assert len(prior_call_observations) == len(resumed_receipts)
+    assert {resumed.s.node(node)["attrs"]["sink_receipt_id"]
+            for node in prior_call_observations} == set(resumed_receipts)
+    assert set(later_qualification_attrs["target_task_pair"]) == {
+        "archive-post-reuse-summary-task-a", "archive-post-reuse-summary-task-b"}
+    assert later_qualification_attrs["target_local_history_count"] == 2
+    assert not resumed.inner.neighbours(later_binding, "binds_procedure_family")
+    post_reuse_learning = resumed.s.add_node("ProcedureLearningTransferEvaluation", {
+        "evaluation_id": "native-post-reuse-skill-acquisition-and-reload",
+        "status": "later_skill_acquired_from_post_reuse_state",
+        "prior_procedure_id": resumed_target_attrs["procedure_id"],
+        "prior_procedure_definition_node_id": resumed_target,
+        "prior_procedure_version_id": resumed_target_attrs.get(
+            "version_id", resumed_target_attrs.get("procedure_version_id")) or
+            f"definition:{resumed_target_attrs['procedure_id']}",
+        "prior_procedure_version_identity_basis":
+            "procedure_definition_id_fallback_no_explicit_version_field",
+        "prior_procedure_binding_id": resumed.s.node(resumed_binding)["attrs"][
+            "binding_id"],
+        "prior_procedure_call_id": resumed.s.node(resumed_call)["attrs"]["call_id"],
+        "prior_procedure_sink_receipts": tuple(resumed_receipts),
+        "post_reuse_state_key": post_reuse_start_state,
+        "later_skill_procedure_id": later_target_procedure_id,
+        "later_skill_operations": tuple(step[0] for step in later_skill_operations),
+        "later_skill_history_task_ids": (
+            "archive-post-reuse-summary-task-a",
+            "archive-post-reuse-summary-task-b"),
+        "later_skill_target_receipts": tuple(
+            step["action"]["sink_receipt_id"]
+            for step in later_skill_target_history["steps"]),
+        "later_skill_independent_receipts": tuple(
+            step["action"]["sink_receipt_id"]
+            for step in later_skill_independent_history["steps"]),
+        "later_skill_binding_id": resumed.s.node(later_binding)["attrs"][
+            "binding_id"],
+        "later_skill_qualification_task_pair": tuple(
+            later_qualification_attrs["target_task_pair"]),
+        "later_skill_replay_after_reload": False,
+        "teacher_access_during_later_acquisition": False,
+        "developer_supplied_target_binding": False,
+        "selective_withdrawal_control_complete": False,
+        "examples_without_abstraction_control_complete": False,
+        "fresh_learner_control_complete": False,
+        "unrelated_source_control_complete": False,
+        "human_effort_measurement_complete": False,
+        "evidence_origin": "reloaded_native_family_call_then_planner_acquisition",
+    })
+    resumed.inner.add_edge_unchecked(
+        resumed.agent, "has_procedure_learning_transfer_evaluation",
+        post_reuse_learning)
+    resumed.inner.add_edge_unchecked(
+        post_reuse_learning, "uses_acquired_procedure_family",
+        prior_family)
+    resumed.inner.add_edge_unchecked(
+        post_reuse_learning, "has_prior_procedure_definition", resumed_target)
+    for prior_source in resumed.inner.neighbours(prior_family, "has_source_procedure"):
+        resumed.inner.add_edge_unchecked(
+            post_reuse_learning, "uses_prior_family_source_procedure", prior_source)
+    for observation in prior_call_observations:
+        resumed.inner.add_edge_unchecked(
+            post_reuse_learning, "uses_prior_procedure_observation", observation)
+    resumed.inner.add_edge_unchecked(
+        post_reuse_learning, "has_prior_procedure_call", resumed_call)
+    resumed.inner.add_edge_unchecked(
+        post_reuse_learning, "uses_prior_procedure_binding", resumed_binding)
+    resumed.inner.add_edge_unchecked(
+        post_reuse_learning, "has_later_target_capability", later_target_definition)
+    resumed.inner.add_edge_unchecked(
+        post_reuse_learning, "uses_later_skill_qualification", later_qualification)
+    resumed.inner.add_edge_unchecked(
+        post_reuse_learning, "has_later_skill_training_history",
+        later_independent_definition)
+    post_reuse_checkpoint = tmp_path / "native-post-reuse-skill.graph"
+    resumed.save(post_reuse_checkpoint)
     resumed.close()
+
+    # Restore the later skill and its independent qualification, then invoke it
+    # through a fresh native call with fresh authorization and sink receipts.
+    post_reuse_resumed = WorldAdapter.load(post_reuse_checkpoint)
+    retained_learning = next(node for node in post_reuse_resumed.s.nodes(
+        "ProcedureLearningTransferEvaluation")
+        if post_reuse_resumed.s.node(node)["attrs"].get("evaluation_id") ==
+        "native-post-reuse-skill-acquisition-and-reload")
+    retained_later_binding = next(binding for binding in
+        post_reuse_resumed.s.nodes("ProcedureProgramBinding")
+        if post_reuse_resumed.s.node(binding)["attrs"].get("binding_id") ==
+        post_reuse_resumed.s.node(retained_learning)["attrs"][
+            "later_skill_binding_id"])
+    retained_later_procedure = post_reuse_resumed.inner.neighbours(
+        retained_later_binding, "has_target_procedure")[0]
+    retained_later_attrs = post_reuse_resumed.s.node(retained_later_procedure)["attrs"]
+    assert retained_later_attrs["procedure_id"] == later_target_procedure_id
+    assert post_reuse_resumed.s.node(retained_later_binding)["attrs"][
+        "status"] == "target_qualified"
+    later_world = {"state": retained_later_attrs["entry_state_key"]}
+    later_effects = {
+        (post_reuse_start_state, "index_archive"): "archive-indexed",
+        ("archive-indexed", "summarize_archive"): "archive-summary-ready",
+    }
+
+    def post_reuse_sink(current):
+        dispatching = [action for action in current.inner.neighbours(
+            current.agent, "has_action_request")
+            if current.s.node(action)["attrs"].get("status") == "dispatching"]
+        assert len(dispatching) == 1
+        attrs = current.s.node(dispatching[0])["attrs"]
+        transition = (later_world["state"], attrs["action_key"])
+        assert transition in later_effects, transition
+        later_world["state"] = later_effects[transition]
+
+    post_reuse_resumed._merge_seed_loaded_reflexes()
+    for operation in ("index_archive", "summarize_archive"):
+        route = f"post-reuse-later-skill:{operation}"
+        post_reuse_resumed.install_reflex(operation, term_to_json(Lit(True)), route)
+        post_reuse_resumed.register_reflex_response(route, post_reuse_sink)
+    post_reuse_mode = post_reuse_resumed.inner.neighbours(
+        post_reuse_resumed.agent, "has_network_mode_state")[0]
+    post_reuse_epoch = 920.0
+    post_reuse_resumed.inner.set_attr(post_reuse_mode, "epoch", post_reuse_epoch)
+    stale_later_actions = [action for action in post_reuse_resumed.inner.neighbours(
+        post_reuse_resumed.agent, "has_action_request")
+        if post_reuse_resumed.s.node(action)["attrs"].get("status") == "selected"]
+    for stale_action in stale_later_actions:
+        post_reuse_resumed.inner.set_attr(
+            stale_action, "status", "cancelled_stale_post_reuse_checkpoint_action")
+    post_reuse_call = post_reuse_resumed.s.add_node("ProcedureCallRequest", {
+        "call_id": "reloaded-post-reuse-novel-skill",
+        "task_context_id": "reloaded-post-reuse-novel-skill",
+        "status": "pending", "source_epoch": post_reuse_epoch,
+        "entry_state_key": retained_later_attrs["entry_state_key"],
+        "goal_state_key": retained_later_attrs["goal_state_key"],
+    })
+    post_reuse_resumed.inner.add_edge_unchecked(
+        post_reuse_resumed.agent, "has_procedure_call_request", post_reuse_call)
+    post_reuse_resumed.inner.add_edge_unchecked(
+        post_reuse_call, "calls_through_binding", retained_later_binding)
+    _run_to_fixpoint(post_reuse_resumed)
+    post_reuse_receipts = []
+    while post_reuse_resumed.s.node(post_reuse_call)["attrs"]["status"] == "running":
+        selected = [action for action in post_reuse_resumed.inner.neighbours(
+            post_reuse_call, "has_action_request")
+            if post_reuse_resumed.s.node(action)["attrs"].get("status") == "selected"]
+        assert len(selected) == 1
+        action = selected[0]
+        attrs = post_reuse_resumed.s.node(action)["attrs"]
+        assert attrs["action_key"] == later_skill_operations[len(post_reuse_receipts)][0]
+        authorization = post_reuse_resumed.s.add_node("ActionAuthorization", {
+            "status": "pending", "request_id": attrs["request_id"],
+            "action_key": attrs["action_key"], "sink_route": attrs["sink_route"],
+            "source_epoch": post_reuse_epoch,
+        })
+        post_reuse_resumed.inner.add_edge_unchecked(
+            action, "has_action_authorization", authorization)
+        fired_later_actions = post_reuse_resumed.fire_reflexes()
+        assert attrs["action_key"] in fired_later_actions
+        emitted = post_reuse_resumed.s.node(action)["attrs"]
+        assert emitted["status"] == "emitted"
+        assert post_reuse_resumed.s.node(authorization)["attrs"]["status"] == "consumed"
+        post_reuse_receipts.append(emitted["sink_receipt_id"])
+        observation = post_reuse_resumed.s.add_node("ProcedureActionObservation", {
+            "status": "verified", "action_request_id": attrs["request_id"],
+            "sink_receipt_id": emitted["sink_receipt_id"],
+            "source_epoch": post_reuse_epoch,
+            "observed_state_key": later_world["state"],
+        })
+        post_reuse_resumed.inner.add_edge_unchecked(
+            action, "has_procedure_action_observation", observation)
+        _run_to_fixpoint(post_reuse_resumed)
+    assert post_reuse_resumed.s.node(post_reuse_call)["attrs"]["status"] == "completed"
+    assert later_world["state"] == retained_later_attrs["goal_state_key"]
+    assert len(post_reuse_receipts) == len(set(post_reuse_receipts)) == 2
+    post_reuse_resumed.inner.set_attr(retained_learning, "status",
+                                      "later_skill_replayed_after_reload")
+    post_reuse_resumed.inner.set_attr(retained_learning, "later_skill_replay_after_reload", True)
+    post_reuse_resumed.inner.set_attr(
+        retained_learning, "later_skill_replay_call_id",
+        post_reuse_resumed.s.node(post_reuse_call)["attrs"]["call_id"])
+    post_reuse_resumed.inner.set_attr(
+        retained_learning, "later_skill_replay_receipts", tuple(post_reuse_receipts))
+    post_reuse_resumed.inner.add_edge_unchecked(
+        retained_learning, "has_reloaded_later_skill_call", post_reuse_call)
+    assert post_reuse_resumed.inner.neighbours(
+        retained_learning, "has_prior_procedure_call")
+    assert post_reuse_resumed.inner.neighbours(
+        retained_learning, "uses_prior_procedure_binding")
+    post_reuse_final_checkpoint = tmp_path / "native-post-reuse-skill-final.graph"
+    post_reuse_resumed.save(post_reuse_final_checkpoint)
+    post_reuse_resumed.close()
+    post_reuse_verified = WorldAdapter.load(post_reuse_final_checkpoint)
+    verified_learning = next(node for node in post_reuse_verified.s.nodes(
+        "ProcedureLearningTransferEvaluation")
+        if post_reuse_verified.s.node(node)["attrs"].get("evaluation_id") ==
+        "native-post-reuse-skill-acquisition-and-reload")
+    verified_learning_attrs = post_reuse_verified.s.node(verified_learning)["attrs"]
+    assert verified_learning_attrs["status"] == "later_skill_replayed_after_reload"
+    assert verified_learning_attrs["later_skill_replay_after_reload"] is True
+    assert len(verified_learning_attrs["later_skill_replay_receipts"]) == 2
+    assert verified_learning_attrs["prior_procedure_version_id"]
+    assert verified_learning_attrs["prior_procedure_version_identity_basis"] == \
+        "procedure_definition_id_fallback_no_explicit_version_field"
+    assert len(post_reuse_verified.inner.neighbours(
+        verified_learning, "uses_prior_procedure_observation")) == 2
+    assert len(post_reuse_verified.inner.neighbours(
+        verified_learning, "uses_prior_family_source_procedure")) == 2
+    assert verified_learning_attrs["teacher_access_during_later_acquisition"] is False
+    assert verified_learning_attrs["selective_withdrawal_control_complete"] is False
+    post_reuse_verified.close()
 
     adapter.inner.set_attr(mode, "epoch", 24.0)
     world["state"] = "s0"
