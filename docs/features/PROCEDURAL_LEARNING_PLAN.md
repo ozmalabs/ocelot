@@ -31,6 +31,17 @@ acquired ambiguity-abstention control, the full planner module passed on commit
 shared child fork/close overhead separately; its focused acquired lifecycle
 passed on `00bc25a6` (`1 passed in 868.23s`). Native extension SHA-256:
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
+The latest acquired-lifecycle run partitions six copy-on-write children: one
+independent-local archive branch child and five parent-failure controls. The
+local child records 52 rule-progress steps in 4.856s and net growth of 74
+nodes/170 edges. The other controls record 33 steps in 14.743s and net growth
+of 45 nodes/165 edges. Across all six, fork/close took 0.03702s/0.00020s and
+the children added 119 nodes/335 edges; initial COW forks added no graph
+nodes or edges. The local child is an independently measured local-arm slice,
+but is not yet integrated into the paired per-arm work sum. Other mutation
+costs, teacher/human effort and full-work accounting remain open. The focused
+test passed in 893.93s against working-tree base `daddc439`; the full module
+has not been rerun after this instrumentation.
 
 **Next:** repeat acquired expanded-revision transfer on additional held-out
 targets against matched independent-local controls, with a paired per-plan
@@ -6267,3 +6278,33 @@ a simplified procedure family; its savings cannot be applied to expanded
 branch revisions. Next, measure repeated acquired expanded-revision transfer
 with matched local controls and the same per-plan cost ledger. Keep
 teacher/human effort as a separate unmeasured term until paired.
+
+#### Attribute copy-on-write branch child work, 2026-12-16
+
+The acquired branch comparison now records fork time, close time, rule-fixpoint
+steps/time and net graph growth for each child. It covers archive combined-
+parent failure, the archive independent-local branch, ledger and specimen
+combined-parent failures, and both blocked cell parent controls. All six forks
+shared the parent graph with zero fork-time node or edge growth. Across all six,
+the children added 119 nodes and 335 edges; forks took 0.03702s and closes
+0.00020s. The archive independent-local child accounts for 52 rule-progress
+steps in 4.856s and +74 nodes/+170 edges. The other five parent-failure
+controls account for 33 steps in 14.743s and +45 nodes/+165 edges.
+
+The local child is a measured independent-local arm slice, but it is not yet
+joined into the paired per-arm work sum. The five failure-control children are
+reported separately as fixture/control work. Rule-progress timing measures
+only the wrapped fixpoint calls; other graph mutation and teacher/human costs
+remain unmeasured. The five-target action totals and their 12-action
+source-family deficit are unchanged.
+
+Validation: the focused acquired lifecycle passed on working-tree base
+`daddc439` (`1 passed in 893.93s`) with native extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
+Artifact:
+`/tmp/pytest-of-matt/pytest-1757/test_native_acquired_source_pr0/acquired_archive_local_branch_control.json`.
+Python compilation and `git diff --check` passed. The planner module has not
+been rerun after this instrumentation. Next, join this local-arm cost slice to
+the paired additive ledger, measure other local/source construction and graph
+work on additional held-out targets, and keep teacher and human work separate
+until measured.

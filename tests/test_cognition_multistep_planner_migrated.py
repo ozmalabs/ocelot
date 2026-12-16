@@ -1437,6 +1437,18 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     from substrate.jsonio import term_to_json
     from substrate.world_adapter import ActionObservationResult, WorldAdapter
 
+    _raw_run_to_fixpoint = globals()["_run_to_fixpoint"]
+
+    def _run_to_fixpoint(current):
+        started = perf_counter()
+        progress_steps = _raw_run_to_fixpoint(current)
+        wall_seconds = perf_counter() - started
+        child_work = getattr(current, "_acquired_branch_child_work", None)
+        if child_work is not None:
+            child_work["rule_progress_steps"] += progress_steps
+            child_work["rule_progress_wall_seconds"] += wall_seconds
+        return progress_steps
+
     def fork_world_adapter(adapter):
         started = perf_counter()
         child = _fork_world_adapter(adapter)
@@ -3770,6 +3782,44 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
 
     from domains.world_adapter_cow import fork_world_adapter
     from time import perf_counter
+
+    acquired_branch_child_work = []
+
+    def fork_branch_adapter(parent, scope):
+        parent_size = (parent.s.node_count(), parent.s.edge_count())
+        started = perf_counter()
+        child = fork_world_adapter(parent)
+        fork_wall_seconds = perf_counter() - started
+        child_size = (child.s.node_count(), child.s.edge_count())
+        record = {
+            "scope": scope,
+            "fork_wall_seconds": fork_wall_seconds,
+            "fork_graph_node_delta": child_size[0] - parent_size[0],
+            "fork_graph_edge_delta": child_size[1] - parent_size[1],
+            "fork_child_initial_node_count": child_size[0],
+            "fork_child_initial_edge_count": child_size[1],
+            "fork_graph_storage_scope": "copy-on-write shared graph baseline",
+            "rule_progress_steps": 0,
+            "rule_progress_wall_seconds": 0.0,
+            "closed": False,
+        }
+        child._acquired_branch_child_work = record
+        acquired_branch_child_work.append(record)
+        return child
+
+    def close_branch_adapter(child):
+        record = child._acquired_branch_child_work
+        final_size = (child.s.node_count(), child.s.edge_count())
+        record["child_graph_node_delta"] = (
+            final_size[0] - record["fork_child_initial_node_count"])
+        record["child_graph_edge_delta"] = (
+            final_size[1] - record["fork_child_initial_edge_count"])
+        record.pop("fork_child_initial_node_count")
+        record.pop("fork_child_initial_edge_count")
+        close_started = perf_counter()
+        child.close()
+        record["close_wall_seconds"] = perf_counter() - close_started
+        record["closed"] = True
 
     def invoke_frozen_simplification_case(binding, model_id, action_prefix,
                                           context_id, epoch, scenario, procedure_kind,
@@ -9345,7 +9395,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "archive-revision-warmup-and-blocked", 302.0, True,
         task_context_id="archive-frozen-warmup-and-blocked", expect_branch=True,
         warmup_required=True)
-    archive_combined_parent_child = fork_world_adapter(branch_adapter)
+    archive_combined_parent_child = fork_branch_adapter(
+        branch_adapter, "archive_combined_parent_failure_control")
     archive_parent_blocked = invoke_acquired_revision(
         "archive-parent-blocked", 85.0, True,
         path_binding=archive_parent_bindings[0],
@@ -9365,13 +9416,14 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             for action in archive_combined_parent)
     finally:
         branch_adapter = archive_base_adapter
-        archive_combined_parent_child.close()
+        close_branch_adapter(archive_combined_parent_child)
 
     # Run the independently qualified archive branch on the same four
     # scenarios as the source-family revision. Disable only the family binding
     # in a copy-on-write fork; this keeps the family-backed result intact and
     # ensures the local arm cannot silently use the transferred qualification.
-    archive_local_only_child = fork_world_adapter(branch_adapter)
+    archive_local_only_child = fork_branch_adapter(
+        branch_adapter, "archive_independent_local_branch_control")
     archive_base_adapter = branch_adapter
     try:
         branch_adapter = archive_local_only_child
@@ -9452,7 +9504,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         assert len(archive_local_only_receipts) == 4 * target_count + 2
     finally:
         branch_adapter = archive_base_adapter
-        archive_local_only_child.close()
+        close_branch_adapter(archive_local_only_child)
     archive_local_only_evaluation = branch_adapter.s.add_node(
         "ProcedureRevisionEvaluation", {
             "evaluation_id": "archive-acquired-revision-local-only-four-context-control",
@@ -10225,7 +10277,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "ledger-revision-warmup-and-blocked", 312.0, True,
         qualification_mode="source_family",
         task_context_id="ledger-frozen-warmup-and-blocked", warmup_required=True)
-    ledger_combined_parent_child = fork_world_adapter(branch_adapter)
+    ledger_combined_parent_child = fork_branch_adapter(
+        branch_adapter, "ledger_combined_parent_failure_control")
     parent_blocked_actions = invoke_ledger(
         "ledger-parent-blocked", 116.0, True, qualification_mode="source_family",
         task_context_id="ledger-frozen-recovered", path_binding=ledger_parent_bindings[0],
@@ -10244,7 +10297,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             for action in ledger_combined_parent)
     finally:
         branch_adapter = ledger_base_adapter
-        ledger_combined_parent_child.close()
+        close_branch_adapter(ledger_combined_parent_child)
     assert branch_adapter.s.node(ledger_parent_bindings[0])["attrs"]["status"] == \
         "revoked_verified_failure"
     assert [branch_adapter.s.node(action)["attrs"]["action_key"]
@@ -10858,7 +10911,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "specimen-revision-warmup-and-blocked", 322.0, True,
         binding=specimen_main_bindings[0],
         context_id="specimen-frozen-warmup-and-blocked", warmup_required=True)
-    specimen_combined_parent_child = fork_world_adapter(branch_adapter)
+    specimen_combined_parent_child = fork_branch_adapter(
+        branch_adapter, "specimen_combined_parent_failure_control")
     specimen_parent_blocked = invoke_specimen(
         "specimen-parent-blocked", 175.0, True, binding=specimen_parent_bindings[0],
         context_id="specimen-frozen-recovered",
@@ -10876,7 +10930,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             for action in specimen_combined_parent)
     finally:
         branch_adapter = specimen_base_adapter
-        specimen_combined_parent_child.close()
+        close_branch_adapter(specimen_combined_parent_child)
     assert branch_adapter.s.node(specimen_parent_bindings[0])["attrs"]["status"] == \
         "revoked_verified_failure"
     assert len(specimen_normal) == len(specimen_program)
@@ -11168,7 +11222,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                     for action in parent_result["actions"]][0] == "prepare_cell"
             cell_parent_results.append(parent_result)
         else:
-            parent_failure_child = fork_world_adapter(branch_adapter)
+            parent_failure_child = fork_branch_adapter(
+                branch_adapter, f"cell_parent_failure_control:{name}")
             base_adapter = branch_adapter
             try:
                 branch_adapter = parent_failure_child
@@ -11181,7 +11236,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
                 cell_parent_results.append(parent_result)
             finally:
                 branch_adapter = base_adapter
-                parent_failure_child.close()
+                close_branch_adapter(parent_failure_child)
         source_result = invoke_cell(
             f"{context}:source-revision", 230.0 + case_index,
             binding=cell_main_bindings[0], block_first=blocked,
@@ -11851,6 +11906,72 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert paired_five_target_costs["source_family_total_measured_actions"] == 151
     assert paired_five_target_costs["independent_local_total_measured_actions"] == 139
     assert paired_five_target_costs["source_family_minus_independent_local_actions"] == 12
+    expected_acquired_branch_child_scopes = {
+        "archive_combined_parent_failure_control",
+        "archive_independent_local_branch_control",
+        "ledger_combined_parent_failure_control",
+        "specimen_combined_parent_failure_control",
+        "cell_parent_failure_control:blocked-first",
+        "cell_parent_failure_control:warmup-and-blocked",
+    }
+    assert {record["scope"] for record in acquired_branch_child_work} == \
+        expected_acquired_branch_child_scopes
+    assert all(record["closed"] for record in acquired_branch_child_work)
+    assert all(record["rule_progress_steps"] > 0
+               for record in acquired_branch_child_work)
+    assert all(record["fork_graph_node_delta"] ==
+               record["fork_graph_edge_delta"] == 0
+               for record in acquired_branch_child_work)
+    independent_local_archive_child = next(
+        record for record in acquired_branch_child_work
+        if record["scope"] == "archive_independent_local_branch_control")
+    other_branch_control_children = [
+        record for record in acquired_branch_child_work
+        if record is not independent_local_archive_child]
+    local_branch_artifact["paired_copy_on_write_child_work"] = {
+        "items": tuple(acquired_branch_child_work),
+        "fork_wall_seconds": sum(record["fork_wall_seconds"]
+                                  for record in acquired_branch_child_work),
+        "close_wall_seconds": sum(record["close_wall_seconds"]
+                                   for record in acquired_branch_child_work),
+        "child_graph_node_delta": sum(record["child_graph_node_delta"]
+                                       for record in acquired_branch_child_work),
+        "child_graph_edge_delta": sum(record["child_graph_edge_delta"]
+                                       for record in acquired_branch_child_work),
+        "rule_progress_steps": sum(record["rule_progress_steps"]
+                                    for record in acquired_branch_child_work),
+        "rule_progress_wall_seconds": sum(
+            record["rule_progress_wall_seconds"]
+            for record in acquired_branch_child_work),
+        "independent_local_archive_branch_child":
+            dict(independent_local_archive_child),
+        "other_parent_failure_control_child_totals": {
+            "count": len(other_branch_control_children),
+            "child_graph_node_delta": sum(
+                record["child_graph_node_delta"]
+                for record in other_branch_control_children),
+            "child_graph_edge_delta": sum(
+                record["child_graph_edge_delta"]
+                for record in other_branch_control_children),
+            "rule_progress_steps": sum(
+                record["rule_progress_steps"]
+                for record in other_branch_control_children),
+            "rule_progress_wall_seconds": sum(
+                record["rule_progress_wall_seconds"]
+                for record in other_branch_control_children),
+            "fork_wall_seconds": sum(
+                record["fork_wall_seconds"]
+                for record in other_branch_control_children),
+            "close_wall_seconds": sum(
+                record["close_wall_seconds"]
+                for record in other_branch_control_children),
+        },
+        "scope": (
+            "six explicitly forked archive, ledger, specimen and cell branch "
+            "controls; records child graph growth, fork/close and rule-fixpoint "
+            "wall time; mutation cost and teacher/human effort remain unmeasured"),
+        "full_work_accounting_complete": False,
+    }
     local_branch_artifact["paired_five_target_branch_action_costs"] = (
         paired_five_target_costs)
     local_branch_artifact_path.write_text(json.dumps(
