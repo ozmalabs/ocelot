@@ -25,11 +25,11 @@ now resolves its prior family binding from target model, entry and goal using
 the graph's evidence-derived resolver, with competing eligible archive
 bindings isolated for this test; the control routes remain fixture-supplied.
 This is graph-based retrieval from qualified experience, not planner discovery
-from raw examples or selection among competing procedures. The full planner
-module passed on commit `947a772b` (`66 passed in 900.06s`). The repeated
-11-target ledger now records shared child fork/close overhead separately; its
-focused acquired lifecycle passed on `00bc25a6` (`1 passed in 868.23s`). Native
-extension SHA-256:
+from raw examples or selection among competing procedures. After adding the
+acquired ambiguity-abstention control, the full planner module passed on commit
+`f00e4bb6` (`66 passed in 938.23s`). The repeated 11-target ledger now records
+shared child fork/close overhead separately; its focused acquired lifecycle
+passed on `00bc25a6` (`1 passed in 868.23s`). Native extension SHA-256:
 `4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
 
 **Next:** repeat acquired expanded-revision transfer on additional held-out
@@ -251,10 +251,9 @@ Validation after adding evidence-derived retrieval:
 tests/test_cognition_multistep_planner_migrated.py::test_simplification_promotion_requires_native_heldout_sink_runs`
 -> `5 passed in 9.78s`; the preserved-relation parameter passed alone in
 `6.85s`. Python compilation and `git diff --check` passed. The full planner
-module passed immediately before this ambiguity-control addition on commit
-`947a772b` (`66 passed in 900.06s`) with native extension SHA-256
-`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`; it has
-not been rerun after the current addition.
+module then passed on commit `f00e4bb6` (`66 passed in 938.23s`) with native
+extension SHA-256
+`4030544d5042a38a9e22c66aaa97f3388669ac56ec0ada606be7280036ca1c6f`.
 
 **Fresh examples-only later-learning control:** from a clean seeded learner,
 the fixture retains four raw source action/authorization/observation examples
