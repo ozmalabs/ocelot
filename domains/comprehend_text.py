@@ -677,6 +677,198 @@ def _graph_discourse_binding_available(agent: Any, discourse_scope=None) -> bool
     return False
 
 
+def _clean_action_surface(element: dict) -> str:
+    return str((element or {}).get("surface") or "").strip(" \t\r\n.,;:?!'\"“”‘’")
+
+
+def _action_argument_analysis(elements: list, first_index: int,
+                              predicate_indices: list,
+                              rel: dict | None = None) -> dict:
+    """Project a directive's argument span into neutral target candidates.
+
+    The adapter preserves every nominal/pronominal candidate in reading order
+    and reports the structurally selected head separately. A function pronoun
+    followed by a content nominal is a determiner/modifier, not the nominal
+    head; a standalone pronoun remains a typed reference. Coordination between
+    competing argument candidates is preserved as ambiguity rather than being
+    silently collapsed to the leftmost token. No phrase or pronoun word-list
+    is consulted here: only the parsed relation roles, POS and order.
+    """
+    rel = rel or {}
+    action_pred = set(predicate_indices or ())
+    phrase_indices: list[int] = []
+    coordinated = False
+    seen_nominal = False
+    i = first_index + 1
+    while i < len(elements):
+        element = elements[i] or {}
+        role = str(element.get("role") or "").lower()
+        pos = str(element.get("pos") or "").lower()
+        if i in action_pred and i != first_index:
+            break
+        if role == "function" and pos in {
+                "preposition", "postposition", "complementizer", "particle"}:
+            break
+        if role == "function" and pos == "conjunction":
+            j = i + 1
+            while (j < len(elements)
+                   and str((elements[j] or {}).get("role") or "").lower()
+                   == "function"
+                   and str((elements[j] or {}).get("pos") or "").lower()
+                   in {"determiner", "pronoun"}):
+                # A possessive determiner belongs to the following nominal;
+                # a standalone pronoun is itself a coordinated candidate.
+                if str((elements[j] or {}).get("pos") or "").lower() == "pronoun":
+                    break
+                j += 1
+            nxt = elements[j] if j < len(elements) else None
+            nrole = str((nxt or {}).get("role") or "").lower()
+            npos = str((nxt or {}).get("pos") or "").lower()
+            if ((nrole == "content" and npos in {"noun", "name"})
+                    or (nrole == "function" and npos == "pronoun")):
+                coordinated = True
+                i += 1
+                continue
+            break
+        if role == "content" and pos == "adv":
+            nxt = elements[i + 1] if i + 1 < len(elements) else None
+            nrole = str((nxt or {}).get("role") or "").lower()
+            npos = str((nxt or {}).get("pos") or "").lower()
+            if nrole == "content" and npos in {"noun", "name", "adj"}:
+                phrase_indices.append(i)
+                i += 1
+                continue
+            break
+        if role == "gap" and pos == "by-position":
+            phrase_indices.append(i)
+            i += 1
+            continue
+        if role == "content" and pos == "verb" and i != first_index:
+            nxt = elements[i + 1] if i + 1 < len(elements) else None
+            nrole = str((nxt or {}).get("role") or "").lower()
+            npos = str((nxt or {}).get("pos") or "").lower()
+            # A content verb after a nominal phrase is an adjunct/next clause
+            # head when it introduces a following function phrase (for
+            # example "... understanding using the failed turn"). A lone
+            # trailing verb remains an admissible sparse-POS nominal head.
+            if seen_nominal and (nxt is None or (
+                    nrole == "function"
+                    and npos in {"determiner", "pronoun", "preposition",
+                                 "postposition", "conjunction", "particle"})):
+                break
+            phrase_indices.append(i)
+            i += 1
+            continue
+        if role in {"content", "function", "gap"}:
+            phrase_indices.append(i)
+            if role == "content" and pos in {"noun", "name"}:
+                seen_nominal = True
+            i += 1
+            continue
+        break
+
+    # Preserve every nominal/pronominal candidate in the directive's argument
+    # region (the direct phrase and any postnominal phrase), in reading order.
+    candidates: list[dict] = []
+    nominal_rank = 0
+    for index in range(first_index + 1, len(elements)):
+        if index in action_pred and index != first_index:
+            continue
+        element = elements[index] or {}
+        role = str(element.get("role") or "").lower()
+        pos = str(element.get("pos") or "").lower()
+        surface = _clean_action_surface(element)
+        if not surface:
+            continue
+        if role == "content" and pos in {"noun", "name"}:
+            nominal_rank += 1
+            candidates.append({
+                "surface": surface,
+                "surface_lower": surface.casefold(),
+                "role": role,
+                "pos": pos,
+                "order": index,
+                "nominal_rank": nominal_rank,
+                "structural_role": "nominal",
+                "selected": 0,
+            })
+        elif role == "function" and pos == "pronoun":
+            candidates.append({
+                "surface": surface,
+                "surface_lower": surface.casefold(),
+                "role": role,
+                "pos": pos,
+                "order": index,
+                "nominal_rank": 0,
+                "structural_role": "pronominal_reference",
+                "selected": 0,
+            })
+    if not any(c["nominal_rank"] for c in candidates):
+        # Sparse POS can mark a nominal head as a verb. Preserve that head as a
+        # candidate only when no clear nominal exists in the argument region,
+        # and keep the existing reading-order selection fallback intact.
+        fallback_rank = 0
+        for index in phrase_indices:
+            element = elements[index] or {}
+            role = str(element.get("role") or "").lower()
+            pos = str(element.get("pos") or "").lower()
+            surface = _clean_action_surface(element)
+            if not surface:
+                continue
+            if (role == "content" and pos in {"verb", "adj"}) or role == "gap":
+                fallback_rank += 1
+                candidates.append({
+                    "surface": surface,
+                    "surface_lower": surface.casefold(),
+                    "role": role,
+                    "pos": pos,
+                    "order": index,
+                    "nominal_rank": fallback_rank,
+                    "structural_role": "nominal_fallback",
+                    "selected": 0,
+                })
+        candidates.sort(key=lambda row: int(row.get("order") or 0))
+
+    # Direct-phrase nominal heads in preference order (rightmost nominal is
+    # the compound head, matching the existing sparse-POS head convention).
+    phrase_nominals = [
+        index for index in phrase_indices
+        if str((elements[index] or {}).get("role") or "").lower() == "content"
+        and str((elements[index] or {}).get("pos") or "").lower() in {"noun", "name"}
+    ]
+    if not phrase_nominals:
+        phrase_nominals = [
+            index for index in phrase_indices
+            if str((elements[index] or {}).get("role") or "").lower() == "content"
+            and str((elements[index] or {}).get("pos") or "").lower() == "verb"
+        ]
+    if not phrase_nominals:
+        phrase_nominals = [
+            index for index in phrase_indices
+            if str((elements[index] or {}).get("role") or "").lower() == "gap"
+        ]
+    phrase_pronouns = [
+        index for index in phrase_indices
+        if str((elements[index] or {}).get("role") or "").lower() == "function"
+        and str((elements[index] or {}).get("pos") or "").lower() == "pronoun"
+    ]
+    ambiguous = bool(
+        coordinated and (len(phrase_nominals) >= 2
+                         or (phrase_nominals and phrase_pronouns)))
+    return {
+        "phrase_indices": phrase_indices,
+        "coordinated": coordinated,
+        "ambiguous": ambiguous,
+        "phrase_nominals": phrase_nominals,
+        "phrase_pronouns": phrase_pronouns,
+        "candidates": candidates,
+        "anaphoric_target": next(
+            (e for e in rel.get("obliques", [])
+             if e.get("role") == "function" and e.get("pos") == "pronoun"),
+            None),
+    }
+
+
 def _language_adapter_evidence(agent: Any, frame: Optional[dict], rel: Optional[dict],
                                *, kind: str, discourse_scope=None) -> dict[str, Any]:
     """Emit semantic evidence consumed by graph grounding/arbitration.
@@ -1438,114 +1630,132 @@ def _language_adapter_evidence(agent: Any, frame: Optional[dict], rel: Optional[
                     evidence["social_act_evidence"] = (
                         "addressed_attention_request")
             first_index = predicate_indices[0]
-            # A typed anaphoric complement outranks an intervening gerund
-            # predicate ("stop working on that"): the pronoun is the action's
-            # unresolved target, while the gerund remains part of the action
-            # phrase. Otherwise use the first typed content argument, skipping
-            # adjectival modifiers; this keeps a noun head ("first concern")
-            # rather than its prenominal modifier as the target.
-            anaphoric_target = next(
-                (e for e in rel.get("obliques", [])
-                 if e.get("role") == "function" and e.get("pos") == "pronoun"),
-                None)
-            target_element = anaphoric_target or next(
-                (e for e in elements[first_index + 1:]
-                 if ((e.get("role") == "content" and e.get("pos") != "adj")
-                     or (e.get("role") == "function"
-                         and e.get("pos") == "pronoun"))
-                 and str(e.get("surface") or "").strip(".,;:?!")),
-                None)
-            if (target_element is not None and anaphoric_target is None
-                    and target_element.get("pos") != "pronoun"):
-                # Resolve the argument head inside the action's own clause.
-                # Sparse POS can tag the head of a noun compound as a verb
-                # when it follows a noun modifier ("open the north gate").
-                # The held action-head faculty has already selected the
-                # predicate; among the remaining nominal heads before the next
-                # clause/function boundary, the rightmost noun-like element is
-                # the argument head, even if POS marks that token `verb` but
-                # did not select it as another action predicate.
-                target_start = elements.index(target_element)
-                action_predicate_set = set(predicate_indices)
-                target_end = next(
-                    (i for i in range(first_index + 1, len(elements))
-                     if (elements[i].get("pos") in {
-                             "conjunction", "preposition", "postposition"}
-                         or (elements[i].get("pos") == "adv"
-                             and str(elements[i].get("surface") or "")
-                             .strip(".,;:?!").lower()
-                             in _ACTION_SEQUENCE_CONNECTORS)
-                         or (i in action_predicate_set and i != first_index))),
-                    len(elements))
-                argument_heads = [
-                    i for i in range(max(first_index + 1, target_start), target_end)
-                    if elements[i].get("role") == "content"
-                    and elements[i].get("pos") in {"noun", "verb", "name"}
-                    and i not in action_predicate_set
+            # Preserve every nominal/pronominal candidate and its structural
+            # role before committing a referent. A function pronoun that
+            # precedes a content nominal is a determiner/modifier rather than
+            # the nominal head; a standalone pronoun remains a typed
+            # reference; coordinated competing candidates are preserved as
+            # ambiguity instead of being silently collapsed.
+            action_predicate_set = set(predicate_indices)
+            analysis = _action_argument_analysis(
+                elements, first_index, predicate_indices, rel)
+            candidates = analysis["candidates"]
+            for candidate in candidates:
+                candidate["selected"] = 0
+            anaphoric_target = analysis.get("anaphoric_target")
+            target_element = None
+            target_index = None
+            target_phrase_indices = list(analysis["phrase_indices"])
+            if anaphoric_target is not None:
+                # Keep the existing typed oblique anaphor precedence. The
+                # graph-resident learned binding can later replace it when its
+                # evidence identifies a nominal candidate.
+                target_element = anaphoric_target
+            elif analysis.get("ambiguous"):
+                candidate_indices = sorted(
+                    set(analysis["phrase_nominals"])
+                    | set(analysis["phrase_pronouns"]))
+                alternatives = [
+                    _clean_action_surface(elements[i])
+                    for i in candidate_indices
+                    if _clean_action_surface(elements[i])
                 ]
-                if argument_heads:
-                    target_element = elements[argument_heads[-1]]
+                focus = " or ".join(alternatives) or "the intended target"
+                evidence.update({
+                    "referent_status": "unresolved",
+                    "repair_evidence": "ambiguous_action_target",
+                    "repair_focus": focus,
+                    "action_target_alternatives": alternatives,
+                })
+            elif analysis["phrase_nominals"]:
+                target_element = elements[analysis["phrase_nominals"][-1]]
+            elif analysis["phrase_pronouns"]:
+                target_element = elements[analysis["phrase_pronouns"][0]]
+            else:
+                target_element = next(
+                    (e for e in elements[first_index + 1:]
+                     if ((e.get("role") == "content"
+                          and e.get("pos") != "adj")
+                         or (e.get("role") == "function"
+                             and e.get("pos") == "pronoun"))
+                     and str(e.get("surface") or "").strip(".,;:?!")),
+                    None)
             if target_element is not None:
                 target_index = elements.index(target_element)
-                target_head = str(target_element.get("surface") or "").strip(
-                    ".,;:?!")
+                target_head = _clean_action_surface(target_element)
                 target = target_head
+                phrase_start = target_index
+                phrase_end = target_index
+                if target_phrase_indices and target_index in target_phrase_indices:
+                    phrase_start = min(target_phrase_indices)
+                    phrase_end = max(target_phrase_indices)
                 if (anaphoric_target is None
                         and target_element.get("pos") != "pronoun"):
-                    # Keep prenominal content when repairing a sparse-POS head
-                    # ("north gate" -> head `gate`). The action Goal needs the
-                    # full argument phrase; the separately recorded head makes
-                    # the adapter's disambiguation inspectable without
-                    # throwing away modifier evidence used by grounding.
-                    phrase_start = target_start
-                    for index in range(target_start - 1, first_index, -1):
-                        element = elements[index]
-                        if (element.get("role") == "content"
-                                and element.get("pos") == "adj"):
-                            phrase_start = index
-                            continue
-                        if (element.get("role") == "function"
-                                and element.get("pos") == "determiner"):
-                            phrase_start = index
-                            continue
-                        break
                     phrase_parts = []
-                    for index, element in enumerate(
-                            elements[phrase_start:target_index + 1],
-                            start=phrase_start):
-                        if (element.get("role") == "content"
-                                and element.get("pos")
-                                in {"noun", "adj", "name", "verb"}
-                                and index not in action_predicate_set):
-                            part = str(element.get("surface") or "").strip(
-                                ".,;:?!")
-                            if part:
-                                phrase_parts.append(part)
+                    target_surface_parts = []
+                    for index in range(
+                            phrase_start, min(phrase_end, target_index) + 1):
+                        element = elements[index]
+                        role = str(element.get("role") or "").lower()
+                        pos = str(element.get("pos") or "").lower()
+                        part = _clean_action_surface(element)
+                        if not part or (index in action_predicate_set
+                                        and index != first_index):
+                            continue
+                        if role == "content" and pos in {
+                                "noun", "adj", "adv", "name", "verb"}:
+                            phrase_parts.append(part)
+                            target_surface_parts.append(part)
+                        elif role == "gap":
+                            phrase_parts.append(part)
+                            target_surface_parts.append(part)
+                        elif (role == "function"
+                              and pos in {"determiner", "pronoun"}):
+                            # Possessive determiners belong to the source
+                            # surface but not the semantic target phrase.
+                            target_surface_parts.append(part)
+                    # The nominal head itself is always the anchor even when
+                    # sparse POS labelled it a verb or gap.
+                    if target_head and target_head not in phrase_parts:
+                        phrase_parts.append(target_head)
+                    if target_head and target_head not in target_surface_parts:
+                        target_surface_parts.append(target_head)
                     if phrase_parts:
-                        target = " ".join(part for part in phrase_parts if part)
-                        modifiers = phrase_parts[:-1]
+                        target = " ".join(
+                            part for part in phrase_parts if part)
+                        modifiers = [part for part in phrase_parts[:-1] if part]
                         if modifiers:
                             evidence["action_target_modifiers"] = modifiers
-                        # Keep the parsed nominal's source-language surface
-                        # separately from its normalized semantic target. The
-                        # native goal stores the latter; realization may use
-                        # the former to preserve determiners such as "the".
-                        target_surface_parts = []
-                        for element in elements[phrase_start:target_index + 1]:
-                            if (element.get("role") == "content"
-                                    and element.get("pos") in {
-                                        "noun", "adj", "name", "verb"}
-                                    or element.get("role") == "function"
-                                    and element.get("pos") == "determiner"):
-                                part = str(element.get("surface") or "").strip(
-                                    ".,;:?!")
-                                if part:
-                                    target_surface_parts.append(part)
-                        if target_surface_parts:
-                            evidence["action_target_surface"] = " ".join(
-                                target_surface_parts)
+                    if target_surface_parts:
+                        evidence["action_target_surface"] = " ".join(
+                            part for part in target_surface_parts if part)
                 evidence["action_target"] = target
                 evidence["action_target_head"] = target_head
+                evidence["action_target_role"] = str(
+                    target_element.get("role") or "").lower()
+                evidence["action_target_pos"] = str(
+                    target_element.get("pos") or "").lower()
+                evidence["action_target_order"] = target_index
+                selected_candidate = next(
+                    (candidate for candidate in candidates
+                     if int(candidate.get("order") or 0) == target_index),
+                    None)
+                if selected_candidate is not None:
+                    selected_candidate["selected"] = 1
+                    evidence["action_target_nominal_rank"] = int(
+                        selected_candidate.get("nominal_rank") or 0)
+                else:
+                    candidates.append({
+                        "surface": target,
+                        "surface_lower": target.casefold(),
+                        "role": evidence["action_target_role"],
+                        "pos": evidence["action_target_pos"],
+                        "order": target_index,
+                        "nominal_rank": 0,
+                        "structural_role": "selected_target",
+                        "selected": 1,
+                    })
+                    evidence["action_target_nominal_rank"] = 0
                 # Preserve an explicitly unresolved target as neutral adapter
                 # evidence. This is narrower than treating every parser gap as
                 # a missing referent (well-formed commands also carry benign
@@ -1561,8 +1771,7 @@ def _language_adapter_evidence(agent: Any, frame: Optional[dict], rel: Optional[
                         "repair_evidence": "unresolved_action_target",
                         "repair_focus": target,
                     })
-                target_surface = str(target_element.get("surface") or "").strip(
-                    ".,;:?!").casefold()
+                target_surface = target_head.casefold()
                 participant_pronouns = {
                     "i", "me", "my", "mine", "myself", "we", "us",
                     "our", "ours", "ourselves", "you", "your", "yours",
@@ -1571,7 +1780,7 @@ def _language_adapter_evidence(agent: Any, frame: Optional[dict], rel: Optional[
                 if (target_element.get("pos") == "pronoun"
                         and target_surface not in participant_pronouns):
                     # A pronoun is a typed reference expression, not a
-                    # lexical action object.  Preserve its resolution state
+                    # lexical action object. Preserve its resolution state
                     # for cognition; do not bind it to the next adverb or
                     # invent a referent from surface order.
                     resolved = _graph_discourse_binding_available(
@@ -1581,6 +1790,7 @@ def _language_adapter_evidence(agent: Any, frame: Optional[dict], rel: Optional[
                         "referent_status": "supported" if resolved else "unresolved",
                         "repair_focus": target,
                     })
+            evidence["action_target_candidates"] = candidates
             if len(predicates) > 1:
                 evidence["action_sequence"] = predicates
             # An unresolved head immediately after a typed sequential
@@ -1968,6 +2178,38 @@ def _ends_question(text: str) -> bool:
     return (text or "").strip().endswith("?")
 
 
+def _final_semicolon_question_clause(text: str) -> Optional[str]:
+    """Return a terminal question clause after a semicolon or line break.
+
+    Semicolon-delimited final questions are common in ordinary dialogue after
+    a setup or topic return. Keeping the active interrogative clause intact
+    prevents a reflexive cue in earlier reported speech (for example, "what
+    you said") from changing the question's target. This only finds a clause
+    boundary; the normal comprehension path still interprets the question.
+    """
+    raw = str(text or "")
+    question_end = raw.rfind("?")
+    if question_end < 0 or raw[question_end + 1:].strip():
+        return None
+    boundary = max(raw.rfind(";", 0, question_end),
+                   raw.rfind("\n", 0, question_end))
+    if boundary <= 0 or not raw[:boundary].strip():
+        return None
+    clause = raw[boundary + 1:question_end + 1].strip()
+    return clause or None
+
+
+def _embedded_knowledge_content(clause: str) -> Optional[str]:
+    """Read the proposition in a terminal `do you know if/whether ...?` query."""
+    raw = str(clause or "").strip()
+    low = raw.casefold()
+    for prefix in ("do you know if ", "do you know whether "):
+        if low.startswith(prefix):
+            content = raw[len(prefix):].strip().rstrip("? .!;:").strip()
+            return content or None
+    return None
+
+
 # SELF-IDENTITY question shapes — "what/who are you", "what sort/kind/manner/type
 # of thing are you". These are REFLEXIVE identity questions the agent answers from
 # its self_identity faculty. Without this intercept, the bare "What are you?" fast-
@@ -2250,6 +2492,26 @@ def comprehend_text(agent: Any, text: str, *, kind: Optional[str] = None,
             intent="satisfiable:self_curriculum",
             note="self-curriculum directive selected from the agent's unresolved graph")
 
+    # A replayed self-curriculum/wordplay boundary construction admits the
+    # narrow meta-instruction case (the failed turn and its paraphrases) before
+    # the wordplay pre-pass.  Without the adopted construction this path is
+    # inert; genuine wordplay/coinage remains on the wordplay path.
+    if agent is not None:
+        try:
+            from domains.teacher_construction_replay import (
+                _is_self_curriculum_wordplay_boundary_request,
+                _self_curriculum_wordplay_boundary_enabled)
+            if (_self_curriculum_wordplay_boundary_enabled(agent)
+                    and _is_self_curriculum_wordplay_boundary_request(text)):
+                return Comprehension(
+                    raw=original, kind="question", reflexive=True,
+                    dispatch={"path": "satisfiable",
+                              "target": "self_curriculum"},
+                    intent="satisfiable:self_curriculum",
+                    note="replayed self-curriculum/wordplay boundary construction")
+        except Exception:
+            pass
+
     # COINAGE -> WORDPLAY (before the table: the table mis-grounds a coinage as a
     # KNOW/meta target). A genuine unknown / proper noun returns None here and
     # falls through to the normal ask-back / answer path.
@@ -2334,6 +2596,26 @@ def comprehend_text(agent: Any, text: str, *, kind: Optional[str] = None,
                     if table_dispatch.get("path") == "frontier"
                     else f"table:{spec.kind}"),
             note="comprehended by the existing construction table (fast path)")
+
+    # Select a terminal semicolon-delimited question after the whole-input
+    # construction table has had first refusal. Earlier clauses stay in the
+    # original Message for memory and topic context; only the active question
+    # determines the current turn's comprehension route.
+    if kind == "question":
+        active_question = _final_semicolon_question_clause(text)
+        if active_question:
+            selected = comprehend_text(
+                agent, active_question, kind="question",
+                discourse_scope=discourse_scope)
+            selected.raw = original
+            selected.dispatch["active_question_clause"] = active_question
+            embedded_content = _embedded_knowledge_content(active_question)
+            if embedded_content:
+                selected.dispatch["embedded_question_content"] = embedded_content
+            selected.note = (
+                "active final semicolon-delimited question clause; "
+                + (selected.note or "normal comprehension route"))
+            return selected
 
     if frame is None:
         frame = _cg.parse_with_gaps(text, agent)
@@ -2559,6 +2841,11 @@ def comprehend_text(agent: Any, text: str, *, kind: Optional[str] = None,
                 predicate = semantic_evidence["action_predicate"]
             if semantic_evidence.get("action_target"):
                 obj = {"surface": semantic_evidence["action_target"]}
+            elif (semantic_evidence.get("referent_status") in
+                  {"unresolved", "ambiguous"}
+                  or semantic_evidence.get("repair_evidence") ==
+                  "ambiguous_action_target"):
+                obj = None
             comp.dispatch = {"path": "instruction", "relation": rel,
                               "predicate": predicate,
                               "object": obj["surface"].strip(",.;:?!") if obj else None}

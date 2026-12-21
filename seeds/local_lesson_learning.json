@@ -1,0 +1,974 @@
+{
+  "id": "local_lesson_learning",
+  "version": "1.0.0",
+  "depends_on": [
+    "episodic_working_memory_core",
+    "conversation_self_concern"
+  ],
+  "area": "learning",
+  "description": "Opt-in teacher-free lesson origination from locally observed discrepancies, local dialogue corrections and contrasting successes. The adapter records neutral candidates; graph rules classify evidence, derive a target-candidate selector with AntiUnify/AntiUnifyWitness, retain local provenance, and require independent replay before graph-owned adoption. No TeacherRequest or TeacherEvidence is synthesized.",
+  "microtheory": {
+    "name": "local_lesson_learning",
+    "description": "Local evidence becomes a replay-qualified target-candidate selector without a teacher."
+  },
+  "nodes": [
+    {
+      "local_id": 0,
+      "type": "LessonOriginationPolicy",
+      "attrs": {
+        "name": "local_lesson_origination_v1",
+        "enabled": 0.0,
+        "observe": 0.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_lesson_origination_policy",
+      "tgt": {
+        "local": 0
+      },
+      "attrs": {}
+    }
+  ],
+  "productions": [
+    {
+      "provenance": "local_lesson_learning:policy",
+      "src": {"type": "Agent", "var": "a"},
+      "edge_type": "has_lesson_origination_policy",
+      "tgt": {"type": "LessonOriginationPolicy", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:observation",
+      "src": {"type": "Agent", "var": "a"},
+      "edge_type": "has_local_learning_observation",
+      "tgt": {"type": "LocalLearningObservation", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:obs-message",
+      "src": {"type": "LocalLearningObservation", "var": "a"},
+      "edge_type": "from_message",
+      "tgt": {"type": "Message", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:obs-event",
+      "src": {"type": "LocalLearningObservation", "var": "a"},
+      "edge_type": "from_event",
+      "tgt": {"type": "EpisodicEvent", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:obs-candidate",
+      "src": {"type": "LocalLearningObservation", "var": "a"},
+      "edge_type": "has_target_candidate",
+      "tgt": {"type": "LocalTargetCandidate", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:message-candidate",
+      "src": {"type": "Message", "var": "a"},
+      "edge_type": "has_action_target_candidate",
+      "tgt": {"type": "LocalTargetCandidate", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:obs-correction",
+      "src": {"type": "LocalLearningObservation", "var": "a"},
+      "edge_type": "has_local_correction",
+      "tgt": {"type": "LocalTargetCorrection", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:correction-message",
+      "src": {"type": "LocalTargetCorrection", "var": "a"},
+      "edge_type": "from_correction_message",
+      "tgt": {"type": "Message", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:correction-candidate",
+      "src": {"type": "LocalTargetCorrection", "var": "a"},
+      "edge_type": "selected_candidate",
+      "tgt": {"type": "LocalTargetCandidate", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:origin",
+      "src": {"type": "Agent", "var": "a"},
+      "edge_type": "has_local_lesson_origin",
+      "tgt": {"type": "LocalLessonOrigin", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:origin-observation",
+      "src": {"type": "LocalLessonOrigin", "var": "a"},
+      "edge_type": "from_observation",
+      "tgt": {"type": "LocalLearningObservation", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:origin-correction",
+      "src": {"type": "LocalLessonOrigin", "var": "a"},
+      "edge_type": "from_correction",
+      "tgt": {"type": "LocalTargetCorrection", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:origin-candidate",
+      "src": {"type": "LocalLessonOrigin", "var": "a"},
+      "edge_type": "uses_candidate",
+      "tgt": {"type": "LocalTargetCandidate", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:origin-contrast",
+      "src": {"type": "LocalLessonOrigin", "var": "a"},
+      "edge_type": "uses_contrast_observation",
+      "tgt": {"type": "LocalLearningObservation", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:origin-proposal",
+      "src": {"type": "LocalLessonOrigin", "var": "a"},
+      "edge_type": "derives_proposal",
+      "tgt": {"type": "LocalBindingProposal", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:lesson-origin",
+      "src": {"type": "LessonCandidate", "var": "a"},
+      "edge_type": "grounded_in_evidence",
+      "tgt": {"type": "LocalLessonOrigin", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:lesson-proposal",
+      "src": {"type": "LessonCandidate", "var": "a"},
+      "edge_type": "tests_construction_proposal",
+      "tgt": {"type": "LocalBindingProposal", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:proposal-origin",
+      "src": {"type": "LocalBindingProposal", "var": "a"},
+      "edge_type": "derived_from_origin",
+      "tgt": {"type": "LocalLessonOrigin", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:lesson-task",
+      "src": {"type": "LessonCandidate", "var": "a"},
+      "edge_type": "requires_replay",
+      "tgt": {"type": "CognitiveTask", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:proposal-construction",
+      "src": {"type": "LocalBindingProposal", "var": "a"},
+      "edge_type": "realizes_as",
+      "tgt": {"type": "LearnedInstructionConstruction", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:construction-lesson",
+      "src": {"type": "LearnedInstructionConstruction", "var": "a"},
+      "edge_type": "derived_from",
+      "tgt": {"type": "LessonCandidate", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:agent-construction",
+      "src": {"type": "Agent", "var": "a"},
+      "edge_type": "holds_learned_instruction_construction",
+      "tgt": {"type": "LearnedInstructionConstruction", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:lesson-replay",
+      "src": {"type": "LessonCandidate", "var": "a"},
+      "edge_type": "validated_by",
+      "tgt": {"type": "LessonReplay", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:lesson-witness",
+      "src": {"type": "LessonCandidate", "var": "a"},
+      "edge_type": "has_construction_witness",
+      "tgt": {"type": "IndependentConstructionReplayWitness", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:proposal-witness",
+      "src": {"type": "LocalBindingProposal", "var": "a"},
+      "edge_type": "has_independent_witness",
+      "tgt": {"type": "IndependentConstructionReplayWitness", "var": "b"}
+    },
+    {
+      "provenance": "local_lesson_learning:message-construction",
+      "src": {"type": "Message", "var": "a"},
+      "edge_type": "bound_by_learned_construction",
+      "tgt": {"type": "LearnedInstructionConstruction", "var": "b"}
+    }
+  ],
+  "rules": [
+    {
+      "name": "ll_classify_consistent_nominal_observation",
+      "area": "learning",
+      "order": 1,
+      "latency_class": "soft_realtime",
+      "match": [
+        ["agent", "has_lesson_origination_policy", "pol"],
+        ["agent", "has_local_learning_observation", "obs"]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "pol"}, "key": "observe"}, "b": {"type": "Lit", "value": 1.0}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "obs"}, "key": "classification"}, "b": {"type": "Lit", "value": "unclassified"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "obs"}, "key": "selected_role"}, "b": {"type": "Lit", "value": "content"}},
+          {"type": "In", "member": {"type": "Attr", "node": {"type": "Var", "name": "obs"}, "key": "selected_pos"}, "container": {"type": "Lit", "value": ["noun", "name"]}},
+          {"type": "Gt", "a": {"type": "Attr", "node": {"type": "Var", "name": "obs"}, "key": "nominal_candidate_count"}, "b": {"type": "Lit", "value": 0}},
+          {"type": "Not", "arg": {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "obs"}, "key": "referent_status"}, "b": {"type": "Lit", "value": "ambiguous"}}},
+          {"type": "Not", "arg": {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "obs"}, "key": "referent_status"}, "b": {"type": "Lit", "value": "unresolved"}}}
+        ]
+      },
+      "effects": [
+        ["set_attr", "obs", "classification", "consistent_nominal_target"],
+        ["set_attr", "obs", "classification_basis", "selected_content_nominal_matches_preserved_candidate"]
+      ]
+    },
+    {
+      "name": "ll_classify_discrepant_function_observation",
+      "area": "learning",
+      "order": 1,
+      "latency_class": "soft_realtime",
+      "match": [
+        ["agent", "has_lesson_origination_policy", "pol"],
+        ["agent", "has_local_learning_observation", "obs"]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "pol"}, "key": "observe"}, "b": {"type": "Lit", "value": 1.0}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "obs"}, "key": "classification"}, "b": {"type": "Lit", "value": "unclassified"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "obs"}, "key": "selected_role"}, "b": {"type": "Lit", "value": "function"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "obs"}, "key": "selected_pos"}, "b": {"type": "Lit", "value": "pronoun"}},
+          {"type": "Gt", "a": {"type": "Attr", "node": {"type": "Var", "name": "obs"}, "key": "nominal_candidate_count"}, "b": {"type": "Lit", "value": 0}}
+        ]
+      },
+      "effects": [
+        ["set_attr", "obs", "classification", "discrepant_function_target"],
+        ["set_attr", "obs", "classification_basis", "function_reference_selected_with_nominal_candidate_available"]
+      ]
+    },
+    {
+      "name": "ll_classify_ambiguous_observation",
+      "area": "learning",
+      "order": 1,
+      "latency_class": "soft_realtime",
+      "match": [
+        ["agent", "has_lesson_origination_policy", "pol"],
+        ["agent", "has_local_learning_observation", "obs"]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "pol"}, "key": "observe"}, "b": {"type": "Lit", "value": 1.0}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "obs"}, "key": "classification"}, "b": {"type": "Lit", "value": "unclassified"}},
+          {"type": "Or", "items": [
+            {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "obs"}, "key": "referent_status"}, "b": {"type": "Lit", "value": "ambiguous"}},
+            {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "obs"}, "key": "repair_evidence"}, "b": {"type": "Lit", "value": "ambiguous_action_target"}}
+          ]}
+        ]
+      },
+      "effects": [
+        ["set_attr", "obs", "classification", "ambiguous_target"],
+        ["set_attr", "obs", "classification_basis", "competing_candidates_preserved"]
+      ]
+    },
+    {
+      "name": "ll_link_local_correction",
+      "area": "learning",
+      "order": 2,
+      "latency_class": "soft_realtime",
+      "match": [
+        ["agent", "has_lesson_origination_policy", "pol"],
+        ["agent", "has_local_learning_observation", "obs"],
+        ["obs", "from_message", "m1"],
+        ["m2", "follows_turn", "m1"],
+        ["m2", "has_mention", "cm"],
+        ["obs", "has_target_candidate", "cand"]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "pol"}, "key": "observe"}, "b": {"type": "Lit", "value": 1.0}},
+          {"type": "In", "member": {"type": "Attr", "node": {"type": "Var", "name": "obs"}, "key": "classification"}, "container": {"type": "Lit", "value": ["discrepant_function_target", "ambiguous_target"]}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "m2"}, "key": "from"}, "b": {"type": "Lit", "value": "interlocutor"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "cm"}, "key": "text"}, "b": {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "surface_lower"}},
+          {"type": "Not", "arg": {
+            "type": "Exists",
+            "source": {"type": "NodesOfType", "node_type": "LocalTargetCorrection"},
+            "var_name": "prior_corr",
+            "predicate": {
+              "type": "And",
+              "items": [
+                {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "prior_corr"}, "key": "selected_surface_lower"}, "b": {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "surface_lower"}},
+                {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "prior_corr"}, "key": "correction_message_text"}, "b": {"type": "Attr", "node": {"type": "Var", "name": "m2"}, "key": "text"}},
+                {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "prior_corr"}, "key": "source_observation_id"}, "b": {"type": "Attr", "node": {"type": "Var", "name": "obs"}, "key": "message_id"}}
+              ]
+            }
+          }}
+        ]
+      },
+      "effects": [
+        ["add_node", "corr", "LocalTargetCorrection", {
+          "status": "observed",
+          "provenance": "observed_local_correction",
+          "source_kind": "local_dialogue_correction",
+          "source_observation_id": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "obs"}, "key": "message_id"}},
+          "correction_message_text": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "m2"}, "key": "text"}},
+          "selected_role": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "role"}},
+          "selected_pos": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "pos"}},
+          "selected_surface": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "surface"}},
+          "selected_surface_lower": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "surface_lower"}},
+          "selected_nominal_rank": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "nominal_rank"}},
+          "selected_order": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "order"}}
+        }],
+        ["add_edge", "obs", "has_local_correction", "corr", {}],
+        ["add_edge", "corr", "from_correction_message", "m2", {}],
+        ["add_edge", "corr", "selected_candidate", "cand", {}],
+        ["set_attr", "cand", "was_selected_by_local_correction", 1],
+        ["set_attr", "obs", "has_local_correction", 1]
+      ],
+      "batch": false
+    },
+    {
+      "name": "ll_originate_local_target_binding_lesson",
+      "area": "learning",
+      "order": 3,
+      "latency_class": "soft_realtime",
+      "match": [
+        ["agent", "has_lesson_origination_policy", "pol"],
+        ["agent", "has_local_learning_observation", "neg"],
+        ["neg", "from_event", "ev_neg"],
+        ["neg", "from_message", "m_neg"],
+        ["neg", "has_local_correction", "corr"],
+        ["corr", "selected_candidate", "chosen"],
+        ["agent", "has_local_learning_observation", "pos"],
+        ["pos", "from_event", "ev_pos"],
+        ["pos", "from_message", "m_pos"],
+        ["agent", "recorded_working_memory_episode", "ep_neg"],
+        ["ep_neg", "bound_event", "ev_neg"],
+        ["agent", "recorded_working_memory_episode", "ep_pos"],
+        ["ep_pos", "bound_event", "ev_pos"]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "pol"}, "key": "enabled"}, "b": {"type": "Lit", "value": 1.0}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "pol"}, "key": "observe"}, "b": {"type": "Lit", "value": 1.0}},
+          {"type": "In", "member": {"type": "Attr", "node": {"type": "Var", "name": "neg"}, "key": "classification"}, "container": {"type": "Lit", "value": ["discrepant_function_target", "ambiguous_target"]}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "classification"}, "b": {"type": "Lit", "value": "consistent_nominal_target"}},
+          {"type": "Not", "arg": {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "m_neg"}, "key": "text"}, "b": {"type": "Attr", "node": {"type": "Var", "name": "m_pos"}, "key": "text"}}},
+          {"type": "Gt", "a": {"type": "Attr", "node": {"type": "Var", "name": "ep_neg"}, "key": "replay_count"}, "b": {"type": "Lit", "value": 0.0}},
+          {"type": "Gt", "a": {"type": "Attr", "node": {"type": "Var", "name": "ep_pos"}, "key": "replay_count"}, "b": {"type": "Lit", "value": 0.0}},
+          {"type": "Not", "arg": {
+            "type": "Exists",
+            "source": {"type": "NodesOfType", "node_type": "LocalLessonOrigin"},
+            "var_name": "prior_origin",
+            "predicate": {
+              "type": "Eq",
+              "a": {"type": "Attr", "node": {"type": "Var", "name": "prior_origin"}, "key": "origin_key"},
+              "b": {"type": "ToJsonString", "value": {
+                "type": "AntiUnify",
+                "values": {"type": "Vec", "items": [
+                  {"type": "MkDict", "items": [
+                    {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                    {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                    {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                    {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+                  ]},
+                  {"type": "MkDict", "items": [
+                    {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                    {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                    {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                    {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+                  ]}
+                ]},
+                "wild": "·?·"
+              }}
+            }
+          }}
+        ]
+      },
+      "effects": [
+        ["add_node", "origin", "LocalLessonOrigin", {
+          "origin_key": {"__term__": {"type": "ToJsonString", "value": {
+            "type": "AntiUnify",
+            "values": {"type": "Vec", "items": [
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+              ]},
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+              ]}
+            ]},
+            "wild": "·?·"
+          }}},
+          "status": "derived_from_local_contrast",
+          "provenance": "local_observation",
+          "discrepancy_message_id": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "neg"}, "key": "message_id"}},
+          "contrast_message_id": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "message_id"}},
+          "binding_template_json": {"__term__": {"type": "ToJsonString", "value": {
+            "type": "AntiUnify",
+            "values": {"type": "Vec", "items": [
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+              ]},
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+              ]}
+            ]},
+            "wild": "·?·"
+          }}},
+          "witness_json": {"__term__": {"type": "ToJsonString", "value": {
+            "type": "AntiUnifyWitness",
+            "values": {"type": "Vec", "items": [
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+              ]},
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+              ]}
+            ]},
+            "wild": "·?·"
+          }}},
+          "binding_role": {"__term__": {"type": "DictGet", "dict": {
+            "type": "AntiUnify",
+            "values": {"type": "Vec", "items": [
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+              ]},
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+              ]}
+            ]},
+            "wild": "·?·"
+          }, "key": {"type": "Lit", "value": "role"}}},
+          "binding_pos": {"__term__": {"type": "DictGet", "dict": {
+            "type": "AntiUnify",
+            "values": {"type": "Vec", "items": [
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+              ]},
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+              ]}
+            ]},
+            "wild": "·?·"
+          }, "key": {"type": "Lit", "value": "pos"}}},
+          "binding_nominal_rank": {"__term__": {"type": "DictGet", "dict": {
+            "type": "AntiUnify",
+            "values": {"type": "Vec", "items": [
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+              ]},
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+              ]}
+            ]},
+            "wild": "·?·"
+          }, "key": {"type": "Lit", "value": "nominal_rank"}}},
+          "contrast_selected_surface": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface"}}
+        }],
+        ["add_edge", "agent", "has_local_lesson_origin", "origin", {}],
+        ["add_edge", "origin", "from_observation", "neg", {}],
+        ["add_edge", "origin", "from_observation", "pos", {}],
+        ["add_edge", "origin", "from_correction", "corr", {}],
+        ["add_edge", "origin", "uses_candidate", "chosen", {}],
+        ["add_edge", "origin", "uses_contrast_observation", "pos", {}],
+        ["add_node", "proposal", "LocalBindingProposal", {
+          "status": "frozen_for_replay",
+          "provenance": "local_observation",
+          "binding_kind": "target_candidate_selector",
+          "name": "local target-candidate selector",
+          "lesson_key": {"__term__": {"type": "ToJsonString", "value": {
+            "type": "AntiUnify",
+            "values": {"type": "Vec", "items": [
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+              ]},
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+              ]}
+            ]},
+            "wild": "·?·"
+          }}},
+          "template_json": {"__term__": {"type": "ToJsonString", "value": {
+            "type": "AntiUnify",
+            "values": {"type": "Vec", "items": [
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+              ]},
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+              ]}
+            ]},
+            "wild": "·?·"
+          }}},
+          "witness_json": {"__term__": {"type": "ToJsonString", "value": {
+            "type": "AntiUnifyWitness",
+            "values": {"type": "Vec", "items": [
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+              ]},
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+              ]}
+            ]},
+            "wild": "·?·"
+          }}},
+          "binding_role": {"__term__": {"type": "DictGet", "dict": {
+            "type": "AntiUnify",
+            "values": {"type": "Vec", "items": [
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+              ]},
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+              ]}
+            ]},
+            "wild": "·?·"
+          }, "key": {"type": "Lit", "value": "role"}}},
+          "binding_pos": {"__term__": {"type": "DictGet", "dict": {
+            "type": "AntiUnify",
+            "values": {"type": "Vec", "items": [
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+              ]},
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+              ]}
+            ]},
+            "wild": "·?·"
+          }, "key": {"type": "Lit", "value": "pos"}}},
+          "binding_nominal_rank": {"__term__": {"type": "DictGet", "dict": {
+            "type": "AntiUnify",
+            "values": {"type": "Vec", "items": [
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+              ]},
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+              ]}
+            ]},
+            "wild": "·?·"
+          }, "key": {"type": "Lit", "value": "nominal_rank"}}}
+        }],
+        ["add_edge", "origin", "derives_proposal", "proposal", {}],
+        ["add_edge", "proposal", "derived_from_origin", "origin", {}],
+        ["add_node", "lesson", "LessonCandidate", {
+          "status": "staged",
+          "lesson_kind": "local_target_binding",
+          "provenance": "local_observation",
+          "verdict": "derived_from_local_contrast",
+          "alignment_status": "pending_replay",
+          "replay_required": 1,
+          "lesson_key": {"__term__": {"type": "ToJsonString", "value": {
+            "type": "AntiUnify",
+            "values": {"type": "Vec", "items": [
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+              ]},
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+              ]}
+            ]},
+            "wild": "·?·"
+          }}},
+          "binding_role": {"__term__": {"type": "DictGet", "dict": {
+            "type": "AntiUnify",
+            "values": {"type": "Vec", "items": [
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+              ]},
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+              ]}
+            ]},
+            "wild": "·?·"
+          }, "key": {"type": "Lit", "value": "role"}}},
+          "binding_pos": {"__term__": {"type": "DictGet", "dict": {
+            "type": "AntiUnify",
+            "values": {"type": "Vec", "items": [
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+              ]},
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+              ]}
+            ]},
+            "wild": "·?·"
+          }, "key": {"type": "Lit", "value": "pos"}}},
+          "binding_nominal_rank": {"__term__": {"type": "DictGet", "dict": {
+            "type": "AntiUnify",
+            "values": {"type": "Vec", "items": [
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "chosen"}, "key": "surface_lower"}
+              ]},
+              {"type": "MkDict", "items": [
+                {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_role"},
+                {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_pos"},
+                {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_nominal_rank"},
+                {"type": "Lit", "value": "surface"}, {"type": "Attr", "node": {"type": "Var", "name": "pos"}, "key": "selected_surface_lower"}
+              ]}
+            ]},
+            "wild": "·?·"
+          }, "key": {"type": "Lit", "value": "nominal_rank"}}}
+        }],
+        ["add_edge", "lesson", "grounded_in_evidence", "origin", {}],
+        ["add_edge", "lesson", "tests_construction_proposal", "proposal", {}],
+        ["add_node", "task", "CognitiveTask", {
+          "kind": "local_lesson_replay",
+          "status": "awaiting_replay",
+          "order": 2,
+          "urgency": 1,
+          "estimated_cost": 1
+        }],
+        ["add_edge", "lesson", "requires_replay", "task", {}],
+        ["set_attr", "neg", "used_as_local_evidence", 1],
+        ["set_attr", "pos", "used_as_local_evidence", 1]
+      ],
+      "batch": false
+    },
+    {
+      "name": "ll_record_local_replay_passed",
+      "area": "learning",
+      "order": 4,
+      "latency_class": "soft_realtime",
+      "match": [
+        ["lesson", "tests_construction_proposal", "proposal"],
+        ["lesson", "has_construction_witness", "witness"]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "lesson"}, "key": "lesson_kind"}, "b": {"type": "Lit", "value": "local_target_binding"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "lesson"}, "key": "status"}, "b": {"type": "Lit", "value": "staged"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "proposal"}, "key": "status"}, "b": {"type": "Lit", "value": "frozen_for_replay"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "witness"}, "key": "outcome"}, "b": {"type": "Lit", "value": "passed"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "witness"}, "key": "passed_cases"}, "b": {"type": "Attr", "node": {"type": "Var", "name": "witness"}, "key": "total_cases"}},
+          {"type": "Gt", "a": {"type": "Attr", "node": {"type": "Var", "name": "witness"}, "key": "total_cases"}, "b": {"type": "Lit", "value": 0}}
+        ]
+      },
+      "effects": [
+        ["add_node", "replay", "LessonReplay", {
+          "outcome": "passed",
+          "validation_kind": "independent_local_target_binding",
+          "evaluator_id": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "witness"}, "key": "evaluator_id"}},
+          "passed_cases": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "witness"}, "key": "passed_cases"}},
+          "total_cases": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "witness"}, "key": "total_cases"}},
+          "provenance": "local_observation",
+          "lesson_key": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "lesson"}, "key": "lesson_key"}}
+        }],
+        ["add_edge", "lesson", "validated_by", "replay", {}],
+        ["set_attr", "lesson", "status", "replayed_passed"],
+        ["set_attr", "proposal", "status", "replayed_passed"],
+        ["set_attr", "lesson", "alignment_status", "aligned_by_local_replay"]
+      ],
+      "batch": false
+    },
+    {
+      "name": "ll_record_local_replay_failed",
+      "area": "learning",
+      "order": 4,
+      "latency_class": "soft_realtime",
+      "match": [
+        ["lesson", "tests_construction_proposal", "proposal"],
+        ["lesson", "has_construction_witness", "witness"]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "lesson"}, "key": "lesson_kind"}, "b": {"type": "Lit", "value": "local_target_binding"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "lesson"}, "key": "status"}, "b": {"type": "Lit", "value": "staged"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "proposal"}, "key": "status"}, "b": {"type": "Lit", "value": "frozen_for_replay"}},
+          {"type": "Or", "items": [
+            {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "witness"}, "key": "outcome"}, "b": {"type": "Lit", "value": "failed"}},
+            {"type": "Not", "arg": {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "witness"}, "key": "passed_cases"}, "b": {"type": "Attr", "node": {"type": "Var", "name": "witness"}, "key": "total_cases"}}}
+          ]}
+        ]
+      },
+      "effects": [
+        ["add_node", "replay", "LessonReplay", {
+          "outcome": "failed",
+          "validation_kind": "independent_local_target_binding",
+          "evaluator_id": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "witness"}, "key": "evaluator_id"}},
+          "passed_cases": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "witness"}, "key": "passed_cases"}},
+          "total_cases": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "witness"}, "key": "total_cases"}},
+          "failure_reason": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "witness"}, "key": "failure_reason"}},
+          "provenance": "local_observation",
+          "lesson_key": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "lesson"}, "key": "lesson_key"}}
+        }],
+        ["add_edge", "lesson", "validated_by", "replay", {}],
+        ["set_attr", "lesson", "status", "blocked"],
+        ["set_attr", "lesson", "verdict", "rejected_by_independent_local_replay"],
+        ["set_attr", "proposal", "status", "rejected_by_replay"]
+      ],
+      "batch": false
+    },
+    {
+      "name": "ll_adopt_local_target_binding_after_replay",
+      "area": "learning",
+      "order": 5,
+      "latency_class": "soft_realtime",
+      "match": [
+        ["agent", "has_lesson_origination_policy", "pol"],
+        ["lesson", "tests_construction_proposal", "proposal"],
+        ["lesson", "validated_by", "replay"]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "lesson"}, "key": "lesson_kind"}, "b": {"type": "Lit", "value": "local_target_binding"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "lesson"}, "key": "status"}, "b": {"type": "Lit", "value": "replayed_passed"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "proposal"}, "key": "status"}, "b": {"type": "Lit", "value": "replayed_passed"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "replay"}, "key": "outcome"}, "b": {"type": "Lit", "value": "passed"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "replay"}, "key": "passed_cases"}, "b": {"type": "Attr", "node": {"type": "Var", "name": "replay"}, "key": "total_cases"}},
+          {"type": "Gt", "a": {"type": "Attr", "node": {"type": "Var", "name": "replay"}, "key": "total_cases"}, "b": {"type": "Lit", "value": 0}},
+          {"type": "Not", "arg": {
+            "type": "Exists",
+            "source": {"type": "NodesOfType", "node_type": "LearnedInstructionConstruction"},
+            "var_name": "existing_binding",
+            "predicate": {
+              "type": "And",
+              "items": [
+                {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "existing_binding"}, "key": "operation"}, "b": {"type": "Lit", "value": "select_target_candidate_by_learned_shape"}},
+                {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "existing_binding"}, "key": "lesson_key"}, "b": {"type": "Attr", "node": {"type": "Var", "name": "lesson"}, "key": "lesson_key"}}
+              ]
+            }
+          }}
+        ]
+      },
+      "effects": [
+        ["add_node", "construction", "LearnedInstructionConstruction", {
+          "status": "adopted",
+          "operation": "select_target_candidate_by_learned_shape",
+          "name": "local target-candidate selector",
+          "pattern": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "proposal"}, "key": "template_json"}},
+          "provenance": "local_observation",
+          "binding_role": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "proposal"}, "key": "binding_role"}},
+          "binding_pos": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "proposal"}, "key": "binding_pos"}},
+          "binding_nominal_rank": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "proposal"}, "key": "binding_nominal_rank"}},
+          "template_json": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "proposal"}, "key": "template_json"}},
+          "witness_json": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "proposal"}, "key": "witness_json"}},
+          "lesson_key": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "lesson"}, "key": "lesson_key"}},
+          "evaluator_id": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "replay"}, "key": "evaluator_id"}},
+          "source": "local_independent_replay"
+        }],
+        ["add_edge", "agent", "holds_learned_instruction_construction", "construction", {}],
+        ["add_edge", "proposal", "realizes_as", "construction", {}],
+        ["add_edge", "construction", "derived_from", "lesson", {}],
+        ["set_attr", "lesson", "status", "adopted"],
+        ["set_attr", "proposal", "status", "adopted"]
+      ],
+      "batch": false
+    },
+    {
+      "name": "ll_apply_learned_target_binding",
+      "area": "local_binding",
+      "order": 5,
+      "latency_class": "soft_realtime",
+      "match": [
+        ["agent", "received", "m"],
+        ["m", "has_action_target_candidate", "cand"],
+        ["agent", "holds_learned_instruction_construction", "binding"]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "m"}, "key": "comp_kind"}, "b": {"type": "Lit", "value": "instruction"}},
+          {"type": "Not", "arg": {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "m"}, "key": "comp_learned_binding_applied"}, "b": {"type": "Lit", "value": 1.0}}},
+          {"type": "Not", "arg": {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "m"}, "key": "comp_repair_evidence"}, "b": {"type": "Lit", "value": "ambiguous_action_target"}}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "binding"}, "key": "status"}, "b": {"type": "Lit", "value": "adopted"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "binding"}, "key": "operation"}, "b": {"type": "Lit", "value": "select_target_candidate_by_learned_shape"}},
+          {
+            "type": "Covers",
+            "pattern": {"type": "MkDict", "items": [
+              {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "binding"}, "key": "binding_role"},
+              {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "binding"}, "key": "binding_pos"},
+              {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "binding"}, "key": "binding_nominal_rank"}
+            ]},
+            "instance": {"type": "MkDict", "items": [
+              {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "role"},
+              {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "pos"},
+              {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "nominal_rank"}
+            ]}
+          },
+          {
+            "type": "Eq",
+            "a": {"type": "Count", "source": {
+              "type": "Filter",
+              "source": {"type": "Neighbours", "node": {"type": "Var", "name": "m"}, "edge_type": "has_action_target_candidate"},
+              "var_name": "other",
+              "predicate": {
+                "type": "Covers",
+                "pattern": {"type": "MkDict", "items": [
+                  {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "binding"}, "key": "binding_role"},
+                  {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "binding"}, "key": "binding_pos"},
+                  {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "binding"}, "key": "binding_nominal_rank"}
+                ]},
+                "instance": {"type": "MkDict", "items": [
+                  {"type": "Lit", "value": "role"}, {"type": "Attr", "node": {"type": "Var", "name": "other"}, "key": "role"},
+                  {"type": "Lit", "value": "pos"}, {"type": "Attr", "node": {"type": "Var", "name": "other"}, "key": "pos"},
+                  {"type": "Lit", "value": "nominal_rank"}, {"type": "Attr", "node": {"type": "Var", "name": "other"}, "key": "nominal_rank"}
+                ]}
+              }
+            }},
+            "b": {"type": "Lit", "value": 1}
+          }
+        ]
+      },
+      "effects": [
+        ["set_attr", "m", "comp_content", {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "surface"}}],
+        ["set_attr", "m", "comp_object_surface", {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "surface"}}],
+        ["set_attr", "m", "comp_action_target", {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "surface"}}],
+        ["set_attr", "m", "comp_action_target_role", {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "role"}}],
+        ["set_attr", "m", "comp_action_target_pos", {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "pos"}}],
+        ["set_attr", "m", "comp_action_target_order", {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "order"}}],
+        ["set_attr", "m", "comp_action_target_nominal_rank", {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "cand"}, "key": "nominal_rank"}}],
+        ["set_attr", "m", "comp_referent_status", "supported"],
+        ["set_attr", "m", "comp_repair_evidence", "resolved_by_learned_binding"],
+        ["set_attr", "m", "comp_learned_binding_provenance", {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "binding"}, "key": "provenance"}}],
+        ["set_attr", "m", "comp_learned_binding_applied", 1.0],
+        ["set_attr", "m", "comp_content_source", "learned_binding"],
+        ["set_attr", "cand", "chosen_by_learned_binding", 1.0],
+        ["add_edge", "m", "bound_by_learned_construction", "binding", {}]
+      ],
+      "batch": false
+    },
+    {
+      "name": "clarify_ambiguous_self_improvement_target",
+      "area": "learning",
+      "order": 6,
+      "latency_class": "soft_realtime",
+      "match": [
+        ["agent", "received", "m"]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "m"}, "key": "comp_kind"}, "b": {"type": "Lit", "value": "instruction"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "m"}, "key": "comp_repair_evidence"}, "b": {"type": "Lit", "value": "ambiguous_action_target"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "m"}, "key": "from"}, "b": {"type": "Lit", "value": "interlocutor"}},
+          {"type": "Not", "arg": {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "m"}, "key": "comprehended"}, "b": {"type": "Lit", "value": 1.0}}},
+          {"type": "Not", "arg": {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "m"}, "key": "ambiguous_clarification_requested"}, "b": {"type": "Lit", "value": 1.0}}},
+          {"type": "Exists", "source": {"type": "Neighbours", "node": {"type": "Var", "name": "m"}, "edge_type": "has_mention"}, "var_name": "mn", "predicate": {
+            "type": "Exists", "source": {"type": "Neighbours", "node": {"type": "Var", "name": "mn"}, "edge_type": "refers_to"}, "var_name": "vc", "predicate": {
+              "type": "And",
+              "items": [
+                {"type": "Eq", "a": {"type": "TypeOf", "node": {"type": "Var", "name": "vc"}}, "b": {"type": "Lit", "value": "Concept"}},
+                {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "vc"}, "key": "name"}, "b": {"type": "Attr", "node": {"type": "Var", "name": "m"}, "key": "comp_predicate"}},
+                {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "vc"}, "key": "instruction_route"}, "b": {"type": "Lit", "value": "self_improvement"}}
+              ]
+            }
+          }}
+        ]
+      },
+      "effects": [
+        ["set_attr", "m", "comprehended", 1.0],
+        ["set_attr", "m", "ambiguous_clarification_requested", 1.0],
+        ["set_attr", "m", "self_improvement_route", "clarify"],
+        ["add_node_if_absent", "reply", "Message", {
+          "from": "agent",
+          "kind": "clarification",
+          "clarification_for_message_id": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "m"}, "key": "comp_message_id"}},
+          "text": {"__term__": {"type": "StringConcat", "parts": [
+            {"type": "Lit", "value": "Which target do you mean: "},
+            {"type": "Attr", "node": {"type": "Var", "name": "m"}, "key": "comp_repair_focus"},
+            {"type": "Lit", "value": "?"}
+          ]}}
+        }],
+        ["add_edge", "reply", "responds_to", "m", {}],
+        ["add_edge", "agent", "sent", "reply", {}]
+      ],
+      "batch": false
+    }
+  ]
+}

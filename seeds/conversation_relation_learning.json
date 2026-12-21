@@ -1,0 +1,2791 @@
+{
+  "id": "conversation_relation_learning",
+  "version": "1.0.0",
+  "depends_on": [
+    "episodic_working_memory_core",
+    "consolidation_scheduler"
+  ],
+  "area": "conversation_relation_learning",
+  "description": "Opt-in, source-linked, replay-qualified induction and application of a quantity relation from ordinary attributed dialogue. Missing and conflicting claims remain uncertain; no curriculum words or expected answers are embedded.",
+  "microtheory": {
+    "name": "conversation_relation_learning",
+    "description": "Graph-selected relation abstraction from distinct replayed conversational episodes."
+  },
+  "nodes": [
+    {
+      "local_id": 0,
+      "type": "DialogueRelationLearningPolicy",
+      "attrs": {
+        "name": "dialogue_relation_learning_v1",
+        "enabled": 0.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_conversation_relation_policy",
+      "tgt": {
+        "local": 0
+      },
+      "attrs": {}
+    }
+  ],
+  "productions": [
+    {
+      "provenance": "dialogue_relation_learning:has_dialogue_relation_policy:Agent:DialogueRelationLearningPolicy",
+      "src": {
+        "type": "Agent",
+        "var": "src"
+      },
+      "edge_type": "has_dialogue_relation_policy",
+      "tgt": {
+        "type": "DialogueRelationLearningPolicy",
+        "var": "tgt"
+      }
+    },
+    {
+      "provenance": "dialogue_relation_learning:has_dialogue_relation_evidence:Agent:DialogueRelationEvidence",
+      "src": {
+        "type": "Agent",
+        "var": "src"
+      },
+      "edge_type": "has_dialogue_relation_evidence",
+      "tgt": {
+        "type": "DialogueRelationEvidence",
+        "var": "tgt"
+      }
+    },
+    {
+      "provenance": "dialogue_relation_learning:has_dialogue_relation_mapping:Agent:GroundedDialogueRelationMapping",
+      "src": {
+        "type": "Agent",
+        "var": "src"
+      },
+      "edge_type": "has_dialogue_relation_mapping",
+      "tgt": {
+        "type": "GroundedDialogueRelationMapping",
+        "var": "tgt"
+      }
+    },
+    {
+      "provenance": "dialogue_relation_learning:has_dialogue_relation_query:Agent:Message",
+      "src": {
+        "type": "Agent",
+        "var": "src"
+      },
+      "edge_type": "has_dialogue_relation_query",
+      "tgt": {
+        "type": "Message",
+        "var": "tgt"
+      }
+    },
+    {
+      "provenance": "dialogue_relation_learning:from_message:DialogueRelationEvidence:Message",
+      "src": {
+        "type": "DialogueRelationEvidence",
+        "var": "src"
+      },
+      "edge_type": "from_message",
+      "tgt": {
+        "type": "Message",
+        "var": "tgt"
+      }
+    },
+    {
+      "provenance": "dialogue_relation_learning:from_event:DialogueRelationEvidence:EpisodicEvent",
+      "src": {
+        "type": "DialogueRelationEvidence",
+        "var": "src"
+      },
+      "edge_type": "from_event",
+      "tgt": {
+        "type": "EpisodicEvent",
+        "var": "tgt"
+      }
+    },
+    {
+      "provenance": "dialogue_relation_learning:from_interpretation:DialogueRelationEvidence:CommunicationInterpretation",
+      "src": {
+        "type": "DialogueRelationEvidence",
+        "var": "src"
+      },
+      "edge_type": "from_interpretation",
+      "tgt": {
+        "type": "CommunicationInterpretation",
+        "var": "tgt"
+      }
+    },
+    {
+      "provenance": "dialogue_relation_learning:supported_by_evidence:GroundedDialogueRelationMapping:DialogueRelationEvidence",
+      "src": {
+        "type": "GroundedDialogueRelationMapping",
+        "var": "src"
+      },
+      "edge_type": "supported_by_evidence",
+      "tgt": {
+        "type": "DialogueRelationEvidence",
+        "var": "tgt"
+      }
+    },
+    {
+      "provenance": "dialogue_relation_learning:has_dialogue_relation_answer:Message:DialogueRelationAnswerPlan",
+      "src": {
+        "type": "Message",
+        "var": "src"
+      },
+      "edge_type": "has_dialogue_relation_answer",
+      "tgt": {
+        "type": "DialogueRelationAnswerPlan",
+        "var": "tgt"
+      }
+    },
+    {
+      "provenance": "dialogue_relation_learning:uses_relation_mapping:DialogueRelationAnswerPlan:GroundedDialogueRelationMapping",
+      "src": {
+        "type": "DialogueRelationAnswerPlan",
+        "var": "src"
+      },
+      "edge_type": "uses_relation_mapping",
+      "tgt": {
+        "type": "GroundedDialogueRelationMapping",
+        "var": "tgt"
+      }
+    },
+    {
+      "provenance": "dialogue_relation_learning:based_on_relation_evidence:DialogueRelationAnswerPlan:DialogueRelationEvidence",
+      "src": {
+        "type": "DialogueRelationAnswerPlan",
+        "var": "src"
+      },
+      "edge_type": "based_on_relation_evidence",
+      "tgt": {
+        "type": "DialogueRelationEvidence",
+        "var": "tgt"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "name": "drl_dispute_conflicting_attributed_quantities",
+      "area": "dialogue_relation_learning",
+      "order": 1,
+      "latency_class": "hard_realtime",
+      "match": [
+        [
+          "agent",
+          "has_conversation_relation_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_evidence",
+          "a"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_evidence",
+          "b"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "a"
+              },
+              "key": "entity_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "b"
+              },
+              "key": "entity_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "a"
+              },
+              "key": "relation_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "b"
+              },
+              "key": "relation_key"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "a"
+                },
+                "key": "quantity"
+              },
+              "b": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "b"
+                },
+                "key": "quantity"
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "a"
+                },
+                "key": "status"
+              },
+              "b": {
+                "type": "Lit",
+                "value": "disputed"
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "a"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "provisional"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "b"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "provisional"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "a",
+          "status",
+          "disputed"
+        ],
+        [
+          "set_attr",
+          "a",
+          "uncertainty",
+          1.0
+        ],
+        [
+          "set_attr",
+          "b",
+          "status",
+          "disputed"
+        ],
+        [
+          "set_attr",
+          "b",
+          "uncertainty",
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "drl_induce_mapping_from_two_distinct_replayed_examples",
+      "area": "dialogue_relation_learning",
+      "order": 2,
+      "latency_class": "hard_realtime",
+      "match": [
+        [
+          "agent",
+          "has_conversation_relation_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_evidence",
+          "a"
+        ],
+        [
+          "a",
+          "from_event",
+          "ev_a"
+        ],
+        [
+          "agent",
+          "recorded_working_memory_episode",
+          "ep_a"
+        ],
+        [
+          "ep_a",
+          "bound_event",
+          "ev_a"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_evidence",
+          "b"
+        ],
+        [
+          "b",
+          "from_event",
+          "ev_b"
+        ],
+        [
+          "agent",
+          "recorded_working_memory_episode",
+          "ep_b"
+        ],
+        [
+          "ep_b",
+          "bound_event",
+          "ev_b"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "a"
+              },
+              "key": "evidence_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "paired_example"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "b"
+              },
+              "key": "evidence_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "paired_example"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "a"
+              },
+              "key": "alias_link_stance"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "assertion"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "b"
+              },
+              "key": "alias_link_stance"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "assertion"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "a"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "provisional"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "b"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "provisional"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "a"
+              },
+              "key": "alias"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "b"
+              },
+              "key": "alias"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "a"
+              },
+              "key": "relation_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "b"
+              },
+              "key": "relation_key"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "a"
+                },
+                "key": "entity_key"
+              },
+              "b": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "b"
+                },
+                "key": "entity_key"
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "a"
+                },
+                "key": "source_message_id"
+              },
+              "b": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "b"
+                },
+                "key": "source_message_id"
+              }
+            }
+          },
+          {
+            "type": "Lt",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "a"
+              },
+              "key": "source_message_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "b"
+              },
+              "key": "source_message_id"
+            }
+          },
+          {
+            "type": "Gt",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "ep_a"
+              },
+              "key": "replay_count"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0.0
+            }
+          },
+          {
+            "type": "Gt",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "ep_b"
+              },
+              "key": "replay_count"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_dialogue_relation_mapping"
+                },
+                "var_name": "m0",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "m0"
+                        },
+                        "key": "alias"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "a"
+                        },
+                        "key": "alias"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "m0"
+                        },
+                        "key": "relation_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "a"
+                        },
+                        "key": "relation_key"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "a"
+              },
+              "key": "alias_link_stance"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "assertion"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "b"
+              },
+              "key": "alias_link_stance"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "assertion"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "mapping",
+          "GroundedDialogueRelationMapping",
+          {
+            "schema": "grounded_dialogue_relation_mapping.v1",
+            "alias": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "a"
+                },
+                "key": "alias"
+              }
+            },
+            "relation_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "a"
+                },
+                "key": "relation_key"
+              }
+            },
+            "status": "supported",
+            "distinct_source_count": 2.0,
+            "uncertainty": 0.3333333333333333,
+            "induction_basis": "two_distinct_replayed_attributed_examples",
+            "observation_status": "not_observed"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_dialogue_relation_mapping",
+          "mapping",
+          {}
+        ],
+        [
+          "add_edge",
+          "mapping",
+          "supported_by_evidence",
+          "a",
+          {}
+        ],
+        [
+          "add_edge",
+          "mapping",
+          "supported_by_evidence",
+          "b",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "drl_answer_using_replayed_relation_mapping",
+      "area": "dialogue_relation_learning",
+      "order": 3,
+      "latency_class": "hard_realtime",
+      "match": [
+        [
+          "agent",
+          "has_conversation_relation_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_query",
+          "query"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_mapping",
+          "mapping"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_evidence",
+          "fact"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "dialogue_relation_query_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "alias"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "mapping"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "supported"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "requested_relation_alias"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "mapping"
+              },
+              "key": "alias"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "evidence_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "quantity_fact"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "provisional"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "entity_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "requested_relation_entity"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "relation_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "mapping"
+              },
+              "key": "relation_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_dialogue_relation_evidence"
+                },
+                "var_name": "other_fact",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "other_fact"
+                        },
+                        "key": "entity_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "query"
+                        },
+                        "key": "requested_relation_entity"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "other_fact"
+                        },
+                        "key": "relation_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "mapping"
+                        },
+                        "key": "relation_key"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "other_fact"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "provisional"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "other_fact"
+                        },
+                        "key": "evidence_kind"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "quantity_fact"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "query"
+                  },
+                  "edge_type": "has_dialogue_relation_answer"
+                },
+                "var_name": "old",
+                "predicate": {
+                  "type": "Lit",
+                  "value": true
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "plan",
+          "DialogueRelationAnswerPlan",
+          {
+            "status": "selected",
+            "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+            "quantity": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "fact"
+                },
+                "key": "quantity"
+              }
+            },
+            "unit": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "fact"
+                },
+                "key": "unit"
+              }
+            },
+            "relation_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "mapping"
+                },
+                "key": "relation_key"
+              }
+            },
+            "alias": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "mapping"
+                },
+                "key": "alias"
+              }
+            },
+            "uncertainty": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "mapping"
+                },
+                "key": "uncertainty"
+              }
+            },
+            "observation_status": "not_observed"
+          }
+        ],
+        [
+          "add_edge",
+          "query",
+          "has_dialogue_relation_answer",
+          "plan",
+          {}
+        ],
+        [
+          "add_edge",
+          "plan",
+          "uses_relation_mapping",
+          "mapping",
+          {}
+        ],
+        [
+          "add_edge",
+          "plan",
+          "based_on_relation_evidence",
+          "fact",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "drl_answer_direct_known_relation_control",
+      "area": "dialogue_relation_learning",
+      "order": 4,
+      "latency_class": "hard_realtime",
+      "match": [
+        [
+          "agent",
+          "has_conversation_relation_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_query",
+          "query"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_evidence",
+          "fact"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "dialogue_relation_query_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "direct"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "evidence_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "quantity_fact"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "provisional"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "entity_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "requested_relation_entity"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "relation_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "requested_relation_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_dialogue_relation_evidence"
+                },
+                "var_name": "df",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "df"
+                        },
+                        "key": "entity_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "query"
+                        },
+                        "key": "requested_relation_entity"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "df"
+                        },
+                        "key": "relation_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "query"
+                        },
+                        "key": "requested_relation_key"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "query"
+                  },
+                  "edge_type": "has_dialogue_relation_answer"
+                },
+                "var_name": "old",
+                "predicate": {
+                  "type": "Lit",
+                  "value": true
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "plan",
+          "DialogueRelationAnswerPlan",
+          {
+            "status": "selected",
+            "answer_basis": "known_relation_positive_control",
+            "quantity": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "fact"
+                },
+                "key": "quantity"
+              }
+            },
+            "unit": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "fact"
+                },
+                "key": "unit"
+              }
+            },
+            "relation_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "query"
+                },
+                "key": "requested_relation_key"
+              }
+            },
+            "alias": "",
+            "uncertainty": 0.0,
+            "observation_status": "not_observed"
+          }
+        ],
+        [
+          "add_edge",
+          "query",
+          "has_dialogue_relation_answer",
+          "plan",
+          {}
+        ],
+        [
+          "add_edge",
+          "plan",
+          "based_on_relation_evidence",
+          "fact",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "drl_compose_capacity_shortage",
+      "area": "dialogue_relation_learning",
+      "order": 5,
+      "latency_class": "hard_realtime",
+      "match": [
+        [
+          "agent",
+          "has_conversation_relation_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_query",
+          "query"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_mapping",
+          "mapping"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_evidence",
+          "fact"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "dialogue_relation_query_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "composition"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "requested_relation_alias"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "mapping"
+              },
+              "key": "alias"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "mapping"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "supported"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "evidence_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "quantity_fact"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "provisional"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "entity_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "requested_relation_entity"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "relation_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "mapping"
+              },
+              "key": "relation_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "unit"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "requested_relation_unit"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_dialogue_relation_evidence"
+                },
+                "var_name": "other_fact",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "other_fact"
+                        },
+                        "key": "entity_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "query"
+                        },
+                        "key": "requested_relation_entity"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "other_fact"
+                        },
+                        "key": "relation_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "mapping"
+                        },
+                        "key": "relation_key"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "other_fact"
+                        },
+                        "key": "evidence_kind"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "quantity_fact"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "other_fact"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "provisional"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "query"
+                  },
+                  "edge_type": "has_dialogue_relation_answer"
+                },
+                "var_name": "old_plan",
+                "predicate": {
+                  "type": "Lit",
+                  "value": true
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Gt",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "requested_relation_demand"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "quantity"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "plan",
+          "DialogueRelationAnswerPlan",
+          {
+            "status": "selected",
+            "answer_basis": "composed_learned_capacity",
+            "outcome": "shortage",
+            "entity_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "query"
+                },
+                "key": "requested_relation_entity"
+              }
+            },
+            "demand_quantity": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "query"
+                },
+                "key": "requested_relation_demand"
+              }
+            },
+            "capacity_quantity": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "fact"
+                },
+                "key": "quantity"
+              }
+            },
+            "difference": {
+              "__term__": {
+                "type": "Minus",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "query"
+                  },
+                  "key": "requested_relation_demand"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "fact"
+                  },
+                  "key": "quantity"
+                }
+              }
+            },
+            "relation_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "mapping"
+                },
+                "key": "relation_key"
+              }
+            },
+            "alias": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "mapping"
+                },
+                "key": "alias"
+              }
+            },
+            "unit": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "fact"
+                },
+                "key": "unit"
+              }
+            },
+            "uncertainty": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "mapping"
+                },
+                "key": "uncertainty"
+              }
+            },
+            "observation_status": "not_observed"
+          }
+        ],
+        [
+          "add_edge",
+          "query",
+          "has_dialogue_relation_answer",
+          "plan",
+          {}
+        ],
+        [
+          "add_edge",
+          "plan",
+          "uses_relation_mapping",
+          "mapping",
+          {}
+        ],
+        [
+          "add_edge",
+          "plan",
+          "based_on_relation_evidence",
+          "fact",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "drl_compose_capacity_exact_fit",
+      "area": "dialogue_relation_learning",
+      "order": 5,
+      "latency_class": "hard_realtime",
+      "match": [
+        [
+          "agent",
+          "has_conversation_relation_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_query",
+          "query"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_mapping",
+          "mapping"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_evidence",
+          "fact"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "dialogue_relation_query_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "composition"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "requested_relation_alias"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "mapping"
+              },
+              "key": "alias"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "mapping"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "supported"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "evidence_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "quantity_fact"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "provisional"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "entity_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "requested_relation_entity"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "relation_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "mapping"
+              },
+              "key": "relation_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "unit"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "requested_relation_unit"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_dialogue_relation_evidence"
+                },
+                "var_name": "other_fact",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "other_fact"
+                        },
+                        "key": "entity_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "query"
+                        },
+                        "key": "requested_relation_entity"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "other_fact"
+                        },
+                        "key": "relation_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "mapping"
+                        },
+                        "key": "relation_key"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "other_fact"
+                        },
+                        "key": "evidence_kind"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "quantity_fact"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "other_fact"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "provisional"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "query"
+                  },
+                  "edge_type": "has_dialogue_relation_answer"
+                },
+                "var_name": "old_plan",
+                "predicate": {
+                  "type": "Lit",
+                  "value": true
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "requested_relation_demand"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "quantity"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "plan",
+          "DialogueRelationAnswerPlan",
+          {
+            "status": "selected",
+            "answer_basis": "composed_learned_capacity",
+            "outcome": "exact_fit",
+            "entity_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "query"
+                },
+                "key": "requested_relation_entity"
+              }
+            },
+            "demand_quantity": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "query"
+                },
+                "key": "requested_relation_demand"
+              }
+            },
+            "capacity_quantity": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "fact"
+                },
+                "key": "quantity"
+              }
+            },
+            "difference": {
+              "__term__": {
+                "type": "Minus",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "query"
+                  },
+                  "key": "requested_relation_demand"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "fact"
+                  },
+                  "key": "quantity"
+                }
+              }
+            },
+            "relation_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "mapping"
+                },
+                "key": "relation_key"
+              }
+            },
+            "alias": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "mapping"
+                },
+                "key": "alias"
+              }
+            },
+            "unit": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "fact"
+                },
+                "key": "unit"
+              }
+            },
+            "uncertainty": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "mapping"
+                },
+                "key": "uncertainty"
+              }
+            },
+            "observation_status": "not_observed"
+          }
+        ],
+        [
+          "add_edge",
+          "query",
+          "has_dialogue_relation_answer",
+          "plan",
+          {}
+        ],
+        [
+          "add_edge",
+          "plan",
+          "uses_relation_mapping",
+          "mapping",
+          {}
+        ],
+        [
+          "add_edge",
+          "plan",
+          "based_on_relation_evidence",
+          "fact",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "drl_compose_capacity_spare",
+      "area": "dialogue_relation_learning",
+      "order": 5,
+      "latency_class": "hard_realtime",
+      "match": [
+        [
+          "agent",
+          "has_conversation_relation_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_query",
+          "query"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_mapping",
+          "mapping"
+        ],
+        [
+          "agent",
+          "has_dialogue_relation_evidence",
+          "fact"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "dialogue_relation_query_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "composition"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "requested_relation_alias"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "mapping"
+              },
+              "key": "alias"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "mapping"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "supported"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "evidence_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "quantity_fact"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "provisional"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "entity_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "requested_relation_entity"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "relation_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "mapping"
+              },
+              "key": "relation_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "unit"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "requested_relation_unit"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_dialogue_relation_evidence"
+                },
+                "var_name": "other_fact",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "other_fact"
+                        },
+                        "key": "entity_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "query"
+                        },
+                        "key": "requested_relation_entity"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "other_fact"
+                        },
+                        "key": "relation_key"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "mapping"
+                        },
+                        "key": "relation_key"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "other_fact"
+                        },
+                        "key": "evidence_kind"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "quantity_fact"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "other_fact"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "provisional"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "query"
+                  },
+                  "edge_type": "has_dialogue_relation_answer"
+                },
+                "var_name": "old_plan",
+                "predicate": {
+                  "type": "Lit",
+                  "value": true
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Lt",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "query"
+              },
+              "key": "requested_relation_demand"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "fact"
+              },
+              "key": "quantity"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "plan",
+          "DialogueRelationAnswerPlan",
+          {
+            "status": "selected",
+            "answer_basis": "composed_learned_capacity",
+            "outcome": "spare_capacity",
+            "entity_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "query"
+                },
+                "key": "requested_relation_entity"
+              }
+            },
+            "demand_quantity": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "query"
+                },
+                "key": "requested_relation_demand"
+              }
+            },
+            "capacity_quantity": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "fact"
+                },
+                "key": "quantity"
+              }
+            },
+            "difference": {
+              "__term__": {
+                "type": "Minus",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "fact"
+                  },
+                  "key": "quantity"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "query"
+                  },
+                  "key": "requested_relation_demand"
+                }
+              }
+            },
+            "relation_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "mapping"
+                },
+                "key": "relation_key"
+              }
+            },
+            "alias": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "mapping"
+                },
+                "key": "alias"
+              }
+            },
+            "unit": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "fact"
+                },
+                "key": "unit"
+              }
+            },
+            "uncertainty": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "mapping"
+                },
+                "key": "uncertainty"
+              }
+            },
+            "observation_status": "not_observed"
+          }
+        ],
+        [
+          "add_edge",
+          "query",
+          "has_dialogue_relation_answer",
+          "plan",
+          {}
+        ],
+        [
+          "add_edge",
+          "plan",
+          "uses_relation_mapping",
+          "mapping",
+          {}
+        ],
+        [
+          "add_edge",
+          "plan",
+          "based_on_relation_evidence",
+          "fact",
+          {}
+        ]
+      ],
+      "batch": false
+    }
+  ]
+}

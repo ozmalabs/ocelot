@@ -469,7 +469,7 @@ def test_runtime_status_never_reads_graph_or_invokes_cognition():
     assert status["node_count_snapshot"] > 0
 
 
-def test_daemon_turn_releases_native_standalone_assertion_receipt():
+def test_daemon_turn_rejects_bare_standalone_assertion_receipt():
     agent = WorldAdapter(seeds=())
     load_all_seeds(agent)
     daemon.DaemonState(agent, "test")
@@ -483,16 +483,35 @@ def test_daemon_turn_releases_native_standalone_assertion_receipt():
     agent.comprehend()
     reply = agent.release_graph_selected_response(inbound)
 
-    assert reply == "I heard you."
-    assert agent.graph_turn_reply(inbound) == reply
+    assert reply is None
+    assert agent.graph_turn_reply_outcome(inbound) == 'explicit_error'
+    assert agent.graph_turn_reply(inbound) == 'ERROR: no communicative response could be generated.'
     receipts = [
         agent.s.node(node)["attrs"]
         for node in agent.s.nodes("ProductionGateReceipt")
         if agent.s.node(node)["attrs"].get("parse_back_mode")
         == "conversation_standalone_assertion_graph"
     ]
-    assert len(receipts) == 1
-    assert receipts[0]["status"] == "released"
+    assert not any(r['status'] == 'released' for r in receipts)
+
+def test_legacy_generic_reply_is_error_until_superseded_by_real_answer():
+    agent = _agent()
+    inbound = agent.receive_utterance('Where is the recital?')
+    agent.add_outbound('Understood.', kind='answer', source='agent', inbound=inbound)
+    assert agent.graph_turn_reply_outcome(inbound) == 'explicit_error'
+    assert agent.graph_turn_reply(inbound).startswith('ERROR:')
+    agent.add_outbound('I hear that request: Where is the recital?',
+                       kind='answer', source='agent', inbound=inbound)
+    assert agent.graph_turn_reply_outcome(inbound) == 'explicit_error'
+    answer = 'Olivia understood the recital was in the hall.'
+    agent.add_outbound(answer, kind='answer', source='agent', inbound=inbound)
+    assert agent.graph_turn_reply_outcome(inbound) == 'reply_ready'
+    assert agent.graph_turn_reply(inbound) == answer
+    # instruction_understanding writes Message.kind, not a speech-act edge.
+    pending = agent.s.add_node('Message', {'from':'agent', 'kind':'instruction_pending',
+                                           'text':'Still checking.'})
+    agent.inner.add_edge_unchecked(pending, 'responds_to', inbound)
+    assert agent.graph_turn_reply(inbound) == answer
 
 
 def test_daemon_turn_releases_native_reflective_answer():
@@ -569,7 +588,7 @@ def test_daemon_turn_releases_multilingual_rule_history_answer(
         == prior["last_inbound_message_id"]
 
 
-def test_daemon_turn_releases_typed_response_acknowledgement_receipt():
+def test_daemon_turn_does_not_treat_typed_ack_as_evidence_of_understanding():
     agent = WorldAdapter(seeds=())
     load_all_seeds(agent)
     daemon.DaemonState(agent, "test-typed-acknowledgement")
@@ -583,10 +602,9 @@ def test_daemon_turn_releases_typed_response_acknowledgement_receipt():
     agent.comprehend()
     reply = agent.release_graph_selected_response(inbound)
 
-    assert isinstance(reply, str) and reply.strip()
-    assert reply.strip().lower().rstrip(".!?") != \
-        "error: no communicative response could be generated"
-    assert agent.graph_turn_reply(inbound) == reply
+    assert reply is None
+    assert agent.graph_turn_reply_outcome(inbound) == 'explicit_error'
+    assert agent.graph_turn_reply(inbound).startswith('ERROR:')
     interpretation_id = agent.s.node(inbound)["attrs"][
         "communication_interpretation_id"]
     interpretation = agent.s.node(interpretation_id)["attrs"]
@@ -599,13 +617,7 @@ def test_daemon_turn_releases_typed_response_acknowledgement_receipt():
         if agent.s.node(node)["attrs"].get("turn_message_id")
         == int(inbound.value)
     ]
-    assert len(receipts) == 1
-    assert receipts[0]["status"] == "released"
-    assert receipts[0]["surface"] == reply
-    assert receipts[0]["parse_back_mode"] == \
-        "conversation_response_acknowledgement_graph"
-    assert receipts[0]["semantic_intent"] == \
-        "acknowledge_receipt_without_endorsement"
+    assert not any(r['status'] == 'released' for r in receipts)
 
 
 def test_daemon_turn_releases_same_event_grounded_topic_answer():
@@ -892,6 +904,11 @@ def test_http_runtime_and_graph_debug_routes_do_not_tick_agent():
         pending = get(f"/api/chat/turns/{pending_turn.value}")
         no_reply = get(f"/api/chat/turns/{no_reply_turn.value}")
         explicit_error = get(f"/api/chat/turns/{error_turn.value}")
+        repair = agent.s.add_node('CommunicationInterpretation', {'cognitive_disposition': 'repair'})
+        agent.inner.set_attr(error_turn, 'communication_interpretation_id', repair)
+        awaiting_release = get(f"/api/chat/turns/{error_turn.value}")
+        state.pending_turns.pop(int(error_turn.value))
+        settled_error = get(f"/api/chat/turns/{error_turn.value}")
         reply = agent.s.add_node("Message", {"from": "agent", "text": "settled"})
         agent.inner.add_edge_unchecked(reply, "responds_to", pending_turn)
         completed = get(f"/api/chat/turns/{pending_turn.value}")
@@ -922,6 +939,8 @@ def test_http_runtime_and_graph_debug_routes_do_not_tick_agent():
         "reply": "ERROR: no communicative response could be generated.",
         "transport_pending": True,
     }
+    assert awaiting_release['status'] == 'pending' and 'reply' not in awaiting_release
+    assert settled_error['status'] == 'error' and 'reply' not in settled_error
     assert completed == {"ok": True, "turn_id": pending_turn.value,
                          "status": "completed", "reply_expected": False,
                          "reply": "settled",

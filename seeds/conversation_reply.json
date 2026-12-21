@@ -44,6 +44,65 @@
         ["add_edge", "agent", "sent", "reply"],
         ["set_attr", "m", "adjacency_replied_act", {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "r"}, "key": "name"}}]
       ]
+    },
+    {
+      "name": "graph_native_conversation_task_outcome",
+      "area": "executive",
+      "order": 0,
+      "latency_class": "soft_realtime",
+      "match": [["agent", "received", "message"]],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {"type": "Attr", "node": {"type": "Var", "name": "message"}, "key": "from"},
+            "b": {"type": "Lit", "value": "interlocutor"}
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {"type": "Attr", "node": {"type": "Var", "name": "message"}, "key": "conversation_task_plan_minted"},
+              "b": {"type": "Lit", "value": true}
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "UseTool",
+              "tool": "conversation_task_match",
+              "args": [
+                {"type": "Attr", "node": {"type": "Var", "name": "message"}, "key": "text"},
+                {"type": "Attr", "node": {"type": "Pick", "source": {"type": "Neighbours", "node": {"type": "Var", "name": "message"}, "edge_type": "follows_turn"}}, "key": "text"}
+              ]
+            },
+            "b": {"type": "Lit", "value": true}
+          }
+        ]
+      },
+      "effects": [
+        ["set_attr", "message", "conversation_task_plan_minted", true],
+        [
+          "add_node",
+          "plan",
+          "ConversationTaskOperationPlan",
+          {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": {"__term__": {"type": "UseTool", "tool": "conversation_task_plan", "args": [
+              {"type": "Attr", "node": {"type": "Var", "name": "message"}, "key": "text"},
+              {"type": "Attr", "node": {"type": "Pick", "source": {"type": "Neighbours", "node": {"type": "Var", "name": "message"}, "edge_type": "follows_turn"}}, "key": "text"}
+            ]}},
+            "reply": {"__term__": {"type": "UseTool", "tool": "conversation_task_reply", "args": [
+              {"type": "Attr", "node": {"type": "Var", "name": "message"}, "key": "text"},
+              {"type": "Attr", "node": {"type": "Pick", "source": {"type": "Neighbours", "node": {"type": "Var", "name": "message"}, "edge_type": "follows_turn"}}, "key": "text"}
+            ]}},
+            "provenance": "current_turn_and_linked_follows_turn",
+            "status": "completed"
+          }
+        ],
+        ["add_edge", "message", "has_conversation_task_plan", "plan"]
+      ]
     }
   ]
 }

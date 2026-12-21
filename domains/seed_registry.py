@@ -1961,6 +1961,24 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
+    id="situation_conversation_cues", version="1.0.0", depends_on=(),
+    installer=_installer_from_manifest("situation_conversation_cues"),
+    description="Lexical roles for the optional conversation situation model.",
+))
+
+REGISTRY.register(Seed(
+    id="situation_conversation", version="1.0.0", depends_on=("situation_conversation_cues",),
+    installer=_installer_from_manifest("situation_conversation"),
+    description="Session-scoped reports, revisions, clarification and recall.",
+))
+
+REGISTRY.register(Seed(
+    id="situation_choice_learning", version="1.0.0", depends_on=("situation_conversation",),
+    installer=_installer_from_manifest("situation_choice_learning"),
+    description="Optional positional learning from admitted clarification repairs.",
+))
+
+REGISTRY.register(Seed(
     id="goal_residuals", version="1.0.0", depends_on=(),
     installer=_installer_from_manifest("goal_residuals"),
     description="MEASURED CEILINGS, GRAPH-RESIDENT: GoalResidual + "

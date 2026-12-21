@@ -352,7 +352,7 @@
       "area": "memory_replay",
       "order": 20,
       "latency_class": "background",
-      "comment": "Both quiet-wake and offline cycles use the same bounded priority rule. Surprise is weighted strongly and repeated replay loses novelty.",
+      "comment": "Both quiet-wake and offline cycles use the same bounded priority rule. Surprise is weighted strongly and repeated replay loses novelty. Missing legacy surprise uses a neutral zero ranking contribution; any recorded surprise is preserved.",
       "match": [
         ["agent", "has_episodic_memory_policy", "policy"],
         ["agent", "has_memory_cycle", "cycle"],
@@ -383,7 +383,7 @@
                 "type": "Plus",
                 "items": [
                   {"type": "Attr", "node": {"type": "Var", "name": "ranked_episode"}, "key": "salience"},
-                  {"type": "Times", "items": [{"type": "Lit", "value": 2.0}, {"type": "Attr", "node": {"type": "Var", "name": "ranked_episode"}, "key": "surprise"}]},
+                  {"type": "Times", "items": [{"type": "Lit", "value": 2.0}, {"type": "IfThenElse", "cond": {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "ranked_episode"}, "key": "surprise"}, "b": {"type": "Lit", "value": null}}, "then": {"type": "Lit", "value": 0.0}, "other": {"type": "Attr", "node": {"type": "Var", "name": "ranked_episode"}, "key": "surprise"}}]},
                   {"type": "Attr", "node": {"type": "Var", "name": "ranked_episode"}, "key": "value"},
                   {"type": "Div", "a": {"type": "Lit", "value": 1.0}, "b": {"type": "Plus", "items": [{"type": "Lit", "value": 1.0}, {"type": "Attr", "node": {"type": "Var", "name": "ranked_episode"}, "key": "replay_count"}]}}
                 ]

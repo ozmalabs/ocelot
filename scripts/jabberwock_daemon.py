@@ -5567,7 +5567,12 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": False, "error": "invalid turn id"}, 400)
                 except Exception as e:  # noqa: BLE001 -- read-only transport boundary
                     return self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
-                status = ("error" if outcome == "explicit_error" else
+                # A historical error Message can exist while the selected
+                # reply is still awaiting release. Do not terminate the HTTP
+                # request on that empty intermediate read. A surfaced error
+                # or a finished turn remains terminal.
+                status = ("pending" if pending and outcome == "explicit_error" and not reply else
+                          "error" if outcome == "explicit_error" else
                           "completed" if outcome == "reply_ready" else
                           "no_response_expected"
                           if outcome == "not_expected" else "pending")
