@@ -20,3 +20,12 @@ identical nonempty unit labels. Missing or incompatible units yield unknown.
 No text parsing, inference of units, unrestricted logical entailment, or
 permission to act is implied. This bounded profile uses the Rust TypedGraph;
 the separate seeded analogy engine retains its own runtime and semantics.
+
+The profile also accepts minimum bounds, `alternative_for` candidates,
+`conflicts_with` declarations and `assumes`/`supported_by` dependencies.
+`native_graph` is the substrate persistence representation including ordered
+premise edges on OzmaFinding nodes. `domains.ozma_reasoning.restore` loads
+trusted snapshots. `analogies(left, right)` compares up to 64 findings per
+assessment using the shape vocabulary and analogy search seeds in an isolated
+graph. Its results are hypotheses; the graph snapshot omits process state,
+compiled caches and the runtime grammar. Never run rules from untrusted graphs.

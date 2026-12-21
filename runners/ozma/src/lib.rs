@@ -4,7 +4,9 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use substrate_rs::graph::{Attrs, NodeID, TypedGraph};
+use substrate_rs::persist::graph_to_value;
 use substrate_rs::sym::Interner;
+use substrate_rs::value::Value as Native;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -16,6 +18,8 @@ struct Fact {
     value: Option<i64>,
     #[serde(default)]
     maximum: Option<i64>,
+    #[serde(default)]
+    minimum: Option<i64>,
     #[serde(default)]
     unit: Option<String>,
 }
@@ -49,10 +53,34 @@ fn reason(req: Request) -> Result<Value, &'static str> {
     let mut ids = BTreeMap::new();
     let mut facts = BTreeMap::new();
     for n in &req.nodes {
-        if !valid(&n.id) || !valid(&n.kind) || !valid(&n.revision) || ids.contains_key(&n.id) {
+        if !valid(&n.id)
+            || !valid(&n.kind)
+            || n.kind == "OzmaFinding"
+            || !valid(&n.revision)
+            || ids.contains_key(&n.id)
+        {
             return Err("invalid or duplicate node");
         }
-        let node = g.insert_node(symbols.intern(&n.kind), Attrs::new());
+        let mut attrs = Attrs::new();
+        for (key, text) in [
+            ("resource", Some(&n.id)),
+            ("revision", Some(&n.revision)),
+            ("unit", n.unit.as_ref()),
+        ] {
+            if let Some(v) = text {
+                attrs.insert(symbols.intern(key), Native::Str(symbols.intern(v)));
+            }
+        }
+        for (key, val) in [
+            ("value", n.value),
+            ("maximum", n.maximum),
+            ("minimum", n.minimum),
+        ] {
+            if let Some(v) = val {
+                attrs.insert(symbols.intern(key), Native::Int(v));
+            }
+        }
+        let node = g.insert_node(symbols.intern(&n.kind), attrs);
         ids.insert(n.id.clone(), node);
         facts.insert(node.0, n);
     }
@@ -97,12 +125,22 @@ fn reason(req: Request) -> Result<Value, &'static str> {
             for &idx in indices {
                 let edge = g.edge(idx);
                 let rel = symbols.resolve(edge.edge_type);
-                if rel == "constrained_by" {
+                if matches!(rel, "constrained_by" | "alternative_for" | "conflicts_with") {
                     let actual = facts[&edge.src.0];
                     let rule = facts[&edge.tgt.0];
-                    let outcome = match (actual.value, rule.maximum, &actual.unit, &rule.unit) {
-                        (Some(v), Some(m), Some(u), Some(t)) if u == t && valid(u) => {
-                            if v > m {
+                    let outcome = match (actual.value, &actual.unit, &rule.unit) {
+                        _ if rel == "conflicts_with" => "declared_conflict",
+                        _ if matches!((rule.minimum,rule.maximum),(Some(l),Some(h)) if l>h) => {
+                            "inconsistent_bounds"
+                        }
+                        (Some(v), Some(u), Some(t))
+                            if u == t
+                                && valid(u)
+                                && (rule.minimum.is_some() || rule.maximum.is_some()) =>
+                        {
+                            if rule.maximum.is_some_and(|m| v > m)
+                                || rule.minimum.is_some_and(|m| v < m)
+                            {
                                 "contradiction"
                             } else {
                                 "within_bound"
@@ -110,7 +148,7 @@ fn reason(req: Request) -> Result<Value, &'static str> {
                         }
                         _ => "unknown",
                     };
-                    conflicts.insert((actual.id.clone(),rule.id.clone()),json!({"kind":outcome,"subject":actual.id,"premises":[actual.id,rule.id],"relations":[rel],"status":if outcome=="unknown"{"unknown"}else{"derived"}}));
+                    conflicts.insert((actual.id.clone(),rule.id.clone(),rel.to_owned()),json!({"kind":outcome,"subject":actual.id,"premises":[actual.id,rule.id],"relations":[rel],"status":if outcome=="unknown"{"unknown"}else if rel=="conflicts_with"{"declared"}else{"derived"}}));
                 }
                 let follows = if incoming {
                     matches!(
@@ -126,6 +164,8 @@ fn reason(req: Request) -> Result<Value, &'static str> {
                             | "constrained_by"
                             | "requires"
                             | "verifies"
+                            | "assumes"
+                            | "supported_by"
                     )
                 } else {
                     matches!(
@@ -155,7 +195,29 @@ fn reason(req: Request) -> Result<Value, &'static str> {
         }
     }
     findings.extend(conflicts.into_values());
-    Ok(json!({"engine":"ocelot:ozma/1","findings":findings,"visited":seen.len()}))
+    for (index, f) in findings.iter().enumerate() {
+        let mut attrs = Attrs::new();
+        for key in ["kind", "status"] {
+            attrs.insert(
+                symbols.intern(key),
+                Native::Str(symbols.intern(f[key].as_str().unwrap())),
+            );
+        }
+        attrs.insert(symbols.intern("ordinal"), Native::Int(index as i64));
+        let node = g.insert_node(symbols.intern("OzmaFinding"), attrs);
+        for (pos, id) in f["premises"].as_array().unwrap().iter().enumerate() {
+            g.insert_edge(
+                node,
+                symbols.intern(&format!("premise_{pos}")),
+                ids[id.as_str().unwrap()],
+                Attrs::new(),
+            )
+            .map_err(|_| "invalid witness")?;
+        }
+    }
+    Ok(
+        json!({"engine":"ocelot:ozma/1","findings":findings,"visited":seen.len(),"native_graph":graph_to_value(&g,&symbols)}),
+    )
 }
 
 pub fn evaluate(bytes: &[u8]) -> Value {
@@ -194,6 +256,17 @@ mod abi {
     pub extern "C" fn output_len() -> usize {
         OUTPUT.with(|buf| buf.borrow().len())
     }
+}
+
+#[test]
+fn native_snapshot_and_alternatives() {
+    let q = json!({"schema":"org.ozma.reasoning.request/1","nodes":[{"id":"r","kind":"Requirement","revision":"1","minimum":10,"maximum":15,"unit":"s"},{"id":"p","kind":"Proposal","revision":"1","value":9,"unit":"s"}],"edges":[["p","alternative_for","r"]],"focus":["r"],"depth":1});
+    let result = evaluate(&serde_json::to_vec(&q).unwrap());
+    assert_eq!(result["findings"][0]["kind"], "contradiction");
+    let snapshot = &result["native_graph"];
+    let mut symbols = Interner::new();
+    let g = substrate_rs::persist::graph_from_value(snapshot, &mut symbols).unwrap();
+    assert_eq!(graph_to_value(&g, &symbols), *snapshot);
 }
 
 #[test]
