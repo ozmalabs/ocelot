@@ -1,0 +1,23 @@
+[package]
+name = "component-host"
+edition = "2021"
+version = "0.1.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+serde_json = "1"
+tempfile = "3"
+sha2 = "0.10"
+
+[[bin]]
+name = "component_contract"
+path = "../dsl/src/bin/component_contract.rs"
+
+[lib]
+name = "substrate_rs"
+
+[[bin]]
+name = "component-host"
+path = "src/main.rs"

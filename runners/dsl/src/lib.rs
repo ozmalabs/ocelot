@@ -209,6 +209,17 @@ pub mod cabac;
 pub mod can_ops;
 pub mod checker;
 pub mod cochlear_nucleus;
+pub mod component_index;
+pub mod component_aperture;
+pub mod component_flow;
+pub mod component_ownership;
+pub mod component_links;
+pub mod component_residency;
+pub mod component_selection;
+pub mod component_cache;
+pub mod component_contract;
+pub mod component_placement;
+pub mod component_transfer;
 pub mod codec;
 /// `SmoothDeformComponents` — RUN 44 PHASE 2's background-learned deformation metric: decomposes
 /// `SmoothDeformDist`'s own FFD field into an affine part (rotation/shear/log-scale/translation)
