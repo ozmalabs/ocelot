@@ -72,7 +72,7 @@ def test_adopted_preference_lesson_activates_graph_owned_dialogue_consumer():
         adapter.close()
 
 
-def test_qwen_preference_proposal_is_replayed_without_automatic_adoption():
+def test_preference_prose_cannot_certify_the_builtin_comparator():
     adapter = WorldAdapter(seeds=())
     try:
         evidence = adapter.s.add_node("TeacherEvidence", {
@@ -95,13 +95,11 @@ def test_qwen_preference_proposal_is_replayed_without_automatic_adoption():
         adapter.inner.add_edge_unchecked(lesson, "grounded_in_evidence", evidence)
         adapter.inner.add_edge_unchecked(lesson, "tests_construction_proposal", proposal)
 
-        assert evaluate_pending(adapter) == 1
-        witness = adapter.inner.neighbours(lesson, "has_construction_witness")[0]
-        attrs = adapter.s.node(witness)["attrs"]
-        assert attrs["evaluator_id"] == _PREFERENCE_UPDATE_EVALUATOR_ID
-        assert attrs["operation"] == _PREFERENCE_UPDATE_OPERATION
-        assert attrs["outcome"] == "passed"
-        assert attrs["passed_cases"] == attrs["total_cases"] == 4
+        assert evaluate_pending(adapter) == 0
+        assert not adapter.inner.neighbours(lesson, "has_construction_witness")
+        blocker, = adapter.inner.neighbours(lesson, "has_replay_blocker")
+        assert blocker in adapter.inner.neighbours(proposal, "has_replay_blocker")
+        assert adapter.s.node(blocker)["attrs"]["adoption_allowed"] is False
         # Replay itself only records evidence; graph rules own adoption.
         assert adapter.s.node(lesson)["attrs"]["status"] == "staged"
         assert adapter.s.node(proposal)["attrs"]["status"] == "proposed"
@@ -109,7 +107,7 @@ def test_qwen_preference_proposal_is_replayed_without_automatic_adoption():
         adapter.close()
 
 
-def test_graph_replay_gate_accepts_preference_evaluator_id():
+def test_graph_replay_gate_requires_more_than_an_evaluator_id():
     adapter = WorldAdapter(seeds=())
     try:
         adapter.inner.load_seed_manifest(
@@ -142,10 +140,7 @@ def test_graph_replay_gate_accepts_preference_evaluator_id():
 
         replays = [node for node in adapter.inner.neighbours(lesson, "validated_by")
                    if adapter.s.node(node)["type"] == "LessonReplay"]
-        assert len(replays) == 1
-        attrs = adapter.s.node(replays[0])["attrs"]
-        assert attrs["evaluator_id"] == _PREFERENCE_UPDATE_EVALUATOR_ID
-        assert attrs["outcome"] == "passed"
-        assert adapter.s.node(task)["attrs"]["status"] == "done"
+        assert not replays
+        assert adapter.s.node(task)["attrs"]["status"] == "awaiting_replay"
     finally:
         adapter.close()

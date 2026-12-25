@@ -1,0 +1,49 @@
+# Ocelot autonomous self-repair service (USER unit, oneshot).
+#
+# ISOLATED MODULE — review the evaluation report before enabling. Owns only
+# its own protected state directory (%S/ocelot-autonomous-self-repair).
+# Reads the curiosity investigator's state and the independent worker's state
+# READ-ONLY; never writes the daemon, live worker checkpoints/STOP flags,
+# Qwen state or production services. It may only write its own state and
+# isolated candidate checkpoint. It NEVER auto-applies a repair to the worker.
+#
+# Install after explicit human review (see docs/features/
+# OCELOT_AUTONOMOUS_SELF_REPAIR.md and evaluation/reports/
+# ocelot_autonomous_self_repair_20261219.json):
+#   mkdir -p ~/.config/systemd/user
+#   cp deploy/ocelot-autonomous-self-repair.service \
+#      deploy/ocelot-autonomous-self-repair.timer ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ocelot-autonomous-self-repair.timer
+#   systemctl --user list-timers ocelot-autonomous-self-repair.timer
+#
+# Status / privacy-safe readback:
+#   python3 scripts/ocelot_autonomous_self_repair.py status \
+#     --state ~/.local/state/ocelot-autonomous-self-repair --verify-load
+#
+# Fail-closed operator STOP (own state and/or worker STOP):
+#   touch ~/.local/state/ocelot-autonomous-self-repair/STOP
+#   rm -f ~/.local/state/ocelot-autonomous-self-repair/STOP
+#
+# Explicit guarded worker integration (NOT run by this timer):
+#   python3 scripts/ocelot_autonomous_self_repair.py apply-worker \
+#     --state ~/.local/state/ocelot-autonomous-self-repair \
+#     --worker-state ~/.local/state/ocelot-independent-worker \
+#     --repair-key <REPAIR_KEY>
+[Unit]
+Description=Ocelot autonomous self-repair from retained diagnoses (own state)
+After=ocelot-independent-worker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/ozma/ocelot
+Environment=PYTHONPATH=%h/ozma/ocelot/runners/dsl/python:%h/ozma/ocelot
+Environment=OZMA_SEED_PERSIST_DISABLED=1
+StateDirectory=ocelot-autonomous-self-repair
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 scripts/ocelot_autonomous_self_repair.py run --state %S/ocelot-autonomous-self-repair --curiosity-state %h/.local/state/ocelot-autonomous-curiosity --worker-state %h/.local/state/ocelot-independent-worker --validation-manifest %h/ozma/ocelot/evaluation/reports/ocelot_autonomous_self_repair_validation_cases_20261219.json --max-contrast-traces 2 --max-forks-per-cycle 128 --once
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+MemoryMax=1G
+SuccessExitStatus=4

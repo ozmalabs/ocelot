@@ -6773,6 +6773,9 @@
       "order": 10,
       "latency_class": "soft_realtime",
       "match": [
+        ["lesson", "tests_construction_proposal", "proposal"],
+        ["evidence", "proposes_construction", "proposal"],
+        ["proposal", "has_independent_witness", "witness"],
         [
           "lesson",
           "grounded_in_evidence",
@@ -6792,6 +6795,11 @@
       "where": {
         "type": "And",
         "items": [
+          {"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"compiler_version"},"b":{"type":"Lit","value":"teacher_construction_replay.v2"}},
+          {"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"controls_preserved"},"b":{"type":"Lit","value":true}},
+          {"type":"Not","arg":{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"replay_key"},"b":{"type":"Lit","value":null}}},
+          {"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"candidate_pattern"},"b":{"type":"Attr","node":{"type":"Var","name":"proposal"},"key":"pattern"}},
+          {"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"candidate_name"},"b":{"type":"Attr","node":{"type":"Var","name":"proposal"},"key":"name"}},
           {
             "type": "Eq",
             "a": {
@@ -6852,9 +6860,11 @@
               "value": [
                 "qwen_temporal_construction.v2",
                 "qwen_self_curriculum_selection.v2",
+                "qwen_self_curriculum_wordplay_boundary.v1",
                 "qwen_self_curriculum_construction.v1",
                 "qwen_bulk_conversation.v1",
                 "qwen_bulk_conversation.v2",
+                "qwen_bulk_conversation.v3",
                 "qwen_temporal_event_followup.v1",
                 "qwen_conversation_subtask_enumeration.v1",
                 "qwen_grounded_dialogue_context.v1",
@@ -6925,6 +6935,7 @@
           {
             "outcome": "passed",
             "validation_kind": "independent_teacher_construction",
+            "replay_key": {"__term__":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"replay_key"}},
             "evaluator_id": {
               "__term__": {
                 "type": "Attr",
@@ -6977,6 +6988,8 @@
       "order": 12,
       "latency_class": "soft_realtime",
       "match": [
+        ["evidence", "proposes_construction", "proposal"],
+        ["proposal", "has_independent_witness", "witness"],
         [
           "agent",
           "has_teacher_weaning_metrics",
@@ -7006,6 +7019,10 @@
       "where": {
         "type": "And",
         "items": [
+          {"type":"Not","arg":{"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"replay_key"},"b":{"type":"Lit","value":null}}},
+          {"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"replay_key"},"b":{"type":"Attr","node":{"type":"Var","name":"replay"},"key":"replay_key"}},
+          {"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"candidate_pattern"},"b":{"type":"Attr","node":{"type":"Var","name":"proposal"},"key":"pattern"}},
+          {"type":"Eq","a":{"type":"Attr","node":{"type":"Var","name":"witness"},"key":"candidate_name"},"b":{"type":"Attr","node":{"type":"Var","name":"proposal"},"key":"name"}},
           {
             "type": "Eq",
             "a": {

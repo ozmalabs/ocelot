@@ -308,7 +308,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="conversation_reply", version="1.0.0", depends_on=("intent",),
+    id="conversation_reply", version="1.2.0", depends_on=("intent",),
     installer=_installer_from_manifest("conversation_reply"),
     description="Turn-taking reply Rule: an inbound Message whose Intent "
                 "expects a response (adjacency pair) and isn't yet replied to "
@@ -1958,6 +1958,24 @@ REGISTRY.register(Seed(
                 "ambiguity hold, local verification, dictionary/Wikipedia/LLM "
                 "teacher escalation, structured evidence staging, replay-gated "
                 "lesson adoption, and integer-only self-weaning metrics.",
+))
+
+REGISTRY.register(Seed(
+    id="situation_conversation_cues", version="1.0.0", depends_on=(),
+    installer=_installer_from_manifest("situation_conversation_cues"),
+    description="Lexical roles for the optional conversation situation model.",
+))
+
+REGISTRY.register(Seed(
+    id="situation_conversation", version="1.0.0", depends_on=("situation_conversation_cues",),
+    installer=_installer_from_manifest("situation_conversation"),
+    description="Session-scoped reports, revisions, clarification and recall.",
+))
+
+REGISTRY.register(Seed(
+    id="situation_choice_learning", version="1.0.0", depends_on=("situation_conversation",),
+    installer=_installer_from_manifest("situation_choice_learning"),
+    description="Optional positional learning from admitted clarification repairs.",
 ))
 
 REGISTRY.register(Seed(

@@ -58,6 +58,8 @@ pub mod code_cache;
 pub mod cognitive_cycle;
 /// Pure native workers for graph-requested epoch-stamped cognitive tasks.
 pub mod cognitive_tasks;
+pub mod conversation_tasks;
+mod curriculum;
 /// Experimental persistent paged storage for isolated substrate branches.
 /// Used by `TypedGraph` node/edge slabs; graph indexes and most Substrate
 /// state still use eager clone semantics (see the thoughtexperiment CoW gates).

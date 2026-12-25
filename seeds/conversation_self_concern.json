@@ -235,6 +235,42 @@
       }
      },
      {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "m"
+        },
+        "key": "comp_referent_status"
+       },
+       "b": {
+        "type": "Lit",
+        "value": "ambiguous"
+       }
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "m"
+        },
+        "key": "comp_referent_status"
+       },
+       "b": {
+        "type": "Lit",
+        "value": "unresolved"
+       }
+      }
+     },
+     {
       "type": "Exists",
       "source": {
        "type": "Neighbours",

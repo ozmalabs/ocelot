@@ -6,7 +6,8 @@ is then normalised only where the runtime itself defines representations as
 equivalent:
 
 * match-clause order is ignored because the Rust installer reorders clauses;
-* integer/float JSON spellings compare by their Rust ``Value`` numeric value;
+* direct numeric comparison operands use equivalent exact numeric spellings;
+  stored values retain their runtime types and full integer precision;
 * fields whose wire contract is JSON text compare by decoded content.
 
 Consumers use this for hashes, refresh detection, and graph-composer parity.
@@ -42,17 +43,18 @@ _INSTALL_METADATA_FIELDS = frozenset({
 })
 
 
-def _number_key(value: int | float) -> str:
-    """Canonicalise with the runtime's mixed Int/Float comparison semantics."""
-    number = float(value)
-    if math.isnan(number):
-        return "nan"
-    if math.isinf(number):
-        return "inf" if number > 0 else "-inf"
-    return number.hex()
+def _number_key(value: int | float, *, comparison: bool) -> str:
+    if isinstance(value, int):
+        return f"int:{value}"
+    if comparison and math.isfinite(value) and value.is_integer():
+        # Convert the representable float to an exact integer, never round
+        # an arbitrary integer through f64 (adjacent IDs above 2**53 alias).
+        return f"int:{int(value)}"
+    return f"float:{value.hex()}"
 
 
-def _semantic_value(value: Any, *, field: str | None = None) -> Any:
+def _semantic_value(value: Any, *, field: str | None = None,
+                    comparison: bool = False) -> Any:
     if field in _JSON_TEXT_FIELDS and isinstance(value, str):
         try:
             value = json.loads(value)
@@ -73,12 +75,15 @@ def _semantic_value(value: Any, *, field: str | None = None) -> Any:
     if isinstance(value, bool) or value is None or isinstance(value, str):
         return value
     if isinstance(value, (int, float)):
-        return {"__numeric_value__": _number_key(value)}
+        return {"__numeric_value__": _number_key(value, comparison=comparison)}
     if isinstance(value, list):
         return [_semantic_value(item) for item in value]
     if isinstance(value, dict):
+        op = value.get("type")
         normalised = {
-            key: _semantic_value(item, field=key)
+            key: _semantic_value(item, field=key, comparison=(
+                (op in ("Gt", "Gte", "Lt", "Lte") and key in ("a", "b"))
+                or (comparison and op == "Lit" and key == "value")))
             for key, item in sorted(value.items())
         }
         # And/Or are pure boolean folds in the Rust evaluator.  Their operands

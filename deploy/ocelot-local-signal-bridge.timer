@@ -1,0 +1,23 @@
+# Periodic read-only local signal bridge (USER timer).
+#
+# Runs the oneshot bridge every 10 seconds.  The bridge itself is idempotent
+# (stable source identity + durable dedup ledger + worker event-key ledger),
+# so overlapping snapshots/restarts never duplicate graph evidence.
+#
+# Enable (after explicit deployment review):
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ocelot-local-signal-bridge.timer
+#   systemctl --user list-timers ocelot-local-signal-bridge.timer
+
+[Unit]
+Description=Run Ocelot local conversation/signal bridge periodically
+
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=10s
+AccuracySec=2s
+Persistent=true
+Unit=ocelot-local-signal-bridge.service
+
+[Install]
+WantedBy=timers.target

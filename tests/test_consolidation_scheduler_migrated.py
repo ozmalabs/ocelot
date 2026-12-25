@@ -196,6 +196,116 @@ def test_idle_samples_mint_cooldown_paced_offline_cycles_and_semantic_support():
     assert sum(_attrs(agent, s)["support_count"] for s in supports) == 4.0
 
 
+def test_ordinary_dialogue_replays_without_mutating_missing_legacy_surprise():
+    """The replay score treats absent legacy surprise as zero, in place."""
+    agent = _fresh(enabled=True)
+    for text in (
+        "The blue tent sleeps four people.",
+        "The green shelter sleeps three hikers.",
+        "The orange pod sleeps two campers.",
+    ):
+        agent.converse(text, speaker="Qwen")
+
+    native = [e for e in _nodes(agent, "Episode")
+              if _attrs(agent, e).get("memory_architecture")
+              == "episodic_working_memory_v1"]
+    legacy = [e for e in _nodes(agent, "Episode")
+              if _attrs(agent, e).get("memory_architecture")
+              == "legacy_message_episode"]
+    assert len(native) == 3
+    assert len(legacy) == 3
+    assert all("surprise" not in _attrs(agent, e) for e in legacy)
+
+    selected_types = []
+    for epoch in range(1, 65):
+        _sample(agent, epoch, idle=8.0, task=0.0, external=0.0)
+        agent.tick()
+        for cycle in _nodes(agent, "MemoryCycle"):
+            ca = _attrs(agent, cycle)
+            if ca.get("epoch") != float(epoch) or ca.get("status") != "completed":
+                continue
+            replay = list(agent.inner.neighbours(cycle, "selected_replay"))
+            episode = list(agent.inner.neighbours(replay[0], "replays_episode"))
+            selected_types.append(_attrs(agent, episode[0]).get("memory_architecture"))
+
+    assert selected_types.count("episodic_working_memory_v1") == 13
+    assert selected_types.count("legacy_message_episode") == 3
+    assert all("surprise" not in _attrs(agent, e) for e in legacy)
+    assert len(_nodes(agent, "SemanticSupport")) == 1
+    assert _attrs(agent, _nodes(agent, "SemanticSupport")[0])["support_count"] == 13.0
+
+
+def test_recorded_legacy_surprise_is_preserved_and_can_win_replay():
+    agent = _fresh(enabled=True)
+    agent.converse("The blue tent sleeps four people.", speaker="Qwen")
+    legacy = [e for e in _nodes(agent, "Episode")
+              if _attrs(agent, e).get("memory_architecture")
+              == "legacy_message_episode"]
+    assert legacy
+    selected = legacy[0]
+    agent.s.set_attr(selected, "surprise", 9.0)
+
+    _sample(agent, 1, idle=8.0, task=0.0, external=0.0)
+    agent.tick()
+
+    cycles = [c for c in _nodes(agent, "MemoryCycle")
+              if _attrs(agent, c).get("epoch") == 1.0]
+    assert len(cycles) == 1
+    replay = list(agent.inner.neighbours(cycles[0], "selected_replay"))[0]
+    chosen = list(agent.inner.neighbours(replay, "replays_episode"))[0]
+    assert chosen == selected
+    assert _attrs(agent, selected)["surprise"] == 9.0
+
+
+def test_scheduler_fires_in_isolated_conversation_profile():
+    from substrate.boot_core import CORE_SEEDS
+    from substrate.boot_profiles import CONVERSATION_SEED_ANCHORS
+
+    # Resolve the complete profile once. Incremental loading duplicates
+    # profile rules because frozen core seeds cannot be skipped by that path.
+    agent = WorldAdapter(seeds=(
+        *CORE_SEEDS, *CONVERSATION_SEED_ANCHORS, "consolidation_scheduler"))
+    policies = _nodes(agent, "ConsolidationSchedulerPolicy")
+    assert len(policies) == 1
+    agent.s.set_attr(policies[0], "enabled", 1.0)
+
+    agent.converse("The blue tent sleeps four people.", speaker="Qwen")
+    for epoch in range(1, 5):
+        _sample(agent, epoch, idle=8.0, task=0.0, external=0.0)
+        agent.tick()
+    cycles = [c for c in _nodes(agent, "MemoryCycle")
+              if _attrs(agent, c).get("source") == "consolidation_scheduler"]
+    assert cycles
+    assert any(_attrs(agent, c).get("status") == "completed" for c in cycles)
+    assert len(_nodes(agent, "SemanticSupport")) >= 1
+
+
+def test_relation_induction_deduplicates_symmetric_example_pair():
+    from substrate.boot_core import CORE_SEEDS
+    from substrate.boot_profiles import CONVERSATION_SEED_ANCHORS
+
+    agent = WorldAdapter(seeds=(
+        *CORE_SEEDS, *CONVERSATION_SEED_ANCHORS,
+        "consolidation_scheduler", "conversation_relation_learning"))
+    scheduler = _nodes(agent, "ConsolidationSchedulerPolicy")
+    policy = _nodes(agent, "DialogueRelationLearningPolicy")
+    assert len(scheduler) == len(policy) == 1
+    agent.s.set_attr(scheduler[0], "enabled", 1.0)
+    agent.s.set_attr(policy[0], "enabled", 1.0)
+    agent.converse("Kora holds four guests; that is its glim.", speaker="Ada")
+    agent.converse("Mira holds six guests; that is its glim.", speaker="Bo")
+
+    for epoch in range(1, 17):
+        _sample(agent, epoch, idle=8.0, task=0.0, external=0.0)
+        agent.tick()
+
+    mappings = _nodes(agent, "GroundedDialogueRelationMapping")
+    assert len(mappings) == 1
+    assert _attrs(agent, mappings[0])["alias"] == "glim"
+    assert _attrs(agent, mappings[0])["relation_key"] == "capacity:guest"
+    assert len(list(agent.inner.neighbours(mappings[0], "supported_by_evidence"))) == 2
+
+
 def test_high_task_demand_suppresses_offline_cycles():
     agent = _fresh(enabled=True)
     _experience(agent, event_key="ev1", cue_key="c1")

@@ -1,5 +1,274 @@
 # Jabberwock-driven capability growth with local Qwen
 
+## Semantic acquisition experiment checkpoint — 2026-12-16
+
+The bounded Qwen-free experiment is runnable at
+[`qwen_semantic_acquisition_experiment.py`](../../scripts/qwen_semantic_acquisition_experiment.py);
+its measured report is
+[`qwen_semantic_acquisition_20261216.json`](../../evaluation/reports/qwen_semantic_acquisition_20261216.json).
+The isolated conversation-profile arms completed in 6.3 seconds across nine
+graph adapters, with zero Qwen calls or tokens. The no-teaching and consolidation-off
+controls created no relation mapping. With consolidation on, four scheduler
+replays selected typed dialogue episodes and induced one `glim -> capacity:guest`
+mapping from two distinct attributed examples. Counterbalancing the examples
+to “has doors” instead induced `glim -> count:door`. After reload, the capacity
+mapping answered unseen entities with varied quantities (7 and 2 guests), and
+the counterbalanced mapping answered 3 and 8 doors. The two matched controls
+did not answer. Each released answer plan links the current fact to the learned
+mapping and its two distinct attributed training sources.
+
+The direct known-word control (“How many guests can Zeta hold?”) also passed
+after save/reload. Targeted withdrawal marked only the learned mapping
+`withdrawn` and removed the alias answer; restoring the saved mapping restored
+transfer for a new entity. No recall receipt was used. Training claims remain
+attributed speech, not verified facts.
+
+The initial alias-answer failure came from encoding filtered counts as
+`Count` nodes with ignored `var_name` and `predicate` fields. Native `Count`
+counts its whole source, so the “exactly one fact for this entity/relation”
+guard counted unrelated Kora and Mira evidence too. Rewriting the guard as
+`Count(Filter(...))` fixed alias and known-relation selection. The same repair
+was applied to all filtered counts in the relation seed.
+
+Only after direct transfer passed, the fresh Qwen-free branch tested
+quantitative composition: shortage returned “Short by 1 guest,” exact fit
+returned “It fits exactly,” and spare capacity returned “There is room for 3
+more guests.” A query with missing capacity evidence produced no answer. These
+numbers differ from training and vary across entities, which rules out the
+pilot's earlier fixed answer. The known-word control and every successful
+composition plan are graph-grounded; recall receipts remain zero.
+
+The misleading correction branch retained both Kora claims as attributed
+speech, marked both conflicting quantities `disputed`, and created no mapping.
+This tests disagreement preservation; it does not claim independent truth
+verification. The replay-priority regression also now preserves recorded
+surprise values while treating absent legacy surprise as neutral. Across the
+64-epoch ordinary-dialogue diagnostic it selected 13 typed episodes and 3
+legacy episodes; measured surprises remain unchanged. Symmetric evidence-pair
+matching was fixed so two examples create exactly one mapping. Scheduler firing
+is verified from a one-pass conversation-profile boot, avoiding duplicate
+profile policies from incremental frozen-seed loading.
+
+Focused verification: 25 tests passed across the scheduler, semantic
+consolidation, developmental-pilot and acquisition suites. Reproduce the
+experiment and tests with:
+
+```bash
+python scripts/qwen_semantic_acquisition_experiment.py --output evaluation/reports/qwen_semantic_acquisition_20261216.json
+pytest -q tests/test_qwen_semantic_acquisition_experiment.py tests/test_consolidation_scheduler_migrated.py tests/test_qwen_semantic_consolidation_probe.py tests/test_qwen_developmental_conversation_pilot.py
+```
+
+Next: broaden the bounded transfer checks to the other dialogue strands in the
+developmental plan, retaining matched controls, attribution, reload and
+withdrawal checks. This semantic pilot is complete; no bulk expansion is
+authorized by it. No production service or checkpoint was changed or restarted.
+
+## Developmental semantic consolidation probe — 2026-12-16
+
+The bounded experiment is complete; semantic transfer was **not** demonstrated.
+The runnable probe and complete evidence are in
+[`qwen_semantic_consolidation_probe.py`](../../scripts/qwen_semantic_consolidation_probe.py),
+[`test_qwen_semantic_consolidation_probe.py`](../../tests/test_qwen_semantic_consolidation_probe.py),
+and [`qwen_semantic_consolidation_probe_20261216.json`](../../evaluation/reports/qwen_semantic_consolidation_probe_20261216.json).
+Eight focused tests pass. The paired CPU-only arms used the same isolated seed
+graph: no teaching; three ordinary conversational utterances with consolidation
+disabled; the same teaching with consolidation enabled; and those utterances
+plus a misleading correction. All branches were saved and reloaded before the
+unfamiliar Qwen-free probe. The controls produced no semantic support. In the
+enabled branch, 64 idle epochs selected 16 replays, every one a
+`legacy_message_episode`; all three typed `attributed_conversation_utterance`
+episodes stayed at replay count zero. No `SemanticSupport` was created.
+
+The false correction remained an observed *speech event* with
+`claim_status=attributed_speech_not_verified_world_fact`, and shared the same
+generic utterance schema as ordinary dialogue. Thus the current path neither
+learned nor promoted its capacity claim, but it also did not parse its content
+or demonstrate correction rejection. The generic scheduler can create semantic
+support for directly schema-bound events (covered by the existing scheduler
+test), but a repository search found no semantic-support consumer in the
+conversation reply path. The first missing transition is ordinary typed dialogue
+episode -> selected replay; after that, the path still needs a grounded,
+contrast-aware relationship representation and a response consumer.
+
+A separate read-only in-memory baseline from conversation snapshot
+`snapshot-20261215T203722_145783.save` (SHA-256 recorded in the report) had 49
+typed utterance events, 372 legacy episodes, one episodic policy, no
+consolidation scheduler and no semantic support. Its unfamiliar Qwen-free probe
+returned the explicit no-response error and emitted no recall receipt. A prior
+checkpoint probe did emit a recall receipt for an unrelated “cobalt kite” message
+via shared-concept retrieval; the receipt correctly marked the quote as not a
+world claim. This is why a recall receipt must be excluded from transfer credit.
+The measured run took 15.4 seconds for the four paired arms plus 38.9 seconds for
+the production-checkpoint read-only probe; zero Qwen generations or tokens.
+
+Rerun command:
+
+```bash
+python scripts/qwen_semantic_consolidation_probe.py --output evaluation/reports/qwen_semantic_consolidation_probe_20261216.json --checkpoint /home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261215T203722_145783.save
+```
+
+The source snapshot may be rotated out by checkpoint retention, in which case
+rerun the four-arm probe without `--checkpoint` or supply a retained snapshot.
+No daemon or production checkpoint was modified. Stop this experiment here; the
+next learning cycle should first route native typed dialogue episodes into the
+existing bounded replay selector and add a provenance-aware relationship
+induction/consumer path, with false-correction and Qwen-free transfer tests
+before any wider pilot.
+
+## Progress checkpoint — 2026-12-16, 07:22 AEDT
+
+Both `jabberwock-local-qwen.service` and `ocelot-qwen-continuous.service` are
+active. Jabberwock reports `runtime_state=online`, no tick error, and a fresh
+checkpoint; the graph has 178,574 nodes. The constrained-planning dialogue
+finished (final selected request `178376` completed). Jabberwock has since
+selected structured transformation, concern `102727`, at selection `178579`.
+Its selected Qwen request `178586` and standing comparison `178593` are both
+running. Preserve those calls and let Jabberwock judge the returned proposals.
+
+The installed `double_value` code lesson remains adopted and its 4/4
+independent program witness remains linked. Qwen's fixed plain-text status
+last refreshed at 07:17 and still names request `178298` as running; the graph
+shows that request completed, followed by `178376`, and now `178586`/`178593`
+running. The append log advanced through 07:21. Use the fixed report for
+aggregate outcomes and the graph for live request state.
+
+That report records narrow retained programming constructions including
+`taught_double_value` (4/4), while the latest staged temporal lesson still has
+no `LessonReplay`. Its latest Qwen-free breadth panel is 53/95 overall,
+8/14 complete turns, 32/35 subtasks, 5/38 new breadth cases, and 0/4 complete
+mixed-family turns. It also reports five self-improvement items stalled at
+`processed_no_axis`, and an unhandled turn with an explicit error and no
+teacher tier. Broad dialogue capability remains incomplete; the present
+selected task is structured transformation. The next evidence to check is
+whether `178586`/`178593` produce an aligned construction and a registered
+independent replay. A proposal alone does not count as growth.
+
+## Live outcome — 2026-12-15, 23:23 AEDT
+
+The evaluator-path and graph-adoption repairs are now loaded in the live
+Jabberwock process. The service resumed its checkpoint, reconciled the new
+`qwen_program_learning` rule, and is healthy as PID `3028602`; the continuous
+Qwen worker remains active. No live call was interrupted by either reload.
+
+The previously blocked `double_value` lesson completed its real graph path:
+candidate `162616` is adopted; its code artifact is program candidate `165067`
+with `installation_succeeded` and installed shape `taught_double_value`.
+Independent witness `165084` passed 4/4 scalar cases and the native code-write
+compatibility gate; lesson replay `165085` passed 4/4. Jabberwock's graph
+recorded adoption decision `165386`, bound to evaluator
+`scalar_multiplication.v1` and the program digest. The old blocker `162618` is
+resolved, not treated as abstention.
+
+The end-to-end isolated test also reloaded the installed learner seed without
+Qwen, asked for `double_value(count)` with new wording, and executed the result
+on `7, -3, 0, 1.25` to produce `14, -6, 0, 2.5`. The live shape is installed;
+the no-Qwen reload transfer is verified in the isolated copy. This establishes
+one specific programming capability, not broad dialogue sufficiency.
+
+At the 23:23 check Jabberwock had selected concern `108589`, conversation
+revision follow-up, selection `165378`. Request `165385` has since completed;
+requests `165421` and `165437` are running. Preserve both calls. Continue the
+selected multi-turn dialogue, then obtain the next independent replay and
+Qwen-free transfer before crediting any further lesson. Broad conversation
+results remain incomplete.
+
+## Replay-path repair — 2026-12-15, 23:06 AEDT
+
+The `double_value` replay blocker is now addressed in the shared checkout.
+Teacher dispatch had stored Qwen's exact function body as a
+`TeacherConstructionCandidate`, while the registered scalar evaluator is
+consumed only by the separate `TeacherProgramCandidate` replay path. The
+program replay now binds a code-shaped proposal to a program artifact only
+when the request has an explicit registered evaluator, the requested function
+matches the evaluator identity, and the source passes the bounded AST gate.
+It then runs the independent evaluator and Jabberwock's native code-write
+compatibility check. A successful program witness resolves the misleading
+construction-level blocker; graph adoption rules still decide whether to
+install it. The generic construction evaluator now defers to the linked
+program replay for that case.
+
+The isolated regression reproduces the former blocker, then passes all four
+independent scalar cases and native compatibility; the blocker is marked
+resolved. `pytest -q tests/test_qwen_program_replay_migrated.py` passes (16
+tests). This code is **not loaded by the live daemon yet**. The code-follow-up
+and rewrite-refinement exchanges completed. The latest selection is `164774`,
+Jabberwock-selected whole-turn mixed conversation summary follow-up (concern
+`108581`); Qwen requests `164825` and `164843` are active. Preserve those
+calls. After current requests drain, reload Jabberwock, verify candidate `162616`
+gets its registered program replay, and let Jabberwock's graph rules determine
+adoption. If adopted, check installation and Qwen-free transfer after reload;
+otherwise record its independent replay outcome and preserve the rejection.
+
+## Progress checkpoint — 2026-12-15, 22:57 AEDT
+
+Both Jabberwock and `ocelot-qwen-continuous.service` are active. Jabberwock
+has reached 164,216 graph nodes, is checkpointing, and reports no runtime tick
+error. The latest graph-owned selection is `164130`, chosen by Jabberwock for
+the broad dialogue goal: whole-turn mixed conversation code follow-up
+(concern `108596`). Its final bounded Qwen exchange, request `164236`, is
+running. Request `164197` completed with unresolved questions about whether
+the failure is missing prior-code context or intent classification; do not
+credit a fix until Jabberwock resolves that distinction and a Qwen-free replay
+passes.
+
+The previous selected `double_value(y)` lesson (`162616`) remains staged and
+blocked: blocker `162618` says `no_registered_independent_evaluator`. No replay
+or adoption exists for it. The fixed plain-text Qwen status still describes
+request `164197` as running, but it was last refreshed at 22:54; the graph
+progress endpoint is current and shows `164236` running. The append log
+continued through 22:57. Treat the summary as a delayed snapshot.
+
+The plain-text status reports several *narrow* retained constructions with
+independent passing replays (temporal follow-up, subtask enumeration, grounded
+dialogue context, and curriculum selection). It also reports the latest
+independent breadth panel at 54/95, 8/14 complete turns, 33/35 subtasks, 5/38
+new breadth cases and 0/4 complete mixed-family turns. These are not broad
+dialogue sufficiency; the status itself lists many failed families and says
+bulk breadth remains incomplete. The most useful next step remains finishing
+the selected code-follow-up dialogue, checking the missing evidence against
+the trace, then requiring independent Qwen-free transfer after reload. Do not
+relax evaluator criteria or treat a staged proposal as learned.
+
+## Live checkpoint — 2026-12-15, 21:18 AEDT
+
+Jabberwock was restarted on user authorization and is healthy as
+`jabberwock-local-qwen.service` (PID `2726018`). ArcAngel was left untouched;
+`ocelot-qwen-continuous.service` also remains active (PID `1292181`). The new
+daemon resumed the latest checkpoint, `snapshot-20261215T101633_293526.save`,
+with all 162,883 graph nodes. Runtime is online, `last_tick_error` is empty,
+`work_pending` is false, and no teacher request is active. The pre-restart
+checkpoint was copied and SHA-256 verified at
+`/tmp/ocelot-jabberwock-restart-20261215/snapshot-20261215T101459_981309.save`.
+
+A bounded live dialogue smoke check passed after reload: user turn `162907`
+was stored as an attributed episodic event; turn `163073` asked about its
+shared cue and received the exact source quote. `MemoryRetrievalRequest`
+`163108` completed and `ConversationRecallReceipt` `163113` was released with
+`world_claim_status=not_asserted`. This verifies ordinary dialogue continuity
+through the reloaded graph and code. It does not establish new semantic
+learning or generalized capability growth; the smoke check required no Qwen
+call.
+
+The resumed curriculum's latest selection is `162555`, concern `88901`, the
+missing `double_value(y)` clause in a multi-ask code request. Qwen requests
+`162562` and `162586` and standing comparison `162569` completed; duplicate
+standing request `162605` was cancelled. Jabberwock staged aligned candidate
+`162616`; it has not been independently replayed or adopted. No active teacher
+calls remain. **Next useful cycle:** preserve Jabberwock's staging decision,
+then run its graph-authorized independent code replay and Qwen-free held-out
+transfer, checking the existing evaluator and read/write path. If no replay is
+released, identify the first missing graph binding/evaluator and let Jabberwock
+select the next gap rather than claiming growth from the proposal alone.
+
+The mixed-delta ablation guard's focused regression was previously passed with
+its single-intervention assertion intact; the selected ablation was rejected
+as broken. This reload starts the currently installed code, but no new live
+ablation trial was run. The last valid v16 result remains batch `154320` on
+checkpoint `72876f3f…10358b`: 56/95, with the noted mismatch to historical
+54/95 attributable to two checks in one preference-change dialogue, not a
+matched broad-growth result. The invalid fresh-seed 3/95 remains excluded.
+No new v16 panel was run during this restart check.
+
 ## Live checkpoint — 2026-12-15, 17:52 AEDT
 
 The Jabberwock API on `127.0.0.1:8788` is responding. The named systemd

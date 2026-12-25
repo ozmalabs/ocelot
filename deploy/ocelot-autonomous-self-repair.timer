@@ -1,0 +1,26 @@
+# Periodic autonomous self-repair from retained diagnoses (USER timer).
+#
+# Reads verified retained diagnoses from the curiosity state, reproduces the
+# causal failure on disposable worker forks, derives candidate repairs from
+# independent executed traces, validates on frozen cases and persists an
+# isolated candidate checkpoint with reload proof.  It NEVER applies a repair
+# to the independent worker automatically and respects both its own STOP and
+# the worker STOP.
+#
+# Enable after explicit review:
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ocelot-autonomous-self-repair.timer
+#   systemctl --user list-timers ocelot-autonomous-self-repair.timer
+
+[Unit]
+Description=Run Ocelot autonomous self-repair periodically
+
+[Timer]
+OnBootSec=45s
+OnUnitActiveSec=60s
+AccuracySec=5s
+Persistent=true
+Unit=ocelot-autonomous-self-repair.service
+
+[Install]
+WantedBy=timers.target

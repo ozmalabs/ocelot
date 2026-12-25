@@ -1,0 +1,1437 @@
+{
+  "area": "experiments_control_gate_guard",
+  "depends_on": [],
+  "description": "Additive fail-closed graph guard for the experiments control gate: quarantines confident diagnoses and handoffs whose matched controls are missing/incomplete and marks fully controlled ones trusted; ordered before existing handoff creation.",
+  "edges": [
+    {
+      "attrs": {},
+      "src": {
+        "role": "agent_root"
+      },
+      "tgt": {
+        "local": 1
+      },
+      "type": "has_experiments_control_gate_guard_policy"
+    },
+    {
+      "attrs": {},
+      "src": {
+        "role": "agent_root"
+      },
+      "tgt": {
+        "local": 2
+      },
+      "type": "has_experiments_control_gate_guard_template"
+    }
+  ],
+  "id": "experiments_control_gate_guard",
+  "microtheory": {
+    "description": "A confirmed or refuted gap is trusted only when matched controls are present and all passed; failed controls are quarantined as deferred_unknown, never trusted diagnoses.",
+    "name": "experiments_control_gate_guard"
+  },
+  "nodes": [
+    {
+      "attrs": {
+        "enabled": 1.0,
+        "fail_closed": 1.0,
+        "name": "experiments_control_gate_guard",
+        "privacy": "hashes_counts_structural_only",
+        "version": "1.0.0"
+      },
+      "local_id": 1,
+      "type": "ExperimentsControlGateGuardPolicy"
+    },
+    {
+      "attrs": {
+        "rule_bundle_json": "[{\"area\":\"experiments_control_gate_guard\",\"batch\":false,\"effects\":[[\"set_attr\",\"out\",\"guard_quarantined\",1.0],[\"set_attr\",\"out\",\"trusted\",0.0],[\"set_attr\",\"out\",\"guard_original_verdict\",{\"__term__\":{\"key\":\"verdict\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"}}],[\"set_attr\",\"out\",\"verdict\",\"deferred_unknown\"],[\"set_attr\",\"out\",\"guard_control_gate\",\"failed_quarantined\"],[\"set_attr\",\"out\",\"guard_reason\",\"controls_missing_or_not_all_passed_or_positive_gate_failed\"],[\"set_attr\",\"out\",\"salvaged_from_untrusted_verdict\",1.0]],\"latency_class\":\"soft_realtime\",\"match\":[[\"agent\",\"has_experiments_control_gate_guard_policy\",\"pol\"],[\"agent\",\"has_experiment_outcome\",\"out\"]],\"name\":\"ecg_quarantine_untrusted_outcome\",\"order\":75,\"where\":{\"items\":[{\"items\":[{\"a\":{\"key\":\"enabled\",\"node\":{\"name\":\"pol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"fail_closed\",\"node\":{\"name\":\"pol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"}],\"type\":\"And\"},{\"items\":[{\"a\":{\"key\":\"verdict\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"confirmed_gap\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"verdict\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"refuted_gap\"},\"type\":\"Eq\"}],\"type\":\"Or\"},{\"arg\":{\"items\":[{\"items\":[{\"a\":{\"key\":\"controls_present\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"control_total\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Gte\"},{\"a\":{\"key\":\"control_passes\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"control_total\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"false_positives\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":0.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"forbidden_effects\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":0.0},\"type\":\"Eq\"}],\"type\":\"And\"},{\"items\":[{\"items\":[{\"a\":{\"key\":\"verdict\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"confirmed_gap\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"positive_passes\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":0.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"positive_total\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Gte\"}],\"type\":\"And\"},{\"items\":[{\"a\":{\"key\":\"verdict\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"refuted_gap\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"positive_passes\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":0.0},\"type\":\"Gt\"},{\"a\":{\"key\":\"positive_total\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Gte\"}],\"type\":\"And\"}],\"type\":\"Or\"}],\"type\":\"And\"},\"type\":\"Not\"},{\"arg\":{\"a\":{\"key\":\"guard_quarantined\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},\"type\":\"Not\"}],\"type\":\"And\"}},{\"area\":\"experiments_control_gate_guard\",\"batch\":false,\"effects\":[[\"set_attr\",\"out\",\"trusted\",1.0],[\"set_attr\",\"out\",\"guard_control_gate\",\"passed\"],[\"set_attr\",\"out\",\"guard_checked\",1.0]],\"latency_class\":\"soft_realtime\",\"match\":[[\"agent\",\"has_experiments_control_gate_guard_policy\",\"pol\"],[\"agent\",\"has_experiment_outcome\",\"out\"]],\"name\":\"ecg_trust_controlled_outcome\",\"order\":76,\"where\":{\"items\":[{\"items\":[{\"a\":{\"key\":\"enabled\",\"node\":{\"name\":\"pol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"fail_closed\",\"node\":{\"name\":\"pol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"}],\"type\":\"And\"},{\"items\":[{\"a\":{\"key\":\"verdict\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"confirmed_gap\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"verdict\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"refuted_gap\"},\"type\":\"Eq\"}],\"type\":\"Or\"},{\"items\":[{\"items\":[{\"a\":{\"key\":\"controls_present\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"control_total\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Gte\"},{\"a\":{\"key\":\"control_passes\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"control_total\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"false_positives\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":0.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"forbidden_effects\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":0.0},\"type\":\"Eq\"}],\"type\":\"And\"},{\"items\":[{\"items\":[{\"a\":{\"key\":\"verdict\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"confirmed_gap\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"positive_passes\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":0.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"positive_total\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Gte\"}],\"type\":\"And\"},{\"items\":[{\"a\":{\"key\":\"verdict\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"refuted_gap\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"positive_passes\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":0.0},\"type\":\"Gt\"},{\"a\":{\"key\":\"positive_total\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Gte\"}],\"type\":\"And\"}],\"type\":\"Or\"}],\"type\":\"And\"},{\"arg\":{\"a\":{\"key\":\"guard_quarantined\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},\"type\":\"Not\"},{\"arg\":{\"a\":{\"key\":\"trusted\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},\"type\":\"Not\"}],\"type\":\"And\"}},{\"area\":\"experiments_control_gate_guard\",\"batch\":false,\"effects\":[[\"set_attr\",\"handoff\",\"guard_quarantined\",1.0],[\"set_attr\",\"handoff\",\"trusted\",0.0],[\"set_attr\",\"handoff\",\"guard_original_verdict\",{\"__term__\":{\"key\":\"verdict\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"}}],[\"set_attr\",\"handoff\",\"verdict\",\"deferred_unknown\"],[\"set_attr\",\"handoff\",\"guard_control_gate\",\"failed_quarantined\"],[\"set_attr\",\"handoff\",\"guard_reason\",\"linked_outcome_control_gate_failed\"],[\"set_attr\",\"handoff\",\"salvaged_from_untrusted_verdict\",1.0]],\"latency_class\":\"soft_realtime\",\"match\":[[\"agent\",\"has_experiments_control_gate_guard_policy\",\"pol\"],[\"agent\",\"has_experiment_handoff\",\"handoff\"],[\"handoff\",\"handoff_outcome\",\"out\"]],\"name\":\"ecg_quarantine_handoff_from_quarantined_outcome\",\"order\":77,\"where\":{\"items\":[{\"items\":[{\"a\":{\"key\":\"enabled\",\"node\":{\"name\":\"pol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"fail_closed\",\"node\":{\"name\":\"pol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"}],\"type\":\"And\"},{\"a\":{\"key\":\"guard_quarantined\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"arg\":{\"a\":{\"key\":\"guard_quarantined\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},\"type\":\"Not\"}],\"type\":\"And\"}},{\"area\":\"experiments_control_gate_guard\",\"batch\":false,\"effects\":[[\"set_attr\",\"handoff\",\"guard_quarantined\",1.0],[\"set_attr\",\"handoff\",\"trusted\",0.0],[\"set_attr\",\"handoff\",\"guard_original_verdict\",{\"__term__\":{\"key\":\"verdict\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"}}],[\"set_attr\",\"handoff\",\"verdict\",\"deferred_unknown\"],[\"set_attr\",\"handoff\",\"guard_control_gate\",\"failed_quarantined\"],[\"set_attr\",\"handoff\",\"guard_reason\",\"handoff_controls_missing_or_not_all_passed\"],[\"set_attr\",\"handoff\",\"salvaged_from_untrusted_verdict\",1.0]],\"latency_class\":\"soft_realtime\",\"match\":[[\"agent\",\"has_experiments_control_gate_guard_policy\",\"pol\"],[\"agent\",\"has_experiment_handoff\",\"handoff\"]],\"name\":\"ecg_quarantine_untrusted_handoff_direct\",\"order\":78,\"where\":{\"items\":[{\"items\":[{\"a\":{\"key\":\"enabled\",\"node\":{\"name\":\"pol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"fail_closed\",\"node\":{\"name\":\"pol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"}],\"type\":\"And\"},{\"items\":[{\"a\":{\"key\":\"verdict\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"confirmed_gap\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"verdict\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"refuted_gap\"},\"type\":\"Eq\"}],\"type\":\"Or\"},{\"arg\":{\"items\":[{\"items\":[{\"a\":{\"key\":\"controls_present\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"control_total\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Gte\"},{\"a\":{\"key\":\"control_passes\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"control_total\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"false_positives\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":0.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"forbidden_effects\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":0.0},\"type\":\"Eq\"}],\"type\":\"And\"},{\"items\":[{\"items\":[{\"a\":{\"key\":\"verdict\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"confirmed_gap\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"positive_passes\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":0.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"positive_total\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Gte\"}],\"type\":\"And\"},{\"items\":[{\"a\":{\"key\":\"verdict\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"refuted_gap\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"positive_passes\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":0.0},\"type\":\"Gt\"},{\"a\":{\"key\":\"positive_total\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Gte\"}],\"type\":\"And\"}],\"type\":\"Or\"}],\"type\":\"And\"},\"type\":\"Not\"},{\"arg\":{\"a\":{\"key\":\"guard_quarantined\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},\"type\":\"Not\"}],\"type\":\"And\"}},{\"area\":\"experiments_control_gate_guard\",\"batch\":false,\"effects\":[[\"set_attr\",\"handoff\",\"trusted\",1.0],[\"set_attr\",\"handoff\",\"guard_control_gate\",\"passed\"],[\"set_attr\",\"handoff\",\"guard_checked\",1.0]],\"latency_class\":\"soft_realtime\",\"match\":[[\"agent\",\"has_experiments_control_gate_guard_policy\",\"pol\"],[\"agent\",\"has_experiment_handoff\",\"handoff\"],[\"handoff\",\"handoff_outcome\",\"out\"]],\"name\":\"ecg_trust_controlled_handoff\",\"order\":79,\"where\":{\"items\":[{\"items\":[{\"a\":{\"key\":\"enabled\",\"node\":{\"name\":\"pol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"fail_closed\",\"node\":{\"name\":\"pol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"}],\"type\":\"And\"},{\"a\":{\"key\":\"trusted\",\"node\":{\"name\":\"out\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"arg\":{\"a\":{\"key\":\"guard_quarantined\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},\"type\":\"Not\"},{\"arg\":{\"a\":{\"key\":\"trusted\",\"node\":{\"name\":\"handoff\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},\"type\":\"Not\"}],\"type\":\"And\"}}]",
+        "rule_names_json": "[\"ecg_quarantine_untrusted_outcome\", \"ecg_trust_controlled_outcome\", \"ecg_quarantine_handoff_from_quarantined_outcome\", \"ecg_quarantine_untrusted_handoff_direct\", \"ecg_trust_controlled_handoff\"]",
+        "source": "seed:experiments_control_gate_guard",
+        "template_key": "experiments_control_gate_guard_v1"
+      },
+      "local_id": 2,
+      "type": "ExperimentsControlGateGuardTemplate"
+    }
+  ],
+  "productions": [
+    {
+      "edge_type": "has_experiments_control_gate_guard_policy",
+      "provenance": "experiments_control_gate_guard:edge-0",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "tgt": {
+        "type": "ExperimentsControlGateGuardPolicy",
+        "var": "t"
+      }
+    },
+    {
+      "edge_type": "has_experiments_control_gate_guard_template",
+      "provenance": "experiments_control_gate_guard:edge-1",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "tgt": {
+        "type": "ExperimentsControlGateGuardTemplate",
+        "var": "t"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "area": "experiments_control_gate_guard",
+      "batch": false,
+      "effects": [
+        [
+          "set_attr",
+          "out",
+          "guard_quarantined",
+          1.0
+        ],
+        [
+          "set_attr",
+          "out",
+          "trusted",
+          0.0
+        ],
+        [
+          "set_attr",
+          "out",
+          "guard_original_verdict",
+          {
+            "__term__": {
+              "key": "verdict",
+              "node": {
+                "name": "out",
+                "type": "Var"
+              },
+              "type": "Attr"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "out",
+          "verdict",
+          "deferred_unknown"
+        ],
+        [
+          "set_attr",
+          "out",
+          "guard_control_gate",
+          "failed_quarantined"
+        ],
+        [
+          "set_attr",
+          "out",
+          "guard_reason",
+          "controls_missing_or_not_all_passed_or_positive_gate_failed"
+        ],
+        [
+          "set_attr",
+          "out",
+          "salvaged_from_untrusted_verdict",
+          1.0
+        ]
+      ],
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_experiments_control_gate_guard_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_experiment_outcome",
+          "out"
+        ]
+      ],
+      "name": "ecg_quarantine_untrusted_outcome",
+      "order": 75,
+      "where": {
+        "items": [
+          {
+            "items": [
+              {
+                "a": {
+                  "key": "enabled",
+                  "node": {
+                    "name": "pol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                },
+                "type": "Eq"
+              },
+              {
+                "a": {
+                  "key": "fail_closed",
+                  "node": {
+                    "name": "pol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                },
+                "type": "Eq"
+              }
+            ],
+            "type": "And"
+          },
+          {
+            "items": [
+              {
+                "a": {
+                  "key": "verdict",
+                  "node": {
+                    "name": "out",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "confirmed_gap"
+                },
+                "type": "Eq"
+              },
+              {
+                "a": {
+                  "key": "verdict",
+                  "node": {
+                    "name": "out",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "refuted_gap"
+                },
+                "type": "Eq"
+              }
+            ],
+            "type": "Or"
+          },
+          {
+            "arg": {
+              "items": [
+                {
+                  "items": [
+                    {
+                      "a": {
+                        "key": "controls_present",
+                        "node": {
+                          "name": "out",
+                          "type": "Var"
+                        },
+                        "type": "Attr"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1.0
+                      },
+                      "type": "Eq"
+                    },
+                    {
+                      "a": {
+                        "key": "control_total",
+                        "node": {
+                          "name": "out",
+                          "type": "Var"
+                        },
+                        "type": "Attr"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      },
+                      "type": "Gte"
+                    },
+                    {
+                      "a": {
+                        "key": "control_passes",
+                        "node": {
+                          "name": "out",
+                          "type": "Var"
+                        },
+                        "type": "Attr"
+                      },
+                      "b": {
+                        "key": "control_total",
+                        "node": {
+                          "name": "out",
+                          "type": "Var"
+                        },
+                        "type": "Attr"
+                      },
+                      "type": "Eq"
+                    },
+                    {
+                      "a": {
+                        "key": "false_positives",
+                        "node": {
+                          "name": "out",
+                          "type": "Var"
+                        },
+                        "type": "Attr"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 0.0
+                      },
+                      "type": "Eq"
+                    },
+                    {
+                      "a": {
+                        "key": "forbidden_effects",
+                        "node": {
+                          "name": "out",
+                          "type": "Var"
+                        },
+                        "type": "Attr"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 0.0
+                      },
+                      "type": "Eq"
+                    }
+                  ],
+                  "type": "And"
+                },
+                {
+                  "items": [
+                    {
+                      "items": [
+                        {
+                          "a": {
+                            "key": "verdict",
+                            "node": {
+                              "name": "out",
+                              "type": "Var"
+                            },
+                            "type": "Attr"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": "confirmed_gap"
+                          },
+                          "type": "Eq"
+                        },
+                        {
+                          "a": {
+                            "key": "positive_passes",
+                            "node": {
+                              "name": "out",
+                              "type": "Var"
+                            },
+                            "type": "Attr"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 0.0
+                          },
+                          "type": "Eq"
+                        },
+                        {
+                          "a": {
+                            "key": "positive_total",
+                            "node": {
+                              "name": "out",
+                              "type": "Var"
+                            },
+                            "type": "Attr"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          },
+                          "type": "Gte"
+                        }
+                      ],
+                      "type": "And"
+                    },
+                    {
+                      "items": [
+                        {
+                          "a": {
+                            "key": "verdict",
+                            "node": {
+                              "name": "out",
+                              "type": "Var"
+                            },
+                            "type": "Attr"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": "refuted_gap"
+                          },
+                          "type": "Eq"
+                        },
+                        {
+                          "a": {
+                            "key": "positive_passes",
+                            "node": {
+                              "name": "out",
+                              "type": "Var"
+                            },
+                            "type": "Attr"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 0.0
+                          },
+                          "type": "Gt"
+                        },
+                        {
+                          "a": {
+                            "key": "positive_total",
+                            "node": {
+                              "name": "out",
+                              "type": "Var"
+                            },
+                            "type": "Attr"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          },
+                          "type": "Gte"
+                        }
+                      ],
+                      "type": "And"
+                    }
+                  ],
+                  "type": "Or"
+                }
+              ],
+              "type": "And"
+            },
+            "type": "Not"
+          },
+          {
+            "arg": {
+              "a": {
+                "key": "guard_quarantined",
+                "node": {
+                  "name": "out",
+                  "type": "Var"
+                },
+                "type": "Attr"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1.0
+              },
+              "type": "Eq"
+            },
+            "type": "Not"
+          }
+        ],
+        "type": "And"
+      }
+    },
+    {
+      "area": "experiments_control_gate_guard",
+      "batch": false,
+      "effects": [
+        [
+          "set_attr",
+          "out",
+          "trusted",
+          1.0
+        ],
+        [
+          "set_attr",
+          "out",
+          "guard_control_gate",
+          "passed"
+        ],
+        [
+          "set_attr",
+          "out",
+          "guard_checked",
+          1.0
+        ]
+      ],
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_experiments_control_gate_guard_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_experiment_outcome",
+          "out"
+        ]
+      ],
+      "name": "ecg_trust_controlled_outcome",
+      "order": 76,
+      "where": {
+        "items": [
+          {
+            "items": [
+              {
+                "a": {
+                  "key": "enabled",
+                  "node": {
+                    "name": "pol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                },
+                "type": "Eq"
+              },
+              {
+                "a": {
+                  "key": "fail_closed",
+                  "node": {
+                    "name": "pol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                },
+                "type": "Eq"
+              }
+            ],
+            "type": "And"
+          },
+          {
+            "items": [
+              {
+                "a": {
+                  "key": "verdict",
+                  "node": {
+                    "name": "out",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "confirmed_gap"
+                },
+                "type": "Eq"
+              },
+              {
+                "a": {
+                  "key": "verdict",
+                  "node": {
+                    "name": "out",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "refuted_gap"
+                },
+                "type": "Eq"
+              }
+            ],
+            "type": "Or"
+          },
+          {
+            "items": [
+              {
+                "items": [
+                  {
+                    "a": {
+                      "key": "controls_present",
+                      "node": {
+                        "name": "out",
+                        "type": "Var"
+                      },
+                      "type": "Attr"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": 1.0
+                    },
+                    "type": "Eq"
+                  },
+                  {
+                    "a": {
+                      "key": "control_total",
+                      "node": {
+                        "name": "out",
+                        "type": "Var"
+                      },
+                      "type": "Attr"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": 1
+                    },
+                    "type": "Gte"
+                  },
+                  {
+                    "a": {
+                      "key": "control_passes",
+                      "node": {
+                        "name": "out",
+                        "type": "Var"
+                      },
+                      "type": "Attr"
+                    },
+                    "b": {
+                      "key": "control_total",
+                      "node": {
+                        "name": "out",
+                        "type": "Var"
+                      },
+                      "type": "Attr"
+                    },
+                    "type": "Eq"
+                  },
+                  {
+                    "a": {
+                      "key": "false_positives",
+                      "node": {
+                        "name": "out",
+                        "type": "Var"
+                      },
+                      "type": "Attr"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": 0.0
+                    },
+                    "type": "Eq"
+                  },
+                  {
+                    "a": {
+                      "key": "forbidden_effects",
+                      "node": {
+                        "name": "out",
+                        "type": "Var"
+                      },
+                      "type": "Attr"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": 0.0
+                    },
+                    "type": "Eq"
+                  }
+                ],
+                "type": "And"
+              },
+              {
+                "items": [
+                  {
+                    "items": [
+                      {
+                        "a": {
+                          "key": "verdict",
+                          "node": {
+                            "name": "out",
+                            "type": "Var"
+                          },
+                          "type": "Attr"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "confirmed_gap"
+                        },
+                        "type": "Eq"
+                      },
+                      {
+                        "a": {
+                          "key": "positive_passes",
+                          "node": {
+                            "name": "out",
+                            "type": "Var"
+                          },
+                          "type": "Attr"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 0.0
+                        },
+                        "type": "Eq"
+                      },
+                      {
+                        "a": {
+                          "key": "positive_total",
+                          "node": {
+                            "name": "out",
+                            "type": "Var"
+                          },
+                          "type": "Attr"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        },
+                        "type": "Gte"
+                      }
+                    ],
+                    "type": "And"
+                  },
+                  {
+                    "items": [
+                      {
+                        "a": {
+                          "key": "verdict",
+                          "node": {
+                            "name": "out",
+                            "type": "Var"
+                          },
+                          "type": "Attr"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "refuted_gap"
+                        },
+                        "type": "Eq"
+                      },
+                      {
+                        "a": {
+                          "key": "positive_passes",
+                          "node": {
+                            "name": "out",
+                            "type": "Var"
+                          },
+                          "type": "Attr"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 0.0
+                        },
+                        "type": "Gt"
+                      },
+                      {
+                        "a": {
+                          "key": "positive_total",
+                          "node": {
+                            "name": "out",
+                            "type": "Var"
+                          },
+                          "type": "Attr"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": 1
+                        },
+                        "type": "Gte"
+                      }
+                    ],
+                    "type": "And"
+                  }
+                ],
+                "type": "Or"
+              }
+            ],
+            "type": "And"
+          },
+          {
+            "arg": {
+              "a": {
+                "key": "guard_quarantined",
+                "node": {
+                  "name": "out",
+                  "type": "Var"
+                },
+                "type": "Attr"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1.0
+              },
+              "type": "Eq"
+            },
+            "type": "Not"
+          },
+          {
+            "arg": {
+              "a": {
+                "key": "trusted",
+                "node": {
+                  "name": "out",
+                  "type": "Var"
+                },
+                "type": "Attr"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1.0
+              },
+              "type": "Eq"
+            },
+            "type": "Not"
+          }
+        ],
+        "type": "And"
+      }
+    },
+    {
+      "area": "experiments_control_gate_guard",
+      "batch": false,
+      "effects": [
+        [
+          "set_attr",
+          "handoff",
+          "guard_quarantined",
+          1.0
+        ],
+        [
+          "set_attr",
+          "handoff",
+          "trusted",
+          0.0
+        ],
+        [
+          "set_attr",
+          "handoff",
+          "guard_original_verdict",
+          {
+            "__term__": {
+              "key": "verdict",
+              "node": {
+                "name": "handoff",
+                "type": "Var"
+              },
+              "type": "Attr"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "handoff",
+          "verdict",
+          "deferred_unknown"
+        ],
+        [
+          "set_attr",
+          "handoff",
+          "guard_control_gate",
+          "failed_quarantined"
+        ],
+        [
+          "set_attr",
+          "handoff",
+          "guard_reason",
+          "linked_outcome_control_gate_failed"
+        ],
+        [
+          "set_attr",
+          "handoff",
+          "salvaged_from_untrusted_verdict",
+          1.0
+        ]
+      ],
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_experiments_control_gate_guard_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_experiment_handoff",
+          "handoff"
+        ],
+        [
+          "handoff",
+          "handoff_outcome",
+          "out"
+        ]
+      ],
+      "name": "ecg_quarantine_handoff_from_quarantined_outcome",
+      "order": 77,
+      "where": {
+        "items": [
+          {
+            "items": [
+              {
+                "a": {
+                  "key": "enabled",
+                  "node": {
+                    "name": "pol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                },
+                "type": "Eq"
+              },
+              {
+                "a": {
+                  "key": "fail_closed",
+                  "node": {
+                    "name": "pol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                },
+                "type": "Eq"
+              }
+            ],
+            "type": "And"
+          },
+          {
+            "a": {
+              "key": "guard_quarantined",
+              "node": {
+                "name": "out",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            },
+            "type": "Eq"
+          },
+          {
+            "arg": {
+              "a": {
+                "key": "guard_quarantined",
+                "node": {
+                  "name": "handoff",
+                  "type": "Var"
+                },
+                "type": "Attr"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1.0
+              },
+              "type": "Eq"
+            },
+            "type": "Not"
+          }
+        ],
+        "type": "And"
+      }
+    },
+    {
+      "area": "experiments_control_gate_guard",
+      "batch": false,
+      "effects": [
+        [
+          "set_attr",
+          "handoff",
+          "guard_quarantined",
+          1.0
+        ],
+        [
+          "set_attr",
+          "handoff",
+          "trusted",
+          0.0
+        ],
+        [
+          "set_attr",
+          "handoff",
+          "guard_original_verdict",
+          {
+            "__term__": {
+              "key": "verdict",
+              "node": {
+                "name": "handoff",
+                "type": "Var"
+              },
+              "type": "Attr"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "handoff",
+          "verdict",
+          "deferred_unknown"
+        ],
+        [
+          "set_attr",
+          "handoff",
+          "guard_control_gate",
+          "failed_quarantined"
+        ],
+        [
+          "set_attr",
+          "handoff",
+          "guard_reason",
+          "handoff_controls_missing_or_not_all_passed"
+        ],
+        [
+          "set_attr",
+          "handoff",
+          "salvaged_from_untrusted_verdict",
+          1.0
+        ]
+      ],
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_experiments_control_gate_guard_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_experiment_handoff",
+          "handoff"
+        ]
+      ],
+      "name": "ecg_quarantine_untrusted_handoff_direct",
+      "order": 78,
+      "where": {
+        "items": [
+          {
+            "items": [
+              {
+                "a": {
+                  "key": "enabled",
+                  "node": {
+                    "name": "pol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                },
+                "type": "Eq"
+              },
+              {
+                "a": {
+                  "key": "fail_closed",
+                  "node": {
+                    "name": "pol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                },
+                "type": "Eq"
+              }
+            ],
+            "type": "And"
+          },
+          {
+            "items": [
+              {
+                "a": {
+                  "key": "verdict",
+                  "node": {
+                    "name": "handoff",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "confirmed_gap"
+                },
+                "type": "Eq"
+              },
+              {
+                "a": {
+                  "key": "verdict",
+                  "node": {
+                    "name": "handoff",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "refuted_gap"
+                },
+                "type": "Eq"
+              }
+            ],
+            "type": "Or"
+          },
+          {
+            "arg": {
+              "items": [
+                {
+                  "items": [
+                    {
+                      "a": {
+                        "key": "controls_present",
+                        "node": {
+                          "name": "handoff",
+                          "type": "Var"
+                        },
+                        "type": "Attr"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1.0
+                      },
+                      "type": "Eq"
+                    },
+                    {
+                      "a": {
+                        "key": "control_total",
+                        "node": {
+                          "name": "handoff",
+                          "type": "Var"
+                        },
+                        "type": "Attr"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      },
+                      "type": "Gte"
+                    },
+                    {
+                      "a": {
+                        "key": "control_passes",
+                        "node": {
+                          "name": "handoff",
+                          "type": "Var"
+                        },
+                        "type": "Attr"
+                      },
+                      "b": {
+                        "key": "control_total",
+                        "node": {
+                          "name": "handoff",
+                          "type": "Var"
+                        },
+                        "type": "Attr"
+                      },
+                      "type": "Eq"
+                    },
+                    {
+                      "a": {
+                        "key": "false_positives",
+                        "node": {
+                          "name": "handoff",
+                          "type": "Var"
+                        },
+                        "type": "Attr"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 0.0
+                      },
+                      "type": "Eq"
+                    },
+                    {
+                      "a": {
+                        "key": "forbidden_effects",
+                        "node": {
+                          "name": "handoff",
+                          "type": "Var"
+                        },
+                        "type": "Attr"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 0.0
+                      },
+                      "type": "Eq"
+                    }
+                  ],
+                  "type": "And"
+                },
+                {
+                  "items": [
+                    {
+                      "items": [
+                        {
+                          "a": {
+                            "key": "verdict",
+                            "node": {
+                              "name": "handoff",
+                              "type": "Var"
+                            },
+                            "type": "Attr"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": "confirmed_gap"
+                          },
+                          "type": "Eq"
+                        },
+                        {
+                          "a": {
+                            "key": "positive_passes",
+                            "node": {
+                              "name": "handoff",
+                              "type": "Var"
+                            },
+                            "type": "Attr"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 0.0
+                          },
+                          "type": "Eq"
+                        },
+                        {
+                          "a": {
+                            "key": "positive_total",
+                            "node": {
+                              "name": "handoff",
+                              "type": "Var"
+                            },
+                            "type": "Attr"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          },
+                          "type": "Gte"
+                        }
+                      ],
+                      "type": "And"
+                    },
+                    {
+                      "items": [
+                        {
+                          "a": {
+                            "key": "verdict",
+                            "node": {
+                              "name": "handoff",
+                              "type": "Var"
+                            },
+                            "type": "Attr"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": "refuted_gap"
+                          },
+                          "type": "Eq"
+                        },
+                        {
+                          "a": {
+                            "key": "positive_passes",
+                            "node": {
+                              "name": "handoff",
+                              "type": "Var"
+                            },
+                            "type": "Attr"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 0.0
+                          },
+                          "type": "Gt"
+                        },
+                        {
+                          "a": {
+                            "key": "positive_total",
+                            "node": {
+                              "name": "handoff",
+                              "type": "Var"
+                            },
+                            "type": "Attr"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          },
+                          "type": "Gte"
+                        }
+                      ],
+                      "type": "And"
+                    }
+                  ],
+                  "type": "Or"
+                }
+              ],
+              "type": "And"
+            },
+            "type": "Not"
+          },
+          {
+            "arg": {
+              "a": {
+                "key": "guard_quarantined",
+                "node": {
+                  "name": "handoff",
+                  "type": "Var"
+                },
+                "type": "Attr"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1.0
+              },
+              "type": "Eq"
+            },
+            "type": "Not"
+          }
+        ],
+        "type": "And"
+      }
+    },
+    {
+      "area": "experiments_control_gate_guard",
+      "batch": false,
+      "effects": [
+        [
+          "set_attr",
+          "handoff",
+          "trusted",
+          1.0
+        ],
+        [
+          "set_attr",
+          "handoff",
+          "guard_control_gate",
+          "passed"
+        ],
+        [
+          "set_attr",
+          "handoff",
+          "guard_checked",
+          1.0
+        ]
+      ],
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_experiments_control_gate_guard_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_experiment_handoff",
+          "handoff"
+        ],
+        [
+          "handoff",
+          "handoff_outcome",
+          "out"
+        ]
+      ],
+      "name": "ecg_trust_controlled_handoff",
+      "order": 79,
+      "where": {
+        "items": [
+          {
+            "items": [
+              {
+                "a": {
+                  "key": "enabled",
+                  "node": {
+                    "name": "pol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                },
+                "type": "Eq"
+              },
+              {
+                "a": {
+                  "key": "fail_closed",
+                  "node": {
+                    "name": "pol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                },
+                "type": "Eq"
+              }
+            ],
+            "type": "And"
+          },
+          {
+            "a": {
+              "key": "trusted",
+              "node": {
+                "name": "out",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            },
+            "type": "Eq"
+          },
+          {
+            "arg": {
+              "a": {
+                "key": "guard_quarantined",
+                "node": {
+                  "name": "handoff",
+                  "type": "Var"
+                },
+                "type": "Attr"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1.0
+              },
+              "type": "Eq"
+            },
+            "type": "Not"
+          },
+          {
+            "arg": {
+              "a": {
+                "key": "trusted",
+                "node": {
+                  "name": "handoff",
+                  "type": "Var"
+                },
+                "type": "Attr"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1.0
+              },
+              "type": "Eq"
+            },
+            "type": "Not"
+          }
+        ],
+        "type": "And"
+      }
+    }
+  ],
+  "version": "1.0.0"
+}

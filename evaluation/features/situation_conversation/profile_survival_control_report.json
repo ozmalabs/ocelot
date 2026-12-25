@@ -1,0 +1,92 @@
+{
+  "schema": "jabberwock_situation_profile_survival_control.v1",
+  "generated_at": "2026-12-19",
+  "checkpoint_sha256": "0fa4482098494d7572bf872d32ac2f554ad4450bf228eb2afa95e1c18d8fd2cd",
+  "parent_active_rules": 1081,
+  "current_active_rules": 1124,
+  "missing_parent_rules": [],
+  "missing_parent_rule_count": 0,
+  "situation_rule_count": 43,
+  "expected_situation_rule_count": 43,
+  "situation_rule_names": [
+    "sc_answer_correction_history",
+    "sc_answer_current_claim",
+    "sc_answer_observation",
+    "sc_answer_prior_claim",
+    "sc_answer_resolved_clarification",
+    "sc_answer_self_name",
+    "sc_answer_summary",
+    "sc_answer_unknown",
+    "sc_apply_implicit_replacement",
+    "sc_apply_situation_correction",
+    "sc_bind_quoted_price_roles",
+    "sc_clarify_fragment",
+    "sc_correction_ack_fragment",
+    "sc_draft_mark_correction",
+    "sc_draft_mark_implicit_revision",
+    "sc_emit_reply_message",
+    "sc_explain_attributed_contrast",
+    "sc_inherit_topic_for_source_switch",
+    "sc_link_claim_roles",
+    "sc_link_clarification_candidate",
+    "sc_materialize_claim",
+    "sc_propagate_correction_flag",
+    "sc_propagate_correction_to_composite_claim",
+    "sc_propagate_implicit_revision_flag",
+    "sc_propagate_ref_to_draft",
+    "sc_propagate_ref_to_query_source",
+    "sc_propagate_ref_to_query_topic",
+    "sc_qualify_disputed_fact",
+    "sc_query_include_current",
+    "sc_query_include_prior",
+    "sc_query_mark_correction_cue",
+    "sc_query_mark_current",
+    "sc_query_mark_observation",
+    "sc_query_mark_prior",
+    "sc_query_mark_self_reference",
+    "sc_query_mark_summary",
+    "sc_query_settle_ambiguous_refs",
+    "sc_query_settle_no_refs",
+    "sc_query_settle_resolved_refs",
+    "sc_ref_ambiguous",
+    "sc_ref_link_entity",
+    "sc_ref_resolve",
+    "sc_resolve_clarification"
+  ],
+  "ordinary_turns": {
+    "greeting": {
+      "prompt": "Hello there.",
+      "reply": "good day",
+      "outcome": "reply_ready",
+      "timeout": false
+    },
+    "thanks": {
+      "prompt": "Thank you.",
+      "reply": "ERROR: no communicative response could be generated.",
+      "outcome": "reply_ready",
+      "timeout": false
+    }
+  },
+  "no_situation_seed_turns": {
+    "greeting": {
+      "prompt": "Hello there.",
+      "reply": "good day",
+      "outcome": "reply_ready",
+      "timeout": false
+    },
+    "thanks": {
+      "prompt": "Thank you.",
+      "reply": "ERROR: no communicative response could be generated.",
+      "outcome": "reply_ready",
+      "timeout": false
+    }
+  },
+  "ordinary_reply_release": false,
+  "ordinary_reply_no_regression": true,
+  "pre_existing_error_surfaces": [
+    "thanks"
+  ],
+  "passed": true,
+  "elapsed_seconds": 47.88,
+  "teacher_and_network": "denied (runner fail-closed seams)"
+}

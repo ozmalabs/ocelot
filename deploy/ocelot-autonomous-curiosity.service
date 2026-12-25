@@ -1,0 +1,61 @@
+# Ocelot autonomous curiosity investigator (USER unit, oneshot).
+#
+# ISOLATED BACKGROUND INVESTIGATION — review the trial report before enabling.
+# Owns only its own protected state directory
+# (%S/ocelot-autonomous-curiosity, mode 0700).  Reads:
+#   * loopback-only GET http://127.0.0.1:8788/api/self_concerns
+#   * the independent worker's READ-ONLY commit/checkpoint state (verified and
+#     copied to a disposable fork inside its own state)
+# and never writes the daemon, the independent worker, Qwen state, live
+# checkpoints or STOP flags.  No external traffic, teacher or model calls.
+#
+# Install after explicit human review (see docs/features/
+# OCELOT_AUTONOMOUS_CURIOSITY.md and the trial report):
+#   mkdir -p ~/.config/systemd/user
+#   cp deploy/ocelot-autonomous-curiosity.service \
+#      deploy/ocelot-autonomous-curiosity.timer ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ocelot-autonomous-curiosity.timer
+#   systemctl --user list-timers ocelot-autonomous-curiosity.timer
+#   journalctl --user -u ocelot-autonomous-curiosity.service -n 50
+#
+# Status / privacy-safe readback (counts/hashes only):
+#   python3 scripts/ocelot_autonomous_curiosity.py status \
+#     --state ~/.local/state/ocelot-autonomous-curiosity --verify-load
+#
+# Fail-closed operator STOP (persistent; refuses all writes/forks):
+#   touch ~/.local/state/ocelot-autonomous-curiosity/STOP
+#   rm -f ~/.local/state/ocelot-autonomous-curiosity/STOP
+# (The module also refuses to run while the independent worker STOP exists.)
+#
+# Verified rollback to a retained snapshot generation:
+#   python3 scripts/ocelot_autonomous_curiosity.py rollback \
+#     --state ~/.local/state/ocelot-autonomous-curiosity \
+#     --to-generation <N> --reason "operator rollback"
+#
+# Operator withdrawal/restoration of retained graph knowledge (for causal
+# controls / review; never auto-promotes daemon changes):
+#   python3 scripts/ocelot_autonomous_curiosity.py control \
+#     --state ~/.local/state/ocelot-autonomous-curiosity \
+#     --action withdraw --knowledge-key <knowledge_key>
+#   python3 scripts/ocelot_autonomous_curiosity.py control \
+#     --state ~/.local/state/ocelot-autonomous-curiosity \
+#     --action restore --knowledge-key <knowledge_key>
+
+[Unit]
+Description=Ocelot autonomous curiosity investigator (own protected state)
+After=ocelot-independent-worker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/ozma/ocelot
+Environment=PYTHONPATH=%h/ozma/ocelot/runners/dsl/python:%h/ozma/ocelot
+Environment=OZMA_SEED_PERSIST_DISABLED=1
+StateDirectory=ocelot-autonomous-curiosity
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 scripts/ocelot_autonomous_curiosity.py run --state %S/ocelot-autonomous-curiosity --worker-state %h/.local/state/ocelot-independent-worker --daemon-url http://127.0.0.1:8788 --once
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+MemoryMax=1G
+SuccessExitStatus=4

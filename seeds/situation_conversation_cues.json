@@ -1,0 +1,471 @@
+{
+  "id": "situation_conversation_cues",
+  "version": "1.0.0",
+  "depends_on": [],
+  "area": "situation_conversation",
+  "description": "Held lexical cue classes consumed mechanically by the situation conversation adapter.",
+  "nodes": [
+    {
+      "local_id": 1,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "correction",
+        "cue_class": "correction",
+        "description": "conversation situation cue (correction): correction"
+      }
+    },
+    {
+      "local_id": 2,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "actually",
+        "cue_class": "correction",
+        "description": "conversation situation cue (correction): actually"
+      }
+    },
+    {
+      "local_id": 3,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "correction:",
+        "cue_class": "correction",
+        "description": "conversation situation cue (correction): correction:"
+      }
+    },
+    {
+      "local_id": 4,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "before",
+        "cue_class": "prior",
+        "description": "conversation situation cue (prior): before"
+      }
+    },
+    {
+      "local_id": 5,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "earlier",
+        "cue_class": "prior",
+        "description": "conversation situation cue (prior): earlier"
+      }
+    },
+    {
+      "local_id": 6,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "originally",
+        "cue_class": "prior",
+        "description": "conversation situation cue (prior): originally"
+      }
+    },
+    {
+      "local_id": 7,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "previously",
+        "cue_class": "prior",
+        "description": "conversation situation cue (prior): previously"
+      }
+    },
+    {
+      "local_id": 8,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "prior",
+        "cue_class": "prior",
+        "description": "conversation situation cue (prior): prior"
+      }
+    },
+    {
+      "local_id": 9,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "formerly",
+        "cue_class": "prior",
+        "description": "conversation situation cue (prior): formerly"
+      }
+    },
+    {
+      "local_id": 10,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "initially",
+        "cue_class": "prior",
+        "description": "conversation situation cue (prior): initially"
+      }
+    },
+    {
+      "local_id": 11,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "originally",
+        "cue_class": "initial",
+        "description": "conversation situation cue (initial): originally"
+      }
+    },
+    {
+      "local_id": 12,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "initially",
+        "cue_class": "initial",
+        "description": "conversation situation cue (initial): initially"
+      }
+    },
+    {
+      "local_id": 13,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "now",
+        "cue_class": "current",
+        "description": "conversation situation cue (current): now"
+      }
+    },
+    {
+      "local_id": 14,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "currently",
+        "cue_class": "current",
+        "description": "conversation situation cue (current): currently"
+      }
+    },
+    {
+      "local_id": 15,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "presently",
+        "cue_class": "current",
+        "description": "conversation situation cue (current): presently"
+      }
+    },
+    {
+      "local_id": 16,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "still",
+        "cue_class": "current",
+        "description": "conversation situation cue (current): still"
+      }
+    },
+    {
+      "local_id": 17,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "today",
+        "cue_class": "current",
+        "description": "conversation situation cue (current): today"
+      }
+    },
+    {
+      "local_id": 18,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "now",
+        "cue_class": "implicit_revision",
+        "description": "conversation situation cue (implicit_revision): now"
+      }
+    },
+    {
+      "local_id": 19,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "instead",
+        "cue_class": "implicit_revision",
+        "description": "conversation situation cue (implicit_revision): instead"
+      }
+    },
+    {
+      "local_id": 20,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "disagreement",
+        "cue_class": "report_contrast",
+        "description": "conversation situation cue (report_contrast): disagreement"
+      }
+    },
+    {
+      "local_id": 21,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "discrepancy",
+        "cue_class": "report_contrast",
+        "description": "conversation situation cue (report_contrast): discrepancy"
+      }
+    },
+    {
+      "local_id": 22,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "difference",
+        "cue_class": "report_contrast",
+        "description": "conversation situation cue (report_contrast): difference"
+      }
+    },
+    {
+      "local_id": 23,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "conflict",
+        "cue_class": "report_contrast",
+        "description": "conversation situation cue (report_contrast): conflict"
+      }
+    },
+    {
+      "local_id": 24,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "price",
+        "cue_class": "price_role",
+        "description": "conversation situation cue (price_role): price"
+      }
+    },
+    {
+      "local_id": 25,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "cost",
+        "cue_class": "price_role",
+        "description": "conversation situation cue (price_role): cost"
+      }
+    },
+    {
+      "local_id": 26,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "fare",
+        "cue_class": "price_role",
+        "description": "conversation situation cue (price_role): fare"
+      }
+    },
+    {
+      "local_id": 27,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "time",
+        "cue_class": "temporal_role",
+        "description": "conversation situation cue (temporal_role): time"
+      }
+    },
+    {
+      "local_id": 28,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "day",
+        "cue_class": "temporal_role",
+        "description": "conversation situation cue (temporal_role): day"
+      }
+    },
+    {
+      "local_id": 29,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "date",
+        "cue_class": "temporal_role",
+        "description": "conversation situation cue (temporal_role): date"
+      }
+    },
+    {
+      "local_id": 30,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "monday",
+        "cue_class": "weekday",
+        "description": "conversation situation cue (weekday): monday"
+      }
+    },
+    {
+      "local_id": 31,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "tuesday",
+        "cue_class": "weekday",
+        "description": "conversation situation cue (weekday): tuesday"
+      }
+    },
+    {
+      "local_id": 32,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "wednesday",
+        "cue_class": "weekday",
+        "description": "conversation situation cue (weekday): wednesday"
+      }
+    },
+    {
+      "local_id": 33,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "thursday",
+        "cue_class": "weekday",
+        "description": "conversation situation cue (weekday): thursday"
+      }
+    },
+    {
+      "local_id": 34,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "friday",
+        "cue_class": "weekday",
+        "description": "conversation situation cue (weekday): friday"
+      }
+    },
+    {
+      "local_id": 35,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "saturday",
+        "cue_class": "weekday",
+        "description": "conversation situation cue (weekday): saturday"
+      }
+    },
+    {
+      "local_id": 36,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "sunday",
+        "cue_class": "weekday",
+        "description": "conversation situation cue (weekday): sunday"
+      }
+    },
+    {
+      "local_id": 37,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "mean",
+        "cue_class": "clarification_intent",
+        "description": "conversation situation cue (clarification_intent): mean"
+      }
+    },
+    {
+      "local_id": 38,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "please",
+        "cue_class": "courtesy",
+        "description": "conversation situation cue (courtesy): please"
+      }
+    },
+    {
+      "local_id": 39,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "explain",
+        "cue_class": "summary_request",
+        "description": "conversation situation cue (summary_request): explain"
+      }
+    },
+    {
+      "local_id": 40,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "describe",
+        "cue_class": "summary_request",
+        "description": "conversation situation cue (summary_request): describe"
+      }
+    },
+    {
+      "local_id": 41,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "summarize",
+        "cue_class": "summary_request",
+        "description": "conversation situation cue (summary_request): summarize"
+      }
+    },
+    {
+      "local_id": 42,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "summarise",
+        "cue_class": "summary_request",
+        "description": "conversation situation cue (summary_request): summarise"
+      }
+    },
+    {
+      "local_id": 43,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "happen",
+        "cue_class": "summary_request",
+        "description": "conversation situation cue (summary_request): happen"
+      }
+    },
+    {
+      "local_id": 44,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "occur",
+        "cue_class": "summary_request",
+        "description": "conversation situation cue (summary_request): occur"
+      }
+    },
+    {
+      "local_id": 45,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "you",
+        "cue_class": "self_pronoun",
+        "description": "conversation situation cue (self_pronoun): you"
+      }
+    },
+    {
+      "local_id": 46,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "your",
+        "cue_class": "self_pronoun",
+        "description": "conversation situation cue (self_pronoun): your"
+      }
+    },
+    {
+      "local_id": 47,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "yourself",
+        "cue_class": "self_pronoun",
+        "description": "conversation situation cue (self_pronoun): yourself"
+      }
+    },
+    {
+      "local_id": 48,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "yours",
+        "cue_class": "self_pronoun",
+        "description": "conversation situation cue (self_pronoun): yours"
+      }
+    },
+    {
+      "local_id": 49,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "name",
+        "cue_class": "self_name",
+        "description": "conversation situation cue (self_name): name"
+      }
+    },
+    {
+      "local_id": 50,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "named",
+        "cue_class": "self_name",
+        "description": "conversation situation cue (self_name): named"
+      }
+    },
+    {
+      "local_id": 51,
+      "type": "SituationCue",
+      "attrs": {
+        "form": "called",
+        "cue_class": "self_name",
+        "description": "conversation situation cue (self_name): called"
+      }
+    }
+  ],
+  "edges": [],
+  "productions": [],
+  "rules": []
+}

@@ -112,6 +112,10 @@ CONVERSATION_SEED_ANCHORS = CONVERSATION_SEED_ANCHORS | frozenset({"vocabulary_b
 # 2026-10-10: honest self-account replies to questions about the agent's own
 # preferences (seeds/self_account_reply.json)
 CONVERSATION_SEED_ANCHORS = CONVERSATION_SEED_ANCHORS | frozenset({"self_account_reply"})
+CONVERSATION_SEED_ANCHORS = CONVERSATION_SEED_ANCHORS | frozenset({
+    "situation_conversation",
+    "situation_conversation_cues",
+})
 CONVERSATION_SEED_ANCHORS = CONVERSATION_SEED_ANCHORS | CONVERSATION_SELF_IMPROVEMENT_ANCHORS
 
 # Runtime modules observed in the fixed production-shaped conversation profile.
@@ -178,6 +182,7 @@ CONVERSATION_RUNTIME_MODULES = (
     "domains.self_extend_rust",
     "domains.self_modification",
     "domains.self_organisation_reader",
+    "domains.situation_conversation",
     "domains.sense_of_reference",
     "domains.shape_tube",
     "domains.system_model",

@@ -1,0 +1,60 @@
+# Ocelot unattended teacher-free independent learning worker (USER unit).
+#
+# ISOLATED TRIAL ONLY — do not enable until the supervised soak is reviewed.
+# This unit owns only its own protected state directory
+# (%S/ocelot-independent-worker, mode 0700) and never loads or writes the
+# production jabberwock daemon checkpoints or the Qwen worker state.
+#
+# Install (after human review of the trial report):
+#   mkdir -p ~/.config/systemd/user
+#   cp deploy/ocelot-independent-worker.service \
+#      ~/.config/systemd/user/ocelot-independent-worker.service
+#   systemctl --user daemon-reload
+#   # optional linger if it must survive logout:
+#   # loginctl enable-linger "$USER"
+#   systemctl --user start ocelot-independent-worker
+#   systemctl --user status ocelot-independent-worker
+#   journalctl --user -u ocelot-independent-worker -f
+#
+# Status / health:
+#   python3 scripts/ocelot_independent_worker.py status \
+#     --state ~/.local/state/ocelot-independent-worker --verify-load
+#
+# Stop gracefully (SIGTERM; current state is already atomically committed):
+#   systemctl --user stop ocelot-independent-worker
+# Fail-closed operator STOP (persistent; worker refuses all writes):
+#   touch ~/.local/state/ocelot-independent-worker/STOP
+#   rm -f ~/.local/state/ocelot-independent-worker/STOP   # explicit resume
+#
+# Verified rollback to a retained snapshot generation:
+#   python3 scripts/ocelot_independent_worker.py status --state ...
+#   python3 scripts/ocelot_independent_worker.py rollback --state ... \
+#     --to-generation <N> --reason "operator rollback"
+#
+# Real passive evidence intake path (local producer, fsynced append):
+#   python3 scripts/ocelot_local_evidence_append.py \
+#     --state ~/.local/state/ocelot-independent-worker \
+#     --events local_evidence.jsonl --producer local-dialogue-producer \
+#     --source local-dialogue-log.v1
+[Unit]
+Description=Ocelot unattended teacher-free independent learning worker (isolated state)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/ozma/ocelot
+Environment=PYTHONPATH=%h/ozma/ocelot/runners/dsl/python:%h/ozma/ocelot
+Environment=OZMA_SEED_PERSIST_DISABLED=1
+StateDirectory=ocelot-independent-worker
+ExecStart=/usr/bin/python3 scripts/ocelot_independent_worker.py run --state %S/ocelot-independent-worker --interval 5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=15
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+MemoryMax=1G
+
+[Install]
+WantedBy=default.target

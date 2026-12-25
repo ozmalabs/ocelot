@@ -6,6 +6,7 @@ self-promotion/TeacherRequest path chooses what to work on next.
 """
 from __future__ import annotations
 
+import datetime
 import hashlib
 import json
 import re
@@ -186,7 +187,8 @@ def _concern_content(row: dict) -> str:
 def _record_shared_actionable_route_concern(adapter: Any, batch: Any,
                                            rows: list[dict], *,
                                            batch_id: int,
-                                           checkpoint_hash: str) -> int | None:
+                                           checkpoint_hash: str,
+                                           report: dict | None = None) -> int | None:
     """Promote repeated cross-family assertion echoes as one observed gap.
 
     This does not choose a lesson or claim the downstream faculties exist. It
@@ -239,6 +241,11 @@ def _record_shared_actionable_route_concern(adapter: Any, batch: Any,
                     existing, "evaluation_checkpoint_sha256", checkpoint_hash)
                 adapter.inner.set_attr(
                     existing, "latest_evaluation_batch_id", batch_id)
+                _record_resolution_evidence(
+                    adapter, existing, _SHARED_ACTIONABLE_ROUTE_DIMENSION,
+                    batch_id, report or {"checkpoint_sha256": checkpoint_hash},
+                    reason="shared_actionable_route_no_longer_recurring",
+                    passed=len(rows), total=len(rows))
         return None
 
     representative = matches[0]
@@ -332,6 +339,58 @@ def _record_shared_actionable_route_concern(adapter: Any, batch: Any,
     return int(concern.value)
 
 
+def _record_resolution_evidence(adapter: Any, concern: Any, dimension: str,
+                                batch_id: int, report: dict, *,
+                                reason: str, passed: int, total: int) -> int:
+    """Record bounded graph provenance for a mechanically resolved concern."""
+    evidence_key = (
+        f"ConcernResolutionEvidence:{int(concern.value)}:"
+        f"{str(report.get('checkpoint_sha256') or '')[:16]}:"
+        f"{str(dimension)[:120]}:{batch_id}")
+    existing = next((node for node in adapter.s.nodes("ConcernResolutionEvidence")
+                     if adapter.s.has_node(node)
+                     and adapter.s.node(node)["attrs"].get("evidence_key")
+                     == evidence_key), None)
+    if existing is None:
+        existing = adapter.s.add_node("ConcernResolutionEvidence", {
+            "schema": "concern_resolution_evidence.v1",
+            "evidence_key": evidence_key,
+            "concern_id": int(concern.value),
+            "dimension": dimension,
+            "classification_reason": reason,
+            "evaluator_id": "qwen_bulk_conversation_panel",
+            "evaluator_revision": str(report.get("evaluator_revision") or ""),
+            "evaluation_checkpoint_sha256": str(
+                report.get("checkpoint_sha256") or "").lower(),
+            "evaluation_batch_id": int(batch_id),
+            "dimension_cases_passed": int(passed),
+            "dimension_cases_total": int(total),
+            "resolution": "demonstrated_resolved_by_current_evaluation",
+            "created_at": datetime.datetime.now(
+                datetime.timezone.utc).isoformat(),
+        })
+        adapter.inner.add_edge_unchecked(
+            adapter.agent, "has_concern_resolution_evidence", existing)
+    if not any(int(node.value) == int(concern.value)
+               for node in adapter.inner.neighbours(
+                   existing, "resolves_self_concern")):
+        adapter.inner.add_edge_unchecked(
+            existing, "resolves_self_concern", concern)
+    for key, value in {
+        "resolution": "demonstrated_resolved_by_current_evaluation",
+        "resolution_evidence_id": int(existing.value),
+        "resolution_dimension": dimension,
+        "resolution_evaluator_revision": str(
+            report.get("evaluator_revision") or ""),
+        "resolution_checkpoint_sha256": str(
+            report.get("checkpoint_sha256") or "").lower(),
+        "resolved_at": datetime.datetime.now(
+            datetime.timezone.utc).isoformat(),
+    }.items():
+        adapter.inner.set_attr(concern, key, value)
+    return int(existing.value)
+
+
 def ingest(adapter: Any, report: Any) -> dict:
     """Store a validated panel and open one graph concern per unresolved gap."""
     if not isinstance(report, dict) or report.get("schema") not in _SCHEMAS:
@@ -376,7 +435,7 @@ def ingest(adapter: Any, report: Any) -> dict:
     if existing is not None:
         shared_concern_id = _record_shared_actionable_route_concern(
             adapter, existing, normalized, batch_id=int(existing.value),
-            checkpoint_hash=checkpoint_hash.lower())
+            checkpoint_hash=checkpoint_hash.lower(), report=report)
         concern_ids = [int(node.value) for node in
                        adapter.inner.neighbours(existing, "produced_concern")
                        if adapter.s.has_node(node)]
@@ -511,6 +570,12 @@ def ingest(adapter: Any, report: Any) -> dict:
                 concern, "latest_evaluation_batch_id", int(batch.value))
             adapter.inner.set_attr(concern, "evaluation_passed", True)
             adapter.inner.set_attr(concern, "evaluation_failure", "")
+            dim_total = sum(1 for row in normalized
+                            if row["dimension"] == dimension)
+            _record_resolution_evidence(
+                adapter, concern, dimension, int(batch.value), report,
+                reason="passed_evaluator_dimension",
+                passed=dim_total, total=dim_total)
 
     if not no_response_rows:
         for concern in adapter.s.nodes("SelfConcern"):
@@ -530,6 +595,11 @@ def ingest(adapter: Any, report: Any) -> dict:
                 concern, "latest_evaluation_batch_id", int(batch.value))
             adapter.inner.set_attr(concern, "evaluation_passed", True)
             adapter.inner.set_attr(concern, "evaluation_failure", "")
+            _record_resolution_evidence(
+                adapter, concern, "response generation availability",
+                int(batch.value), report,
+                reason="zero_no_response_cases",
+                passed=len(normalized), total=len(normalized))
 
     # A repeated terminal no-response surface across unrelated dimensions is a
     # shared availability failure. Preserve it as a curriculum target so
@@ -597,7 +667,7 @@ def ingest(adapter: Any, report: Any) -> dict:
 
     shared_concern_id = _record_shared_actionable_route_concern(
         adapter, batch, normalized, batch_id=int(batch.value),
-        checkpoint_hash=checkpoint_hash.lower())
+        checkpoint_hash=checkpoint_hash.lower(), report=report)
     if (shared_concern_id is not None
             and shared_concern_id not in concern_ids):
         concern_ids.append(shared_concern_id)

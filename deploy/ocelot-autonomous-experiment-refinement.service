@@ -1,0 +1,53 @@
+# Ocelot autonomous experiment refinement (USER unit, oneshot).
+#
+# ISOLATED ADDITIVE MODULE — review docs/features/
+# OCELOT_AUTONOMOUS_EXPERIMENT_REFINEMENT.md and the source-hashed trial report
+# before enabling.  Owns only %S/ocelot-autonomous-experiment-refinement
+# (mode 0700).  Reads READ-ONLY: independent worker, curiosity investigator
+# and autonomous experiments state (commit/checkpoint hashes verified; STOP
+# flags respected).  Runs ordinary unmodified worker `_apply_turn` only in
+# bounded fresh subprocesses on disposable checkpoint copies inside its own
+# state, composes competing single-axis experimental designs from held graph
+# operations, learns/persists a method shape from contrastive observed
+# outcomes, applies it to a disjoint held-out problem, and emits
+# provenance-bound feedback only for fully validated capability verdicts.
+# It never writes daemon/Qwen/worker/curiosity/experiments state, live
+# checkpoints, prior reports or STOP flags, uses no network/teacher/model,
+# host action or supplied code execution, and never auto-promotes.
+#
+# Install ONLY after explicit human review (not enabled by this work):
+#   mkdir -p ~/.config/systemd/user
+#   cp deploy/ocelot-autonomous-experiment-refinement.service \
+#      deploy/ocelot-autonomous-experiment-refinement.timer \
+#      ~/.config/systemd/user/
+#   cp -a deploy/ocelot-autonomous-experiment-refinement.service.d \
+#      ~/.config/systemd/user/ocelot-autonomous-experiment-refinement.service.d
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ocelot-autonomous-experiment-refinement.timer
+#   systemctl --user list-timers ocelot-autonomous-experiment-refinement.timer
+#   journalctl --user -u ocelot-autonomous-experiment-refinement.service -n 50
+#
+# Privacy-safe status/health readback (hashes/counts/structural rows only):
+#   python3 scripts/ocelot_autonomous_experiment_refinement.py status \
+#     --state ~/.local/state/ocelot-autonomous-experiment-refinement --verify-load
+#
+# Fail-closed operator STOP (own + worker/curiosity/experiments STOP):
+#   touch ~/.local/state/ocelot-autonomous-experiment-refinement/STOP
+
+[Unit]
+Description=Ocelot autonomous experiment refinement and method learning (own protected state)
+After=ocelot-experiments.service ocelot-autonomous-experiments.service ocelot-autonomous-curiosity.service ocelot-independent-worker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/ozma/ocelot
+Environment=PYTHONPATH=%h/ozma/ocelot/runners/dsl/python:%h/ozma/ocelot
+Environment=OZMA_SEED_PERSIST_DISABLED=1
+StateDirectory=ocelot-autonomous-experiment-refinement
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 scripts/ocelot_autonomous_experiment_refinement.py run --state %S/ocelot-autonomous-experiment-refinement --worker-state %h/.local/state/ocelot-independent-worker --curiosity-state %h/.local/state/ocelot-autonomous-curiosity --experiments-state %h/.local/state/ocelot-autonomous-experiments --source-root %h/ozma/ocelot --heldout-key heldout:artifact_sequence_v1 --max-forks-per-run 128 --once
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+MemoryMax=1G
+SuccessExitStatus=4

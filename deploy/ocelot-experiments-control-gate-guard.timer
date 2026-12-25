@@ -1,0 +1,21 @@
+# Periodic read-only experiments control-gate review (USER timer).
+#
+# Enable only after explicit review (not enabled by this work):
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now \
+#      ocelot-experiments-control-gate-guard.timer
+#   systemctl --user list-timers \
+#      ocelot-experiments-control-gate-guard.timer
+
+[Unit]
+Description=Run Ocelot experiments control-gate review periodically
+
+[Timer]
+OnBootSec=90s
+OnUnitActiveSec=300s
+AccuracySec=10s
+Persistent=true
+Unit=ocelot-experiments-control-gate-guard.service
+
+[Install]
+WantedBy=timers.target

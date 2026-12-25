@@ -1,6 +1,6 @@
 {
   "id": "qwen_program_learning",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "depends_on": [
     "instruction_understanding",
     "unanswered_teacher_escalation"
@@ -313,6 +313,459 @@
           "task",
           "status",
           "done"
+        ]
+      ]
+    },
+    {
+      "name": "qwen_program_adopt_selected_dialogue_code_after_independent_replay",
+      "comment": "Jabberwock may adopt its own selected conversation code lesson after the exact request is supported and its registered, digest-bound program replay passes. This covers reply-quality concerns whose evaluator dimension is code generation without relabeling them as code_write concerns.",
+      "area": "learning",
+      "order": 11,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_self_curriculum_selection",
+          "selection"
+        ],
+        [
+          "selection",
+          "opened_lesson",
+          "lesson"
+        ],
+        [
+          "selection",
+          "seeks_teacher",
+          "request"
+        ],
+        [
+          "request",
+          "has_evidence",
+          "evidence"
+        ],
+        [
+          "lesson",
+          "grounded_in_evidence",
+          "evidence"
+        ],
+        [
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "proposal",
+          "realizes_as_program",
+          "program"
+        ],
+        [
+          "program",
+          "has_independent_program_witness",
+          "witness"
+        ],
+        [
+          "lesson",
+          "validated_by",
+          "replay"
+        ],
+        [
+          "lesson",
+          "requires_replay",
+          "task"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "selection"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "selected"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "staged"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "alignment_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "aligned"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "completed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "origin"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "jabberwock_selected_conversation_curriculum"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "question_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "generalize_code_write_capability"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verdict"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "supported"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verification_policy"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "independent_witness"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "teacher_source"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "arcangel:qwen4-35b-a3b"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "program"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "proposed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "outcome"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "passed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "passed_cases"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "total_cases"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "evaluator_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "evaluator_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "source_sha256"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "program"
+              },
+              "key": "source_sha256"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "outcome"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "passed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "validation_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "independent_program_execution"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "evaluator_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "request"
+              },
+              "key": "evaluator_id"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "source_sha256"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "program"
+              },
+              "key": "source_sha256"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "decision",
+          "ProgramLessonAdoptionDecision",
+          {
+            "status": "adopted",
+            "adoption_basis": "jabberwock_selected_dialogue_with_independent_program_replay",
+            "evaluator_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "evaluator_id"
+              }
+            },
+            "source_sha256": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "program"
+                },
+                "key": "source_sha256"
+              }
+            },
+            "passed_cases": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "passed_cases"
+              }
+            },
+            "total_cases": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "total_cases"
+              }
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "lesson",
+          "has_adoption_decision",
+          "decision"
+        ],
+        [
+          "add_edge",
+          "decision",
+          "selected_by",
+          "selection"
+        ],
+        [
+          "add_edge",
+          "decision",
+          "supported_by_program_witness",
+          "witness"
+        ],
+        [
+          "add_edge",
+          "decision",
+          "adopts_program",
+          "program"
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "status",
+          "adopted"
+        ],
+        [
+          "set_attr",
+          "proposal",
+          "status",
+          "adopted"
+        ],
+        [
+          "set_attr",
+          "task",
+          "status",
+          "done"
+        ],
+        [
+          "set_attr",
+          "selection",
+          "lesson_adopted",
+          true
         ]
       ]
     },

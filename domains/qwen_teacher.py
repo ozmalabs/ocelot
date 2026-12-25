@@ -27,7 +27,31 @@ MODEL = "qwen4-35b-a3b"
 MAX_BYTES = 64 * 1024
 
 
+def _auth_headers() -> dict[str, str]:
+    """Bearer key for the local/forwarded OpenAI-compatible teacher gateway.
+
+    The local ArcAngel server needs no auth, but the SSH-forwarded Qwen4
+    gateway on queen requires its key. Prefer an explicit environment override,
+    then the standard local key file; omit the header when none is configured.
+    """
+    key = (os.environ.get("OCELOT_QWEN_API_KEY")
+           or os.environ.get("VLLM_API_KEY") or "").strip()
+    if not key:
+        key_path = Path.home() / ".config" / "opencode" / "hyperqwen-api-key"
+        try:
+            key = key_path.read_text(encoding="utf-8").strip()
+        except OSError:
+            key = ""
+    return {"Authorization": f"Bearer {key}"} if key else {}
+
+
 CALL_JOURNAL_ENV = "OCELOT_QWEN_CALL_JOURNAL"
+TEACHER_CONTRAST_CONTRACT = (
+    " Contrast contract (required): for every candidate construction, state "
+    "at least one positive contrast and one negative contrast with expected "
+    "outcomes, identify the bounded graph consumer and its independent "
+    "evaluator/verifier, and keep candidate_constructions empty when the "
+    "question is ambiguous, unknown, or lacks a verifiable contrast.")
 # Each tool-enabled attempt allows at most three bounded tool-planning rounds,
 # one tool-free summary, and one structured evidence completion.
 MAX_CALLS_PER_ATTEMPT = 5
@@ -204,8 +228,8 @@ class QwenTeacher:
                 session.trust_env = False
                 with session.request(
                     "GET" if payload is None else "POST", BASE_URL + path,
-                    json=payload, stream=True, allow_redirects=False,
-                    timeout=(3, read_timeout),
+                    json=payload, headers=_auth_headers(), stream=True,
+                    allow_redirects=False, timeout=(3, read_timeout),
                 ) as response:
                     if response.status_code != 200:
                         raise TeacherTransportError(f"Arcangel HTTP {response.status_code}")
@@ -460,6 +484,7 @@ class QwenTeacher:
             "as subject and content as object. Use a short lowercase verb for the action's effect on the object. "
             "Use supported if the supplied verb and object form a clear interpretation. "
             "Missing execution details alone do not make that interpretation ambiguous."
+            + TEACHER_CONTRAST_CONTRACT
         )
         lesson = self._lesson(
             question, TEACHER_EVIDENCE_SCHEMA,
@@ -679,7 +704,7 @@ class QwenTeacher:
             "Evaluate the graph-selected learning request using the supplied question and any "
             "Qwen tool findings. Supply provisional evidence, contrasts and candidate "
             "constructions for independent verification. Do not claim that Jabberwock has "
-            "learned or adopted the proposal."
+            "learned or adopted the proposal." + TEACHER_CONTRAST_CONTRACT
         )
         lesson = self._lesson(
             context, TEACHER_EVIDENCE_SCHEMA, instruction,

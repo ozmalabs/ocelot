@@ -42,6 +42,8 @@ import re
 
 from typing import Any, Optional
 
+import substrate_rs as srs
+
 from domains import reflective_faculty as _rf
 
 
@@ -705,15 +707,46 @@ def act_on_instruction(agent, comp, inbound=None) -> dict:
             return out
 
     action_evidence = d.get("language_evidence") or {}
+    if (action_evidence.get("referent_status") == "ambiguous"
+            or action_evidence.get("repair_evidence")
+            == "ambiguous_action_target"):
+        return ask_back(agent, comp, inbound)
     if action_evidence.get("anaphoric_reference") \
             and action_evidence.get("referent_status") == "unresolved":
         # An unresolved typed reference is a cognition/grounding repair, not
         # an action with a guessed object.  Reuse the existing clarification
         # faculty; no surface fallback or lexical target substitution occurs.
         return ask_back(agent, comp, inbound)
+    resolved_command = None
+    resolved_reference = (
+        action_evidence.get("resolved_reference_status") == "supported"
+        and action_evidence.get("resolved_reference_target")
+        and action_evidence.get("action_target_pronoun"))
+    if resolved_reference:
+        import re
+        resolved_command = re.sub(
+            r"\b" + re.escape(str(action_evidence["action_target_pronoun"]))
+            + r"\b",
+            str(action_evidence["resolved_reference_target"]),
+            str(comp.raw or ""), count=1, flags=re.IGNORECASE)
     # 3. A perception/nav/manipulation predicate with no attached world, or a
     #    general predicate: mint the Goal, report HONESTLY — no faked action.
-    goal = _mint_goal(agent, "instruction", pred, obj, inbound=inbound)
+    goal = _mint_goal(
+        agent, "instruction", pred, obj, inbound=inbound,
+        **({"resolved_command": resolved_command,
+            "resolved_reference_target": action_evidence[
+                "resolved_reference_target"],
+            "resolved_reference_proposition_id": action_evidence[
+                "resolved_reference_proposition_id"],
+            "resolved_reference_source_message_id": action_evidence[
+                "resolved_reference_source_message_id"],
+            **({"resolved_reference_correction_id": action_evidence[
+                    "resolved_reference_correction_id"],
+                "resolved_reference_correction_source_message_id": action_evidence[
+                    "resolved_reference_correction_source_message_id"]}
+               if action_evidence.get("resolved_reference_correction_id")
+               is not None else {})}
+           if resolved_command else {}))
     deferred_condition = action_evidence.get("deferred_condition")
     if deferred_condition and goal is not None:
         # A typed condition changes lifecycle state; it does not authorize an
@@ -730,7 +763,10 @@ def act_on_instruction(agent, comp, inbound=None) -> dict:
         except Exception:
             pass
     has_world = getattr(agent, "_conv_scene", None) is not None
-    if deferred_condition:
+    if resolved_command:
+        note = (f'I understand the instruction as "{resolved_command}". '
+                "I don't have a world or faculty here to carry it out.")
+    elif deferred_condition:
         target = f" the {obj}" if obj else ""
         note = f'The request to {pred}{target} is deferred.'
         if not has_world:
@@ -781,6 +817,7 @@ def is_ask_back(comp) -> bool:
         return False
     if evidence.get("repair_evidence") in {
             "unresolved_selection", "knowledge_deficit",
+            "ambiguous_action_target",
     }:
         return True
     head_untyped = _head_untyped_gap(comp) is not None
@@ -803,6 +840,19 @@ def ask_back(agent, comp, inbound=None, *, focus_override=None,
                      if inbound is not None and agent.s.has_node(inbound) else {})
     unresolved_question_reference = (
         comp.kind == "question" and inbound_attrs.get("comp_anaphor"))
+    # Action-object pronouns are carried by the selected comprehension even
+    # when the inbound message projection did not set comp_anaphor (notably
+    # imperative "Tell him ..." and "Give her ...").  Keep that typed
+    # reference distinct from an unknown lexical item at the repair surface.
+    action_reference = str(evidence.get("action_target") or "").strip(
+        " .,;:?!'‘’\"").casefold()
+    unresolved_action_reference = bool(
+        evidence.get("anaphoric_reference")
+        and evidence.get("referent_status") == "unresolved"
+        and action_reference)
+    ambiguous_action_target = bool(
+        evidence.get("referent_status") == "ambiguous"
+        or evidence.get("repair_evidence") == "ambiguous_action_target")
     import re
     under_specified_temporal = bool(
         comp.kind == "question"
@@ -827,6 +877,14 @@ def ask_back(agent, comp, inbound=None, *, focus_override=None,
         focus = ((comp.dispatch or {}).get("concept")
                  or evidence.get("referent_target") or focus)
         surface_kind = "inquire_reference"
+    if unresolved_action_reference and surface_kind_override is None:
+        focus = action_reference
+        surface_kind = "inquire_reference"
+    if ambiguous_action_target and surface_kind_override is None:
+        alternatives = evidence.get("action_target_alternatives") or []
+        if alternatives:
+            focus = " or ".join(str(item) for item in alternatives)
+        surface_kind = "inquire_reference"
     if under_specified_temporal and surface_kind_override is None:
         # The missing evidence is the event pair, not the meaning of the word
         # "event". Ask for the information needed to answer the user's actual
@@ -839,7 +897,14 @@ def ask_back(agent, comp, inbound=None, *, focus_override=None,
     # the register (casual "what's 'X'?" / formal "might I ask what it means?").
     # Fall back to the plain honest template if the register lexicon is absent.
     surface = None
-    if under_specified_temporal and surface_kind_override is None:
+    if ambiguous_action_target and surface_kind_override is None:
+        surface = f"Which target do you mean: {focus}?"
+    elif unresolved_action_reference and surface_kind_override is None:
+        if action_reference in {"he", "him", "she", "her", "they", "them"}:
+            surface = f"Who do you mean by '{focus}'?"
+        else:
+            surface = f"What do you mean by '{focus}'?"
+    elif under_specified_temporal and surface_kind_override is None:
         surface = ("Which two events should I compare? Please provide the sentence "
                    "or describe both events.")
     else:
@@ -847,6 +912,25 @@ def ask_back(agent, comp, inbound=None, *, focus_override=None,
             surface = agent.surface_for(surface_kind, word=focus)
         except Exception:
             surface = None
+    interpretation_attrs = {}
+    if inbound is not None and agent.s.has_node(inbound):
+        interpretation_id = agent.s.node(inbound)["attrs"].get(
+            "communication_interpretation_id")
+        if interpretation_id is not None and agent.s.has_node(interpretation_id):
+            interpretation_attrs = agent.s.node(interpretation_id)["attrs"]
+    embedded_content = str((comp.dispatch or {}).get(
+        "embedded_question_content") or "").strip().rstrip("? .!;:")
+    if (surface_kind_override == "inquire_context"
+            and interpretation_attrs.get("cognitive_disposition") == "repair"
+            and interpretation_attrs.get("arbitration_basis")
+            == "unresolved_turn_compatible_information_request"
+            and embedded_content):
+        # The graph selected repair because the requested proposition has no
+        # grounded answer. Name that proposition and invite an evidence source;
+        # do not turn the missing fact into an assertion.
+        focus = embedded_content
+        surface = (f"I don't have evidence about whether {embedded_content}. "
+                   "Is there a source you'd like me to check?")
     if not surface:
         surface = f'I do not understand "{focus}" — what do you mean?'
 
@@ -916,258 +1000,378 @@ def wordplay_reply(agent, comp, inbound=None) -> dict:
                     "inference — not a fabricated dictionary definition"}
 
 
-def _single_failed_subtask_dimension(agent, evaluation_groups):
-    """Use panel case links to refine a whole-turn failure with one cause.
+_CURRICULUM_TRACE_KEYS = (
+    "comp_kind", "comp_content", "comp_dispatch_path", "comp_intent",
+    "comp_predicate", "sak_kind", "sak_first_pos", "sak_first_role",
+    "sak_ends_q", "sak_pending", "turn_interpretation_kind",
+    "turn_interpretation_conflict", "self_improvement_route",
+    "reply_quality_reason", "reply_quality_reply_class",
+    "reply_quality_score", "communication_route", "turn_outcome",
+    "turn_reply_source", "reply_from",
+)
 
-    When a failed whole turn has exactly one failed, independently scored
-    subtask on the same prompt, selecting that subtask gives Jabberwock a
-    concrete learning target. If any current whole-turn case has multiple
-    failed components, keep curriculum scope at the whole-turn level: another
-    easier single-subtask miss in the same batch must not mask evidence of a
-    cross-family composition failure.
+
+def _curriculum_trace_from_message(attrs: dict) -> dict:
+    """Copy only the graph-recorded parse/dispatch fields, verbatim."""
+    return {key: attrs[key] for key in _CURRICULUM_TRACE_KEYS
+            if key in attrs and attrs.get(key) is not None}
+
+
+_CURRICULUM_INTERPRETATION_FIELDS = (
+    "dispatch_path", "native_kind", "kind_conflict", "intent",
+    "arbitration_basis", "kind", "communicative_force", "cognitive_goal",
+    "schema", "status",
+)
+
+
+def _curriculum_communication_interpretation(agent, source_node,
+                                             attrs: dict | None = None):
+    """Read the linked graph CommunicationInterpretation verbatim.
+
+    The failed turn's parse/dispatch trace alone omitted the upstream
+    interpretation boundary.  This helper follows the exact graph link
+    (`communication_interpretation_id` or `has_interpretation`/`interprets`)
+    and copies only the recorded fields; nothing is synthesized.
     """
-    batches = {int(node.value): node for node in agent.s.nodes(
-        "ConversationEvaluationBatch") if agent.inner.has_node(node)}
-    # A repeatedly failing task is not necessarily the most useful next lesson.
-    # In particular, the same code example can recur in every panel while
-    # broader dialogue families remain untouched. Keep the whole-turn evidence
-    # useful, but choose among its single failed components by Jabberwock's
-    # own prior curriculum coverage before using recurrence as a tie-break.
-    prior_dimension_selections = {}
-    for selection in agent.s.nodes("SelfCurriculumSelection"):
-        if not agent.inner.has_node(selection):
+    if attrs is None:
+        attrs = agent.s.node(source_node)["attrs"]
+    candidate_ids = []
+    ref = attrs.get("communication_interpretation_id")
+    if isinstance(ref, dict):
+        ref = ref.get("__nid__", ref.get("id"))
+    if ref is not None:
+        try:
+            candidate_ids.append(int(ref))
+        except (TypeError, ValueError):
+            pass
+    for node in agent.inner.neighbours(source_node, "has_interpretation"):
+        if agent.inner.has_node(node) and agent.s.node(node)["type"] == (
+                "CommunicationInterpretation"):
+            candidate_ids.append(int(node.value))
+    for node in agent.inner.in_neighbours(source_node, "interprets"):
+        if agent.inner.has_node(node) and agent.s.node(node)["type"] == (
+                "CommunicationInterpretation"):
+            candidate_ids.append(int(node.value))
+    seen = set()
+    for cid in candidate_ids:
+        if cid in seen:
             continue
-        dimension = str(agent.s.node(selection)["attrs"].get(
-            "selected_evaluation_dimension") or "").strip()
-        if dimension:
-            prior_dimension_selections[dimension] = (
-                prior_dimension_selections.get(dimension, 0) + 1)
-    candidates = []
-    for dimension, rows in evaluation_groups.items():
-        if not dimension.casefold().startswith("whole-turn "):
+        seen.add(cid)
+        node = srs.NodeID(cid)
+        if not agent.inner.has_node(node) or agent.s.node(node)["type"] != (
+                "CommunicationInterpretation"):
             continue
-        for _priority, _promoted, concern_id, concern, attrs in rows:
-            batch_id = int(attrs.get("latest_evaluation_batch_id") or 0)
-            batch = batches.get(batch_id)
-            if batch is None:
-                continue
-            linked_cases = [case for case in agent.inner.neighbours(
-                batch, "contains_case") if agent.inner.has_node(case)]
-            whole_cases = [agent.s.node(case)["attrs"] for case in linked_cases
-                           if agent.s.node(case)["attrs"].get("dimension") == dimension
-                           and not agent.s.node(case)["attrs"].get("passed")]
-            for whole_case in whole_cases:
-                prompt = str(whole_case.get("prompt") or "")
-                if not prompt:
-                    continue
-                failed_components = {
-                    str(case_attrs.get("dimension") or "")
-                    for case_attrs in (agent.s.node(case)["attrs"]
-                                       for case in linked_cases)
-                    if str(case_attrs.get("prompt") or "") == prompt
-                    and not case_attrs.get("passed")
-                    and str(case_attrs.get("dimension") or "").casefold().startswith(
-                        ("multi-ask ", "multi-turn "))
-                    and str(case_attrs.get("dimension") or "") in evaluation_groups
+        ca = agent.s.node(node)["attrs"]
+        row = {"node_id": cid, "type": "CommunicationInterpretation"}
+        for key in _CURRICULUM_INTERPRETATION_FIELDS:
+            if key in ca and ca.get(key) is not None:
+                row[key] = ca[key]
+        return row, {
+            "node_id": cid,
+            "type": "CommunicationInterpretation",
+            "fields": sorted(key for key in _CURRICULUM_INTERPRETATION_FIELDS
+                             if key in ca and ca.get(key) is not None),
+        }
+    return None, None
+
+
+def _curriculum_evaluation_case(agent, attrs: dict) -> dict | None:
+    case_key = str(attrs.get("evaluation_case_key") or "").strip()
+    if not case_key:
+        return None
+    matches = []
+    for node in agent.s.nodes("ConversationEvaluationCase"):
+        if not agent.s.has_node(node):
+            continue
+        ca = agent.s.node(node)["attrs"]
+        if str(ca.get("case_key") or "").strip() != case_key:
+            continue
+        matches.append((int(node.value), node, ca))
+    if not matches:
+        return None
+    matches.sort(key=lambda row: row[0])
+    _cid, node, ca = matches[-1]
+    prompt = str(ca.get("prompt") or "").strip()
+    trace = ca.get("dispatch_trace") or attrs.get("evaluation_dispatch_trace") or {}
+    if not prompt or not isinstance(trace, dict) or not trace:
+        return None
+    communication_interpretation, communication_interpretation_source = (
+        _curriculum_communication_interpretation(agent, node, ca))
+    if communication_interpretation is None:
+        return None
+    return {
+        "utterance": prompt,
+        "utterance_source": {
+            "node_id": int(node.value), "type": "ConversationEvaluationCase",
+            "field": "prompt", "case_key": case_key,
+        },
+        "trace": dict(trace),
+        "trace_source": {
+            "node_id": int(node.value), "type": "ConversationEvaluationCase",
+            "field": "dispatch_trace",
+        },
+        "evaluation": {
+            "kind": "independent_evaluation_case",
+            "case_id": int(node.value),
+            "case_key": case_key,
+            "dimension": ca.get("dimension"),
+            "scenario": ca.get("scenario"),
+            "failure": ca.get("failure"),
+            "passed": bool(ca.get("passed")),
+            "reply": str(ca.get("reply") or "")[:1200],
+            "prior_turn": str(ca.get("prior_turn") or ""),
+            "prior_turns": list(ca.get("prior_turns") or []),
+            "observed_dialogue": list(ca.get("observed_dialogue") or []),
+        },
+        "evaluation_source": {
+            "node_id": int(node.value), "type": "ConversationEvaluationCase",
+            "case_key": case_key,
+        },
+        "communication_interpretation": communication_interpretation,
+        "communication_interpretation_source": (
+            communication_interpretation_source),
+        "complete": True,
+    }
+
+
+def _curriculum_linked_replay_evidence(agent, concern_node) -> dict | None:
+    """Read existing graph-recorded independent replay evidence for a concern."""
+    lessons = []
+    for node in agent.inner.in_neighbours(concern_node, "reviewed_by"):
+        if not agent.inner.has_node(node):
+            continue
+        if agent.s.node(node)["type"] != "LessonCandidate":
+            continue
+        attrs = agent.s.node(node)["attrs"]
+        lessons.append((1 if attrs.get("status") in {"adopted", "retained"} else 0,
+                        int(node.value), node, attrs))
+    if not lessons:
+        return None
+    lessons.sort(key=lambda row: (row[0], row[1]), reverse=True)
+    _rank, lesson_id, lesson_node, la = lessons[0]
+    replays = []
+    for node in agent.inner.neighbours(lesson_node, "validated_by"):
+        if not agent.inner.has_node(node):
+            continue
+        if agent.s.node(node)["type"] != "LessonReplay":
+            continue
+        ra = agent.s.node(node)["attrs"]
+        replays.append({
+            "node_id": int(node.value), "evaluator_id": ra.get("evaluator_id"),
+            "outcome": ra.get("outcome"),
+            "passed_cases": ra.get("passed_cases"),
+            "total_cases": ra.get("total_cases"),
+            "validation_kind": ra.get("validation_kind"),
+        })
+    witnesses = []
+    passed_cases_included = False
+    witness_nodes = []
+    for node in agent.inner.neighbours(lesson_node, "has_construction_witness"):
+        if not agent.inner.has_node(node):
+            continue
+        if agent.s.node(node)["type"] != "IndependentConstructionReplayWitness":
+            continue
+        wa = agent.s.node(node)["attrs"]
+        witness_nodes.append((int(node.value), node, wa))
+    for wid, node, wa in sorted(witness_nodes, key=lambda row: row[0], reverse=True):
+        row = {
+            "node_id": wid, "evaluator_id": wa.get("evaluator_id"),
+            "outcome": wa.get("outcome"), "passed_cases": wa.get("passed_cases"),
+            "total_cases": wa.get("total_cases"),
+            "candidate_name": wa.get("candidate_name"),
+        }
+        if wa.get("outcome") == "passed" and not passed_cases_included:
+            row["cases"] = list(wa.get("cases") or [])
+            passed_cases_included = True
+        witnesses.append(row)
+    if not replays and not witnesses:
+        return None
+    return {
+        "kind": "independent_replay_evidence",
+        "lesson_id": lesson_id,
+        "lesson_status": la.get("status"),
+        "lesson_verdict": la.get("verdict"),
+        "selected_evaluation_dimension": la.get("selected_evaluation_dimension"),
+        "replays": replays,
+        "witnesses": witnesses,
+        "source": {
+            "lesson_id": lesson_id, "lesson_type": "LessonCandidate",
+            "replay_ids": [row["node_id"] for row in replays],
+            "witness_ids": [row["node_id"] for row in witnesses],
+        },
+    }
+
+
+def concern_replayable_evidence(agent, concern, attrs: dict | None = None) -> dict | None:
+    """Return exact graph-recorded failed-turn evidence for a curriculum concern.
+
+    Nothing is synthesized: the utterance, parse/dispatch trace and independent
+    evaluation evidence are copied verbatim from linked graph nodes.  If any of
+    the three is absent the concern has no replayable evidence and is skipped.
+    """
+    if attrs is None:
+        attrs = agent.s.node(concern)["attrs"]
+    queue = [(int(concern.value), concern, attrs, 0)]
+    visited = set()
+    utterance = None
+    trace = None
+    utterance_source = None
+    trace_source = None
+    evaluation = None
+    evaluation_source = None
+    communication_interpretation = None
+    communication_interpretation_source = None
+    while queue:
+        cid, node, ca, depth = queue.pop(0)
+        if cid in visited or depth > 3:
+            continue
+        visited.add(cid)
+        direct = _curriculum_evaluation_case(agent, ca)
+        if direct is not None:
+            return direct
+        # Observed episode fallback (independent panel / multi-turn episode).
+        observed = ca.get("observed_dialogue")
+        if observed and utterance is None:
+            turns = observed if isinstance(observed, (list, tuple)) else []
+            for message in reversed(turns):
+                if (isinstance(message, dict) and str(message.get("role") or "")
+                        == "user" and str(message.get("text") or "").strip()):
+                    utterance = str(message.get("text")).strip()
+                    utterance_source = {
+                        "node_id": cid, "type": "SelfConcern",
+                        "field": "observed_dialogue",
+                    }
+                    break
+            obs_trace = ca.get("evaluation_dispatch_trace")
+            if isinstance(obs_trace, dict) and obs_trace and trace is None:
+                trace = dict(obs_trace)
+                trace_source = {"node_id": cid, "type": "SelfConcern",
+                                "field": "evaluation_dispatch_trace"}
+            if utterance is not None and trace is not None and evaluation is None:
+                evaluation = {
+                    "kind": "observed_dialogue",
+                    "dimension": ca.get("evaluation_dimension"),
+                    "failure": ca.get("evaluation_failure"),
+                    "evaluation_case_key": ca.get("evaluation_case_key"),
+                    "observed_dialogue": list(turns),
                 }
-                if len(failed_components) > 1:
-                    # Composition failures take precedence over narrowing a
-                    # separate one-component turn from this same evaluation.
-                    return None
-                if len(failed_components) == 1:
-                    component = next(iter(failed_components))
-                    candidates.append((
-                        prior_dimension_selections.get(component, 0),
-                        int(attrs.get("evaluation_recurrence_count") or 1),
-                        concern_id, component))
-    if not candidates:
+                evaluation_source = {"node_id": cid, "type": "SelfConcern",
+                                     "field": "observed_dialogue"}
+                communication_interpretation, communication_interpretation_source = (
+                    _curriculum_communication_interpretation(agent, node, ca))
+        # Original recorded turn via about_message.
+        for message in agent.inner.neighbours(node, "about_message"):
+            if not agent.inner.has_node(message):
+                continue
+            if agent.s.node(message)["type"] != "Message":
+                continue
+            ma = agent.s.node(message)["attrs"]
+            msg_text = str(ma.get("text") or ma.get("comp_content") or "").strip()
+            msg_trace = _curriculum_trace_from_message(ma)
+            if msg_text and msg_trace and utterance is None:
+                utterance = msg_text
+                utterance_source = {
+                    "node_id": int(message.value), "type": "Message",
+                    "field": "text", "text_sha256": __import__("hashlib").sha256(
+                        msg_text.encode("utf-8")).hexdigest(),
+                }
+                trace = msg_trace
+                trace_source = {
+                    "node_id": int(message.value), "type": "Message",
+                    "fields": sorted(msg_trace),
+                }
+                communication_interpretation, communication_interpretation_source = (
+                    _curriculum_communication_interpretation(agent, message, ma))
+        if evaluation is None:
+            linked = _curriculum_linked_replay_evidence(agent, node)
+            if linked is not None:
+                evaluation = linked
+                evaluation_source = linked.get("source")
+        # Follow explicitly named source concerns in the recorded content.
+        for source_id in re.findall(r"concern #(\d+)", str(ca.get("content") or "")):
+            source_node = srs.NodeID(int(source_id))
+            if (int(source_id) not in visited and agent.inner.has_node(source_node)
+                    and agent.s.node(source_node)["type"] == "SelfConcern"):
+                queue.append((int(source_id), source_node,
+                              agent.s.node(source_node)["attrs"], depth + 1))
+    if (not utterance or not isinstance(trace, dict) or not trace
+            or not evaluation or not communication_interpretation):
         return None
-    candidates.sort(key=lambda row: (row[0], -row[1], -row[2], row[3]))
-    # Refinement is only useful when this component is as under-practiced as
-    # the least-covered open dialogue family overall. Otherwise return control
-    # to the portfolio selector so recurring bulk/code misses cannot starve
-    # ordinary conversation abilities such as summarizing, rewriting, or
-    # clarification.
-    least_covered = min(
-        (prior_dimension_selections.get(dimension, 0)
-         for dimension in evaluation_groups), default=0)
-    if candidates[0][0] > least_covered:
-        return None
-    return candidates[0][3]
+    return {
+        "utterance": utterance,
+        "utterance_source": utterance_source,
+        "trace": trace,
+        "trace_source": trace_source,
+        "evaluation": evaluation,
+        "evaluation_source": evaluation_source,
+        "communication_interpretation": communication_interpretation,
+        "communication_interpretation_source": communication_interpretation_source,
+        "complete": True,
+    }
 
 
-_CURRICULUM_FRAME_STOPWORDS = frozenset({
-    "about", "after", "also", "and", "are", "based", "choose", "could",
-    "decide", "from", "help", "improve", "improving", "into", "learn",
-    "learning", "next", "one", "own", "pick", "practice", "recent",
-    "select", "should", "skill", "something", "that", "the", "their",
-    "these", "this", "those", "through", "to", "useful", "using", "what",
-    "when", "where", "which", "with", "work", "would", "your",
-})
+def _curriculum_term(agent, snapshot):
+    # Use a byte surface: a changing graph snapshot must not be interned.
+    import json
+    return json.loads(agent.inner.evaluate({
+        "type": "UseTool", "tool": "curriculum_select",
+        "args": [{"type": "Var", "name": "snapshot"}],
+    }, {"snapshot": json.dumps(snapshot, default=str).encode()}))
 
 
-def _curriculum_relevance_score(attrs, framing: str | None) -> float:
-    """Return normalized lexical relevance for a user's explicit framing."""
-    if not framing:
-        return 0.0
-    query = {word for word in re.findall(r"[a-z]+", framing.casefold())
-             if len(word) > 2 and word not in _CURRICULUM_FRAME_STOPWORDS}
-    if not query:
-        return 0.0
-    content = str(attrs.get("content") or "")
-    terms = set(re.findall(r"[a-z]+", content.casefold()))
-    return round(len(query & terms) / len(query), 4)
+def _curriculum_rows(agent, *, limit, framing, require_replayable_evidence,
+                     evaluation_only):
+    """Project live graph records and bind the native verdict back to nodes."""
+    def linked(node, edge):
+        return [n for n in agent.inner.neighbours(node, edge)
+                if agent.inner.has_node(n)]
+
+    concerns = {int(n.value): (n, agent.s.node(n)["attrs"])
+                for n in agent.s.nodes("SelfConcern") if agent.inner.has_node(n)}
+    snapshot = {
+        "evaluation_only": evaluation_only, "limit": limit, "framing": framing,
+        "history": [{"attrs": agent.s.node(n)["attrs"],
+                     "selected": [int(c.value) for c in linked(n, "selected_concern")]}
+                    for n in agent.s.nodes("SelfCurriculumSelection")
+                    if agent.inner.has_node(n)],
+        "rows": [{"id": cid, "attrs": attrs,
+                  "pipelines": [agent.s.node(p)["attrs"].get("pipeline")
+                                for p in linked(n, "promoted_to")]}
+                 for cid, (n, attrs) in concerns.items()],
+    }
+    # Ask for evidence only for open records. Closed concerns can have large
+    # replay histories and must never be dereferenced to construct a request.
+    request = _curriculum_term(agent, snapshot)
+    snapshot["evidence"] = {
+        str(i): {
+            "messages": sorted(int(m.value) for m in linked(
+                concerns[i][0], "about_message")),
+            "reviews": sorted(int(r.value) for r in agent.inner.in_neighbours(
+                concerns[i][0], "reviewed_by") if agent.inner.has_node(r)),
+            "replayable": (not require_replayable_evidence or
+                           concern_replayable_evidence(agent, *concerns[i]) is not None),
+        } for i in request["ids"]}
+    snapshot["batches"] = {
+        str(n.value): [agent.s.node(c)["attrs"] for c in linked(n, "contains_case")]
+        for n in agent.s.nodes("ConversationEvaluationBatch")
+        if agent.inner.has_node(n) and int(n.value) in request["batches"]}
+    verdict = _curriculum_term(agent, snapshot)
+    return [(concerns[row["concern_id"]], row) for row in verdict]
 
 
 def select_curriculum_concerns(agent, *, limit: int = 8,
-                               framing: str | None = None):
-    """Select diverse open concerns, ranking within the user's framing."""
-    eligible = []
-    seen = set()
-    previously_selected = set()
-    for selection in agent.s.nodes("SelfCurriculumSelection"):
-        if not agent.inner.has_node(selection):
-            continue
-        selection_attrs = agent.s.node(selection)["attrs"]
-        if selection_attrs.get("status") not in {
-                "selected", "submitted", "staged", "adopted"}:
-            continue
-        for concern in agent.inner.neighbours(selection, "selected_concern"):
-            if not agent.inner.has_node(concern):
-                continue
-            concern_attrs = agent.s.node(concern)["attrs"]
-            if concern_attrs.get("source") == "independent_evaluation":
-                # A newly ingested independent batch is fresh evidence even
-                # when it replayed the same checkpoint with more task families.
-                # Bind each selection to the batch so one narrow selection
-                # cannot starve new breadth evidence on a stable learner.
-                selected_batch = selection_attrs.get(
-                    "selected_evaluation_batch_id")
-                if selected_batch is not None:
-                    if int(selected_batch) == int(
-                            concern_attrs.get("latest_evaluation_batch_id") or 0):
-                        previously_selected.add(int(concern.value))
-                    continue
-                # Legacy selections have only a checkpoint binding. Preserve
-                # their duplicate protection for the exact evidence they saw.
-                selected_hash = selection_attrs.get(
-                    "selected_evaluation_checkpoint_sha256")
-                if (selected_hash and selected_hash == concern_attrs.get(
-                        "evaluation_checkpoint_sha256")):
-                    previously_selected.add(int(concern.value))
-            else:
-                previously_selected.add(int(concern.value))
-    for concern in agent.s.nodes("SelfConcern"):
-        if not agent.inner.has_node(concern):
-            continue
-        attrs = agent.s.node(concern)["attrs"]
-        if (attrs.get("status") not in {"noted", "promoted"}
-                or attrs.get("source") not in {
-                    "human_feedback", "conversation", "implicit",
-                    "independent_evaluation"}
-                or attrs.get("kind") not in {
-                    "reply_fix", "unanswered", "code_write", "reply_quality",
-                    "self_improvement"}
-                or int(concern.value) in previously_selected
-                or not str(attrs.get("content") or "").strip()):
-            continue
-        content_key = " ".join(str(attrs.get("content") or "").split()).casefold()
-        if content_key in seen:
-            continue
-        seen.add(content_key)
-        eligible.append((
-            int(attrs.get("priority") or 0),
-            1 if attrs.get("status") == "promoted" else 0,
-            int(concern.value), concern, attrs))
-    eligible.sort(key=lambda row: row[:3], reverse=True)
-    # Independent dialogue evaluations are a capability portfolio. Teach one
-    # coherent dimension at a time so a teacher request does not conflate
-    # ambiguity, grounding, context retention, task execution, and composition
-    # into a fictitious universal operation. Balance attention across all
-    # observed families by selecting the dimension Jabberwock has studied least
-    # often; repeated failure and concern priority break ties. Only a majority
-    # of terminal no-response errors temporarily elevates shared availability.
-    evaluation_groups = {}
-    for row in eligible:
-        attrs = row[4]
-        if attrs.get("source") == "independent_evaluation":
-            dimension = str(attrs.get("evaluation_dimension") or "").strip()
-            if dimension:
-                evaluation_groups.setdefault(dimension, []).append(row)
-    if evaluation_groups:
-        availability_rows = evaluation_groups.get(
-            "response generation availability", [])
-        availability_ratio = max((
-            (float(item[4].get("evaluation_no_response_count") or 0)
-             / max(1.0, float(item[4].get("evaluation_total_cases") or 1)))
-            for item in availability_rows), default=0.0)
-        # Avoid hard-wiring whole-turn failures above everyday task families.
-        # Coverage is the count of Jabberwock's own prior selections per
-        # dimension, not the number of authored examples in the evaluator.
-        prior_dimension_selections = {}
-        prior_dimension_tokens = []
-        structural_tokens = {
-            "multi", "ask", "asks", "whole", "turn", "same", "family",
-            "completeness", "subtask", "subtasks", "request", "requests",
-        }
-        for selection in agent.s.nodes("SelfCurriculumSelection"):
-            if not agent.inner.has_node(selection):
-                continue
-            dimension = str(agent.s.node(selection)["attrs"].get(
-                "selected_evaluation_dimension") or "").strip()
-            if dimension:
-                prior_dimension_selections[dimension] = (
-                    prior_dimension_selections.get(dimension, 0) + 1)
-                tokens = set(re.findall(r"[a-z]+", dimension.casefold()))
-                prior_dimension_tokens.append(tokens - structural_tokens)
-        def prior_content_overlap(dimension):
-            tokens = (set(re.findall(r"[a-z]+", dimension.casefold()))
-                      - structural_tokens)
-            return max((len(tokens & prior) / max(1, len(tokens | prior))
-                        for prior in prior_dimension_tokens), default=0.0)
-        focus_dimension = _single_failed_subtask_dimension(
-            agent, evaluation_groups)
-        if focus_dimension is None:
-            focus_dimension = min(
-                evaluation_groups,
-                key=lambda dimension: (
-                    0 if (dimension == "response generation availability"
-                          and availability_ratio >= 0.5) else 1,
-                    prior_dimension_selections.get(dimension, 0),
-                    # At equal practice, prefer an open complete-trajectory
-                    # concern so dialogue integration gets real curriculum
-                    # time instead of losing every tie to a one-turn label.
-                    0 if dimension.casefold().startswith((
-                        "whole-turn ", "multi-turn ")) else 1,
-                    prior_content_overlap(dimension),
-                    -max(item[0] for item in evaluation_groups[dimension]),
-                    -max(int(item[4].get("evaluation_recurrence_count") or 1)
-                         for item in evaluation_groups[dimension]),
-                    dimension.casefold()))
-        eligible = evaluation_groups[focus_dimension]
-    # Round-robin across concern kinds before filling remaining slots so one
-    # repeatedly observed failure class cannot stand in for bulk coverage.
-    queues = {}
-    for row in eligible:
-        queues.setdefault(row[4].get("kind"), []).append((row[3], row[4]))
-    kind_order = ["reply_fix", "self_improvement", "unanswered",
-                  "code_write", "reply_quality"]
-    kind_order.extend(sorted(set(queues) - set(kind_order), key=str))
-    selected = []
-    while len(selected) < limit and any(queues.values()):
-        # Include every kind admitted by the filter above. Omitting a new kind
-        # leaves a non-empty queue that can never be popped, pinning AGENT_LOCK
-        # forever when that kind is the only open concern (as with independent
-        # conversation-panel failures).
-        available_kinds = [kind for kind in kind_order if queues.get(kind)]
-        if framing:
-            available_kinds.sort(
-                key=lambda kind: _curriculum_relevance_score(
-                    queues[kind][0][1], framing), reverse=True)
-        for kind in available_kinds:
-            if queues.get(kind) and len(selected) < limit:
-                selected.append(queues[kind].pop(0))
-    return selected
+                               framing: str | None = None,
+                               require_replayable_evidence: bool = True,
+                               evaluation_only: bool = False):
+    """Mix feedback and one focused evaluation dimension by default.
+
+    evaluation_only restricts the pool to independent evaluations, with no
+    fallback to feedback. Replay evidence is required in either mode unless
+    explicitly disabled for inspection.
+    """
+    return [pair for pair, _reason in _curriculum_rows(
+        agent, limit=limit, framing=framing, evaluation_only=evaluation_only,
+        require_replayable_evidence=require_replayable_evidence)]
 
 
 def source_evidence_fallback(agent, inbound=None) -> dict:
@@ -1182,22 +1386,6 @@ def source_evidence_fallback(agent, inbound=None) -> dict:
             "route": "honest_no_world", "reply": reply,
             "served_by": "source_evidence_or_clarification"}
 
-
-def acknowledge_bulk_declarative(agent, comp, inbound=None) -> dict:
-    """Give a content-grounded receipt for an assertion/correction turn."""
-    text = str(agent.s.node(inbound)["attrs"].get("text") or "").strip()
-    if not text:
-        return {"acted": False, "reason": "declarative content is unavailable"}
-    goal = _mint_goal(
-        agent, "bulk_conversation_assertion", "acknowledge", text,
-        inbound=inbound, status="received",
-        operation="bulk_conversational_intent_preservation")
-    reply = f"I hear that request: {text}"
-    if reply[-1] not in ".!?":
-        reply += "."
-    return {"acted": True, "goal": goal, "goal_kind": "assertion_receipt",
-            "route": "satisfiable", "reply": reply,
-            "served_by": "assertion_correction_faculty"}
 
 
 def satisfiable_reply(agent, comp, inbound=None) -> dict:
@@ -1237,8 +1425,16 @@ def satisfiable_reply(agent, comp, inbound=None) -> dict:
             framing = (str(agent.s.node(inbound)["attrs"].get("text") or "")
                        if inbound is not None and agent.inner.has_node(inbound)
                        else "")
-            selected_rows = select_curriculum_concerns(
-                agent, framing=framing)
+            # One TeacherRequest owns one genuine remaining concern.  Bundling
+            # several concerns into one request conflated unrelated failures
+            # and let a single proposal masquerade as coverage for all of them.
+            # Other concerns stay eligible because only the selected concern
+            # is bound into this SelfCurriculumSelection.
+            ranked = _curriculum_rows(
+                agent, framing=framing, limit=1, evaluation_only=False,
+                require_replayable_evidence=True)
+            selected_rows = [pair for pair, _reason in ranked]
+            relevance = [reason for _pair, reason in ranked]
             if not selected_rows:
                 goal = _mint_goal(
                     agent, "select_curriculum", "inspect", "conversation_profile",
@@ -1250,16 +1446,11 @@ def satisfiable_reply(agent, comp, inbound=None) -> dict:
                     "goal": goal,
                     "served_by": "self_curriculum:conversation_profile"}
             selected = [row[0] for row in selected_rows]
+            selected_evidence = [concern_replayable_evidence(agent, node, attrs)
+                                 for node, attrs in selected_rows]
             source_ids = [int(node.value) for node, _attrs in selected_rows]
             kinds = sorted({str(attrs.get("kind") or "")
                             for _node, attrs in selected_rows})
-            relevance = [{
-                "concern_id": int(node.value),
-                "capability_label": (str(attrs.get("evaluation_dimension")
-                                          or attrs.get("kind") or "")),
-                "relevance_score": _curriculum_relevance_score(attrs, framing),
-                "family": str(attrs.get("kind") or ""),
-            } for node, attrs in selected_rows]
             selected_dimension = str(
                 selected_rows[0][1].get("evaluation_dimension") or "")
             # Episode shape is authoritative. Several real panel dimensions
@@ -1299,10 +1490,7 @@ def satisfiable_reply(agent, comp, inbound=None) -> dict:
             selection = agent.s.add_node("SelfCurriculumSelection", {
                 "status": "selected", "operation": SELF_CURRICULUM_OPERATION,
                 "teacher_dispatch_contract": "jabberwock_selection_to_teacher.v1",
-                "selection_policy": (
-                    "least_practiced_open_evaluation_dimension"
-                    if selected_rows[0][1].get("source") == "independent_evaluation"
-                    else "deduplicated_diverse_open_conversation_concerns"),
+                "selection_policy": relevance[0]["policy"],
                 "selected_evaluation_dimension": selected_rows[0][1].get(
                     "evaluation_dimension"),
                 "selected_evaluation_checkpoint_sha256": selected_rows[0][1].get(
@@ -1318,11 +1506,24 @@ def satisfiable_reply(agent, comp, inbound=None) -> dict:
                 "selected_relevance": relevance,
                 "selection_strategy": "graph_priority_and_family_diversity"
                                       + ("_with_framing_relevance" if framing else ""),
+                "selected_evidence_complete": all(
+                    bool(evidence) for evidence in selected_evidence),
             })
+            # Preserve the selected concern's actual kind. A reply_quality
+            # panel gap is an experiment-shaped learning target, not a fixed
+            # upload/vision reply_fix tag; forcing reply_fix routed it through
+            # the fixed compreh-fix correspondence table and left it stalled
+            # with no axis. Unknown/empty kinds keep the legacy fallback.
+            selected_kind = str(selected_rows[0][1].get("kind") or "").strip()
+            opened_kind = (selected_kind if selected_kind in {
+                "reply_fix", "reply_quality", "unanswered", "code_write",
+                "self_improvement", "knowledge", "instruction",
+            } else "reply_fix")
             opened = agent.s.add_node("SelfConcern", {
                 "status": "noted", "source": "self_curriculum",
-                "kind": "reply_fix", "content": original,
+                "kind": opened_kind, "content": original,
                 "promote_requested": 1.0, "selected_count": len(selected_rows),
+                "curriculum_wrapper": True,
                 # The selection already owns a graph-linked TeacherRequest.
                 # Mark that ownership so the older StandingConcern bridge
                 # does not launch a duplicate, differently labeled Qwen call.
@@ -1335,6 +1536,15 @@ def satisfiable_reply(agent, comp, inbound=None) -> dict:
                     "evaluation_dimension"),
                 "evaluation_checkpoint_sha256": selected_rows[0][1].get(
                     "evaluation_checkpoint_sha256"),
+                "replayable_evidence": selected_evidence[0],
+                "evidence_utterance": (selected_evidence[0] or {}).get("utterance"),
+                "evidence_trace": (selected_evidence[0] or {}).get("trace"),
+                "evidence_evaluation": (selected_evidence[0] or {}).get("evaluation"),
+                "evidence_communication_interpretation": (
+                    selected_evidence[0] or {}).get("communication_interpretation"),
+                "evidence_communication_interpretation_source": (
+                    selected_evidence[0] or {}).get(
+                        "communication_interpretation_source"),
             })
             agent.inner.add_edge_unchecked(agent.agent, "has_self_curriculum_selection", selection)
             for node in selected:

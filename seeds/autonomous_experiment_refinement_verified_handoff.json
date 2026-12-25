@@ -1,0 +1,1394 @@
+{
+  "id": "autonomous_experiment_refinement_verified_handoff",
+  "version": "1.0.0",
+  "depends_on": [],
+  "area": "autonomous_experiment_refinement_verified_handoff",
+  "description": "Additive audited consumer for fully validated refinement outcomes on a COPY of curiosity state; generic provenance is insufficient, prior quarantines and unrelated knowledge stay.",
+  "microtheory": {
+    "name": "autonomous_experiment_refinement_verified_handoff",
+    "description": "audited refinement verdict -> curiosity witness/conclusion"
+  },
+  "nodes": [
+    {
+      "local_id": 1,
+      "type": "RefinementVerifiedHandoffPolicy",
+      "attrs": {
+        "name": "autonomous_experiment_refinement_verified_handoff_v1",
+        "version": "1.0.0",
+        "enabled": 1.0,
+        "observe": 1.0,
+        "producer": "ocelot-autonomous-experiment-refinement",
+        "source": "independent_oracle_refinement_verdict.v1"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_refinement_verified_handoff_policy",
+      "tgt": {
+        "local": 1
+      },
+      "attrs": {}
+    }
+  ],
+  "productions": [
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-0",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_refinement_verified_handoff_policy",
+      "tgt": {
+        "type": "RefinementVerifiedHandoffPolicy",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-1",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_curiosity_observation_request",
+      "tgt": {
+        "type": "CuriosityObservationRequest",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-2",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_curiosity_external_observation",
+      "tgt": {
+        "type": "CuriosityExternalObservation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-3",
+      "src": {
+        "type": "CuriosityExternalObservation",
+        "var": "s"
+      },
+      "edge_type": "responds_to_request",
+      "tgt": {
+        "type": "CuriosityObservationRequest",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-4",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_curiosity_gap",
+      "tgt": {
+        "type": "CuriosityGap",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-5",
+      "src": {
+        "type": "CuriosityGap",
+        "var": "s"
+      },
+      "edge_type": "requests_observation",
+      "tgt": {
+        "type": "CuriosityObservationRequest",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-6",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_curiosity_investigation",
+      "tgt": {
+        "type": "CuriosityInvestigation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-7",
+      "src": {
+        "type": "CuriosityInvestigation",
+        "var": "s"
+      },
+      "edge_type": "about_gap",
+      "tgt": {
+        "type": "CuriosityGap",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-8",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_curiosity_witness",
+      "tgt": {
+        "type": "CuriosityWitness",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-9",
+      "src": {
+        "type": "CuriosityWitness",
+        "var": "s"
+      },
+      "edge_type": "witnessed_external_observation",
+      "tgt": {
+        "type": "CuriosityExternalObservation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-10",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_curiosity_conclusion",
+      "tgt": {
+        "type": "CuriosityConclusion",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-11",
+      "src": {
+        "type": "CuriosityConclusion",
+        "var": "s"
+      },
+      "edge_type": "concluded_investigation",
+      "tgt": {
+        "type": "CuriosityInvestigation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-12",
+      "src": {
+        "type": "CuriosityConclusion",
+        "var": "s"
+      },
+      "edge_type": "concluded_gap",
+      "tgt": {
+        "type": "CuriosityGap",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-13",
+      "src": {
+        "type": "CuriosityConclusion",
+        "var": "s"
+      },
+      "edge_type": "concluded_from_observation",
+      "tgt": {
+        "type": "CuriosityExternalObservation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-14",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_curiosity_retained_knowledge",
+      "tgt": {
+        "type": "CuriosityRetainedKnowledge",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-15",
+      "src": {
+        "type": "CuriosityRetainedKnowledge",
+        "var": "s"
+      },
+      "edge_type": "retained_from_investigation",
+      "tgt": {
+        "type": "CuriosityInvestigation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-16",
+      "src": {
+        "type": "CuriosityRetainedKnowledge",
+        "var": "s"
+      },
+      "edge_type": "retained_from_gap",
+      "tgt": {
+        "type": "CuriosityGap",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-17",
+      "src": {
+        "type": "CuriosityRetainedKnowledge",
+        "var": "s"
+      },
+      "edge_type": "retained_from_observation",
+      "tgt": {
+        "type": "CuriosityExternalObservation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-18",
+      "src": {
+        "type": "CuriosityGap",
+        "var": "s"
+      },
+      "edge_type": "produced_retained_knowledge",
+      "tgt": {
+        "type": "CuriosityRetainedKnowledge",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-19",
+      "src": {
+        "type": "CuriosityGap",
+        "var": "s"
+      },
+      "edge_type": "reopened_by_observation",
+      "tgt": {
+        "type": "CuriosityExternalObservation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "autonomous_experiment_refinement_verified_handoff:edge-20",
+      "src": {
+        "type": "CuriosityRetainedKnowledge",
+        "var": "s"
+      },
+      "edge_type": "retained_from_gap",
+      "tgt": {
+        "type": "CuriosityGap",
+        "var": "t"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "name": "ervh_confirm_gap_from_fully_validated_observation",
+      "area": "experiment_refinement_verified_handoff",
+      "order": 90,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_refinement_verified_handoff_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_curiosity_observation_request",
+          "req"
+        ],
+        [
+          "agent",
+          "has_curiosity_external_observation",
+          "ob"
+        ],
+        [
+          "ob",
+          "responds_to_request",
+          "req"
+        ],
+        [
+          "agent",
+          "has_curiosity_gap",
+          "gap"
+        ],
+        [
+          "gap",
+          "requests_observation",
+          "req"
+        ],
+        [
+          "agent",
+          "has_curiosity_investigation",
+          "inv"
+        ],
+        [
+          "inv",
+          "about_gap",
+          "gap"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "And",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pol"
+                  },
+                  "key": "enabled"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pol"
+                  },
+                  "key": "observe"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "ob"
+                  },
+                  "key": "audited_verified"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "ob"
+                  },
+                  "key": "provenance_verified"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 0.0
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "ob"
+                  },
+                  "key": "fully_validated"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "ob"
+                  },
+                  "key": "oracle_verified"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "ob"
+                  },
+                  "key": "controls_present"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "ob"
+                  },
+                  "key": "false_positives"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 0.0
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "req"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "pending"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "ob"
+              },
+              "key": "outcome_verdict"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "confirmed_gap"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "CuriosityConclusion"
+              },
+              "var_name": "c",
+              "predicate": {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "c"
+                  },
+                  "key": "conclusion_key"
+                },
+                "b": {
+                  "type": "StringConcat",
+                  "parts": [
+                    {
+                      "type": "Lit",
+                      "value": "concl:refine:"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "ob"
+                      },
+                      "key": "observation_key"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "wit",
+          "CuriosityWitness",
+          {
+            "witness_key": {
+              "__term__": {
+                "type": "StringConcat",
+                "parts": [
+                  {
+                    "type": "Lit",
+                    "value": "wit:refine:"
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "ob"
+                    },
+                    "key": "observation_key"
+                  }
+                ]
+              }
+            },
+            "kind": "independent_refinement_oracle_witness",
+            "observation_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "ob"
+                },
+                "key": "observation_key"
+              }
+            },
+            "provenance": "graph_refinement_verified_handoff",
+            "status": "verified"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_curiosity_witness",
+          "wit",
+          {}
+        ],
+        [
+          "add_edge",
+          "wit",
+          "witnessed_external_observation",
+          "ob",
+          {}
+        ],
+        [
+          "add_node",
+          "conc",
+          "CuriosityConclusion",
+          {
+            "conclusion_key": {
+              "__term__": {
+                "type": "StringConcat",
+                "parts": [
+                  {
+                    "type": "Lit",
+                    "value": "concl:refine:"
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "ob"
+                    },
+                    "key": "observation_key"
+                  }
+                ]
+              }
+            },
+            "observation_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "ob"
+                },
+                "key": "observation_key"
+              }
+            },
+            "outcome": "independent_oracle_refinement_gap_confirmed",
+            "provenance": "graph_refinement_verified_handoff",
+            "status": "verified"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_curiosity_conclusion",
+          "conc",
+          {}
+        ],
+        [
+          "add_edge",
+          "conc",
+          "concluded_investigation",
+          "inv",
+          {}
+        ],
+        [
+          "add_edge",
+          "conc",
+          "concluded_gap",
+          "gap",
+          {}
+        ],
+        [
+          "add_edge",
+          "conc",
+          "concluded_from_observation",
+          "ob",
+          {}
+        ],
+        [
+          "add_node",
+          "know",
+          "CuriosityRetainedKnowledge",
+          {
+            "knowledge_key": {
+              "__term__": {
+                "type": "StringConcat",
+                "parts": [
+                  {
+                    "type": "Lit",
+                    "value": "know:refine:"
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "ob"
+                    },
+                    "key": "observation_key"
+                  }
+                ]
+              }
+            },
+            "observation_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "ob"
+                },
+                "key": "observation_key"
+              }
+            },
+            "supported_template_key": "independent_oracle_refinement_gap_confirmed",
+            "checkpoint_sha256": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "ob"
+                },
+                "key": "worker_checkpoint_sha256"
+              }
+            },
+            "oracle_sha256": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "ob"
+                },
+                "key": "oracle_sha256"
+              }
+            },
+            "trace_sha256": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "ob"
+                },
+                "key": "trace_sha256"
+              }
+            },
+            "reopen_policy": "new_evidence_digest_only",
+            "provenance": "graph_refinement_verified_handoff",
+            "status": "retained"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_curiosity_retained_knowledge",
+          "know",
+          {}
+        ],
+        [
+          "add_edge",
+          "know",
+          "retained_from_investigation",
+          "inv",
+          {}
+        ],
+        [
+          "add_edge",
+          "know",
+          "retained_from_gap",
+          "gap",
+          {}
+        ],
+        [
+          "add_edge",
+          "know",
+          "retained_from_observation",
+          "ob",
+          {}
+        ],
+        [
+          "add_edge",
+          "gap",
+          "produced_retained_knowledge",
+          "know",
+          {}
+        ],
+        [
+          "set_attr",
+          "req",
+          "status",
+          "fulfilled"
+        ],
+        [
+          "set_attr",
+          "req",
+          "fulfilled_by_observation_key",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "ob"
+              },
+              "key": "observation_key"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "gap",
+          "status",
+          "investigated_gap_confirmed"
+        ],
+        [
+          "set_attr",
+          "gap",
+          "reopened",
+          1.0
+        ],
+        [
+          "set_attr",
+          "gap",
+          "reopen_observation_key",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "ob"
+              },
+              "key": "observation_key"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "inv",
+          "status",
+          "complete"
+        ],
+        [
+          "set_attr",
+          "inv",
+          "concluded",
+          1.0
+        ],
+        [
+          "add_edge",
+          "gap",
+          "reopened_by_observation",
+          "ob",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "ervh_refute_gap_from_fully_validated_observation",
+      "area": "experiment_refinement_verified_handoff",
+      "order": 91,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_refinement_verified_handoff_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_curiosity_observation_request",
+          "req"
+        ],
+        [
+          "agent",
+          "has_curiosity_external_observation",
+          "ob"
+        ],
+        [
+          "ob",
+          "responds_to_request",
+          "req"
+        ],
+        [
+          "agent",
+          "has_curiosity_gap",
+          "gap"
+        ],
+        [
+          "gap",
+          "requests_observation",
+          "req"
+        ],
+        [
+          "agent",
+          "has_curiosity_investigation",
+          "inv"
+        ],
+        [
+          "inv",
+          "about_gap",
+          "gap"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "And",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pol"
+                  },
+                  "key": "enabled"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pol"
+                  },
+                  "key": "observe"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "ob"
+                  },
+                  "key": "audited_verified"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "ob"
+                  },
+                  "key": "provenance_verified"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 0.0
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "ob"
+                  },
+                  "key": "fully_validated"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "ob"
+                  },
+                  "key": "oracle_verified"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "ob"
+                  },
+                  "key": "controls_present"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "ob"
+                  },
+                  "key": "false_positives"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 0.0
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "req"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "pending"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "ob"
+              },
+              "key": "outcome_verdict"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "refuted_gap"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "CuriosityConclusion"
+              },
+              "var_name": "c",
+              "predicate": {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "c"
+                  },
+                  "key": "conclusion_key"
+                },
+                "b": {
+                  "type": "StringConcat",
+                  "parts": [
+                    {
+                      "type": "Lit",
+                      "value": "concl:refine:"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "ob"
+                      },
+                      "key": "observation_key"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "wit",
+          "CuriosityWitness",
+          {
+            "witness_key": {
+              "__term__": {
+                "type": "StringConcat",
+                "parts": [
+                  {
+                    "type": "Lit",
+                    "value": "wit:refine:"
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "ob"
+                    },
+                    "key": "observation_key"
+                  }
+                ]
+              }
+            },
+            "kind": "independent_refinement_oracle_witness",
+            "observation_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "ob"
+                },
+                "key": "observation_key"
+              }
+            },
+            "provenance": "graph_refinement_verified_handoff",
+            "status": "verified"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_curiosity_witness",
+          "wit",
+          {}
+        ],
+        [
+          "add_edge",
+          "wit",
+          "witnessed_external_observation",
+          "ob",
+          {}
+        ],
+        [
+          "add_node",
+          "conc",
+          "CuriosityConclusion",
+          {
+            "conclusion_key": {
+              "__term__": {
+                "type": "StringConcat",
+                "parts": [
+                  {
+                    "type": "Lit",
+                    "value": "concl:refine:"
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "ob"
+                    },
+                    "key": "observation_key"
+                  }
+                ]
+              }
+            },
+            "observation_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "ob"
+                },
+                "key": "observation_key"
+              }
+            },
+            "outcome": "independent_oracle_refinement_gap_refuted",
+            "provenance": "graph_refinement_verified_handoff",
+            "status": "verified"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_curiosity_conclusion",
+          "conc",
+          {}
+        ],
+        [
+          "add_edge",
+          "conc",
+          "concluded_investigation",
+          "inv",
+          {}
+        ],
+        [
+          "add_edge",
+          "conc",
+          "concluded_gap",
+          "gap",
+          {}
+        ],
+        [
+          "add_edge",
+          "conc",
+          "concluded_from_observation",
+          "ob",
+          {}
+        ],
+        [
+          "set_attr",
+          "req",
+          "status",
+          "fulfilled"
+        ],
+        [
+          "set_attr",
+          "req",
+          "fulfilled_by_observation_key",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "ob"
+              },
+              "key": "observation_key"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "gap",
+          "status",
+          "refuted_current_worker_answers"
+        ],
+        [
+          "set_attr",
+          "gap",
+          "reopened",
+          1.0
+        ],
+        [
+          "set_attr",
+          "gap",
+          "reopen_observation_key",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "ob"
+              },
+              "key": "observation_key"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "inv",
+          "status",
+          "complete"
+        ],
+        [
+          "set_attr",
+          "inv",
+          "concluded",
+          1.0
+        ],
+        [
+          "add_edge",
+          "gap",
+          "reopened_by_observation",
+          "ob",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "ervh_supersede_retained_on_refuted_observation",
+      "area": "experiment_refinement_verified_handoff",
+      "order": 92,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_refinement_verified_handoff_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_curiosity_external_observation",
+          "ob"
+        ],
+        [
+          "agent",
+          "has_curiosity_gap",
+          "gap"
+        ],
+        [
+          "agent",
+          "has_curiosity_retained_knowledge",
+          "know"
+        ],
+        [
+          "know",
+          "retained_from_gap",
+          "gap"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "ob"
+              },
+              "key": "audited_verified"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "ob"
+              },
+              "key": "fully_validated"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "ob"
+              },
+              "key": "outcome_verdict"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "refuted_gap"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "know"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "retained"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "know",
+          "status",
+          "superseded_by_fresh_evidence"
+        ]
+      ],
+      "batch": false
+    }
+  ]
+}

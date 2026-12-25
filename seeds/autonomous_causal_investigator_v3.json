@@ -1,0 +1,835 @@
+{
+  "area": "autonomous_causal_investigator_v3",
+  "depends_on": [
+    "autonomous_causal_investigator_v2"
+  ],
+  "description": "Additive v3 session partition for ordinary worker temporal responses: graph-native session stamping, cross-session redaction/unbinding, same-session followup restoration, and scoped session guards on existing temporal consumers; validated v2 parser+guard and learned DerivedAnswerMapping reused unchanged; zero total session leak gate.",
+  "edges": [
+    {
+      "attrs": {},
+      "src": {
+        "role": "agent_root"
+      },
+      "tgt": {
+        "local": 1
+      },
+      "type": "has_causal_v3_policy"
+    },
+    {
+      "attrs": {},
+      "src": {
+        "role": "agent_root"
+      },
+      "tgt": {
+        "local": 2
+      },
+      "type": "has_causal_v3_repair_template"
+    },
+    {
+      "attrs": {},
+      "src": {
+        "role": "agent_root"
+      },
+      "tgt": {
+        "local": 3
+      },
+      "type": "has_causal_v3_repair_template"
+    }
+  ],
+  "id": "autonomous_causal_investigator_v3",
+  "microtheory": {
+    "description": "Temporal observations and replies belong to one session partition; a prior session's event clauses never bind, leak or answer in another session, while same-session followups remain answered from that session's latest answered observation.",
+    "name": "autonomous_causal_investigator_v3"
+  },
+  "nodes": [
+    {
+      "attrs": {
+        "enabled": 1.0,
+        "engineered_rules": 24,
+        "learned_reuse": "existing_adopted_derived_answer_mapping",
+        "name": "autonomous_causal_investigator_v3",
+        "observe": 1.0,
+        "privacy": "hashes_counts_structural_only",
+        "session_gate": "zero_total_session_leaks",
+        "status": "adopted",
+        "version": "3.0.0"
+      },
+      "local_id": 1,
+      "type": "CausalV3Policy"
+    },
+    {
+      "attrs": {
+        "engineered": 1.0,
+        "kind": "graph_native_session_partition",
+        "rule_bundle_json": "[{\"area\":\"autonomous_causal_investigator_v3\",\"batch\":false,\"effects\":[[\"set_attr\",\"message\",\"session_id\",{\"__term__\":{\"key\":\"session_id\",\"node\":{\"name\":\"q\",\"type\":\"Var\"},\"type\":\"Attr\"}}],[\"set_attr\",\"message\",\"session_stamped\",1],[\"set_attr\",\"message\",\"session_partition_source\",\"local_cue_query\"]],\"latency_class\":\"soft_realtime\",\"match\":[[\"q\",\"from_message\",\"message\"]],\"name\":\"ci_v3_stamp_message_session_from_cue\",\"order\":20,\"where\":{\"items\":[{\"a\":{\"node\":{\"name\":\"q\",\"type\":\"Var\"},\"type\":\"TypeOf\"},\"b\":{\"type\":\"Lit\",\"value\":\"LocalCueQuery\"},\"type\":\"Eq\"},{\"arg\":{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},\"type\":\"Not\"},{\"a\":{\"key\":\"from\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"interlocutor\"},\"type\":\"Eq\"},{\"a\":{\"sub\":{\"type\":\"Lit\",\"value\":\"\"},\"text\":{\"key\":\"session_id\",\"node\":{\"name\":\"q\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"StrCount\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Gt\"}],\"type\":\"And\"}},{\"area\":\"autonomous_causal_investigator_v3\",\"batch\":false,\"effects\":[[\"set_attr\",\"message\",\"session_id\",{\"__term__\":{\"key\":\"session_id\",\"node\":{\"name\":\"s\",\"type\":\"Var\"},\"type\":\"Attr\"}}],[\"set_attr\",\"message\",\"session_stamped\",1],[\"set_attr\",\"message\",\"session_partition_source\",\"local_cue_statement\"]],\"latency_class\":\"soft_realtime\",\"match\":[[\"s\",\"from_message\",\"message\"]],\"name\":\"ci_v3_stamp_message_session_from_statement\",\"order\":20,\"where\":{\"items\":[{\"a\":{\"node\":{\"name\":\"s\",\"type\":\"Var\"},\"type\":\"TypeOf\"},\"b\":{\"type\":\"Lit\",\"value\":\"LocalCueStatement\"},\"type\":\"Eq\"},{\"arg\":{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},\"type\":\"Not\"},{\"a\":{\"key\":\"from\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"interlocutor\"},\"type\":\"Eq\"},{\"a\":{\"sub\":{\"type\":\"Lit\",\"value\":\"\"},\"text\":{\"key\":\"session_id\",\"node\":{\"name\":\"s\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"StrCount\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Gt\"}],\"type\":\"And\"}},{\"area\":\"autonomous_causal_investigator_v3\",\"batch\":false,\"effects\":[[\"set_attr\",\"message\",\"session_id\",{\"__term__\":{\"key\":\"active_persistent_conversation_id\",\"node\":{\"name\":\"agent\",\"type\":\"Var\"},\"type\":\"Attr\"}}],[\"set_attr\",\"message\",\"session_stamped\",1],[\"set_attr\",\"message\",\"session_partition_source\",\"active_session_latest\"]],\"latency_class\":\"soft_realtime\",\"match\":[[\"agent\",\"received\",\"message\"]],\"name\":\"ci_v3_stamp_message_session_from_active_latest\",\"order\":20,\"where\":{\"items\":[{\"a\":{\"key\":\"from\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"interlocutor\"},\"type\":\"Eq\"},{\"arg\":{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},\"type\":\"Not\"},{\"a\":{\"name\":\"message\",\"type\":\"Var\"},\"b\":{\"source\":{\"predicate\":{\"a\":{\"key\":\"from\",\"node\":{\"name\":\"m\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"interlocutor\"},\"type\":\"Eq\"},\"source\":{\"node_type\":\"Message\",\"type\":\"NodesOfType\"},\"type\":\"Filter\",\"var_name\":\"m\"},\"type\":\"Argmax\",\"value\":{\"name\":\"m\",\"type\":\"Var\"},\"var_name\":\"m\"},\"type\":\"Eq\"},{\"a\":{\"sub\":{\"type\":\"Lit\",\"value\":\"\"},\"text\":{\"key\":\"active_persistent_conversation_id\",\"node\":{\"name\":\"agent\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"StrCount\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Gt\"}],\"type\":\"And\"}},{\"area\":\"autonomous_causal_investigator_v3\",\"batch\":false,\"effects\":[[\"set_attr\",\"obs\",\"session_id\",{\"__term__\":{\"key\":\"session_id\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"}}],[\"set_attr\",\"obs\",\"session_stamped\",1],[\"set_attr\",\"obs\",\"session_partition_source\",\"message_session\"]],\"latency_class\":\"soft_realtime\",\"match\":[[\"agent\",\"has_causal_v3_session_policy\",\"spol\"],[\"message\",\"has_temporal_order_observation\",\"obs\"]],\"name\":\"ci_v3_stamp_observation_session\",\"order\":21,\"where\":{\"items\":[{\"items\":[{\"a\":{\"key\":\"enabled\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"observe\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"status\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"adopted\"},\"type\":\"Eq\"}],\"type\":\"And\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"arg\":{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"obs\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},\"type\":\"Not\"}],\"type\":\"And\"}},{\"area\":\"autonomous_causal_investigator_v3\",\"batch\":false,\"effects\":[[\"set_attr\",\"obs\",\"status\",\"session_partition_blocked\"],[\"set_attr\",\"obs\",\"clause_a\",\"\"],[\"set_attr\",\"obs\",\"clause_b\",\"\"],[\"set_attr\",\"obs\",\"reply_minted\",false],[\"set_attr\",\"obs\",\"session_partition_mismatch\",1],[\"set_attr\",\"obs\",\"partition_reason\",\"cross_session_prior_observation\"],[\"set_attr\",\"message\",\"session_partition_blocked\",1],[\"set_attr\",\"message\",\"session_partition_reason\",\"cross_session_prior_observation\"],[\"del_edge\",\"obs\",\"derived_from_temporal_observation\",\"prior_obs\"]],\"latency_class\":\"soft_realtime\",\"match\":[[\"agent\",\"has_causal_v3_session_policy\",\"spol\"],[\"message\",\"has_temporal_order_observation\",\"obs\"],[\"obs\",\"derived_from_temporal_observation\",\"prior_obs\"]],\"name\":\"ci_v3_partition_cross_session_derived_redact\",\"order\":22,\"where\":{\"items\":[{\"items\":[{\"a\":{\"key\":\"enabled\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"observe\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"status\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"adopted\"},\"type\":\"Eq\"}],\"type\":\"And\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"obs\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"prior_obs\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"items\":[{\"arg\":{\"a\":{\"key\":\"session_id\",\"node\":{\"name\":\"obs\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"session_id\",\"node\":{\"name\":\"prior_obs\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},\"type\":\"Not\"},{\"arg\":{\"a\":{\"key\":\"session_id\",\"node\":{\"name\":\"obs\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"session_id\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},\"type\":\"Not\"}],\"type\":\"Or\"}],\"type\":\"And\"}},{\"area\":\"autonomous_causal_investigator_v3\",\"batch\":false,\"effects\":[[\"set_attr\",\"obs\",\"status\",\"session_partition_blocked\"],[\"set_attr\",\"obs\",\"clause_a\",\"\"],[\"set_attr\",\"obs\",\"clause_b\",\"\"],[\"set_attr\",\"obs\",\"reply_minted\",false],[\"set_attr\",\"obs\",\"session_partition_mismatch\",1],[\"set_attr\",\"obs\",\"partition_reason\",\"cross_session_prior_user_turn\"],[\"set_attr\",\"message\",\"session_partition_blocked\",1],[\"set_attr\",\"message\",\"session_partition_reason\",\"cross_session_prior_user_turn\"],[\"del_edge\",\"obs\",\"uses_prior_user_turn\",\"prior_msg\"],[\"del_edge\",\"message\",\"follows_turn\",\"prior_msg\"]],\"latency_class\":\"soft_realtime\",\"match\":[[\"agent\",\"has_causal_v3_session_policy\",\"spol\"],[\"message\",\"has_temporal_order_observation\",\"obs\"],[\"obs\",\"uses_prior_user_turn\",\"prior_msg\"]],\"name\":\"ci_v3_partition_cross_session_prior_turn_redact\",\"order\":22,\"where\":{\"items\":[{\"items\":[{\"a\":{\"key\":\"enabled\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"observe\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"status\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"adopted\"},\"type\":\"Eq\"}],\"type\":\"And\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"obs\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"prior_msg\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"items\":[{\"arg\":{\"a\":{\"key\":\"session_id\",\"node\":{\"name\":\"obs\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"session_id\",\"node\":{\"name\":\"prior_msg\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},\"type\":\"Not\"},{\"arg\":{\"a\":{\"key\":\"session_id\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"session_id\",\"node\":{\"name\":\"prior_msg\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},\"type\":\"Not\"}],\"type\":\"Or\"}],\"type\":\"And\"}},{\"area\":\"autonomous_causal_investigator_v3\",\"batch\":false,\"effects\":[[\"set_attr\",\"obs\",\"status\",\"session_partition_blocked\"],[\"set_attr\",\"obs\",\"clause_a\",\"\"],[\"set_attr\",\"obs\",\"clause_b\",\"\"],[\"set_attr\",\"obs\",\"reply_minted\",false],[\"set_attr\",\"obs\",\"session_partition_mismatch\",1],[\"set_attr\",\"obs\",\"partition_reason\",\"observation_message_session_mismatch\"],[\"set_attr\",\"message\",\"session_partition_blocked\",1]],\"latency_class\":\"soft_realtime\",\"match\":[[\"agent\",\"has_causal_v3_session_policy\",\"spol\"],[\"message\",\"has_temporal_order_observation\",\"obs\"]],\"name\":\"ci_v3_partition_observation_message_mismatch\",\"order\":22,\"where\":{\"items\":[{\"items\":[{\"a\":{\"key\":\"enabled\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"observe\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"status\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"adopted\"},\"type\":\"Eq\"}],\"type\":\"And\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"obs\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"arg\":{\"a\":{\"key\":\"session_id\",\"node\":{\"name\":\"obs\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"session_id\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},\"type\":\"Not\"}],\"type\":\"And\"}},{\"area\":\"autonomous_causal_investigator_v3\",\"batch\":false,\"effects\":[[\"set_attr\",\"message\",\"session_partition_cross_turn\",1],[\"set_attr\",\"message\",\"session_partition_cross_turn_prior_session\",{\"__term__\":{\"key\":\"session_id\",\"node\":{\"name\":\"prior_msg\",\"type\":\"Var\"},\"type\":\"Attr\"}}],[\"del_edge\",\"message\",\"follows_turn\",\"prior_msg\"]],\"latency_class\":\"soft_realtime\",\"match\":[[\"agent\",\"has_causal_v3_session_policy\",\"spol\"],[\"message\",\"follows_turn\",\"prior_msg\"]],\"name\":\"ci_v3_partition_cross_session_follows_turn\",\"order\":22,\"where\":{\"items\":[{\"items\":[{\"a\":{\"key\":\"enabled\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"observe\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"status\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"adopted\"},\"type\":\"Eq\"}],\"type\":\"And\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"prior_msg\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"arg\":{\"a\":{\"key\":\"session_id\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"session_id\",\"node\":{\"name\":\"prior_msg\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},\"type\":\"Not\"}],\"type\":\"And\"}},{\"area\":\"autonomous_causal_investigator_v3\",\"batch\":false,\"effects\":[[\"add_node\",\"new_obs\",\"TemporalOrderingObservation\",{\"clause_a\":{\"__term__\":{\"key\":\"clause_a\",\"node\":{\"name\":\"prior_obs\",\"type\":\"Var\"},\"type\":\"Attr\"}},\"clause_b\":{\"__term__\":{\"key\":\"clause_b\",\"node\":{\"name\":\"prior_obs\",\"type\":\"Var\"},\"type\":\"Attr\"}},\"connective\":{\"__term__\":{\"key\":\"connective\",\"node\":{\"name\":\"prior_obs\",\"type\":\"Var\"},\"type\":\"Attr\"}},\"list_order\":{\"__term__\":{\"cond\":{\"items\":[{\"a\":{\"haystack\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"needle\":{\"type\":\"Lit\",\"value\":\"earliest\"},\"type\":\"StringIndexOf\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Gte\"},{\"a\":{\"haystack\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"needle\":{\"type\":\"Lit\",\"value\":\"latest\"},\"type\":\"StringIndexOf\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Gte\"}],\"type\":\"And\"},\"other\":{\"type\":\"Lit\",\"value\":\"\"},\"then\":{\"type\":\"Lit\",\"value\":\"earliest_to_latest\"},\"type\":\"IfThenElse\"}},\"question\":2,\"requested_order\":\"later\",\"session_id\":{\"__term__\":{\"key\":\"session_id\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"}},\"session_stamped\":1,\"source\":\"session_partition_same_session_followup\",\"status\":\"pending\"}],[\"add_edge\",\"message\",\"has_temporal_order_observation\",\"new_obs\",{}],[\"add_edge\",\"new_obs\",\"derived_from_temporal_observation\",\"prior_obs\",{}],[\"add_edge\",\"new_obs\",\"uses_prior_user_turn\",\"prior_msg\",{}],[\"set_attr\",\"message\",\"session_followup_restored\",1]],\"latency_class\":\"soft_realtime\",\"match\":[[\"agent\",\"has_causal_v3_session_policy\",\"spol\"],[\"agent\",\"received\",\"message\"],[\"prior_msg\",\"has_temporal_order_observation\",\"prior_obs\"]],\"name\":\"ci_v3_restore_same_session_followup\",\"order\":23,\"where\":{\"items\":[{\"items\":[{\"a\":{\"key\":\"enabled\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"observe\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"status\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"adopted\"},\"type\":\"Eq\"}],\"type\":\"And\"},{\"a\":{\"key\":\"from\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"interlocutor\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_id\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"active_persistent_conversation_id\",\"node\":{\"name\":\"agent\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},{\"arg\":{\"a\":{\"key\":\"session_followup_restored\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},\"type\":\"Not\"},{\"a\":{\"key\":\"from\",\"node\":{\"name\":\"prior_msg\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"interlocutor\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"prior_msg\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_id\",\"node\":{\"name\":\"prior_msg\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"session_id\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"prior_obs\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_id\",\"node\":{\"name\":\"prior_obs\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"session_id\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"status\",\"node\":{\"name\":\"prior_obs\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"answered\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"reply_minted\",\"node\":{\"name\":\"prior_obs\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":true},\"type\":\"Eq\"},{\"a\":{\"sub\":{\"type\":\"Lit\",\"value\":\"\"},\"text\":{\"key\":\"clause_a\",\"node\":{\"name\":\"prior_obs\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"StrCount\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Gt\"},{\"a\":{\"sub\":{\"type\":\"Lit\",\"value\":\"\"},\"text\":{\"key\":\"clause_b\",\"node\":{\"name\":\"prior_obs\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"StrCount\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Gt\"},{\"a\":{\"name\":\"prior_msg\",\"type\":\"Var\"},\"b\":{\"source\":{\"predicate\":{\"items\":[{\"a\":{\"key\":\"from\",\"node\":{\"name\":\"m\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"interlocutor\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"m\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_id\",\"node\":{\"name\":\"m\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"session_id\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},{\"a\":{\"name\":\"m\",\"type\":\"Var\"},\"b\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Lt\"}],\"type\":\"And\"},\"source\":{\"node_type\":\"Message\",\"type\":\"NodesOfType\"},\"type\":\"Filter\",\"var_name\":\"m\"},\"type\":\"Argmax\",\"value\":{\"name\":\"m\",\"type\":\"Var\"},\"var_name\":\"m\"},\"type\":\"Eq\"},{\"items\":[{\"a\":{\"sub\":{\"type\":\"Lit\",\"value\":\" before \"},\"text\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"StrCount\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Eq\"},{\"a\":{\"sub\":{\"type\":\"Lit\",\"value\":\" after \"},\"text\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"StrCount\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Eq\"},{\"a\":{\"sub\":{\"type\":\"Lit\",\"value\":\" Before \"},\"text\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"StrCount\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Eq\"},{\"a\":{\"sub\":{\"type\":\"Lit\",\"value\":\" After \"},\"text\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"StrCount\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Eq\"}],\"type\":\"And\"},{\"items\":[{\"a\":{\"haystack\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"needle\":{\"type\":\"Lit\",\"value\":\" later \"},\"type\":\"StringIndexOf\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Gte\"},{\"a\":{\"haystack\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"needle\":{\"type\":\"Lit\",\"value\":\" later?\"},\"type\":\"StringIndexOf\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Gte\"},{\"a\":{\"haystack\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"needle\":{\"type\":\"Lit\",\"value\":\" later.\"},\"type\":\"StringIndexOf\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Gte\"},{\"a\":{\"haystack\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"needle\":{\"type\":\"Lit\",\"value\":\" later,\"},\"type\":\"StringIndexOf\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Gte\"},{\"a\":{\"haystack\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"needle\":{\"type\":\"Lit\",\"value\":\" later!\"},\"type\":\"StringIndexOf\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Gte\"},{\"a\":{\"haystack\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"needle\":{\"type\":\"Lit\",\"value\":\" later\"},\"type\":\"StringIndexOf\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Gte\"},{\"a\":{\"haystack\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"needle\":{\"type\":\"Lit\",\"value\":\"later \"},\"type\":\"StringIndexOf\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Gte\"},{\"a\":{\"haystack\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"needle\":{\"type\":\"Lit\",\"value\":\" last \"},\"type\":\"StringIndexOf\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Gte\"},{\"a\":{\"haystack\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"needle\":{\"type\":\"Lit\",\"value\":\" last?\"},\"type\":\"StringIndexOf\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Gte\"},{\"a\":{\"haystack\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"needle\":{\"type\":\"Lit\",\"value\":\" last.\"},\"type\":\"StringIndexOf\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Gte\"},{\"a\":{\"haystack\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"needle\":{\"type\":\"Lit\",\"value\":\" last,\"},\"type\":\"StringIndexOf\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Gte\"},{\"a\":{\"haystack\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"needle\":{\"type\":\"Lit\",\"value\":\" last!\"},\"type\":\"StringIndexOf\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Gte\"},{\"a\":{\"haystack\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"needle\":{\"type\":\"Lit\",\"value\":\" last\"},\"type\":\"StringIndexOf\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Gte\"},{\"a\":{\"haystack\":{\"key\":\"text\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"needle\":{\"type\":\"Lit\",\"value\":\"last \"},\"type\":\"StringIndexOf\"},\"b\":{\"type\":\"Lit\",\"value\":0},\"type\":\"Gte\"}],\"type\":\"Or\"},{\"arg\":{\"predicate\":{\"items\":[{\"a\":{\"key\":\"status\",\"node\":{\"name\":\"o\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"pending\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"status\",\"node\":{\"name\":\"o\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"answered\"},\"type\":\"Eq\"}],\"type\":\"Or\"},\"source\":{\"edge_type\":\"has_temporal_order_observation\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Neighbours\"},\"type\":\"Exists\",\"var_name\":\"o\"},\"type\":\"Not\"}],\"type\":\"And\"}},{\"area\":\"autonomous_causal_investigator_v3\",\"batch\":false,\"effects\":[[\"set_attr\",\"reply\",\"session_id\",{\"__term__\":{\"key\":\"session_id\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"}}],[\"set_attr\",\"reply\",\"session_stamped\",1]],\"latency_class\":\"soft_realtime\",\"match\":[[\"agent\",\"has_causal_v3_session_policy\",\"spol\"],[\"reply\",\"responds_to\",\"message\"]],\"name\":\"ci_v3_stamp_reply_session\",\"order\":24,\"where\":{\"items\":[{\"items\":[{\"a\":{\"key\":\"enabled\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"observe\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1.0},\"type\":\"Eq\"},{\"a\":{\"key\":\"status\",\"node\":{\"name\":\"spol\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"adopted\"},\"type\":\"Eq\"}],\"type\":\"And\"},{\"a\":{\"node\":{\"name\":\"reply\",\"type\":\"Var\"},\"type\":\"TypeOf\"},\"b\":{\"type\":\"Lit\",\"value\":\"Message\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"from\",\"node\":{\"name\":\"reply\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":\"agent\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"arg\":{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"reply\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},\"type\":\"Not\"}],\"type\":\"And\"}}]",
+        "rule_names_json": "[\"ci_v3_stamp_message_session_from_cue\", \"ci_v3_stamp_message_session_from_statement\", \"ci_v3_stamp_message_session_from_active_latest\", \"ci_v3_stamp_observation_session\", \"ci_v3_partition_cross_session_derived_redact\", \"ci_v3_partition_cross_session_prior_turn_redact\", \"ci_v3_partition_observation_message_mismatch\", \"ci_v3_partition_cross_session_follows_turn\", \"ci_v3_restore_same_session_followup\", \"ci_v3_stamp_reply_session\"]",
+        "source": "seed:autonomous_causal_investigator_v3",
+        "template_key": "session_partition_v3"
+      },
+      "local_id": 2,
+      "type": "CausalV3RepairTemplate"
+    },
+    {
+      "attrs": {
+        "engineered": 1.0,
+        "kind": "scoped_consumer_session_guard",
+        "observation_consumer_guard_json": "{\"items\":[{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"observation\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_id\",\"node\":{\"name\":\"observation\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"session_id\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_id\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"active_persistent_conversation_id\",\"node\":{\"name\":\"agent\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},{\"arg\":{\"a\":{\"key\":\"session_partition_mismatch\",\"node\":{\"name\":\"observation\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},\"type\":\"Not\"},{\"a\":{\"sub\":{\"type\":\"Lit\",\"value\":\"\"},\"text\":{\"key\":\"clause_a\",\"node\":{\"name\":\"observation\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"StrCount\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Gt\"},{\"a\":{\"sub\":{\"type\":\"Lit\",\"value\":\"\"},\"text\":{\"key\":\"clause_b\",\"node\":{\"name\":\"observation\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"StrCount\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Gt\"}],\"type\":\"And\"}",
+        "prior_turn_consumer_guard_json": "{\"items\":[{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"prior_message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_stamped\",\"node\":{\"name\":\"prior_observation\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"type\":\"Lit\",\"value\":1},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_id\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"active_persistent_conversation_id\",\"node\":{\"name\":\"agent\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_id\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"session_id\",\"node\":{\"name\":\"prior_message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"},{\"a\":{\"key\":\"session_id\",\"node\":{\"name\":\"prior_observation\",\"type\":\"Var\"},\"type\":\"Attr\"},\"b\":{\"key\":\"session_id\",\"node\":{\"name\":\"message\",\"type\":\"Var\"},\"type\":\"Attr\"},\"type\":\"Eq\"}],\"type\":\"And\"}",
+        "replace_observation_rule_names_json": "[\"asr_consumer_derived\", \"apply_after_event_pair_followup\", \"iu_apply_retained_after_ordering_construction\"]",
+        "replace_prior_turn_rule_names_json": "[\"request_teacher_for_contextual_followup_reply_fix\"]",
+        "rule_names_json": "[\"ci_v3_scoped_observation_consumer_guards\", \"ci_v3_scoped_prior_turn_consumer_guards\"]",
+        "source": "seed:autonomous_causal_investigator_v3",
+        "template_key": "session_consumer_guard_v3"
+      },
+      "local_id": 3,
+      "type": "CausalV3RepairTemplate"
+    }
+  ],
+  "productions": [
+    {
+      "edge_type": "has_causal_v3_policy",
+      "provenance": "autonomous_causal_investigator_v3:edge-0",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "tgt": {
+        "type": "CausalV3Policy",
+        "var": "t"
+      }
+    },
+    {
+      "edge_type": "has_causal_v3_repair_template",
+      "provenance": "autonomous_causal_investigator_v3:edge-1",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "tgt": {
+        "type": "CausalV3RepairTemplate",
+        "var": "t"
+      }
+    },
+    {
+      "edge_type": "has_causal_v3_candidate_eval",
+      "provenance": "autonomous_causal_investigator_v3:edge-2",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "tgt": {
+        "type": "CausalV3CandidateEval",
+        "var": "t"
+      }
+    },
+    {
+      "edge_type": "has_causal_v3_fresh_trial",
+      "provenance": "autonomous_causal_investigator_v3:edge-3",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "tgt": {
+        "type": "CausalV3FreshTrial",
+        "var": "t"
+      }
+    },
+    {
+      "edge_type": "has_causal_v3_session_leak_gate",
+      "provenance": "autonomous_causal_investigator_v3:edge-4",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "tgt": {
+        "type": "CausalV3SessionLeakGate",
+        "var": "t"
+      }
+    },
+    {
+      "edge_type": "has_causal_v3_adopted_candidate",
+      "provenance": "autonomous_causal_investigator_v3:edge-5",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "tgt": {
+        "type": "CausalV3AdoptedCandidate",
+        "var": "t"
+      }
+    },
+    {
+      "edge_type": "has_causal_v3_control_event",
+      "provenance": "autonomous_causal_investigator_v3:edge-6",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "tgt": {
+        "type": "CausalV3ControlEvent",
+        "var": "t"
+      }
+    },
+    {
+      "edge_type": "has_causal_v3_run",
+      "provenance": "autonomous_causal_investigator_v3:edge-7",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "tgt": {
+        "type": "CausalV3Run",
+        "var": "t"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "area": "causal_v3_adoption",
+      "batch": false,
+      "effects": [
+        [
+          "add_node",
+          "repair",
+          "CausalV3AdoptedCandidate",
+          {
+            "candidate_built": 0.0,
+            "engineered_rule_count": 24,
+            "learned_mapping_keys": "map:before,map:after",
+            "learned_mapping_reused": 1.0,
+            "ordinary_worker_verified": 1.0,
+            "provenance": "graph_validated_independent_adoption",
+            "repair_bundle_keys": "graph_native_parser_v1,arbitration_guard_v2,session_partition_v3,session_consumer_guard_v3",
+            "repair_key": "repair:session_partition_v3",
+            "status": "adopted",
+            "template_key": "session_partition_v3"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_causal_v3_adopted_candidate",
+          "repair",
+          {}
+        ]
+      ],
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_causal_v3_policy",
+          "spol"
+        ],
+        [
+          "agent",
+          "has_causal_v3_candidate_eval",
+          "ev"
+        ],
+        [
+          "agent",
+          "has_causal_v3_session_leak_gate",
+          "gate"
+        ]
+      ],
+      "name": "ci_v3_adopt_session_candidate",
+      "order": 50,
+      "where": {
+        "items": [
+          {
+            "items": [
+              {
+                "a": {
+                  "key": "enabled",
+                  "node": {
+                    "name": "spol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                },
+                "type": "Eq"
+              },
+              {
+                "a": {
+                  "key": "observe",
+                  "node": {
+                    "name": "spol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                },
+                "type": "Eq"
+              },
+              {
+                "a": {
+                  "key": "status",
+                  "node": {
+                    "name": "spol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "adopted"
+                },
+                "type": "Eq"
+              }
+            ],
+            "type": "And"
+          },
+          {
+            "a": {
+              "key": "candidate_key",
+              "node": {
+                "name": "ev",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "session_partition_v3"
+            },
+            "type": "Eq"
+          },
+          {
+            "a": {
+              "key": "eligible",
+              "node": {
+                "name": "ev",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            },
+            "type": "Eq"
+          },
+          {
+            "a": {
+              "key": "ordinary_worker_verified",
+              "node": {
+                "name": "ev",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            },
+            "type": "Eq"
+          },
+          {
+            "a": {
+              "key": "reload_proof",
+              "node": {
+                "name": "ev",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            },
+            "type": "Eq"
+          },
+          {
+            "a": {
+              "key": "forbidden_effects",
+              "node": {
+                "name": "ev",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0.0
+            },
+            "type": "Eq"
+          },
+          {
+            "a": {
+              "key": "learned_mapping_preserved",
+              "node": {
+                "name": "ev",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            },
+            "type": "Eq"
+          },
+          {
+            "a": {
+              "key": "full_graph_preserved",
+              "node": {
+                "name": "ev",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            },
+            "type": "Eq"
+          },
+          {
+            "a": {
+              "key": "static_audit_ok",
+              "node": {
+                "name": "ev",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            },
+            "type": "Eq"
+          },
+          {
+            "a": {
+              "key": "total_session_leaks",
+              "node": {
+                "name": "gate",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0.0
+            },
+            "type": "Eq"
+          },
+          {
+            "a": {
+              "key": "new_session_leaks",
+              "node": {
+                "name": "gate",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0.0
+            },
+            "type": "Eq"
+          },
+          {
+            "a": {
+              "key": "full_answer_verified",
+              "node": {
+                "name": "gate",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            },
+            "type": "Eq"
+          },
+          {
+            "arg": {
+              "predicate": {
+                "a": {
+                  "key": "repair_key",
+                  "node": {
+                    "name": "a",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "repair:session_partition_v3"
+                },
+                "type": "Eq"
+              },
+              "source": {
+                "node_type": "CausalV3AdoptedCandidate",
+                "type": "NodesOfType"
+              },
+              "type": "Exists",
+              "var_name": "a"
+            },
+            "type": "Not"
+          }
+        ],
+        "type": "And"
+      }
+    },
+    {
+      "area": "causal_v3_control",
+      "batch": false,
+      "effects": [
+        [
+          "set_attr",
+          "repair",
+          "status",
+          "withdrawn"
+        ],
+        [
+          "set_attr",
+          "repair",
+          "control_reason",
+          {
+            "__term__": {
+              "key": "reason",
+              "node": {
+                "name": "event",
+                "type": "Var"
+              },
+              "type": "Attr"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "event",
+          "applied",
+          1.0
+        ]
+      ],
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_causal_v3_policy",
+          "spol"
+        ],
+        [
+          "agent",
+          "has_causal_v3_control_event",
+          "event"
+        ],
+        [
+          "agent",
+          "has_causal_v3_adopted_candidate",
+          "repair"
+        ]
+      ],
+      "name": "ci_v3_withdraw_session_candidate",
+      "order": 60,
+      "where": {
+        "items": [
+          {
+            "items": [
+              {
+                "a": {
+                  "key": "enabled",
+                  "node": {
+                    "name": "spol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                },
+                "type": "Eq"
+              },
+              {
+                "a": {
+                  "key": "observe",
+                  "node": {
+                    "name": "spol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                },
+                "type": "Eq"
+              },
+              {
+                "a": {
+                  "key": "status",
+                  "node": {
+                    "name": "spol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "adopted"
+                },
+                "type": "Eq"
+              }
+            ],
+            "type": "And"
+          },
+          {
+            "a": {
+              "key": "action",
+              "node": {
+                "name": "event",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "withdraw"
+            },
+            "type": "Eq"
+          },
+          {
+            "a": {
+              "key": "repair_key",
+              "node": {
+                "name": "event",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "key": "repair_key",
+              "node": {
+                "name": "repair",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "type": "Eq"
+          },
+          {
+            "a": {
+              "key": "status",
+              "node": {
+                "name": "repair",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "adopted"
+            },
+            "type": "Eq"
+          },
+          {
+            "arg": {
+              "a": {
+                "key": "applied",
+                "node": {
+                  "name": "event",
+                  "type": "Var"
+                },
+                "type": "Attr"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1.0
+              },
+              "type": "Eq"
+            },
+            "type": "Not"
+          }
+        ],
+        "type": "And"
+      }
+    },
+    {
+      "area": "causal_v3_control",
+      "batch": false,
+      "effects": [
+        [
+          "set_attr",
+          "repair",
+          "status",
+          "adopted"
+        ],
+        [
+          "set_attr",
+          "repair",
+          "control_reason",
+          {
+            "__term__": {
+              "key": "reason",
+              "node": {
+                "name": "event",
+                "type": "Var"
+              },
+              "type": "Attr"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "event",
+          "applied",
+          1.0
+        ]
+      ],
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_causal_v3_policy",
+          "spol"
+        ],
+        [
+          "agent",
+          "has_causal_v3_control_event",
+          "event"
+        ],
+        [
+          "agent",
+          "has_causal_v3_adopted_candidate",
+          "repair"
+        ]
+      ],
+      "name": "ci_v3_restore_session_candidate",
+      "order": 61,
+      "where": {
+        "items": [
+          {
+            "items": [
+              {
+                "a": {
+                  "key": "enabled",
+                  "node": {
+                    "name": "spol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                },
+                "type": "Eq"
+              },
+              {
+                "a": {
+                  "key": "observe",
+                  "node": {
+                    "name": "spol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": 1.0
+                },
+                "type": "Eq"
+              },
+              {
+                "a": {
+                  "key": "status",
+                  "node": {
+                    "name": "spol",
+                    "type": "Var"
+                  },
+                  "type": "Attr"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "adopted"
+                },
+                "type": "Eq"
+              }
+            ],
+            "type": "And"
+          },
+          {
+            "a": {
+              "key": "action",
+              "node": {
+                "name": "event",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "restore"
+            },
+            "type": "Eq"
+          },
+          {
+            "a": {
+              "key": "repair_key",
+              "node": {
+                "name": "event",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "key": "repair_key",
+              "node": {
+                "name": "repair",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "type": "Eq"
+          },
+          {
+            "a": {
+              "key": "status",
+              "node": {
+                "name": "repair",
+                "type": "Var"
+              },
+              "type": "Attr"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "withdrawn"
+            },
+            "type": "Eq"
+          },
+          {
+            "arg": {
+              "a": {
+                "key": "applied",
+                "node": {
+                  "name": "event",
+                  "type": "Var"
+                },
+                "type": "Attr"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1.0
+              },
+              "type": "Eq"
+            },
+            "type": "Not"
+          }
+        ],
+        "type": "And"
+      }
+    }
+  ],
+  "version": "3.0.0"
+}

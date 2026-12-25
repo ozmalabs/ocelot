@@ -29,6 +29,20 @@ from substrate.boot_core import boot_core, CORE_SEEDS
 
 _SCALAR = (int, float, str, bool)
 _CONVERSATION_ERROR_SURFACE = "ERROR: no communicative response could be generated."
+
+
+def _checked_reply_surface(surface):
+    """Transport invariant: bare register defaults are not evidence of success.
+
+    Check whole utterances only, including legacy checkpoint renderings.
+    Never substitute another conversational act for a failed release.
+    """
+    normalized = str(surface or '').strip().casefold().rstrip('.!?')
+    if normalized.startswith('i hear that request:') or normalized in {
+            'noted', 'understood', 'got it', 'i heard you'}:
+        return _CONVERSATION_ERROR_SURFACE
+    return surface
+MAX_CONVERSATION_EPISODIC_EVENTS = 256
 _PROCESS_HEAP_TRIM_LIBRARY = None
 _PROCESS_HEAP_TRIM_FUNCTION = None
 _PROCESS_HEAP_TRIM_UNAVAILABLE = False
@@ -279,6 +293,10 @@ _DEFAULT_SCALAR_POLICIES = {
     "theorem_hold_threshold": 3,
     "meta_curiosity_weight": 0.15,
 }
+
+
+class CheckpointGrammarError(ValueError):
+    """A checkpoint could only restore a partial admissibility grammar."""
 
 
 @_serialize_adapter_public_methods
@@ -1940,6 +1958,319 @@ class WorldAdapter:
                 return n
         return self.s.add_node("Interlocutor", {"name": name})
 
+    def _record_conversation_experience(self, message, *, speaker=None):
+        """Bind an inbound utterance as attributed conversational evidence.
+
+        The observed fact is that this speaker said these words. The utterance
+        is not promoted to a verified fact about the world. Native episodic
+        memory rules own Episode binding, replay and semantic consolidation.
+        """
+        if message is None or not self.s.has_node(message):
+            return None
+        message_attrs = self.s.node(message)["attrs"]
+        if message_attrs.get("from") != "interlocutor":
+            return None
+        message_id = int(message.value)
+        event_key = f"conversation-message:{message_id}"
+        for event in self.s.nodes("EpisodicEvent"):
+            if self.s.node(event)["attrs"].get("event_key") == event_key:
+                return event
+
+        events = sorted(
+            (event for event in self.s.nodes("EpisodicEvent")
+             if self.s.node(event)["attrs"].get("state_kind")
+             == "attributed_conversation_utterance"),
+            key=lambda event: int(self.s.node(event)["attrs"].get(
+                "source_message_id") or 0),
+        )
+        while len(events) >= MAX_CONVERSATION_EPISODIC_EVENTS:
+            victim = next((event for event in events
+                           if self._discard_conversation_experience(event)), None)
+            if victim is None:
+                self.inner.set_attr(
+                    message, "conversation_memory_admission_status",
+                    "capacity_refused_retained_learning")
+                return None
+            events.remove(victim)
+
+        channels = list(self.inner.neighbours(message, "in_channel"))
+        channel_key = (f"channel:{int(channels[0].value)}" if channels
+                       else "channel:unknown")
+        context = next((node for node in self.s.nodes("MemoryContext")
+                        if self.s.node(node)["attrs"].get("context_key") == channel_key), None)
+        if context is None:
+            context = self.s.add_node("MemoryContext", {
+                "context_key": channel_key,
+                "context_kind": "conversation_channel",
+            })
+        schema = next((node for node in self.s.nodes("MemorySchema")
+                       if self.s.node(node)["attrs"].get("name")
+                       == "attributed_conversation_utterance.v1"), None)
+        if schema is None:
+            schema = self.s.add_node("MemorySchema", {
+                "name": "attributed_conversation_utterance.v1",
+                "claim_status": "attributed_speech_not_verified_world_fact",
+            })
+        speaker_name = str(speaker or "unknown")[:120]
+        epoch = float(message_attrs.get("tick") or 0.0)
+        event = self.s.add_node("EpisodicEvent", {
+            "event_key": event_key,
+            "cue_key": event_key,
+            "epoch": epoch,
+            "salience": 0.5,
+            "surprise": 0.5,
+            "value": 0.0,
+            "observation_status": "observed",
+            "provenance_kind": "perceived",
+            "state_kind": "attributed_conversation_utterance",
+            "claim_status": "attributed_speech_not_verified_world_fact",
+            "state_summary": (
+                f"The interlocutor {speaker_name!r} made an utterance; "
+                "the original message is linked as its source."
+            ),
+            "source_message_id": message_id,
+            "source_speaker": speaker_name,
+        })
+        self.inner.add_edge_unchecked(self.agent, "experienced_event", event)
+        self.inner.add_edge_unchecked(event, "in_context", context)
+        self.inner.add_edge_unchecked(event, "instantiates_schema", schema)
+        self.inner.add_edge_unchecked(event, "describes_message", message)
+        self.inner.set_attr(message, "conversation_memory_admission_status", "retained")
+        self.inner.set_attr(message, "conversation_memory_event_id", message_id)
+        return event
+
+    def _discard_conversation_experience(self, event):
+        """Evict one old, unreplayed conversational trace under the graph cap.
+
+        A replayed/consolidated episode or one supporting semantic knowledge is
+        retained. When no safe victim exists, admission refuses the new trace
+        instead of growing without bound or deleting retained learning.
+        """
+        episodes = [episode for episode in self.inner.neighbours(
+            self.agent, "recorded_working_memory_episode")
+                    if event in self.inner.neighbours(episode, "bound_event")]
+        for episode in episodes:
+            episode_attrs = self.s.node(episode)["attrs"]
+            if (episode_attrs.get("consolidated")
+                    or float(episode_attrs.get("replay_count") or 0.0) > 0.0
+                    or float(episode_attrs.get("retrieval_count") or 0.0) > 0.0
+                    or float(episode_attrs.get("reconsolidation_count") or 0.0) > 0.0
+                    or float(episode_attrs.get("semantic_update_due") or 0.0) > 0.0):
+                return None
+            if any(episode in self.inner.neighbours(support, "supported_by_episode")
+                   for support in self.s.nodes("SemanticSupport")):
+                return None
+        episode_set = set(episodes)
+        candidates = [candidate for candidate in self.s.nodes("RecallCandidate")
+                      if any(episode in self.inner.neighbours(candidate, "recalls_episode")
+                             for episode in episode_set)]
+        candidate_set = set(candidates)
+        for receipt in list(self.s.nodes("ConversationRecallReceipt")):
+            if any(candidate in self.inner.neighbours(receipt, "uses_recall_candidate")
+                   for candidate in candidate_set):
+                self.inner.remove_node(receipt)
+        for trace in list(self.s.nodes("ReconsolidationTrace")):
+            if any(candidate in self.inner.neighbours(trace, "triggered_by_recall")
+                   for candidate in candidate_set):
+                self.inner.remove_node(trace)
+        for request in list(self.s.nodes("MemoryRetrievalRequest")):
+            if any(candidate in self.inner.neighbours(request, "has_recall_candidate")
+                   for candidate in candidate_set):
+                self.inner.remove_node(request)
+        for candidate in candidates:
+            self.inner.remove_node(candidate)
+        for episode in episodes:
+            self.inner.remove_node(episode)
+        if self.s.has_node(event):
+            self.inner.remove_node(event)
+        return event
+
+    def _release_conversation_memory_recall(self, inbound):
+        """Quote a graph-retrieved prior utterance when a question reuses its cue.
+
+        This is source-attributed dialogue continuity, not belief adoption:
+        the source Message remains the authority for the quoted wording, and
+        the recall is explicitly not promoted to a verified world fact.
+        """
+        if inbound is None or not self.s.has_node(inbound):
+            return None
+        attrs = self.s.node(inbound)["attrs"]
+        if attrs.get("from") != "interlocutor":
+            return None
+        if attrs.get("turn_reply_source"):
+            return None
+        if self._graph_selected_explicit_error(inbound):
+            return None
+        interpretation_id = attrs.get("communication_interpretation_id")
+        interpretation = (self.s.node(interpretation_id)["attrs"]
+                          if interpretation_id is not None
+                          and self.s.has_node(interpretation_id) else {})
+        if (interpretation.get("evidence_force") == "refusal"
+                or interpretation.get("cognitive_disposition") in {
+                    "defer", "reject"}):
+            return None
+        acts = list(self.inner.neighbours(inbound, "has_speech_act"))
+        if not any(self.s.has_node(act)
+                   and self.s.node(act)["attrs"].get("name") == "question"
+                   for act in acts):
+            return None
+        # Never replace an answer already committed by a stronger faculty.
+        existing = self.graph_turn_reply(inbound)
+        if existing and existing.strip().lower() != _CONVERSATION_ERROR_SURFACE.lower():
+            return existing
+
+        previous_rows = list(self.inner.neighbours(inbound, "follows_turn"))
+        if len(previous_rows) != 1:
+            return None
+        previous = previous_rows[0]
+        if (not self.s.has_node(previous)
+                or self.s.node(previous)["attrs"].get("from") != "interlocutor"):
+            return None
+        inbound_session = str(attrs.get("conversation_session_id") or "default")
+        previous_session = str(self.s.node(previous)["attrs"].get(
+            "conversation_session_id") or "default")
+        if inbound_session != previous_session:
+            return None
+        # Require shared graph-resolved concepts or a shared content mention.
+        # These are retrieval cues only; the final response quotes the original
+        # source and makes no claim that its content is true.
+        prior_refs = set()
+        prior_words = set()
+        for mention in self.inner.neighbours(previous, "has_mention"):
+            mention_attrs = self.s.node(mention)["attrs"]
+            word = str(mention_attrs.get("text") or "").casefold()
+            if len(word) >= 4 and word not in {
+                    "about", "after", "also", "been", "before", "could",
+                    "does", "from", "have", "into", "just", "that",
+                    "them", "then", "there", "they", "this", "what",
+                    "when", "where", "which", "with", "would", "your"}:
+                prior_words.add(word)
+            prior_refs.update(int(node.value) for node in
+                              self.inner.neighbours(mention, "refers_to")
+                              if self.s.has_node(node)
+                              and self.s.node(node).get("type") == "Concept")
+        current_refs = set()
+        current_words = set()
+        for mention in self.inner.neighbours(inbound, "has_mention"):
+            mention_attrs = self.s.node(mention)["attrs"]
+            word = str(mention_attrs.get("text") or "").casefold()
+            if len(word) >= 4 and word not in {
+                    "about", "after", "also", "been", "before", "could",
+                    "does", "from", "have", "into", "just", "that",
+                    "them", "then", "there", "they", "this", "what",
+                    "when", "where", "which", "with", "would", "your"}:
+                current_words.add(word)
+            current_refs.update(int(node.value) for node in
+                                self.inner.neighbours(mention, "refers_to")
+                                if self.s.has_node(node)
+                                and self.s.node(node).get("type") == "Concept")
+        shared_words = sorted(prior_words & current_words)
+        if not (prior_refs & current_refs or shared_words):
+            return None
+
+        prior_events = [event for event in self.s.nodes("EpisodicEvent")
+                        if self.s.node(event)["attrs"].get("source_message_id")
+                        == int(previous.value)]
+        if len(prior_events) != 1:
+            return None
+        event = prior_events[0]
+        event_attrs = self.s.node(event)["attrs"]
+        if (event_attrs.get("provenance_kind") != "perceived"
+                or event_attrs.get("observation_status") != "observed"):
+            return None
+        speaker_edges = list(self.inner.neighbours(inbound, "sent_by"))
+        prior_speaker_edges = list(self.inner.neighbours(previous, "sent_by"))
+        if speaker_edges != prior_speaker_edges:
+            return None
+
+        epoch = float(attrs.get("tick") or 0.0)
+        existing_requests = list(self.inner.neighbours(
+            inbound, "requested_conversation_recall"))
+        if len(existing_requests) > 1:
+            return None
+        if existing_requests:
+            request = existing_requests[0]
+        else:
+            request = self.s.add_node("MemoryRetrievalRequest", {
+                "status": "pending",
+                "cue_key": str(event_attrs.get("cue_key") or ""),
+                "epoch": epoch,
+                "request_kind": "conversation_continuity",
+            })
+            self.inner.add_edge_unchecked(
+                self.agent, "has_memory_retrieval_request", request)
+            self.inner.add_edge_unchecked(
+                inbound, "requested_conversation_recall", request)
+        if self.s.node(request)["attrs"].get("status") == "pending":
+            self.tick()
+        candidates = list(self.inner.neighbours(request, "has_recall_candidate"))
+        if len(candidates) != 1:
+            return None
+        candidate = candidates[0]
+        candidate_attrs = self.s.node(candidate)["attrs"]
+        if (candidate_attrs.get("provenance_kind") != "recalled"
+                or candidate_attrs.get("observation_status") != "not_observed"
+                or float(candidate_attrs.get("confidence") or 0.0) < 0.5):
+            return None
+        recalled_episodes = list(self.inner.neighbours(candidate, "recalls_episode"))
+        if len(recalled_episodes) != 1:
+            return None
+        recalled_events = list(self.inner.neighbours(candidate, "reconstructs_event"))
+        if recalled_events != [event]:
+            return None
+        source_messages = list(self.inner.neighbours(event, "describes_message"))
+        if source_messages != [previous]:
+            return None
+
+        source_attrs = self.s.node(previous)["attrs"]
+        source_text = str(source_attrs.get("text") or "").strip()
+        if not source_text:
+            return None
+        source_name = event_attrs.get("source_speaker") or "the interlocutor"
+        excerpt = source_text[:600].rstrip()
+        if len(source_text) > len(excerpt):
+            excerpt += "…"
+        surface = f"Your previous message said: “{excerpt}”"
+        from domains.conversation_action import _mint_goal
+        goal = _mint_goal(
+            self, "conversation_memory_recall", "quote_prior_utterance",
+            int(previous.value), inbound=inbound,
+            status="completed", source_message_id=int(previous.value),
+            recall_candidate_id=int(candidate.value),
+            source_speaker=str(source_name),
+            world_claim_status="not_asserted")
+        receipt = self.s.add_node("ConversationRecallReceipt", {
+            "schema": "conversation_recall_receipt.v1",
+            "status": "selected",
+            "source_message_id": int(previous.value),
+            "recall_candidate_id": int(candidate.value),
+            "confidence": float(candidate_attrs.get("confidence") or 0.0),
+            "uncertainty": float(candidate_attrs.get("uncertainty") or 1.0),
+            "cue_basis": "shared_graph_concept" if prior_refs & current_refs
+            else "shared_content_mention",
+            "world_claim_status": "not_asserted",
+        })
+        self.inner.add_edge_unchecked(inbound, "has_conversation_recall", receipt)
+        self.inner.add_edge_unchecked(receipt, "uses_recall_candidate", candidate)
+        self.inner.add_edge_unchecked(receipt, "quotes_source_message", previous)
+        self.inner.add_edge_unchecked(receipt, "authorized_by_goal", goal)
+        result = {"route": "goal_only", "goal": goal,
+                  "goal_kind": "conversation_memory_recall", "reply": surface}
+        released = self._release_conversation_action_reply(
+            inbound, None, result, surface)
+        if released is None:
+            self.inner.set_attr(receipt, "status", "release_declined")
+            return None
+        self.inner.set_attr(receipt, "status", "released")
+        self._form_reply_intent_for_text("inform", released)
+        reply_node = self._synchronize_conversation_action_reply(
+            inbound, goal, released)
+        if reply_node is not None:
+            self.inner.add_edge_unchecked(
+                reply_node, "grounded_by_conversation_recall", receipt)
+        self.inner.set_attr(inbound, "communication_route", "conversation_memory_recall")
+        return self._finish_turn_reply(inbound, released, source="agent")
+
     def receive_utterance(self, text, speech_act="statement",
                           speaker="user", tick=0):
         """Mint an inbound Message carrying a speech act and (optionally) a
@@ -1962,11 +2293,20 @@ class WorldAdapter:
             language = _detect_language(str(text or ""))
         except Exception:  # optional language adapter must fail closed
             language = "unknown"
+        conversation_session_id = str(
+            self.s.node(self.agent)["attrs"].get(
+                "active_persistent_conversation_id") or "default")
         mid = self.s.add_node("Message", {
             "from": "interlocutor", "text": text, "tick": tick,
             "language": language,
+            "conversation_session_id": conversation_session_id,
         })
         self.inner.add_edge_unchecked(mid, "has_speech_act", sa)
+        # Mechanical turn binding for every inbound utterance (including
+        # social acts whose comprehension path skips _write_comprehension_to_graph).
+        # Graph rules matching [agent, received, message] can then see the turn.
+        if mid not in list(self.inner.neighbours(self.agent, "received")):
+            self.inner.add_edge_unchecked(self.agent, "received", mid)
         if speaker is not None:
             spk = self._interlocutor(speaker)
             self.inner.add_edge_unchecked(mid, "sent_by", spk)
@@ -1976,9 +2316,26 @@ class WorldAdapter:
         self.inner.add_edge_unchecked(mid, "in_channel", ch)
         if speaker is not None:
             self.inner.add_edge_unchecked(spk, "participates_in", ch)
+        def _same_conversation_session(node):
+            if node is None or not self.s.has_node(node):
+                return False
+            return str(self.s.node(node)["attrs"].get(
+                "conversation_session_id") or "default") == conversation_session_id
+
         # Turn spine: this Message responds_to the previous one, so anaphora
-        # (it/this/that) can walk back to a prior turn's about_concept.
+        # (it/this/that) can walk back to a prior turn's about_concept. The
+        # spine is session-scoped: a new dialogue session must not inherit the
+        # previous session's turn links or private facts.
         prev = getattr(self, "_last_message", None)
+        prior_messages = None
+        if not _same_conversation_session(prev):
+            prev = None
+        if prev is None:
+            prior_messages = sorted((node for node in self.s.nodes("Message")
+                                     if node != mid
+                                     and _same_conversation_session(node)),
+                                    key=lambda node: int(node.value))
+            prev = prior_messages[-1] if prior_messages else None
         if prev is not None:
             self.inner.add_edge_unchecked(mid, "responds_to", prev)
         # Interlocutor turn spine (plan P2): this turn follows the previous
@@ -1986,6 +2343,16 @@ class WorldAdapter:
         # reply or at the previous turn itself (graph-native replies do not
         # move _last_message), so feedback rules read this edge instead.
         prev_inbound = getattr(self, "_last_interlocutor_message", None)
+        if not _same_conversation_session(prev_inbound):
+            prev_inbound = None
+        if prev_inbound is None:
+            prior_messages = prior_messages or sorted(
+                (node for node in self.s.nodes("Message") if node != mid
+                 and _same_conversation_session(node)),
+                key=lambda node: int(node.value))
+            prev_inbound = next((node for node in reversed(prior_messages)
+                                 if self.s.node(node)["attrs"].get("from")
+                                 == "interlocutor"), None)
         if prev_inbound is not None and self.s.has_node(prev_inbound):
             self.inner.add_edge_unchecked(mid, "follows_turn", prev_inbound)
         self._last_interlocutor_message = mid
@@ -2011,6 +2378,7 @@ class WorldAdapter:
         # same quale index as the words that name it. Mechanical, once per
         # concern (a concern with mentions is skipped).
         self._tokenise_self_concerns()
+        self._record_conversation_experience(mid, speaker=speaker)
         return mid
 
     def _tokenise_self_concerns(self):
@@ -2899,8 +3267,9 @@ class WorldAdapter:
             return text
         surface = str(text)
         self._bind_turn_production_receipts(inbound)
-        if surface.strip().lower().rstrip(".!?") == "noted":
-            surface = _CONVERSATION_ERROR_SURFACE
+        surface = _checked_reply_surface(surface)
+        if surface == _CONVERSATION_ERROR_SURFACE:
+            substantive = False
         try:
             self.inner.set_attr(inbound, "turn_reply_surface", surface)
             self.inner.set_attr(inbound, "turn_reply_source", str(source))
@@ -3239,6 +3608,11 @@ class WorldAdapter:
             if reply_attrs.get("from") != "agent":
                 return None
             if inbound not in self.responds_to(reply_mid):
+                return None
+            if _checked_reply_surface(surface) == _CONVERSATION_ERROR_SURFACE:
+                # Refuse before creating a successful ProductionGateReceipt.
+                self.inner.set_attr(reply_mid, 'terminal_outcome', 'explicit_error')
+                self.inner.set_attr(reply_mid, 'text', _CONVERSATION_ERROR_SURFACE)
                 return None
             acts = list(self.inner.neighbours(reply_mid, "has_speech_act"))
             if len(acts) != 1 or not self.s.has_node(acts[0]):
@@ -4827,6 +5201,7 @@ class WorldAdapter:
                 self.inner.add_edge_unchecked(self.agent, "received", mid)
             final_kind = getattr(comp, "kind", None) or "statement"
             self.inner.set_attr(mid, "comp_kind", final_kind)
+            self.inner.set_attr(mid, "comp_message_id", int(mid.value))
             # WAVE 3 (deep-reader cutover) POLICY 1 -- kind stays Python/sak-
             # decided (93.8% agreement on the divergence corpus; the 10
             # disagreements are comp_kind being deliberately PRAGMATIC --
@@ -4846,6 +5221,36 @@ class WorldAdapter:
                 self.inner.set_attr(mid, "speech_act_divergence", 1.0)
             d = getattr(comp, "dispatch", None) or {}
             language_evidence = d.get("language_evidence") or {}
+            if language_evidence:
+                try:
+                    import json as _json
+                    for _key in ("action_target_candidates",
+                                 "action_target_alternatives"):
+                        _val = language_evidence.get(_key)
+                        if _val is not None:
+                            self.inner.set_attr(
+                                mid, "comp_" + _key + "_json",
+                                _json.dumps(_val, ensure_ascii=False,
+                                            sort_keys=True,
+                                            separators=(",", ":")))
+                    for _src, _dst in (
+                            ("referent_status", "comp_referent_status"),
+                            ("repair_evidence", "comp_repair_evidence"),
+                            ("repair_focus", "comp_repair_focus"),
+                            ("action_target_role", "comp_action_target_role"),
+                            ("action_target_pos", "comp_action_target_pos"),
+                            ("action_target_order", "comp_action_target_order"),
+                            ("action_target_nominal_rank",
+                             "comp_action_target_nominal_rank"),
+                            ("action_target", "comp_action_target"),
+                            ("learned_binding_id", "comp_learned_binding_id"),
+                            ("learned_binding_provenance",
+                             "comp_learned_binding_provenance")):
+                        _val = language_evidence.get(_src)
+                        if isinstance(_val, (str, int, float, bool)):
+                            self.inner.set_attr(mid, _dst, _val)
+                except Exception:
+                    pass
             if language_evidence.get("confirmation_request"):
                 self.inner.set_attr(
                     mid, "language_confirmation_request",
@@ -4968,6 +5373,8 @@ class WorldAdapter:
             # "and the three body problem?") follow-up. A missing marker reads as
             # None in the DSL, so a rule simply never fires.
             facts = self._topic_facts(comp)
+            language_evidence = ((getattr(comp, "dispatch", None) or {})
+                                 .get("language_evidence") or {})
             if path == "honest_self":
                 topic = facts.get("topic") or d.get("verb")
                 if topic:
@@ -5018,7 +5425,10 @@ class WorldAdapter:
             _topic = facts.get("topic")
             _topic_head = _topic.split()[0] if _topic else None
             _defer_to_meta = (_path == "meta" and _topic_head in self._SELF_WORDS)
-            if facts.get("anaphor") and getattr(comp, "kind", None) in ("question", "instruction"):
+            if (facts.get("anaphor")
+                    and getattr(comp, "kind", None) in ("question", "instruction")
+                    and (language_evidence.get("resolved_reference_status")
+                         != "supported")):
                 # "tell me more about it" / "how big is it" / "what about its mass"
                 # -> resolve `it`/`that`/`they` to the CURRENT tracked topic. The
                 # tracking rule reads agent -current_topic-> node; with no tracked
@@ -5232,6 +5642,7 @@ class WorldAdapter:
         classification or choose a reply.
         """
         try:
+            import json
             d = (getattr(comp, "dispatch", None) or {}) if comp is not None else {}
             table_spec = getattr(comp, "table_spec", None) if comp is not None else None
             selected_reflective_faculty = (
@@ -5254,7 +5665,7 @@ class WorldAdapter:
             # treating it as a world fact or grounding evidence.
             relation_slots = {}
             if isinstance(relation, dict):
-                for slot in ("subject", "predicate", "object"):
+                for slot in ("subject", "predicate", "object", "oblique"):
                     value = relation.get(slot)
                     if isinstance(value, dict):
                         surface = str(value.get("surface") or "")
@@ -5285,6 +5696,14 @@ class WorldAdapter:
                     predicate = relation_slots["predicate"]
                 if obj is None and relation_slots.get("object"):
                     obj = relation_slots["object"]
+                relation_slots["objects_json"] = json.dumps(
+                    [value for value in relation.get("objects", [])
+                     if isinstance(value, dict)], ensure_ascii=False,
+                    sort_keys=True, separators=(",", ":"))
+                relation_slots["obliques_json"] = json.dumps(
+                    [value for value in relation.get("obliques", [])
+                     if isinstance(value, dict)], ensure_ascii=False,
+                    sort_keys=True, separators=(",", ":"))
             frame = getattr(comp, "frame", None) if comp is not None else None
             elements = (frame or {}).get("elements") or []
             first = elements[0] if elements else {}
@@ -5519,12 +5938,33 @@ class WorldAdapter:
                 "conflict_resolution": ("selected_comprehension"
                                          if conflict else "agreement"),
             }
+            _target_candidates = language_evidence.get(
+                "action_target_candidates")
+            if _target_candidates is not None:
+                attrs["action_target_candidates_json"] = json.dumps(
+                    _target_candidates, ensure_ascii=False, sort_keys=True,
+                    separators=(",", ":"))
+                for _key in ("referent_status", "repair_evidence",
+                             "action_target", "action_target_role",
+                             "action_target_pos", "action_target_order",
+                             "action_target_nominal_rank",
+                             "repair_focus", "learned_binding_id",
+                             "learned_binding_provenance"):
+                    if language_evidence.get(_key) is not None:
+                        attrs[_key] = language_evidence[_key]
             if relation_slots:
                 attrs["parsed_relation_schema"] = (
                     "communication_relation_projection.v1")
                 attrs["parsed_relation_status"] = "selected_parse_unverified"
                 for key, value in relation_slots.items():
                     attrs[f"parsed_{key}"] = value
+                attrs["selected_relation_json"] = json.dumps(
+                    relation, ensure_ascii=False, sort_keys=True,
+                    separators=(",", ":"))
+                if isinstance(frame, dict):
+                    attrs["selected_frame_json"] = json.dumps(
+                        frame, ensure_ascii=False, sort_keys=True,
+                        separators=(",", ":"))
             # Preserve adapter-produced semantic evidence on the authoritative
             # interpretation so downstream cognition/readback can distinguish
             # a blocked world dependency from an ordinary repair gap.  These
@@ -5540,7 +5980,12 @@ class WorldAdapter:
                     "world_dependency", "world_support", "repair_evidence",
                     "repair_focus", "referent_status",
                     "resolved_reference_status", "authority_request",
-                    "action_target_head",
+                    "resolved_reference_target",
+                    "resolved_reference_proposition_id",
+                    "resolved_reference_source_message_id",
+                    "resolved_reference_correction_id",
+                    "resolved_reference_correction_source_message_id",
+                    "action_target_pronoun", "action_target_head",
                     "definite_nominal_reference", "referential_head",
                     "modality_evidence", "authority_request_kind",
                     "discourse_relation",
@@ -5771,6 +6216,20 @@ class WorldAdapter:
         except Exception:  # noqa: BLE001 -- readback cannot fail the turn
             return
 
+    def _settle_local_binding_rules(self):
+        """Run only the graph-native learned-target binding rule area.
+
+        Mechanical native-rule drive: the selector, candidate match and
+        message-attribute update all live in the seed rules. No Python
+        comparison selects a target here.
+        """
+        try:
+            self.inner.run_rules_settle_selected(
+                ["local_binding"], budget_per_area=0,
+                max_rounds=1, snapshot_round=False)
+        except Exception:
+            pass
+
     def _record_live_communication_state(self, mid, comp, *, speech_act=None,
                                          context=None):
         """Materialize communication interpretation and discourse provenance.
@@ -5815,6 +6274,47 @@ class WorldAdapter:
             literal_form=context.get("literal_form"),
             explicit_uncertainty=("explicit_uncertainty" in evidence),
             explicit_failure=("explicit_failure" in evidence))
+        try:
+            from domains.local_lesson_learning import observe_turn as _observe_local_lesson
+            _observe_local_lesson(
+                self, mid,
+                str(self.s.node(mid)["attrs"].get("text") or "")
+                if self.s.has_node(mid) else "",
+                comp)
+        except Exception:
+            pass
+        try:
+            from domains.local_relation_learning import observe_turn as _observe_local_relation
+            _observe_local_relation(
+                self, mid,
+                str(self.s.node(mid)["attrs"].get("text") or "")
+                if self.s.has_node(mid) else "",
+                comp)
+        except Exception:
+            pass
+        try:
+            from domains.local_role_scope_learning import (
+                observe_turn as _observe_local_role_scope,
+            )
+            _observe_local_role_scope(
+                self, mid,
+                str(self.s.node(mid)["attrs"].get("text") or "")
+                if self.s.has_node(mid) else "",
+                comp)
+        except Exception:
+            pass
+        try:
+            from domains.local_cue_category_learning import (
+                observe_turn as _observe_local_cue_category,
+            )
+            _observe_local_cue_category(
+                self, mid,
+                str(self.s.node(mid)["attrs"].get("text") or "")
+                if self.s.has_node(mid) else "",
+                comp)
+        except Exception:
+            pass
+        self._settle_local_binding_rules()
         self._record_reflective_answer_evidence(mid, comp)
         self._record_live_discourse_state(mid, comp, context=context)
 
@@ -6117,7 +6617,10 @@ class WorldAdapter:
         if (language_evidence.get("anaphoric_reference")
                 or language_evidence.get("deictic_reference")):
             return "unresolved_reference", ""
-        if language_evidence.get("referent_status") == "unresolved":
+        if (language_evidence.get("referent_status") in
+                {"unresolved", "ambiguous"}
+                or language_evidence.get("repair_evidence")
+                == "ambiguous_action_target"):
             return "unresolved", ""
         if (language_evidence.get("world_dependency") == "spatial_relation"
                 and language_evidence.get("world_support") == "missing"):
@@ -6897,6 +7400,10 @@ class WorldAdapter:
         last = None
         for r in self.agent_outbound_replies_to(mid):
             a = self.s.node(r)["attrs"]
+            # A hypothesis progress message is not a terminal reply. Keep
+            # looking for the selected answer or explicit failure instead.
+            if a.get('kind') == 'instruction_pending':
+                continue
             if a.get("text") and mid in self.responds_to(r):
                 if skip_floor and a.get("floor") == 1.0:
                     continue
@@ -9230,6 +9737,41 @@ class WorldAdapter:
             except Exception:
                 comp = None
             if comp is not None:
+                selected_dispatch = getattr(comp, "dispatch", None) or {}
+                if (kind == "instruction"
+                        and selected_dispatch.get("path") == "instruction"):
+                    # The native communication-kind read and the language
+                    # parse selected the same instruction route. Keep the
+                    # typed Comprehension kind aligned so its existing action
+                    # faculty can finish the turn instead of treating it as a
+                    # statement that merely resembles a command.
+                    comp.kind = "instruction"
+                # Resolve a later action pronoun only from a unique,
+                # source-linked self-report retained in this dialogue. This
+                # updates the selected semantic evidence before routing; an
+                # absent or conflicting report keeps the ordinary clarification
+                # path intact.
+                try:
+                    from domains.persistent_conversation import (
+                        bind_explicit_pronoun_system_action_target,
+                    )
+                    pronoun_binding = bind_explicit_pronoun_system_action_target(
+                        self, comp)
+                    if pronoun_binding:
+                        self.inner.set_attr(
+                            mid, "persistent_reference_binding_proposition_id",
+                            pronoun_binding["proposition_id"])
+                        self.inner.set_attr(
+                            mid, "persistent_reference_binding_source_message_id",
+                            pronoun_binding["source_message_id"])
+                        if pronoun_binding.get("correction_id") is not None:
+                            self.inner.set_attr(
+                                mid, "persistent_reference_binding_correction_id",
+                                pronoun_binding["correction_id"])
+                except Exception as exc:
+                    self.inner.set_attr(
+                        mid, "persistent_reference_binding_error",
+                        f"{type(exc).__name__}: {str(exc)[:180]}")
                 self._ensure_comprehension_seeds()
                 self._write_comprehension_to_graph(mid, comp)
         # The daemon defers native settling and reply production, not evidence
@@ -9237,6 +9779,16 @@ class WorldAdapter:
         # provenance that converse() records before its native pass.
         self._record_live_communication_state(
             mid, comp, speech_act=speech_act, context=context)
+        # Opt-in isolated experiment: the adapter projects selected parse and
+        # attributed event evidence; graph rules own induction and answer choice.
+        try:
+            from domains.dialogue_relation_learning import observe_turn
+            observe_turn(self, mid, text, comp)
+        except Exception as exc:  # optional experimental faculty fails closed
+            if self.s.has_node(mid):
+                self.inner.set_attr(
+                    mid, "dialogue_relation_learning_error",
+                    f"{type(exc).__name__}: {str(exc)[:240]}")
         return mid
 
     def _graph_selected_explicit_error(self, mid):
@@ -9266,6 +9818,9 @@ class WorldAdapter:
         return False
 
     def graph_turn_reply(self, mid):
+        return _checked_reply_surface(self._read_graph_turn_reply(mid))
+
+    def _read_graph_turn_reply(self, mid):
         """Read the released graph reply for a turn; ``None`` means pending.
 
         A released native receipt has stronger authority than a later
@@ -9306,6 +9861,53 @@ class WorldAdapter:
                 and str(self.s.node(node)["attrs"].get("reply") or "").strip()
                 == surface] if route is not None else [])
             if surface and len(subtask_replies) == 1:
+                return surface
+        if message_attrs.get("communication_route") == "graph_native_conversation_task":
+            surface = str(message_attrs.get("turn_reply_surface") or "").strip()
+            plans = [node for node in self.inner.neighbours(
+                mid, "has_conversation_task_plan")
+                if self.s.has_node(node)
+                and self.s.node(node)["type"] == "ConversationTaskOperationPlan"
+                and str(self.s.node(node)["attrs"].get("reply") or "").strip()
+                == surface]
+            if surface and len(plans) == 1:
+                return surface
+        if message_attrs.get("communication_route") == "situation_model_graph":
+            surface = str(message_attrs.get("turn_reply_surface") or "").strip()
+            replies = [
+                reply for reply in self.agent_outbound_replies_to(mid)
+                if self.s.has_node(reply)
+                and self.s.node(reply)["attrs"].get("situation_answer_plan")
+                == "graph_situation_model"
+                and str(self.s.node(reply)["attrs"].get("text") or "").strip()
+                == surface
+            ]
+            if surface and replies:
+                return surface
+        if message_attrs.get("communication_route") == "conversation_memory_recall":
+            surface = str(message_attrs.get("turn_reply_surface") or "").strip()
+            released = any(
+                self.s.node(receipt)["attrs"].get("status") == "released"
+                and self.s.node(receipt)["attrs"].get("turn_message_id")
+                == int(mid.value)
+                and self.s.node(receipt)["attrs"].get("parse_back_mode")
+                == "conversation_action_graph"
+                and self.s.node(receipt)["attrs"].get("surface") == surface
+                and any(self.s.has_node(goal)
+                        and self.s.node(goal)["type"] == "Goal"
+                        and self.s.node(goal)["attrs"].get("kind")
+                        == "conversation_memory_recall"
+                        and mid in self.inner.neighbours(goal, "comprehends")
+                        for goal in self.inner.neighbours(receipt, "releases"))
+                for receipt in self.s.nodes("ProductionGateReceipt")
+                if self.s.has_node(receipt) and surface)
+            reply_nodes = [reply for reply in self.agent_outbound_replies_to(mid)
+                           if mid in self.responds_to(reply)
+                           and str(self.s.node(reply)["attrs"].get("text") or "").strip()
+                           == surface
+                           and self.s.node(reply)["attrs"].get(
+                               "reply_source") == "conversation_action"]
+            if surface and released and len(reply_nodes) == 1:
                 return surface
         if message_attrs.get("communication_route") in {
                 "self_curriculum_conversation_profile",
@@ -9516,14 +10118,29 @@ class WorldAdapter:
                 "self_curriculum_conversation_profile",
                 "bulk_conversation_intent_preservation",
                 "compound_bulk_faculty_composition",
-                "graph_selected_code_generation"}
+                "graph_selected_code_generation",
+                "graph_native_conversation_task"}
             and self.graph_turn_reply(mid) is not None)
+        if attrs.get("communication_route") == "situation_model_graph":
+            situation_replies = [
+                reply for reply in self.agent_outbound_replies_to(mid)
+                if self.s.has_node(reply)
+                and self.s.node(reply)["attrs"].get("situation_answer_plan")
+                == "graph_situation_model"
+                and str(self.s.node(reply)["attrs"].get("text") or "").strip()
+                == str(attrs.get("turn_reply_surface") or "").strip()
+            ]
+            if str(attrs.get("turn_reply_surface") or "").strip() and situation_replies:
+                return "reply_ready"
         if self._graph_selected_explicit_error(mid) and not bulk_conversation_released:
             return "explicit_error"
         # Later graph faculties can supersede an earlier honest-floor error
         # on the same turn.  Respect the selected/released reply before
         # treating any historical error Message as the turn's terminal result.
-        if self.graph_turn_reply(mid) is not None:
+        selected = self.graph_turn_reply(mid)
+        if selected == _CONVERSATION_ERROR_SURFACE:
+            return 'explicit_error'
+        if selected is not None:
             return "reply_ready"
         for reply in self.agent_outbound_replies_to(mid):
             attrs = self.s.node(reply)["attrs"]
@@ -10350,18 +10967,9 @@ class WorldAdapter:
                 "I do not yet have a grounded source location for that part; "
                 "please name the file or share an excerpt."))
 
-        if "declarative_assertion" in family_set:
-            try:
-                from domains.conversation_action import acknowledge_bulk_declarative
-                result = acknowledge_bulk_declarative(self, None, mid)
-                components.append(("Statement", str(result["reply"])))
-            except Exception as exc:
-                self.inner.set_attr(
-                    mid, "compound_assertion_error",
-                    f"{type(exc).__name__}: {str(exc)[:180]}")
-                components.append(("Statement", "I received the statement but could not process it further."))
-
+        # A supplied statement is context, not another request to complete.
         unsupported = family_set - {
+            "declarative_assertion",
             "temporal_relation_query", "code_generation_request",
             "arithmetic_question", "grounded_multi_step_instruction",
             "conversation_evidence_disagreement",
@@ -10437,6 +11045,12 @@ class WorldAdapter:
         self.inner.set_attr(
             composition, "composition_source",
             "separately released graph-selected faculty replies and explicit limitations")
+        self.inner.set_attr(
+            composition, "composition_contract",
+            "per_subask_explicit_v1")
+        self.inner.set_attr(
+            composition, "composition_order",
+            [label for label, _answer in components])
         for component in component_messages:
             if self.s.has_node(component):
                 self.inner.add_edge_unchecked(composition, "composes", component)
@@ -10491,17 +11105,36 @@ class WorldAdapter:
                 status = "explicitly_unresolved"
             self.inner.set_attr(subtask, "status", status)
             self.inner.set_attr(subtask, "reply", reply[:2000])
-        self.inner.set_attr(route, "subask_outcomes", [
+        subask_outcomes = [
             {key: self.s.node(node)["attrs"].get(key)
              for key in ("ordinal", "family", "request", "status", "reply")}
             for node in self.inner.neighbours(route, "has_subtask")
             if self.s.has_node(node)
-        ])
+        ]
+        self.inner.set_attr(route, "subask_outcomes", subask_outcomes)
+        disposition = [{
+            "ordinal": item.get("ordinal"),
+            "family": item.get("family"),
+            "explicit_outcome": bool(str(item.get("reply") or "").strip()),
+            "status": item.get("status") or "explicitly_unresolved",
+        } for item in subask_outcomes]
+        self.inner.set_attr(route, "disposition_coverage", disposition)
+        self.inner.set_attr(
+            route, "all_subtasks_have_explicit_outcome",
+            bool(disposition) and all(row["explicit_outcome"] for row in disposition))
+        self.inner.set_attr(composition, "disposition_coverage", disposition)
         self._form_reply_intent_for_text("inform", rendered)
         return self._finish_turn_reply(mid, rendered, source="agent")
 
     @_trim_after_graph_terminal
     def release_graph_selected_response(self, mid):
+        """Only successful releases return prose to the daemon's tick loop."""
+        reply = _checked_reply_surface(self._release_graph_selected_response(mid))
+        if reply == _CONVERSATION_ERROR_SURFACE:
+            return None
+        return reply
+
+    def _release_graph_selected_response(self, mid):
         """Release an explicitly supported graph-selected response for a turn.
 
         This dispatcher is closed over production faculties with their own
@@ -10518,6 +11151,12 @@ class WorldAdapter:
         # the real socket/service path uses Jabberwock's recorded intent and
         # the same production gate as synchronous turns.
         inbound_attrs = self.s.node(mid)["attrs"]
+        task_reply = self.release_graph_selected_conversation_task_reply(mid)
+        if task_reply is not None:
+            return task_reply
+        relation_reply = self._release_local_relation_graph_reply(mid)
+        if relation_reply is not None:
+            return relation_reply
         bulk_route = None
         try:
             from domains.teacher_construction_replay import (
@@ -10592,40 +11231,8 @@ class WorldAdapter:
                 self.inner.set_attr(
                     mid, "bulk_conversation_consumer_error",
                     f"{type(exc).__name__}: {str(exc)[:240]}")
-        if bulk_family == "declarative_assertion":
-            try:
-                # Let an existing native assertion/correction answer win.
-                native_reply = self.release_graph_selected_standalone_assertion_reply(mid)
-                if native_reply is None:
-                    native_reply = self.release_graph_selected_correction_reply(mid)
-                if native_reply is not None:
-                    return native_reply
-                interpretation_id = inbound_attrs.get(
-                    "communication_interpretation_id")
-                interpretation = (self.s.node(interpretation_id)["attrs"]
-                                  if interpretation_id is not None
-                                  and self.s.has_node(interpretation_id) else {})
-                if interpretation.get("cognitive_disposition") != "error":
-                    from domains import conversation_action as _ca
-                    from domains import comprehend_text as _ct
-                    comp = _ct.comprehend_text(
-                        self, str(inbound_attrs.get("text") or ""),
-                        kind=str(inbound_attrs.get("comp_kind") or "statement"),
-                        discourse_scope=self._live_discourse_reference_scope(mid, None))
-                    result = _ca.acknowledge_bulk_declarative(self, comp, mid)
-                    surface = str(result.get("reply") or "").strip()
-                    released = self._release_conversation_action_reply(
-                        mid, comp, result, surface)
-                    if released is not None:
-                        self.inner.set_attr(
-                            mid, "communication_route",
-                            "bulk_conversation_intent_preservation")
-                        self._form_reply_intent_for_text("inform", released)
-                        return self._finish_turn_reply(mid, released, source="agent")
-            except Exception as exc:  # fallback remains recoverable on next turn
-                self.inner.set_attr(
-                    mid, "bulk_conversation_consumer_error",
-                    f"{type(exc).__name__}: {str(exc)[:240]}")
+        # Declaratives use the same committed assertion/correction and
+        # situation releases below. A route alone cannot license an echo.
         code_request_count = (int(self.s.node(bulk_route)["attrs"].get(
             "code_request_count") or 0)
             if bulk_route is not None and self.s.has_node(bulk_route) else 0)
@@ -10735,6 +11342,16 @@ class WorldAdapter:
                 self.inner.set_attr(mid, "conversation_action_error",
                                     f"{type(exc).__name__}: {str(exc)[:300]}")
                 return None
+        try:
+            from domains.dialogue_relation_learning import release_selected_answer
+            relation_reply = release_selected_answer(self, mid)
+        except Exception as exc:  # graph-selected answer remains diagnosable
+            self.inner.set_attr(
+                mid, "dialogue_relation_release_error",
+                f"{type(exc).__name__}: {str(exc)[:240]}")
+            relation_reply = None
+        if relation_reply is not None:
+            return relation_reply
         if self._terminalize_native_no_response(mid):
             return None
         if self._graph_selected_explicit_error(mid):
@@ -10814,6 +11431,9 @@ class WorldAdapter:
         text = self.release_graph_selected_reflective_answer(mid)
         if text is not None:
             return text
+        text = self._release_conversation_memory_recall(mid)
+        if text is not None:
+            return text
         self.terminalize_graph_selected_unresolved_topic(mid)
         native_social = self._native_social_answer_selected(mid)
         incoming_social = False
@@ -10832,6 +11452,72 @@ class WorldAdapter:
         if native_social or incoming_social:
             return self.release_graph_selected_social_reply(mid)
         return None
+
+    def _release_local_relation_graph_reply(self, mid):
+        """Release a graph-rule-authored local relation answer/clarification.
+
+        Mechanical readback only: the decision and text live in a
+        ``Message`` node minted by the relation seed rules; this bridge
+        transports that single graph-authored surface through the normal
+        turn-reply completion path.
+        """
+        if isinstance(mid, int):
+            import substrate_rs as srs
+            mid = srs.NodeID(mid)
+        if mid is None or not self.s.has_node(mid):
+            return None
+        texts = []
+        target_id = int(mid.value)
+        for reply in self.agent_outbound_replies_to(mid):
+            if (not self.s.has_node(reply)
+                    or mid not in self.responds_to(reply)):
+                continue
+            attrs = self.s.node(reply)["attrs"]
+            if int(attrs.get("relation_query_for_message_id") or -1) != target_id:
+                continue
+            text = str(attrs.get("text") or "").strip()
+            if text:
+                texts.append(text)
+        if not texts or len(set(texts)) != 1:
+            return None
+        surface = texts[-1]
+        self._form_reply_intent_for_text("answer", surface)
+        return self._finish_turn_reply(mid, surface, source="agent")
+
+    def release_graph_selected_conversation_task_reply(self, mid):
+        """Release a graph-native bounded conversation task plan.
+
+        The seed rule ``graph_native_conversation_task_outcome`` binds the
+        current turn and its linked prior turn into a Rust Term, decides
+        whether a bounded task operation applies, and writes the plan node.
+        This bridge only reads that graph commitment and closes the turn.
+        """
+        if isinstance(mid, int):
+            import substrate_rs as srs
+            mid = srs.NodeID(mid)
+        if mid is None or not self.s.has_node(mid):
+            return None
+        plans = [node for node in self.inner.neighbours(
+            mid, "has_conversation_task_plan")
+            if self.s.has_node(node)
+            and self.s.node(node)["type"] == "ConversationTaskOperationPlan"]
+        if len(plans) != 1:
+            return None
+        plan = plans[0]
+        attrs = self.s.node(plan)["attrs"]
+        if (attrs.get("status"), attrs.get("reply_force")) not in (
+                ("completed", "inform"), ("unresolved", "request")):
+            return None
+        reply = str(attrs.get("reply") or "").strip()
+        if not reply:
+            return None
+        self.inner.set_attr(mid, "communication_route",
+                            "graph_native_conversation_task")
+        self.inner.set_attr(mid, "conversation_task_operation",
+                            str(attrs.get("operation") or ""))
+        self.inner.set_attr(mid, "conversation_task_plan_id", int(plan.value))
+        self._form_reply_intent_for_text(attrs["reply_force"], reply)
+        return self._finish_turn_reply(mid, reply, source="agent")
 
     def release_graph_selected_temporal_ordering_reply(self, mid):
         """Release the answer selected by an adopted temporal construction.
@@ -11984,6 +12670,31 @@ class WorldAdapter:
             except Exception:
                 comp = None
             if comp is not None:
+                selected_dispatch = getattr(comp, "dispatch", None) or {}
+                if (kind == "instruction"
+                        and selected_dispatch.get("path") == "instruction"):
+                    comp.kind = "instruction"
+                try:
+                    from domains.persistent_conversation import (
+                        bind_explicit_pronoun_system_action_target,
+                    )
+                    pronoun_binding = bind_explicit_pronoun_system_action_target(
+                        self, comp)
+                    if pronoun_binding:
+                        self.inner.set_attr(
+                            mid, "persistent_reference_binding_proposition_id",
+                            pronoun_binding["proposition_id"])
+                        self.inner.set_attr(
+                            mid, "persistent_reference_binding_source_message_id",
+                            pronoun_binding["source_message_id"])
+                        if pronoun_binding.get("correction_id") is not None:
+                            self.inner.set_attr(
+                                mid, "persistent_reference_binding_correction_id",
+                                pronoun_binding["correction_id"])
+                except Exception as exc:
+                    self.inner.set_attr(
+                        mid, "persistent_reference_binding_error",
+                        f"{type(exc).__name__}: {str(exc)[:180]}")
                 self._ensure_comprehension_seeds()
                 self._write_comprehension_to_graph(mid, comp)
         # Phase 1: make the interpretation authoritative and inspectable before
@@ -11992,6 +12703,17 @@ class WorldAdapter:
         # evidence rather than silently discarded.
         self._record_live_communication_state(
             mid, comp, speech_act=speech_act, context=context)
+
+        # Opt-in isolated experiment: record source-linked quantity evidence
+        # from the selected ordinary parse before the native settle/reply pass.
+        try:
+            from domains.dialogue_relation_learning import observe_turn
+            observe_turn(self, mid, text, comp)
+        except Exception as exc:  # optional experimental faculty fails closed
+            if self.s.has_node(mid):
+                self.inner.set_attr(
+                    mid, "dialogue_relation_learning_error",
+                    f"{type(exc).__name__}: {str(exc)[:240]}")
 
         # Dedicated Jabberwock curriculum intent: run the actual profile
         # selector immediately after comprehension is recorded, before any
@@ -12020,6 +12742,49 @@ class WorldAdapter:
             self.inner.set_attr(mid, "conversation_action_error", str(failure))
 
         self.comprehend()
+        task_reply = self.release_graph_selected_conversation_task_reply(mid)
+        if task_reply is not None:
+            self._bind_live_goals_and_deliberation(mid)
+            return task_reply
+        # The graph-selected dialogue relation faculty can author its answer
+        # plan during the ordinary comprehension pass. Release that plan at
+        # the turn boundary before generic topic handling consumes the slot.
+        try:
+            from domains.dialogue_relation_learning import release_selected_answer
+            relation_reply = release_selected_answer(self, mid)
+        except Exception as exc:  # preserve a retryable diagnostic on the turn
+            self.inner.set_attr(
+                mid, "dialogue_relation_release_error",
+                f"{type(exc).__name__}: {str(exc)[:240]}")
+            relation_reply = None
+        if relation_reply is not None:
+            return relation_reply
+        try:
+            from domains.dialogue_relation_learning import (
+                release_relation_claim_clarification,
+            )
+            claim_clarification = release_relation_claim_clarification(
+                self, mid)
+        except Exception as exc:  # optional experiment route fails closed
+            self.inner.set_attr(
+                mid, "relation_claim_clarification_error",
+                f"{type(exc).__name__}: {str(exc)[:240]}")
+            claim_clarification = None
+        if claim_clarification is not None:
+            return claim_clarification
+        try:
+            from domains.dialogue_relation_learning import (
+                release_provisional_learning_acknowledgement,
+            )
+            relation_learning_reply = release_provisional_learning_acknowledgement(
+                self, mid)
+        except Exception as exc:  # optional isolated learning route fails closed
+            self.inner.set_attr(
+                mid, "dialogue_relation_learning_release_error",
+                f"{type(exc).__name__}: {str(exc)[:240]}")
+            relation_learning_reply = None
+        if relation_learning_reply is not None:
+            return relation_learning_reply
         self._record_relation_concept_links(mid)
         self._refresh_communication_authority(mid, comp)
         # Native communication arbitration may author an explicit error from
@@ -12706,6 +13471,27 @@ class WorldAdapter:
                         substantive=False)
                 if interpretation_attrs.get("cognitive_disposition") != "repair":
                     break
+        # A question about retained dialogue evidence must get a chance to
+        # use that evidence before the generic action faculty labels an
+        # unfamiliar predicate (for example, "schedule") as ungrounded and
+        # asks the user to reframe. The persistent reader only releases a
+        # selected, source-linked plan; if it cannot support the question,
+        # normal action and clarification handling remains in control.
+        if (speech_act not in self._SOCIAL_ACTS
+                and (comp is not None and comp.kind == "question"
+                     or str(text or "").strip().endswith("?"))):
+            try:
+                from domains.persistent_conversation import (
+                    release_selected_answer as _release_dialogue_evidence,
+                )
+                evidence_reply = _release_dialogue_evidence(self, mid)
+            except Exception as exc:
+                evidence_reply = None
+                self.inner.set_attr(
+                    mid, "persistent_conversation_query_error",
+                    f"{type(exc).__name__}: {str(exc)[:240]}")
+            if evidence_reply is not None:
+                return evidence_reply
         conversation_action_result = None
         if comp is not None and speech_act not in self._SOCIAL_ACTS:
             try:
@@ -12733,6 +13519,18 @@ class WorldAdapter:
                     # Restore only an explicitly selected self-account faculty
                     # route. Unsupported instruction predicates still fall
                     # through to native unhandled-instruction arbitration.
+                    conversation_action_result = _ca.act_on_instruction(
+                        self, comp, mid)
+                elif (comp.kind == "instruction"
+                      and language_evidence.get("resolved_reference_status")
+                      == "supported"
+                      and interpretation_attrs.get("cognitive_disposition")
+                      == "act"):
+                    # The referent was resolved from a source-linked retained
+                    # dialogue claim and the graph selected the action
+                    # disposition. Let the existing action faculty record the
+                    # grounded command; it will still report honestly if no
+                    # execution faculty or world is available.
                     conversation_action_result = _ca.act_on_instruction(
                         self, comp, mid)
                 elif (comp.kind == "instruction"
@@ -13507,6 +14305,10 @@ class WorldAdapter:
                 return None
         except Exception:  # noqa: BLE001 -- retain explicit floor on read failure
             pass
+
+        recalled = self._release_conversation_memory_recall(mid)
+        if recalled is not None:
+            return recalled
 
         # Terminal/one-pair-part acts mint no reply Message. If every cognitive
         # route failed to claim the turn, expose that failure explicitly rather
@@ -16214,6 +17016,8 @@ class WorldAdapter:
             "mirrored_edge_types": sorted(self._mirrored_edge_types),
             "sensed_types": sorted(self._sensed_types),
         }
+        if getattr(self, "_preserve_rule_match_order", False):
+            blob["preserve_rule_match_order"] = True
         # The connected conversation profile's candidate/provider state is
         # runtime acceleration metadata, but it is also required to continue
         # its lazy *connected* content pre-pass after a checkpoint resume.
@@ -16283,6 +17087,7 @@ class WorldAdapter:
 
     @classmethod
     def load(cls, path, *, trusted_adequacy_provider_keys=None,
+             preserve_rule_match_order=None,
              require_authenticated_code_examples=None,
              require_discriminating_code_example_probe=None):
         """Reconstruct a WorldAdapter from a `save()` blob: restore the graph
@@ -16294,6 +17099,10 @@ class WorldAdapter:
         world↔graph indexes from the stored ints. Mechanical: no decisions,
         just translate bytes back into substrate + bookkeeping. The restored
         adapter can keep operating.
+
+        Pass preserve_rule_match_order=True to restore the saved join order
+        instead of replanning against current graph cardinalities. Subsequent
+        saves retain this policy; False explicitly returns to replanning.
 
         Old checkpoints saved before the rule store was persisted have no
         "rules" key — those still load (the graph and Γ grammar are intact),
@@ -16321,7 +17130,10 @@ class WorldAdapter:
             wa.require_authenticated_code_examples = True
         s = srs.Substrate()
         s.graph_from_dict(blob["graph"])
-        for p in blob["grammar"]["productions"]:
+        grammar = blob.get("grammar")
+        if not isinstance(grammar, dict) or not isinstance(grammar.get("productions"), list):
+            raise CheckpointGrammarError(f"{path}: missing grammar production list")
+        for index, p in enumerate(grammar["productions"]):
             try:
                 # Mirror-free replay: `graph_from_dict` above already
                 # restored any Γ-mirror nodes a prior `save()` dumped as
@@ -16334,8 +17146,12 @@ class WorldAdapter:
                 # compounding growth, see GAMMA_PYO3_REROUTE_RESULTS.md §2.5
                 # and GAMMA_LOAD_GROWTH_FIX_RESULTS.md.
                 s._inner.add_production_no_mirror(p)
-            except Exception:
-                pass
+            except Exception as exc:
+                # A partial grammar changes which moves are admissible. Let
+                # checkpoint callers try an older complete snapshot instead.
+                raise CheckpointGrammarError(
+                    f"{path}: invalid grammar production at index {index}"
+                ) from exc
         wa.s = s
         # `load()` bypasses `__init__`, so recreate the same shared
         # adapter/native serialization boundary used by fresh adapters.
@@ -16345,7 +17161,12 @@ class WorldAdapter:
         wa._conversation_lock = serialized_native._lock
         s._inner = serialized_native
         wa.inner = serialized_native
-        if "rules" in blob:
+        wa._preserve_rule_match_order = (blob.get("preserve_rule_match_order") is True
+                                         if preserve_rule_match_order is None
+                                         else preserve_rule_match_order)
+        if "rules" in blob and wa._preserve_rule_match_order:
+            wa.inner.import_rules_preserving_match_order(blob["rules"])
+        elif "rules" in blob:
             # Investigated (IMPORT_RULES_NO_MIRROR_RESULTS.md): unlike the
             # Γ-production replay just above, this call does NOT need a
             # `_no_mirror` sibling today. `import_rules` (py.rs) and the

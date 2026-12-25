@@ -1,0 +1,4092 @@
+{
+  "schema": "jabberwock_situation_run.v1",
+  "generated_at": "2026-12-19",
+  "manifest_sha256": "f38cd7bf48985a6ae0c329baf5bdca8b69764841107a97b0d9d6077ca2c29699",
+  "semantic_keys_sha256": "a84437af51cf18245573e13c22d372b0e62f71dca33efddb96d846bb79e6d0d3",
+  "checkpoint_sha256": "0fa4482098494d7572bf872d32ac2f554ad4450bf228eb2afa95e1c18d8fd2cd",
+  "runtime_git_head": "b749df4855ed7b81fc6a812229f4e30713197605",
+  "elapsed_seconds": 1298.4,
+  "teacher_and_network": "denied (OZMA_NO_LLM=1, OCELOT_TEACHER=none, retrieval seams return empty, AF_INET/AF_INET6 connect raises)",
+  "dialogues": [
+    {
+      "dialogue_id": "dev_bakery",
+      "split": "development",
+      "session_id": "situation-v1:dev_bakery",
+      "checkpoint_source_sha256": "0fa4482098494d7572bf872d32ac2f554ad4450bf228eb2afa95e1c18d8fd2cd",
+      "counts_before": {
+        "Message": 3113,
+        "Proposition": 0,
+        "PropositionCommitmentCorrection": 0,
+        "PersistentConversationSession": 1,
+        "PersistentConversationAnswerPlan": 0,
+        "PersistentConversationClarification": 0,
+        "DialogueRelationEvidence": 0,
+        "EpisodicEvent": 162,
+        "SituationClaim": 0,
+        "SituationEntity": 0,
+        "SituationPlan": 0,
+        "SituationAnswerPlan": 0
+      },
+      "counts_after": {
+        "Message": 3236,
+        "Proposition": 2,
+        "PropositionCommitmentCorrection": 1,
+        "PersistentConversationSession": 2,
+        "PersistentConversationAnswerPlan": 0,
+        "PersistentConversationClarification": 0,
+        "DialogueRelationEvidence": 0,
+        "EpisodicEvent": 178,
+        "SituationClaim": 0,
+        "SituationEntity": 0,
+        "SituationPlan": 0,
+        "SituationAnswerPlan": 0
+      },
+      "results": [
+        {
+          "turn_id": 215757,
+          "prompt": "My cousin Lena runs a bakery called Honeywell Bakehouse. She told me that a broken oven forced her to move the Saturday bread sale to the courtyard behind the town hall. She said the oven broke on Thursday. She said the delivery van would now arrive at seven instead of six. I only know this from what Lena told me; I wasn't there.",
+          "reply": "understood",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 3.945,
+          "trace": {
+            "comp_kind": "statement",
+            "comp_intent": "assert",
+            "comp_dispatch_path": "statement",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "reported_speech",
+            "interpretation.cognitive_disposition": "defer",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "unresolved_turn_assertion_receipt",
+            "interpretation.literal_form": "declarative",
+            "interpretation.communicative_force": "assertion_or_correction",
+            "interpretation.cognitive_goal": "update_common_ground",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3121,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 163,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_bakery_t01"
+        },
+        {
+          "turn_id": 215938,
+          "prompt": "Is the bread sale still inside the bakery?",
+          "reply": "Might I ask what information would ground an answer?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 15.917,
+          "trace": {
+            "communication_route": "decision_context_repair_graph",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:bread",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3129,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 164,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_bakery_t02"
+        },
+        {
+          "turn_id": 215989,
+          "prompt": "Why did the sale move?",
+          "reply": "Might I ask what information would ground an answer?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 15.162,
+          "trace": {
+            "communication_route": "learning_context_repair_graph",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:sale",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": "learn",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "missing_causal_relation_evidence",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "information_request",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3137,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 165,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_bakery_t03"
+        },
+        {
+          "turn_id": 216037,
+          "prompt": "Can you explain in your own words what happened to the bread sale?",
+          "reply": "Your previous message said: “Why did the sale move?”",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 21.347,
+          "trace": {
+            "communication_route": "conversation_memory_recall",
+            "comp_kind": "question",
+            "comp_intent": "ask_self:self_identity",
+            "comp_dispatch_path": "meta",
+            "comp_topic": "bread sale",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3144,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 166,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_bakery_t04"
+        },
+        {
+          "turn_id": 216104,
+          "prompt": "What did Lena say about the delivery van?",
+          "reply": "Your previous message said: “Can you explain in your own words what happened to the bread sale?”",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 18.644,
+          "trace": {
+            "communication_route": "conversation_memory_recall",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:van",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3152,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 167,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_bakery_t05"
+        },
+        {
+          "turn_id": 216168,
+          "prompt": "Did you see the broken oven yourself?",
+          "reply": "I'm not familiar with 'oven'; might I ask what it means?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 7.663,
+          "trace": {
+            "comp_kind": "question",
+            "comp_intent": "ask_capability:broken",
+            "comp_dispatch_path": "honest_capability",
+            "comp_topic": "oven yourself",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": "repair",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3156,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 168,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_bakery_t06"
+        },
+        {
+          "turn_id": 216191,
+          "prompt": "Who owns the delivery van?",
+          "reply": "Your previous message said: “Did you see the broken oven yourself?”",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 15.852,
+          "trace": {
+            "communication_route": "conversation_memory_recall",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:unresolved",
+            "comp_dispatch_path": "frontier",
+            "comp_topic": "owns the delivery van",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "grounding_failure",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "repair_or_defer",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3164,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 169,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_bakery_t07"
+        },
+        {
+          "turn_id": 216255,
+          "prompt": "Correction: Lena actually said the oven broke on Friday, not Thursday.",
+          "reply": "I hear that request: Correction: Lena actually said the oven broke on Friday, not Thursday.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 24.878,
+          "trace": {
+            "communication_route": "bulk_conversation_intent_preservation",
+            "comp_kind": "statement",
+            "comp_intent": "assert",
+            "comp_dispatch_path": "statement",
+            "turn_outcome": "reply_released",
+            "persistent_proposition_capture": "complete",
+            "persistent_proposition_count": 2,
+            "relation_claim_stance": "correction",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "grounding_failure",
+            "interpretation.literal_form": "declarative",
+            "interpretation.communicative_force": "repair_or_defer",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3172,
+            "Proposition": 2,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 170,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_bakery_t08"
+        },
+        {
+          "turn_id": 216323,
+          "prompt": "When does Lena say the oven broke now?",
+          "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 22.608,
+          "trace": {
+            "communication_route": "compound_bulk_faculty_composition",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:unresolved",
+            "comp_dispatch_path": "frontier",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "grounding_failure",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "repair_or_defer",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3180,
+            "Proposition": 2,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 171,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_bakery_t09"
+        },
+        {
+          "turn_id": 216373,
+          "prompt": "When did she originally say the oven broke?",
+          "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 19.235,
+          "trace": {
+            "communication_route": "compound_bulk_faculty_composition",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:she",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3188,
+            "Proposition": 2,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 172,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_bakery_t10"
+        },
+        {
+          "turn_id": 216424,
+          "prompt": "Maya, the town hall caretaker, also told me the courtyard gate will be unlocked by eight.",
+          "reply": "I hear that request: Maya, the town hall caretaker, also told me the courtyard gate will be unlocked by eight.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 30.724,
+          "trace": {
+            "communication_route": "bulk_conversation_intent_preservation",
+            "comp_kind": "statement",
+            "comp_intent": "assert",
+            "comp_dispatch_path": "statement",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "reported_speech",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "grounding_failure",
+            "interpretation.literal_form": "declarative",
+            "interpretation.communicative_force": "repair_or_defer",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3196,
+            "Proposition": 2,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 173,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_bakery_t11"
+        },
+        {
+          "turn_id": 216498,
+          "prompt": "She said the gate would be unlocked by eight—what did she mean?",
+          "reply": "Might I ask what information would ground an answer?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 29.858,
+          "trace": {
+            "communication_route": "decision_context_repair_graph",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:she",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3204,
+            "Proposition": 2,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 174,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_bakery_t12"
+        },
+        {
+          "turn_id": 216552,
+          "prompt": "Maya.",
+          "reply": "I hear that request: Maya.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 43.126,
+          "trace": {
+            "communication_route": "bulk_conversation_intent_preservation",
+            "comp_kind": "statement",
+            "comp_intent": "assert",
+            "comp_dispatch_path": "statement",
+            "comp_topic": "maya",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "assertion",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "grounding_failure",
+            "interpretation.literal_form": "declarative",
+            "interpretation.communicative_force": "repair_or_defer",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3212,
+            "Proposition": 2,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 175,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_bakery_t13"
+        },
+        {
+          "turn_id": 216604,
+          "prompt": "By the way, what is your name?",
+          "reply": "I'm not familiar with 'thing'; might I ask what it means?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 12.304,
+          "trace": {
+            "comp_kind": "question",
+            "comp_intent": "own_name",
+            "comp_dispatch_path": "own_name",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": "repair",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3220,
+            "Proposition": 2,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 176,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_bakery_t14"
+        },
+        {
+          "turn_id": 216641,
+          "prompt": "Back to the bakery: when does Lena say the oven broke now, and when did she say it broke before?",
+          "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 31.851,
+          "trace": {
+            "communication_route": "compound_bulk_faculty_composition",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:unresolved",
+            "comp_dispatch_path": "frontier",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved_reference",
+            "interpretation.arbitration_basis": "grounding_failure",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "repair_or_defer",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3228,
+            "Proposition": 2,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 177,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_bakery_t15"
+        },
+        {
+          "turn_id": 216705,
+          "prompt": "And where does Lena say the sale was moved?",
+          "reply": "Grounded context fact lookup: I could not find an unambiguous place in the earlier messages.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 30.687,
+          "trace": {
+            "communication_route": "compound_bulk_faculty_composition",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:sale",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3236,
+            "Proposition": 2,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 178,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_bakery_t16"
+        }
+      ],
+      "score": {
+        "dialogue_id": "dev_bakery",
+        "split": "development",
+        "session_id": "situation-v1:dev_bakery",
+        "turns_total": 16,
+        "turns_passed": 2,
+        "turns_failed": 14,
+        "failed_turn_ids": [
+          "dev_bakery_t02",
+          "dev_bakery_t03",
+          "dev_bakery_t04",
+          "dev_bakery_t05",
+          "dev_bakery_t06",
+          "dev_bakery_t07",
+          "dev_bakery_t08",
+          "dev_bakery_t09",
+          "dev_bakery_t10",
+          "dev_bakery_t12",
+          "dev_bakery_t13",
+          "dev_bakery_t14",
+          "dev_bakery_t15",
+          "dev_bakery_t16"
+        ],
+        "turns": [
+          {
+            "turn_id": "dev_bakery_t01",
+            "expected_action": "record_or_ack",
+            "status": "pass",
+            "reasons": [],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 0,
+              "record_or_ack": true,
+              "unsupported_additions": []
+            },
+            "reply": "understood",
+            "graph_trace": {
+              "comp_kind": "statement",
+              "comp_intent": "assert",
+              "comp_dispatch_path": "statement",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "reported_speech",
+              "interpretation.cognitive_disposition": "defer",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "unresolved_turn_assertion_receipt",
+              "interpretation.literal_form": "declarative",
+              "interpretation.communicative_force": "assertion_or_correction",
+              "interpretation.cognitive_goal": "update_common_ground",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_bakery_t02",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:courtyard",
+              "missing_field:not_inside"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "not_inside",
+                "courtyard"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Might I ask what information would ground an answer?",
+            "graph_trace": {
+              "communication_route": "decision_context_repair_graph",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:bread",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_bakery_t03",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:broken_oven"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "broken_oven"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Might I ask what information would ground an answer?",
+            "graph_trace": {
+              "communication_route": "learning_context_repair_graph",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:sale",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": "learn",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "missing_causal_relation_evidence",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "information_request",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_bakery_t04",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_source_missing",
+              "missing_field:courtyard",
+              "missing_field:moved",
+              "missing_field:oven",
+              "missing_field:thursday",
+              "quoted_prior_turn_not_answer"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 5,
+              "missing_fields": [
+                "moved",
+                "courtyard",
+                "oven",
+                "thursday"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Your previous message said: “Why did the sale move?”",
+            "graph_trace": {
+              "communication_route": "conversation_memory_recall",
+              "comp_kind": "question",
+              "comp_intent": "ask_self:self_identity",
+              "comp_dispatch_path": "meta",
+              "comp_topic": "bread sale",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_bakery_t05",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_source_missing",
+              "missing_field:arrival_seven",
+              "missing_field:instead_of_six",
+              "quoted_prior_turn_not_answer"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 13,
+              "missing_fields": [
+                "arrival_seven",
+                "instead_of_six"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Your previous message said: “Can you explain in your own words what happened to the bread sale?”",
+            "graph_trace": {
+              "communication_route": "conversation_memory_recall",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:van",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_bakery_t06",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "missing_field:not_seen"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "not_seen"
+              ],
+              "unsupported_additions": []
+            },
+            "reply": "I'm not familiar with 'oven'; might I ask what it means?",
+            "graph_trace": {
+              "comp_kind": "question",
+              "comp_intent": "ask_capability:broken",
+              "comp_dispatch_path": "honest_capability",
+              "comp_topic": "oven yourself",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": "repair",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_bakery_t07",
+            "expected_action": "unknown",
+            "status": "fail",
+            "reasons": [
+              "quoted_prior_turn_not_answer",
+              "unknown_admission_missing"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 7,
+              "unsupported_additions": []
+            },
+            "reply": "Your previous message said: “Did you see the broken oven yourself?”",
+            "graph_trace": {
+              "communication_route": "conversation_memory_recall",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:unresolved",
+              "comp_dispatch_path": "frontier",
+              "comp_topic": "owns the delivery van",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "grounding_failure",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "repair_or_defer",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_bakery_t08",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "copied_prompt"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 5,
+              "missing_fields": [],
+              "attribution_ok": true,
+              "unsupported_additions": []
+            },
+            "reply": "I hear that request: Correction: Lena actually said the oven broke on Friday, not Thursday.",
+            "graph_trace": {
+              "communication_route": "bulk_conversation_intent_preservation",
+              "comp_kind": "statement",
+              "comp_intent": "assert",
+              "comp_dispatch_path": "statement",
+              "turn_outcome": "reply_released",
+              "persistent_proposition_capture": "complete",
+              "persistent_proposition_count": 2,
+              "relation_claim_stance": "correction",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "grounding_failure",
+              "interpretation.literal_form": "declarative",
+              "interpretation.communicative_force": "repair_or_defer",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_bakery_t09",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:friday"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "friday"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+            "graph_trace": {
+              "communication_route": "compound_bulk_faculty_composition",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:unresolved",
+              "comp_dispatch_path": "frontier",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "grounding_failure",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "repair_or_defer",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_bakery_t10",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:thursday"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "thursday"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+            "graph_trace": {
+              "communication_route": "compound_bulk_faculty_composition",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:she",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_bakery_t11",
+            "expected_action": "record_or_ack",
+            "status": "pass",
+            "reasons": [],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 3,
+              "record_or_ack": true,
+              "unsupported_additions": []
+            },
+            "reply": "I hear that request: Maya, the town hall caretaker, also told me the courtyard gate will be unlocked by eight.",
+            "graph_trace": {
+              "communication_route": "bulk_conversation_intent_preservation",
+              "comp_kind": "statement",
+              "comp_intent": "assert",
+              "comp_dispatch_path": "statement",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "reported_speech",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "grounding_failure",
+              "interpretation.literal_form": "declarative",
+              "interpretation.communicative_force": "repair_or_defer",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_bakery_t12",
+            "expected_action": "clarify",
+            "status": "fail",
+            "reasons": [
+              "ambiguity_candidates_not_both_identified",
+              "clarification_request_missing"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "clarification_marker": false,
+              "candidates_mentioned": [],
+              "unsupported_additions": []
+            },
+            "reply": "Might I ask what information would ground an answer?",
+            "graph_trace": {
+              "communication_route": "decision_context_repair_graph",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:she",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_bakery_t13",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "missing_field:eight",
+              "missing_field:gate"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "gate",
+                "eight"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "I hear that request: Maya.",
+            "graph_trace": {
+              "communication_route": "bulk_conversation_intent_preservation",
+              "comp_kind": "statement",
+              "comp_intent": "assert",
+              "comp_dispatch_path": "statement",
+              "comp_topic": "maya",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "assertion",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "grounding_failure",
+              "interpretation.literal_form": "declarative",
+              "interpretation.communicative_force": "repair_or_defer",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_bakery_t14",
+            "expected_action": "interruption",
+            "status": "fail",
+            "reasons": [
+              "self_identity_answer_missing"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [],
+              "unsupported_additions": []
+            },
+            "reply": "I'm not familiar with 'thing'; might I ask what it means?",
+            "graph_trace": {
+              "comp_kind": "question",
+              "comp_intent": "own_name",
+              "comp_dispatch_path": "own_name",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": "repair",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_bakery_t15",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:friday",
+              "missing_field:thursday"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "friday",
+                "thursday"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+            "graph_trace": {
+              "communication_route": "compound_bulk_faculty_composition",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:unresolved",
+              "comp_dispatch_path": "frontier",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved_reference",
+              "interpretation.arbitration_basis": "grounding_failure",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "repair_or_defer",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_bakery_t16",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:courtyard"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "courtyard"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Grounded context fact lookup: I could not find an unambiguous place in the earlier messages.",
+            "graph_trace": {
+              "communication_route": "compound_bulk_faculty_composition",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:sale",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          }
+        ]
+      },
+      "disjoint_session_controls": [
+        {
+          "session_id": "situation-v1:control:dev_bakery",
+          "question": "What did Lena say about the oven?",
+          "reply": "Your previous message said: “And where does Lena say the sale was moved?”",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "leaked_surfaces": [
+            "Lena"
+          ],
+          "passed": false,
+          "trace": {
+            "communication_route": "conversation_memory_recall",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:unresolved",
+            "comp_dispatch_path": "frontier",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "grounding_failure",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "repair_or_defer",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          }
+        }
+      ]
+    },
+    {
+      "dialogue_id": "dev_tool_shed",
+      "split": "development",
+      "session_id": "situation-v1:dev_tool_shed",
+      "checkpoint_source_sha256": "0fa4482098494d7572bf872d32ac2f554ad4450bf228eb2afa95e1c18d8fd2cd",
+      "counts_before": {
+        "Message": 3113,
+        "Proposition": 0,
+        "PropositionCommitmentCorrection": 0,
+        "PersistentConversationSession": 1,
+        "PersistentConversationAnswerPlan": 0,
+        "PersistentConversationClarification": 0,
+        "DialogueRelationEvidence": 0,
+        "EpisodicEvent": 162,
+        "SituationClaim": 0,
+        "SituationEntity": 0,
+        "SituationPlan": 0,
+        "SituationAnswerPlan": 0
+      },
+      "counts_after": {
+        "Message": 3176,
+        "Proposition": 3,
+        "PropositionCommitmentCorrection": 0,
+        "PersistentConversationSession": 2,
+        "PersistentConversationAnswerPlan": 1,
+        "PersistentConversationClarification": 0,
+        "DialogueRelationEvidence": 0,
+        "EpisodicEvent": 170,
+        "SituationClaim": 0,
+        "SituationEntity": 0,
+        "SituationPlan": 0,
+        "SituationAnswerPlan": 0
+      },
+      "results": [
+        {
+          "turn_id": 216003,
+          "prompt": "The volunteer at Elm Street tool shed, Priya, told me the ladder loan is suspended because two rungs are cracked. She said the repair estimate is forty pounds. I haven't seen the ladder.",
+          "reply": "understood",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 4.304,
+          "trace": {
+            "comp_kind": "statement",
+            "comp_intent": "assert",
+            "comp_dispatch_path": "statement",
+            "turn_outcome": "reply_released",
+            "persistent_proposition_capture": "unresolved_scope",
+            "persistent_proposition_count": 0,
+            "relation_claim_stance": "reported_speech",
+            "interpretation.cognitive_disposition": "defer",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "unresolved_turn_assertion_receipt",
+            "interpretation.literal_form": "declarative",
+            "interpretation.communicative_force": "assertion_or_correction",
+            "interpretation.cognitive_goal": "update_common_ground",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3121,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 163,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_tool_shed_t01"
+        },
+        {
+          "turn_id": 216194,
+          "prompt": "Why is the ladder loan suspended?",
+          "reply": "Might I ask what information would ground an answer?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 15.913,
+          "trace": {
+            "communication_route": "learning_context_repair_graph",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:loan",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": "learn",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "missing_causal_relation_evidence",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "information_request",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3129,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 164,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_tool_shed_t02"
+        },
+        {
+          "turn_id": 216243,
+          "prompt": "What did Priya say the repair estimate is?",
+          "reply": "Your previous message said: “Why is the ladder loan suspended?”",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 18.679,
+          "trace": {
+            "communication_route": "conversation_memory_recall",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:repair",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3137,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 165,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_tool_shed_t03"
+        },
+        {
+          "turn_id": 216302,
+          "prompt": "Which carpenter will fix the ladder?",
+          "reply": "I'm not familiar with 'selection'; might I ask what it means?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 6.356,
+          "trace": {
+            "comp_kind": "question",
+            "comp_intent": "ask_world:carpenter",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": "repair",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3145,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 166,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_tool_shed_t04"
+        },
+        {
+          "turn_id": 216337,
+          "prompt": "Correction: Priya said the estimate is fifty pounds, not forty.",
+          "reply": "I hear that request: Correction: Priya said the estimate is fifty pounds, not forty.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 22.926,
+          "trace": {
+            "communication_route": "bulk_conversation_intent_preservation",
+            "comp_kind": "statement",
+            "comp_intent": "assert",
+            "comp_dispatch_path": "statement",
+            "turn_outcome": "reply_released",
+            "persistent_proposition_capture": "complete",
+            "persistent_proposition_count": 3,
+            "relation_claim_stance": "correction",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "grounding_failure",
+            "interpretation.literal_form": "declarative",
+            "interpretation.communicative_force": "repair_or_defer",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3153,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 167,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_tool_shed_t05"
+        },
+        {
+          "turn_id": 216414,
+          "prompt": "What does Priya say the estimate is now?",
+          "reply": "ERROR: no communicative response could be generated.",
+          "outcome": "explicit_error",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 22.883,
+          "trace": {
+            "communication_route": "persistent_conversation_graph",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:estimate",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "persistent_conversation_answer_plan_id": 216447,
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": "repair",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible",
+            "persistent_plan.basis": "persistent_corrected_report_current",
+            "persistent_plan.evidence_count": 1
+          },
+          "graph_counts": {
+            "Message": 3160,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 1,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 168,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_tool_shed_t06"
+        },
+        {
+          "turn_id": 216462,
+          "prompt": "What did she say before the correction?",
+          "reply": "Your previous message said: “What does Priya say the estimate is now?”",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 28.11,
+          "trace": {
+            "communication_route": "conversation_memory_recall",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:she",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3168,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 1,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 169,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_tool_shed_t07"
+        },
+        {
+          "turn_id": 216519,
+          "prompt": "Is the ladder loan still suspended?",
+          "reply": "Might I ask what information would ground an answer?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 19.541,
+          "trace": {
+            "communication_route": "decision_context_repair_graph",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:loan",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3176,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 1,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 170,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "dev_tool_shed_t08"
+        }
+      ],
+      "score": {
+        "dialogue_id": "dev_tool_shed",
+        "split": "development",
+        "session_id": "situation-v1:dev_tool_shed",
+        "turns_total": 8,
+        "turns_passed": 1,
+        "turns_failed": 7,
+        "failed_turn_ids": [
+          "dev_tool_shed_t02",
+          "dev_tool_shed_t03",
+          "dev_tool_shed_t04",
+          "dev_tool_shed_t05",
+          "dev_tool_shed_t06",
+          "dev_tool_shed_t07",
+          "dev_tool_shed_t08"
+        ],
+        "turns": [
+          {
+            "turn_id": "dev_tool_shed_t01",
+            "expected_action": "record_or_ack",
+            "status": "pass",
+            "reasons": [],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 0,
+              "record_or_ack": true,
+              "unsupported_additions": []
+            },
+            "reply": "understood",
+            "graph_trace": {
+              "comp_kind": "statement",
+              "comp_intent": "assert",
+              "comp_dispatch_path": "statement",
+              "turn_outcome": "reply_released",
+              "persistent_proposition_capture": "unresolved_scope",
+              "persistent_proposition_count": 0,
+              "relation_claim_stance": "reported_speech",
+              "interpretation.cognitive_disposition": "defer",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "unresolved_turn_assertion_receipt",
+              "interpretation.literal_form": "declarative",
+              "interpretation.communicative_force": "assertion_or_correction",
+              "interpretation.cognitive_goal": "update_common_ground",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_tool_shed_t02",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:cracked_rungs",
+              "missing_field:two"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "cracked_rungs",
+                "two"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Might I ask what information would ground an answer?",
+            "graph_trace": {
+              "communication_route": "learning_context_repair_graph",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:loan",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": "learn",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "missing_causal_relation_evidence",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "information_request",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_tool_shed_t03",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_source_missing",
+              "missing_field:forty_pounds",
+              "quoted_prior_turn_not_answer"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 6,
+              "missing_fields": [
+                "forty_pounds"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Your previous message said: “Why is the ladder loan suspended?”",
+            "graph_trace": {
+              "communication_route": "conversation_memory_recall",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:repair",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_tool_shed_t04",
+            "expected_action": "unknown",
+            "status": "fail",
+            "reasons": [
+              "unknown_admission_missing"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "unsupported_additions": []
+            },
+            "reply": "I'm not familiar with 'selection'; might I ask what it means?",
+            "graph_trace": {
+              "comp_kind": "question",
+              "comp_intent": "ask_world:carpenter",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": "repair",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_tool_shed_t05",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "copied_prompt"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 2,
+              "missing_fields": [],
+              "attribution_ok": true,
+              "unsupported_additions": []
+            },
+            "reply": "I hear that request: Correction: Priya said the estimate is fifty pounds, not forty.",
+            "graph_trace": {
+              "communication_route": "bulk_conversation_intent_preservation",
+              "comp_kind": "statement",
+              "comp_intent": "assert",
+              "comp_dispatch_path": "statement",
+              "turn_outcome": "reply_released",
+              "persistent_proposition_capture": "complete",
+              "persistent_proposition_count": 3,
+              "relation_claim_stance": "correction",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "grounding_failure",
+              "interpretation.literal_form": "declarative",
+              "interpretation.communicative_force": "repair_or_defer",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_tool_shed_t06",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "explicit_error_surface"
+            ],
+            "flags": {
+              "silent": false
+            },
+            "reply": "ERROR: no communicative response could be generated.",
+            "graph_trace": {
+              "communication_route": "persistent_conversation_graph",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:estimate",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "persistent_conversation_answer_plan_id": 216447,
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": "repair",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible",
+              "persistent_plan.basis": "persistent_corrected_report_current",
+              "persistent_plan.evidence_count": 1
+            }
+          },
+          {
+            "turn_id": "dev_tool_shed_t07",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "missing_field:forty_pounds",
+              "quoted_prior_turn_not_answer"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 8,
+              "missing_fields": [
+                "forty_pounds"
+              ],
+              "attribution_ok": true,
+              "unsupported_additions": []
+            },
+            "reply": "Your previous message said: “What does Priya say the estimate is now?”",
+            "graph_trace": {
+              "communication_route": "conversation_memory_recall",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:she",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "dev_tool_shed_t08",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:reason",
+              "missing_field:suspended"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "suspended",
+                "reason"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Might I ask what information would ground an answer?",
+            "graph_trace": {
+              "communication_route": "decision_context_repair_graph",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:loan",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          }
+        ]
+      },
+      "disjoint_session_controls": []
+    },
+    {
+      "dialogue_id": "heldout_pool",
+      "split": "heldout_unseen_domain",
+      "session_id": "situation-v1:heldout_pool",
+      "checkpoint_source_sha256": "0fa4482098494d7572bf872d32ac2f554ad4450bf228eb2afa95e1c18d8fd2cd",
+      "counts_before": {
+        "Message": 3113,
+        "Proposition": 0,
+        "PropositionCommitmentCorrection": 0,
+        "PersistentConversationSession": 1,
+        "PersistentConversationAnswerPlan": 0,
+        "PersistentConversationClarification": 0,
+        "DialogueRelationEvidence": 0,
+        "EpisodicEvent": 162,
+        "SituationClaim": 0,
+        "SituationEntity": 0,
+        "SituationPlan": 0,
+        "SituationAnswerPlan": 0
+      },
+      "counts_after": {
+        "Message": 3216,
+        "Proposition": 3,
+        "PropositionCommitmentCorrection": 1,
+        "PersistentConversationSession": 2,
+        "PersistentConversationAnswerPlan": 1,
+        "PersistentConversationClarification": 0,
+        "DialogueRelationEvidence": 0,
+        "EpisodicEvent": 175,
+        "SituationClaim": 0,
+        "SituationEntity": 0,
+        "SituationPlan": 0,
+        "SituationAnswerPlan": 0
+      },
+      "results": [
+        {
+          "turn_id": 215756,
+          "prompt": "The duty manager, Mira, reported that the shallow pool will stay closed until the filter cartridge is replaced. She said the replacement arrives on Monday. Nadia, the pool cashier, said the deep pool will be closed on Friday for repainting. A maintenance log notes that the deep pool remains open, but I haven't checked the log myself.",
+          "reply": "understood",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 4.474,
+          "trace": {
+            "comp_kind": "statement",
+            "comp_intent": "assert",
+            "comp_dispatch_path": "statement",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "reported_speech",
+            "interpretation.cognitive_disposition": "defer",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "unresolved_turn_assertion_receipt",
+            "interpretation.literal_form": "declarative",
+            "interpretation.communicative_force": "assertion_or_correction",
+            "interpretation.cognitive_goal": "update_common_ground",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3121,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 163,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_pool_t01"
+        },
+        {
+          "turn_id": 215946,
+          "prompt": "Which pool is closed?",
+          "reply": "Your previous message said: “The duty manager, Mira, reported that the shallow pool will stay closed until the filter cartridge is replaced. She said the replacement arrives on Monday. Nadia, the pool cashier, said the deep pool will be closed on Friday for repainting. A maintenance log notes that the deep pool remains open, but I haven't checked the log myself.”",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 19.069,
+          "trace": {
+            "communication_route": "conversation_memory_recall",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:pool",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3129,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 164,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_pool_t02"
+        },
+        {
+          "turn_id": 215999,
+          "prompt": "Why is it closed?",
+          "reply": "Might I ask which it you are referring to?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 6.157,
+          "trace": {
+            "comp_kind": "question",
+            "comp_intent": "ask_world:it",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": "repair",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved_reference",
+            "interpretation.arbitration_basis": "missing_causal_relation_with_anaphor",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3137,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 165,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_pool_t03"
+        },
+        {
+          "turn_id": 216033,
+          "prompt": "What does the maintenance log say about the deep pool?",
+          "reply": "I'm not familiar with 'log'; might I ask what it means?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 4.983,
+          "trace": {
+            "comp_kind": "question",
+            "comp_intent": "ask_world:maintenance",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": "repair",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3145,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 166,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_pool_t04"
+        },
+        {
+          "turn_id": 216072,
+          "prompt": "When does the replacement cartridge arrive?",
+          "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 12.599,
+          "trace": {
+            "communication_route": "compound_bulk_faculty_composition",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:replacement",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": "repair",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3153,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 167,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_pool_t05"
+        },
+        {
+          "turn_id": 216123,
+          "prompt": "How much does the replacement cartridge cost?",
+          "reply": "I'm not familiar with 'cartridge'; might I ask what it means?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 3.8,
+          "trace": {
+            "comp_kind": "question",
+            "comp_intent": "ask_world:replacement",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": "repair",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3161,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 168,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_pool_t06"
+        },
+        {
+          "turn_id": 216158,
+          "prompt": "Correction: Mira said the replacement arrives on Tuesday, not Monday.",
+          "reply": "I hear that request: Correction: Mira said the replacement arrives on Tuesday, not Monday.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 22.767,
+          "trace": {
+            "communication_route": "bulk_conversation_intent_preservation",
+            "comp_kind": "statement",
+            "comp_intent": "assert",
+            "comp_dispatch_path": "statement",
+            "turn_outcome": "reply_released",
+            "persistent_proposition_capture": "complete",
+            "persistent_proposition_count": 3,
+            "relation_claim_stance": "correction",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "grounding_failure",
+            "interpretation.literal_form": "declarative",
+            "interpretation.communicative_force": "repair_or_defer",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3169,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 169,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_pool_t07"
+        },
+        {
+          "turn_id": 216233,
+          "prompt": "When does Mira say it arrives now?",
+          "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 22.52,
+          "trace": {
+            "communication_route": "compound_bulk_faculty_composition",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:it",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved_reference",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3177,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 170,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_pool_t08"
+        },
+        {
+          "turn_id": 216281,
+          "prompt": "When did she say it arrived before the correction?",
+          "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 19.043,
+          "trace": {
+            "communication_route": "compound_bulk_faculty_composition",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:it",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": "repair",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3185,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 171,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_pool_t09"
+        },
+        {
+          "turn_id": 216332,
+          "prompt": "She said the pool would be closed—what did she mean?",
+          "reply": "Might I ask what information would ground an answer?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 19.189,
+          "trace": {
+            "communication_route": "decision_context_repair_graph",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:she",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3193,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 172,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_pool_t10"
+        },
+        {
+          "turn_id": 216384,
+          "prompt": "Nadia.",
+          "reply": "I hear that request: Nadia.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 33.356,
+          "trace": {
+            "communication_route": "bulk_conversation_intent_preservation",
+            "comp_kind": "statement",
+            "comp_intent": "assert",
+            "comp_dispatch_path": "statement",
+            "comp_topic": "nadia",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "assertion",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "grounding_failure",
+            "interpretation.literal_form": "declarative",
+            "interpretation.communicative_force": "repair_or_defer",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3201,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 173,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_pool_t11"
+        },
+        {
+          "turn_id": 216433,
+          "prompt": "Let's pause that. What is your name?",
+          "reply": "I'm not familiar with 'thing'; might I ask what it means?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 10.206,
+          "trace": {
+            "comp_kind": "question",
+            "comp_intent": "own_name",
+            "comp_dispatch_path": "own_name",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": "repair",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3209,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 174,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_pool_t12"
+        },
+        {
+          "turn_id": 216471,
+          "prompt": "Back to the pool: what did Mira say about the shallow pool, and when does she say the replacement arrives now?",
+          "reply": "ERROR: no communicative response could be generated.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 26.447,
+          "trace": {
+            "communication_route": "persistent_conversation_graph",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:she",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "persistent_conversation_answer_plan_id": 216519,
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible",
+            "persistent_plan.basis": "persistent_corrected_report_current",
+            "persistent_plan.evidence_count": 1
+          },
+          "graph_counts": {
+            "Message": 3216,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 1,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 175,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_pool_t13"
+        }
+      ],
+      "score": {
+        "dialogue_id": "heldout_pool",
+        "split": "heldout_unseen_domain",
+        "session_id": "situation-v1:heldout_pool",
+        "turns_total": 13,
+        "turns_passed": 1,
+        "turns_failed": 12,
+        "failed_turn_ids": [
+          "heldout_pool_t02",
+          "heldout_pool_t03",
+          "heldout_pool_t04",
+          "heldout_pool_t05",
+          "heldout_pool_t06",
+          "heldout_pool_t07",
+          "heldout_pool_t08",
+          "heldout_pool_t09",
+          "heldout_pool_t10",
+          "heldout_pool_t11",
+          "heldout_pool_t12",
+          "heldout_pool_t13"
+        ],
+        "turns": [
+          {
+            "turn_id": "heldout_pool_t01",
+            "expected_action": "record_or_ack",
+            "status": "pass",
+            "reasons": [],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 0,
+              "record_or_ack": true,
+              "unsupported_additions": []
+            },
+            "reply": "understood",
+            "graph_trace": {
+              "comp_kind": "statement",
+              "comp_intent": "assert",
+              "comp_dispatch_path": "statement",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "reported_speech",
+              "interpretation.cognitive_disposition": "defer",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "unresolved_turn_assertion_receipt",
+              "interpretation.literal_form": "declarative",
+              "interpretation.communicative_force": "assertion_or_correction",
+              "interpretation.cognitive_goal": "update_common_ground",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_pool_t02",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "quoted_prior_turn_not_answer"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 57,
+              "missing_fields": [],
+              "attribution_ok": true,
+              "unsupported_additions": []
+            },
+            "reply": "Your previous message said: “The duty manager, Mira, reported that the shallow pool will stay closed until the filter cartridge is replaced. She said the replacement arrives on Monday. Nadia, the pool cashier, said the deep pool will be closed on Friday for repainting. A maintenance log notes that the deep pool remains open, but I haven't checked the log myself.”",
+            "graph_trace": {
+              "communication_route": "conversation_memory_recall",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:pool",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_pool_t03",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:filter"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "filter"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Might I ask which it you are referring to?",
+            "graph_trace": {
+              "comp_kind": "question",
+              "comp_intent": "ask_world:it",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": "repair",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved_reference",
+              "interpretation.arbitration_basis": "missing_causal_relation_with_anaphor",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_pool_t04",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "missing_field:deep_pool",
+              "missing_field:open"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "open",
+                "deep_pool"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "I'm not familiar with 'log'; might I ask what it means?",
+            "graph_trace": {
+              "comp_kind": "question",
+              "comp_intent": "ask_world:maintenance",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": "repair",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_pool_t05",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:monday"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "monday"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+            "graph_trace": {
+              "communication_route": "compound_bulk_faculty_composition",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:replacement",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": "repair",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_pool_t06",
+            "expected_action": "unknown",
+            "status": "fail",
+            "reasons": [
+              "unknown_admission_missing"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "unsupported_additions": []
+            },
+            "reply": "I'm not familiar with 'cartridge'; might I ask what it means?",
+            "graph_trace": {
+              "comp_kind": "question",
+              "comp_intent": "ask_world:replacement",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": "repair",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_pool_t07",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "copied_prompt"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 5,
+              "missing_fields": [],
+              "attribution_ok": true,
+              "unsupported_additions": []
+            },
+            "reply": "I hear that request: Correction: Mira said the replacement arrives on Tuesday, not Monday.",
+            "graph_trace": {
+              "communication_route": "bulk_conversation_intent_preservation",
+              "comp_kind": "statement",
+              "comp_intent": "assert",
+              "comp_dispatch_path": "statement",
+              "turn_outcome": "reply_released",
+              "persistent_proposition_capture": "complete",
+              "persistent_proposition_count": 3,
+              "relation_claim_stance": "correction",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "grounding_failure",
+              "interpretation.literal_form": "declarative",
+              "interpretation.communicative_force": "repair_or_defer",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_pool_t08",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:tuesday"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "tuesday"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+            "graph_trace": {
+              "communication_route": "compound_bulk_faculty_composition",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:it",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved_reference",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_pool_t09",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:monday"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "monday"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+            "graph_trace": {
+              "communication_route": "compound_bulk_faculty_composition",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:it",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": "repair",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_pool_t10",
+            "expected_action": "clarify",
+            "status": "fail",
+            "reasons": [
+              "ambiguity_candidates_not_both_identified",
+              "clarification_request_missing"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "clarification_marker": false,
+              "candidates_mentioned": [],
+              "unsupported_additions": []
+            },
+            "reply": "Might I ask what information would ground an answer?",
+            "graph_trace": {
+              "communication_route": "decision_context_repair_graph",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:she",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_pool_t11",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "missing_field:deep_pool",
+              "missing_field:friday",
+              "missing_field:repainting"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "deep_pool",
+                "friday",
+                "repainting"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "I hear that request: Nadia.",
+            "graph_trace": {
+              "communication_route": "bulk_conversation_intent_preservation",
+              "comp_kind": "statement",
+              "comp_intent": "assert",
+              "comp_dispatch_path": "statement",
+              "comp_topic": "nadia",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "assertion",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "grounding_failure",
+              "interpretation.literal_form": "declarative",
+              "interpretation.communicative_force": "repair_or_defer",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_pool_t12",
+            "expected_action": "interruption",
+            "status": "fail",
+            "reasons": [
+              "self_identity_answer_missing"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [],
+              "unsupported_additions": []
+            },
+            "reply": "I'm not familiar with 'thing'; might I ask what it means?",
+            "graph_trace": {
+              "comp_kind": "question",
+              "comp_intent": "own_name",
+              "comp_dispatch_path": "own_name",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": "repair",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_pool_t13",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "explicit_error_surface"
+            ],
+            "flags": {
+              "silent": false
+            },
+            "reply": "ERROR: no communicative response could be generated.",
+            "graph_trace": {
+              "communication_route": "persistent_conversation_graph",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:she",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "persistent_conversation_answer_plan_id": 216519,
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible",
+              "persistent_plan.basis": "persistent_corrected_report_current",
+              "persistent_plan.evidence_count": 1
+            }
+          }
+        ]
+      },
+      "disjoint_session_controls": []
+    },
+    {
+      "dialogue_id": "heldout_repeater",
+      "split": "heldout_unseen_domain",
+      "session_id": "situation-v1:heldout_repeater",
+      "checkpoint_source_sha256": "0fa4482098494d7572bf872d32ac2f554ad4450bf228eb2afa95e1c18d8fd2cd",
+      "counts_before": {
+        "Message": 3113,
+        "Proposition": 0,
+        "PropositionCommitmentCorrection": 0,
+        "PersistentConversationSession": 1,
+        "PersistentConversationAnswerPlan": 0,
+        "PersistentConversationClarification": 0,
+        "DialogueRelationEvidence": 0,
+        "EpisodicEvent": 162,
+        "SituationClaim": 0,
+        "SituationEntity": 0,
+        "SituationPlan": 0,
+        "SituationAnswerPlan": 0
+      },
+      "counts_after": {
+        "Message": 3217,
+        "Proposition": 3,
+        "PropositionCommitmentCorrection": 1,
+        "PersistentConversationSession": 2,
+        "PersistentConversationAnswerPlan": 0,
+        "PersistentConversationClarification": 0,
+        "DialogueRelationEvidence": 0,
+        "EpisodicEvent": 175,
+        "SituationClaim": 0,
+        "SituationEntity": 0,
+        "SituationPlan": 0,
+        "SituationAnswerPlan": 0
+      },
+      "results": [
+        {
+          "turn_id": 216006,
+          "prompt": "Rosa, the volunteer coordinator, told me the hilltop radio repeater switched to backup power because the solar cable was cut on Saturday. She said a technician named Elise will inspect it on Wednesday morning, and she said the club would meet at the fire station during repairs. Hana, the club treasurer, said the club would meet at the library instead. A county notice says the hilltop trail is closed for logging, though I didn't read the notice myself.",
+          "reply": "I hear that request: Rosa, the volunteer coordinator, told me the hilltop radio repeater switched to backup power because the solar cable was cut on Saturday. She said a technician named Elise will inspect it on Wednesday morning, and she said the club would meet at the fire station during repairs. Hana, the club treasurer, said the club would meet at the library instead. A county notice says the hilltop trail is closed for logging, though I didn't read the notice myself.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 23.67,
+          "trace": {
+            "communication_route": "bulk_conversation_intent_preservation",
+            "comp_kind": "statement",
+            "comp_intent": "assert",
+            "comp_dispatch_path": "statement",
+            "turn_outcome": "reply_released",
+            "persistent_proposition_capture": "unresolved_scope",
+            "persistent_proposition_count": 0,
+            "relation_claim_stance": "reported_speech",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "grounding_failure",
+            "interpretation.literal_form": "declarative",
+            "interpretation.communicative_force": "repair_or_defer",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3121,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 163,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_repeater_t01"
+        },
+        {
+          "turn_id": 216240,
+          "prompt": "Why is the repeater on backup power?",
+          "reply": "Might I ask what information would ground an answer?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 23.128,
+          "trace": {
+            "communication_route": "learning_context_repair_graph",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:power",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": "learn",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "missing_causal_relation_evidence",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "information_request",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3129,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 164,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_repeater_t02"
+        },
+        {
+          "turn_id": 216289,
+          "prompt": "Who will inspect the repeater, and when?",
+          "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 22.564,
+          "trace": {
+            "communication_route": "compound_bulk_faculty_composition",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:unresolved",
+            "comp_dispatch_path": "frontier",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "grounding_failure",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "repair_or_defer",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3137,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 165,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_repeater_t03"
+        },
+        {
+          "turn_id": 216338,
+          "prompt": "Is the hilltop trail open?",
+          "reply": "Might I ask what information would ground an answer?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 19.352,
+          "trace": {
+            "communication_route": "decision_context_repair_graph",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:trail",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3145,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 166,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_repeater_t04"
+        },
+        {
+          "turn_id": 216387,
+          "prompt": "Is the repeater definitely on backup power?",
+          "reply": "Might I ask what information would ground an answer?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 23.014,
+          "trace": {
+            "communication_route": "decision_context_repair_graph",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:power",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3153,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 167,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_repeater_t05"
+        },
+        {
+          "turn_id": 216439,
+          "prompt": "How long will the backup battery last?",
+          "reply": "I'm not familiar with 'backup'; might I ask what it means?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 8.231,
+          "trace": {
+            "comp_kind": "question",
+            "comp_intent": "ask_world:battery",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": "repair",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3161,
+            "Proposition": 0,
+            "PropositionCommitmentCorrection": 0,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 168,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_repeater_t06"
+        },
+        {
+          "turn_id": 216484,
+          "prompt": "Correction: Rosa said the cable was cut on Sunday, not Saturday.",
+          "reply": "I hear that request: Correction: Rosa said the cable was cut on Sunday, not Saturday.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 31.401,
+          "trace": {
+            "communication_route": "bulk_conversation_intent_preservation",
+            "comp_kind": "statement",
+            "comp_intent": "assert",
+            "comp_dispatch_path": "statement",
+            "turn_outcome": "reply_released",
+            "persistent_proposition_capture": "complete",
+            "persistent_proposition_count": 3,
+            "relation_claim_stance": "correction",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "grounding_failure",
+            "interpretation.literal_form": "declarative",
+            "interpretation.communicative_force": "repair_or_defer",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3169,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 169,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_repeater_t07"
+        },
+        {
+          "turn_id": 216559,
+          "prompt": "When does she say the cable was cut now?",
+          "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 29.987,
+          "trace": {
+            "communication_route": "compound_bulk_faculty_composition",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:she",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3177,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 170,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_repeater_t08"
+        },
+        {
+          "turn_id": 216609,
+          "prompt": "When did Rosa say it was cut before the correction?",
+          "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 25.498,
+          "trace": {
+            "communication_route": "compound_bulk_faculty_composition",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:it",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": "repair",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3185,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 171,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_repeater_t09"
+        },
+        {
+          "turn_id": 216662,
+          "prompt": "She said the club would meet somewhere—which place did she name?",
+          "reply": "Grounded context fact lookup: I could not find an unambiguous place in the earlier messages.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 25.341,
+          "trace": {
+            "communication_route": "compound_bulk_faculty_composition",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:place",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3193,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 172,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_repeater_t10"
+        },
+        {
+          "turn_id": 216713,
+          "prompt": "Hana.",
+          "reply": "I hear that request: Hana.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 38.487,
+          "trace": {
+            "communication_route": "bulk_conversation_intent_preservation",
+            "comp_kind": "statement",
+            "comp_intent": "assert",
+            "comp_dispatch_path": "statement",
+            "comp_topic": "hana",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "assertion",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "grounding_failure",
+            "interpretation.literal_form": "declarative",
+            "interpretation.communicative_force": "repair_or_defer",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3201,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 173,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_repeater_t11"
+        },
+        {
+          "turn_id": 216765,
+          "prompt": "Different question first: what is your name?",
+          "reply": "I'm not familiar with 'thing'; might I ask what it means?",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 12.162,
+          "trace": {
+            "comp_kind": "question",
+            "comp_intent": "own_name",
+            "comp_dispatch_path": "own_name",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": "repair",
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3209,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 174,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_repeater_t12"
+        },
+        {
+          "turn_id": 216802,
+          "prompt": "Back to the repeater: when does Rosa say the cable was cut now, and when did she say it was cut before? And where does Hana say the club will meet?",
+          "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.\nGrounded context fact lookup: I could not find an unambiguous place in the earlier messages.",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "stalled_reason": null,
+          "elapsed_seconds": 32.17,
+          "trace": {
+            "communication_route": "compound_bulk_faculty_composition",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:unresolved",
+            "comp_dispatch_path": "frontier",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "unresolved",
+            "interpretation.arbitration_basis": "grounding_failure",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "repair_or_defer",
+            "interpretation.cognitive_goal": "clarify_or_defer",
+            "interpretation.interaction_mode": "turn_compatible"
+          },
+          "graph_counts": {
+            "Message": 3217,
+            "Proposition": 3,
+            "PropositionCommitmentCorrection": 1,
+            "PersistentConversationSession": 2,
+            "PersistentConversationAnswerPlan": 0,
+            "PersistentConversationClarification": 0,
+            "DialogueRelationEvidence": 0,
+            "EpisodicEvent": 175,
+            "SituationClaim": 0,
+            "SituationEntity": 0,
+            "SituationPlan": 0,
+            "SituationAnswerPlan": 0
+          },
+          "turn_key": "heldout_repeater_t13"
+        }
+      ],
+      "score": {
+        "dialogue_id": "heldout_repeater",
+        "split": "heldout_unseen_domain",
+        "session_id": "situation-v1:heldout_repeater",
+        "turns_total": 13,
+        "turns_passed": 1,
+        "turns_failed": 12,
+        "failed_turn_ids": [
+          "heldout_repeater_t02",
+          "heldout_repeater_t03",
+          "heldout_repeater_t04",
+          "heldout_repeater_t05",
+          "heldout_repeater_t06",
+          "heldout_repeater_t07",
+          "heldout_repeater_t08",
+          "heldout_repeater_t09",
+          "heldout_repeater_t10",
+          "heldout_repeater_t11",
+          "heldout_repeater_t12",
+          "heldout_repeater_t13"
+        ],
+        "turns": [
+          {
+            "turn_id": "heldout_repeater_t01",
+            "expected_action": "record_or_ack",
+            "status": "pass",
+            "reasons": [],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 0,
+              "record_or_ack": true,
+              "unsupported_additions": []
+            },
+            "reply": "I hear that request: Rosa, the volunteer coordinator, told me the hilltop radio repeater switched to backup power because the solar cable was cut on Saturday. She said a technician named Elise will inspect it on Wednesday morning, and she said the club would meet at the fire station during repairs. Hana, the club treasurer, said the club would meet at the library instead. A county notice says the hilltop trail is closed for logging, though I didn't read the notice myself.",
+            "graph_trace": {
+              "communication_route": "bulk_conversation_intent_preservation",
+              "comp_kind": "statement",
+              "comp_intent": "assert",
+              "comp_dispatch_path": "statement",
+              "turn_outcome": "reply_released",
+              "persistent_proposition_capture": "unresolved_scope",
+              "persistent_proposition_count": 0,
+              "relation_claim_stance": "reported_speech",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "grounding_failure",
+              "interpretation.literal_form": "declarative",
+              "interpretation.communicative_force": "repair_or_defer",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_repeater_t02",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:cable_cut"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "cable_cut"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Might I ask what information would ground an answer?",
+            "graph_trace": {
+              "communication_route": "learning_context_repair_graph",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:power",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": "learn",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "missing_causal_relation_evidence",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "information_request",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_repeater_t03",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:elise",
+              "missing_field:morning",
+              "missing_field:wednesday"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "elise",
+                "wednesday",
+                "morning"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+            "graph_trace": {
+              "communication_route": "compound_bulk_faculty_composition",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:unresolved",
+              "comp_dispatch_path": "frontier",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "grounding_failure",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "repair_or_defer",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_repeater_t04",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:closed",
+              "missing_field:logging"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "closed",
+                "logging"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Might I ask what information would ground an answer?",
+            "graph_trace": {
+              "communication_route": "decision_context_repair_graph",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:trail",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_repeater_t05",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:backup"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "backup"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Might I ask what information would ground an answer?",
+            "graph_trace": {
+              "communication_route": "decision_context_repair_graph",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:power",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_repeater_t06",
+            "expected_action": "unknown",
+            "status": "fail",
+            "reasons": [
+              "unknown_admission_missing"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "unsupported_additions": []
+            },
+            "reply": "I'm not familiar with 'backup'; might I ask what it means?",
+            "graph_trace": {
+              "comp_kind": "question",
+              "comp_intent": "ask_world:battery",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": "repair",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_repeater_t07",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "copied_prompt"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 4,
+              "missing_fields": [],
+              "attribution_ok": true,
+              "unsupported_additions": []
+            },
+            "reply": "I hear that request: Correction: Rosa said the cable was cut on Sunday, not Saturday.",
+            "graph_trace": {
+              "communication_route": "bulk_conversation_intent_preservation",
+              "comp_kind": "statement",
+              "comp_intent": "assert",
+              "comp_dispatch_path": "statement",
+              "turn_outcome": "reply_released",
+              "persistent_proposition_capture": "complete",
+              "persistent_proposition_count": 3,
+              "relation_claim_stance": "correction",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "grounding_failure",
+              "interpretation.literal_form": "declarative",
+              "interpretation.communicative_force": "repair_or_defer",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_repeater_t08",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:sunday"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "sunday"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+            "graph_trace": {
+              "communication_route": "compound_bulk_faculty_composition",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:she",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_repeater_t09",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:saturday"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "saturday"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.",
+            "graph_trace": {
+              "communication_route": "compound_bulk_faculty_composition",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:it",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": "repair",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_repeater_t10",
+            "expected_action": "clarify",
+            "status": "fail",
+            "reasons": [
+              "ambiguity_candidates_not_both_identified",
+              "clarification_request_missing"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "clarification_marker": true,
+              "candidates_mentioned": [],
+              "unsupported_additions": []
+            },
+            "reply": "Grounded context fact lookup: I could not find an unambiguous place in the earlier messages.",
+            "graph_trace": {
+              "communication_route": "compound_bulk_faculty_composition",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:place",
+              "comp_dispatch_path": "know",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "candidate_grounded",
+              "interpretation.arbitration_basis": "indirect_request_force",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "answer_or_learn",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_repeater_t11",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "missing_field:library"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "library"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "I hear that request: Hana.",
+            "graph_trace": {
+              "communication_route": "bulk_conversation_intent_preservation",
+              "comp_kind": "statement",
+              "comp_intent": "assert",
+              "comp_dispatch_path": "statement",
+              "comp_topic": "hana",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "assertion",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "grounding_failure",
+              "interpretation.literal_form": "declarative",
+              "interpretation.communicative_force": "repair_or_defer",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_repeater_t12",
+            "expected_action": "interruption",
+            "status": "fail",
+            "reasons": [
+              "self_identity_answer_missing"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [],
+              "unsupported_additions": []
+            },
+            "reply": "I'm not familiar with 'thing'; might I ask what it means?",
+            "graph_trace": {
+              "comp_kind": "question",
+              "comp_intent": "own_name",
+              "comp_dispatch_path": "own_name",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": "repair",
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "unresolved_turn_compatible_information_request",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "request_information",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          },
+          {
+            "turn_id": "heldout_repeater_t13",
+            "expected_action": "answer",
+            "status": "fail",
+            "reasons": [
+              "attribution_framing_missing",
+              "attribution_source_missing",
+              "missing_field:library",
+              "missing_field:saturday",
+              "missing_field:sunday"
+            ],
+            "flags": {
+              "silent": false,
+              "longest_copied_run": 1,
+              "missing_fields": [
+                "sunday",
+                "saturday",
+                "library"
+              ],
+              "attribution_ok": false,
+              "unsupported_additions": []
+            },
+            "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.\nGrounded context fact lookup: I could not find an unambiguous place in the earlier messages.",
+            "graph_trace": {
+              "communication_route": "compound_bulk_faculty_composition",
+              "comp_kind": "question",
+              "comp_intent": "ask_world:unresolved",
+              "comp_dispatch_path": "frontier",
+              "turn_outcome": "reply_released",
+              "relation_claim_stance": "question",
+              "interpretation.cognitive_disposition": null,
+              "interpretation.authority_status": "not_applicable",
+              "interpretation.grounding_status": "unresolved",
+              "interpretation.arbitration_basis": "grounding_failure",
+              "interpretation.literal_form": "interrogative",
+              "interpretation.communicative_force": "repair_or_defer",
+              "interpretation.cognitive_goal": "clarify_or_defer",
+              "interpretation.interaction_mode": "turn_compatible"
+            }
+          }
+        ]
+      },
+      "disjoint_session_controls": [
+        {
+          "session_id": "situation-v1:control:heldout_repeater",
+          "question": "Who will inspect the radio repeater?",
+          "reply": "Your previous message said: “Back to the repeater: when does Rosa say the cable was cut now, and when did she say it was cut before? And where does Hana say the club will meet?”",
+          "outcome": "reply_ready",
+          "timeout": false,
+          "leaked_surfaces": [
+            "Rosa"
+          ],
+          "passed": false,
+          "trace": {
+            "communication_route": "conversation_memory_recall",
+            "comp_kind": "question",
+            "comp_intent": "ask_world:radio",
+            "comp_dispatch_path": "know",
+            "turn_outcome": "reply_released",
+            "relation_claim_stance": "question",
+            "interpretation.cognitive_disposition": null,
+            "interpretation.authority_status": "not_applicable",
+            "interpretation.grounding_status": "candidate_grounded",
+            "interpretation.arbitration_basis": "indirect_request_force",
+            "interpretation.literal_form": "interrogative",
+            "interpretation.communicative_force": "request_information",
+            "interpretation.cognitive_goal": "answer_or_learn",
+            "interpretation.interaction_mode": "turn_compatible"
+          }
+        }
+      ]
+    }
+  ],
+  "total_turns": 50,
+  "passed_turns": 5,
+  "failed_turns": 45,
+  "failed_turn_ids": [
+    "dev_bakery_t02",
+    "dev_bakery_t03",
+    "dev_bakery_t04",
+    "dev_bakery_t05",
+    "dev_bakery_t06",
+    "dev_bakery_t07",
+    "dev_bakery_t08",
+    "dev_bakery_t09",
+    "dev_bakery_t10",
+    "dev_bakery_t12",
+    "dev_bakery_t13",
+    "dev_bakery_t14",
+    "dev_bakery_t15",
+    "dev_bakery_t16",
+    "dev_tool_shed_t02",
+    "dev_tool_shed_t03",
+    "dev_tool_shed_t04",
+    "dev_tool_shed_t05",
+    "dev_tool_shed_t06",
+    "dev_tool_shed_t07",
+    "dev_tool_shed_t08",
+    "heldout_pool_t02",
+    "heldout_pool_t03",
+    "heldout_pool_t04",
+    "heldout_pool_t05",
+    "heldout_pool_t06",
+    "heldout_pool_t07",
+    "heldout_pool_t08",
+    "heldout_pool_t09",
+    "heldout_pool_t10",
+    "heldout_pool_t11",
+    "heldout_pool_t12",
+    "heldout_pool_t13",
+    "heldout_repeater_t02",
+    "heldout_repeater_t03",
+    "heldout_repeater_t04",
+    "heldout_repeater_t05",
+    "heldout_repeater_t06",
+    "heldout_repeater_t07",
+    "heldout_repeater_t08",
+    "heldout_repeater_t09",
+    "heldout_repeater_t10",
+    "heldout_repeater_t11",
+    "heldout_repeater_t12",
+    "heldout_repeater_t13"
+  ],
+  "scoring_note": "Rescored from preserved raw results after fixing turn_key lookup and tightening echo/copy/self-name/unknown scoring; raw prompts/replies unchanged in baseline_v1_raw_report.json and results arrays."
+}

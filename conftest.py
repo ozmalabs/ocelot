@@ -30,6 +30,27 @@ from domains.engine_provenance import engine_preamble  # noqa: E402
 # other's job.
 engine_preamble(strict=False)
 
+
+def pytest_addoption(parser):
+    parser.addoption(
+        "--require-current-engine", action="store_true",
+        help="Before collecting runtime tests, require a source-matched native build.",
+    )
+
+
+def pytest_configure(config):
+    # The default retains the dedicated provenance tests and supports lightweight
+    # authoring probes. Release measurements need the check in this process.
+    if config.getoption("--require-current-engine"):
+        import pytest
+        from domains.engine_provenance import (
+            EngineProvenanceError, assert_measuring_engine,
+        )
+        try:
+            assert_measuring_engine()
+        except (ImportError, EngineProvenanceError) as exc:
+            raise pytest.UsageError(str(exc)) from exc
+
 # External datasets live in a GITIGNORED repo-local dir (`data/`), not the
 # machine's ephemeral /tmp tmpfs. pytest imports this rootdir conftest BEFORE
 # any test module, so these setdefaults win over the per-test

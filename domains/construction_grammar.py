@@ -3757,6 +3757,42 @@ def compose_relation(frame: dict) -> dict:
                 _compose_clause(c[1:], _clause_focus(c[1:]))
                 for c in embedded
             ]
+        # Expose subordinating scope as a typed relation only when both the
+        # subordinate and matrix clauses have an explicit subject and lexical
+        # predicate. Consumers can then preserve the relation without
+        # promoting a conditional antecedent to an observed event.
+        scope_links = []
+        matrix_relation = dict(relation)
+        for clause in clauses:
+            if clause is main or not _is_subordinate(clause):
+                continue
+            marker = clause[0]["surface"].lower().strip(",.;:?!")
+            operator = ("conditional" if marker in {"if", "unless", "provided", "whenever"}
+                        else "causal" if marker in {"because", "since"}
+                        else "concessive" if marker in {"although", "whereas"}
+                        else "")
+            subordinate = _compose_clause(clause[1:], _clause_focus(clause[1:]))
+            complete = lambda value: (
+                isinstance(value.get("subject"), dict)
+                and value["subject"].get("pos") in {"noun", "pronoun"}
+                and isinstance(value.get("predicate"), dict)
+                and value["predicate"].get("pos") == "verb")
+            if not operator or not complete(relation) or not complete(subordinate):
+                continue
+            if operator == "conditional":
+                scope_links.append({"operator": operator,
+                                    "antecedent": subordinate,
+                                    "consequent": dict(matrix_relation)})
+            elif operator == "causal":
+                scope_links.append({"operator": operator,
+                                    "cause": subordinate,
+                                    "effect": dict(matrix_relation)})
+            else:
+                scope_links.append({"operator": operator,
+                                    "subordinate": subordinate,
+                                    "matrix": dict(matrix_relation)})
+        if scope_links:
+            relation["scope_links"] = scope_links
         return relation
     main = max(clauses, key=len) if clauses else []
     relation = _compose_clause(main, frame.get("focus"))

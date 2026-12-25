@@ -131,6 +131,15 @@ fn pyobj_to_value(obj: &Bound<'_, PyAny>) -> Value {
 
 #[cfg(feature = "python")]
 pub fn call_tool(name: &str, args: &[Value], interner: &Interner) -> Value {
+    if name == "curriculum_select" {
+        fire_count().fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        return crate::curriculum::call_tool(args, interner);
+    }
+    // Graph-native conversation task kernels (pure Rust, no host decision).
+    if name.starts_with("conversation_task_") {
+        fire_count().fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        return crate::conversation_tasks::call_tool(name, args, interner);
+    }
     // Check generic registry first
     if let Ok(reg) = generic_registry().lock() {
         if let Some(h) = reg.get(name) {
@@ -166,6 +175,14 @@ pub fn call_tool(name: &str, args: &[Value], interner: &Interner) -> Value {
 
 #[cfg(not(feature = "python"))]
 pub fn call_tool(name: &str, args: &[Value], interner: &Interner) -> Value {
+    if name == "curriculum_select" {
+        fire_count().fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        return crate::curriculum::call_tool(args, interner);
+    }
+    if name.starts_with("conversation_task_") {
+        fire_count().fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        return crate::conversation_tasks::call_tool(name, args, interner);
+    }
     if let Ok(reg) = generic_registry().lock() {
         if let Some(h) = reg.get(name) {
             fire_count().fetch_add(1, std::sync::atomic::Ordering::Relaxed);

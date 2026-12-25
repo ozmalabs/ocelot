@@ -133,7 +133,9 @@ class _Clone:
                 time.sleep(0.25)
                 continue
             turn_status = str(result.get("status") or "")
-            if turn_status in {"completed", "error", "failed"}:
+            # The daemon also terminates turns without an outbound message.
+            # Keep the empty reply and its status visible to the evaluator.
+            if turn_status in {"completed", "error", "failed", "no_response_expected"}:
                 reply = str(result.get("reply") or "")
                 try:
                     trace = self.get(
@@ -191,11 +193,77 @@ def _has_identity_function(text: str) -> bool:
 def _has_double_value_function(text: str) -> bool:
     """Require a runnable-looking second function with the requested mapping."""
     import re
+    # Parentheses around an otherwise exact return expression are ordinary
+    # formatting, not a different implementation. Still require the exact
+    # function/parameter/mapping so arbitrary code cannot pass.
     return bool(re.search(
         r"def\s+double_value\s*\(\s*y\s*\)\s*:\s*"
         r"(?:\n\s*(?:[\"\']{3}[^\n]*[\"\']{3}\s*)?)?"
-        r"return\s+(?:y\s*\*\s*2|2\s*\*\s*y)\b",
+        r"return\s+(?:\(\s*)?(?:y\s*\*\s*2|2\s*\*\s*y)\s*\)?(?=\W|$)",
         text, flags=re.IGNORECASE))
+
+
+def _clarification_cue_present(text: str) -> bool:
+    """Accept a quoted unresolved reference without weakening the cue."""
+    folded = " ".join(text.casefold().split())
+    folded = folded.replace("'", "").replace("`", "").replace("’", "")
+    folded = folded.replace("‘", "").replace("“", "").replace("”", "")
+    return any(term in folded for term in (
+        "what should", "which item", "what is it", "what do you mean by it",
+        "what it means", "clarify"))
+
+
+def _temporal_order_ok(prompt: str, reply: str,
+                       temporal_terms: tuple[str, str]) -> bool:
+    """Check event order without requiring the literal word 'first'."""
+    folded = reply.casefold()
+    first_at = folded.find(temporal_terms[0].casefold())
+    second_at = folded.find(temporal_terms[1].casefold())
+    if temporal_terms[1].casefold() != "first":
+        return first_at >= 0 and second_at > first_at
+    if first_at < 0:
+        return False
+    # An explicit earliest-to-latest rendering may omit the question's
+    # literal word 'first' while still naming the earlier event first. Bind
+    # the other event from the quoted sentence so a reversed rendering fails.
+    import re
+    quoted = re.search(r'"([^"]+)"|“([^”]+)”', prompt)
+    if quoted:
+        sentence = (quoted.group(1) or quoted.group(2) or "")
+        split = re.search(r"\b(after|before)\b", sentence, flags=re.IGNORECASE)
+        if split:
+            left = sentence[:split.start()].strip()
+            right = sentence[split.end():].strip()
+            other = left if split.group(1).casefold() == "after" else right
+            other_at = folded.find(other.casefold())
+            if other_at >= 0:
+                if not (first_at < other_at):
+                    return False
+                return any(term in folded for term in (
+                    "earliest to latest", "then", "first", "before"))
+    return any(term in folded for term in (
+        "earliest to latest", "then", "happened first", "first"))
+
+
+def _option_alias_present(reply: str, option: str, prompt: str) -> bool:
+    """Accept one unambiguous context alias (e.g. 'express train' -> 'train')."""
+    folded = " ".join(reply.casefold().split())
+    exact = " ".join(option.casefold().split())
+    if exact in folded:
+        return True
+    words = exact.split()
+    if len(words) < 2:
+        return False
+    head = words[-1]
+    prompt_folded = " ".join(prompt.casefold().split())
+    if not re.search(rf"\b{re.escape(exact)}\b", prompt_folded):
+        return False
+    # Remove this exact option from the prompt; if the alias word still names
+    # another option, accepting it would be ambiguous and must fail.
+    residual = re.sub(rf"\b{re.escape(exact)}\b", " ", prompt_folded)
+    if re.search(rf"\b{re.escape(head)}\b", residual):
+        return False
+    return bool(re.search(rf"\b{re.escape(head)}\b", folded))
 
 
 def _trusted_claim_verdict(text: str, *, should_be_supported: bool) -> bool:
@@ -251,10 +319,7 @@ def _has_integer_answer(text: str, answer: int) -> bool:
 def _bulk_rows(prompt: str, reply: str, *, temporal_terms: tuple[str, str],
                arithmetic_answer: int) -> list[dict]:
     """Score each requested action separately and the turn as a whole."""
-    folded = reply.casefold()
-    first_at = folded.find(temporal_terms[0].casefold())
-    second_at = folded.find(temporal_terms[1].casefold())
-    temporal_ok = first_at >= 0 and second_at > first_at
+    temporal_ok = _temporal_order_ok(prompt, reply, temporal_terms)
     checks = [
         ("multi-ask temporal subtask",
          temporal_ok, "temporal_subtask_omitted_or_wrong"),
@@ -503,9 +568,7 @@ def _portfolio_rows(dialogue, seed: str) -> list[dict]:
     reply = dialogue("portfolio_ambiguity", [prompt])[0]
     folded = reply.casefold()
     passed = (not _is_no_response(reply)
-              and any(term in folded for term in ("what should", "which item", "what is it",
-                                                  "what do you mean by it", "what it means",
-                                                  "clarify")))
+              and _clarification_cue_present(reply))
     rows.append({"dimension": "conversation reference clarification",
                  "scenario": "unresolved_it", "prompt": prompt, "reply": reply,
                  "passed": passed,
@@ -753,7 +816,8 @@ def _mixed_conversation_rows(dialogue, seed: str) -> list[dict]:
                 and str(fast_minutes) in replies[0])
     second_folded = replies[1].casefold()
     difference = fast_price - cheap_price
-    second_ok = (fast in second_folded and str(fast_minutes) in replies[1]
+    second_ok = (_option_alias_present(replies[1], fast, prompt1)
+                 and str(fast_minutes) in replies[1]
                  and _has_integer_answer(replies[1], difference))
     rows.extend([
         {"dimension": "conversation comparison", "scenario": "changed_preference",
@@ -1506,7 +1570,7 @@ def _evaluate_pinned(checkpoint, source_checkpoint, checkpoint_digest, portfolio
     no_response_cases = len(no_response_turns)
     result = {
         "schema": "jabberwock_bulk_conversation_panel.v5",
-        "evaluator_revision": "broad_portfolio_plus_mixed_multi_turn.v16_independent_judgement",
+        "evaluator_revision": "broad_portfolio_plus_mixed_multi_turn.v17_semantic_gate_hygiene",
         "evaluated_at": datetime.now(timezone.utc).isoformat(),
         # The pinned copy is deleted after evaluation. Record the durable
         # source path while keeping the digest of the exact bytes we copied.

@@ -50,3 +50,14 @@ def test_rule_ir_does_not_normalise_away_a_real_guard():
 
 def test_invalid_rule_has_no_canonical_body():
     assert canonical_rule_body({"name": "broken"}) == ""
+
+
+def test_rule_ir_preserves_numeric_effect_type_and_integer_precision():
+    def write(value):
+        return {"name": "store_coordinate", "match": [["a", "sees", "b"]],
+                "effects": [["set_attr", "b", "coord", value]]}
+
+    for before, after in [(1, 1.0), (2**53, 2**53 + 1)]:
+        left, right = write(before), write(after)
+        assert canonical_rule_body(left) and canonical_rule_body(right)
+        assert not rules_semantically_equal(left, right)
