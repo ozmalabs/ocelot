@@ -14,7 +14,7 @@ from scripts.qwen_bulk_conversation_panel import (
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FROZEN = ROOT / "evaluation/reports/qwen_persistent_profile_migration_post_panel_20261217.json"
+FROZEN = ROOT / "tests/fixtures/situation_panel_cases.json"
 
 
 def test_panel_records_terminal_silence_without_waiting_for_another_reply():
