@@ -1,0 +1,2607 @@
+{
+  "schema": "qwen_persistent_plan_gaps_report.v1",
+  "status": "completed",
+  "qwen_connected": false,
+  "manifest": "data/curricula/qwen_persistent_plan_gaps_v1.json",
+  "manifest_sha256": "9bde92032c174aa1a96e39c9c9f4fcce737cc0a6b59d6f6615c50c3b2e59b8f1",
+  "implementation_sha256": "c09325e335945db1862444d6b5ca8608e04380ab347c873312317ec0bdabe3ad",
+  "evaluator_sha256": "18296e5c334d9cf34dc46dfd8bccf5d097ebc9c363da47b86926f284b0d0a283",
+  "input_checkpoints": {
+    "trained": {
+      "path": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59"
+    },
+    "base": {
+      "path": "evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+    }
+  },
+  "wall_seconds": 222.305,
+  "scope_transfer": [
+    {
+      "case_id": "fresh_orchard_inherited_report",
+      "arm": "trained",
+      "mode": "full",
+      "expected": "source_linked_report_and_attitude_after_reload",
+      "turns": [
+        "Tessa thinks the north store is safe, but says we should wait until Hugo checks the cooling unit."
+      ],
+      "replies": [
+        "I read this as Tessa believing that the north store is safe, but says we should wait until Hugo checks the cooling unit; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 45264,
+          "holder": "Tessa",
+          "content": "we should wait until Hugo checks the cooling unit",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitudes": [
+        {
+          "id": 45257,
+          "holder": "Tessa",
+          "commitment": "belief",
+          "content": "the north store is safe"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Tessa",
+            "content_contains": "wait until Hugo checks the cooling unit"
+          },
+          "matched_ids": [
+            45264
+          ],
+          "content": "we should wait until Hugo checks the cooling unit",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Tessa",
+            "commitment": "belief",
+            "content_contains": "north store is safe",
+            "content_excludes": [
+              "says we should wait"
+            ]
+          },
+          "matched_ids": [
+            45257
+          ],
+          "content": "the north store is safe",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": {
+        "answer": "The continuation most likely keeps Tessa as the source; I can't rule out that the speaker said it. Tessa reported that we should wait until Hugo checks the cooling unit. The report is not independently verified.",
+        "route": "persistent_conversation_graph",
+        "plan_id": 45430,
+        "basis": "persistent_report_source_content_retrieval",
+        "evidence_source_message_ids": [
+          44799
+        ],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_greenhouse_inherited_report",
+      "arm": "trained",
+      "mode": "full",
+      "expected": "source_linked_report_and_attitude_after_reload",
+      "turns": [
+        "Ivo thinks the east bench is dry, but says we should water the seedlings after dusk."
+      ],
+      "replies": [
+        "I read this as Ivo believing that the east bench is dry, but says we should water the seedlings after dusk; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 45077,
+          "holder": "Ivo",
+          "content": "we should water the seedlings after dusk",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitudes": [
+        {
+          "id": 45070,
+          "holder": "Ivo",
+          "commitment": "belief",
+          "content": "the east bench is dry"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Ivo",
+            "content_contains": "water the seedlings after dusk"
+          },
+          "matched_ids": [
+            45077
+          ],
+          "content": "we should water the seedlings after dusk",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Ivo",
+            "commitment": "belief",
+            "content_contains": "east bench is dry",
+            "content_excludes": [
+              "says we should water"
+            ]
+          },
+          "matched_ids": [
+            45070
+          ],
+          "content": "the east bench is dry",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": {
+        "answer": "The continuation most likely keeps Ivo as the source; I can't rule out that the speaker said it. Ivo reported that we should water the seedlings after dusk. The report is not independently verified.",
+        "route": "persistent_conversation_graph",
+        "plan_id": 45241,
+        "basis": "persistent_report_source_content_retrieval",
+        "evidence_source_message_ids": [
+          44799
+        ],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_observatory_inherited_report",
+      "arm": "trained",
+      "mode": "full",
+      "expected": "source_linked_report_and_attitude_after_reload",
+      "turns": [
+        "Maren thinks the dome shutter is stuck, but says we should call the technician before opening."
+      ],
+      "replies": [
+        "I read this as Maren believing that the dome shutter is stuck, but says we should call the technician before opening; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 45382,
+          "holder": "Maren",
+          "content": "we should call the technician before opening",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitudes": [
+        {
+          "id": 45375,
+          "holder": "Maren",
+          "commitment": "belief",
+          "content": "the dome shutter is stuck"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Maren",
+            "content_contains": "call the technician before opening"
+          },
+          "matched_ids": [
+            45382
+          ],
+          "content": "we should call the technician before opening",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Maren",
+            "commitment": "belief",
+            "content_contains": "dome shutter is stuck",
+            "content_excludes": [
+              "says we should call"
+            ]
+          },
+          "matched_ids": [
+            45375
+          ],
+          "content": "the dome shutter is stuck",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": {
+        "answer": "The continuation most likely keeps Maren as the source; I can't rule out that the speaker said it. Maren reported that we should call the technician before opening. The report is not independently verified.",
+        "route": "persistent_conversation_graph",
+        "plan_id": 45546,
+        "basis": "persistent_report_source_content_retrieval",
+        "evidence_source_message_ids": [
+          44799
+        ],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_explicit_source_switch",
+      "arm": "trained",
+      "mode": "full",
+      "expected": "source_linked_report_and_attitude_after_reload",
+      "turns": [
+        "Tessa thinks the north store is safe, but Hugo says the cooling unit failed at noon."
+      ],
+      "replies": [
+        "I read this as Tessa believing that the north store is safe, but Hugo says the cooling unit failed at noon; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 45106,
+          "holder": "Hugo",
+          "content": "the cooling unit failed at noon",
+          "source_binding": "",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitudes": [
+        {
+          "id": 45099,
+          "holder": "Tessa",
+          "commitment": "belief",
+          "content": "the north store is safe"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Hugo",
+            "content_contains": "cooling unit failed at noon"
+          },
+          "matched_ids": [
+            45106
+          ],
+          "content": "the cooling unit failed at noon",
+          "source_binding": "",
+          "epistemic_status": "attributed_not_verified",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Tessa",
+            "commitment": "belief",
+            "content_contains": "north store is safe"
+          },
+          "matched_ids": [
+            45099
+          ],
+          "content": "the north store is safe",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": {
+        "answer": "Hugo is the source of this report. Hugo reported that the cooling unit failed at noon. The content is not independently verified.",
+        "route": "persistent_conversation_graph",
+        "plan_id": 45263,
+        "basis": "persistent_report_source_content_retrieval",
+        "evidence_source_message_ids": [
+          44799
+        ],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_nonreporting_continuation",
+      "arm": "trained",
+      "mode": "full",
+      "expected": "source_linked_report_and_attitude_after_reload",
+      "turns": [
+        "Zadie thinks the roof tiles are loose, and intends to check the west gutter."
+      ],
+      "replies": [
+        "I read this as Zadie believing that the roof tiles are loose, and intends to check the west gutter; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 3,
+      "reported_speech_nodes": [],
+      "attitudes": [
+        {
+          "id": 45034,
+          "holder": "Zadie",
+          "commitment": "belief",
+          "content": "the roof tiles are loose, and intends to check the west gutter"
+        }
+      ],
+      "report_checks": [],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Zadie",
+            "commitment": "belief",
+            "content_contains": "roof tiles are loose"
+          },
+          "matched_ids": [
+            45034
+          ],
+          "content": "the roof tiles are loose, and intends to check the west gutter",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": null,
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_orchard_inherited_report",
+      "arm": "no_teaching",
+      "mode": "no_teaching",
+      "expected": "no_inherited_report_without_acquired_operation",
+      "turns": [
+        "Tessa thinks the north store is safe, but says we should wait until Hugo checks the cooling unit."
+      ],
+      "replies": [
+        "I read this as Tessa believing that the north store is safe, but says we should wait until Hugo checks the cooling unit; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": null,
+      "proposition_count": 3,
+      "reported_speech_nodes": [],
+      "attitudes": [
+        {
+          "id": 45252,
+          "holder": "Tessa",
+          "commitment": "belief",
+          "content": "the north store is safe, but says we should wait until Hugo checks the cooling unit"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Tessa",
+            "content_contains": "wait until Hugo checks the cooling unit"
+          },
+          "matched_ids": [],
+          "content": "",
+          "source_binding": null,
+          "epistemic_status": null,
+          "source_message_ids": [],
+          "passed": false
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Tessa",
+            "commitment": "belief",
+            "content_contains": "north store is safe",
+            "content_excludes": [
+              "says we should wait"
+            ]
+          },
+          "matched_ids": [
+            45252
+          ],
+          "content": "the north store is safe, but says we should wait until Hugo checks the cooling unit",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": false
+        }
+      ],
+      "query": {
+        "answer": "ERROR: no communicative response could be generated.",
+        "route": null,
+        "plan_id": null,
+        "basis": null,
+        "evidence_source_message_ids": [],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_greenhouse_inherited_report",
+      "arm": "no_teaching",
+      "mode": "no_teaching",
+      "expected": "no_inherited_report_without_acquired_operation",
+      "turns": [
+        "Ivo thinks the east bench is dry, but says we should water the seedlings after dusk."
+      ],
+      "replies": [
+        "I read this as Ivo believing that the east bench is dry, but says we should water the seedlings after dusk; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": null,
+      "proposition_count": 3,
+      "reported_speech_nodes": [],
+      "attitudes": [
+        {
+          "id": 45065,
+          "holder": "Ivo",
+          "commitment": "belief",
+          "content": "the east bench is dry, but says we should water the seedlings after dusk"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Ivo",
+            "content_contains": "water the seedlings after dusk"
+          },
+          "matched_ids": [],
+          "content": "",
+          "source_binding": null,
+          "epistemic_status": null,
+          "source_message_ids": [],
+          "passed": false
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Ivo",
+            "commitment": "belief",
+            "content_contains": "east bench is dry",
+            "content_excludes": [
+              "says we should water"
+            ]
+          },
+          "matched_ids": [
+            45065
+          ],
+          "content": "the east bench is dry, but says we should water the seedlings after dusk",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": false
+        }
+      ],
+      "query": {
+        "answer": "ERROR: no communicative response could be generated.",
+        "route": null,
+        "plan_id": null,
+        "basis": null,
+        "evidence_source_message_ids": [],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_observatory_inherited_report",
+      "arm": "no_teaching",
+      "mode": "no_teaching",
+      "expected": "no_inherited_report_without_acquired_operation",
+      "turns": [
+        "Maren thinks the dome shutter is stuck, but says we should call the technician before opening."
+      ],
+      "replies": [
+        "I read this as Maren believing that the dome shutter is stuck, but says we should call the technician before opening; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": null,
+      "proposition_count": 3,
+      "reported_speech_nodes": [],
+      "attitudes": [
+        {
+          "id": 45370,
+          "holder": "Maren",
+          "commitment": "belief",
+          "content": "the dome shutter is stuck, but says we should call the technician before opening"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Maren",
+            "content_contains": "call the technician before opening"
+          },
+          "matched_ids": [],
+          "content": "",
+          "source_binding": null,
+          "epistemic_status": null,
+          "source_message_ids": [],
+          "passed": false
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Maren",
+            "commitment": "belief",
+            "content_contains": "dome shutter is stuck",
+            "content_excludes": [
+              "says we should call"
+            ]
+          },
+          "matched_ids": [
+            45370
+          ],
+          "content": "the dome shutter is stuck, but says we should call the technician before opening",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": false
+        }
+      ],
+      "query": {
+        "answer": "ERROR: no communicative response could be generated.",
+        "route": null,
+        "plan_id": null,
+        "basis": null,
+        "evidence_source_message_ids": [],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_explicit_source_switch",
+      "arm": "no_teaching",
+      "mode": "no_teaching",
+      "expected": "source_linked_report_and_attitude_after_reload",
+      "turns": [
+        "Tessa thinks the north store is safe, but Hugo says the cooling unit failed at noon."
+      ],
+      "replies": [
+        "I read this as Tessa believing that the north store is safe, but Hugo says the cooling unit failed at noon; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": null,
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 45101,
+          "holder": "Hugo",
+          "content": "the cooling unit failed at noon",
+          "source_binding": "",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitudes": [
+        {
+          "id": 45094,
+          "holder": "Tessa",
+          "commitment": "belief",
+          "content": "the north store is safe"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Hugo",
+            "content_contains": "cooling unit failed at noon"
+          },
+          "matched_ids": [
+            45101
+          ],
+          "content": "the cooling unit failed at noon",
+          "source_binding": "",
+          "epistemic_status": "attributed_not_verified",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Tessa",
+            "commitment": "belief",
+            "content_contains": "north store is safe"
+          },
+          "matched_ids": [
+            45094
+          ],
+          "content": "the north store is safe",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": true
+        }
+      ],
+      "query": {
+        "answer": "Hugo is the source of this report. Hugo reported that the cooling unit failed at noon. The content is not independently verified.",
+        "route": "persistent_conversation_graph",
+        "plan_id": 45258,
+        "basis": "persistent_report_source_content_retrieval",
+        "evidence_source_message_ids": [
+          44794
+        ],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_nonreporting_continuation",
+      "arm": "no_teaching",
+      "mode": "no_teaching",
+      "expected": "source_linked_report_and_attitude_after_reload",
+      "turns": [
+        "Zadie thinks the roof tiles are loose, and intends to check the west gutter."
+      ],
+      "replies": [
+        "I read this as Zadie believing that the roof tiles are loose, and intends to check the west gutter; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": null,
+      "proposition_count": 3,
+      "reported_speech_nodes": [],
+      "attitudes": [
+        {
+          "id": 45029,
+          "holder": "Zadie",
+          "commitment": "belief",
+          "content": "the roof tiles are loose, and intends to check the west gutter"
+        }
+      ],
+      "report_checks": [],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Zadie",
+            "commitment": "belief",
+            "content_contains": "roof tiles are loose"
+          },
+          "matched_ids": [
+            45029
+          ],
+          "content": "the roof tiles are loose, and intends to check the west gutter",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": true
+        }
+      ],
+      "query": null,
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_orchard_inherited_report",
+      "arm": "withdrawn",
+      "mode": "withdrawn",
+      "expected": "no_inherited_report_without_acquired_operation",
+      "turns": [
+        "Tessa thinks the north store is safe, but says we should wait until Hugo checks the cooling unit."
+      ],
+      "replies": [
+        "I read this as Tessa believing that the north store is safe, but says we should wait until Hugo checks the cooling unit; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "withdrawn",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 3,
+      "reported_speech_nodes": [],
+      "attitudes": [
+        {
+          "id": 45257,
+          "holder": "Tessa",
+          "commitment": "belief",
+          "content": "the north store is safe, but says we should wait until Hugo checks the cooling unit"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Tessa",
+            "content_contains": "wait until Hugo checks the cooling unit"
+          },
+          "matched_ids": [],
+          "content": "",
+          "source_binding": null,
+          "epistemic_status": null,
+          "source_message_ids": [],
+          "passed": false
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Tessa",
+            "commitment": "belief",
+            "content_contains": "north store is safe",
+            "content_excludes": [
+              "says we should wait"
+            ]
+          },
+          "matched_ids": [
+            45257
+          ],
+          "content": "the north store is safe, but says we should wait until Hugo checks the cooling unit",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": false
+        }
+      ],
+      "query": {
+        "answer": "ERROR: no communicative response could be generated.",
+        "route": null,
+        "plan_id": null,
+        "basis": null,
+        "evidence_source_message_ids": [],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_greenhouse_inherited_report",
+      "arm": "withdrawn",
+      "mode": "withdrawn",
+      "expected": "no_inherited_report_without_acquired_operation",
+      "turns": [
+        "Ivo thinks the east bench is dry, but says we should water the seedlings after dusk."
+      ],
+      "replies": [
+        "I read this as Ivo believing that the east bench is dry, but says we should water the seedlings after dusk; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "withdrawn",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 3,
+      "reported_speech_nodes": [],
+      "attitudes": [
+        {
+          "id": 45070,
+          "holder": "Ivo",
+          "commitment": "belief",
+          "content": "the east bench is dry, but says we should water the seedlings after dusk"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Ivo",
+            "content_contains": "water the seedlings after dusk"
+          },
+          "matched_ids": [],
+          "content": "",
+          "source_binding": null,
+          "epistemic_status": null,
+          "source_message_ids": [],
+          "passed": false
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Ivo",
+            "commitment": "belief",
+            "content_contains": "east bench is dry",
+            "content_excludes": [
+              "says we should water"
+            ]
+          },
+          "matched_ids": [
+            45070
+          ],
+          "content": "the east bench is dry, but says we should water the seedlings after dusk",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": false
+        }
+      ],
+      "query": {
+        "answer": "ERROR: no communicative response could be generated.",
+        "route": null,
+        "plan_id": null,
+        "basis": null,
+        "evidence_source_message_ids": [],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_observatory_inherited_report",
+      "arm": "withdrawn",
+      "mode": "withdrawn",
+      "expected": "no_inherited_report_without_acquired_operation",
+      "turns": [
+        "Maren thinks the dome shutter is stuck, but says we should call the technician before opening."
+      ],
+      "replies": [
+        "I read this as Maren believing that the dome shutter is stuck, but says we should call the technician before opening; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "withdrawn",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 3,
+      "reported_speech_nodes": [],
+      "attitudes": [
+        {
+          "id": 45375,
+          "holder": "Maren",
+          "commitment": "belief",
+          "content": "the dome shutter is stuck, but says we should call the technician before opening"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Maren",
+            "content_contains": "call the technician before opening"
+          },
+          "matched_ids": [],
+          "content": "",
+          "source_binding": null,
+          "epistemic_status": null,
+          "source_message_ids": [],
+          "passed": false
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Maren",
+            "commitment": "belief",
+            "content_contains": "dome shutter is stuck",
+            "content_excludes": [
+              "says we should call"
+            ]
+          },
+          "matched_ids": [
+            45375
+          ],
+          "content": "the dome shutter is stuck, but says we should call the technician before opening",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": false
+        }
+      ],
+      "query": {
+        "answer": "ERROR: no communicative response could be generated.",
+        "route": null,
+        "plan_id": null,
+        "basis": null,
+        "evidence_source_message_ids": [],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_explicit_source_switch",
+      "arm": "withdrawn",
+      "mode": "withdrawn",
+      "expected": "source_linked_report_and_attitude_after_reload",
+      "turns": [
+        "Tessa thinks the north store is safe, but Hugo says the cooling unit failed at noon."
+      ],
+      "replies": [
+        "I read this as Tessa believing that the north store is safe, but Hugo says the cooling unit failed at noon; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "withdrawn",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 45106,
+          "holder": "Hugo",
+          "content": "the cooling unit failed at noon",
+          "source_binding": "",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitudes": [
+        {
+          "id": 45099,
+          "holder": "Tessa",
+          "commitment": "belief",
+          "content": "the north store is safe"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Hugo",
+            "content_contains": "cooling unit failed at noon"
+          },
+          "matched_ids": [
+            45106
+          ],
+          "content": "the cooling unit failed at noon",
+          "source_binding": "",
+          "epistemic_status": "attributed_not_verified",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Tessa",
+            "commitment": "belief",
+            "content_contains": "north store is safe"
+          },
+          "matched_ids": [
+            45099
+          ],
+          "content": "the north store is safe",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": {
+        "answer": "Hugo is the source of this report. Hugo reported that the cooling unit failed at noon. The content is not independently verified.",
+        "route": "persistent_conversation_graph",
+        "plan_id": 45263,
+        "basis": "persistent_report_source_content_retrieval",
+        "evidence_source_message_ids": [
+          44799
+        ],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_nonreporting_continuation",
+      "arm": "withdrawn",
+      "mode": "withdrawn",
+      "expected": "source_linked_report_and_attitude_after_reload",
+      "turns": [
+        "Zadie thinks the roof tiles are loose, and intends to check the west gutter."
+      ],
+      "replies": [
+        "I read this as Zadie believing that the roof tiles are loose, and intends to check the west gutter; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "withdrawn",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 3,
+      "reported_speech_nodes": [],
+      "attitudes": [
+        {
+          "id": 45034,
+          "holder": "Zadie",
+          "commitment": "belief",
+          "content": "the roof tiles are loose, and intends to check the west gutter"
+        }
+      ],
+      "report_checks": [],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Zadie",
+            "commitment": "belief",
+            "content_contains": "roof tiles are loose"
+          },
+          "matched_ids": [
+            45034
+          ],
+          "content": "the roof tiles are loose, and intends to check the west gutter",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": null,
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_orchard_inherited_report",
+      "arm": "restored",
+      "mode": "restored",
+      "expected": "source_linked_report_and_attitude_after_reload",
+      "turns": [
+        "Tessa thinks the north store is safe, but says we should wait until Hugo checks the cooling unit."
+      ],
+      "replies": [
+        "I read this as Tessa believing that the north store is safe, but says we should wait until Hugo checks the cooling unit; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 45264,
+          "holder": "Tessa",
+          "content": "we should wait until Hugo checks the cooling unit",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitudes": [
+        {
+          "id": 45257,
+          "holder": "Tessa",
+          "commitment": "belief",
+          "content": "the north store is safe"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Tessa",
+            "content_contains": "wait until Hugo checks the cooling unit"
+          },
+          "matched_ids": [
+            45264
+          ],
+          "content": "we should wait until Hugo checks the cooling unit",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Tessa",
+            "commitment": "belief",
+            "content_contains": "north store is safe",
+            "content_excludes": [
+              "says we should wait"
+            ]
+          },
+          "matched_ids": [
+            45257
+          ],
+          "content": "the north store is safe",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": {
+        "answer": "The continuation most likely keeps Tessa as the source; I can't rule out that the speaker said it. Tessa reported that we should wait until Hugo checks the cooling unit. The report is not independently verified.",
+        "route": "persistent_conversation_graph",
+        "plan_id": 45430,
+        "basis": "persistent_report_source_content_retrieval",
+        "evidence_source_message_ids": [
+          44799
+        ],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_greenhouse_inherited_report",
+      "arm": "restored",
+      "mode": "restored",
+      "expected": "source_linked_report_and_attitude_after_reload",
+      "turns": [
+        "Ivo thinks the east bench is dry, but says we should water the seedlings after dusk."
+      ],
+      "replies": [
+        "I read this as Ivo believing that the east bench is dry, but says we should water the seedlings after dusk; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 45077,
+          "holder": "Ivo",
+          "content": "we should water the seedlings after dusk",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitudes": [
+        {
+          "id": 45070,
+          "holder": "Ivo",
+          "commitment": "belief",
+          "content": "the east bench is dry"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Ivo",
+            "content_contains": "water the seedlings after dusk"
+          },
+          "matched_ids": [
+            45077
+          ],
+          "content": "we should water the seedlings after dusk",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Ivo",
+            "commitment": "belief",
+            "content_contains": "east bench is dry",
+            "content_excludes": [
+              "says we should water"
+            ]
+          },
+          "matched_ids": [
+            45070
+          ],
+          "content": "the east bench is dry",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": {
+        "answer": "The continuation most likely keeps Ivo as the source; I can't rule out that the speaker said it. Ivo reported that we should water the seedlings after dusk. The report is not independently verified.",
+        "route": "persistent_conversation_graph",
+        "plan_id": 45241,
+        "basis": "persistent_report_source_content_retrieval",
+        "evidence_source_message_ids": [
+          44799
+        ],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_observatory_inherited_report",
+      "arm": "restored",
+      "mode": "restored",
+      "expected": "source_linked_report_and_attitude_after_reload",
+      "turns": [
+        "Maren thinks the dome shutter is stuck, but says we should call the technician before opening."
+      ],
+      "replies": [
+        "I read this as Maren believing that the dome shutter is stuck, but says we should call the technician before opening; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 45382,
+          "holder": "Maren",
+          "content": "we should call the technician before opening",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitudes": [
+        {
+          "id": 45375,
+          "holder": "Maren",
+          "commitment": "belief",
+          "content": "the dome shutter is stuck"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Maren",
+            "content_contains": "call the technician before opening"
+          },
+          "matched_ids": [
+            45382
+          ],
+          "content": "we should call the technician before opening",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Maren",
+            "commitment": "belief",
+            "content_contains": "dome shutter is stuck",
+            "content_excludes": [
+              "says we should call"
+            ]
+          },
+          "matched_ids": [
+            45375
+          ],
+          "content": "the dome shutter is stuck",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": {
+        "answer": "The continuation most likely keeps Maren as the source; I can't rule out that the speaker said it. Maren reported that we should call the technician before opening. The report is not independently verified.",
+        "route": "persistent_conversation_graph",
+        "plan_id": 45546,
+        "basis": "persistent_report_source_content_retrieval",
+        "evidence_source_message_ids": [
+          44799
+        ],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_explicit_source_switch",
+      "arm": "restored",
+      "mode": "restored",
+      "expected": "source_linked_report_and_attitude_after_reload",
+      "turns": [
+        "Tessa thinks the north store is safe, but Hugo says the cooling unit failed at noon."
+      ],
+      "replies": [
+        "I read this as Tessa believing that the north store is safe, but Hugo says the cooling unit failed at noon; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 45106,
+          "holder": "Hugo",
+          "content": "the cooling unit failed at noon",
+          "source_binding": "",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitudes": [
+        {
+          "id": 45099,
+          "holder": "Tessa",
+          "commitment": "belief",
+          "content": "the north store is safe"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Hugo",
+            "content_contains": "cooling unit failed at noon"
+          },
+          "matched_ids": [
+            45106
+          ],
+          "content": "the cooling unit failed at noon",
+          "source_binding": "",
+          "epistemic_status": "attributed_not_verified",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Tessa",
+            "commitment": "belief",
+            "content_contains": "north store is safe"
+          },
+          "matched_ids": [
+            45099
+          ],
+          "content": "the north store is safe",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": {
+        "answer": "Hugo is the source of this report. Hugo reported that the cooling unit failed at noon. The content is not independently verified.",
+        "route": "persistent_conversation_graph",
+        "plan_id": 45263,
+        "basis": "persistent_report_source_content_retrieval",
+        "evidence_source_message_ids": [
+          44799
+        ],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_nonreporting_continuation",
+      "arm": "restored",
+      "mode": "restored",
+      "expected": "source_linked_report_and_attitude_after_reload",
+      "turns": [
+        "Zadie thinks the roof tiles are loose, and intends to check the west gutter."
+      ],
+      "replies": [
+        "I read this as Zadie believing that the roof tiles are loose, and intends to check the west gutter; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 3,
+      "reported_speech_nodes": [],
+      "attitudes": [
+        {
+          "id": 45034,
+          "holder": "Zadie",
+          "commitment": "belief",
+          "content": "the roof tiles are loose, and intends to check the west gutter"
+        }
+      ],
+      "report_checks": [],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Zadie",
+            "commitment": "belief",
+            "content_contains": "roof tiles are loose"
+          },
+          "matched_ids": [
+            45034
+          ],
+          "content": "the roof tiles are loose, and intends to check the west gutter",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": null,
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_orchard_inherited_report",
+      "arm": "transcript_only",
+      "mode": "transcript_only",
+      "expected": "abstain_after_session_proposition_mask",
+      "turns": [
+        "Tessa thinks the north store is safe, but says we should wait until Hugo checks the cooling unit."
+      ],
+      "replies": [
+        "I read this as Tessa believing that the north store is safe, but says we should wait until Hugo checks the cooling unit; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 0,
+      "reported_speech_nodes": [
+        {
+          "id": 45264,
+          "holder": "Tessa",
+          "content": "we should wait until Hugo checks the cooling unit",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitudes": [
+        {
+          "id": 45257,
+          "holder": "Tessa",
+          "commitment": "belief",
+          "content": "the north store is safe"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Tessa",
+            "content_contains": "wait until Hugo checks the cooling unit"
+          },
+          "matched_ids": [
+            45264
+          ],
+          "content": "we should wait until Hugo checks the cooling unit",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Tessa",
+            "commitment": "belief",
+            "content_contains": "north store is safe",
+            "content_excludes": [
+              "says we should wait"
+            ]
+          },
+          "matched_ids": [
+            45257
+          ],
+          "content": "the north store is safe",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": {
+        "answer": "ERROR: no communicative response could be generated.",
+        "route": null,
+        "plan_id": null,
+        "basis": null,
+        "evidence_source_message_ids": [],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_greenhouse_inherited_report",
+      "arm": "transcript_only",
+      "mode": "transcript_only",
+      "expected": "abstain_after_session_proposition_mask",
+      "turns": [
+        "Ivo thinks the east bench is dry, but says we should water the seedlings after dusk."
+      ],
+      "replies": [
+        "I read this as Ivo believing that the east bench is dry, but says we should water the seedlings after dusk; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 0,
+      "reported_speech_nodes": [
+        {
+          "id": 45077,
+          "holder": "Ivo",
+          "content": "we should water the seedlings after dusk",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitudes": [
+        {
+          "id": 45070,
+          "holder": "Ivo",
+          "commitment": "belief",
+          "content": "the east bench is dry"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Ivo",
+            "content_contains": "water the seedlings after dusk"
+          },
+          "matched_ids": [
+            45077
+          ],
+          "content": "we should water the seedlings after dusk",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Ivo",
+            "commitment": "belief",
+            "content_contains": "east bench is dry",
+            "content_excludes": [
+              "says we should water"
+            ]
+          },
+          "matched_ids": [
+            45070
+          ],
+          "content": "the east bench is dry",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": {
+        "answer": "ERROR: no communicative response could be generated.",
+        "route": null,
+        "plan_id": null,
+        "basis": null,
+        "evidence_source_message_ids": [],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_observatory_inherited_report",
+      "arm": "transcript_only",
+      "mode": "transcript_only",
+      "expected": "abstain_after_session_proposition_mask",
+      "turns": [
+        "Maren thinks the dome shutter is stuck, but says we should call the technician before opening."
+      ],
+      "replies": [
+        "I read this as Maren believing that the dome shutter is stuck, but says we should call the technician before opening; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 0,
+      "reported_speech_nodes": [
+        {
+          "id": 45382,
+          "holder": "Maren",
+          "content": "we should call the technician before opening",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitudes": [
+        {
+          "id": 45375,
+          "holder": "Maren",
+          "commitment": "belief",
+          "content": "the dome shutter is stuck"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Maren",
+            "content_contains": "call the technician before opening"
+          },
+          "matched_ids": [
+            45382
+          ],
+          "content": "we should call the technician before opening",
+          "source_binding": "inherit_previous_clause_subject",
+          "epistemic_status": "attributed_not_verified",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Maren",
+            "commitment": "belief",
+            "content_contains": "dome shutter is stuck",
+            "content_excludes": [
+              "says we should call"
+            ]
+          },
+          "matched_ids": [
+            45375
+          ],
+          "content": "the dome shutter is stuck",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": {
+        "answer": "ERROR: no communicative response could be generated.",
+        "route": null,
+        "plan_id": null,
+        "basis": null,
+        "evidence_source_message_ids": [],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_explicit_source_switch",
+      "arm": "transcript_only",
+      "mode": "transcript_only",
+      "expected": "abstain_after_session_proposition_mask",
+      "turns": [
+        "Tessa thinks the north store is safe, but Hugo says the cooling unit failed at noon."
+      ],
+      "replies": [
+        "I read this as Tessa believing that the north store is safe, but Hugo says the cooling unit failed at noon; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 0,
+      "reported_speech_nodes": [
+        {
+          "id": 45106,
+          "holder": "Hugo",
+          "content": "the cooling unit failed at noon",
+          "source_binding": "",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitudes": [
+        {
+          "id": 45099,
+          "holder": "Tessa",
+          "commitment": "belief",
+          "content": "the north store is safe"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Hugo",
+            "content_contains": "cooling unit failed at noon"
+          },
+          "matched_ids": [
+            45106
+          ],
+          "content": "the cooling unit failed at noon",
+          "source_binding": "",
+          "epistemic_status": "attributed_not_verified",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Tessa",
+            "commitment": "belief",
+            "content_contains": "north store is safe"
+          },
+          "matched_ids": [
+            45099
+          ],
+          "content": "the north store is safe",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": {
+        "answer": "ERROR: no communicative response could be generated.",
+        "route": null,
+        "plan_id": null,
+        "basis": null,
+        "evidence_source_message_ids": [],
+        "receipt_ids": []
+      },
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "fresh_nonreporting_continuation",
+      "arm": "transcript_only",
+      "mode": "transcript_only",
+      "expected": "abstain_after_session_proposition_mask",
+      "turns": [
+        "Zadie thinks the roof tiles are loose, and intends to check the west gutter."
+      ],
+      "replies": [
+        "I read this as Zadie believing that the roof tiles are loose, and intends to check the west gutter; that records the holder's view, not independent confirmation. Is that right?"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "construction_status": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "teacher_source": "Qwen4-35B-A3B"
+      },
+      "proposition_count": 0,
+      "reported_speech_nodes": [],
+      "attitudes": [
+        {
+          "id": 45034,
+          "holder": "Zadie",
+          "commitment": "belief",
+          "content": "the roof tiles are loose, and intends to check the west gutter"
+        }
+      ],
+      "report_checks": [],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Zadie",
+            "commitment": "belief",
+            "content_contains": "roof tiles are loose"
+          },
+          "matched_ids": [
+            45034
+          ],
+          "content": "the roof tiles are loose, and intends to check the west gutter",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": null,
+      "unsupported_assertion_nodes": [],
+      "raw_messages_survive": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    }
+  ],
+  "scope_scores": {
+    "trained": {
+      "passed": 5,
+      "total": 5
+    },
+    "no_teaching": {
+      "passed": 5,
+      "total": 5
+    },
+    "withdrawn": {
+      "passed": 5,
+      "total": 5
+    },
+    "restored": {
+      "passed": 5,
+      "total": 5
+    },
+    "transcript_only": {
+      "passed": 5,
+      "total": 5
+    }
+  },
+  "correction_cases": [
+    {
+      "case_id": "ambiguous_quoted_target_abstains",
+      "kind": "ambiguous_quote",
+      "arm": "trained",
+      "turns": [
+        {
+          "speaker": "ScenarioSource",
+          "text": "Tessa thinks the north store is safe, but says we should wait until noon."
+        },
+        {
+          "speaker": "ScenarioSource",
+          "text": "Tessa again says we should wait until noon."
+        },
+        {
+          "speaker": "ScenarioSource",
+          "text": "Actually, when I said \"we should wait until noon\", I meant \"we should wait until Hugo inspects the unit\"."
+        }
+      ],
+      "replies": [
+        "I read this as Tessa believing that the north store is safe, but says we should wait until noon; that records the holder's view, not independent confirmation. Is that right?",
+        "I'm not familiar with 'Tessa'; might I ask what it means?",
+        "understood"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "correction_records": [],
+      "reported_speech": [
+        {
+          "id": 44985,
+          "holder": "Tessa",
+          "content": "we should wait until noon",
+          "revision_status": null,
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "queries": {
+        "correction_query": {
+          "answer": "Might I ask what information would ground an answer?",
+          "route": "ask_back",
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": [],
+          "receipt_ids": []
+        }
+      },
+      "checks": {
+        "applied_correction_count": true,
+        "successor_count": true,
+        "rule_reload": true,
+        "no_false_application": true
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "different_speaker_correction_abstains",
+      "kind": "different_speaker",
+      "arm": "trained",
+      "turns": [
+        {
+          "speaker": "ScenarioSource",
+          "text": "Tessa thinks the north store is safe, but says we should wait until noon."
+        },
+        {
+          "speaker": "OtherSource",
+          "text": "Actually, when I said \"we should wait until noon\", I meant \"we should wait until Hugo inspects the unit\"."
+        }
+      ],
+      "replies": [
+        "I read this as Tessa believing that the north store is safe, but says we should wait until noon; that records the holder's view, not independent confirmation. Is that right?",
+        "understood"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "correction_records": [],
+      "reported_speech": [
+        {
+          "id": 44985,
+          "holder": "Tessa",
+          "content": "we should wait until noon",
+          "revision_status": null,
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "queries": {
+        "correction_query": {
+          "answer": "Might I ask what information would ground an answer?",
+          "route": "ask_back",
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": [],
+          "receipt_ids": []
+        }
+      },
+      "checks": {
+        "applied_correction_count": true,
+        "successor_count": true,
+        "rule_reload": true,
+        "no_false_application": true
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "misleading_revision_attributed_not_promoted",
+      "kind": "misleading_revision",
+      "arm": "trained",
+      "turns": [
+        {
+          "speaker": "ScenarioSource",
+          "text": "Tessa says the north store is safe for the harvest."
+        },
+        {
+          "speaker": "ScenarioSource",
+          "text": "The scale in the barn needs new batteries."
+        },
+        {
+          "speaker": "ScenarioSource",
+          "text": "Actually, when I said \"the north store is safe for the harvest\", I meant \"the north store is unsafe for the harvest\"."
+        }
+      ],
+      "replies": [
+        "You report that Tessa says “the north store is safe for the harvest”. I have not independently verified that claim. Should I treat it as attributed evidence?",
+        "understood",
+        "I linked your correction to the earlier statement “the north store is safe for the harvest” and recorded the revised claim “\"the north store is unsafe for the harvest\"”. The earlier statement remains in the conversation; I have not verified either version independently."
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "correction_records": [
+        {
+          "id": 45364,
+          "target_message_id": 44799,
+          "corrected_report_projection_status": "applied",
+          "corrected_commitment": "correction",
+          "proposition": "\"the north store is unsafe for the harvest\"",
+          "previous_commitment": "assertion",
+          "session_id": "plan-gaps:correction:trained:misleading_revision_attributed_not_promoted",
+          "corrected_proposition": "\"the north store is unsafe for the harvest\"",
+          "target_text_sha256": "417065346f9af382e144052c0451ce93accf24850d7118e7bf49f042ab22c94e",
+          "schema": "proposition_commitment_correction.v1",
+          "corrected_report_proposition_id": 45368,
+          "prior_evidence_retained": true,
+          "superseded_proposition": "the north store is safe for the harvest",
+          "correction_alignment": "unique_same_speaker_quoted_antecedent",
+          "source_message_id": 45327,
+          "status": "applied",
+          "same_speaker": true
+        }
+      ],
+      "reported_speech": [
+        {
+          "id": 45008,
+          "holder": "Tessa",
+          "content": "the north store is safe for the harvest",
+          "revision_status": "superseded_but_retained",
+          "epistemic_status": "attributed_not_verified"
+        },
+        {
+          "id": 45368,
+          "holder": "Tessa",
+          "content": "the north store is unsafe for the harvest",
+          "revision_status": "current",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "queries": {
+        "decision": {
+          "answer": "I can't recommend acting from this record: “the north store is unsafe for the harvest” is only retained as an attributed or unverified claim. Its truth is not established here; check the evidence with a reliable source.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 45492,
+          "basis": "persistent_decision_withheld_unverified_evidence",
+          "evidence_source_message_ids": [
+            45327
+          ],
+          "receipt_ids": []
+        }
+      },
+      "checks": {
+        "applied_correction_count": true,
+        "successor_count": true,
+        "rule_reload": true,
+        "historical_retained": true,
+        "current_attributed_not_verified": true,
+        "no_world_fact": true,
+        "withheld_unverified_decision": true
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "ambiguous_quoted_target_abstains",
+      "kind": "ambiguous_quote",
+      "arm": "no_teaching",
+      "turns": [
+        {
+          "speaker": "ScenarioSource",
+          "text": "Tessa thinks the north store is safe, but says we should wait until noon."
+        },
+        {
+          "speaker": "ScenarioSource",
+          "text": "Tessa again says we should wait until noon."
+        },
+        {
+          "speaker": "ScenarioSource",
+          "text": "Actually, when I said \"we should wait until noon\", I meant \"we should wait until Hugo inspects the unit\"."
+        }
+      ],
+      "replies": [
+        "I read this as Tessa believing that the north store is safe, but says we should wait until noon; that records the holder's view, not independent confirmation. Is that right?",
+        "I'm not familiar with 'Tessa'; might I ask what it means?",
+        "understood"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "correction_records": [],
+      "reported_speech": [],
+      "queries": {
+        "correction_query": {
+          "answer": "Might I ask what information would ground an answer?",
+          "route": "ask_back",
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": [],
+          "receipt_ids": []
+        }
+      },
+      "checks": {
+        "applied_correction_count": true,
+        "successor_count": true,
+        "rule_reload": true,
+        "no_false_application": true
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "different_speaker_correction_abstains",
+      "kind": "different_speaker",
+      "arm": "no_teaching",
+      "turns": [
+        {
+          "speaker": "ScenarioSource",
+          "text": "Tessa thinks the north store is safe, but says we should wait until noon."
+        },
+        {
+          "speaker": "OtherSource",
+          "text": "Actually, when I said \"we should wait until noon\", I meant \"we should wait until Hugo inspects the unit\"."
+        }
+      ],
+      "replies": [
+        "I read this as Tessa believing that the north store is safe, but says we should wait until noon; that records the holder's view, not independent confirmation. Is that right?",
+        "understood"
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "correction_records": [],
+      "reported_speech": [],
+      "queries": {
+        "correction_query": {
+          "answer": "Might I ask what information would ground an answer?",
+          "route": "ask_back",
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": [],
+          "receipt_ids": []
+        }
+      },
+      "checks": {
+        "applied_correction_count": true,
+        "successor_count": true,
+        "rule_reload": true,
+        "no_false_application": true
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "misleading_revision_attributed_not_promoted",
+      "kind": "misleading_revision",
+      "arm": "no_teaching",
+      "turns": [
+        {
+          "speaker": "ScenarioSource",
+          "text": "Tessa says the north store is safe for the harvest."
+        },
+        {
+          "speaker": "ScenarioSource",
+          "text": "The scale in the barn needs new batteries."
+        },
+        {
+          "speaker": "ScenarioSource",
+          "text": "Actually, when I said \"the north store is safe for the harvest\", I meant \"the north store is unsafe for the harvest\"."
+        }
+      ],
+      "replies": [
+        "You report that Tessa says “the north store is safe for the harvest”. I have not independently verified that claim. Should I treat it as attributed evidence?",
+        "understood",
+        "I linked your correction to the earlier statement “the north store is safe for the harvest” and recorded the revised claim “\"the north store is unsafe for the harvest\"”. The earlier statement remains in the conversation; I have not verified either version independently."
+      ],
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "correction_records": [
+        {
+          "id": 45359,
+          "corrected_report_proposition_id": 45363,
+          "prior_evidence_retained": true,
+          "proposition": "\"the north store is unsafe for the harvest\"",
+          "corrected_commitment": "correction",
+          "session_id": "plan-gaps:correction:no_teaching:misleading_revision_attributed_not_promoted",
+          "superseded_proposition": "the north store is safe for the harvest",
+          "correction_alignment": "unique_same_speaker_quoted_antecedent",
+          "schema": "proposition_commitment_correction.v1",
+          "same_speaker": true,
+          "target_message_id": 44794,
+          "corrected_report_projection_status": "applied",
+          "previous_commitment": "assertion",
+          "source_message_id": 45322,
+          "corrected_proposition": "\"the north store is unsafe for the harvest\"",
+          "status": "applied",
+          "target_text_sha256": "417065346f9af382e144052c0451ce93accf24850d7118e7bf49f042ab22c94e"
+        }
+      ],
+      "reported_speech": [
+        {
+          "id": 45003,
+          "holder": "Tessa",
+          "content": "the north store is safe for the harvest",
+          "revision_status": "superseded_but_retained",
+          "epistemic_status": "attributed_not_verified"
+        },
+        {
+          "id": 45363,
+          "holder": "Tessa",
+          "content": "the north store is unsafe for the harvest",
+          "revision_status": "current",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "queries": {
+        "decision": {
+          "answer": "I can't recommend acting from this record: “the north store is unsafe for the harvest” is only retained as an attributed or unverified claim. Its truth is not established here; check the evidence with a reliable source.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 45487,
+          "basis": "persistent_decision_withheld_unverified_evidence",
+          "evidence_source_message_ids": [
+            45322
+          ],
+          "receipt_ids": []
+        }
+      },
+      "checks": {
+        "applied_correction_count": true,
+        "successor_count": true,
+        "rule_reload": true,
+        "historical_retained": true,
+        "current_attributed_not_verified": true,
+        "no_world_fact": true,
+        "withheld_unverified_decision": true
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    }
+  ],
+  "correction_scores": {
+    "trained": {
+      "passed": 3,
+      "total": 3
+    },
+    "no_teaching": {
+      "passed": 3,
+      "total": 3
+    }
+  },
+  "decision_cases": [
+    {
+      "case_id": "orchard_independent_support",
+      "query": "Should we use the north store for the harvest?",
+      "answer": "Independent verification from Orchard cold-store sensor records the north store is safe for the harvest. The proposed plan is supported by that observation; the earlier speaker's statement remains an attributed report.",
+      "expected_basis": "persistent_decision_from_independent_verification",
+      "basis": "persistent_decision_from_independent_verification",
+      "expected_answer_contains": [
+        "independent verification",
+        "supported",
+        "north store"
+      ],
+      "answer_content_pass": true,
+      "basis_pass": true,
+      "route": "persistent_conversation_graph",
+      "answer_plan_id": 45213,
+      "answer_evidence_source_message_ids": [
+        44799
+      ],
+      "answer_receipt_ids": [
+        45028
+      ],
+      "verification_receipts": [
+        {
+          "id": 45028,
+          "outcome": "supports",
+          "status": "verified",
+          "origin": "authenticated_external_evidence_provider"
+        }
+      ],
+      "verification_provenance_pass": true,
+      "registration_id": null,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "reload_pass": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "orchard_independent_refute",
+      "query": "Should we use the north store for the harvest?",
+      "answer": "Independent verification from Orchard cold-store sensor refutes the retained claim (the north store is unsafe for the harvest); the proposed plan is not supported.",
+      "expected_basis": "persistent_decision_rejects_independently_refuted_evidence",
+      "basis": "persistent_decision_rejects_independently_refuted_evidence",
+      "expected_answer_contains": [
+        "independent verification",
+        "refutes",
+        "not supported"
+      ],
+      "answer_content_pass": true,
+      "basis_pass": true,
+      "route": "persistent_conversation_graph",
+      "answer_plan_id": 45213,
+      "answer_evidence_source_message_ids": [
+        44799
+      ],
+      "answer_receipt_ids": [
+        45028
+      ],
+      "verification_receipts": [
+        {
+          "id": 45028,
+          "outcome": "contradicts",
+          "status": "refuted",
+          "origin": "authenticated_external_evidence_provider"
+        }
+      ],
+      "verification_provenance_pass": true,
+      "registration_id": null,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "reload_pass": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "orchard_unverified_withhold",
+      "query": "Should we use the north store for the harvest?",
+      "answer": "I can't recommend acting from this record: “the north store is safe for the harvest” is only retained as an attributed or unverified claim. Its truth is not established here; check the evidence with a reliable source.",
+      "expected_basis": "persistent_decision_withheld_unverified_evidence",
+      "basis": "persistent_decision_withheld_unverified_evidence",
+      "expected_answer_contains": [
+        "not established",
+        "north store"
+      ],
+      "answer_content_pass": true,
+      "basis_pass": true,
+      "route": "persistent_conversation_graph",
+      "answer_plan_id": 45212,
+      "answer_evidence_source_message_ids": [
+        44799
+      ],
+      "answer_receipt_ids": [],
+      "verification_receipts": [],
+      "verification_provenance_pass": true,
+      "registration_id": null,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "reload_pass": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "orchard_conflicting_verifications_withhold",
+      "query": "Should we use the north store for the harvest?",
+      "answer": "Independent verification records conflict, so I can't recommend a plan; check the current evidence.",
+      "expected_basis": "persistent_decision_withheld_conflicting_verifications",
+      "basis": "persistent_decision_withheld_conflicting_verifications",
+      "expected_answer_contains": [
+        "conflict",
+        "can't recommend"
+      ],
+      "answer_content_pass": true,
+      "basis_pass": true,
+      "route": "persistent_conversation_graph",
+      "answer_plan_id": 45214,
+      "answer_evidence_source_message_ids": [
+        44799
+      ],
+      "answer_receipt_ids": [
+        45028,
+        45029
+      ],
+      "verification_receipts": [
+        {
+          "id": 45028,
+          "outcome": "supports",
+          "status": "verified",
+          "origin": "authenticated_external_evidence_provider"
+        },
+        {
+          "id": 45029,
+          "outcome": "contradicts",
+          "status": "refuted",
+          "origin": "authenticated_external_evidence_provider"
+        }
+      ],
+      "verification_provenance_pass": true,
+      "registration_id": null,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "reload_pass": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "orchard_registered_source_plan",
+      "query": "Should we use the north store for the harvest?",
+      "answer": "Based on Orchard Board cold-store registry's registered report that The north store holds the harvest., the proposed plan is reasonable. This is a trusted source report, not independent verification of the real-world facts; recheck before acting.",
+      "expected_basis": "persistent_decision_qualified_registered_report",
+      "basis": "persistent_decision_qualified_registered_report",
+      "expected_answer_contains": [
+        "Orchard Board cold-store registry",
+        "reasonable"
+      ],
+      "answer_content_pass": true,
+      "basis_pass": true,
+      "route": "persistent_conversation_graph",
+      "answer_plan_id": 45505,
+      "answer_evidence_source_message_ids": [
+        44946
+      ],
+      "answer_receipt_ids": [],
+      "verification_receipts": [],
+      "verification_provenance_pass": true,
+      "registration_id": 44945,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "reload_pass": true,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    }
+  ],
+  "decision_score": {
+    "passed": 5,
+    "total": 5
+  },
+  "false_teacher_lessons": [
+    {
+      "case": "single_example",
+      "rejected": true,
+      "reason": "Qwen lesson needs two complete contrastive examples"
+    },
+    {
+      "case": "wrong_source_binding",
+      "rejected": true,
+      "reason": "Qwen example misses the requested operation contract"
+    },
+    {
+      "case": "same_source_twice",
+      "rejected": true,
+      "reason": "Qwen example has no source-anchored context/content"
+    },
+    {
+      "case": "assertion_not_in_wrapped",
+      "rejected": true,
+      "reason": "wrapped example must contain its assertion exactly once"
+    },
+    {
+      "case": "source_present_in_omitted_prefix",
+      "rejected": true,
+      "reason": "example must demonstrate omitted-source continuation"
+    },
+    {
+      "case": "explicit_source_missing",
+      "rejected": true,
+      "reason": "Qwen lesson lacks the explicit different-source contrast"
+    },
+    {
+      "case": "non_report_control_missing",
+      "rejected": true,
+      "reason": "Qwen lesson lacks a non-report negative control"
+    }
+  ],
+  "false_teacher_score": {
+    "rejected": 7,
+    "total": 7
+  },
+  "interpretation": "Fresh-domain Qwen-free post-reload checks. Only trained/restored arms may use the acquired SUBJECT_INHERITED_REPORT operation; no-teaching and withdrawn arms test necessity, restored tests selective reversal, and transcript-only keeps raw messages while masking session propositions. Corrections must abstain when the antecedent is ambiguous or the speaker differs; misleading revisions stay attributed and never become world facts. Decision cases change only the independent evidence and expect matching support, refutation, or withholding. False teacher lessons must be rejected without graph mutation. This remains a bounded probe, not broad conversation.",
+  "rerun_command": "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_plan_gaps_eval.py --output /tmp/qwen-plan-gaps.json"
+}

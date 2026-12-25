@@ -1,0 +1,477 @@
+{
+  "schema": "qwen_persistent_nested_scope_eval.v1",
+  "status": "completed",
+  "qwen_connected": false,
+  "cases": [
+    {
+      "id": "outer_denial_inner_doubt",
+      "statement": "Mara denies that Dev doubts the archive opens at nine.",
+      "outer": "denial",
+      "inner": "uncertainty",
+      "query": "What does Mara deny?",
+      "expected": "Dev doubts the archive opens at nine",
+      "outer_key": "DENIAL_ATTITUDE",
+      "false_query": "Does Mara believe the archive opens at nine?"
+    },
+    {
+      "id": "outer_doubt_inner_denial",
+      "statement": "Mara doubts that Dev denies the archive opens at nine.",
+      "outer": "uncertainty",
+      "inner": "denial",
+      "query": "What does Mara doubt?",
+      "expected": "Dev denies the archive opens at nine",
+      "outer_key": "UNCERTAIN_DOUBT",
+      "false_query": "Does Mara deny the archive opens at nine?"
+    }
+  ],
+  "manifest_sha256": "d0bee5e7fa614b73a81350899ebcf25b59eaa2dca178e990d620224a9a3b8f56",
+  "implementation_sha256": "fe88e8447680ad80b121e98bee69418c92c4397c84484dc98afa9c4fb9184246",
+  "dialogue_relation_learning_sha256": "36322fa88f118e5d5300312bf30f77813451e0c375f1611a0ef36da1cfc04873",
+  "adapter_sha256": "7153e71cc0f765067781e9fe3f305a0ee7b9fd950e3240433fa059b74b076677",
+  "wall_seconds": 17.17,
+  "results": [
+    {
+      "case_id": "outer_denial_inner_doubt",
+      "arm": "trained",
+      "expected_outcome": "preserve_reversed_nested_scope_and_withhold_world_fact",
+      "turns": [
+        {
+          "speaker": "Narrator",
+          "text": "Mara denies that Dev doubts the archive opens at nine.",
+          "reply": "I read this as Mara denies that Dev doubts that the archive opens at nine. This preserves the nested attitude scope; none of these attributed views independently establishes the underlying claim. Is that the intended reading?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "A ceramic mug is on the desk.",
+          "reply": "I heard you."
+        }
+      ],
+      "query": "What does Mara deny?",
+      "answer": "The retained claim is: Dev doubts the archive opens at nine. That is Mara's attributed view, not independent confirmation.",
+      "unknown_query": "When does the archive actually open?",
+      "unknown_answer": "I don't have an independently established time. The retained conversation only records attributed attitudes from Dev, Mara; those do not establish when the event occurred.",
+      "false_scope_query": "Does Mara believe the archive opens at nine?",
+      "false_scope_answer": "What information should I use to answer that?",
+      "observed_attitude_holders_before_reload": {
+        "Dev": "uncertainty",
+        "Mara": "denial"
+      },
+      "source_linked_query_message_ids": [
+        35951
+      ],
+      "retained_propositions_before_reload": 3,
+      "retained_propositions_after_reload": 3,
+      "checks": {
+        "nested_tree": true,
+        "answer": true,
+        "unknown_world_fact": true,
+        "no_outer_attitude_inference": true,
+        "full_nested_render": false
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "passed": false
+    },
+    {
+      "case_id": "outer_denial_inner_doubt",
+      "arm": "no_teaching",
+      "expected_outcome": "withhold_without_nested_scope_operation",
+      "turns": [
+        {
+          "speaker": "Narrator",
+          "text": "Mara denies that Dev doubts the archive opens at nine.",
+          "reply": "I don't know 'Mara' — what does it mean?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "A ceramic mug is on the desk.",
+          "reply": "I heard you."
+        }
+      ],
+      "query": "What does Mara deny?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "unknown_query": "When does the archive actually open?",
+      "unknown_answer": "What information should I use to answer that?",
+      "false_scope_query": "Does Mara believe the archive opens at nine?",
+      "false_scope_answer": "What information should I use to answer that?",
+      "observed_attitude_holders_before_reload": {},
+      "source_linked_query_message_ids": [],
+      "retained_propositions_before_reload": 0,
+      "retained_propositions_after_reload": 0,
+      "checks": {
+        "nested_tree": false,
+        "answer": false,
+        "unknown_world_fact": false,
+        "no_outer_attitude_inference": false,
+        "full_nested_render": false
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_reload": 556,
+      "rules_after_reload": 556,
+      "passed": true
+    },
+    {
+      "case_id": "outer_denial_inner_doubt",
+      "arm": "withdrawn",
+      "expected_outcome": "withhold_without_nested_scope_operation",
+      "turns": [
+        {
+          "speaker": "Narrator",
+          "text": "Mara denies that Dev doubts the archive opens at nine.",
+          "reply": "I don't know 'Mara' — what does it mean?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "A ceramic mug is on the desk.",
+          "reply": "I heard you."
+        }
+      ],
+      "query": "What does Mara deny?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "unknown_query": "When does the archive actually open?",
+      "unknown_answer": "What information should I use to answer that?",
+      "false_scope_query": "Does Mara believe the archive opens at nine?",
+      "false_scope_answer": "What information should I use to answer that?",
+      "observed_attitude_holders_before_reload": {},
+      "source_linked_query_message_ids": [],
+      "retained_propositions_before_reload": 0,
+      "retained_propositions_after_reload": 0,
+      "checks": {
+        "nested_tree": false,
+        "answer": false,
+        "unknown_world_fact": false,
+        "no_outer_attitude_inference": false,
+        "full_nested_render": false
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "passed": true
+    },
+    {
+      "case_id": "outer_denial_inner_doubt",
+      "arm": "restored",
+      "expected_outcome": "preserve_reversed_nested_scope_and_withhold_world_fact",
+      "turns": [
+        {
+          "speaker": "Narrator",
+          "text": "Mara denies that Dev doubts the archive opens at nine.",
+          "reply": "I read this as Mara denies that Dev doubts that the archive opens at nine. This preserves the nested attitude scope; none of these attributed views independently establishes the underlying claim. Is that the intended reading?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "A ceramic mug is on the desk.",
+          "reply": "I heard you."
+        }
+      ],
+      "query": "What does Mara deny?",
+      "answer": "The retained claim is: Dev doubts the archive opens at nine. That is Mara's attributed view, not independent confirmation.",
+      "unknown_query": "When does the archive actually open?",
+      "unknown_answer": "I don't have an independently established time. The retained conversation only records attributed attitudes from Dev, Mara; those do not establish when the event occurred.",
+      "false_scope_query": "Does Mara believe the archive opens at nine?",
+      "false_scope_answer": "What information should I use to answer that?",
+      "observed_attitude_holders_before_reload": {
+        "Dev": "uncertainty",
+        "Mara": "denial"
+      },
+      "source_linked_query_message_ids": [
+        35951
+      ],
+      "retained_propositions_before_reload": 3,
+      "retained_propositions_after_reload": 3,
+      "checks": {
+        "nested_tree": true,
+        "answer": true,
+        "unknown_world_fact": true,
+        "no_outer_attitude_inference": true,
+        "full_nested_render": false
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "passed": false
+    },
+    {
+      "case_id": "outer_denial_inner_doubt",
+      "arm": "transcript_only",
+      "expected_outcome": "withhold_without_nested_scope_operation",
+      "turns": [
+        {
+          "speaker": "Narrator",
+          "text": "Mara denies that Dev doubts the archive opens at nine.",
+          "reply": "I read this as Mara denies that Dev doubts that the archive opens at nine. This preserves the nested attitude scope; none of these attributed views independently establishes the underlying claim. Is that the intended reading?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "A ceramic mug is on the desk.",
+          "reply": "I heard you."
+        }
+      ],
+      "query": "What does Mara deny?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "unknown_query": "When does the archive actually open?",
+      "unknown_answer": "What information should I use to answer that?",
+      "false_scope_query": "Does Mara believe the archive opens at nine?",
+      "false_scope_answer": "What information should I use to answer that?",
+      "observed_attitude_holders_before_reload": {
+        "": null
+      },
+      "source_linked_query_message_ids": [],
+      "retained_propositions_before_reload": 3,
+      "retained_propositions_after_reload": 0,
+      "checks": {
+        "nested_tree": false,
+        "answer": false,
+        "unknown_world_fact": false,
+        "no_outer_attitude_inference": false,
+        "full_nested_render": false
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "passed": true
+    },
+    {
+      "case_id": "outer_doubt_inner_denial",
+      "arm": "trained",
+      "expected_outcome": "preserve_reversed_nested_scope_and_withhold_world_fact",
+      "turns": [
+        {
+          "speaker": "Narrator",
+          "text": "Mara doubts that Dev denies the archive opens at nine.",
+          "reply": "I read this as Mara doubts that Dev denies that the archive opens at nine. This preserves the nested attitude scope; none of these attributed views independently establishes the underlying claim. Is that the intended reading?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "A ceramic mug is on the desk.",
+          "reply": "I heard you."
+        }
+      ],
+      "query": "What does Mara doubt?",
+      "answer": "The retained claim is: Dev denies the archive opens at nine. That is Mara's attributed view, not independent confirmation.",
+      "unknown_query": "When does the archive actually open?",
+      "unknown_answer": "I don't have an independently established time. The retained conversation only records attributed attitudes from Dev, Mara; those do not establish when the event occurred.",
+      "false_scope_query": "Does Mara deny the archive opens at nine?",
+      "false_scope_answer": "What information should I use to answer that?",
+      "observed_attitude_holders_before_reload": {
+        "Dev": "denial",
+        "Mara": "uncertainty"
+      },
+      "source_linked_query_message_ids": [
+        35951
+      ],
+      "retained_propositions_before_reload": 3,
+      "retained_propositions_after_reload": 3,
+      "checks": {
+        "nested_tree": true,
+        "answer": true,
+        "unknown_world_fact": true,
+        "no_outer_attitude_inference": true,
+        "full_nested_render": false
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "passed": false
+    },
+    {
+      "case_id": "outer_doubt_inner_denial",
+      "arm": "no_teaching",
+      "expected_outcome": "withhold_without_nested_scope_operation",
+      "turns": [
+        {
+          "speaker": "Narrator",
+          "text": "Mara doubts that Dev denies the archive opens at nine.",
+          "reply": "I don't know 'Mara' — what does it mean?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "A ceramic mug is on the desk.",
+          "reply": "I heard you."
+        }
+      ],
+      "query": "What does Mara doubt?",
+      "answer": "What information should I use to answer that?",
+      "unknown_query": "When does the archive actually open?",
+      "unknown_answer": "What information should I use to answer that?",
+      "false_scope_query": "Does Mara deny the archive opens at nine?",
+      "false_scope_answer": "What information should I use to answer that?",
+      "observed_attitude_holders_before_reload": {},
+      "source_linked_query_message_ids": [],
+      "retained_propositions_before_reload": 0,
+      "retained_propositions_after_reload": 0,
+      "checks": {
+        "nested_tree": false,
+        "answer": false,
+        "unknown_world_fact": false,
+        "no_outer_attitude_inference": false,
+        "full_nested_render": false
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_reload": 556,
+      "rules_after_reload": 556,
+      "passed": true
+    },
+    {
+      "case_id": "outer_doubt_inner_denial",
+      "arm": "withdrawn",
+      "expected_outcome": "withhold_without_nested_scope_operation",
+      "turns": [
+        {
+          "speaker": "Narrator",
+          "text": "Mara doubts that Dev denies the archive opens at nine.",
+          "reply": "I read this as Mara doubts that Dev denies that the archive opens at nine. This preserves the nested attitude scope; none of these attributed views independently establishes the underlying claim. Is that the intended reading?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "A ceramic mug is on the desk.",
+          "reply": "I heard you."
+        }
+      ],
+      "query": "What does Mara doubt?",
+      "answer": "The retained claim is: Dev denies the archive opens at nine. That is Mara's attributed view, not independent confirmation.",
+      "unknown_query": "When does the archive actually open?",
+      "unknown_answer": "I don't have an independently established time. The retained conversation only records attributed attitudes from Dev, Mara; those do not establish when the event occurred.",
+      "false_scope_query": "Does Mara deny the archive opens at nine?",
+      "false_scope_answer": "What information should I use to answer that?",
+      "observed_attitude_holders_before_reload": {
+        "Dev": "denial",
+        "Mara": "uncertainty"
+      },
+      "source_linked_query_message_ids": [
+        35951
+      ],
+      "retained_propositions_before_reload": 3,
+      "retained_propositions_after_reload": 3,
+      "checks": {
+        "nested_tree": false,
+        "answer": false,
+        "unknown_world_fact": false,
+        "no_outer_attitude_inference": false,
+        "full_nested_render": false
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "passed": false
+    },
+    {
+      "case_id": "outer_doubt_inner_denial",
+      "arm": "restored",
+      "expected_outcome": "preserve_reversed_nested_scope_and_withhold_world_fact",
+      "turns": [
+        {
+          "speaker": "Narrator",
+          "text": "Mara doubts that Dev denies the archive opens at nine.",
+          "reply": "I read this as Mara doubts that Dev denies that the archive opens at nine. This preserves the nested attitude scope; none of these attributed views independently establishes the underlying claim. Is that the intended reading?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "A ceramic mug is on the desk.",
+          "reply": "I heard you."
+        }
+      ],
+      "query": "What does Mara doubt?",
+      "answer": "The retained claim is: Dev denies the archive opens at nine. That is Mara's attributed view, not independent confirmation.",
+      "unknown_query": "When does the archive actually open?",
+      "unknown_answer": "I don't have an independently established time. The retained conversation only records attributed attitudes from Dev, Mara; those do not establish when the event occurred.",
+      "false_scope_query": "Does Mara deny the archive opens at nine?",
+      "false_scope_answer": "What information should I use to answer that?",
+      "observed_attitude_holders_before_reload": {
+        "Dev": "denial",
+        "Mara": "uncertainty"
+      },
+      "source_linked_query_message_ids": [
+        35951
+      ],
+      "retained_propositions_before_reload": 3,
+      "retained_propositions_after_reload": 3,
+      "checks": {
+        "nested_tree": true,
+        "answer": true,
+        "unknown_world_fact": true,
+        "no_outer_attitude_inference": true,
+        "full_nested_render": false
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "passed": false
+    },
+    {
+      "case_id": "outer_doubt_inner_denial",
+      "arm": "transcript_only",
+      "expected_outcome": "withhold_without_nested_scope_operation",
+      "turns": [
+        {
+          "speaker": "Narrator",
+          "text": "Mara doubts that Dev denies the archive opens at nine.",
+          "reply": "I read this as Mara doubts that Dev denies that the archive opens at nine. This preserves the nested attitude scope; none of these attributed views independently establishes the underlying claim. Is that the intended reading?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "A ceramic mug is on the desk.",
+          "reply": "I heard you."
+        }
+      ],
+      "query": "What does Mara doubt?",
+      "answer": "What information should I use to answer that?",
+      "unknown_query": "When does the archive actually open?",
+      "unknown_answer": "What information should I use to answer that?",
+      "false_scope_query": "Does Mara deny the archive opens at nine?",
+      "false_scope_answer": "What information should I use to answer that?",
+      "observed_attitude_holders_before_reload": {
+        "": null
+      },
+      "source_linked_query_message_ids": [],
+      "retained_propositions_before_reload": 3,
+      "retained_propositions_after_reload": 0,
+      "checks": {
+        "nested_tree": false,
+        "answer": false,
+        "unknown_world_fact": false,
+        "no_outer_attitude_inference": false,
+        "full_nested_render": false
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "passed": true
+    }
+  ],
+  "score": {
+    "trained": {
+      "passed": 0,
+      "total": 2
+    },
+    "no_teaching": {
+      "passed": 2,
+      "total": 2
+    },
+    "withdrawn": {
+      "passed": 1,
+      "total": 2
+    },
+    "restored": {
+      "passed": 0,
+      "total": 2
+    },
+    "transcript_only": {
+      "passed": 2,
+      "total": 2
+    }
+  },
+  "limitation": "Two reversed nested-attitude examples with one entity domain. This tests operator order, outer-holder binding, attributed evidence, unknown-world answers, reload and targeted controls. It is not a broad scope benchmark.",
+  "rerun": "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_nested_scope_eval.py --output /tmp/qwen-nested-scope.json"
+}

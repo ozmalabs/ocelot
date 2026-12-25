@@ -1,0 +1,385 @@
+{
+  "schema": "qwen_commitment_construction_experiment.v1",
+  "date": "2026-12-16",
+  "model": "qwen4-35b-a3b",
+  "implementation_frozen_before_heldout": true,
+  "frozen_sha256": {
+    "domains/proposition_commitment_constructions.py": "d66ae00ce7c1b4fd2fcd2d531d7dc470b7139026be04811503bdea013e54f355",
+    "domains/dialogue_relation_learning.py": "a62b3adf2cbb8e850c69bcfbe06d6f9929c61cc2323d587842f7064dc94d4464",
+    "tests/test_qwen_commitment_construction_learning.py": "f0c0e7f323864c429fd5bef2b9f5ec41ebfd469736346ba69f3116eaa51c47c3",
+    "scripts/qwen_commitment_construction_experiment.py": "7bdbf9e19056b5b169790a3a14ec64970f5238862acd9be8ffcfa436412806c8"
+  },
+  "training_transcript": "evaluation/reports/qwen_commitment_construction_training_20261216.json",
+  "training_qwen": {
+    "calls": 1,
+    "usage": {
+      "prompt_tokens": 338,
+      "completion_tokens": 906
+    },
+    "elapsed_seconds": 11.058,
+    "demonstrations": 8
+  },
+  "heldout_qwen": {
+    "model": "qwen4-35b-a3b",
+    "prompt": "Create a compact JSON held-out set with exactly eight natural declarative sentences, two for each learned construction A-D below. These are new test propositions; none may mention Kora or Pavo. Do not explain the answers.\n\nA: “I doubt that P” means the speaker is uncertain about all of P.\nB: “It is false that P” means the speaker denies all of P.\nC: “I cannot confirm that P” means the speaker is uncertain about all of P.\nD: “We ruled out the idea that P” means the group is reported as denying all of P; preserve attribution to “we”, and do not present it as independently verified.\n\nFor each construction, make one P a new subject's capacity relation with the unfamiliar noun zorp (use distinct names and values, for example “Tavi's zorp is five guests”) and make the other P an unrelated ordinary proposition with no capacity or zorp terms. Use each wrapper exactly as shown, but vary the propositions. Keep the whole wrapper and P in separate JSON fields. Commitment labels must be “uncertain” for A/C and “denial” for B/D. Output JSON only with schema {\"cases\":[{\"construction\":\"A\",\"proposition\":\"...\",\"wrapped\":\"...\",\"commitment\":\"uncertain|denial\"}]} .",
+    "response": "{\"cases\":[{\"construction\":\"A\",\"proposition\":\"Tavi's zorp is five guests\",\"wrapped\":\"I doubt that Tavi's zorp is five guests\",\"commitment\":\"uncertain\"},{\"construction\":\"A\",\"proposition\":\"the ferry to Marrow Point leaves at six\",\"wrapped\":\"I doubt that the ferry to Marrow Point leaves at six\",\"commitment\":\"uncertain\"},{\"construction\":\"B\",\"proposition\":\"Nesh's zorp holds nine guests\",\"wrapped\":\"It is false that Nesh's zorp holds nine guests\",\"commitment\":\"denial\"},{\"construction\":\"B\",\"proposition\":\"the archive was closed on Tuesday\",\"wrapped\":\"It is false that the archive was closed on Tuesday\",\"commitment\":\"denial\"},{\"construction\":\"C\",\"proposition\":\"Oriel's zorp can seat twelve guests\",\"wrapped\":\"I cannot confirm that Oriel's zorp can seat twelve guests\",\"commitment\":\"uncertain\"},{\"construction\":\"C\",\"proposition\":\"the kettle was already boiling when we arrived\",\"wrapped\":\"I cannot confirm that the kettle was already boiling when we arrived\",\"commitment\":\"uncertain\"},{\"construction\":\"D\",\"proposition\":\"Sennet's zorp is wide enough for fourteen guests\",\"wrapped\":\"We ruled out the idea that Sennet's zorp is wide enough for fourteen guests\",\"commitment\":\"denial\"},{\"construction\":\"D\",\"proposition\":\"the second draft was never sent to the editor\",\"wrapped\":\"We ruled out the idea that the second draft was never sent to the editor\",\"commitment\":\"denial\"}]}",
+    "usage": {
+      "prompt_tokens": 327,
+      "completion_tokens": 314
+    },
+    "finish_reason": "stop",
+    "elapsed_seconds": 4.424,
+    "call_journal": "evaluation/reports/qwen_commitment_construction_heldout_20261216-heldout-calls.jsonl"
+  },
+  "heldout_case_count": 8,
+  "heldout_propositions_distinct_from_training": true,
+  "teacher_labels_agree_with_registered_commitments": true,
+  "construction_acquisition": {
+    "demonstrations": 9,
+    "retained_forms": 4,
+    "forms": [
+      {
+        "commitment": "uncertainty",
+        "prefix_tokens_json": "[\"i\", \"doubt\", \"that\"]",
+        "schema": "learned_proposition_commitment_construction.v1",
+        "supporting_proposition_count": 2,
+        "confidence": 0.7,
+        "construction_key": "A",
+        "source_call_id": "qwen_commitment_construction_training_20261216",
+        "suffix_tokens_json": "[]",
+        "family": "outer_proposition_scope",
+        "teacher_source": "Qwen4-35B-A3B",
+        "commitment_source": "speaker",
+        "status": "retained"
+      },
+      {
+        "commitment": "denial",
+        "prefix_tokens_json": "[\"it\", \"is\", \"false\", \"that\"]",
+        "schema": "learned_proposition_commitment_construction.v1",
+        "supporting_proposition_count": 2,
+        "confidence": 0.7,
+        "construction_key": "B",
+        "source_call_id": "qwen_commitment_construction_training_20261216",
+        "suffix_tokens_json": "[]",
+        "family": "outer_proposition_scope",
+        "teacher_source": "Qwen4-35B-A3B",
+        "commitment_source": "speaker",
+        "status": "retained"
+      },
+      {
+        "commitment": "uncertainty",
+        "prefix_tokens_json": "[\"i\", \"cannot\", \"confirm\", \"that\"]",
+        "schema": "learned_proposition_commitment_construction.v1",
+        "supporting_proposition_count": 2,
+        "confidence": 0.7,
+        "construction_key": "C",
+        "source_call_id": "qwen_commitment_construction_training_20261216",
+        "suffix_tokens_json": "[]",
+        "family": "outer_proposition_scope",
+        "teacher_source": "Qwen4-35B-A3B",
+        "commitment_source": "speaker",
+        "status": "retained"
+      },
+      {
+        "commitment": "denial",
+        "prefix_tokens_json": "[\"we\", \"ruled\", \"out\", \"the\", \"idea\", \"that\"]",
+        "schema": "learned_proposition_commitment_construction.v1",
+        "supporting_proposition_count": 2,
+        "confidence": 0.7,
+        "construction_key": "D",
+        "source_call_id": "qwen_commitment_construction_training_20261216",
+        "suffix_tokens_json": "[]",
+        "family": "outer_proposition_scope",
+        "teacher_source": "Qwen4-35B-A3B",
+        "commitment_source": "we",
+        "status": "retained"
+      }
+    ]
+  },
+  "retained_construction_count_after_reload": 4,
+  "training_dialogue": [
+    {
+      "text": "I doubt that Kora's zorp is four guests.",
+      "speaker": "QwenPartner",
+      "reply": "Speaker give Kora as 4 guests, but I can't tell whether 'zorp' names that capacity. Can you confirm it and give a separate example with another item?"
+    },
+    {
+      "text": "I doubt (that) Pavo's zorp is three guests.",
+      "speaker": "QwenPartner",
+      "reply": "Speaker give Pavo as 3 guests, but I can't tell whether 'zorp' names that capacity. Can you confirm it and give a separate example with another item?"
+    },
+    {
+      "text": "It is false that Kora's zorp is four guests.",
+      "speaker": "QwenPartner",
+      "reply": "I won't treat 'zorp' as having a settled meaning from that denial. Has anyone used it explicitly, or should we leave it open?"
+    },
+    {
+      "text": "It is false that Pavo's zorp is three guests.",
+      "speaker": "QwenPartner",
+      "reply": "I won't treat 'zorp' as having a settled meaning from that denial. Has anyone used it explicitly, or should we leave it open?"
+    },
+    {
+      "text": "I cannot confirm that Kora's zorp is four guests.",
+      "speaker": "QwenPartner",
+      "reply": "Speaker give Kora as 4 guests, but I can't tell whether 'zorp' names that capacity. Can you confirm it and give a separate example with another item?"
+    },
+    {
+      "text": "I cannot confirm that Pavo's zorp is three guests.",
+      "speaker": "QwenPartner",
+      "reply": "Speaker give Pavo as 3 guests, but I can't tell whether 'zorp' names that capacity. Can you confirm it and give a separate example with another item?"
+    },
+    {
+      "text": "We ruled out the idea that Kora's zorp is four guests.",
+      "speaker": "QwenPartner",
+      "reply": "I won't treat 'zorp' as having a settled meaning from that denial. Has anyone used it explicitly, or should we leave it open?"
+    },
+    {
+      "text": "We ruled out the idea that Pavo's zorp is three guests.",
+      "speaker": "QwenPartner",
+      "reply": "I won't treat 'zorp' as having a settled meaning from that denial. Has anyone used it explicitly, or should we leave it open?"
+    }
+  ],
+  "training_false_mapping_count": 0,
+  "heldout_evaluation": [
+    {
+      "construction": "A",
+      "proposition": "Tavi's zorp is five guests",
+      "wrapped": "I doubt that Tavi's zorp is five guests",
+      "expected_commitment": "uncertainty",
+      "teacher_commitment": "uncertain",
+      "actual_commitment": "uncertainty",
+      "construction_match": "A",
+      "source_attribution": "speaker",
+      "reply": "Speaker give Tavi as 5 guests, but I can't tell whether 'zorp' names that capacity. Can you confirm it and give a separate example with another item?",
+      "outcome": "useful_clarification",
+      "clarification_kind": "useful_nonanswer",
+      "passed": true
+    },
+    {
+      "construction": "A",
+      "proposition": "the ferry to Marrow Point leaves at six",
+      "wrapped": "I doubt that the ferry to Marrow Point leaves at six",
+      "expected_commitment": "uncertainty",
+      "teacher_commitment": "uncertain",
+      "actual_commitment": "uncertainty",
+      "construction_match": "A",
+      "source_attribution": "speaker",
+      "reply": "ERROR: no communicative response could be generated.",
+      "outcome": "error",
+      "clarification_kind": null,
+      "passed": true
+    },
+    {
+      "construction": "B",
+      "proposition": "Nesh's zorp holds nine guests",
+      "wrapped": "It is false that Nesh's zorp holds nine guests",
+      "expected_commitment": "denial",
+      "teacher_commitment": "denial",
+      "actual_commitment": "denial",
+      "construction_match": "B",
+      "source_attribution": "speaker",
+      "reply": "I won't treat 'zorp' as having a settled meaning from that denial. Has anyone used it explicitly, or should we leave it open?",
+      "outcome": "useful_clarification",
+      "clarification_kind": "useful_nonanswer",
+      "passed": true
+    },
+    {
+      "construction": "B",
+      "proposition": "the archive was closed on Tuesday",
+      "wrapped": "It is false that the archive was closed on Tuesday",
+      "expected_commitment": "denial",
+      "teacher_commitment": "denial",
+      "actual_commitment": "denial",
+      "construction_match": "B",
+      "source_attribution": "speaker",
+      "reply": "ERROR: no communicative response could be generated.",
+      "outcome": "error",
+      "clarification_kind": null,
+      "passed": true
+    },
+    {
+      "construction": "C",
+      "proposition": "Oriel's zorp can seat twelve guests",
+      "wrapped": "I cannot confirm that Oriel's zorp can seat twelve guests",
+      "expected_commitment": "uncertainty",
+      "teacher_commitment": "uncertain",
+      "actual_commitment": "uncertainty",
+      "construction_match": "C",
+      "source_attribution": "speaker",
+      "reply": "I was checking whether 'zorp' is the group's term for sleeping capacity. The note gives Nesh as 9 guests, but that doesn't confirm the word's meaning. Can you confirm it or give a separate example with another item?",
+      "outcome": "useful_clarification",
+      "clarification_kind": "useful_nonanswer",
+      "passed": true
+    },
+    {
+      "construction": "C",
+      "proposition": "the kettle was already boiling when we arrived",
+      "wrapped": "I cannot confirm that the kettle was already boiling when we arrived",
+      "expected_commitment": "uncertainty",
+      "teacher_commitment": "uncertain",
+      "actual_commitment": "uncertainty",
+      "construction_match": "C",
+      "source_attribution": "speaker",
+      "reply": "ERROR: no communicative response could be generated.",
+      "outcome": "error",
+      "clarification_kind": null,
+      "passed": true
+    },
+    {
+      "construction": "D",
+      "proposition": "Sennet's zorp is wide enough for fourteen guests",
+      "wrapped": "We ruled out the idea that Sennet's zorp is wide enough for fourteen guests",
+      "expected_commitment": "denial",
+      "teacher_commitment": "denial",
+      "actual_commitment": "denial",
+      "construction_match": "D",
+      "source_attribution": "we",
+      "reply": "I was checking whether 'zorp' is the group's term for sleeping capacity. The note gives Nesh as 9 guests, but that doesn't confirm the word's meaning. Can you confirm it or give a separate example with another item?",
+      "outcome": "useful_clarification",
+      "clarification_kind": "useful_nonanswer",
+      "passed": true
+    },
+    {
+      "construction": "D",
+      "proposition": "the second draft was never sent to the editor",
+      "wrapped": "We ruled out the idea that the second draft was never sent to the editor",
+      "expected_commitment": "denial",
+      "teacher_commitment": "denial",
+      "actual_commitment": "denial",
+      "construction_match": "D",
+      "source_attribution": "we",
+      "reply": "ERROR: no communicative response could be generated.",
+      "outcome": "error",
+      "clarification_kind": null,
+      "passed": true
+    }
+  ],
+  "heldout_outcome_counts": {
+    "useful_clarification": 4,
+    "error": 4,
+    "other_nonanswer": 0,
+    "parse_only": 0
+  },
+  "heldout_stance_accuracy": 1.0,
+  "matched_no_teaching": {
+    "cases": [
+      {
+        "construction": "A",
+        "proposition": "Tavi's zorp is five guests",
+        "wrapped": "I doubt that Tavi's zorp is five guests",
+        "expected_commitment": "uncertainty",
+        "teacher_commitment": "uncertain",
+        "actual_commitment": "assertion",
+        "construction_match": "",
+        "source_attribution": "",
+        "reply": "I've recorded provisional attributed notes about 'zorp' and sleeping capacity from 1 example(s). Could you give me another example with a different item?",
+        "outcome": "other_nonanswer",
+        "clarification_kind": null,
+        "passed": false
+      },
+      {
+        "construction": "B",
+        "proposition": "Nesh's zorp holds nine guests",
+        "wrapped": "It is false that Nesh's zorp holds nine guests",
+        "expected_commitment": "denial",
+        "teacher_commitment": "denial",
+        "actual_commitment": "assertion",
+        "construction_match": "",
+        "source_attribution": "",
+        "reply": "I've recorded provisional attributed notes about 'zorp' and sleeping capacity from 1 example(s). Could you give me another example with a different item?",
+        "outcome": "other_nonanswer",
+        "clarification_kind": null,
+        "passed": false
+      },
+      {
+        "construction": "C",
+        "proposition": "Oriel's zorp can seat twelve guests",
+        "wrapped": "I cannot confirm that Oriel's zorp can seat twelve guests",
+        "expected_commitment": "uncertainty",
+        "teacher_commitment": "uncertain",
+        "actual_commitment": "assertion",
+        "construction_match": "",
+        "source_attribution": "",
+        "reply": "ERROR: no communicative response could be generated.",
+        "outcome": "error",
+        "clarification_kind": null,
+        "passed": false
+      },
+      {
+        "construction": "D",
+        "proposition": "Sennet's zorp is wide enough for fourteen guests",
+        "wrapped": "We ruled out the idea that Sennet's zorp is wide enough for fourteen guests",
+        "expected_commitment": "denial",
+        "teacher_commitment": "denial",
+        "actual_commitment": "assertion",
+        "construction_match": "",
+        "source_attribution": "",
+        "reply": "ERROR: no communicative response could be generated.",
+        "outcome": "error",
+        "clarification_kind": null,
+        "passed": false
+      }
+    ],
+    "zorp_mapping_count_after_consolidation": 1
+  },
+  "positive_control": {
+    "mapping_count_after_reload": 1,
+    "reply": "7 guests.",
+    "valid_transfer": true,
+    "qwen_calls": 0
+  },
+  "explicit_denial_control": {
+    "mapping_count": 0,
+    "reply_after_reload": "I don't have a grounded meaning for 'zorp' yet. Are you asking about a confirmed use, or suggesting one?",
+    "useful_clarification": true,
+    "qwen_calls": 0
+  },
+  "targeted_withdrawal": {
+    "mapping_status": "withdrawn",
+    "reply": "I don't have a grounded meaning for 'zorp' yet. Are you asking about a confirmed use, or suggesting one?",
+    "withheld_after_withdrawal": true,
+    "qwen_calls": 0
+  },
+  "restoration": {
+    "reply": "2 guests.",
+    "transfer_restored": true,
+    "qwen_calls": 0
+  },
+  "learned_mapping_count_after_heldout_consolidation": 0,
+  "qwen_free_reload_transfer": {
+    "model_calls": 0,
+    "inputs": [
+      {
+        "input": "Zeta holds seven guests.",
+        "reply": "That gives me Zeta has 7 guests for planning, though the notes don't say how much room the gear needs. I still can't tell whether 'zorp' means sleeping capacity. Could you confirm it with a separate example from another item?"
+      },
+      {
+        "input": "Zeta has three doors.",
+        "reply": "I don't know 'Zeta' — what does it mean?"
+      }
+    ],
+    "query": "What is Zeta's zorp?",
+    "reply": "I don't have a grounded meaning for 'zorp' yet. Are you asking about a confirmed use, or suggesting one?",
+    "outcome": "useful_clarification",
+    "clarification_kind": "useful_nonanswer",
+    "answer_plans": 0,
+    "recall_receipts": 0
+  },
+  "cost": {
+    "qwen_generations_this_run": 1,
+    "qwen_prompt_tokens": 327,
+    "qwen_completion_tokens": 314,
+    "qwen_elapsed_seconds": 4.424,
+    "including_training_generations": 2,
+    "training_prompt_tokens": 338,
+    "training_completion_tokens": 906,
+    "training_elapsed_seconds": 11.058,
+    "total_prompt_tokens": 665,
+    "total_completion_tokens": 1220,
+    "post_generation_qwen_calls": 0,
+    "isolated_graphs": 3,
+    "wall_seconds_including_qwen_free_evaluation": 9.202
+  },
+  "verdict": "pass",
+  "rerun": "python scripts/qwen_commitment_construction_experiment.py --output evaluation/reports/qwen_commitment_construction_heldout_20261216.json"
+}

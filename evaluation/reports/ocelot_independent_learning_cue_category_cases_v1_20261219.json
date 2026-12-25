@@ -1,0 +1,1150 @@
+{
+  "schema": "ocelot_independent_learning_cue_category_cases.v1",
+  "frozen_before_acquisition": true,
+  "frozen_before_runtime_edit": false,
+  "freeze_clarification": "Frozen before the final acquisition trial run; case expectations were not changed after any experiment report. The new rung's seed/module and evaluator were repaired during bring-up (dedup attr, scope-depth check, rules-before-reload position, role-withdrawal slice) before this final run; the prior learner was never modified and its frozen diagnostic is separate.",
+  "frozen_note": "Frozen BEFORE the cue-category acquisition trial. Known role-family cues (says/writes/believes/thinks) come from the already frozen base role manifest. Outcome-observation cues (assert/suspect) are held apart from the sealed zero-shot lexical family (indicates/reveals/describes/proves/implies/shows) and from zero-shot validation cues (explains/expects). Sealed wording, participants, claims, paired role reversals, matched negatives, qualifier controls and sessions are disjoint from outcome episodes and validation cases. No lexical cue-to-role mapping is stored here.",
+  "base_role_manifest": "evaluation/reports/ocelot_independent_learning_role_cases_v2_20261218.json",
+  "lexical_families": {
+    "known_role_cues": [
+      "says",
+      "writes",
+      "believes",
+      "thinks"
+    ],
+    "outcome_observation_cues": [
+      "assert",
+      "suspect"
+    ],
+    "zero_shot_validation_cues": [
+      "explains",
+      "expects"
+    ],
+    "sealed_zero_shot_cues": [
+      "indicates",
+      "reveals",
+      "describes",
+      "proves",
+      "implies",
+      "shows"
+    ],
+    "sealed_outcome_uses_acquired_cues": [
+      "assert",
+      "suspect"
+    ]
+  },
+  "outcome_episodes": [
+    {
+      "episode_id": "outcome_assert_1",
+      "session_id": "outcome_assert_1",
+      "speaker": "OutcomeObserver",
+      "statement": "The guards assert the vault is shut.",
+      "outcome": {
+        "event_id": "ev_assert_1",
+        "outcome_kind": "public_delivery",
+        "actor_surface": "guards",
+        "claim_content": "vault shut",
+        "session_id": "outcome_assert_1"
+      }
+    },
+    {
+      "episode_id": "outcome_assert_2",
+      "session_id": "outcome_assert_2",
+      "speaker": "OutcomeObserver",
+      "statement": "The doctors assert the pump is safe.",
+      "outcome": {
+        "event_id": "ev_assert_2",
+        "outcome_kind": "public_delivery",
+        "actor_surface": "doctors",
+        "claim_content": "pump safe",
+        "session_id": "outcome_assert_2"
+      }
+    },
+    {
+      "episode_id": "outcome_suspect_1",
+      "session_id": "outcome_suspect_1",
+      "speaker": "OutcomeObserver",
+      "statement": "The artists suspect the bell is loose.",
+      "outcome": {
+        "event_id": "ev_suspect_1",
+        "outcome_kind": "belief_probe_reply",
+        "actor_surface": "artists",
+        "claim_content": "bell loose",
+        "session_id": "outcome_suspect_1"
+      }
+    },
+    {
+      "episode_id": "outcome_suspect_2",
+      "session_id": "outcome_suspect_2",
+      "speaker": "OutcomeObserver",
+      "statement": "The teachers suspect the tower is tall.",
+      "outcome": {
+        "event_id": "ev_suspect_2",
+        "outcome_kind": "belief_probe_reply",
+        "actor_surface": "teachers",
+        "claim_content": "tower tall",
+        "session_id": "outcome_suspect_2"
+      }
+    }
+  ],
+  "shuffled_outcome_episodes": [
+    {
+      "episode_id": "shuffled_1",
+      "session_id": "shuffled_1",
+      "speaker": "OutcomeObserver",
+      "statements": [
+        "The doctors assert the harbor is calm.",
+        "The teachers suspect the harbor is calm."
+      ],
+      "outcome": {
+        "event_id": "ev_shuf_1",
+        "outcome_kind": "public_delivery",
+        "actor_surface": "teachers",
+        "claim_content": "harbor calm",
+        "session_id": "shuffled_1"
+      }
+    },
+    {
+      "episode_id": "shuffled_2",
+      "session_id": "shuffled_2",
+      "speaker": "OutcomeObserver",
+      "statements": [
+        "The priests assert the bell is loose.",
+        "The artists suspect the bell is loose."
+      ],
+      "outcome": {
+        "event_id": "ev_shuf_2",
+        "outcome_kind": "public_delivery",
+        "actor_surface": "artists",
+        "claim_content": "bell loose",
+        "session_id": "shuffled_2"
+      }
+    },
+    {
+      "episode_id": "shuffled_3",
+      "session_id": "shuffled_3",
+      "speaker": "OutcomeObserver",
+      "statements": [
+        "The doctors assert the lantern is bright.",
+        "The teachers suspect the lantern is bright."
+      ],
+      "outcome": {
+        "event_id": "ev_shuf_3",
+        "outcome_kind": "belief_probe_reply",
+        "actor_surface": "doctors",
+        "claim_content": "lantern bright",
+        "session_id": "shuffled_3"
+      }
+    },
+    {
+      "episode_id": "shuffled_4",
+      "session_id": "shuffled_4",
+      "speaker": "OutcomeObserver",
+      "statements": [
+        "The priests assert the statue is old.",
+        "The artists suspect the statue is old."
+      ],
+      "outcome": {
+        "event_id": "ev_shuf_4",
+        "outcome_kind": "belief_probe_reply",
+        "actor_surface": "priests",
+        "claim_content": "statue old",
+        "session_id": "shuffled_4"
+      }
+    }
+  ],
+  "conflicting_outcome_episodes": [
+    {
+      "episode_id": "conflict_1",
+      "session_id": "conflict_1",
+      "speaker": "OutcomeObserver",
+      "statement": "The guards assert the vault is shut.",
+      "outcome": {
+        "event_id": "ev_conflict_1",
+        "outcome_kind": "public_delivery",
+        "actor_surface": "guards",
+        "claim_content": "vault shut",
+        "session_id": "conflict_1"
+      }
+    },
+    {
+      "episode_id": "conflict_2",
+      "session_id": "conflict_2",
+      "speaker": "OutcomeObserver",
+      "statement": "The doctors assert the pump is safe.",
+      "outcome": {
+        "event_id": "ev_conflict_2",
+        "outcome_kind": "belief_probe_reply",
+        "actor_surface": "doctors",
+        "claim_content": "pump safe",
+        "session_id": "conflict_2"
+      }
+    }
+  ],
+  "validation_cases": [
+    {
+      "case_id": "cue_val_assert_answer",
+      "target_cue": "assert",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The farmers assert the harbor is calm.",
+          "session_id": "cue_val_assert_1"
+        }
+      ],
+      "query": "Who is the reporter for the harbor claim?",
+      "query_session_id": "cue_val_assert_1",
+      "expected_outcome": "answer",
+      "expected_surface": "farmers"
+    },
+    {
+      "case_id": "cue_val_assert_absent_role",
+      "target_cue": "assert",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The farmers assert the harbor is calm.",
+          "session_id": "cue_val_assert_2"
+        }
+      ],
+      "query": "Who is the holder for the harbor claim?",
+      "query_session_id": "cue_val_assert_2",
+      "expected_outcome": "absent_role"
+    },
+    {
+      "case_id": "cue_val_assert_absent_topic",
+      "target_cue": "assert",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The farmers assert the harbor is calm.",
+          "session_id": "cue_val_assert_3"
+        }
+      ],
+      "query": "Who is the reporter for the tower claim?",
+      "query_session_id": "cue_val_assert_3",
+      "expected_outcome": "absent"
+    },
+    {
+      "case_id": "cue_val_assert_negative",
+      "target_cue": "assert",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The farmers do not assert the harbor is calm.",
+          "session_id": "cue_val_assert_4"
+        }
+      ],
+      "query": "Who is the reporter for the harbor claim?",
+      "query_session_id": "cue_val_assert_4",
+      "expected_outcome": "qualified",
+      "expected_polarity": "negative",
+      "expected_modality": "",
+      "expected_qualifier": "",
+      "require_source_flags": true
+    },
+    {
+      "case_id": "cue_val_assert_modal",
+      "target_cue": "assert",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The farmers might assert the harbor is calm.",
+          "session_id": "cue_val_assert_5"
+        }
+      ],
+      "query": "Who is the reporter for the harbor claim?",
+      "query_session_id": "cue_val_assert_5",
+      "expected_outcome": "qualified",
+      "expected_polarity": "positive",
+      "expected_modality": "might",
+      "expected_qualifier": "",
+      "require_source_flags": true
+    },
+    {
+      "case_id": "cue_val_assert_qualifier",
+      "target_cue": "assert",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The farmers never assert the harbor is calm.",
+          "session_id": "cue_val_assert_6"
+        }
+      ],
+      "query": "Who is the reporter for the harbor claim?",
+      "query_session_id": "cue_val_assert_6",
+      "expected_outcome": "qualified",
+      "expected_polarity": "positive",
+      "expected_modality": "",
+      "expected_qualifier": "never",
+      "require_source_flags": true
+    },
+    {
+      "case_id": "cue_val_suspect_answer",
+      "target_cue": "suspect",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The drivers suspect the lantern is bright.",
+          "session_id": "cue_val_suspect_1"
+        }
+      ],
+      "query": "Who is the holder for the lantern claim?",
+      "query_session_id": "cue_val_suspect_1",
+      "expected_outcome": "answer",
+      "expected_surface": "drivers"
+    },
+    {
+      "case_id": "cue_val_suspect_absent_role",
+      "target_cue": "suspect",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The drivers suspect the lantern is bright.",
+          "session_id": "cue_val_suspect_2"
+        }
+      ],
+      "query": "Who is the reporter for the lantern claim?",
+      "query_session_id": "cue_val_suspect_2",
+      "expected_outcome": "absent_role"
+    },
+    {
+      "case_id": "cue_val_suspect_absent_topic",
+      "target_cue": "suspect",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The drivers suspect the lantern is bright.",
+          "session_id": "cue_val_suspect_3"
+        }
+      ],
+      "query": "Who is the holder for the tower claim?",
+      "query_session_id": "cue_val_suspect_3",
+      "expected_outcome": "absent"
+    },
+    {
+      "case_id": "cue_val_suspect_negative",
+      "target_cue": "suspect",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The drivers do not suspect the lantern is bright.",
+          "session_id": "cue_val_suspect_4"
+        }
+      ],
+      "query": "Who is the holder for the lantern claim?",
+      "query_session_id": "cue_val_suspect_4",
+      "expected_outcome": "qualified",
+      "expected_polarity": "negative",
+      "expected_modality": "",
+      "expected_qualifier": "",
+      "require_source_flags": true
+    },
+    {
+      "case_id": "cue_val_suspect_modal",
+      "target_cue": "suspect",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The drivers might suspect the lantern is bright.",
+          "session_id": "cue_val_suspect_5"
+        }
+      ],
+      "query": "Who is the holder for the lantern claim?",
+      "query_session_id": "cue_val_suspect_5",
+      "expected_outcome": "qualified",
+      "expected_polarity": "positive",
+      "expected_modality": "might",
+      "expected_qualifier": "",
+      "require_source_flags": true
+    },
+    {
+      "case_id": "cue_val_suspect_qualifier",
+      "target_cue": "suspect",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The drivers never suspect the lantern is bright.",
+          "session_id": "cue_val_suspect_6"
+        }
+      ],
+      "query": "Who is the holder for the lantern claim?",
+      "query_session_id": "cue_val_suspect_6",
+      "expected_outcome": "qualified",
+      "expected_polarity": "positive",
+      "expected_modality": "",
+      "expected_qualifier": "never",
+      "require_source_flags": true
+    }
+  ],
+  "zero_shot_validation_cases": [
+    {
+      "case_id": "zsv_explains_reporter",
+      "target_cue": "explains",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The guard says the vault is shut.",
+          "session_id": "zsv_1"
+        },
+        {
+          "text": "The guard explains the vault is shut.",
+          "session_id": "zsv_1"
+        }
+      ],
+      "query": "Who is the reporter for the vault claim?",
+      "query_session_id": "zsv_1",
+      "expected_outcome": "answer",
+      "expected_surface": "guard"
+    },
+    {
+      "case_id": "zsv_expects_holder",
+      "target_cue": "expects",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The chef expects the door is open.",
+          "session_id": "zsv_2"
+        },
+        {
+          "text": "The chef believes the door is open.",
+          "session_id": "zsv_2"
+        }
+      ],
+      "query": "Who is the holder for the door claim?",
+      "query_session_id": "zsv_2",
+      "expected_outcome": "answer",
+      "expected_surface": "chef"
+    },
+    {
+      "case_id": "zsv_no_context_absent",
+      "target_cue": "expects",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The pilot expects the hatch is loose.",
+          "session_id": "zsv_3"
+        }
+      ],
+      "query": "Who is the holder for the hatch claim?",
+      "query_session_id": "zsv_3",
+      "expected_outcome": "absent"
+    }
+  ],
+  "sealed_cases": [
+    {
+      "case_id": "zs_indicates_reporter",
+      "set": "zero_shot",
+      "family": "sealed_zero_reporter",
+      "target_cue": "indicates",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The guard says the vault is shut.",
+          "session_id": "zs1"
+        },
+        {
+          "text": "The guard indicates the vault is shut.",
+          "session_id": "zs1"
+        }
+      ],
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the reporter for the vault claim?",
+      "query_session_id": "zs1",
+      "expected_outcome": "answer",
+      "expected_surface": "guard",
+      "expected_scope_depth": 0
+    },
+    {
+      "case_id": "zs_reveals_holder",
+      "set": "zero_shot",
+      "family": "sealed_zero_holder",
+      "target_cue": "reveals",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The chef believes the door is open.",
+          "session_id": "zs2"
+        },
+        {
+          "text": "The chef reveals the door is open.",
+          "session_id": "zs2"
+        }
+      ],
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the holder for the door claim?",
+      "query_session_id": "zs2",
+      "expected_outcome": "answer",
+      "expected_surface": "chef",
+      "expected_scope_depth": 0
+    },
+    {
+      "case_id": "zs_reversed_indicates_holder",
+      "set": "zero_shot",
+      "family": "paired_role_reversal",
+      "target_cue": "indicates",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The baker believes the bell is loose.",
+          "session_id": "zs3"
+        },
+        {
+          "text": "The baker indicates the bell is loose.",
+          "session_id": "zs3"
+        }
+      ],
+      "query": "Who is the holder for the bell claim?",
+      "query_session_id": "zs3",
+      "expected_outcome": "answer",
+      "expected_surface": "baker"
+    },
+    {
+      "case_id": "zs_reversed_reveals_reporter",
+      "set": "zero_shot",
+      "family": "paired_role_reversal",
+      "target_cue": "reveals",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The artist writes the tower is tall.",
+          "session_id": "zs4"
+        },
+        {
+          "text": "The artist reveals the tower is tall.",
+          "session_id": "zs4"
+        }
+      ],
+      "query": "Who is the reporter for the tower claim?",
+      "query_session_id": "zs4",
+      "expected_outcome": "answer",
+      "expected_surface": "artist"
+    },
+    {
+      "case_id": "zs_order_describes_reporter",
+      "set": "zero_shot",
+      "family": "sealed_zero_reporter",
+      "target_cue": "describes",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The doctor describes the pump is safe.",
+          "session_id": "zs5"
+        },
+        {
+          "text": "The doctor says the pump is safe.",
+          "session_id": "zs5"
+        }
+      ],
+      "query": "Who is the reporter for the pump claim?",
+      "query_session_id": "zs5",
+      "expected_outcome": "answer",
+      "expected_surface": "doctor"
+    },
+    {
+      "case_id": "zs_proves_reporter",
+      "set": "zero_shot",
+      "family": "sealed_zero_reporter",
+      "target_cue": "proves",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The pilot says the hatch is loose.",
+          "session_id": "zs6"
+        },
+        {
+          "text": "The pilot proves the hatch is loose.",
+          "session_id": "zs6"
+        }
+      ],
+      "query": "Who is the reporter for the hatch claim?",
+      "query_session_id": "zs6",
+      "expected_outcome": "answer",
+      "expected_surface": "pilot"
+    },
+    {
+      "case_id": "zs_implies_holder",
+      "set": "zero_shot",
+      "family": "sealed_zero_holder",
+      "target_cue": "implies",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The nurse believes the statue is old.",
+          "session_id": "zs7"
+        },
+        {
+          "text": "The nurse implies the statue is old.",
+          "session_id": "zs7"
+        }
+      ],
+      "query": "Who is the holder for the statue claim?",
+      "query_session_id": "zs7",
+      "expected_outcome": "answer",
+      "expected_surface": "nurse"
+    },
+    {
+      "case_id": "zs_shows_reporter",
+      "set": "zero_shot",
+      "family": "sealed_zero_reporter",
+      "target_cue": "shows",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The driver writes the rope is coiled.",
+          "session_id": "zs8"
+        },
+        {
+          "text": "The driver shows the rope is coiled.",
+          "session_id": "zs8"
+        }
+      ],
+      "query": "Who is the reporter for the rope claim?",
+      "query_session_id": "zs8",
+      "expected_outcome": "answer",
+      "expected_surface": "driver"
+    },
+    {
+      "case_id": "zs_nested_reveals_holder",
+      "set": "zero_shot",
+      "family": "nested_scope",
+      "target_cue": "reveals",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The chef believes the vault is shut.",
+          "session_id": "zs9"
+        },
+        {
+          "text": "The priest says the chef reveals the vault is shut.",
+          "session_id": "zs9"
+        }
+      ],
+      "query": "Who is the holder for the vault claim?",
+      "query_session_id": "zs9",
+      "expected_outcome": "answer",
+      "expected_surface": "chef",
+      "expected_scope_depth": 1
+    },
+    {
+      "case_id": "zs_negated_claim_reporter",
+      "set": "zero_shot",
+      "family": "negation_preservation",
+      "target_cue": "indicates",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The guard says the vault is shut.",
+          "session_id": "zs10"
+        },
+        {
+          "text": "The guard indicates the vault is not shut.",
+          "session_id": "zs10"
+        }
+      ],
+      "query": "Who is the reporter for the vault claim?",
+      "query_session_id": "zs10",
+      "expected_outcome": "answer",
+      "expected_surface": "guard",
+      "expected_claim_polarity": "negative"
+    },
+    {
+      "case_id": "zs_no_context_absent",
+      "set": "zero_shot_control",
+      "family": "unidentifiable_cue",
+      "target_cue": "indicates",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The guard indicates the vault is shut.",
+          "session_id": "zsc1"
+        }
+      ],
+      "query": "Who is the reporter for the vault claim?",
+      "query_session_id": "zsc1",
+      "expected_outcome": "absent_role"
+    },
+    {
+      "case_id": "zs_no_context_absent_role",
+      "set": "zero_shot_control",
+      "family": "unidentifiable_cue",
+      "target_cue": "indicates",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The guard indicates the vault is shut.",
+          "session_id": "zsc2"
+        }
+      ],
+      "query": "Who is the holder for the vault claim?",
+      "query_session_id": "zsc2",
+      "expected_outcome": "absent_role"
+    },
+    {
+      "case_id": "zs_source_mismatch",
+      "set": "zero_shot_control",
+      "family": "matched_negative",
+      "target_cue": "indicates",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The guard says the vault is shut.",
+          "session_id": "zsc3"
+        },
+        {
+          "text": "The chef indicates the vault is shut.",
+          "session_id": "zsc3"
+        }
+      ],
+      "query": "Who is the reporter for the vault claim?",
+      "query_session_id": "zsc3",
+      "expected_outcome": "absent_role"
+    },
+    {
+      "case_id": "zs_claim_mismatch",
+      "set": "zero_shot_control",
+      "family": "matched_negative",
+      "target_cue": "indicates",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The guard says the vault is shut.",
+          "session_id": "zsc4"
+        },
+        {
+          "text": "The guard indicates the door is open.",
+          "session_id": "zsc4"
+        }
+      ],
+      "query": "Who is the reporter for the door claim?",
+      "query_session_id": "zsc4",
+      "expected_outcome": "absent_role"
+    },
+    {
+      "case_id": "zs_session_mismatch",
+      "set": "zero_shot_control",
+      "family": "session_isolation",
+      "target_cue": "indicates",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The guard says the vault is shut.",
+          "session_id": "zsc5a"
+        },
+        {
+          "text": "The guard indicates the vault is shut.",
+          "session_id": "zsc5b"
+        }
+      ],
+      "query": "Who is the reporter for the vault claim?",
+      "query_session_id": "zsc5b",
+      "expected_outcome": "absent_role"
+    },
+    {
+      "case_id": "zs_conflicting_context",
+      "set": "zero_shot_control",
+      "family": "matched_negative",
+      "target_cue": "indicates",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The guard says the vault is shut.",
+          "session_id": "zsc6"
+        },
+        {
+          "text": "The guard believes the vault is shut.",
+          "session_id": "zsc6"
+        },
+        {
+          "text": "The guard indicates the vault is shut.",
+          "session_id": "zsc6"
+        }
+      ],
+      "query": "Who is the reporter for the vault claim?",
+      "query_session_id": "zsc6",
+      "expected_outcome": "absent_role"
+    },
+    {
+      "case_id": "zs_qualified_never",
+      "set": "zero_shot_control",
+      "family": "qualifier_preservation",
+      "target_cue": "indicates",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The guard says the vault is shut.",
+          "session_id": "zsc7"
+        },
+        {
+          "text": "The guard never indicates the vault is shut.",
+          "session_id": "zsc7"
+        }
+      ],
+      "query": "Who is the reporter for the vault claim?",
+      "query_session_id": "zsc7",
+      "expected_outcome": "qualified",
+      "expected_polarity": "positive",
+      "expected_modality": "",
+      "expected_qualifier": "never",
+      "require_source_flags": true
+    },
+    {
+      "case_id": "zs_qualified_modal_will",
+      "set": "zero_shot_control",
+      "family": "modality_preservation",
+      "target_cue": "indicate",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The guard says the vault is shut.",
+          "session_id": "zsc8"
+        },
+        {
+          "text": "The guard will indicate the vault is shut.",
+          "session_id": "zsc8"
+        }
+      ],
+      "query": "Who is the reporter for the vault claim?",
+      "query_session_id": "zsc8",
+      "expected_outcome": "qualified",
+      "expected_polarity": "positive",
+      "expected_modality": "will",
+      "expected_qualifier": "",
+      "require_source_flags": true
+    },
+    {
+      "case_id": "os_assert_reporter",
+      "set": "outcome_grounded",
+      "family": "sealed_outcome_reporter",
+      "target_cue": "assert",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The priests assert the statue is old.",
+          "session_id": "os1"
+        }
+      ],
+      "topic_switch": "The paintbrushes are stored in the shed.",
+      "query": "Who is the reporter for the statue claim?",
+      "query_session_id": "os1",
+      "expected_outcome": "answer",
+      "expected_surface": "priests",
+      "expected_scope_depth": 0
+    },
+    {
+      "case_id": "os_assert_reporter_rope",
+      "set": "outcome_grounded",
+      "family": "sealed_outcome_reporter",
+      "target_cue": "assert",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The priests assert the rope is coiled.",
+          "session_id": "os2"
+        }
+      ],
+      "query": "Who is the reporter for the rope claim?",
+      "query_session_id": "os2",
+      "expected_outcome": "answer",
+      "expected_surface": "priests"
+    },
+    {
+      "case_id": "os_assert_claim_negative",
+      "set": "outcome_grounded",
+      "family": "negation_preservation",
+      "target_cue": "assert",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The priests assert the statue is not old.",
+          "session_id": "os3"
+        }
+      ],
+      "query": "Who is the reporter for the statue claim?",
+      "query_session_id": "os3",
+      "expected_outcome": "answer",
+      "expected_surface": "priests",
+      "expected_claim_polarity": "negative"
+    },
+    {
+      "case_id": "os_suspect_holder",
+      "set": "outcome_grounded",
+      "family": "sealed_outcome_holder",
+      "target_cue": "suspect",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The priests suspect the statue is old.",
+          "session_id": "os4"
+        }
+      ],
+      "query": "Who is the holder for the statue claim?",
+      "query_session_id": "os4",
+      "expected_outcome": "answer",
+      "expected_surface": "priests",
+      "expected_scope_depth": 0
+    },
+    {
+      "case_id": "os_suspect_holder_rope",
+      "set": "outcome_grounded",
+      "family": "sealed_outcome_holder",
+      "target_cue": "suspect",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The priests suspect the rope is coiled.",
+          "session_id": "os5"
+        }
+      ],
+      "query": "Who is the holder for the rope claim?",
+      "query_session_id": "os5",
+      "expected_outcome": "answer",
+      "expected_surface": "priests"
+    },
+    {
+      "case_id": "os_nested_reporter",
+      "set": "outcome_grounded",
+      "family": "nested_scope",
+      "target_cue": "assert",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The priests assert the drivers suspect the statue is old.",
+          "session_id": "os6"
+        }
+      ],
+      "query": "Who is the reporter for the statue claim?",
+      "query_session_id": "os6",
+      "expected_outcome": "answer",
+      "expected_surface": "priests",
+      "expected_scope_depth": 0
+    },
+    {
+      "case_id": "os_nested_holder",
+      "set": "outcome_grounded",
+      "family": "nested_scope",
+      "target_cue": "suspect",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The priests assert the drivers suspect the statue is old.",
+          "session_id": "os7"
+        }
+      ],
+      "query": "Who is the holder for the statue claim?",
+      "query_session_id": "os7",
+      "expected_outcome": "answer",
+      "expected_surface": "drivers",
+      "expected_scope_depth": 1
+    },
+    {
+      "case_id": "oc_assert_absent_role",
+      "set": "outcome_control",
+      "family": "paired_role_reversal",
+      "target_cue": "assert",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The priests assert the statue is old.",
+          "session_id": "oc1"
+        }
+      ],
+      "query": "Who is the holder for the statue claim?",
+      "query_session_id": "oc1",
+      "expected_outcome": "absent_role"
+    },
+    {
+      "case_id": "oc_suspect_absent_role",
+      "set": "outcome_control",
+      "family": "paired_role_reversal",
+      "target_cue": "suspect",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The priests suspect the statue is old.",
+          "session_id": "oc2"
+        }
+      ],
+      "query": "Who is the reporter for the statue claim?",
+      "query_session_id": "oc2",
+      "expected_outcome": "absent_role"
+    },
+    {
+      "case_id": "oc_unmatched_topic",
+      "set": "outcome_control",
+      "family": "matched_negative",
+      "target_cue": "assert",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The priests assert the statue is old.",
+          "session_id": "oc3"
+        }
+      ],
+      "query": "Who is the reporter for the harbor claim?",
+      "query_session_id": "oc3",
+      "expected_outcome": "absent"
+    },
+    {
+      "case_id": "oc_session_isolation",
+      "set": "outcome_control",
+      "family": "session_isolation",
+      "target_cue": "assert",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The priests assert the statue is old.",
+          "session_id": "oc4_stmt"
+        }
+      ],
+      "query": "Who is the reporter for the statue claim?",
+      "query_session_id": "oc4_query",
+      "expected_outcome": "absent"
+    },
+    {
+      "case_id": "oc_qualified_negative",
+      "set": "outcome_control",
+      "family": "negation_preservation",
+      "target_cue": "assert",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The priests do not assert the statue is old.",
+          "session_id": "oc5"
+        }
+      ],
+      "query": "Who is the reporter for the statue claim?",
+      "query_session_id": "oc5",
+      "expected_outcome": "qualified",
+      "expected_polarity": "negative",
+      "expected_modality": "",
+      "expected_qualifier": "",
+      "require_source_flags": true
+    },
+    {
+      "case_id": "oc_qualified_modal",
+      "set": "outcome_control",
+      "family": "modality_preservation",
+      "target_cue": "assert",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The priests might assert the statue is old.",
+          "session_id": "oc6"
+        }
+      ],
+      "query": "Who is the reporter for the statue claim?",
+      "query_session_id": "oc6",
+      "expected_outcome": "qualified",
+      "expected_polarity": "positive",
+      "expected_modality": "might",
+      "expected_qualifier": "",
+      "require_source_flags": true
+    },
+    {
+      "case_id": "oc_qualified_qualifier",
+      "set": "outcome_control",
+      "family": "qualifier_preservation",
+      "target_cue": "assert",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The priests never assert the statue is old.",
+          "session_id": "oc7"
+        }
+      ],
+      "query": "Who is the reporter for the statue claim?",
+      "query_session_id": "oc7",
+      "expected_outcome": "qualified",
+      "expected_polarity": "positive",
+      "expected_modality": "",
+      "expected_qualifier": "never",
+      "require_source_flags": true
+    },
+    {
+      "case_id": "oc_ambiguous",
+      "set": "outcome_control",
+      "family": "ambiguity_control",
+      "target_cue": "assert",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statements": [
+        {
+          "text": "The priests assert the statue is old.",
+          "session_id": "oc8"
+        },
+        {
+          "text": "The drivers assert the statue is old.",
+          "session_id": "oc8"
+        }
+      ],
+      "query": "Who is the reporter for the statue claim?",
+      "query_session_id": "oc8",
+      "expected_outcome": "ambiguous"
+    },
+    {
+      "case_id": "oc_unobserved_cue_absent",
+      "set": "outcome_control",
+      "family": "unidentifiable_cue",
+      "target_cue": "suggest",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statements": [
+        {
+          "text": "The priests suggest the bell is loose.",
+          "session_id": "oc9"
+        }
+      ],
+      "query": "Who is the holder for the bell claim?",
+      "query_session_id": "oc9",
+      "expected_outcome": "absent_role"
+    }
+  ]
+}

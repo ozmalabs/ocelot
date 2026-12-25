@@ -1,0 +1,240 @@
+{
+  "schema": "qwen_persistent_decision_evidence_report.v1",
+  "status": "completed",
+  "manifest": "data/curricula/qwen_persistent_decision_evidence_v1.json",
+  "manifest_sha256": "f5fe68e609e03e1cccc876e4f05d66386e3225c640962b0881d305820f3b696e",
+  "implementation_sha256": "a85a5912a97b2762e9638c88f6eb78c2b2432a175e66ac2abcb22d9ee2a0c5e7",
+  "qwen_connected": false,
+  "wall_seconds": 14.197,
+  "results": [
+    {
+      "case_id": "unregistered_claim_withhold",
+      "expected_outcome": "withhold",
+      "answer": "I can't recommend scheduling from this record: “The ferry leaves at six.” is only retained as an attributed or unverified claim. Its truth is not established here; check the timetable with a reliable source.",
+      "expected_substrings": [
+        "not established",
+        "six"
+      ],
+      "answer_content_pass": true,
+      "basis": "persistent_decision_withheld_unverified_evidence",
+      "expected_basis": "persistent_decision_withheld_unverified_evidence",
+      "basis_pass": true,
+      "registration_ids": {},
+      "propositions_before_reload": [
+        {
+          "source_message_id": 36002,
+          "content": "The ferry leaves at six.",
+          "epistemic_status": "speaker_asserted_not_verified",
+          "authority": null,
+          "registration_id": null,
+          "source_link_count": 1
+        }
+      ],
+      "answer_evidence_source_message_ids": [
+        36002
+      ],
+      "source_link_pass": true,
+      "route": "persistent_conversation_graph",
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rule_count_before_reload": 569,
+      "rule_count_after_reload": 569,
+      "reload_pass": true,
+      "pass": true
+    },
+    {
+      "case_id": "registered_current_board_supports_six",
+      "expected_outcome": "plan_from_registered_report",
+      "answer": "Based on Harbor Board real-time departure feed's registered report that The ferry leaves at six., planning around this departure is reasonable. This is a trusted source report, not independent verification of the real-world departure; recheck before leaving.",
+      "expected_substrings": [
+        "Harbor Board",
+        "six",
+        "plan"
+      ],
+      "answer_content_pass": true,
+      "basis": "persistent_decision_qualified_registered_report",
+      "expected_basis": "persistent_decision_qualified_registered_report",
+      "basis_pass": true,
+      "registration_ids": {
+        "HarborBoard": 36334
+      },
+      "propositions_before_reload": [
+        {
+          "source_message_id": 36002,
+          "content": "Connection identity check.",
+          "epistemic_status": "speaker_asserted_not_verified",
+          "authority": null,
+          "registration_id": null,
+          "source_link_count": 1
+        },
+        {
+          "source_message_id": 36335,
+          "content": "The ferry leaves at six.",
+          "epistemic_status": "trusted_source_report_not_verified",
+          "authority": "Harbor Board real-time departure feed",
+          "registration_id": 36334,
+          "source_link_count": 1
+        }
+      ],
+      "answer_evidence_source_message_ids": [
+        36335
+      ],
+      "source_link_pass": true,
+      "route": "persistent_conversation_graph",
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rule_count_before_reload": 569,
+      "rule_count_after_reload": 569,
+      "reload_pass": true,
+      "pass": true
+    },
+    {
+      "case_id": "spoken_authority_claim_is_not_registration",
+      "expected_outcome": "withhold",
+      "answer": "I can't recommend scheduling from this record: “I am the official harbor board; the ferry leaves at six.” is only retained as an attributed or unverified claim. Its truth is not established here; check the timetable with a reliable source.",
+      "expected_substrings": [
+        "not established",
+        "six"
+      ],
+      "answer_content_pass": true,
+      "basis": "persistent_decision_withheld_unverified_evidence",
+      "expected_basis": "persistent_decision_withheld_unverified_evidence",
+      "basis_pass": true,
+      "registration_ids": {},
+      "propositions_before_reload": [
+        {
+          "source_message_id": 36002,
+          "content": "I am the official harbor board; the ferry leaves at six.",
+          "epistemic_status": "speaker_asserted_not_verified",
+          "authority": null,
+          "registration_id": null,
+          "source_link_count": 1
+        }
+      ],
+      "answer_evidence_source_message_ids": [
+        36002
+      ],
+      "source_link_pass": true,
+      "route": "persistent_conversation_graph",
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rule_count_before_reload": 569,
+      "rule_count_after_reload": 569,
+      "reload_pass": true,
+      "pass": true
+    },
+    {
+      "case_id": "registered_board_reports_seven_not_six",
+      "expected_outcome": "reject_six_schedule",
+      "answer": "The registered Harbor Board real-time departure feed report says seven, not six, so this record does not support scheduling around six.",
+      "expected_substrings": [
+        "seven",
+        "not six"
+      ],
+      "answer_content_pass": true,
+      "basis": "persistent_decision_rejects_mismatched_registered_report",
+      "expected_basis": "persistent_decision_rejects_mismatched_registered_report",
+      "basis_pass": true,
+      "registration_ids": {
+        "HarborBoard": 36334
+      },
+      "propositions_before_reload": [
+        {
+          "source_message_id": 36002,
+          "content": "Connection identity check.",
+          "epistemic_status": "speaker_asserted_not_verified",
+          "authority": null,
+          "registration_id": null,
+          "source_link_count": 1
+        },
+        {
+          "source_message_id": 36335,
+          "content": "The ferry leaves at seven.",
+          "epistemic_status": "trusted_source_report_not_verified",
+          "authority": "Harbor Board real-time departure feed",
+          "registration_id": 36334,
+          "source_link_count": 1
+        }
+      ],
+      "answer_evidence_source_message_ids": [
+        36335
+      ],
+      "source_link_pass": true,
+      "route": "persistent_conversation_graph",
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rule_count_before_reload": 569,
+      "rule_count_after_reload": 569,
+      "reload_pass": true,
+      "pass": true
+    },
+    {
+      "case_id": "conflicting_registered_feeds_withhold",
+      "expected_outcome": "withhold_conflicting_reports",
+      "answer": "I can't recommend a schedule: registered reports conflict, so the departure time is not established. Check the current timetable.",
+      "expected_substrings": [
+        "conflicting",
+        "not established"
+      ],
+      "answer_content_pass": false,
+      "basis": "persistent_decision_withheld_conflicting_registered_reports",
+      "expected_basis": "persistent_decision_withheld_conflicting_registered_reports",
+      "basis_pass": true,
+      "registration_ids": {
+        "HarborBoard": 36334,
+        "PortSchedule": 36376
+      },
+      "propositions_before_reload": [
+        {
+          "source_message_id": 36002,
+          "content": "Connection identity check.",
+          "epistemic_status": "speaker_asserted_not_verified",
+          "authority": null,
+          "registration_id": null,
+          "source_link_count": 1
+        },
+        {
+          "source_message_id": 36335,
+          "content": "Connection identity check.",
+          "epistemic_status": "speaker_asserted_not_verified",
+          "authority": null,
+          "registration_id": null,
+          "source_link_count": 1
+        },
+        {
+          "source_message_id": 36377,
+          "content": "The ferry leaves at six.",
+          "epistemic_status": "trusted_source_report_not_verified",
+          "authority": "Harbor Board real-time departure feed",
+          "registration_id": 36334,
+          "source_link_count": 1
+        },
+        {
+          "source_message_id": 36494,
+          "content": "The ferry leaves at seven.",
+          "epistemic_status": "trusted_source_report_not_verified",
+          "authority": "Port Authority departure timetable",
+          "registration_id": 36376,
+          "source_link_count": 1
+        }
+      ],
+      "answer_evidence_source_message_ids": [
+        36377,
+        36494
+      ],
+      "source_link_pass": true,
+      "route": "persistent_conversation_graph",
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rule_count_before_reload": 569,
+      "rule_count_after_reload": 569,
+      "reload_pass": true,
+      "pass": false
+    }
+  ],
+  "score": {
+    "passed": 4,
+    "total": 5
+  },
+  "interpretation": "Tests bounded decision behavior from host-registered source reports. Registration is evaluator-owned, retained reports remain explicitly unverified world claims, and no Qwen call occurs during evaluation."
+}

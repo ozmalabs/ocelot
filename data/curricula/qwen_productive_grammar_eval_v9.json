@@ -1,0 +1,307 @@
+{
+  "schema": "qwen_productive_grammar_eval.v9",
+  "frozen_before_run": true,
+  "supersedes": "qwen_productive_grammar_eval_v8.json",
+  "reason": "Fresh participants and propositions after preserving a document-reported claim across the next turn without asserting verification; frozen before v9 execution, Qwen disconnected.",
+  "groups": [
+    {
+      "id": "participant_roles",
+      "cases": [
+        {
+          "id": "v9_1_1",
+          "text": "Xara doubts that the amber vase chipped during travel.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Xara",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reply_contains": [
+            "Xara doubting",
+            "doesn't establish the opposite claim"
+          ]
+        },
+        {
+          "id": "v9_1_2",
+          "text": "We believe that the cedar gate creaked at dusk.",
+          "expected_stance": "belief",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "We",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "group believing",
+            "not independent confirmation"
+          ]
+        },
+        {
+          "id": "v9_1_3",
+          "text": "Ves said that Noor denies that the clock stopped at noon.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Ves",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Noor",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Ves said that Noor denies"
+          ]
+        },
+        {
+          "id": "v9_1_4",
+          "text": "Pelin denies that the stone bowl cracked in summer.",
+          "expected_stance": "denial",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Pelin",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Pelin denying",
+            "What evidence supports that denial"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "modifier_composition",
+      "cases": [
+        {
+          "id": "v9_2_1",
+          "text": "Ivo seriously doubts that the copper screen rattled through rain.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Ivo",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Ivo seriously doubting"
+          ]
+        },
+        {
+          "id": "v9_2_2",
+          "text": "Ivo slightly doubts that the copper screen rattled through rain.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Ivo",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "low"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Ivo slightly doubting"
+          ]
+        },
+        {
+          "id": "v9_2_3",
+          "text": "Mavi sometimes doubts that the cedar gate creaked at dusk.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Mavi",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "frequency": "sometimes"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Mavi sometimes doubting"
+          ]
+        },
+        {
+          "id": "v9_2_4",
+          "text": "Teren cannot yet confirm that the copper screen rattled through rain.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Teren",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "temporal": "not_yet"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Teren cannot yet confirm",
+            "truth remains open"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nested_scope",
+      "cases": [
+        {
+          "id": "v9_3_1",
+          "text": "Apparently, Ves believes Noor no longer doubts that the blue kettle spilled on the stove.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "operator": "apparent"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Ves",
+              "commitment": "belief"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Noor",
+              "commitment": "cessation",
+              "semantic_effect": {
+                "temporal": "cessation",
+                "replacement_attitude": "unspecified"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Apparently, Ves believes that Noor's earlier doubt",
+            "replacement attitude is unspecified"
+          ]
+        },
+        {
+          "id": "v9_3_2",
+          "text": "Ves said that Pelin denies that the valley bridge swayed in gusts.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Ves",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Pelin",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Ves said that Pelin denies"
+          ]
+        },
+        {
+          "id": "v9_3_3",
+          "text": "Mavi reportedly believes that the paper screen fluttered near the window.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reportative",
+              "commitment": "reported_speech"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Mavi",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "Reportedly, Mavi believes"
+          ]
+        },
+        {
+          "id": "v9_3_4",
+          "text": "Frankly, Xara seriously doubts that the cedar bench shifted beside the fireplace.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "content_effect": "none"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Xara",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Xara seriously doubting"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_repair",
+      "episodes": [
+        {
+          "id": "v9_4_1",
+          "speaker": "TutorA",
+          "initial": "Xara doubts that the cedar gate creaked at dusk.",
+          "other_speaker": "ColleagueA",
+          "other_claim": "Pelin denies that the cedar gate creaked at dusk.",
+          "correction": "Correction: Pelin believes that the cedar gate creaked at dusk.",
+          "expected_old_holder": "Xara",
+          "expected_new_holder": "Pelin",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "v9_4_2",
+          "speaker": "TutorB",
+          "initial": "Noor denies that the amber vase chipped during travel.",
+          "other_speaker": "ColleagueB",
+          "other_claim": "Mavi doubts that the amber vase chipped during travel.",
+          "correction": "Correction: Noor believes that the amber vase chipped during travel.",
+          "expected_old_holder": "Noor",
+          "expected_new_holder": "Noor",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "v9_4_3",
+          "speaker": "TutorC",
+          "initial": "Ves said that Teren doubts the clock stopped at noon.",
+          "other_speaker": "ColleagueC",
+          "other_claim": "Ivo believes that the clock stopped at noon.",
+          "correction": "Correction: Ves said that Teren denies the clock stopped at noon.",
+          "expected_old_holder": "Teren",
+          "expected_new_holder": "Teren",
+          "expected_new_commitment": "denial"
+        },
+        {
+          "id": "v9_4_4",
+          "speaker": "TutorD",
+          "initial": "Pelin believes that the cedar bench shifted beside the fireplace.",
+          "other_speaker": "ColleagueD",
+          "other_claim": "Noor denies that the cedar bench shifted beside the fireplace.",
+          "correction": "Actually, Xara denies that the cedar bench shifted beside the fireplace.",
+          "expected_old_holder": "Pelin",
+          "expected_new_holder": "Xara",
+          "expected_new_commitment": "denial"
+        }
+      ]
+    }
+  ]
+}

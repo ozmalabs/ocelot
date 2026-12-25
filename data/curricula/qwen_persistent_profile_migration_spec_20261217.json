@@ -1,0 +1,660 @@
+{
+  "schema": "qwen_persistent_profile_migration_spec.v1",
+  "status": "frozen_characterization",
+  "generated_at_utc": "2026-12-17T05:39:23.137143+00:00",
+  "lineages": {
+    "live_pre_promotion_backup": {
+      "path": "/home/matt/.local/state/jabberwock-local-qwen/backups/orchard-promotion-20261217/live-before-final-promotion.save",
+      "size_bytes": 159176638,
+      "sha256": "5d9ecf52a274b9853eeb66402af1fef2d9e18830a01116ffb939fbe7e3cf5a5c",
+      "keys": [
+        "agent",
+        "body_types",
+        "concepts",
+        "conversation_seed_profile_state",
+        "grammar",
+        "graph",
+        "instances",
+        "mirrored_edge_types",
+        "recursive_concepts",
+        "require_authenticated_code_examples",
+        "require_discriminating_code_example_probe",
+        "rules",
+        "sensed_types"
+      ],
+      "agent_id": 0,
+      "next_id": 213319,
+      "node_count": 213296,
+      "edge_count": 790500,
+      "max_node_id": 213318,
+      "rules_total": 1145,
+      "rules_active": 1075,
+      "rule_unique_names": 1075,
+      "rule_duplicate_name_groups": 33,
+      "rules_sha256": "cc36064e1b6a731dd4202e51e41674a67f944613b84939cb4cb16ed4cc9b58c3",
+      "profile_state": {
+        "has_profile_state": true,
+        "profile_sha256": "3f590348be0dd390a40b3e3a60c9f42108c1569c78bf879be2350e8f0a64490d",
+        "loaded_seed_count": 138,
+        "loaded_seed_ids_sha256": "35beb76dda02341dc3b74f87c919bc5ac82ae4ba1ea4630fc3be4d54fd232ef2",
+        "incremental_content_loading": true,
+        "seed_dir": "/home/matt/ozma/ocelot/seeds"
+      },
+      "seeds": {
+        "seed_nodes": 4,
+        "seed_summary_nodes": 144,
+        "daemon_profile_nodes": 1
+      },
+      "selected_type_counts": {
+        "DialogueRelationLearningPolicy": 0,
+        "LearnedQuotedRepairConstruction": 0,
+        "PropositionConstructionDemonstration": 0,
+        "PropositionConstructionCorrection": 0,
+        "LearnedPropositionCommitmentConstruction": 0,
+        "PropositionConstructionPrediction": 0,
+        "LearnedPropositionDiscourseModifier": 0,
+        "QuotedRepairDemonstration": 0
+      },
+      "subsystem": {
+        "DialogueRelationLearningPolicy": {
+          "count": 0,
+          "keys": [],
+          "attrs_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "LearnedQuotedRepairConstruction": {
+          "count": 0,
+          "keys": [],
+          "attrs_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "PropositionConstructionDemonstration": {
+          "count": 0,
+          "keys": [],
+          "attrs_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "PropositionConstructionCorrection": {
+          "count": 0,
+          "keys": [],
+          "attrs_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "LearnedPropositionCommitmentConstruction": {
+          "count": 0,
+          "keys": [],
+          "attrs_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "PropositionConstructionPrediction": {
+          "count": 0,
+          "keys": [],
+          "attrs_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "LearnedPropositionDiscourseModifier": {
+          "count": 0,
+          "keys": [],
+          "attrs_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "QuotedRepairDemonstration": {
+          "count": 0,
+          "keys": [],
+          "attrs_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      },
+      "key_operations": {},
+      "learned_instruction_constructions": {
+        "count": 7,
+        "rows": [
+          {
+            "id": 36429,
+            "construction_key": null,
+            "status": "adopted",
+            "source_call_id": null,
+            "attrs_sha256": "a62cfa0c4e4623e4ad8d956ef121930e951ad677c3726057c943433fb39f67dc"
+          },
+          {
+            "id": 46007,
+            "construction_key": null,
+            "status": "adopted",
+            "source_call_id": null,
+            "attrs_sha256": "cedf42201325fb10a3e3f8d2b22ac469f156c9c44b6b16486037d0da3792da1a"
+          },
+          {
+            "id": 78654,
+            "construction_key": null,
+            "status": "adopted",
+            "source_call_id": null,
+            "attrs_sha256": "bfd6a7fb280a673c2c4aeb822c8600f99df6d6c3716122c4b21eda56db13b576"
+          },
+          {
+            "id": 105122,
+            "construction_key": null,
+            "status": "adopted",
+            "source_call_id": null,
+            "attrs_sha256": "794c225c6c551dfdd75d1a1110d2d13b82dfa68c13f1cea09bad4dd77509b0f7"
+          },
+          {
+            "id": 106296,
+            "construction_key": null,
+            "status": "adopted",
+            "source_call_id": null,
+            "attrs_sha256": "ae6ba5f811b9238e94cca9977c23b1a67d78404866c84143b0f0bee77b8aad14"
+          },
+          {
+            "id": 136171,
+            "construction_key": null,
+            "status": "adopted",
+            "source_call_id": null,
+            "attrs_sha256": "c367410f7e6f5daaf86d2e06261d4281427c399c3fdf2be695b4c7f6b85bbc4d"
+          },
+          {
+            "id": 136172,
+            "construction_key": null,
+            "status": "adopted",
+            "source_call_id": null,
+            "attrs_sha256": "81579bd83990f1d324445c1f5ae334e35d7a3b0929d57e7c6a884e8730ebd7e3"
+          }
+        ]
+      },
+      "concerns": {
+        "self_concern": 915,
+        "standing_concern": 708,
+        "kinds": {
+          "code_write": 10,
+          "lesson_adoption": 631,
+          "reply_fix": 753,
+          "reply_quality": 224,
+          "reported": 2,
+          "self_improvement": 1,
+          "unanswered": 2
+        }
+      },
+      "teacher_requests": {
+        "count": 2232,
+        "statuses": {
+          "cancelled": 38,
+          "completed": 2091,
+          "unavailable": 103
+        }
+      },
+      "other_key_counts": {
+        "Proposition": 0,
+        "PropositionArgument": 0,
+        "PropositionEvidence": 0,
+        "PersistentConversationSession": 0
+      },
+      "rules_drl_present": []
+    },
+    "trained_569": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-trained.save",
+      "size_bytes": 11184797,
+      "sha256": "8f73e373b4eb1a8b98f916d13366e7d87180662b1c1c3d805df0959a070f994e",
+      "keys": [
+        "agent",
+        "body_types",
+        "concepts",
+        "grammar",
+        "graph",
+        "instances",
+        "mirrored_edge_types",
+        "recursive_concepts",
+        "require_authenticated_code_examples",
+        "require_discriminating_code_example_probe",
+        "rules",
+        "sensed_types"
+      ],
+      "agent_id": 0,
+      "next_id": 46153,
+      "node_count": 46152,
+      "edge_count": 46100,
+      "max_node_id": 46152,
+      "rules_total": 569,
+      "rules_active": 569,
+      "rule_unique_names": 524,
+      "rule_duplicate_name_groups": 45,
+      "rules_sha256": "95362a67837797fb2826aab1e1e3f64fab4d28a32505aa228fef130bdbc3fe19",
+      "profile_state": {
+        "has_profile_state": false,
+        "profile_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "loaded_seed_count": 0,
+        "loaded_seed_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "incremental_content_loading": null,
+        "seed_dir": null
+      },
+      "seeds": {
+        "seed_nodes": 10,
+        "seed_summary_nodes": 0,
+        "daemon_profile_nodes": 0
+      },
+      "selected_type_counts": {
+        "DialogueRelationLearningPolicy": 1,
+        "LearnedQuotedRepairConstruction": 1,
+        "PropositionConstructionDemonstration": 60,
+        "PropositionConstructionCorrection": 6,
+        "LearnedPropositionCommitmentConstruction": 28,
+        "PropositionConstructionPrediction": 6,
+        "LearnedPropositionDiscourseModifier": 3,
+        "QuotedRepairDemonstration": 2
+      },
+      "subsystem": {
+        "DialogueRelationLearningPolicy": {
+          "count": 1,
+          "keys": [
+            "('DialogueRelationLearningPolicy', 'dialogue_relation_learning_v1')"
+          ],
+          "attrs_sha256": "c9951e7a0c5e1fcf5863ebacd94f81dcc570139af4f76de8781fe0e86fc0dd6c"
+        },
+        "LearnedQuotedRepairConstruction": {
+          "count": 1,
+          "keys": [
+            "('LearnedQuotedRepairConstruction', 'QUOTED_SAME_SPEAKER_REPAIR', 'unique_same_speaker_quoted_antecedent')"
+          ],
+          "attrs_sha256": "b379dd6d3d820af783b9a0188ab4c215732dc709387f60203b893318e4ad6daf"
+        },
+        "PropositionConstructionDemonstration": {
+          "count": 60,
+          "keys": null,
+          "attrs_sha256": "a1f89d40def517822c68d11a8e5145546969e2846d5328ecd0038f1c807c56ab"
+        },
+        "PropositionConstructionCorrection": {
+          "count": 6,
+          "keys": [
+            "('PropositionConstructionCorrection', 'orchard-paraphrase:qwen_persistent_orchard_paraphrase_teacher_20261217', 'belief', 'consolidated')",
+            "('PropositionConstructionCorrection', 'orchard-paraphrase:qwen_persistent_orchard_paraphrase_teacher_20261217', 'reported_speech', 'consolidated')",
+            "('PropositionConstructionCorrection', 'orchard-paraphrase:qwen_persistent_orchard_paraphrase_teacher_20261217', 'unique_same_speaker_quoted_antecedent', 'consolidated')",
+            "('PropositionConstructionCorrection', 'qwen_persistent_thinks_teacher_20261217_partial_examples', 'belief', 'consolidated')",
+            "('PropositionConstructionCorrection', 'qwen_productive_grammar_belief_correction_v1:1', 'belief', 'consolidated')",
+            "('PropositionConstructionCorrection', 'reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1', 'reported_speech', 'consolidated')"
+          ],
+          "attrs_sha256": "f60703358512cc829cd389f0eafa1ab4c4f9b59646a24da964a1e51daea96797"
+        },
+        "LearnedPropositionCommitmentConstruction": {
+          "count": 28,
+          "keys": [
+            "('LearnedPropositionCommitmentConstruction', 'APPARENT_BELIEF', '[\"apparently\", \"tomas\", \"believes\"]', '[]', 'belief', 'utterance_source', '{\"family\": \"evidential\", \"operator\": \"apparent\", \"outer_commitment\": \"reported_speech\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'BELIEF_ATTITUDE', '[\"daro\", \"believes\", \"that\"]', '[]', 'belief', 'participant_slot', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'BELIEF_ATTITUDE', '[\"i\", \"believe\", \"that\"]', '[]', 'belief', 'first_person', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'CANNOT_CONFIRM', '[\"i\", \"cannot\", \"confirm\", \"that\"]', '[]', 'uncertainty', 'first_person', '{\"family\": \"epistemic_access\", \"operator\": \"cannot_confirm\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'CANNOT_YET_CONFIRM', '[\"i\", \"cannot\", \"yet\", \"confirm\", \"that\"]', '[]', 'uncertainty', 'first_person', '{\"family\": \"epistemic_access\", \"operator\": \"cannot_confirm\", \"temporal\": \"not_yet\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'DENIAL_ATTITUDE', '[\"i\", \"deny\", \"that\"]', '[]', 'denial', 'first_person', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'DENIAL_ATTITUDE', '[\"kesa\", \"denies\", \"that\"]', '[]', 'denial', 'participant_slot', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'DENIAL_UNTRUE', '[\"it\", \"is\", \"untrue\", \"that\"]', '[]', 'denial', 'utterance_source', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'DENIAL_UNTRUE', '[\"it\\'s\", \"untrue\", \"that\"]', '[]', 'denial', 'utterance_source', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'DOUBT_BASE', '[\"i\", \"doubt\", \"that\"]', '[]', 'uncertainty', 'first_person', '{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"baseline\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'DOUBT_CEASED', '[\"tomas\", \"no\", \"longer\", \"doubts\", \"that\"]', '[]', 'cessation', 'participant_slot', '{\"family\": \"temporal_epistemic\", \"operator\": \"past_doubt\", \"replacement_attitude\": \"unspecified\", \"temporal\": \"cessation\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'DOUBT_NAMED', '[\"tomas\", \"doubts\", \"that\"]', '[]', 'uncertainty', 'participant_slot', '{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"baseline\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'DOUBT_SERIOUS', '[\"i\", \"seriously\", \"doubt\", \"that\"]', '[]', 'uncertainty', 'first_person', '{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"high\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'DOUBT_SLIGHT', '[\"i\", \"slightly\", \"doubt\", \"that\"]', '[]', 'uncertainty', 'first_person', '{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"low\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'DOUBT_SOMETIMES', '[\"tomas\", \"sometimes\", \"doubts\", \"that\"]', '[]', 'uncertainty', 'participant_slot', '{\"family\": \"epistemic\", \"frequency\": \"sometimes\", \"operator\": \"doubt\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'FRANKLY_DOUBT', '[\"frankly\", \"i\", \"doubt\", \"that\"]', '[]', 'uncertainty', 'first_person', '{\"content_effect\": \"none\", \"family\": \"discourse\", \"operator\": \"frankness\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'PARTICIPANT_THINKS', '[\"nadia\", \"thinks\"]', '[]', 'belief', 'participant_slot', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'POSSESSIVE_CERTAINTY', '[\"priya\\'s\", \"pretty\", \"sure\"]', '[]', 'belief', 'possessive_participant', '{\"family\": \"certainty\", \"holder_binding\": \"possessive_contraction_subject\", \"operator\": \"pretty_sure\", \"source_binding\": \"possessive_contraction_subject\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'PRONOUN_INHERITED_REPORT', '[\"she\", \"says\"]', '[]', 'reported_speech', 'inherited_pronoun_participant', '{\"scope_operation\": \"reported_speech\", \"source_binding\": \"pronoun_inherits_previous_clause_subject\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'REPORTED_BELIEF', '[\"tomas\", \"reportedly\", \"believes\"]', '[]', 'belief', 'participant_slot', '{\"family\": \"reportative\", \"operator\": \"reported\", \"outer_commitment\": \"reported_speech\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'SUBJECT_INHERITED_REPORT', '[\"says\"]', '[]', 'reported_speech', 'inherited_participant', '{\"scope_operation\": \"reported_speech\", \"source_binding\": \"inherit_previous_clause_subject\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'UNCERTAIN_CANNOT_CONFIRM', '[\"i\", \"can\\'t\", \"confirm\", \"that\"]', '[]', 'uncertainty', 'first_person', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'UNCERTAIN_CANNOT_CONFIRM', '[\"i\", \"can\\'t\", \"confirm\", \"whether\"]', '[]', 'uncertainty', 'first_person', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'UNCERTAIN_DOUBT', '[\"honestly\", \"i\", \"doubt\", \"that\"]', '[]', 'uncertainty', 'first_person', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'UNCERTAIN_DOUBT', '[\"honestly\", \"i\", \"doubt\"]', '[]', 'uncertainty', 'first_person', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'UNCERTAIN_DOUBT', '[\"i\", \"doubt\", \"that\"]', '[]', 'uncertainty', 'first_person', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'UNCERTAIN_DOUBT', '[\"i\", \"doubt\"]', '[]', 'uncertainty', 'first_person', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'UNCERTAIN_DOUBT', '[\"mira\", \"doubts\", \"that\"]', '[]', 'uncertainty', 'participant_slot', '{}')"
+          ],
+          "attrs_sha256": "f860661950dfa07c38bc0a8d0053d40fa2594270783dc538e8b16928043e4a24"
+        },
+        "PropositionConstructionPrediction": {
+          "count": 6,
+          "keys": [
+            "('PropositionConstructionPrediction', \"Tessa's pretty sure the north store is safe\", 'assertion', 'Jabberwock')",
+            "('PropositionConstructionPrediction', 'I believe that the choir rehearsed without the director', 'assertion', 'Jabberwock')",
+            "('PropositionConstructionPrediction', 'Mira thinks the library branch opens in spring.', 'assertion', 'Jabberwock')",
+            "('PropositionConstructionPrediction', 'You\\'re right, I said earlier \"I\\'d feel better about Hugo checking it too\" — actually I meant Maren should check it, not Hugo. Sorry for the mix-up. If the cooling unit already failed, moving the harvest to the east store sounds like the right call either way.', 'assertion', 'Jabberwock')",
+            "('PropositionConstructionPrediction', 'says the ranger changed the route', 'assertion', 'Jabberwock')",
+            "('PropositionConstructionPrediction', 'she says we should hold off until Hugo gets a chance to check the cooling unit first', 'reported_speech', 'Jabberwock')"
+          ],
+          "attrs_sha256": "992badfe492b9a79bf37ca78c50392363800b68924002ef7798286c1ddfbe339"
+        },
+        "LearnedPropositionDiscourseModifier": {
+          "count": 3,
+          "keys": [
+            "('LearnedPropositionDiscourseModifier', 'Apparently', '[\"apparently\"]', '{\"family\": \"evidential\", \"operator\": \"apparent\", \"outer_commitment\": \"reported_speech\"}')",
+            "('LearnedPropositionDiscourseModifier', 'Frankly', '[\"frankly\"]', '{\"content_effect\": \"none\", \"family\": \"discourse\", \"operator\": \"frankness\"}')",
+            "('LearnedPropositionDiscourseModifier', 'Honestly,', '[\"honestly\"]', '{}')"
+          ],
+          "attrs_sha256": "25ca44565a9155a4641652e4d8744820901363aa327a918fac570daf6b93eedc"
+        },
+        "QuotedRepairDemonstration": {
+          "count": 2,
+          "keys": [
+            "('QuotedRepairDemonstration', 'I think the west parking lot should be fine for the delivery', 'I said earlier \"I think the west parking lot should be fine for the delivery\" — actually I meant the east lot, not the west.', 'the east lot should be fine for the delivery')",
+            "('QuotedRepairDemonstration', 'Marcus should probably handle the inventory count this week', 'I said earlier \"Marcus should probably handle the inventory count this week\" — actually I meant Lena should handle it, not Marcus.', 'Lena should handle the inventory count this week')"
+          ],
+          "attrs_sha256": "103f50f5c37ee0f75d9de7a53c2e4ad794c4489cf154caaa6f075f6a575fcfd5"
+        }
+      },
+      "key_operations": {
+        "POSSESSIVE_CERTAINTY": {
+          "id": 46143,
+          "type": "LearnedPropositionCommitmentConstruction",
+          "status": "retained"
+        },
+        "PRONOUN_INHERITED_REPORT": {
+          "id": 46147,
+          "type": "LearnedPropositionCommitmentConstruction",
+          "status": "retained"
+        },
+        "QUOTED_SAME_SPEAKER_REPAIR": {
+          "id": 46151,
+          "type": "LearnedQuotedRepairConstruction",
+          "status": "retained"
+        }
+      },
+      "learned_instruction_constructions": {
+        "count": 0,
+        "rows": []
+      },
+      "concerns": {
+        "self_concern": 0,
+        "standing_concern": 0,
+        "kinds": {}
+      },
+      "teacher_requests": {
+        "count": 26,
+        "statuses": {
+          "requested": 26
+        }
+      },
+      "other_key_counts": {
+        "Proposition": 60,
+        "PropositionArgument": 106,
+        "PropositionEvidence": 60,
+        "PersistentConversationSession": 4
+      },
+      "rules_drl_present": [
+        "drl_answer_direct_known_relation_control",
+        "drl_answer_using_replayed_relation_mapping",
+        "drl_compose_capacity_exact_fit",
+        "drl_compose_capacity_shortage",
+        "drl_compose_capacity_spare",
+        "drl_dispute_conflicting_attributed_quantities",
+        "drl_induce_mapping_from_two_distinct_replayed_examples"
+      ]
+    },
+    "strict_booted_614": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_promoted_live_strict_booted_20261217.save",
+      "size_bytes": 11338911,
+      "sha256": "11253c64cb29efa6ad1944ec63749df13f9a1fcb20a8b0a79710f64e3afe8b5b",
+      "keys": [
+        "agent",
+        "body_types",
+        "concepts",
+        "conversation_seed_profile_state",
+        "grammar",
+        "graph",
+        "instances",
+        "mirrored_edge_types",
+        "recursive_concepts",
+        "require_authenticated_code_examples",
+        "require_discriminating_code_example_probe",
+        "rules",
+        "sensed_types"
+      ],
+      "agent_id": 0,
+      "next_id": 46215,
+      "node_count": 46214,
+      "edge_count": 46138,
+      "max_node_id": 46214,
+      "rules_total": 614,
+      "rules_active": 613,
+      "rule_unique_names": 569,
+      "rule_duplicate_name_groups": 45,
+      "rules_sha256": "9ff5b92e7af59d1ceb28f53fd8c5eb536698b396f694e3f41f149b994a255faf",
+      "profile_state": {
+        "has_profile_state": true,
+        "profile_sha256": "c1c470d3f65f48785112959a03a5f0b4a2e082d1b559801f2a478aa299f1781c",
+        "loaded_seed_count": 10,
+        "loaded_seed_ids_sha256": "862eaaa96b2b348ee74afdd014cfebcb7e33d23917423b53a173a1ef0391db9c",
+        "incremental_content_loading": true,
+        "seed_dir": "/home/matt/ozma/ocelot/seeds"
+      },
+      "seeds": {
+        "seed_nodes": 10,
+        "seed_summary_nodes": 22,
+        "daemon_profile_nodes": 1
+      },
+      "selected_type_counts": {
+        "DialogueRelationLearningPolicy": 1,
+        "LearnedQuotedRepairConstruction": 1,
+        "PropositionConstructionDemonstration": 60,
+        "PropositionConstructionCorrection": 6,
+        "LearnedPropositionCommitmentConstruction": 28,
+        "PropositionConstructionPrediction": 6,
+        "LearnedPropositionDiscourseModifier": 3,
+        "QuotedRepairDemonstration": 2
+      },
+      "subsystem": {
+        "DialogueRelationLearningPolicy": {
+          "count": 1,
+          "keys": [
+            "('DialogueRelationLearningPolicy', 'dialogue_relation_learning_v1')"
+          ],
+          "attrs_sha256": "c9951e7a0c5e1fcf5863ebacd94f81dcc570139af4f76de8781fe0e86fc0dd6c"
+        },
+        "LearnedQuotedRepairConstruction": {
+          "count": 1,
+          "keys": [
+            "('LearnedQuotedRepairConstruction', 'QUOTED_SAME_SPEAKER_REPAIR', 'unique_same_speaker_quoted_antecedent')"
+          ],
+          "attrs_sha256": "b379dd6d3d820af783b9a0188ab4c215732dc709387f60203b893318e4ad6daf"
+        },
+        "PropositionConstructionDemonstration": {
+          "count": 60,
+          "keys": null,
+          "attrs_sha256": "a1f89d40def517822c68d11a8e5145546969e2846d5328ecd0038f1c807c56ab"
+        },
+        "PropositionConstructionCorrection": {
+          "count": 6,
+          "keys": [
+            "('PropositionConstructionCorrection', 'orchard-paraphrase:qwen_persistent_orchard_paraphrase_teacher_20261217', 'belief', 'consolidated')",
+            "('PropositionConstructionCorrection', 'orchard-paraphrase:qwen_persistent_orchard_paraphrase_teacher_20261217', 'reported_speech', 'consolidated')",
+            "('PropositionConstructionCorrection', 'orchard-paraphrase:qwen_persistent_orchard_paraphrase_teacher_20261217', 'unique_same_speaker_quoted_antecedent', 'consolidated')",
+            "('PropositionConstructionCorrection', 'qwen_persistent_thinks_teacher_20261217_partial_examples', 'belief', 'consolidated')",
+            "('PropositionConstructionCorrection', 'qwen_productive_grammar_belief_correction_v1:1', 'belief', 'consolidated')",
+            "('PropositionConstructionCorrection', 'reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1', 'reported_speech', 'consolidated')"
+          ],
+          "attrs_sha256": "f60703358512cc829cd389f0eafa1ab4c4f9b59646a24da964a1e51daea96797"
+        },
+        "LearnedPropositionCommitmentConstruction": {
+          "count": 28,
+          "keys": [
+            "('LearnedPropositionCommitmentConstruction', 'APPARENT_BELIEF', '[\"apparently\", \"tomas\", \"believes\"]', '[]', 'belief', 'utterance_source', '{\"family\": \"evidential\", \"operator\": \"apparent\", \"outer_commitment\": \"reported_speech\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'BELIEF_ATTITUDE', '[\"daro\", \"believes\", \"that\"]', '[]', 'belief', 'participant_slot', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'BELIEF_ATTITUDE', '[\"i\", \"believe\", \"that\"]', '[]', 'belief', 'first_person', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'CANNOT_CONFIRM', '[\"i\", \"cannot\", \"confirm\", \"that\"]', '[]', 'uncertainty', 'first_person', '{\"family\": \"epistemic_access\", \"operator\": \"cannot_confirm\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'CANNOT_YET_CONFIRM', '[\"i\", \"cannot\", \"yet\", \"confirm\", \"that\"]', '[]', 'uncertainty', 'first_person', '{\"family\": \"epistemic_access\", \"operator\": \"cannot_confirm\", \"temporal\": \"not_yet\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'DENIAL_ATTITUDE', '[\"i\", \"deny\", \"that\"]', '[]', 'denial', 'first_person', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'DENIAL_ATTITUDE', '[\"kesa\", \"denies\", \"that\"]', '[]', 'denial', 'participant_slot', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'DENIAL_UNTRUE', '[\"it\", \"is\", \"untrue\", \"that\"]', '[]', 'denial', 'utterance_source', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'DENIAL_UNTRUE', '[\"it\\'s\", \"untrue\", \"that\"]', '[]', 'denial', 'utterance_source', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'DOUBT_BASE', '[\"i\", \"doubt\", \"that\"]', '[]', 'uncertainty', 'first_person', '{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"baseline\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'DOUBT_CEASED', '[\"tomas\", \"no\", \"longer\", \"doubts\", \"that\"]', '[]', 'cessation', 'participant_slot', '{\"family\": \"temporal_epistemic\", \"operator\": \"past_doubt\", \"replacement_attitude\": \"unspecified\", \"temporal\": \"cessation\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'DOUBT_NAMED', '[\"tomas\", \"doubts\", \"that\"]', '[]', 'uncertainty', 'participant_slot', '{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"baseline\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'DOUBT_SERIOUS', '[\"i\", \"seriously\", \"doubt\", \"that\"]', '[]', 'uncertainty', 'first_person', '{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"high\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'DOUBT_SLIGHT', '[\"i\", \"slightly\", \"doubt\", \"that\"]', '[]', 'uncertainty', 'first_person', '{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"low\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'DOUBT_SOMETIMES', '[\"tomas\", \"sometimes\", \"doubts\", \"that\"]', '[]', 'uncertainty', 'participant_slot', '{\"family\": \"epistemic\", \"frequency\": \"sometimes\", \"operator\": \"doubt\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'FRANKLY_DOUBT', '[\"frankly\", \"i\", \"doubt\", \"that\"]', '[]', 'uncertainty', 'first_person', '{\"content_effect\": \"none\", \"family\": \"discourse\", \"operator\": \"frankness\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'PARTICIPANT_THINKS', '[\"nadia\", \"thinks\"]', '[]', 'belief', 'participant_slot', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'POSSESSIVE_CERTAINTY', '[\"priya\\'s\", \"pretty\", \"sure\"]', '[]', 'belief', 'possessive_participant', '{\"family\": \"certainty\", \"holder_binding\": \"possessive_contraction_subject\", \"operator\": \"pretty_sure\", \"source_binding\": \"possessive_contraction_subject\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'PRONOUN_INHERITED_REPORT', '[\"she\", \"says\"]', '[]', 'reported_speech', 'inherited_pronoun_participant', '{\"scope_operation\": \"reported_speech\", \"source_binding\": \"pronoun_inherits_previous_clause_subject\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'REPORTED_BELIEF', '[\"tomas\", \"reportedly\", \"believes\"]', '[]', 'belief', 'participant_slot', '{\"family\": \"reportative\", \"operator\": \"reported\", \"outer_commitment\": \"reported_speech\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'SUBJECT_INHERITED_REPORT', '[\"says\"]', '[]', 'reported_speech', 'inherited_participant', '{\"scope_operation\": \"reported_speech\", \"source_binding\": \"inherit_previous_clause_subject\"}')",
+            "('LearnedPropositionCommitmentConstruction', 'UNCERTAIN_CANNOT_CONFIRM', '[\"i\", \"can\\'t\", \"confirm\", \"that\"]', '[]', 'uncertainty', 'first_person', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'UNCERTAIN_CANNOT_CONFIRM', '[\"i\", \"can\\'t\", \"confirm\", \"whether\"]', '[]', 'uncertainty', 'first_person', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'UNCERTAIN_DOUBT', '[\"honestly\", \"i\", \"doubt\", \"that\"]', '[]', 'uncertainty', 'first_person', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'UNCERTAIN_DOUBT', '[\"honestly\", \"i\", \"doubt\"]', '[]', 'uncertainty', 'first_person', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'UNCERTAIN_DOUBT', '[\"i\", \"doubt\", \"that\"]', '[]', 'uncertainty', 'first_person', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'UNCERTAIN_DOUBT', '[\"i\", \"doubt\"]', '[]', 'uncertainty', 'first_person', '{}')",
+            "('LearnedPropositionCommitmentConstruction', 'UNCERTAIN_DOUBT', '[\"mira\", \"doubts\", \"that\"]', '[]', 'uncertainty', 'participant_slot', '{}')"
+          ],
+          "attrs_sha256": "f860661950dfa07c38bc0a8d0053d40fa2594270783dc538e8b16928043e4a24"
+        },
+        "PropositionConstructionPrediction": {
+          "count": 6,
+          "keys": [
+            "('PropositionConstructionPrediction', \"Tessa's pretty sure the north store is safe\", 'assertion', 'Jabberwock')",
+            "('PropositionConstructionPrediction', 'I believe that the choir rehearsed without the director', 'assertion', 'Jabberwock')",
+            "('PropositionConstructionPrediction', 'Mira thinks the library branch opens in spring.', 'assertion', 'Jabberwock')",
+            "('PropositionConstructionPrediction', 'You\\'re right, I said earlier \"I\\'d feel better about Hugo checking it too\" — actually I meant Maren should check it, not Hugo. Sorry for the mix-up. If the cooling unit already failed, moving the harvest to the east store sounds like the right call either way.', 'assertion', 'Jabberwock')",
+            "('PropositionConstructionPrediction', 'says the ranger changed the route', 'assertion', 'Jabberwock')",
+            "('PropositionConstructionPrediction', 'she says we should hold off until Hugo gets a chance to check the cooling unit first', 'reported_speech', 'Jabberwock')"
+          ],
+          "attrs_sha256": "992badfe492b9a79bf37ca78c50392363800b68924002ef7798286c1ddfbe339"
+        },
+        "LearnedPropositionDiscourseModifier": {
+          "count": 3,
+          "keys": [
+            "('LearnedPropositionDiscourseModifier', 'Apparently', '[\"apparently\"]', '{\"family\": \"evidential\", \"operator\": \"apparent\", \"outer_commitment\": \"reported_speech\"}')",
+            "('LearnedPropositionDiscourseModifier', 'Frankly', '[\"frankly\"]', '{\"content_effect\": \"none\", \"family\": \"discourse\", \"operator\": \"frankness\"}')",
+            "('LearnedPropositionDiscourseModifier', 'Honestly,', '[\"honestly\"]', '{}')"
+          ],
+          "attrs_sha256": "25ca44565a9155a4641652e4d8744820901363aa327a918fac570daf6b93eedc"
+        },
+        "QuotedRepairDemonstration": {
+          "count": 2,
+          "keys": [
+            "('QuotedRepairDemonstration', 'I think the west parking lot should be fine for the delivery', 'I said earlier \"I think the west parking lot should be fine for the delivery\" — actually I meant the east lot, not the west.', 'the east lot should be fine for the delivery')",
+            "('QuotedRepairDemonstration', 'Marcus should probably handle the inventory count this week', 'I said earlier \"Marcus should probably handle the inventory count this week\" — actually I meant Lena should handle it, not Marcus.', 'Lena should handle the inventory count this week')"
+          ],
+          "attrs_sha256": "103f50f5c37ee0f75d9de7a53c2e4ad794c4489cf154caaa6f075f6a575fcfd5"
+        }
+      },
+      "key_operations": {
+        "POSSESSIVE_CERTAINTY": {
+          "id": 46143,
+          "type": "LearnedPropositionCommitmentConstruction",
+          "status": "retained"
+        },
+        "PRONOUN_INHERITED_REPORT": {
+          "id": 46147,
+          "type": "LearnedPropositionCommitmentConstruction",
+          "status": "retained"
+        },
+        "QUOTED_SAME_SPEAKER_REPAIR": {
+          "id": 46151,
+          "type": "LearnedQuotedRepairConstruction",
+          "status": "retained"
+        }
+      },
+      "learned_instruction_constructions": {
+        "count": 0,
+        "rows": []
+      },
+      "concerns": {
+        "self_concern": 0,
+        "standing_concern": 0,
+        "kinds": {}
+      },
+      "teacher_requests": {
+        "count": 26,
+        "statuses": {
+          "requested": 26
+        }
+      },
+      "other_key_counts": {
+        "Proposition": 60,
+        "PropositionArgument": 106,
+        "PropositionEvidence": 60,
+        "PersistentConversationSession": 4
+      },
+      "rules_drl_present": [
+        "drl_answer_direct_known_relation_control",
+        "drl_answer_using_replayed_relation_mapping",
+        "drl_compose_capacity_exact_fit",
+        "drl_compose_capacity_shortage",
+        "drl_compose_capacity_spare",
+        "drl_dispute_conflicting_attributed_quantities",
+        "drl_induce_mapping_from_two_distinct_replayed_examples"
+      ]
+    }
+  },
+  "difference_analysis": {
+    "live_is_authority": {
+      "why": "live pre-promotion backup is the 138-seed full conversation profile with 1145 rules (1075 active), 7 learned instruction constructions, 915 SelfConcern / 708 StandingConcern nodes; the minimal trained lineage must never replace it.",
+      "live_rule_count": 1145,
+      "trained_rule_count": 569,
+      "strict_booted_rule_count": 614,
+      "strict_booted_added_rules": 45,
+      "do_not_copy_from_trained": [
+        "rules (569-rule minimal lineage)",
+        "Seed/SeedSummary/DaemonSeedProfile profile state",
+        "PersistentConversationSession training/probe sessions",
+        "historical Proposition/PropositionArgument/PropositionEvidence training probes not referenced by construction matching",
+        "historical Message nodes/evidence edges from isolated training"
+      ],
+      "why_live_has_no_policy": "live profile loaded 138 seeds but not the conversation_relation_learning seed; observe_turn requires exactly one enabled DialogueRelationLearningPolicy"
+    },
+    "required_supporting_nodes": [
+      "DialogueRelationLearningPolicy"
+    ],
+    "required_subsystem_node_types": [
+      "LearnedPropositionCommitmentConstruction",
+      "PropositionConstructionDemonstration",
+      "LearnedPropositionDiscourseModifier",
+      "LearnedQuotedRepairConstruction",
+      "QuotedRepairDemonstration",
+      "PropositionConstructionPrediction",
+      "PropositionConstructionCorrection"
+    ],
+    "required_construction_keys": [
+      "POSSESSIVE_CERTAINTY",
+      "PRONOUN_INHERITED_REPORT",
+      "QUOTED_SAME_SPEAKER_REPAIR"
+    ],
+    "planned_node_import_count": 107,
+    "planned_edge_import_count": 180,
+    "planned_dropped_external_edges": {
+      "grounded_in_ordinary_dialogue_message": 74,
+      "corrected_by_teacher_message": 1,
+      "responds_to_dialogue_failure_message": 2
+    },
+    "planned_added_by_type": {
+      "DialogueRelationLearningPolicy": 1,
+      "PropositionConstructionDemonstration": 60,
+      "LearnedPropositionCommitmentConstruction": 28,
+      "LearnedPropositionDiscourseModifier": 3,
+      "PropositionConstructionPrediction": 6,
+      "PropositionConstructionCorrection": 6,
+      "QuotedRepairDemonstration": 2,
+      "LearnedQuotedRepairConstruction": 1
+    },
+    "external_message_edge_policy": "drop only historical Message evidence edges from the trained lineage; they are not read by construction matching or correction/consolidation runtime and would pollute live memory",
+    "conflict_rules": [
+      "same natural identity (type + construction/key fields) in live with different attrs => loud conflict, no write",
+      "duplicate existing live identities for one trained node => loud conflict, no write",
+      "same edge triple (src,type,tgt) with different attrs => loud conflict, no write",
+      "never modify or re-order live rules; live rules SHA must be identical before/after",
+      "never modify live seed/profile state, concerns, or learned instruction constructions",
+      "dry-run must change nothing; second run on migrated output must add 0 nodes and 0 edges and preserve semantic digest"
+    ]
+  },
+  "frozen_hashes": {
+    "live_pre_promotion_backup": "5d9ecf52a274b9853eeb66402af1fef2d9e18830a01116ffb939fbe7e3cf5a5c",
+    "trained_569": "8f73e373b4eb1a8b98f916d13366e7d87180662b1c1c3d805df0959a070f994e",
+    "strict_booted_614": "11253c64cb29efa6ad1944ec63749df13f9a1fcb20a8b0a79710f64e3afe8b5b",
+    "live_rules_sha256": "cc36064e1b6a731dd4202e51e41674a67f944613b84939cb4cb16ed4cc9b58c3",
+    "trained_rules_sha256": "95362a67837797fb2826aab1e1e3f64fab4d28a32505aa228fef130bdbc3fe19",
+    "strict_booted_rules_sha256": "9ff5b92e7af59d1ceb28f53fd8c5eb536698b396f694e3f41f149b994a255faf",
+    "live_profile_sha256": "3f590348be0dd390a40b3e3a60c9f42108c1569c78bf879be2350e8f0a64490d",
+    "trained_profile_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+  },
+  "acceptance_targets": {
+    "live_rule_count_preserved": 1145,
+    "profile_loaded_seed_count_preserved": 138,
+    "learned_instruction_constructions_preserved": 7,
+    "self_concerns_preserved": 915,
+    "standing_concerns_preserved": 708,
+    "proposition_constructions_expected_after": 28,
+    "quoted_repair_constructions_expected_after": 1,
+    "baseline": "5/5 development + 5/5 held-out trained; 5/5 no-teaching controls on both splits",
+    "orchard": "8/8 observed arms; 7/7 fresh cases across five arms",
+    "generalization": "9/9 across six arms",
+    "dialogue_cycle": "retrieval 7/7; transfer 6/6; withdrawn control",
+    "live_panel": ">=50/95; complete turns >=8/14; sub-asks >=32/35; mixed 0/4 no regression; no new no-response cases"
+  }
+}

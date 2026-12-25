@@ -1,0 +1,564 @@
+{
+  "all_checks_pass": true,
+  "checks": [
+    {
+      "detail": {
+        "counts": {
+          "ambiguous_or_unlinked_human_turn": 0,
+          "appended_concerns": 0,
+          "appended_corrections": 0,
+          "appended_events": 0,
+          "baseline_concerns": 1,
+          "baseline_improvements": 1,
+          "candidate_concerns": 0,
+          "candidate_corrections": 0,
+          "candidates_skipped_record_quota": 0,
+          "candidates_skipped_text_quota": 0,
+          "concerns_emitted": 0,
+          "concerns_seen": 1,
+          "corrections_emitted": 0,
+          "human_link_ambiguous_fresh_turn_match": 0,
+          "human_link_no_fresh_turn_match": 0,
+          "human_link_no_from_message": 0,
+          "improvements_seen": 1,
+          "linked_human_turns": 0,
+          "pruned_ledger_keys": 0,
+          "signals_emitted": 0,
+          "skipped_duplicates": 0,
+          "trimmed_signal_records": 0,
+          "unprocessed_due_event_quota": 0
+        },
+        "status": "ok"
+      },
+      "name": "producer_baseline_records_snapshot_without_backfill",
+      "passed": true
+    },
+    {
+      "detail": {
+        "predictions": 2,
+        "turns": {
+          "appended_duplicate_retry": 0,
+          "appended_events": 2,
+          "daemon_concerns_emitted": 0,
+          "signal_files_skipped": 0,
+          "signals_emitted": 0,
+          "signals_rejected": 0,
+          "signals_seen": 0,
+          "signals_skipped_duplicate": 0,
+          "signals_skipped_quota": 0,
+          "signals_skipped_stale": 0,
+          "turns_emitted": 2,
+          "turns_in_snapshot": 4,
+          "turns_skipped_agent_update": 1,
+          "turns_skipped_duplicate": 0,
+          "turns_skipped_pre_cutoff": 1,
+          "turns_skipped_quota": 0,
+          "validation_cases_emitted": 0
+        }
+      },
+      "name": "baseline_turns_mint_predictions_without_feedback_events",
+      "passed": true
+    },
+    {
+      "detail": {
+        "counts": {
+          "ambiguous_or_unlinked_human_turn": 0,
+          "appended_concerns": 0,
+          "appended_corrections": 1,
+          "appended_events": 1,
+          "baseline_concerns": 0,
+          "baseline_improvements": 0,
+          "candidate_concerns": 0,
+          "candidate_corrections": 1,
+          "candidates_skipped_record_quota": 0,
+          "candidates_skipped_text_quota": 0,
+          "concerns_emitted": 0,
+          "concerns_seen": 2,
+          "corrections_emitted": 1,
+          "human_link_ambiguous_fresh_turn_match": 0,
+          "human_link_no_fresh_turn_match": 0,
+          "human_link_no_from_message": 0,
+          "improvements_seen": 1,
+          "linked_human_turns": 1,
+          "pruned_ledger_keys": 0,
+          "signals_emitted": 1,
+          "skipped_duplicates": 0,
+          "trimmed_signal_records": 0,
+          "unprocessed_due_event_quota": 0
+        },
+        "kind": "correction",
+        "records": 1
+      },
+      "name": "flag_to_correction_preserves_exact_stable_bridge_turn_key",
+      "passed": true
+    },
+    {
+      "detail": {
+        "prediction_status": "challenged",
+        "requests": 1,
+        "residual_status": "open"
+      },
+      "name": "flag_to_correction_to_linked_residual_and_request",
+      "passed": true
+    },
+    {
+      "detail": {
+        "concern_kind": "daemon_self_replay",
+        "kind": "concern",
+        "status": "reported"
+      },
+      "name": "self_replay_becomes_explicit_non_independent_concern_not_outcome",
+      "passed": true
+    },
+    {
+      "detail": {
+        "independent_outcomes": 0,
+        "prediction": "challenged",
+        "request": "pending",
+        "residual": "open"
+      },
+      "name": "linked_self_replay_does_not_confirm_or_fulfill_graph",
+      "passed": true
+    },
+    {
+      "detail": {
+        "concern_kind": "daemon_self_experiment",
+        "kind": "concern"
+      },
+      "name": "failed_experiment_outcome_is_non_independent_concern_only",
+      "passed": true
+    },
+    {
+      "detail": {
+        "prediction": "challenged",
+        "request": "pending",
+        "residual": "open"
+      },
+      "name": "failed_experiment_not_fulfillment_or_adoption",
+      "passed": true
+    },
+    {
+      "detail": {
+        "counts": {
+          "ambiguous_or_unlinked_human_turn": 1,
+          "appended_concerns": 2,
+          "appended_corrections": 1,
+          "appended_events": 3,
+          "baseline_concerns": 0,
+          "baseline_improvements": 0,
+          "candidate_concerns": 2,
+          "candidate_corrections": 1,
+          "candidates_skipped_record_quota": 0,
+          "candidates_skipped_text_quota": 0,
+          "concerns_emitted": 2,
+          "concerns_seen": 5,
+          "corrections_emitted": 1,
+          "human_link_ambiguous_fresh_turn_match": 1,
+          "human_link_no_fresh_turn_match": 0,
+          "human_link_no_from_message": 0,
+          "improvements_seen": 2,
+          "linked_human_turns": 0,
+          "pruned_ledger_keys": 0,
+          "signals_emitted": 3,
+          "skipped_duplicates": 0,
+          "trimmed_signal_records": 0,
+          "unprocessed_due_event_quota": 0
+        },
+        "records": 6
+      },
+      "name": "ambiguous_from_message_is_not_guessed_or_attributed",
+      "passed": true
+    },
+    {
+      "detail": {
+        "kinds": [
+          "correction",
+          "concern",
+          "concern"
+        ],
+        "records": 3
+      },
+      "name": "nonhuman_and_unknown_concerns_use_concern_signalling_only",
+      "passed": true
+    },
+    {
+      "detail": {
+        "concerns": [
+          "daemon_concern:9003",
+          "daemon_concern:9004",
+          "daemon_concern:9005",
+          "daemon_self_improvement:9002:60dd435faf98bf18",
+          "daemon_self_improvement:9002:efd77045ee8a7d9b"
+        ],
+        "corrections": [
+          "daemon_concern:9002",
+          "daemon_concern:9003"
+        ],
+        "residuals": [
+          "daemon_concern:9002"
+        ]
+      },
+      "name": "graph_classification_has_no_nonhuman_correction_or_guess",
+      "passed": true
+    },
+    {
+      "detail": {
+        "bridge": {
+          "appended_duplicate_retry": 0,
+          "appended_events": 0,
+          "daemon_concerns_emitted": 0,
+          "signal_files_skipped": 0,
+          "signals_emitted": 0,
+          "signals_rejected": 0,
+          "signals_seen": 6,
+          "signals_skipped_duplicate": 6,
+          "signals_skipped_quota": 0,
+          "signals_skipped_stale": 0,
+          "turns_emitted": 0,
+          "turns_in_snapshot": 6,
+          "turns_skipped_agent_update": 1,
+          "turns_skipped_duplicate": 4,
+          "turns_skipped_pre_cutoff": 1,
+          "turns_skipped_quota": 0,
+          "validation_cases_emitted": 0
+        },
+        "counts": {
+          "ambiguous_or_unlinked_human_turn": 0,
+          "appended_concerns": 0,
+          "appended_corrections": 0,
+          "appended_events": 0,
+          "baseline_concerns": 0,
+          "baseline_improvements": 0,
+          "candidate_concerns": 0,
+          "candidate_corrections": 0,
+          "candidates_skipped_record_quota": 0,
+          "candidates_skipped_text_quota": 0,
+          "concerns_emitted": 0,
+          "concerns_seen": 5,
+          "corrections_emitted": 0,
+          "human_link_ambiguous_fresh_turn_match": 0,
+          "human_link_no_fresh_turn_match": 0,
+          "human_link_no_from_message": 0,
+          "improvements_seen": 2,
+          "linked_human_turns": 0,
+          "pruned_ledger_keys": 0,
+          "signals_emitted": 0,
+          "skipped_duplicates": 0,
+          "trimmed_signal_records": 0,
+          "unprocessed_due_event_quota": 0
+        }
+      },
+      "name": "replay_appends_no_signal_record_or_graph_growth",
+      "passed": true
+    },
+    {
+      "detail": {
+        "status": "stopped_by_flag"
+      },
+      "name": "stop_flag_fail_closed_no_fetch_write_or_state_change",
+      "passed": true
+    },
+    {
+      "detail": {
+        "status": "stopped_by_flag"
+      },
+      "name": "producer_stop_flag_fail_closed",
+      "passed": true
+    },
+    {
+      "detail": {
+        "summary_count": 8
+      },
+      "name": "private_text_absent_from_logs_summaries_and_state",
+      "passed": true
+    },
+    {
+      "detail": {
+        "records": 4,
+        "shuffled_records": 4
+      },
+      "name": "shuffled_source_order_emits_identical_deterministic_records",
+      "passed": true
+    },
+    {
+      "detail": {
+        "error": "http_status_500",
+        "status": "error"
+      },
+      "name": "baseline_fetch_error_fails_closed_without_state_or_signal",
+      "passed": true
+    },
+    {
+      "detail": {
+        "modes": [
+          [
+            "/api/self_concerns",
+            "redirect",
+            3,
+            "redirect_refused_302"
+          ],
+          [
+            "/api/self_improvement",
+            "redirect",
+            3,
+            "redirect_refused_302"
+          ],
+          [
+            "/api/self_concerns",
+            "status500",
+            3,
+            "http_status_500"
+          ],
+          [
+            "/api/self_improvement",
+            "malformed",
+            3,
+            "invalid_json_JSONDecodeError"
+          ],
+          [
+            "/api/self_concerns",
+            "wrong_shape",
+            3,
+            "concerns_not_list"
+          ],
+          [
+            "/api/self_improvement",
+            "wrong_shape",
+            3,
+            "improvement_not_list"
+          ],
+          [
+            "/api/self_concerns",
+            "large",
+            5,
+            "response_content_length_exceeded"
+          ]
+        ]
+      },
+      "name": "http_redirect_error_malformed_shape_quota_fail_closed",
+      "passed": true
+    },
+    {
+      "detail": {
+        "codes": [
+          3,
+          3,
+          3
+        ]
+      },
+      "name": "non_loopback_or_path_url_refused_without_network",
+      "passed": true
+    },
+    {
+      "detail": {
+        "corrupt": "state_corrupt_JSONDecodeError",
+        "orphan": "orphan_signal_file_without_state"
+      },
+      "name": "corrupt_state_and_orphan_signal_fail_closed",
+      "passed": true
+    },
+    {
+      "detail": {
+        "appended": 3,
+        "kept": 2,
+        "trimmed": 1
+      },
+      "name": "bounded_signal_retention_trims_oldest_and_replay_no_dup",
+      "passed": true
+    },
+    {
+      "detail": {
+        "error": "snapshot_exceeds_max_snapshot_keys",
+        "status": "limit_exceeded"
+      },
+      "name": "snapshot_key_quota_fails_closed_without_writes",
+      "passed": true
+    },
+    {
+      "detail": {
+        "counts": {
+          "ambiguous_or_unlinked_human_turn": 1,
+          "appended_concerns": 0,
+          "appended_corrections": 0,
+          "appended_events": 0,
+          "baseline_concerns": 0,
+          "baseline_improvements": 0,
+          "candidate_concerns": 0,
+          "candidate_corrections": 0,
+          "candidates_skipped_record_quota": 0,
+          "candidates_skipped_text_quota": 1,
+          "concerns_emitted": 0,
+          "concerns_seen": 1,
+          "corrections_emitted": 0,
+          "human_link_ambiguous_fresh_turn_match": 0,
+          "human_link_no_fresh_turn_match": 0,
+          "human_link_no_from_message": 1,
+          "improvements_seen": 0,
+          "linked_human_turns": 0,
+          "pruned_ledger_keys": 0,
+          "signals_emitted": 0,
+          "skipped_duplicates": 0,
+          "trimmed_signal_records": 0,
+          "unprocessed_due_event_quota": 0
+        }
+      },
+      "name": "oversized_text_quota_skips_without_private_leak",
+      "passed": true
+    },
+    {
+      "detail": {
+        "counts": {
+          "ambiguous_or_unlinked_human_turn": 0,
+          "appended_concerns": 0,
+          "appended_corrections": 0,
+          "appended_events": 0,
+          "baseline_concerns": 0,
+          "baseline_improvements": 0,
+          "candidate_concerns": 1,
+          "candidate_corrections": 0,
+          "candidates_skipped_record_quota": 0,
+          "candidates_skipped_text_quota": 0,
+          "concerns_emitted": 0,
+          "concerns_seen": 1,
+          "corrections_emitted": 0,
+          "human_link_ambiguous_fresh_turn_match": 0,
+          "human_link_no_fresh_turn_match": 0,
+          "human_link_no_from_message": 0,
+          "improvements_seen": 0,
+          "linked_human_turns": 0,
+          "pruned_ledger_keys": 0,
+          "signals_emitted": 0,
+          "skipped_duplicates": 1,
+          "trimmed_signal_records": 0,
+          "unprocessed_due_event_quota": 0
+        },
+        "first_code": 3,
+        "lines": 1,
+        "replay_code": 0
+      },
+      "name": "crash_after_append_before_state_replay_deduplicates",
+      "passed": true
+    },
+    {
+      "detail": {
+        "source_ok": true,
+        "unit_ok": true
+      },
+      "name": "source_unit_and_timer_audit_loopback_readonly_bounded",
+      "passed": true
+    }
+  ],
+  "checks_passed": 25,
+  "checks_total": 25,
+  "cost": {
+    "bridge_invocations": 6,
+    "external_network_calls": 0,
+    "human_interventions": 0,
+    "isolated_states_created": 6,
+    "model_calls": 0,
+    "producer_invocations": 32,
+    "production_paths_written": 0,
+    "qwen_teacher_calls": 0,
+    "qwen_tokens": 0,
+    "wall_seconds": 14.958,
+    "worker_process_invocations": 6
+  },
+  "cutoff_epoch": 1797627239.0,
+  "deployment_steps": [
+    "Review this report (all_checks_pass, source hashes, cost) and the service/timer files; confirm no live state/service change is implied.",
+    "Install the new units only: mkdir -p ~/.local/state/ocelot-daemon-feedback (0700) and mkdir -p ~/.config/systemd/user; cp deploy/ocelot-daemon-feedback.service deploy/ocelot-daemon-feedback.timer ~/.config/systemd/user/.",
+    "systemctl --user daemon-reload; systemctl --user enable --now ocelot-daemon-feedback.timer; systemctl --user list-timers ocelot-daemon-feedback.timer.",
+    "Confirm the existing worker gen2 and bridge timer are running unchanged; keep %S/ocelot-independent-worker/STOP as the fail-closed halt for worker, bridge and producer.",
+    "Inspect one bounded manual run or journal: PYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_daemon_feedback.py run --state-dir ~/.local/state/ocelot-daemon-feedback --worker-state ~/.local/state/ocelot-independent-worker --daemon-state ~/.local/state/jabberwock-local-qwen --signals-dir ~/.local/state/jabberwock-local-qwen/local-signals --daemon-url http://127.0.0.1:8788 --cutoff 1797627239.",
+    "First run must report status ok with baseline_recorded true, zero appended events, and create ~/.local/state/ocelot-daemon-feedback/state.json; no pre-existing 923 concerns / 211 improvement items are emitted.",
+    "Watch ~/.local/state/jabberwock-local-qwen/local-signals/daemon_feedback.jsonl (bounded) and journal summaries for counts/errors; never point --worker-state/--signals-dir at test or unrelated paths.",
+    "To halt producer writes: touch ~/.local/state/ocelot-independent-worker/STOP (shared fail-closed) or ~/.local/state/ocelot-daemon-feedback/STOP; clear with rm -f after review.",
+    "To roll back: systemctl --user disable --now ocelot-daemon-feedback.timer and remove the copied user unit files; the live bridge/worker are unchanged. Optionally archive the signal file and producer state after review."
+  ],
+  "failures": [],
+  "frozen_before_trial": true,
+  "generated_at": "2026-12-18T21:44:09Z",
+  "live_services_touched": false,
+  "live_state_touched": false,
+  "outstanding_limitations": [
+    "Synthetic disposable endpoints and worker states only; the live daemon's current 923 concerns and 211 improvement items are not read or written by this trial (only aggregate read-only shape inspection informed the contract).",
+    "No live service, systemd unit, worker/bridge code, worker checkpoint or Qwen worker STOP was changed or enabled.",
+    "Self-replay/experiment results are deliberately non-independent concern signalling; independent outcomes must still arrive from a separate observed-action producer with explicit target/observed value.",
+    "The legacy bridge daemon-URL path remains unchanged as required; when both it and this producer run on the same live concerns, graph-level concern/correction keys keep effects deduplicated but an operator review may choose to stop passing --daemon-url to the bridge later."
+  ],
+  "producer": "ocelot-daemon-feedback",
+  "producer_interfaces": {
+    "baseline": "first complete fetch of both endpoints records a durable baseline snapshot with zero emission; missing/corrupt/orphan snapshot fails closed",
+    "endpoints": [
+      "GET http://127.0.0.1:8788/api/self_concerns",
+      "GET http://127.0.0.1:8788/api/self_improvement"
+    ],
+    "human_flag_mapping": "kind=reply_fix & source=human_feedback & unresolved -> correction signal with explicit_source=human_feedback_reply_flag and target_source_id=chat_turn:<turn_source_digest[:32]> only when from_message matches exactly one fresh post-cutoff non-agent turn; otherwise unlinked",
+    "non_independent_mapping": "all replay_verdict/experiment outcome or status and all non-human/non-reply_fix concerns -> concern signals with explicit provenance, status=reported (not resolved), concern_kind=daemon_self_replay/daemon_self_experiment/daemon_self_improvement/daemon_self_concern; never outcome/validation_case/correction",
+    "script": "scripts/ocelot_daemon_feedback.py",
+    "service": "deploy/ocelot-daemon-feedback.service",
+    "signal_file": "~/.local/state/jabberwock-local-qwen/local-signals/daemon_feedback.jsonl",
+    "signal_schema": "ocelot.local_signal.v1",
+    "state_schema": "ocelot.daemon_feedback_state.v1",
+    "summary_schema": "ocelot.daemon_feedback_summary.v1",
+    "timer": "deploy/ocelot-daemon-feedback.timer"
+  },
+  "producer_trust_limits": [
+    "The two HTTP endpoints and chat_history.json are daemon-supplied data; the producer authenticates no speaker and cannot prove that a concern labelled source=human_feedback came from a human outside the local daemon.",
+    "A local writer who can modify the daemon state or signal directory can forge structured signals; producer provenance is attribution, not cryptographic authentication.",
+    "The producer never emits independent outcome signals: self-replay pass/fail and experiment outcomes (including supported/refuted/inconclusive/abstained/failed) are non-independent concern signalling only and cannot confirm a prediction, fulfil a request, retire a residual or authorize adoption.",
+    "Unique fresh turn attribution depends on the daemon chat_history snapshot preserving text/reply/heard/ts; renamed, duplicated or modified text yields no attribution (never a guess).",
+    "Bounded retention trims oldest signal lines and prunes the producer ledger; the bridge ledger and worker event-key ledger are additional dedup layers, but long-horizon replay after all layers prune may re-append an identical observation.",
+    "The producer only reads two loopback endpoints and the local chat history; it issues GET only, refuses redirects and non-loopback URLs, ignores proxies, and does not inspect or modify the daemon graph, worker checkpoints or Qwen.",
+    "Local disk/fsync ordering is tested with injected write failure, not hardware power-cut testing."
+  ],
+  "producer_version": "1.0.0",
+  "production_touched": false,
+  "qwen_worker_stop_untouched": true,
+  "report_version": "20261219",
+  "schema": "ocelot.daemon_feedback_readiness.v1",
+  "service_enabled": false,
+  "sources": {
+    "deploy/ocelot-daemon-feedback.service": "28f56df74505fda3c55b9fdd6adf90c821bc2bea692a7d6db512b1eb6639a6b1",
+    "deploy/ocelot-daemon-feedback.timer": "52f32f221fd8faa6dc9bdc05fc693c232344bc24df51009fa45431ce3744523a",
+    "deploy/ocelot-local-signal-bridge.service": "9b5247cf920be063d8b7637a11ac8232c46172f79e8f19086744fbb4066d4784",
+    "deploy/ocelot-local-signal-bridge.timer": "2c36c1614ef20d85ba2d9d84212809a6b9a2b22f50e365a385e4f9fda07691b5",
+    "domains/local_signal_learning.py": "81c806e23d36431cd76ae1c8766013ec2d5580e920960b68431051d0bf813b8c",
+    "scripts/ocelot_daemon_feedback.py": "4698e31d2c8bae64023c774a6143601f0d84a3829add5c5a795ac58aefbf7944",
+    "scripts/ocelot_daemon_feedback_experiment.py": "83796eecfc4624d28e097c277b3052f8b1fe11850671eae3e3325b483c9acdc1",
+    "scripts/ocelot_independent_worker.py": "ee1b8867e9fd8816d462339f36d7995ecee9a89dd0cd368b982f7d8ede6f005e",
+    "scripts/ocelot_local_evidence_append.py": "c653e99d7992f1ad9480beb1691c24b9beea4adad343392f3c86d8d9a7eb2f9c",
+    "scripts/ocelot_local_signal_bridge.py": "8405849ecfd13e642efd6d7f01c6828ea9732bc26cf0e874f57528ae86e59e35",
+    "seeds/local_conversation_signal_learning.json": "dd8298fc9aa26ac308380570f2aad4a305fe68e112b49179c43024bf9cd838f7"
+  },
+  "teacher_disconnected": true,
+  "trials": {
+    "crash_replay": {
+      "lines_after_failed_commit": 1,
+      "lines_after_replay": 1
+    },
+    "main": {
+      "after_replay_feedback": {
+        "corrections": 2,
+        "host_actions": 0,
+        "independent_outcomes": 0,
+        "residuals": 1,
+        "signal_records": 6,
+        "teacher_requests": 0
+      },
+      "baseline_counts": {
+        "concerns": 1,
+        "improvements": 1
+      }
+    },
+    "shuffle": {
+      "identical": true,
+      "records_forward": 4,
+      "records_reversed": 4
+    }
+  },
+  "verification_commands": [
+    "PYTHONPATH=runners/dsl/python:. OZMA_SEED_PERSIST_DISABLED=1 python3 scripts/ocelot_daemon_feedback_experiment.py --output evaluation/reports/ocelot_daemon_feedback_20261219.json",
+    "PYTHONPATH=runners/dsl/python:. pytest -q tests/test_ocelot_daemon_feedback.py"
+  ]
+}

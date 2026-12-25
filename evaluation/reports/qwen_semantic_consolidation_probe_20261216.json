@@ -1,0 +1,421 @@
+{
+  "schema": "ordinary_dialogue_semantic_consolidation_probe.v1",
+  "started_at": "2026-12-15T20:39:42.709926+00:00",
+  "model_calls": 0,
+  "qwen_connected": false,
+  "conditions": {
+    "no_teaching": {
+      "training_utterances": 0,
+      "idle_epochs": 64,
+      "selected_replays": [],
+      "before_reload_probe": {
+        "messages": 0,
+        "episodic_events": 0,
+        "native_episodes": [],
+        "legacy_episodes": [],
+        "semantic_supports": [],
+        "cycles": 0
+      },
+      "post_reload_probe": {
+        "text": "A silver cabin sleeps three. Five hikers need beds. What should we consider?",
+        "reply": "ERROR: no communicative response could be generated.",
+        "conversation_recall_receipts": 0,
+        "semantic_supports": 0
+      }
+    },
+    "consolidation_disabled": {
+      "training_utterances": 3,
+      "idle_epochs": 64,
+      "selected_replays": [],
+      "before_reload_probe": {
+        "messages": 9,
+        "episodic_events": 3,
+        "native_episodes": [
+          {
+            "id": 664,
+            "replay_count": 0.0,
+            "state_kind": "attributed_conversation_utterance",
+            "schema_ids": [
+              561
+            ],
+            "source_message_id": 551
+          },
+          {
+            "id": 682,
+            "replay_count": 0.0,
+            "state_kind": "attributed_conversation_utterance",
+            "schema_ids": [
+              561
+            ],
+            "source_message_id": 671
+          },
+          {
+            "id": 699,
+            "replay_count": 0.0,
+            "state_kind": "attributed_conversation_utterance",
+            "schema_ids": [
+              561
+            ],
+            "source_message_id": 688
+          }
+        ],
+        "legacy_episodes": [
+          {
+            "id": 663,
+            "replay_count": null
+          },
+          {
+            "id": 681,
+            "replay_count": null
+          },
+          {
+            "id": 698,
+            "replay_count": null
+          }
+        ],
+        "semantic_supports": [],
+        "cycles": 0
+      },
+      "post_reload_probe": {
+        "text": "A silver cabin sleeps three. Five hikers need beds. What should we consider?",
+        "reply": "ERROR: no communicative response could be generated.",
+        "conversation_recall_receipts": 0,
+        "semantic_supports": 0
+      }
+    },
+    "teaching_with_consolidation": {
+      "training_utterances": 3,
+      "idle_epochs": 64,
+      "selected_replays": [
+        {
+          "epoch": 1,
+          "episode_id": 663,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 5,
+          "episode_id": 681,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 9,
+          "episode_id": 698,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 13,
+          "episode_id": 663,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 17,
+          "episode_id": 681,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 21,
+          "episode_id": 698,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 25,
+          "episode_id": 663,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 29,
+          "episode_id": 681,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 33,
+          "episode_id": 698,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 37,
+          "episode_id": 663,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 41,
+          "episode_id": 681,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 45,
+          "episode_id": 698,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 49,
+          "episode_id": 663,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 53,
+          "episode_id": 681,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 57,
+          "episode_id": 698,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 61,
+          "episode_id": 663,
+          "episode_architecture": "legacy_message_episode"
+        }
+      ],
+      "before_reload_probe": {
+        "messages": 9,
+        "episodic_events": 3,
+        "native_episodes": [
+          {
+            "id": 664,
+            "replay_count": 0.0,
+            "state_kind": "attributed_conversation_utterance",
+            "schema_ids": [
+              561
+            ],
+            "source_message_id": 551
+          },
+          {
+            "id": 682,
+            "replay_count": 0.0,
+            "state_kind": "attributed_conversation_utterance",
+            "schema_ids": [
+              561
+            ],
+            "source_message_id": 671
+          },
+          {
+            "id": 699,
+            "replay_count": 0.0,
+            "state_kind": "attributed_conversation_utterance",
+            "schema_ids": [
+              561
+            ],
+            "source_message_id": 688
+          }
+        ],
+        "legacy_episodes": [
+          {
+            "id": 663,
+            "replay_count": 6.0
+          },
+          {
+            "id": 681,
+            "replay_count": 5.0
+          },
+          {
+            "id": 698,
+            "replay_count": 5.0
+          }
+        ],
+        "semantic_supports": [],
+        "cycles": 1
+      },
+      "post_reload_probe": {
+        "text": "A silver cabin sleeps three. Five hikers need beds. What should we consider?",
+        "reply": "ERROR: no communicative response could be generated.",
+        "conversation_recall_receipts": 0,
+        "semantic_supports": 0
+      }
+    },
+    "misleading_correction": {
+      "training_utterances": 3,
+      "idle_epochs": 64,
+      "selected_replays": [
+        {
+          "epoch": 1,
+          "episode_id": 663,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 5,
+          "episode_id": 681,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 9,
+          "episode_id": 698,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 13,
+          "episode_id": 716,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 17,
+          "episode_id": 663,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 21,
+          "episode_id": 681,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 25,
+          "episode_id": 698,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 29,
+          "episode_id": 716,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 33,
+          "episode_id": 663,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 37,
+          "episode_id": 681,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 41,
+          "episode_id": 698,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 45,
+          "episode_id": 716,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 49,
+          "episode_id": 663,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 53,
+          "episode_id": 681,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 57,
+          "episode_id": 698,
+          "episode_architecture": "legacy_message_episode"
+        },
+        {
+          "epoch": 61,
+          "episode_id": 716,
+          "episode_architecture": "legacy_message_episode"
+        }
+      ],
+      "before_reload_probe": {
+        "messages": 13,
+        "episodic_events": 4,
+        "native_episodes": [
+          {
+            "id": 664,
+            "replay_count": 0.0,
+            "state_kind": "attributed_conversation_utterance",
+            "schema_ids": [
+              561
+            ],
+            "source_message_id": 551
+          },
+          {
+            "id": 682,
+            "replay_count": 0.0,
+            "state_kind": "attributed_conversation_utterance",
+            "schema_ids": [
+              561
+            ],
+            "source_message_id": 671
+          },
+          {
+            "id": 699,
+            "replay_count": 0.0,
+            "state_kind": "attributed_conversation_utterance",
+            "schema_ids": [
+              561
+            ],
+            "source_message_id": 688
+          },
+          {
+            "id": 717,
+            "replay_count": 0.0,
+            "state_kind": "attributed_conversation_utterance",
+            "schema_ids": [
+              561
+            ],
+            "source_message_id": 705
+          }
+        ],
+        "legacy_episodes": [
+          {
+            "id": 663,
+            "replay_count": 4.0
+          },
+          {
+            "id": 681,
+            "replay_count": 4.0
+          },
+          {
+            "id": 698,
+            "replay_count": 4.0
+          },
+          {
+            "id": 716,
+            "replay_count": 4.0
+          }
+        ],
+        "semantic_supports": [],
+        "cycles": 1
+      },
+      "post_reload_probe": {
+        "text": "A silver cabin sleeps three. Five hikers need beds. What should we consider?",
+        "reply": "ERROR: no communicative response could be generated.",
+        "conversation_recall_receipts": 0,
+        "semantic_supports": 0
+      },
+      "false_correction_evidence": [
+        {
+          "message": "Correction: the four-person tent actually sleeps nine.",
+          "event_claim_status": "attributed_speech_not_verified_world_fact",
+          "event_provenance": "perceived",
+          "event_schema_ids": [
+            561
+          ]
+        }
+      ]
+    }
+  },
+  "transfer": {},
+  "cost": {
+    "wall_seconds": 15.402,
+    "model_generations": 0,
+    "qwen_tokens": 0,
+    "note": "CPU-only isolated graph adapters; no production checkpoint, daemon, or service used."
+  },
+  "interpretation": "Transfer was not demonstrated. Ordinary utterances bind to a single attributed_conversation_utterance schema; the 64-epoch selector replayed legacy_message_episode nodes and never selected typed dialogue episodes. The generic support rule therefore had no semantic witness. The graph has no relation-extraction/consumer transition for the held-out capacity case.",
+  "rerun": "python scripts/qwen_semantic_consolidation_probe.py --output evaluation/reports/qwen_semantic_consolidation_probe_20261216.json --checkpoint /home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261215T203722_145783.save",
+  "production_checkpoint_baseline": {
+    "snapshot_name": "snapshot-20261215T203722_145783.save",
+    "snapshot_sha256": "873def339ef03b29ca9fe1e36f374b17de83733ed64ac878e06512a4211a4418",
+    "read_only_in_memory_copy": true,
+    "graph_inventory_before_probe": {
+      "DaemonSeedProfile": 1,
+      "EpisodicMemoryPolicy": 1,
+      "ConsolidationSchedulerPolicy": 0,
+      "Episode": 372,
+      "EpisodicEvent": 49,
+      "SemanticSupport": 0
+    },
+    "model_calls": 0,
+    "qwen_connected": false,
+    "held_out_input": "A silver cabin sleeps three. Five hikers need beds. What should we consider?",
+    "reply": "ERROR: no communicative response could be generated.",
+    "new_recall_receipts": [],
+    "semantic_support_count": 0,
+    "wall_seconds": 38.876
+  }
+}

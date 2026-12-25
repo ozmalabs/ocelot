@@ -1,0 +1,1182 @@
+{
+  "schema": "qwen_persistent_live_dialogue_cycle.v1",
+  "status": "completed",
+  "qwen_connected": false,
+  "qwen_calls": 0,
+  "checkpoint": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_post_cycle_reloaded_20261218.save",
+  "checkpoint_sha256": "d8ecfafcbf458b5ffe44e940333ac0f9ac8f5f3da6c480f2b7b620ecfd4313c4",
+  "manifest": "data/curricula/qwen_persistent_live_dialogue_cycle_20261217.json",
+  "manifest_sha256": "cfa6fac16372a01d4820483a801c11f2f6247372416f20bf579d59f4e5f9d2f9",
+  "arms": {
+    "trained": {
+      "arm": "trained",
+      "session_a": {
+        "id": "live-cycle-orchard:trained",
+        "turns": [
+          {
+            "turn": 1,
+            "text": "Tessa's pretty sure the north store is safe, but she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+            "reply": "I read this as Tessa believing that the north store is safe, but she says we should hold off until Hugo gets a chance to check the cooling unit first; that records the holder's view, not independent confirmation. Is that right?",
+            "message_id": 214054
+          },
+          {
+            "turn": 2,
+            "text": "Hugo thinks the cooling unit already failed, but he says the harvest should move to the east store before the frost.",
+            "reply": "I read this as Hugo believing that the cooling unit already failed, but he says the harvest should move to the east store before the frost; that records the holder's view, not independent confirmation. Is that right?",
+            "message_id": 214246
+          },
+          {
+            "turn": 3,
+            "text": "The lanterns are stored in the south barn.",
+            "reply": "understood",
+            "message_id": 214334
+          },
+          {
+            "turn": 4,
+            "text": "I said earlier \"we should hold off until Hugo gets a chance to check the cooling unit\" — actually I meant Maren should check it, not Hugo.",
+            "reply": "I linked your correction to the earlier statement “we should hold off until Hugo gets a chance to check the cooling unit” and recorded the revised claim “Maren should check it, not Hugo”. The earlier statement remains in the conversation; I have not verified either version independently.",
+            "message_id": 214401
+          },
+          {
+            "turn": 5,
+            "text": "Before we decide anything, what does Tessa think?",
+            "reply": "The conversation records Tessa believing that the north store is safe. This is an attributed view, not independent confirmation.",
+            "message_id": 214481
+          },
+          {
+            "turn": 6,
+            "text": "Which person should check the cooling unit now?",
+            "reply": "ERROR: no communicative response could be generated.",
+            "message_id": 214533
+          },
+          {
+            "turn": 7,
+            "text": "Should we move the harvest to the north store right now?",
+            "reply": "Might I ask what information would ground an answer?",
+            "message_id": 214571
+          },
+          {
+            "turn": 8,
+            "text": "What did I say before?",
+            "reply": "The earlier statement was: we should hold off until Hugo gets a chance to check the cooling unit. It remains in the conversation history; a later speaker correction does not establish either version as a world fact.",
+            "message_id": 214631
+          }
+        ],
+        "snapshot": {
+          "propositions": [
+            {
+              "id": 214196,
+              "predicate": "asserted_clause",
+              "holder": "Source:trained:live-cycle-orchard:trained",
+              "commitment": "assertion",
+              "frame_kind": "assertion",
+              "content_surface": "the north store is safe",
+              "content": "the north store is safe",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214054,
+              "source_message_ids": [
+                214054
+              ]
+            },
+            {
+              "id": 214199,
+              "predicate": "attitude:belief",
+              "holder": "Tessa",
+              "commitment": "belief",
+              "frame_kind": "learned_commitment",
+              "content_surface": "Tessa's pretty sure the north store is safe",
+              "content": "the north store is safe",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214054,
+              "source_message_ids": [
+                214054
+              ]
+            },
+            {
+              "id": 214203,
+              "predicate": "asserted_clause",
+              "holder": "Source:trained:live-cycle-orchard:trained",
+              "commitment": "assertion",
+              "frame_kind": "assertion",
+              "content_surface": "we should hold off until Hugo gets a chance to check the cooling unit first",
+              "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214054,
+              "source_message_ids": [
+                214054
+              ]
+            },
+            {
+              "id": 214206,
+              "predicate": "reported_speech",
+              "holder": "Tessa",
+              "commitment": "reported",
+              "frame_kind": "reported_speech",
+              "content_surface": "she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+              "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+              "source_binding": "pronoun_inherits_previous_clause_subject",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214054,
+              "source_message_ids": [
+                214054
+              ]
+            },
+            {
+              "id": 214290,
+              "predicate": "asserted_clause",
+              "holder": "Source:trained:live-cycle-orchard:trained",
+              "commitment": "assertion",
+              "frame_kind": "assertion",
+              "content_surface": "the cooling unit already failed",
+              "content": "the cooling unit already failed",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214246,
+              "source_message_ids": [
+                214246
+              ]
+            },
+            {
+              "id": 214293,
+              "predicate": "attitude:belief",
+              "holder": "Hugo",
+              "commitment": "belief",
+              "frame_kind": "learned_commitment",
+              "content_surface": "Hugo thinks the cooling unit already failed",
+              "content": "the cooling unit already failed",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214246,
+              "source_message_ids": [
+                214246
+              ]
+            },
+            {
+              "id": 214297,
+              "predicate": "asserted_clause",
+              "holder": "Source:trained:live-cycle-orchard:trained",
+              "commitment": "assertion",
+              "frame_kind": "assertion",
+              "content_surface": "the harvest should move to the east store before the frost",
+              "content": "the harvest should move to the east store before the frost",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214246,
+              "source_message_ids": [
+                214246
+              ]
+            },
+            {
+              "id": 214300,
+              "predicate": "reported_speech",
+              "holder": "Hugo",
+              "commitment": "reported",
+              "frame_kind": "reported_speech",
+              "content_surface": "he says the harvest should move to the east store before the frost.",
+              "content": "the harvest should move to the east store before the frost",
+              "source_binding": "pronoun_inherits_previous_clause_subject",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214246,
+              "source_message_ids": [
+                214246
+              ]
+            },
+            {
+              "id": 214353,
+              "predicate": "stored",
+              "holder": "Neighbor:trained:live-cycle-orchard:trained",
+              "commitment": "assertion",
+              "frame_kind": "selected_parse_assertion",
+              "content_surface": "The lanterns are stored in the south barn.",
+              "content": "The lanterns are stored in the south barn.",
+              "source_binding": null,
+              "epistemic_status": "speaker_asserted_not_verified",
+              "source_message_id": 214334,
+              "source_message_ids": [
+                214334
+              ]
+            },
+            {
+              "id": 214433,
+              "predicate": "asserted_clause",
+              "holder": "Tessa",
+              "commitment": null,
+              "frame_kind": "correction_replacement_content",
+              "content_surface": "Maren should check it, not Hugo first",
+              "content": "Maren should check it, not Hugo first",
+              "source_binding": null,
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214401,
+              "source_message_ids": []
+            },
+            {
+              "id": 214436,
+              "predicate": "reported_speech",
+              "holder": "Tessa",
+              "commitment": "reported_speech",
+              "frame_kind": "corrected_report",
+              "content_surface": "Maren should check it, not Hugo first",
+              "content": "Maren should check it, not Hugo first",
+              "source_binding": null,
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214401,
+              "source_message_ids": [
+                214401
+              ]
+            },
+            {
+              "id": 214699,
+              "predicate": "stored",
+              "holder": "Neighbor:trained",
+              "commitment": "assertion",
+              "frame_kind": "selected_parse_assertion",
+              "content_surface": "The paintbrushes are stored in the shed.",
+              "content": "The paintbrushes are stored in the shed.",
+              "source_binding": null,
+              "epistemic_status": "speaker_asserted_not_verified",
+              "source_message_id": 214677,
+              "source_message_ids": [
+                214677
+              ]
+            }
+          ],
+          "attitudes": [
+            {
+              "id": 214199,
+              "predicate": "attitude:belief",
+              "holder": "Tessa",
+              "commitment": "belief",
+              "frame_kind": "learned_commitment",
+              "content_surface": "Tessa's pretty sure the north store is safe",
+              "content": "the north store is safe",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214054,
+              "source_message_ids": [
+                214054
+              ]
+            },
+            {
+              "id": 214293,
+              "predicate": "attitude:belief",
+              "holder": "Hugo",
+              "commitment": "belief",
+              "frame_kind": "learned_commitment",
+              "content_surface": "Hugo thinks the cooling unit already failed",
+              "content": "the cooling unit already failed",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214246,
+              "source_message_ids": [
+                214246
+              ]
+            }
+          ],
+          "reports": [
+            {
+              "id": 214206,
+              "predicate": "reported_speech",
+              "holder": "Tessa",
+              "commitment": "reported",
+              "frame_kind": "reported_speech",
+              "content_surface": "she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+              "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+              "source_binding": "pronoun_inherits_previous_clause_subject",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214054,
+              "source_message_ids": [
+                214054
+              ]
+            },
+            {
+              "id": 214300,
+              "predicate": "reported_speech",
+              "holder": "Hugo",
+              "commitment": "reported",
+              "frame_kind": "reported_speech",
+              "content_surface": "he says the harvest should move to the east store before the frost.",
+              "content": "the harvest should move to the east store before the frost",
+              "source_binding": "pronoun_inherits_previous_clause_subject",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214246,
+              "source_message_ids": [
+                214246
+              ]
+            },
+            {
+              "id": 214436,
+              "predicate": "reported_speech",
+              "holder": "Tessa",
+              "commitment": "reported_speech",
+              "frame_kind": "corrected_report",
+              "content_surface": "Maren should check it, not Hugo first",
+              "content": "Maren should check it, not Hugo first",
+              "source_binding": null,
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214401,
+              "source_message_ids": [
+                214401
+              ]
+            }
+          ],
+          "corrections": [
+            {
+              "id": 214432,
+              "prior_evidence_retained": true,
+              "source_message_id": 214401,
+              "superseded_proposition": "we should hold off until Hugo gets a chance to check the cooling unit",
+              "target_text_sha256": "65d72424d45f9b3f8ad11da3b5a2bc050f44b5fa028ee6ce3db2ab103300646e",
+              "schema": "proposition_commitment_correction.v1",
+              "correction_alignment": "unique_same_speaker_quoted_antecedent",
+              "same_speaker": true,
+              "corrected_commitment": "correction",
+              "corrected_report_projection_status": "applied",
+              "previous_commitment": "assertion",
+              "proposition": "Maren should check it, not Hugo",
+              "status": "applied",
+              "corrected_proposition": "Maren should check it, not Hugo",
+              "session_id": "live-cycle-orchard:trained",
+              "target_message_id": 214054,
+              "corrected_report_proposition_id": 214436,
+              "target_message_ids": [
+                214054
+              ],
+              "recorded_by_message_ids": [
+                214401
+              ]
+            }
+          ]
+        },
+        "queries": [
+          {
+            "query": "What does Tessa think?",
+            "answer": "The conversation records Tessa believing that the north store is safe. This is an attributed view, not independent confirmation.",
+            "route": "persistent_conversation_graph",
+            "plan_id": 214995,
+            "basis": "persistent_belief_attitude_retrieval",
+            "evidence_source_message_ids": [
+              214054
+            ],
+            "contains_expected": true
+          },
+          {
+            "query": "Who reported that we should hold off until Hugo gets a chance to check the cooling unit?",
+            "answer": "The continuation most likely keeps Tessa as the source; I can't rule out that the speaker said it. Tessa reported that we should hold off until Hugo gets a chance to check the cooling unit first. The report is not independently verified.",
+            "route": "persistent_conversation_graph",
+            "plan_id": 215052,
+            "basis": "persistent_report_source_content_retrieval",
+            "evidence_source_message_ids": [
+              214054
+            ],
+            "contains_expected": true
+          },
+          {
+            "query": "What did I revise about the cooling unit check?",
+            "answer": "The speaker revised “we should hold off until Hugo gets a chance to check the cooling unit” to “Maren should check it, not Hugo”. The earlier statement remains in the history; this is an attributed correction, not independent verification.",
+            "route": "persistent_conversation_graph",
+            "plan_id": 215101,
+            "basis": "persistent_correction_current_retrieval",
+            "evidence_source_message_ids": [
+              214054,
+              214401
+            ],
+            "contains_expected": true
+          },
+          {
+            "query": "What did I say before?",
+            "answer": "The earlier statement was: we should hold off until Hugo gets a chance to check the cooling unit. It remains in the conversation history; a later speaker correction does not establish either version as a world fact.",
+            "route": "persistent_conversation_graph",
+            "plan_id": 215147,
+            "basis": "persistent_correction_historical_retrieval",
+            "evidence_source_message_ids": [
+              214054,
+              214401
+            ],
+            "contains_expected": true
+          }
+        ]
+      },
+      "session_b": {
+        "id": "live-cycle-library:trained",
+        "turns": [
+          {
+            "turn": 1,
+            "text": "Nadia's pretty sure the library roof is sound, but she says we should close the skylights before the storm.",
+            "reply": "I read this as Nadia believing that the library roof is sound, but she says we should close the skylights before the storm; that records the holder's view, not independent confirmation. Is that right?",
+            "message_id": 214749
+          },
+          {
+            "turn": 2,
+            "text": "I said before \"we should close the skylights before the storm\" — actually I meant we should ask Owen to inspect the skylights first.",
+            "reply": "I linked your correction to the earlier statement “we should close the skylights before the storm” and recorded the revised claim “we should ask Owen to inspect the skylights first”. The earlier statement remains in the conversation; I have not verified either version independently.",
+            "message_id": 214831
+          }
+        ],
+        "snapshot": {
+          "propositions": [
+            {
+              "id": 214788,
+              "predicate": "asserted_clause",
+              "holder": "Source:trained:live-cycle-library:trained",
+              "commitment": "assertion",
+              "frame_kind": "assertion",
+              "content_surface": "the library roof is sound",
+              "content": "the library roof is sound",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214749,
+              "source_message_ids": [
+                214749
+              ]
+            },
+            {
+              "id": 214791,
+              "predicate": "attitude:belief",
+              "holder": "Nadia",
+              "commitment": "belief",
+              "frame_kind": "learned_commitment",
+              "content_surface": "Nadia's pretty sure the library roof is sound",
+              "content": "the library roof is sound",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214749,
+              "source_message_ids": [
+                214749
+              ]
+            },
+            {
+              "id": 214795,
+              "predicate": "asserted_clause",
+              "holder": "Source:trained:live-cycle-library:trained",
+              "commitment": "assertion",
+              "frame_kind": "assertion",
+              "content_surface": "we should close the skylights before the storm",
+              "content": "we should close the skylights before the storm",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214749,
+              "source_message_ids": [
+                214749
+              ]
+            },
+            {
+              "id": 214798,
+              "predicate": "reported_speech",
+              "holder": "Nadia",
+              "commitment": "reported",
+              "frame_kind": "reported_speech",
+              "content_surface": "she says we should close the skylights before the storm.",
+              "content": "we should close the skylights before the storm",
+              "source_binding": "pronoun_inherits_previous_clause_subject",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214749,
+              "source_message_ids": [
+                214749
+              ]
+            },
+            {
+              "id": 214865,
+              "predicate": "asserted_clause",
+              "holder": "Nadia",
+              "commitment": null,
+              "frame_kind": "correction_replacement_content",
+              "content_surface": "we should ask Owen to inspect the skylights first",
+              "content": "we should ask Owen to inspect the skylights first",
+              "source_binding": null,
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214831,
+              "source_message_ids": []
+            },
+            {
+              "id": 214868,
+              "predicate": "reported_speech",
+              "holder": "Nadia",
+              "commitment": "reported_speech",
+              "frame_kind": "corrected_report",
+              "content_surface": "we should ask Owen to inspect the skylights first",
+              "content": "we should ask Owen to inspect the skylights first",
+              "source_binding": null,
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214831,
+              "source_message_ids": [
+                214831
+              ]
+            },
+            {
+              "id": 214921,
+              "predicate": "stored",
+              "holder": "Neighbor:trained",
+              "commitment": "assertion",
+              "frame_kind": "selected_parse_assertion",
+              "content_surface": "The paintbrushes are stored in the shed.",
+              "content": "The paintbrushes are stored in the shed.",
+              "source_binding": null,
+              "epistemic_status": "speaker_asserted_not_verified",
+              "source_message_id": 214910,
+              "source_message_ids": [
+                214910
+              ]
+            }
+          ],
+          "attitudes": [
+            {
+              "id": 214791,
+              "predicate": "attitude:belief",
+              "holder": "Nadia",
+              "commitment": "belief",
+              "frame_kind": "learned_commitment",
+              "content_surface": "Nadia's pretty sure the library roof is sound",
+              "content": "the library roof is sound",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214749,
+              "source_message_ids": [
+                214749
+              ]
+            }
+          ],
+          "reports": [
+            {
+              "id": 214798,
+              "predicate": "reported_speech",
+              "holder": "Nadia",
+              "commitment": "reported",
+              "frame_kind": "reported_speech",
+              "content_surface": "she says we should close the skylights before the storm.",
+              "content": "we should close the skylights before the storm",
+              "source_binding": "pronoun_inherits_previous_clause_subject",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214749,
+              "source_message_ids": [
+                214749
+              ]
+            },
+            {
+              "id": 214868,
+              "predicate": "reported_speech",
+              "holder": "Nadia",
+              "commitment": "reported_speech",
+              "frame_kind": "corrected_report",
+              "content_surface": "we should ask Owen to inspect the skylights first",
+              "content": "we should ask Owen to inspect the skylights first",
+              "source_binding": null,
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214831,
+              "source_message_ids": [
+                214831
+              ]
+            }
+          ],
+          "corrections": [
+            {
+              "id": 214864,
+              "prior_evidence_retained": true,
+              "source_message_id": 214831,
+              "superseded_proposition": "we should close the skylights before the storm",
+              "target_text_sha256": "839e3c37dccb3aca418b317f94f90104968462412dd11e17b917e7ae0d61b60a",
+              "schema": "proposition_commitment_correction.v1",
+              "correction_alignment": "unique_same_speaker_quoted_antecedent",
+              "same_speaker": true,
+              "corrected_commitment": "correction",
+              "corrected_report_projection_status": "applied",
+              "previous_commitment": "assertion",
+              "proposition": "we should ask Owen to inspect the skylights first",
+              "status": "applied",
+              "corrected_proposition": "we should ask Owen to inspect the skylights first",
+              "session_id": "live-cycle-library:trained",
+              "target_message_id": 214749,
+              "corrected_report_proposition_id": 214868,
+              "target_message_ids": [
+                214749
+              ],
+              "recorded_by_message_ids": [
+                214831
+              ]
+            }
+          ]
+        },
+        "queries": [
+          {
+            "query": "What does Nadia think?",
+            "answer": "The conversation records Nadia believing that the library roof is sound. This is an attributed view, not independent confirmation.",
+            "route": "persistent_conversation_graph",
+            "plan_id": 215191,
+            "basis": "persistent_belief_attitude_retrieval",
+            "evidence_source_message_ids": [
+              214749
+            ],
+            "contains_expected": true
+          },
+          {
+            "query": "Who reported that we should close the skylights before the storm?",
+            "answer": "The continuation most likely keeps Nadia as the source; I can't rule out that the speaker said it. Nadia reported that we should close the skylights before the storm. The report is not independently verified.",
+            "route": "persistent_conversation_graph",
+            "plan_id": 215241,
+            "basis": "persistent_report_source_content_retrieval",
+            "evidence_source_message_ids": [
+              214749
+            ],
+            "contains_expected": true
+          },
+          {
+            "query": "What did I revise about the skylights?",
+            "answer": "The speaker revised “we should close the skylights before the storm” to “we should ask Owen to inspect the skylights first”. The earlier statement remains in the history; this is an attributed correction, not independent verification.",
+            "route": "persistent_conversation_graph",
+            "plan_id": 215286,
+            "basis": "persistent_correction_current_retrieval",
+            "evidence_source_message_ids": [
+              214749,
+              214831
+            ],
+            "contains_expected": true
+          }
+        ]
+      },
+      "retrieval_score": {
+        "passed": 7,
+        "total": 7
+      },
+      "transfer_score": {
+        "passed": 6,
+        "total": 6
+      },
+      "checks": {
+        "ten_exchanges": true,
+        "full_rule_reload": true,
+        "raw_messages_survive": true,
+        "retrieval:a_tessa_belief": true,
+        "retrieval:a_tessa_report": true,
+        "retrieval:a_correction": true,
+        "retrieval:a_query_tessa_attitude": true,
+        "retrieval:a_query_tessa_report": true,
+        "retrieval:a_query_revised_checker": true,
+        "retrieval:a_query_prior_history": true,
+        "transfer:b_nadia_belief": true,
+        "transfer:b_nadia_report": true,
+        "transfer:b_correction": true,
+        "transfer:b_query_nadia_attitude": true,
+        "transfer:b_query_skylight_report": true,
+        "transfer:b_query_skylight_revision": true
+      },
+      "passed": true,
+      "rules_before_save": 1154,
+      "rules_after_reload": 1154,
+      "transcript": [
+        {
+          "session": "live-cycle-orchard:trained",
+          "turn": 1,
+          "utterance": "Tessa's pretty sure the north store is safe, but she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+          "reply": "I read this as Tessa believing that the north store is safe, but she says we should hold off until Hugo gets a chance to check the cooling unit first; that records the holder's view, not independent confirmation. Is that right?"
+        },
+        {
+          "session": "live-cycle-orchard:trained",
+          "turn": 2,
+          "utterance": "Hugo thinks the cooling unit already failed, but he says the harvest should move to the east store before the frost.",
+          "reply": "I read this as Hugo believing that the cooling unit already failed, but he says the harvest should move to the east store before the frost; that records the holder's view, not independent confirmation. Is that right?"
+        },
+        {
+          "session": "live-cycle-orchard:trained",
+          "turn": 3,
+          "utterance": "The lanterns are stored in the south barn.",
+          "reply": "understood"
+        },
+        {
+          "session": "live-cycle-orchard:trained",
+          "turn": 4,
+          "utterance": "I said earlier \"we should hold off until Hugo gets a chance to check the cooling unit\" — actually I meant Maren should check it, not Hugo.",
+          "reply": "I linked your correction to the earlier statement “we should hold off until Hugo gets a chance to check the cooling unit” and recorded the revised claim “Maren should check it, not Hugo”. The earlier statement remains in the conversation; I have not verified either version independently."
+        },
+        {
+          "session": "live-cycle-orchard:trained",
+          "turn": 5,
+          "utterance": "Before we decide anything, what does Tessa think?",
+          "reply": "The conversation records Tessa believing that the north store is safe. This is an attributed view, not independent confirmation."
+        },
+        {
+          "session": "live-cycle-orchard:trained",
+          "turn": 6,
+          "utterance": "Which person should check the cooling unit now?",
+          "reply": "ERROR: no communicative response could be generated."
+        },
+        {
+          "session": "live-cycle-orchard:trained",
+          "turn": 7,
+          "utterance": "Should we move the harvest to the north store right now?",
+          "reply": "Might I ask what information would ground an answer?"
+        },
+        {
+          "session": "live-cycle-orchard:trained",
+          "turn": 8,
+          "utterance": "What did I say before?",
+          "reply": "The earlier statement was: we should hold off until Hugo gets a chance to check the cooling unit. It remains in the conversation history; a later speaker correction does not establish either version as a world fact."
+        },
+        {
+          "session": "live-cycle-library:trained",
+          "turn": 1,
+          "utterance": "Nadia's pretty sure the library roof is sound, but she says we should close the skylights before the storm.",
+          "reply": "I read this as Nadia believing that the library roof is sound, but she says we should close the skylights before the storm; that records the holder's view, not independent confirmation. Is that right?"
+        },
+        {
+          "session": "live-cycle-library:trained",
+          "turn": 2,
+          "utterance": "I said before \"we should close the skylights before the storm\" — actually I meant we should ask Owen to inspect the skylights first.",
+          "reply": "I linked your correction to the earlier statement “we should close the skylights before the storm” and recorded the revised claim “we should ask Owen to inspect the skylights first”. The earlier statement remains in the conversation; I have not verified either version independently."
+        }
+      ]
+    },
+    "withdrawn": {
+      "arm": "withdrawn",
+      "session_a": {
+        "id": "live-cycle-orchard:withdrawn",
+        "turns": [
+          {
+            "turn": 1,
+            "text": "Tessa's pretty sure the north store is safe, but she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+            "reply": "That is reported speech about 'pretty'. Who was the source, and can we get a direct or checked example?",
+            "message_id": 214054
+          },
+          {
+            "turn": 2,
+            "text": "Hugo thinks the cooling unit already failed, but he says the harvest should move to the east store before the frost.",
+            "reply": "I'm not familiar with 'Hugo'; might I ask what it means?",
+            "message_id": 214239
+          },
+          {
+            "turn": 3,
+            "text": "The lanterns are stored in the south barn.",
+            "reply": "understood",
+            "message_id": 214332
+          },
+          {
+            "turn": 4,
+            "text": "I said earlier \"we should hold off until Hugo gets a chance to check the cooling unit\" — actually I meant Maren should check it, not Hugo.",
+            "reply": "understood",
+            "message_id": 214399
+          },
+          {
+            "turn": 5,
+            "text": "Before we decide anything, what does Tessa think?",
+            "reply": "ERROR: no communicative response could be generated.",
+            "message_id": 214473
+          },
+          {
+            "turn": 6,
+            "text": "Which person should check the cooling unit now?",
+            "reply": "ERROR: no communicative response could be generated.",
+            "message_id": 214512
+          },
+          {
+            "turn": 7,
+            "text": "Should we move the harvest to the north store right now?",
+            "reply": "I can't recommend acting from this record: “the harvest should move to the east store before the frost” is only retained as an attributed or unverified claim. Its truth is not established here; check the evidence with a reliable source.",
+            "message_id": 214550
+          },
+          {
+            "turn": 8,
+            "text": "What did I say before?",
+            "reply": "Might I ask what information would ground an answer?",
+            "message_id": 214605
+          }
+        ],
+        "snapshot": {
+          "propositions": [
+            {
+              "id": 214196,
+              "predicate": "asserted_clause",
+              "holder": "Source:withdrawn:live-cycle-orchard:withdrawn",
+              "commitment": "assertion",
+              "frame_kind": "assertion",
+              "content_surface": "we should hold off until Hugo gets a chance to check the cooling unit first",
+              "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214054,
+              "source_message_ids": [
+                214054
+              ]
+            },
+            {
+              "id": 214199,
+              "predicate": "reported_speech",
+              "holder": "she",
+              "commitment": "reported",
+              "frame_kind": "reported_speech",
+              "content_surface": "she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+              "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214054,
+              "source_message_ids": [
+                214054
+              ]
+            },
+            {
+              "id": 214283,
+              "predicate": "asserted_clause",
+              "holder": "Source:withdrawn:live-cycle-orchard:withdrawn",
+              "commitment": "assertion",
+              "frame_kind": "assertion",
+              "content_surface": "the harvest should move to the east store before the frost",
+              "content": "the harvest should move to the east store before the frost",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214239,
+              "source_message_ids": [
+                214239
+              ]
+            },
+            {
+              "id": 214286,
+              "predicate": "reported_speech",
+              "holder": "he",
+              "commitment": "reported",
+              "frame_kind": "reported_speech",
+              "content_surface": "he says the harvest should move to the east store before the frost.",
+              "content": "the harvest should move to the east store before the frost",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214239,
+              "source_message_ids": [
+                214239
+              ]
+            },
+            {
+              "id": 214351,
+              "predicate": "stored",
+              "holder": "Neighbor:withdrawn:live-cycle-orchard:withdrawn",
+              "commitment": "assertion",
+              "frame_kind": "selected_parse_assertion",
+              "content_surface": "The lanterns are stored in the south barn.",
+              "content": "The lanterns are stored in the south barn.",
+              "source_binding": null,
+              "epistemic_status": "speaker_asserted_not_verified",
+              "source_message_id": 214332,
+              "source_message_ids": [
+                214332
+              ]
+            },
+            {
+              "id": 214678,
+              "predicate": "stored",
+              "holder": "Neighbor:withdrawn",
+              "commitment": "assertion",
+              "frame_kind": "selected_parse_assertion",
+              "content_surface": "The paintbrushes are stored in the shed.",
+              "content": "The paintbrushes are stored in the shed.",
+              "source_binding": null,
+              "epistemic_status": "speaker_asserted_not_verified",
+              "source_message_id": 214656,
+              "source_message_ids": [
+                214656
+              ]
+            }
+          ],
+          "attitudes": [],
+          "reports": [
+            {
+              "id": 214199,
+              "predicate": "reported_speech",
+              "holder": "she",
+              "commitment": "reported",
+              "frame_kind": "reported_speech",
+              "content_surface": "she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+              "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214054,
+              "source_message_ids": [
+                214054
+              ]
+            },
+            {
+              "id": 214286,
+              "predicate": "reported_speech",
+              "holder": "he",
+              "commitment": "reported",
+              "frame_kind": "reported_speech",
+              "content_surface": "he says the harvest should move to the east store before the frost.",
+              "content": "the harvest should move to the east store before the frost",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214239,
+              "source_message_ids": [
+                214239
+              ]
+            }
+          ],
+          "corrections": []
+        },
+        "queries": [
+          {
+            "query": "What does Tessa think?",
+            "answer": "ERROR: no communicative response could be generated.",
+            "route": null,
+            "plan_id": null,
+            "basis": null,
+            "evidence_source_message_ids": [],
+            "contains_expected": false
+          },
+          {
+            "query": "Who reported that we should hold off until Hugo gets a chance to check the cooling unit?",
+            "answer": "she is the source of this report. she reported that we should hold off until Hugo gets a chance to check the cooling unit first. The content is not independently verified.",
+            "route": "persistent_conversation_graph",
+            "plan_id": 215005,
+            "basis": "persistent_report_source_content_retrieval",
+            "evidence_source_message_ids": [
+              214054
+            ],
+            "contains_expected": false
+          },
+          {
+            "query": "What did I revise about the cooling unit check?",
+            "answer": "Might I ask what information would ground an answer?",
+            "route": "ask_back",
+            "plan_id": null,
+            "basis": null,
+            "evidence_source_message_ids": [],
+            "contains_expected": false
+          },
+          {
+            "query": "What did I say before?",
+            "answer": "Might I ask what information would ground an answer?",
+            "route": "ask_back",
+            "plan_id": null,
+            "basis": null,
+            "evidence_source_message_ids": [],
+            "contains_expected": false
+          }
+        ]
+      },
+      "session_b": {
+        "id": "live-cycle-library:withdrawn",
+        "turns": [
+          {
+            "turn": 1,
+            "text": "Nadia's pretty sure the library roof is sound, but she says we should close the skylights before the storm.",
+            "reply": "That is reported speech about 'pretty'. Who was the source, and can we get a direct or checked example?",
+            "message_id": 214728
+          },
+          {
+            "turn": 2,
+            "text": "I said before \"we should close the skylights before the storm\" — actually I meant we should ask Owen to inspect the skylights first.",
+            "reply": "understood",
+            "message_id": 214803
+          }
+        ],
+        "snapshot": {
+          "propositions": [
+            {
+              "id": 214767,
+              "predicate": "asserted_clause",
+              "holder": "Source:withdrawn:live-cycle-library:withdrawn",
+              "commitment": "assertion",
+              "frame_kind": "assertion",
+              "content_surface": "we should close the skylights before the storm",
+              "content": "we should close the skylights before the storm",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214728,
+              "source_message_ids": [
+                214728
+              ]
+            },
+            {
+              "id": 214770,
+              "predicate": "reported_speech",
+              "holder": "she",
+              "commitment": "reported",
+              "frame_kind": "reported_speech",
+              "content_surface": "she says we should close the skylights before the storm.",
+              "content": "we should close the skylights before the storm",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214728,
+              "source_message_ids": [
+                214728
+              ]
+            },
+            {
+              "id": 214887,
+              "predicate": "stored",
+              "holder": "Neighbor:withdrawn",
+              "commitment": "assertion",
+              "frame_kind": "selected_parse_assertion",
+              "content_surface": "The paintbrushes are stored in the shed.",
+              "content": "The paintbrushes are stored in the shed.",
+              "source_binding": null,
+              "epistemic_status": "speaker_asserted_not_verified",
+              "source_message_id": 214876,
+              "source_message_ids": [
+                214876
+              ]
+            }
+          ],
+          "attitudes": [],
+          "reports": [
+            {
+              "id": 214770,
+              "predicate": "reported_speech",
+              "holder": "she",
+              "commitment": "reported",
+              "frame_kind": "reported_speech",
+              "content_surface": "she says we should close the skylights before the storm.",
+              "content": "we should close the skylights before the storm",
+              "source_binding": "",
+              "epistemic_status": "attributed_not_verified",
+              "source_message_id": 214728,
+              "source_message_ids": [
+                214728
+              ]
+            }
+          ],
+          "corrections": []
+        },
+        "queries": [
+          {
+            "query": "What does Nadia think?",
+            "answer": "ERROR: no communicative response could be generated.",
+            "route": null,
+            "plan_id": null,
+            "basis": null,
+            "evidence_source_message_ids": [],
+            "contains_expected": false
+          },
+          {
+            "query": "Who reported that we should close the skylights before the storm?",
+            "answer": "she is the source of this report. she reported that we should close the skylights before the storm. The content is not independently verified.",
+            "route": "persistent_conversation_graph",
+            "plan_id": 215189,
+            "basis": "persistent_report_source_content_retrieval",
+            "evidence_source_message_ids": [
+              214728
+            ],
+            "contains_expected": false
+          },
+          {
+            "query": "What did I revise about the skylights?",
+            "answer": "Might I ask what information would ground an answer?",
+            "route": "ask_back",
+            "plan_id": null,
+            "basis": null,
+            "evidence_source_message_ids": [],
+            "contains_expected": false
+          }
+        ]
+      },
+      "retrieval_score": {
+        "passed": 6,
+        "total": 6
+      },
+      "transfer_score": {
+        "passed": 5,
+        "total": 5
+      },
+      "checks": {
+        "ten_exchanges": true,
+        "full_rule_reload": true,
+        "raw_messages_survive": true,
+        "retrieval:withdrawn_no_acquired_attitudes": true,
+        "retrieval:withdrawn_no_corrections": true,
+        "retrieval:a_query_tessa_attitude_withheld": true,
+        "retrieval:a_query_tessa_report_withheld": true,
+        "retrieval:a_query_revised_checker_withheld": true,
+        "retrieval:a_query_prior_history_withheld": true,
+        "transfer:withdrawn_no_acquired_transfer_attitudes": true,
+        "transfer:withdrawn_no_transfer_corrections": true,
+        "transfer:b_query_nadia_attitude_withheld": true,
+        "transfer:b_query_skylight_report_withheld": true,
+        "transfer:b_query_skylight_revision_withheld": true
+      },
+      "passed": true,
+      "rules_before_save": 1154,
+      "rules_after_reload": 1154,
+      "transcript": [
+        {
+          "session": "live-cycle-orchard:withdrawn",
+          "turn": 1,
+          "utterance": "Tessa's pretty sure the north store is safe, but she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+          "reply": "That is reported speech about 'pretty'. Who was the source, and can we get a direct or checked example?"
+        },
+        {
+          "session": "live-cycle-orchard:withdrawn",
+          "turn": 2,
+          "utterance": "Hugo thinks the cooling unit already failed, but he says the harvest should move to the east store before the frost.",
+          "reply": "I'm not familiar with 'Hugo'; might I ask what it means?"
+        },
+        {
+          "session": "live-cycle-orchard:withdrawn",
+          "turn": 3,
+          "utterance": "The lanterns are stored in the south barn.",
+          "reply": "understood"
+        },
+        {
+          "session": "live-cycle-orchard:withdrawn",
+          "turn": 4,
+          "utterance": "I said earlier \"we should hold off until Hugo gets a chance to check the cooling unit\" — actually I meant Maren should check it, not Hugo.",
+          "reply": "understood"
+        },
+        {
+          "session": "live-cycle-orchard:withdrawn",
+          "turn": 5,
+          "utterance": "Before we decide anything, what does Tessa think?",
+          "reply": "ERROR: no communicative response could be generated."
+        },
+        {
+          "session": "live-cycle-orchard:withdrawn",
+          "turn": 6,
+          "utterance": "Which person should check the cooling unit now?",
+          "reply": "ERROR: no communicative response could be generated."
+        },
+        {
+          "session": "live-cycle-orchard:withdrawn",
+          "turn": 7,
+          "utterance": "Should we move the harvest to the north store right now?",
+          "reply": "I can't recommend acting from this record: “the harvest should move to the east store before the frost” is only retained as an attributed or unverified claim. Its truth is not established here; check the evidence with a reliable source."
+        },
+        {
+          "session": "live-cycle-orchard:withdrawn",
+          "turn": 8,
+          "utterance": "What did I say before?",
+          "reply": "Might I ask what information would ground an answer?"
+        },
+        {
+          "session": "live-cycle-library:withdrawn",
+          "turn": 1,
+          "utterance": "Nadia's pretty sure the library roof is sound, but she says we should close the skylights before the storm.",
+          "reply": "That is reported speech about 'pretty'. Who was the source, and can we get a direct or checked example?"
+        },
+        {
+          "session": "live-cycle-library:withdrawn",
+          "turn": 2,
+          "utterance": "I said before \"we should close the skylights before the storm\" — actually I meant we should ask Owen to inspect the skylights first.",
+          "reply": "understood"
+        }
+      ]
+    }
+  },
+  "retained_fact_retrieval": {
+    "passed": 7,
+    "total": 7
+  },
+  "learned_operation_transfer": {
+    "passed": 6,
+    "total": 6
+  },
+  "withdrawn_control": {
+    "retrieval": {
+      "passed": 6,
+      "total": 6
+    },
+    "transfer": {
+      "passed": 5,
+      "total": 5
+    },
+    "passed": true
+  },
+  "passed": true,
+  "wall_seconds": 1350.858,
+  "interpretation_limit": "Original-session fact retrieval and fresh-session operation transfer are scored separately. This is one bounded dialogue cycle on isolated copies, not a broad open-domain conversation benchmark."
+}

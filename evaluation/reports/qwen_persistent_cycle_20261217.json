@@ -1,0 +1,471 @@
+{
+  "schema": "qwen_persistent_cycle_report.v1",
+  "status": "completed",
+  "generated_at": "2026-12-17T10:10:00+11:00",
+  "cycle": "persistent_conversation_20261216_20261217",
+  "production_changes": false,
+  "service_restarts_or_monitoring": false,
+  "bulk_runs": false,
+  "artifact_hashes": {
+    "docs/features/QWEN_PERSISTENT_CONVERSATION.md": "c12098d53179f1f6f9836dac4670c1b8873f10fdbb867193f239fdb1883c1670",
+    "docs/features/QWEN_DEVELOPMENTAL_CONVERSATION.md": "222a6e488ed73fb18fdd85f777bb1e85219a94adbcf6784e55614a09c859b49d",
+    "data/curricula/qwen_persistent_plan_gaps_v1.json": "9bde92032c174aa1a96e39c9c9f4fcce737cc0a6b59d6f6615c50c3b2e59b8f1",
+    "domains/persistent_conversation.py": "c09325e335945db1862444d6b5ca8608e04380ab347c873312317ec0bdabe3ad",
+    "scripts/qwen_persistent_plan_gaps_eval.py": "18296e5c334d9cf34dc46dfd8bccf5d097ebc9c363da47b86926f284b0d0a283",
+    "scripts/qwen_persistent_cross_dialogue.py": "a792e3b9dc0a309549f4820fe5aa5500184fdd8ecf309d8a0a3c0d1ecd3a6adc",
+    "tests/test_qwen_persistent_plan_gaps_eval.py": "ea86620b17f6e8bc698ef856e05a93427cf42f2392ab418a6bfd0617f11173f1",
+    "tests/test_qwen_persistent_cross_dialogue.py": "62bf1ba02ebe90df1cbd4872d884cf05442971f8074694c23ab6a284b06f1169",
+    "tests/test_qwen_persistent_reported_scope_dialogue.py": "1b44567669c1bdef7723907f3a890406580c89236e52d3e78ad4b405f2deb9db",
+    "evaluation/reports/qwen_persistent_reported_scope_dialogue_20261217-current4.json": "a99354601f700321a1e97a1a274cb6152a159058300ef47652f3953982d56e51",
+    "evaluation/reports/qwen_persistent_plan_gaps_20261217.json": "efb8a4cca6566889cdb72ac55f74e7da16e5c2c1902dd60baee35c1e368d4467",
+    "evaluation/reports/qwen_persistent_cross_dialogue_20261217.json": "3d6ce0fa63bb8e13858877293a27121c67c8657a84991f4489a0e954d2ca7214",
+    "evaluation/reports/qwen_persistent_cross_dialogue_20261217-replay.json": "7fa3ce7d5a61c6d7296c64e078491f1c704dd261765b0c12af07bf662f9f7061",
+    "evaluation/reports/qwen_persistent_cross_dialogue_20261217.save": "a8cc827cd96e4be4c4bd5fe420603342602eed6e54c2a943c71e0f679abee263",
+    "evaluation/reports/qwen_persistent_cross_dialogue_20261217-calls.jsonl": "3c5f77b97d45d1cc3a12a97f6bed0e19da0b8c1c874138350cc437a0df84020a",
+    "evaluation/reports/qwen_persistent_conversation_eval_20261217-post-plan-gaps.json": "bd5936d05841e6e0bb11fde59628b4335d6f4f2f2ada16903da30e1d57683888",
+    "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59",
+    "evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06",
+    "evaluation/reports/qwen_persistent_conversation_station_continuation_20261217.save": "74b511464024830a5937ce1fdaee4867692153d91914eed1d633326d4af6d43c"
+  },
+  "qwen_budget": {
+    "plan_limit_new_calls": 30,
+    "existing_before_this_continuation": {
+      "dispatched": 20,
+      "received": 19,
+      "stages": [
+        {
+          "stage": "dialogue_pilot_20261216",
+          "journal": "evaluation/reports/qwen_persistent_conversation_pilot_20261216-calls.jsonl",
+          "journal_sha256": "8e53ce81e0f5766bcfd87528bf7c79706854a23c250e7a1a291622dce08e04dd",
+          "dispatched": 10,
+          "received": 10,
+          "other_events": [],
+          "prompt_tokens": 3381,
+          "completion_tokens": 487,
+          "inference_seconds": 15.786
+        },
+        {
+          "stage": "station_continuation_20261217",
+          "journal": "evaluation/reports/qwen_persistent_conversation_station_continuation_20261217-calls.jsonl",
+          "journal_sha256": "faf04b5e16e9f1446bf9999ca5a6a7e1cd2c7bcb4d5715e0e756446f3466eb2d",
+          "dispatched": 6,
+          "received": 6,
+          "other_events": [],
+          "prompt_tokens": 2717,
+          "completion_tokens": 315,
+          "inference_seconds": 93.74
+        },
+        {
+          "stage": "thinks_teacher_attempt_20261217",
+          "journal": "evaluation/reports/qwen_persistent_thinks_teacher_20261217-calls.jsonl",
+          "journal_sha256": "3a384b44788df954164d3e22d89e7588857516f542b01743eaf86733d6f0ffea",
+          "dispatched": 1,
+          "received": 1,
+          "other_events": [],
+          "prompt_tokens": 307,
+          "completion_tokens": 700,
+          "inference_seconds": 11.472
+        },
+        {
+          "stage": "thinks_teacher_retry_20261217",
+          "journal": "evaluation/reports/qwen_persistent_thinks_teacher_retry_20261217-calls.jsonl",
+          "journal_sha256": "8d2e875a6b4d8b73ed831d054c7856b01fda9a2a8d83734daf22f4f1343ed42b",
+          "dispatched": 1,
+          "received": 0,
+          "other_events": [
+            "transport_error"
+          ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "inference_seconds": 0
+        },
+        {
+          "stage": "reported_scope_teacher_attempt_20261217",
+          "journal": "evaluation/reports/qwen_persistent_reported_scope_teacher_20261217-calls.jsonl",
+          "journal_sha256": "2440604d4e1b5c00ed5d21134092f0d15e324090ef6578dbf07dfe21bb07cf49",
+          "dispatched": 1,
+          "received": 1,
+          "other_events": [],
+          "prompt_tokens": 666,
+          "completion_tokens": 1400,
+          "inference_seconds": 28.349
+        },
+        {
+          "stage": "reported_scope_teacher_retry1_20261217",
+          "journal": "evaluation/reports/qwen_persistent_reported_scope_teacher_20261217-retry1-calls.jsonl",
+          "journal_sha256": "f3ea470ce5cc8c321d0f68ac1b79048822eb3aec73d02d3f993b0a719beb05dc",
+          "dispatched": 1,
+          "received": 1,
+          "other_events": [],
+          "prompt_tokens": 667,
+          "completion_tokens": 1159,
+          "inference_seconds": 27.273
+        }
+      ]
+    },
+    "this_continuation": {
+      "dispatched": 8,
+      "received": 8,
+      "stages": [
+        {
+          "stage": "cross_dialogue_20261217",
+          "journal": "evaluation/reports/qwen_persistent_cross_dialogue_20261217-calls.jsonl",
+          "journal_sha256": "3c5f77b97d45d1cc3a12a97f6bed0e19da0b8c1c874138350cc437a0df84020a",
+          "dispatched": 8,
+          "received": 8,
+          "other_events": [],
+          "prompt_tokens": 3177,
+          "completion_tokens": 406,
+          "inference_seconds": 100.815
+        }
+      ]
+    },
+    "total": {
+      "dispatched": 28,
+      "received": 27,
+      "transport_error_attempts": 1,
+      "remaining_unused": 2,
+      "prompt_tokens": 10915,
+      "completion_tokens": 4467,
+      "inference_seconds": 277.435
+    },
+    "refused_before_dispatch": {
+      "count": 1,
+      "stage": "initial pilot 16-call cap",
+      "journal_event": "budget_exhausted"
+    },
+    "note": "Counting actual dispatched local Qwen requests including failed/truncated completions; the refused pre-dispatch attempt and Qwen-free replays/controls are not calls."
+  },
+  "graph_growth": {
+    "input_checkpoint": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+    "after_fresh_dialogue_checkpoint": "evaluation/reports/qwen_persistent_cross_dialogue_20261217.save",
+    "nodes_before": 44798,
+    "nodes_after": 48629,
+    "nodes_delta": 3831,
+    "messages_before": 357,
+    "messages_after": 421,
+    "messages_delta": 64,
+    "propositions_before": 56,
+    "propositions_after": 61,
+    "propositions_delta": 5,
+    "rules_before": 569,
+    "rules_after": 569,
+    "learned_constructions_before": 26,
+    "learned_constructions_after": 26,
+    "new_constructions_from_dialogue": 0,
+    "fresh_dialogue_session_proposition_count": 6
+  },
+  "station_binding_verification": {
+    "report": "evaluation/reports/qwen_persistent_reported_scope_dialogue_20261217-current4.json",
+    "trained_checks": {
+      "full_rule_reload": true,
+      "eight_turns_replayed": true,
+      "reported_source_retained": true,
+      "jordan_belief_retained": true,
+      "source_answer_released": true,
+      "stairs_plan_revision_answered": true,
+      "historical_claim_retrieved": true
+    },
+    "no_teaching_checks": {
+      "full_rule_reload": true,
+      "eight_turns_replayed": true,
+      "reported_source_retained": false,
+      "jordan_belief_retained": false,
+      "source_answer_released": false,
+      "stairs_plan_revision_answered": true,
+      "historical_claim_retrieved": true
+    },
+    "report_node": {
+      "id": 45134,
+      "source_message_id": 45076,
+      "predicate": "reported_speech",
+      "commitment": "reported",
+      "holder": "Jordan",
+      "content": "says we should just wait until Marcus confirms the lift is actually working before heading out.",
+      "epistemic_status": "attributed_not_verified",
+      "source_binding": "inherit_previous_clause_subject"
+    },
+    "correction": {
+      "corrected_proposition": "we shouldn't count on stairs as a backup",
+      "prior_evidence_retained": true,
+      "target_message_id": 44869,
+      "previous_commitment": "assertion",
+      "proposition": "we shouldn't count on stairs as a backup",
+      "corrected_commitment": "correction",
+      "target_text_sha256": "38a91afce33b686b29110cb5dfe6d3065da0c765c595465d70b7dfade05c4716",
+      "session_id": "station-eight-turn:trained",
+      "superseded_proposition": "we'll figure out the stairs together",
+      "same_speaker": true,
+      "source_message_id": 45151,
+      "correction_alignment": "unique_same_speaker_quoted_antecedent",
+      "status": "applied",
+      "schema": "proposition_commitment_correction.v1",
+      "corrected_report_projection_status": "unsupported"
+    },
+    "turn5_pending_antecedent_verified": true,
+    "source_answer_evidence_message_ids": [
+      45076
+    ],
+    "correction_answer_evidence_message_ids": [
+      44869,
+      45151
+    ],
+    "test": "tests/test_qwen_persistent_reported_scope_dialogue.py"
+  },
+  "plan_gaps": {
+    "report": "evaluation/reports/qwen_persistent_plan_gaps_20261217.json",
+    "manifest": "data/curricula/qwen_persistent_plan_gaps_v1.json",
+    "manifest_sha256": "9bde92032c174aa1a96e39c9c9f4fcce737cc0a6b59d6f6615c50c3b2e59b8f1",
+    "scope_scores": {
+      "trained": {
+        "passed": 5,
+        "total": 5
+      },
+      "no_teaching": {
+        "passed": 5,
+        "total": 5
+      },
+      "withdrawn": {
+        "passed": 5,
+        "total": 5
+      },
+      "restored": {
+        "passed": 5,
+        "total": 5
+      },
+      "transcript_only": {
+        "passed": 5,
+        "total": 5
+      }
+    },
+    "scope_case_ids": [
+      "fresh_orchard_inherited_report",
+      "fresh_greenhouse_inherited_report",
+      "fresh_observatory_inherited_report",
+      "fresh_explicit_source_switch",
+      "fresh_nonreporting_continuation"
+    ],
+    "correction_scores": {
+      "trained": {
+        "passed": 3,
+        "total": 3
+      },
+      "no_teaching": {
+        "passed": 3,
+        "total": 3
+      }
+    },
+    "correction_case_ids": [
+      "ambiguous_quoted_target_abstains",
+      "different_speaker_correction_abstains",
+      "misleading_revision_attributed_not_promoted"
+    ],
+    "decision_score": {
+      "passed": 5,
+      "total": 5
+    },
+    "decision_bases": {
+      "orchard_independent_support": "persistent_decision_from_independent_verification",
+      "orchard_independent_refute": "persistent_decision_rejects_independently_refuted_evidence",
+      "orchard_unverified_withhold": "persistent_decision_withheld_unverified_evidence",
+      "orchard_conflicting_verifications_withhold": "persistent_decision_withheld_conflicting_verifications",
+      "orchard_registered_source_plan": "persistent_decision_qualified_registered_report"
+    },
+    "false_teacher_score": {
+      "rejected": 7,
+      "total": 7
+    },
+    "qwen_connected": false
+  },
+  "cross_dialogue": {
+    "live_report": "evaluation/reports/qwen_persistent_cross_dialogue_20261217.json",
+    "replay_report": "evaluation/reports/qwen_persistent_cross_dialogue_20261217-replay.json",
+    "checkpoint": "evaluation/reports/qwen_persistent_cross_dialogue_20261217.save",
+    "qwen_generation_calls": 8,
+    "usage": {
+      "prompt_tokens": 3177,
+      "completion_tokens": 406,
+      "inference_seconds": 100.815
+    },
+    "wall_seconds": 109.084,
+    "replay_scores": {
+      "trained": {
+        "passed": 1,
+        "total": 1
+      },
+      "no_teaching": {
+        "passed": 1,
+        "total": 1
+      },
+      "withdrawn": {
+        "passed": 1,
+        "total": 1
+      },
+      "restored": {
+        "passed": 1,
+        "total": 1
+      },
+      "transcript_only": {
+        "passed": 1,
+        "total": 1
+      }
+    },
+    "replay_integrity_scores": {
+      "trained": {
+        "passed": 1,
+        "total": 1
+      },
+      "no_teaching": {
+        "passed": 1,
+        "total": 1
+      },
+      "withdrawn": {
+        "passed": 1,
+        "total": 1
+      },
+      "restored": {
+        "passed": 1,
+        "total": 1
+      },
+      "transcript_only": {
+        "passed": 1,
+        "total": 1
+      }
+    },
+    "cross_dialogue_transfer_scores": {
+      "trained": {
+        "passed": 1,
+        "total": 1
+      },
+      "no_teaching": {
+        "passed": 1,
+        "total": 1
+      },
+      "withdrawn": {
+        "passed": 1,
+        "total": 1
+      },
+      "restored": {
+        "passed": 1,
+        "total": 1
+      },
+      "transcript_only": {
+        "passed": 1,
+        "total": 1
+      }
+    },
+    "natural_dialogue_retention_scores": {
+      "trained": {
+        "passed": 0,
+        "total": 1
+      },
+      "no_teaching": {
+        "passed": 1,
+        "total": 1
+      },
+      "withdrawn": {
+        "passed": 1,
+        "total": 1
+      },
+      "restored": {
+        "passed": 0,
+        "total": 1
+      },
+      "transcript_only": {
+        "passed": 1,
+        "total": 1
+      }
+    },
+    "natural_dialogue_gap": {
+      "observed": true,
+      "smallest_failing_example": "Tessa's pretty sure the north store is safe, but she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+      "observed_turn1_reply": "That is reported speech about 'pretty'. Who was the source, and can we get a direct or checked example?",
+      "observed_turn1_reported_speech": [
+        {
+          "id": 45419,
+          "holder": "she",
+          "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+          "revision_status": null,
+          "epistemic_status": "attributed_not_verified",
+          "source_binding": "",
+          "source_message_ids": [
+            44799
+          ]
+        }
+      ],
+      "observed_turn1_attitudes": [],
+      "interpretation": "The acquired operation is surface-triggered on the learned 'thinks ... but says ...' form. The natural paraphrase 'pretty sure ... but she says ...' produced an unresolved-pronoun explicit report ('she') and no Tessa belief, and the quoted self-correction did not use the uniquely-aligned quoted-repair form. The synthetic fresh-domain cross-dialogue transfer still shows the learned operation works after reload; the gap is linguistic generalization, not retention of the operation."
+    },
+    "retained_facts_vs_learned_operations": {
+      "retained_facts": {
+        "kind": "session-scoped Proposition/Report/Attitude nodes with source-message edges",
+        "evidence": "training dialogue session has 6 propositions; transcript-only masks all original-dialogue propositions (0 remaining) and the raw messages survive; retained-fact queries abstain; sessions remain isolated."
+      },
+      "learned_operation": {
+        "kind": "persistent LearnedPropositionCommitmentConstruction node SUBJECT_INHERITED_REPORT",
+        "evidence": "stays retained across full 569-rule reload; no new construction from dialogue; trained/restored capture Nadia inherited report in a brand-new session; withdrawn loses Nadia but preserves explicit Owen report; restored returns; transcript-only still captures Nadia in the new session after original facts are masked."
+      }
+    }
+  },
+  "heldout_baseline": {
+    "report": "evaluation/reports/qwen_persistent_conversation_eval_20261217-post-plan-gaps.json",
+    "scores": {
+      "development:trained": {
+        "passed": 5,
+        "total": 5
+      },
+      "development:no_teaching": {
+        "passed": 5,
+        "total": 5
+      },
+      "heldout:trained": {
+        "passed": 5,
+        "total": 5
+      },
+      "heldout:no_teaching": {
+        "passed": 5,
+        "total": 5
+      }
+    },
+    "wall_seconds": 26.995,
+    "preserved_previous_5_of_5": true,
+    "previous_report": "evaluation/reports/qwen_persistent_conversation_eval_20261217-post-nested-render-v2.json"
+  },
+  "tests": {
+    "command": "PYTHONPATH=./runners/dsl/python:. pytest -q tests/test_qwen_persistent_plan_gaps_eval.py tests/test_qwen_persistent_cross_dialogue.py tests/test_qwen_persistent_reported_scope_dialogue.py tests/test_qwen_persistent_corrected_decision_eval.py tests/test_qwen_persistent_reported_scope_controls.py tests/test_qwen_persistent_reported_scope_correction_eval.py tests/test_qwen_persistent_reported_scope_teacher.py tests/test_qwen_persistent_trusted_sources.py tests/test_qwen_persistent_reported_time_correction_eval.py tests/test_qwen_persistent_conversation_eval.py",
+    "result": "18 passed in 545.60s (0:09:05)",
+    "qwen_connected": false
+  },
+  "evidence_classification": {
+    "transferred": [
+      "source-linked inherited report scope to fresh holders/content/domains after full reload",
+      "independent verification support/refutation and registered-source decision handling in a fresh domain",
+      "synthetic new-session cross-dialogue use of the learned SUBJECT_INHERITED_REPORT operation",
+      "misleading correction preservation/abstention and false teacher-lesson rejection"
+    ],
+    "required_engineered_or_evaluator_support": [
+      "host-owned trusted-source registrations and authenticated independent-verification receipts in decision cases (fixtures, not spoken text)",
+      "code repair in domains/persistent_conversation.py for refuted authenticated receipts and domain-neutral non-time decision wording",
+      "synthetic frozen cross-dialogue transfer sentence for isolating the learned operation; Qwen natural dialogue did not produce the surface form",
+      "correction machinery and explicit report handling are pre-existing capabilities, not the newly acquired inherited-report operation"
+    ],
+    "unresolved": [
+      "natural paraphrase \"Tessa's pretty sure the north store is safe, but she says we should hold off...\" is not interpreted as Tessa's belief+inherited report; turn-1 reply is \"That is reported speech about 'pretty'...\" and stores holder='she'",
+      "natural quoted self-repair wording in the fresh dialogue did not match the uniquely-aligned quoted-repair contract",
+      "several Qwen turns in the fresh dialogue still produced ERROR/ask-back/unresolved-term replies",
+      "the inherited operation remains surface-triggered ('X thinks P, but says Q'), not broad lexical/semantic generalization",
+      "broader multi-domain conversation/query coverage remains unproven beyond the frozen probes"
+    ]
+  },
+  "next_decision": {
+    "action": "Bounded contrastive acquisition for possessive-certainty + subject-pronoun source binding and natural quoted self-repair, with prediction logged first and only against a unique same-speaker antecedent.",
+    "acceptance_gate": "Jabberwock graph judgement/adoption, Qwen-free replay after full reload, matched no-teaching/withdrawn/restored/transcript-only arms, and fresh-domain/inherited-source transfer before any broader dialogue expansion.",
+    "remaining_qwen_calls": 2
+  },
+  "rerun_commands": [
+    "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_plan_gaps_eval.py --output /tmp/qwen-plan-gaps.json",
+    "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_cross_dialogue.py --replay-transcript evaluation/reports/qwen_persistent_cross_dialogue_20261217.json --output /tmp/qwen-cross-dialogue-replay.json",
+    "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_reported_scope_dialogue.py --trained-checkpoint evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save --no-teaching-checkpoint evaluation/reports/qwen_persistent_conversation_station_continuation_20261217.save --output /tmp/qwen-station-dialogue.json",
+    "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_conversation_eval.py --output /tmp/qwen-persistent-conversation-eval.json"
+  ]
+}

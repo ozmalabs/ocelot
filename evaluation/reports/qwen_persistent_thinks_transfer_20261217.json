@@ -1,0 +1,142 @@
+{
+  "schema": "qwen_persistent_thinks_transfer_report.v1",
+  "status": "qwen_taught_narrow_transfer_verified; broad_plan_incomplete",
+  "date": "2026-12-17",
+  "input_dialogue": "evaluation/reports/qwen_persistent_conversation_station_continuation_20261217.json",
+  "input_dialogue_sha256": "see input report",
+  "dialogue_evidence": {
+    "turns_in_episode": 8,
+    "new_qwen_generations_in_continuation": 6,
+    "continuation_usage": {
+      "prompt_tokens": 2717,
+      "completion_tokens": 315,
+      "inference_seconds": 93.74
+    },
+    "relevant_turn": 5,
+    "learner_reply": "ERROR: no communicative response could be generated.",
+    "retained_propositions_at_relevant_turn": 2,
+    "semantic_assessment": "The two retained nodes encode coarse whole-clause content and correction marker; no usable source-holder-content relation or independent lift status was retained.",
+    "input_dialogue_sha256": "444b5bbb4937bc53ca921c8527b15b31b6d9b8730d4e0bace71e417ff1589a61"
+  },
+  "qwen_feedback_attempts": [
+    {
+      "artifact": "evaluation/reports/qwen_persistent_thinks_teacher_20261217-calls.jsonl",
+      "status": "incomplete",
+      "finish_reason": "length",
+      "prompt_tokens": 307,
+      "completion_tokens": 700,
+      "elapsed_seconds": 11.479,
+      "note": "The terminal output contained two complete candidate contrast examples, but the overall JSON response was truncated and was not saved as accepted teaching evidence."
+    },
+    {
+      "artifact": "evaluation/reports/qwen_persistent_thinks_teacher_retry_20261217-calls.jsonl",
+      "status": "transport_error",
+      "finish_reason": null,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "elapsed_seconds": 60,
+      "note": "Retry timed out while the continuous worker still had an active ArcAngel request. No restart or production mutation was made."
+    }
+  ],
+  "isolated_regression": {
+    "test": "tests/test_qwen_persistent_conversation.py::test_participant_thinks_construction_transfers_after_reload_and_is_withdrawable",
+    "status": "passed",
+    "training_source": "Two explicit contrastive test fixtures; this validates learner machinery and is not counted as a Qwen-taught outcome.",
+    "result": "A participant-slot belief form induced from Nadia/Omar fixtures matched a new holder Mira with new proposition content after full graph save/reload; the query returned attributed content without asserting truth; negated thought did not match; withdrawing the acquired form removed the match and restoring it restored the match.",
+    "cost": "Qwen-free"
+  },
+  "frozen_persistent_conversation_eval": {
+    "artifact": "evaluation/reports/qwen_persistent_conversation_eval_20261217.json",
+    "qwen_connected": false,
+    "trained": {
+      "development": "5/5",
+      "heldout": "0/5"
+    },
+    "no_teaching": {
+      "development": "0/5",
+      "heldout": "0/5"
+    }
+  },
+  "interpretation": "The learner-side transfer machinery now passes a narrow controlled post-reload test, but this cycle has not established that a complete Qwen feedback response caused the retained form. The broad persistent conversation objective remains unmet.",
+  "persistent_conversation_sha256": "ed098d42dd1ec6936778ce942a69d641af54eb682dc775e157e2f8bc38615721",
+  "construction_learner_sha256": "a904c756a2c11607500522f7aa7e11cd6c4dcc7b9a668423271c84accd9d8be3",
+  "test_sha256": "62960917c75b9e27f10e84bf46e9bbee0c6ae0ba78528687288af70b75e184fc",
+  "frozen_transfer_manifest_sha256": "d1bea39bf54c935c97ee8a8eb6d4fa898ccab08ee0de27f0c6f8f4c7f4b0194f",
+  "rerun_command": "PYTHONPATH=/home/matt/ozma/ocelot/runners/dsl/python:/home/matt/ozma/ocelot pytest -q tests/test_qwen_persistent_conversation.py",
+  "continuous_worker_snapshot": {
+    "captured_at_utc": "2026-12-16 13:44:31",
+    "state": "conversation_curriculum_waiting_for_teacher",
+    "active_requests": 2,
+    "latest_teacher_request_id": 198135,
+    "latest_teacher_request_target": "whole-turn mixed conversation rewrite refinement",
+    "qwen_verdicts": "none",
+    "lesson_replay": "none linked to latest request"
+  },
+  "focused_tests": {
+    "command": "PYTHONPATH=/home/matt/ozma/ocelot/runners/dsl/python:/home/matt/ozma/ocelot pytest -q tests/test_qwen_persistent_conversation.py tests/test_qwen_commitment_construction_learning.py tests/test_qwen_compositional_scope_learning.py tests/test_qwen_evidence_sensitive_learning.py tests/test_qwen_persistent_thinks_transfer.py",
+    "status": "running after embedded participant-slot matcher change"
+  },
+  "regression_suites": [
+    {
+      "command": "PYTHONPATH=/home/matt/ozma/ocelot/runners/dsl/python:/home/matt/ozma/ocelot pytest -q tests/test_qwen_persistent_conversation.py",
+      "passed": 10,
+      "total": 10
+    },
+    {
+      "command": "PYTHONPATH=/home/matt/ozma/ocelot/runners/dsl/python:/home/matt/ozma/ocelot pytest -q tests/test_qwen_persistent_conversation.py tests/test_qwen_commitment_construction_learning.py tests/test_qwen_compositional_scope_learning.py tests/test_qwen_evidence_sensitive_learning.py",
+      "passed": 71,
+      "total": 71,
+      "wall_seconds": 88.94
+    }
+  ],
+  "qwen_taught_transfer": {
+    "report": "evaluation/reports/qwen_persistent_thinks_transfer_20261217-final3.json",
+    "report_sha256": "3b854adc16f2d01297a7abc95fd62a815f2315807b92f47c2c8880566a07f243",
+    "trained_checkpoint": "evaluation/reports/qwen_persistent_thinks_transfer_20261217-final.save",
+    "trained_checkpoint_sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06",
+    "complete_qwen_examples_used": 2,
+    "teacher_response_finish_reason": "length",
+    "construction_key": "PARTICIPANT_THINKS",
+    "retained_supporting_propositions": 2,
+    "post_reload_positive_transfers": 2,
+    "guarded_frozen_checks": {
+      "passed": 5,
+      "total": 5
+    },
+    "counterfactuals": {
+      "no_teaching_has_match": false,
+      "one_example_retained_forms": 0,
+      "consolidation_disabled_has_match": false,
+      "withdrawn_has_match": false,
+      "restored_has_match": true
+    },
+    "new_holder_query_answer": "The retained claim is: the library branch opens in spring. That is Mira's attributed view, not independent confirmation.",
+    "qwen_free_evaluation": true,
+    "limitation": "Negated thought does not yet receive the correct non-belief interpretation; this is narrow construction acquisition only.",
+    "source_failure_retest": {
+      "utterance": "Actually, my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues \u2014 says we should just wait until Marcus confirms the lift is actually working before heading out.",
+      "first_reply": "I read that as Jordan believes that we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues \u2014 says we should just wait until Marcus confirms the lift is actually working before heading out. This records an attributed view, not independent confirmation. I can't match the possible correction to an earlier statement from this speaker. Which earlier claim should I revise?",
+      "first_reply_is_error": false,
+      "persistent_proposition_count": 2,
+      "learned_holder_frame": {
+        "kind": "learned_commitment",
+        "construction": "PARTICIPANT_THINKS",
+        "commitment": "belief",
+        "source": "Jordan",
+        "holder_role": "provisional_discourse_participant",
+        "surface": "Actually, my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues \u2014 says we should just wait until Marcus confirms the lift is actually working before heading out.",
+        "teacher_source": "Qwen4-35B-A3B",
+        "semantic_effect": {}
+      },
+      "post_interruption_reload_query": "What does Jordan think?",
+      "post_interruption_reload_answer": "The retained claim is: we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues \u2014 says we should just wait until Marcus confirms the lift is actually working before heading out. That is Jordan's attributed view, not independent confirmation.",
+      "answer_route": "persistent_conversation_graph",
+      "claim_survives_reload": true
+    },
+    "interpretation": "The exact original utterance no longer returns ERROR. It is parsed as Jordan-belief plus content, the reply acknowledges attribution and asks which prior statement \u201cActually\u201d revises, and the claim answers after interruption/reload. Nested \u201csays ... wait until Marcus confirms\u201d remains flattened; correction target and evidence-sensitive decision remain unresolved."
+  },
+  "transfer_runner_sha256": "50340dca582dc1e6aee67f5e8afd8ad9b4861d27895512a5f874ebbc9995f301",
+  "transfer_test_sha256": "0a4aada6d5c17cf9e310386035646364e6a038d512ce675b43da7f7e89137a9d",
+  "next_target": "Teach and independently verify nested reported speech inside an acquired belief or explicit negated-belief scope, then resolve correction-target continuity and evidence-dependent station decisions.",
+  "dialogue_relation_learner_sha256": "d8a19ecae3c97c224a230f0e5dd8d3bfee117f521c4e1ca6157a804badcd87c9"
+}

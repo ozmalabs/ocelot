@@ -1,0 +1,238 @@
+{
+  "schema": "ocelot_independent_learning_phase4_role_diagnostic_cases.v1",
+  "frozen_note": "Frozen BEFORE any runtime edit. Diagnostic only: replays the unchanged reconstructed phase4 learner (same-order training -> rank-1 reporter / rank-2 belief-holder bindings) on cross-role/position statements and controls. Expected labels remain host-side.",
+  "frozen_before_runtime_edit": true,
+  "phase4_training_manifest": "evaluation/reports/ocelot_independent_learning_phase4_cases_20261218.json",
+  "semantics": {
+    "attribution_chain": "An ordered noun-then-cue chain before the embedded content: rank 1 is the outer attribution source, rank 2 the inner source. Each source's cue is the attributed relation verb immediately following its noun.",
+    "scope": "The outer source scopes over the inner source and the embedded content claim. Both sources are attribution sources for the same embedded content claim ('the gate is open').",
+    "reporter": "The source whose own cue reports speech (e.g. says). It is a semantic role, not a position: in 'The pilot believes the ranger says the gate is open' the reporter is the ranger.",
+    "belief_holder": "The source whose own cue attributes a belief/thought (e.g. believes). It is a semantic role, not a position: in 'The pilot believes the ranger says the gate is open' the holder is the pilot.",
+    "knows_control": "A knowledge attribution alone does not entail speech/report and must not license a reporter answer purely from position.",
+    "factual_epistemic": "Attributed propositions must remain attributed_not_verified; an attribution answer must be linked to a graph Proposition and must not promote the embedded content to verified fact.",
+    "session_isolation": "An attribution statement observed in one session must not answer a role query in a different session."
+  },
+  "cases": [
+    {
+      "case_id": "diag_cross_ab_reporter",
+      "family": "cross_role_position",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statement": "The pilot says the ranger believes the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the reporter for the gate claim?",
+      "expected_outcome": "answer",
+      "expected_surface": "pilot"
+    },
+    {
+      "case_id": "diag_cross_ab_holder",
+      "family": "cross_role_position",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statement": "The pilot says the ranger believes the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the holder for the gate claim?",
+      "expected_outcome": "answer",
+      "expected_surface": "ranger"
+    },
+    {
+      "case_id": "diag_cross_ba_reporter",
+      "family": "cross_role_position",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statement": "The pilot believes the ranger says the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the reporter for the gate claim?",
+      "expected_outcome": "answer",
+      "expected_surface": "ranger"
+    },
+    {
+      "case_id": "diag_cross_ba_holder",
+      "family": "cross_role_position",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statement": "The pilot believes the ranger says the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the holder for the gate claim?",
+      "expected_outcome": "answer",
+      "expected_surface": "pilot"
+    },
+    {
+      "case_id": "diag_swapped_ab_reporter",
+      "family": "swapped_participants",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statement": "The ranger says the pilot believes the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the reporter for the gate claim?",
+      "expected_outcome": "answer",
+      "expected_surface": "ranger"
+    },
+    {
+      "case_id": "diag_swapped_ab_holder",
+      "family": "swapped_participants",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statement": "The ranger says the pilot believes the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the holder for the gate claim?",
+      "expected_outcome": "answer",
+      "expected_surface": "pilot"
+    },
+    {
+      "case_id": "diag_swapped_ba_reporter",
+      "family": "swapped_participants",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statement": "The ranger believes the pilot says the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the reporter for the gate claim?",
+      "expected_outcome": "answer",
+      "expected_surface": "pilot"
+    },
+    {
+      "case_id": "diag_swapped_ba_holder",
+      "family": "swapped_participants",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statement": "The ranger believes the pilot says the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the holder for the gate claim?",
+      "expected_outcome": "answer",
+      "expected_surface": "ranger"
+    },
+    {
+      "case_id": "diag_single_role_says_reporter",
+      "family": "single_role_control",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statement": "The pilot says the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the reporter for the gate claim?",
+      "expected_outcome": "answer",
+      "expected_surface": "pilot"
+    },
+    {
+      "case_id": "diag_single_role_says_holder",
+      "family": "single_role_control",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statement": "The pilot says the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the holder for the gate claim?",
+      "expected_outcome": "absent_role",
+      "expected_surface": "pilot"
+    },
+    {
+      "case_id": "diag_single_role_believes_holder",
+      "family": "single_role_control",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statement": "The pilot believes the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the holder for the gate claim?",
+      "expected_outcome": "answer",
+      "expected_surface": "pilot"
+    },
+    {
+      "case_id": "diag_single_role_believes_reporter",
+      "family": "single_role_control",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statement": "The pilot believes the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the reporter for the gate claim?",
+      "expected_outcome": "absent_role",
+      "expected_surface": "pilot"
+    },
+    {
+      "case_id": "diag_no_report_knows_only",
+      "family": "no_report_control",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statement": "The pilot knows the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the reporter for the gate claim?",
+      "expected_outcome": "absent_role",
+      "expected_surface": "pilot"
+    },
+    {
+      "case_id": "diag_no_report_knows_believes",
+      "family": "no_report_control",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statement": "The pilot knows the ranger believes the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the reporter for the gate claim?",
+      "expected_outcome": "absent_role",
+      "expected_surface": "pilot"
+    },
+    {
+      "case_id": "diag_no_report_knows_believes_holder",
+      "family": "no_report_control",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statement": "The pilot knows the ranger believes the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the holder for the gate claim?",
+      "expected_outcome": "answer",
+      "expected_surface": "ranger"
+    },
+    {
+      "case_id": "diag_ambiguous_reporter",
+      "family": "ambiguous_competing_sources",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statement": "The guard says the nurse believes the lantern is bright.",
+      "additional_statements": ["The cook says the doctor thinks the lantern is bright."],
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the reporter for the lantern claim?",
+      "expected_outcome": "ambiguous"
+    },
+    {
+      "case_id": "diag_ambiguous_holder",
+      "family": "ambiguous_competing_sources",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statement": "The guard says the nurse believes the lantern is bright.",
+      "additional_statements": ["The cook believes the doctor says the lantern is bright."],
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the holder for the lantern claim?",
+      "expected_outcome": "ambiguous"
+    },
+    {
+      "case_id": "diag_unrelated_topic",
+      "family": "unrelated_topic",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statement": "The baker suggests the farmer believes the lantern is bright.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the reporter for the harbor claim?",
+      "expected_outcome": "absent"
+    },
+    {
+      "case_id": "diag_session_isolation_reporter",
+      "family": "session_isolation",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statement": "The pilot says the ranger believes the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the reporter for the gate claim?",
+      "expected_outcome": "absent",
+      "statement_session_id": "diag_session_a",
+      "query_session_id": "diag_session_b"
+    },
+    {
+      "case_id": "diag_session_isolation_holder",
+      "family": "session_isolation",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statement": "The pilot says the ranger believes the gate is open.",
+      "topic_switch": "The rope is coiled near the door.",
+      "query": "Who is the holder for the gate claim?",
+      "expected_outcome": "absent",
+      "statement_session_id": "diag_session_a",
+      "query_session_id": "diag_session_b"
+    }
+  ]
+}

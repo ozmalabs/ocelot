@@ -1,0 +1,2349 @@
+{
+  "schema": "qwen_live_cycle.v1",
+  "status": "null_no_adoptable_lesson",
+  "started_at": "2026-12-18T04:13:13.843247+00:00",
+  "manifest": "evaluation/reports/qwen_live_cycle_manifest_20261218-single-concern.json",
+  "manifest_sha256": "c3c3dbc68862fc225d44ea34ef0e9fd5dee998eff726a266bafe35d54837add9",
+  "caps": {
+    "max_teacher_requests": 12,
+    "max_qwen_call_dispatches": 240,
+    "max_wall_seconds_total": 7200,
+    "max_wall_seconds": 7200,
+    "hard_supervisor_stop": true,
+    "no_bulk_runs": true,
+    "restore_stop_after_cycle": true
+  },
+  "before": {
+    "queried_at": "2026-12-18T04:13:12.146735+00:00",
+    "status": {
+      "ok": true,
+      "uptime_s": 35.13,
+      "ticks": 29,
+      "node_count": 214510,
+      "last_checkpoint_ts": null,
+      "booted_from": "checkpoint",
+      "auto_approve": {
+        "enabled": false,
+        "paused_until_restart": false,
+        "max_installs_per_hour": 2,
+        "require_additive": true,
+        "allowed_semantics_kinds": [
+          "graph_reachability"
+        ],
+        "installs_this_hour": 0
+      }
+    },
+    "graph": {
+      "ok": true,
+      "read_only": true,
+      "node_count": 214510,
+      "edge_count": 794853,
+      "rule_count": 1155,
+      "next_id": 214533,
+      "node_types": {
+        "AdaptiveControlPolicy": 1,
+        "AdoptionWeighing": 1,
+        "AffectiveState": 1,
+        "Agent": 2,
+        "ApertureBudget": 7,
+        "AstNode": 270,
+        "AutoApprovePolicy": 1,
+        "BeliefState": 1,
+        "BodyType": 1,
+        "BootCycle": 423,
+        "BroadcastRefusalMark": 1,
+        "BulkConversationIntentRoute": 400,
+        "BulkConversationSubtask": 5320,
+        "CapKey": 39,
+        "CapabilityAxis": 317,
+        "Channel": 1,
+        "ClosedClass": 6,
+        "CognitiveArea": 1,
+        "CognitiveTask": 3890,
+        "CommitDecision": 62,
+        "Committed": 4566,
+        "CommonGround": 2,
+        "CommunicationInterpretation": 432,
+        "CommunicativeIntent": 2283,
+        "ComposeRequest": 187,
+        "ComposerCue": 29,
+        "Concept": 6100,
+        "ConceptualizerRulesReady": 1,
+        "ConcernResolutionEvidence": 404,
+        "ConsequenceAnchor": 1,
+        "ConversationContext": 1,
+        "ConversationEvaluationBatch": 58,
+        "ConversationEvaluationCase": 3206,
+        "ConversationRecallReceipt": 1,
+        "ConversationTaskOperationPlan": 1,
+        "CriterionPolicy": 1,
+        "DaemonSeedProfile": 1,
+        "DefaultModePolicy": 1,
+        "Deliberation": 16,
+        "DialogueRelationLearningPolicy": 1,
+        "DimInferPolicy": 1,
+        "DimensionGenerator": 5,
+        "DiscourseEvent": 432,
+        "DiscourseState": 1,
+        "Episode": 590,
+        "EpisodicEvent": 158,
+        "EpisodicMemoryPolicy": 1,
+        "ExperiencerVerb": 7,
+        "Experiment": 108,
+        "FamilyMutation": 3,
+        "FamilyProgram": 2,
+        "FigureType": 15,
+        "ForceCodebookHub": 1,
+        "ForceTemplate": 5,
+        "Frame": 37,
+        "Goal": 3544,
+        "GoalFrame": 3544,
+        "HealthNorm": 1,
+        "HeldAnswer": 6,
+        "HeldCapability": 3,
+        "HostActionReceipt": 3503,
+        "HostActionRequest": 3437,
+        "ImprovementIntegrity": 1,
+        "IndependentConstructionReplayBlocker": 140,
+        "IndependentConstructionReplayWitness": 74,
+        "IndependentProgramReplayFailure": 3,
+        "IndependentProgramReplayWitness": 10,
+        "InstructionHypothesis": 24,
+        "InstructionInterpretation": 2000,
+        "InstructionRetryPolicy": 1,
+        "Intent": 2604,
+        "Interlocutor": 2284,
+        "InterlocutorShape": 5,
+        "InvestigationOperator": 1,
+        "Language": 2,
+        "LearnedInstructionConstruction": 7,
+        "LearnedPropositionCommitmentConstruction": 28,
+        "LearnedPropositionDiscourseModifier": 3,
+        "LearnedQuotedRepairConstruction": 1,
+        "Lesson": 11,
+        "LessonCandidate": 453,
+        "LessonReplay": 16,
+        "LexSlot": 201,
+        "Lexeme": 166,
+        "Lexicon": 2,
+        "ManifoldProjection": 186,
+        "MarkerClass": 30,
+        "MemoryContext": 1,
+        "MemoryRetrievalRequest": 1,
+        "MemorySchema": 1,
+        "Mention": 63361,
+        "Message": 3085,
+        "MessageShape": 2283,
+        "MessageShapeRequest": 2283,
+        "Microtheory": 91,
+        "MonitorRequest": 2283,
+        "NativeConceptualizerReceipt": 2283,
+        "NativeInformationCommitmentReceipt": 62,
+        "NativeReflectiveFacultyReceipt": 341,
+        "NativeSpeechActReceipt": 365,
+        "NetworkModeState": 1,
+        "Observation": 341,
+        "OperationPrimitive": 10,
+        "OperatorAuthorshipPolicy": 1,
+        "PassiveLeanPolicy": 1,
+        "PassiveLeanSignal": 6,
+        "PersistentConversationSession": 1,
+        "Primitive": 4,
+        "Principle": 8,
+        "ProductionGateReceipt": 400,
+        "Program": 5,
+        "ProgramLessonAdoptionDecision": 7,
+        "ProgramSummary": 5,
+        "PropositionConstructionCorrection": 6,
+        "PropositionConstructionDemonstration": 60,
+        "PropositionConstructionPrediction": 6,
+        "Quale": 22805,
+        "QualiaAperture": 1,
+        "QualiaIndex": 1,
+        "QuotedRepairDemonstration": 2,
+        "ReadingRoles": 1,
+        "RecallCandidate": 1,
+        "ReconsolidationTrace": 1,
+        "Reflex": 4,
+        "RegisterSurface": 51,
+        "RelationCue": 60,
+        "RenderRule": 31,
+        "ReplyFeedbackCue": 17,
+        "ReplyFeedbackPolicy": 1,
+        "ReportClass": 1,
+        "Resolver": 12,
+        "RetiredCycleArtifact": 2,
+        "RetiredLessonRecord": 2,
+        "Rule": 569,
+        "RuleSummary": 957,
+        "Run": 63,
+        "RunObservation": 6380,
+        "Seed": 4,
+        "SeedDelta": 108,
+        "SeedSummary": 144,
+        "SelfAccountSurface": 8,
+        "SelfConcern": 919,
+        "SelfCurriculumSelection": 363,
+        "SelfProcess": 6,
+        "SelfPromotionPolicy": 1,
+        "SensorAnchor": 1,
+        "ShapeObservation": 68,
+        "ShapeSignature": 70,
+        "Sign": 6,
+        "SignatureProgram": 1,
+        "SourceEvent": 6,
+        "StandingConcern": 711,
+        "SystemModel": 4566,
+        "SystemTwoTaskSet": 3,
+        "TaughtHint": 57,
+        "TeacherConceptCandidate": 3337,
+        "TeacherConstructionCandidate": 1813,
+        "TeacherEvidence": 2213,
+        "TeacherFrameCandidate": 2109,
+        "TeacherFrameSlotCandidate": 10139,
+        "TeacherLexicalCategoryCandidate": 26,
+        "TeacherProgramCandidate": 19,
+        "TeacherRelationCandidate": 3814,
+        "TeacherRequest": 2242,
+        "TeacherToolReceipt": 4692,
+        "TeacherWeaningMetrics": 1,
+        "TeacherWeaningPolicy": 1,
+        "TemporalOrderingObservation": 13,
+        "Term.And": 21,
+        "Term.AngleBetween": 3,
+        "Term.AntiUnify": 2,
+        "Term.Argmax": 1,
+        "Term.Attr": 132,
+        "Term.AttrByName": 1,
+        "Term.Cat": 31,
+        "Term.Cos": 12,
+        "Term.Count": 9,
+        "Term.Covers": 1,
+        "Term.Div": 22,
+        "Term.Dot": 6,
+        "Term.Eq": 73,
+        "Term.EvalSubgraph": 1,
+        "Term.Exists": 12,
+        "Term.Filter": 10,
+        "Term.FilterList": 47,
+        "Term.FixedCount": 1,
+        "Term.Gt": 23,
+        "Term.Gte": 31,
+        "Term.IfThenElse": 35,
+        "Term.In": 10,
+        "Term.InNeighbours": 2,
+        "Term.IndexAt": 138,
+        "Term.Join": 5,
+        "Term.Leaf": 4,
+        "Term.Let": 47,
+        "Term.Lit": 395,
+        "Term.LitRepr": 1,
+        "Term.Log": 1,
+        "Term.Lt": 27,
+        "Term.Lte": 3,
+        "Term.MapList": 92,
+        "Term.MapNeighbours": 2,
+        "Term.Max": 4,
+        "Term.MaxOver": 48,
+        "Term.Minus": 22,
+        "Term.Neg": 2,
+        "Term.Neighbours": 26,
+        "Term.NodesOfType": 4,
+        "Term.Not": 54,
+        "Term.Or": 4,
+        "Term.Pick": 5,
+        "Term.Plus": 18,
+        "Term.ProgAssignVar": 99,
+        "Term.ProgAugAssign": 32,
+        "Term.ProgCallExtern": 59,
+        "Term.ProgContainerLit": 60,
+        "Term.ProgDefFnParam": 1,
+        "Term.ProgFString": 4,
+        "Term.ProgForEach": 3,
+        "Term.ProgIfStmt": 46,
+        "Term.ProgLoopCtl": 7,
+        "Term.ProgReturn": 3,
+        "Term.ProgSeq": 38,
+        "Term.ProgSlice": 6,
+        "Term.ProgSubscript": 36,
+        "Term.ProgSubscriptSet": 4,
+        "Term.ProgWhile": 19,
+        "Term.Render": 41,
+        "Term.Rotate": 2,
+        "Term.ScalarAttrTriples": 1,
+        "Term.Sin": 9,
+        "Term.Slot": 60,
+        "Term.Sum": 2,
+        "Term.Surface": 82,
+        "Term.Times": 62,
+        "Term.Var": 847,
+        "Term.Vec": 60,
+        "Term.VecSub": 2,
+        "Theorem": 3,
+        "ThoughtManifold": 14,
+        "TopicGroundingEvidence": 6,
+        "TurnRing": 1,
+        "TurnRingPolicy": 1,
+        "TurnShape": 5,
+        "UnansweredGapPolicy": 1,
+        "UnderstandingCheck": 2432,
+        "Unknown": 2156,
+        "VariationOp": 10,
+        "Verdict": 2283,
+        "VocabEntry": 7203,
+        "WorkingMemoryPolicy": 1,
+        "WorldInstance": 1,
+        "WorldModelPolicy": 1
+      }
+    },
+    "task_rule_active": true,
+    "task_rule_count": 1,
+    "self_improvement_stages": {
+      "reply_fix_unhandled": 179,
+      "experiment_failed": 3,
+      "experiment_done": 12,
+      "replay_passed": 7,
+      "replay_failed": 7,
+      "fixed_pipeline_processed": 2
+    },
+    "unhandled_concerns": 179,
+    "latest_checkpoint": "/home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261218T041212_singleconcern.save",
+    "latest_checkpoint_sha256": "b1334d5001f06dde45a443992b7183d53dd773242c6ee5e986c2b94662aee1b7",
+    "latest_checkpoint_nodes": 214510,
+    "latest_checkpoint_rules": 1155,
+    "service_state": "active",
+    "continuous_worker_state": "inactive",
+    "stop_marker_present": true,
+    "node_totals": {
+      "TeacherRequest": 2242,
+      "TeacherEvidence": 2213,
+      "LessonCandidate": 453,
+      "LessonReplay": 16,
+      "LearnedInstructionConstruction": 7,
+      "SelfCurriculumSelection": 363,
+      "IndependentConstructionReplayWitness": 74,
+      "ConversationTaskOperationPlan": 1
+    }
+  },
+  "teacher_journal_baseline_sha": "18a0df4e73ec889440906b6c98f65d3df1016cfd194cd6d50e4e3a5c781e74b8",
+  "checks": {
+    "target_concern_selected": true,
+    "single_concern_selection": true,
+    "requests_single_target": false,
+    "manifest_caps_respected": true,
+    "stop_restored": true,
+    "continuous_worker_inactive": true,
+    "no_bulk_runs": true,
+    "stale_learner_graph_unused": true
+  },
+  "events": [
+    {
+      "at": "2026-12-18T04:13:13.844244+00:00",
+      "event": "stop_lifted"
+    },
+    {
+      "at": "2026-12-18T04:13:31.619764+00:00",
+      "event": "progress",
+      "signature": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "requested"
+        ],
+        [],
+        0,
+        0
+      ]
+    },
+    {
+      "at": "2026-12-18T04:13:49.939425+00:00",
+      "event": "progress",
+      "signature": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "requested",
+          "running"
+        ],
+        [],
+        2,
+        1
+      ]
+    },
+    {
+      "at": "2026-12-18T04:13:54.951530+00:00",
+      "event": "progress",
+      "signature": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "running",
+          "running"
+        ],
+        [],
+        4,
+        3
+      ]
+    },
+    {
+      "at": "2026-12-18T04:14:12.589851+00:00",
+      "event": "progress",
+      "signature": [
+        3,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "requested",
+          "running"
+        ],
+        [],
+        6,
+        5
+      ]
+    },
+    {
+      "at": "2026-12-18T04:14:17.601978+00:00",
+      "event": "progress",
+      "signature": [
+        3,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "running",
+          "running"
+        ],
+        [],
+        8,
+        7
+      ]
+    },
+    {
+      "at": "2026-12-18T04:14:37.650883+00:00",
+      "event": "progress",
+      "signature": [
+        3,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "running",
+          "running"
+        ],
+        [],
+        9,
+        8
+      ]
+    },
+    {
+      "at": "2026-12-18T04:15:02.591576+00:00",
+      "event": "progress",
+      "signature": [
+        4,
+        2,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "requested",
+          "running"
+        ],
+        [],
+        10,
+        9
+      ]
+    },
+    {
+      "at": "2026-12-18T04:15:07.604227+00:00",
+      "event": "progress",
+      "signature": [
+        4,
+        2,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "running",
+          "running"
+        ],
+        [],
+        12,
+        11
+      ]
+    },
+    {
+      "at": "2026-12-18T04:15:12.616106+00:00",
+      "event": "progress",
+      "signature": [
+        4,
+        2,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "running",
+          "running"
+        ],
+        [],
+        13,
+        12
+      ]
+    },
+    {
+      "at": "2026-12-18T04:15:17.627361+00:00",
+      "event": "progress",
+      "signature": [
+        4,
+        2,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "running",
+          "running"
+        ],
+        [],
+        14,
+        13
+      ]
+    },
+    {
+      "at": "2026-12-18T04:15:40.669977+00:00",
+      "event": "progress",
+      "signature": [
+        5,
+        3,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "completed",
+          "requested",
+          "running"
+        ],
+        [],
+        15,
+        14
+      ]
+    },
+    {
+      "at": "2026-12-18T04:15:45.683074+00:00",
+      "event": "progress",
+      "signature": [
+        5,
+        3,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "completed",
+          "running",
+          "running"
+        ],
+        [],
+        18,
+        17
+      ]
+    },
+    {
+      "at": "2026-12-18T04:16:06.824157+00:00",
+      "event": "progress",
+      "signature": [
+        5,
+        3,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "completed",
+          "running",
+          "running"
+        ],
+        [],
+        19,
+        18
+      ]
+    },
+    {
+      "at": "2026-12-18T04:16:28.540039+00:00",
+      "event": "progress",
+      "signature": [
+        6,
+        4,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "requested",
+          "running"
+        ],
+        [],
+        20,
+        19
+      ]
+    },
+    {
+      "at": "2026-12-18T04:16:33.552573+00:00",
+      "event": "progress",
+      "signature": [
+        6,
+        4,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "running",
+          "running"
+        ],
+        [],
+        21,
+        20
+      ]
+    },
+    {
+      "at": "2026-12-18T04:16:55.467499+00:00",
+      "event": "progress",
+      "signature": [
+        7,
+        5,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "requested",
+          "running"
+        ],
+        [],
+        22,
+        21
+      ]
+    },
+    {
+      "at": "2026-12-18T04:17:03.715550+00:00",
+      "event": "progress",
+      "signature": [
+        7,
+        5,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "running",
+          "running"
+        ],
+        [],
+        23,
+        22
+      ]
+    },
+    {
+      "at": "2026-12-18T04:17:08.727459+00:00",
+      "event": "progress",
+      "signature": [
+        7,
+        5,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "running",
+          "running"
+        ],
+        [],
+        25,
+        24
+      ]
+    },
+    {
+      "at": "2026-12-18T04:17:28.792352+00:00",
+      "event": "progress",
+      "signature": [
+        7,
+        5,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "running",
+          "running"
+        ],
+        [],
+        26,
+        25
+      ]
+    },
+    {
+      "at": "2026-12-18T04:17:48.883242+00:00",
+      "event": "progress",
+      "signature": [
+        7,
+        6,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "running"
+        ],
+        [],
+        27,
+        26
+      ]
+    },
+    {
+      "at": "2026-12-18T04:17:53.896957+00:00",
+      "event": "progress",
+      "signature": [
+        7,
+        6,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "running"
+        ],
+        [],
+        28,
+        27
+      ]
+    },
+    {
+      "at": "2026-12-18T04:17:58.912910+00:00",
+      "event": "progress",
+      "signature": [
+        7,
+        6,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "running"
+        ],
+        [],
+        30,
+        29
+      ]
+    },
+    {
+      "at": "2026-12-18T04:18:14.056645+00:00",
+      "event": "progress",
+      "signature": [
+        7,
+        6,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "running"
+        ],
+        [],
+        31,
+        30
+      ]
+    },
+    {
+      "at": "2026-12-18T04:18:24.732351+00:00",
+      "event": "progress",
+      "signature": [
+        7,
+        7,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed"
+        ],
+        [],
+        31,
+        31
+      ]
+    }
+  ],
+  "stop_removed_at": "2026-12-18T04:13:13.844240+00:00",
+  "chat_dispatch": {
+    "ok": true,
+    "status": "pending",
+    "turn_id": 214534
+  },
+  "turn_id": 214534,
+  "chat_turn": {
+    "ok": true,
+    "turn_id": 214534,
+    "status": "completed",
+    "reply_expected": true,
+    "reply": "I selected 1 distinct open conversation concerns from my profile (#136018 (reply_fix): [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to ). I have submitted them as one batch for Qwen to identify a reusable capability. This is a curriculum request, not a claim that I have learned it; adoption still requires independent replay.",
+    "transport_pending": false
+  },
+  "stop_reason": "request_terminal_no_lesson",
+  "hard_stop_triggered": false,
+  "stop_restored": true,
+  "save_reload": {
+    "stopped_for_save": true,
+    "stop_output": "rc=0",
+    "checkpoint_after_stop": "/home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261218T042024_569737.save",
+    "checkpoint_after_stop_sha256": "40352bb1f2c7a41e2a75943e354969df7ef3930d5f664d91887fec340cb10e38",
+    "start_output": "rc=0",
+    "reloaded": true,
+    "after": {
+      "queried_at": "2026-12-18T04:20:54.962849+00:00",
+      "status": {
+        "ok": true,
+        "uptime_s": 2.744,
+        "ticks": 0,
+        "node_count": 214997,
+        "last_checkpoint_ts": null,
+        "booted_from": "checkpoint",
+        "auto_approve": {
+          "enabled": false,
+          "paused_until_restart": false,
+          "max_installs_per_hour": 2,
+          "require_additive": true,
+          "allowed_semantics_kinds": [
+            "graph_reachability"
+          ],
+          "installs_this_hour": 0
+        }
+      },
+      "graph": {
+        "ok": true,
+        "read_only": true,
+        "node_count": 214997,
+        "edge_count": 797087,
+        "rule_count": 1155,
+        "next_id": 215020,
+        "node_types": {
+          "AdaptiveControlPolicy": 1,
+          "AdoptionWeighing": 1,
+          "AffectiveState": 1,
+          "Agent": 2,
+          "ApertureBudget": 7,
+          "AstNode": 270,
+          "AutoApprovePolicy": 1,
+          "BeliefState": 1,
+          "BodyType": 1,
+          "BootCycle": 424,
+          "BroadcastRefusalMark": 1,
+          "BulkConversationIntentRoute": 401,
+          "BulkConversationSubtask": 5320,
+          "CapKey": 39,
+          "CapabilityAxis": 317,
+          "Channel": 1,
+          "ClosedClass": 6,
+          "CognitiveArea": 1,
+          "CognitiveTask": 3899,
+          "CommitDecision": 62,
+          "Committed": 4566,
+          "CommonGround": 2,
+          "CommunicationInterpretation": 433,
+          "CommunicativeIntent": 2283,
+          "ComposeRequest": 187,
+          "ComposerCue": 29,
+          "Concept": 6100,
+          "ConceptualizerRulesReady": 1,
+          "ConcernResolutionEvidence": 404,
+          "ConsequenceAnchor": 1,
+          "ConversationContext": 1,
+          "ConversationEvaluationBatch": 58,
+          "ConversationEvaluationCase": 3206,
+          "ConversationRecallReceipt": 1,
+          "ConversationTaskOperationPlan": 1,
+          "CriterionPolicy": 1,
+          "DaemonSeedProfile": 1,
+          "DefaultModePolicy": 1,
+          "Deliberation": 16,
+          "DialogueRelationLearningPolicy": 1,
+          "DimInferPolicy": 1,
+          "DimensionGenerator": 5,
+          "DiscourseEvent": 433,
+          "DiscourseState": 1,
+          "Episode": 592,
+          "EpisodicEvent": 159,
+          "EpisodicMemoryPolicy": 1,
+          "ExperiencerVerb": 7,
+          "Experiment": 108,
+          "FamilyMutation": 3,
+          "FamilyProgram": 2,
+          "FigureType": 15,
+          "ForceCodebookHub": 1,
+          "ForceTemplate": 5,
+          "Frame": 37,
+          "Goal": 3545,
+          "GoalFrame": 3545,
+          "HealthNorm": 1,
+          "HeldAnswer": 6,
+          "HeldCapability": 3,
+          "HostActionReceipt": 3512,
+          "HostActionRequest": 3446,
+          "ImprovementIntegrity": 1,
+          "IndependentConstructionReplayBlocker": 140,
+          "IndependentConstructionReplayWitness": 74,
+          "IndependentProgramReplayFailure": 3,
+          "IndependentProgramReplayWitness": 10,
+          "InstructionHypothesis": 24,
+          "InstructionInterpretation": 2003,
+          "InstructionRetryPolicy": 1,
+          "Intent": 2610,
+          "Interlocutor": 2284,
+          "InterlocutorShape": 5,
+          "InvestigationOperator": 1,
+          "Language": 2,
+          "LearnedInstructionConstruction": 7,
+          "LearnedPropositionCommitmentConstruction": 28,
+          "LearnedPropositionDiscourseModifier": 3,
+          "LearnedQuotedRepairConstruction": 1,
+          "Lesson": 11,
+          "LessonCandidate": 453,
+          "LessonReplay": 16,
+          "LexSlot": 201,
+          "Lexeme": 166,
+          "Lexicon": 2,
+          "ManifoldProjection": 186,
+          "MarkerClass": 30,
+          "MemoryContext": 1,
+          "MemoryRetrievalRequest": 1,
+          "MemorySchema": 1,
+          "Mention": 63670,
+          "Message": 3092,
+          "MessageShape": 2283,
+          "MessageShapeRequest": 2283,
+          "Microtheory": 91,
+          "MonitorRequest": 2283,
+          "NativeConceptualizerReceipt": 2283,
+          "NativeInformationCommitmentReceipt": 62,
+          "NativeReflectiveFacultyReceipt": 341,
+          "NativeSpeechActReceipt": 365,
+          "NetworkModeState": 1,
+          "Observation": 341,
+          "OperationPrimitive": 10,
+          "OperatorAuthorshipPolicy": 1,
+          "PassiveLeanPolicy": 1,
+          "PassiveLeanSignal": 6,
+          "PersistentConversationSession": 1,
+          "Primitive": 4,
+          "Principle": 8,
+          "ProductionGateReceipt": 401,
+          "Program": 5,
+          "ProgramLessonAdoptionDecision": 7,
+          "ProgramSummary": 5,
+          "PropositionConstructionCorrection": 6,
+          "PropositionConstructionDemonstration": 60,
+          "PropositionConstructionPrediction": 6,
+          "Quale": 22805,
+          "QualiaAperture": 1,
+          "QualiaIndex": 1,
+          "QuotedRepairDemonstration": 2,
+          "ReadingRoles": 1,
+          "RecallCandidate": 1,
+          "ReconsolidationTrace": 1,
+          "Reflex": 4,
+          "RegisterSurface": 51,
+          "RelationCue": 60,
+          "RenderRule": 31,
+          "ReplyFeedbackCue": 17,
+          "ReplyFeedbackPolicy": 1,
+          "ReportClass": 1,
+          "Resolver": 12,
+          "RetiredCycleArtifact": 2,
+          "RetiredLessonRecord": 2,
+          "Rule": 569,
+          "RuleSummary": 957,
+          "Run": 63,
+          "RunObservation": 6380,
+          "Seed": 4,
+          "SeedDelta": 108,
+          "SeedSummary": 144,
+          "SelfAccountSurface": 8,
+          "SelfConcern": 920,
+          "SelfCurriculumSelection": 364,
+          "SelfProcess": 6,
+          "SelfPromotionPolicy": 1,
+          "SensorAnchor": 1,
+          "ShapeObservation": 68,
+          "ShapeSignature": 70,
+          "Sign": 6,
+          "SignatureProgram": 1,
+          "SourceEvent": 6,
+          "StandingConcern": 712,
+          "SystemModel": 4566,
+          "SystemTwoTaskSet": 3,
+          "TaughtHint": 57,
+          "TeacherConceptCandidate": 3351,
+          "TeacherConstructionCandidate": 1813,
+          "TeacherEvidence": 2220,
+          "TeacherFrameCandidate": 2116,
+          "TeacherFrameSlotCandidate": 10185,
+          "TeacherLexicalCategoryCandidate": 26,
+          "TeacherProgramCandidate": 19,
+          "TeacherRelationCandidate": 3828,
+          "TeacherRequest": 2249,
+          "TeacherToolReceipt": 4710,
+          "TeacherWeaningMetrics": 1,
+          "TeacherWeaningPolicy": 1,
+          "TemporalOrderingObservation": 13,
+          "Term.And": 21,
+          "Term.AngleBetween": 3,
+          "Term.AntiUnify": 2,
+          "Term.Argmax": 1,
+          "Term.Attr": 132,
+          "Term.AttrByName": 1,
+          "Term.Cat": 31,
+          "Term.Cos": 12,
+          "Term.Count": 9,
+          "Term.Covers": 1,
+          "Term.Div": 22,
+          "Term.Dot": 6,
+          "Term.Eq": 73,
+          "Term.EvalSubgraph": 1,
+          "Term.Exists": 12,
+          "Term.Filter": 10,
+          "Term.FilterList": 47,
+          "Term.FixedCount": 1,
+          "Term.Gt": 23,
+          "Term.Gte": 31,
+          "Term.IfThenElse": 35,
+          "Term.In": 10,
+          "Term.InNeighbours": 2,
+          "Term.IndexAt": 138,
+          "Term.Join": 5,
+          "Term.Leaf": 4,
+          "Term.Let": 47,
+          "Term.Lit": 395,
+          "Term.LitRepr": 1,
+          "Term.Log": 1,
+          "Term.Lt": 27,
+          "Term.Lte": 3,
+          "Term.MapList": 92,
+          "Term.MapNeighbours": 2,
+          "Term.Max": 4,
+          "Term.MaxOver": 48,
+          "Term.Minus": 22,
+          "Term.Neg": 2,
+          "Term.Neighbours": 26,
+          "Term.NodesOfType": 4,
+          "Term.Not": 54,
+          "Term.Or": 4,
+          "Term.Pick": 5,
+          "Term.Plus": 18,
+          "Term.ProgAssignVar": 99,
+          "Term.ProgAugAssign": 32,
+          "Term.ProgCallExtern": 59,
+          "Term.ProgContainerLit": 60,
+          "Term.ProgDefFnParam": 1,
+          "Term.ProgFString": 4,
+          "Term.ProgForEach": 3,
+          "Term.ProgIfStmt": 46,
+          "Term.ProgLoopCtl": 7,
+          "Term.ProgReturn": 3,
+          "Term.ProgSeq": 38,
+          "Term.ProgSlice": 6,
+          "Term.ProgSubscript": 36,
+          "Term.ProgSubscriptSet": 4,
+          "Term.ProgWhile": 19,
+          "Term.Render": 41,
+          "Term.Rotate": 2,
+          "Term.ScalarAttrTriples": 1,
+          "Term.Sin": 9,
+          "Term.Slot": 60,
+          "Term.Sum": 2,
+          "Term.Surface": 82,
+          "Term.Times": 62,
+          "Term.Var": 847,
+          "Term.Vec": 60,
+          "Term.VecSub": 2,
+          "Theorem": 3,
+          "ThoughtManifold": 14,
+          "TopicGroundingEvidence": 6,
+          "TurnRing": 1,
+          "TurnRingPolicy": 1,
+          "TurnShape": 5,
+          "UnansweredGapPolicy": 1,
+          "UnderstandingCheck": 2436,
+          "Unknown": 2161,
+          "VariationOp": 10,
+          "Verdict": 2283,
+          "VocabEntry": 7203,
+          "WorkingMemoryPolicy": 1,
+          "WorldInstance": 1,
+          "WorldModelPolicy": 1
+        }
+      },
+      "task_rule_active": true,
+      "task_rule_count": 1,
+      "self_improvement_stages": {
+        "reply_fix_unhandled": 180,
+        "experiment_failed": 3,
+        "experiment_done": 12,
+        "replay_passed": 7,
+        "replay_failed": 7,
+        "fixed_pipeline_processed": 2
+      },
+      "unhandled_concerns": 180,
+      "latest_checkpoint": "/home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261218T042024_569737.save",
+      "latest_checkpoint_sha256": "40352bb1f2c7a41e2a75943e354969df7ef3930d5f664d91887fec340cb10e38",
+      "latest_checkpoint_nodes": 214997,
+      "latest_checkpoint_rules": 1155,
+      "service_state": "active",
+      "continuous_worker_state": "inactive",
+      "stop_marker_present": true
+    }
+  },
+  "wall_seconds": 430.708,
+  "wall_seconds_this_attempt": 430.708,
+  "ended_at": "2026-12-18T04:20:56.813251+00:00",
+  "teacher_calls": {
+    "files": [
+      "teacher-214875-61e961c963820a36.jsonl",
+      "teacher-214882-20ebfb3fd42e2eaf.jsonl",
+      "teacher-214903-594cce0513c62493.jsonl",
+      "teacher-214923-104ca9d9db1f4c13.jsonl",
+      "teacher-214944-64f46b6618e6d909.jsonl",
+      "teacher-214966-be88688e43545679.jsonl",
+      "teacher-214982-9583df96e6c4c76c.jsonl"
+    ],
+    "changed_files": [
+      {
+        "file": "teacher-214875-61e961c963820a36.jsonl",
+        "bytes": 3152,
+        "dispatched": 4,
+        "received": 4,
+        "prompt_tokens": 26598,
+        "completion_tokens": 1275,
+        "inference_seconds": 33.311,
+        "statuses": [
+          "completed",
+          "dispatched",
+          "failed",
+          "received"
+        ]
+      },
+      {
+        "file": "teacher-214882-20ebfb3fd42e2eaf.jsonl",
+        "bytes": 3512,
+        "dispatched": 5,
+        "received": 5,
+        "prompt_tokens": 41598,
+        "completion_tokens": 2264,
+        "inference_seconds": 50.591,
+        "statuses": [
+          "completed",
+          "dispatched",
+          "received"
+        ]
+      },
+      {
+        "file": "teacher-214903-594cce0513c62493.jsonl",
+        "bytes": 3498,
+        "dispatched": 5,
+        "received": 5,
+        "prompt_tokens": 40490,
+        "completion_tokens": 1114,
+        "inference_seconds": 34.648,
+        "statuses": [
+          "completed",
+          "dispatched",
+          "received"
+        ]
+      },
+      {
+        "file": "teacher-214923-104ca9d9db1f4c13.jsonl",
+        "bytes": 2909,
+        "dispatched": 5,
+        "received": 5,
+        "prompt_tokens": 41401,
+        "completion_tokens": 2377,
+        "inference_seconds": 48.649,
+        "statuses": [
+          "completed",
+          "dispatched",
+          "received"
+        ]
+      },
+      {
+        "file": "teacher-214944-64f46b6618e6d909.jsonl",
+        "bytes": 674,
+        "dispatched": 2,
+        "received": 2,
+        "prompt_tokens": 12389,
+        "completion_tokens": 1820,
+        "inference_seconds": 26.709,
+        "statuses": [
+          "dispatched",
+          "received"
+        ]
+      },
+      {
+        "file": "teacher-214966-be88688e43545679.jsonl",
+        "bytes": 3519,
+        "dispatched": 5,
+        "received": 5,
+        "prompt_tokens": 57885,
+        "completion_tokens": 2341,
+        "inference_seconds": 54.487,
+        "statuses": [
+          "completed",
+          "dispatched",
+          "received"
+        ]
+      },
+      {
+        "file": "teacher-214982-9583df96e6c4c76c.jsonl",
+        "bytes": 3492,
+        "dispatched": 5,
+        "received": 5,
+        "prompt_tokens": 42639,
+        "completion_tokens": 1190,
+        "inference_seconds": 33.777,
+        "statuses": [
+          "completed",
+          "dispatched",
+          "failed",
+          "received"
+        ]
+      }
+    ],
+    "dispatched": 31,
+    "received": 31,
+    "prompt_tokens": 263000,
+    "completion_tokens": 12381,
+    "inference_seconds": 282.172
+  },
+  "new_nodes": {
+    "TeacherRequest": [
+      {
+        "id": 214875,
+        "type": "TeacherRequest",
+        "attrs": {
+          "evaluator_id": null,
+          "clarification_round": 0,
+          "tool_policy": "repo_read_python_sandbox.v1",
+          "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+          "program_task_content": null,
+          "task_dialogue": [],
+          "question_predicate": "conversation reply-fix capability",
+          "verification_policy": "independent_witness",
+          "task_dialogue_required": false,
+          "question_kind": "generalize_reply_fix_capability",
+          "request_revision": 1,
+          "teacher_tier": "llm",
+          "origin": "jabberwock_selected_conversation_curriculum",
+          "status": "completed",
+          "instruction_context": "Jabberwock selected one conversation gap from its own independent Qwen-free profile. Analyze the supplied gap as part of the broader bulk-conversation capability. When attached sibling failures are present, compare their task families and dispatch traces to identify a shared runtime weakness, but keep Jabberwock's selected dimension as the learning target unless evidence supports a reusable cross-family improvement. State exactly which failures the proposal does and does not cover. Current production consumer boundary: the known multi-family path is BulkConversationIntentRoute -> per_subask_faculty_composer in substrate/world_adapter.py, with composition in _release_bulk_compound_response. Treat that path as a hypothesis, not a required target: it is relevant only when the selected trace shows that the failed turn reached multi-family composition. First reconstruct the exact input utterance and its recorded parse/dispatch trace. Identify the last confirmed consumer and earliest divergence. If the trace shows the failure happened before that consumer, inspect and name the actual upstream classifier or route-selection boundary. If the source utterance or trace is absent, state exactly what is missing and do not infer a fix. You may disagree with the default consumer framing when evidence shows that it was bypassed. Keep the selected task distinct from the broad portfolio. Propose an executable ability or identify the precise unsupported bridge; name its actual consumer and boundary, give an evaluator appropriate to this task, and provide distinct held-out transfer examples. Do not claim the lesson solves broad conversation. Do not claim the lesson solves broad conversation. State assumptions, and keep it provisional until independent Qwen-free replay and post-reload transfer. Exact selected capability label: conversation reply-fix capability. For each candidate_constructions entry, use that exact label as name and put the specific operation in pattern.\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: conversation reply-fix capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed.",
+          "dialogue_history_profile": "none.v1",
+          "dialogue_history_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "dialogue_history_snapshot": [],
+          "dialogue_turn_index": 1,
+          "teacher_attempt_count": 1,
+          "teacher_io_token": null,
+          "teacher_retry_after": null,
+          "failure_kind": null,
+          "clarification_minted": true
+        }
+      },
+      {
+        "id": 214882,
+        "type": "TeacherRequest",
+        "attrs": {
+          "question_kind": "generalize_reply_fix_capability",
+          "status": "completed",
+          "tool_policy": "repo_read_python_sandbox.v1",
+          "origin": "standing_concern",
+          "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+          "teacher_tier": "llm",
+          "question_predicate": "bulk conversational capability",
+          "instruction_context": "Jabberwock selected one coherent conversation-evaluation dimension as its next subskill toward broad bulk conversational capability. Treat the TeacherRequest predicate as the exact name for the focused subskill; do not use the broad portfolio label as the subskill name. Analyze this focused failure and propose the smallest reusable ability that would improve it. Do not claim that this one subskill solves the full conversation portfolio or other evaluation dimensions. Give a narrow operation contract, its actual graph-selected runtime consumer, an independent semantic evaluator, and varied held-out practice on new wording and content. State how the subskill composes with other abilities for complete multi-ask turns and follow-ups. Keep the proposal provisional; do not claim adoption. Selected focused concern: [reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: bulk conversational capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed.\n\nCurrent production consumer boundary: inspect domains/teacher_construction_replay.py:record_bulk_conversation_route and substrate/world_adapter.py:_release_bulk_compound_response, which dispatches each recorded request to its selected faculty and records an explicit outcome for unsupported items. Inspect the latest independent evaluation attached to this request before inferring that an item was silently dropped. Distinguish a missing runtime coverage behavior from a genuinely unavailable task skill. Propose the smallest executable improvement at the actual consumer; a label, checklist, or evaluator alone is not an adopted ability. Keep all proposals provisional until Jabberwock's independent cross-variant replay and post-reload Qwen-free transfer pass.",
+          "dialogue_history_profile": "none.v1",
+          "dialogue_history_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "dialogue_history_snapshot": [],
+          "dialogue_turn_index": 1,
+          "teacher_attempt_count": 1,
+          "teacher_io_token": null,
+          "teacher_retry_after": null,
+          "failure_kind": null,
+          "clarification_minted": true,
+          "learning_interpretation_minted": true
+        }
+      },
+      {
+        "id": 214903,
+        "type": "TeacherRequest",
+        "attrs": {
+          "evaluator_id": null,
+          "clarification_round": 1,
+          "tool_policy": "repo_read_python_sandbox.v1",
+          "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+          "task_dialogue": [],
+          "program_task_content": null,
+          "evaluation_checkpoint_sha256": null,
+          "question_predicate": "conversation reply-fix capability",
+          "verification_policy": "independent_witness",
+          "task_dialogue_required": false,
+          "status": "completed",
+          "question_kind": "generalize_reply_fix_capability",
+          "request_revision": 1,
+          "origin": "jabberwock_selected_conversation_curriculum",
+          "teacher_tier": "llm",
+          "evaluation_batch_id": null,
+          "instruction_context": "Jabberwock reviewed your proposal against its selected conversation failure and found unresolved assumptions. This is a continuation of the same curriculum dialogue. Address each listed assumption and explain what evidence supports or changes your proposal. You may disagree with Jabberwock's diagnosis when the case evidence warrants it; state the reason and remaining uncertainty rather than complying or fabricating. Keep the selected capability label exact, name the real runtime consumer and independent evaluator, and keep every proposal provisional until replay and post-reload transfer. Original selected task: [reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed. Jabberwock's unresolved questions from your prior answer: [\"The exact input utterance and its recorded parse/dispatch trace for concern #136018 are absent from the supplied evidence; without the trace, the last confirmed consumer and earliest divergence cannot be reconstructed.\",\"Whether the self-curriculum misclassification occurred at the comprehension layer (intent assigned as wordplay before route selection) or at the route layer (family detection failed after correct intent) — these have different fix surfaces and different bounded consumers.\",\"Whether the sibling concerns (#88801, #88412 multi-ask code gaps; #135741 verbatim repetition) share a runtime weakness with #136018 or represent independent failure modes requiring separate fixes.\"] Your prior candidate constructions: [] Relevant independent failure: \"[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.\"\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: conversation reply-fix capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed.\n\nCurrent production consumer boundary: inspect domains/teacher_construction_replay.py:record_bulk_conversation_route and substrate/world_adapter.py:_release_bulk_compound_response, which dispatches each recorded request to its selected faculty and records an explicit outcome for unsupported items. Inspect the latest independent evaluation attached to this request before inferring that an item was silently dropped. Distinguish a missing runtime coverage behavior from a genuinely unavailable task skill. Propose the smallest executable improvement at the actual consumer; a label, checklist, or evaluator alone is not an adopted ability. Keep all proposals provisional until Jabberwock's independent cross-variant replay and post-reload Qwen-free transfer pass.",
+          "dialogue_history_profile": "full_parent_exchanges.v1",
+          "dialogue_history_sha256": "9d2eb7f060f239beadfbaba7cdd762434dbf7207304cd4a0f6ce7c8964ee743b",
+          "dialogue_history_snapshot": [
+            {
+              "role": "user",
+              "content": "Jabberwock selected one conversation gap from its own independent Qwen-free profile. Analyze the supplied gap as part of the broader bulk-conversation capability. When attached sibling failures are present, compare their task families and dispatch traces to identify a shared runtime weakness, but keep Jabberwock's selected dimension as the learning target unless evidence supports a reusable cross-family improvement. State exactly which failures the proposal does and does not cover. Current production consumer boundary: the known multi-family path is BulkConversationIntentRoute -> per_subask_faculty_composer in substrate/world_adapter.py, with composition in _release_bulk_compound_response. Treat that path as a hypothesis, not a required target: it is relevant only when the selected trace shows that the failed turn reached multi-family composition. First reconstruct the exact input utterance and its recorded parse/dispatch trace. Identify the last confirmed consumer and earliest divergence. If the trace shows the failure happened before that consumer, inspect and name the actual upstream classifier or route-selection boundary. If the source utterance or trace is absent, state exactly what is missing and do not infer a fix. You may disagree with the default consumer framing when evidence shows that it was bypassed. Keep the selected task distinct from the broad portfolio. Propose an executable ability or identify the precise unsupported bridge; name its actual consumer and boundary, give an evaluator appropriate to this task, and provide distinct held-out transfer examples. Do not claim the lesson solves broad conversation. Do not claim the lesson solves broad conversation. State assumptions, and keep it provisional until independent Qwen-free replay and post-reload transfer. Exact selected capability label: conversation reply-fix capability. For each candidate_constructions entry, use that exact label as name and put the specific operation in pattern.\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: conversation reply-fix capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed."
+            },
+            {
+              "role": "assistant",
+              "content": "{\"verdict\":\"ambiguous\",\"semantic_differences\":[\"The selected concern (#136018) describes a comprehension-layer misclassification (self-curriculum directive routed as wordplay), but the default consumer framing assumes the multi-family path BulkConversationIntentRoute -> per_subask_faculty_composer; the trace evidence does not confirm the failed turn reached that path.\",\"The instruction mandates the exact label 'conversation reply-fix capability' as the candidate name, yet the concern bundles at least three distinct failure modes (self-curriculum misclassification, multi-ask code gaps, verbatim repetition) that may require different root-cause fixes at different runtime boundaries.\"],\"candidate_concepts\":[{\"name\":\"self_curriculum_target_recognition\",\"definition\":\"The ability to classify a user utterance requesting selection of a learning target from unresolved concerns as a satisfiable self_curriculum_directive family, rather than misclassifying it as wordplay or declarative_assertion at the comprehension layer.\"},{\"name\":\"bulk_conversation_intent_preservation_boundary\",\"definition\":\"The upstream comprehension/route-selection boundary that assigns comp_kind, comp_intent, and route before the multi-family BulkConversationIntentRoute consumer; when this boundary assigns statement/assert, the multi-family path is bypassed entirely.\"}],\"candidate_relations\":[{\"predicate\":\"gates_entry_to\",\"object\":\"BulkConversationIntentRoute\",\"subject\":\"comprehension_layer_intent_assignment\"},{\"predicate\":\"checks_intent_for_family\",\"object\":\"self_curriculum_directive\",\"subject\":\"record_bulk_conversation_route\"}],\"candidate_frames\":[{\"name\":\"bulk_conversation_route_binding\",\"slots\":[\"adapter\",\"message\",\"intent_family\",\"consumer\",\"families\",\"enumerated_subtasks\",\"code_request_clauses\"]}],\"candidate_constructions\":[],\"missing_assumptions\":[\"The exact input utterance and its recorded parse/dispatch trace for concern #136018 are absent from the supplied evidence; without the trace, the last confirmed consumer and earliest divergence cannot be reconstructed.\",\"Whether the self-curriculum misclassification occurred at the comprehension layer (intent assigned as wordplay before route selection) or at the route layer (family detection failed after correct intent) — these have different fix surfaces and different bounded consumers.\",\"Whether the sibling concerns (#88801, #88412 multi-ask code gaps; #135741 verbatim repetition) share a runtime weakness with #136018 or represent independent failure modes requiring separate fixes.\"],\"clarification_propositions\":[\"Provide the exact input utterance and recorded parse/dispatch trace for concern #136018 so the last confirmed consumer and earliest divergence can be identified before proposing a fix.\",\"Confirm whether the selected dimension targets only the self-curriculum misclassification (concern #136018) or also the sibling code-request and verbatim-repetition failures, as the instruction requires stating exactly which failures the proposal covers and does not cover.\"],\"evidence\":[\"teacher_construction_replay.py line 1279 appends 'self_curriculum_directive' family when intent matches; line 1285 shows intent == 'wordplay:summarize' as a separate branch, confirming the two are mutually exclusive at the family-detection layer.\",\"test_qwen_single_concern_bulk_compiler.py line 44 contains a reply_fix test case with content 'Recognize a learning-target selection request rather than wordplay' at score 90, confirming this is a recognized test dimension but does not confirm the runtime trace for the specific failed turn.\",\"Concern #135741's trace shows route=bulk_conversation_intent_preservation with comp_kind=statement, indicating the multi-family path was bypassed for that sibling; whether #136018 exhibits the same bypass cannot be confirmed without its trace.\"]}"
+            }
+          ],
+          "dialogue_turn_index": 2,
+          "teacher_attempt_count": 1,
+          "teacher_io_token": null,
+          "teacher_retry_after": null,
+          "failure_kind": null,
+          "clarification_minted": true
+        }
+      },
+      {
+        "id": 214923,
+        "type": "TeacherRequest",
+        "attrs": {
+          "request_revision": null,
+          "status": "completed",
+          "question_kind": "generalize_reply_fix_capability",
+          "origin": "standing_concern",
+          "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+          "teacher_tier": "llm",
+          "tool_policy": "repo_read_python_sandbox.v1",
+          "question_predicate": "bulk conversational capability",
+          "instruction_context": "Jabberwock received an ambiguous Qwen proposal for this unresolved capability request. Reconcile the ambiguity and give one narrow, reusable ability that addresses the feedback. Keep the proposed concept name exactly equal to the capability label in the request predicate so Jabberwock can align it. Distinguish what source evidence supports from what remains uncertain. Provide a concrete practice task and an independent success criterion in your proposed construction. This is one bounded clarification; do not claim adoption. Original request: [reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed. Prior ambiguity notes: [\"The instruction says to treat the predicate as the exact subskill name and not use the broad portfolio label, yet the name contract mandates the broad label 'bulk conversational capability' as the candidate name — these directives conflict.\",\"The concerns bundle at least two distinct failure modes (self-curriculum misclassification as wordplay, and missing runtime dispatch in the compound consumer); the instruction asks for one smallest reusable ability without specifying which failure is primary.\"]\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: bulk conversational capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed.\n\nCurrent production consumer boundary: inspect domains/teacher_construction_replay.py:record_bulk_conversation_route and substrate/world_adapter.py:_release_bulk_compound_response, which dispatches each recorded request to its selected faculty and records an explicit outcome for unsupported items. Inspect the latest independent evaluation attached to this request before inferring that an item was silently dropped. Distinguish a missing runtime coverage behavior from a genuinely unavailable task skill. Propose the smallest executable improvement at the actual consumer; a label, checklist, or evaluator alone is not an adopted ability. Keep all proposals provisional until Jabberwock's independent cross-variant replay and post-reload Qwen-free transfer pass.",
+          "clarification_round": 1,
+          "dialogue_history_profile": "full_parent_exchanges.v1",
+          "dialogue_history_sha256": "c547ddd8384f9af64dfbc4708d8a859660d943470535686ff4c8b6d14e3f1877",
+          "dialogue_history_snapshot": [
+            {
+              "role": "user",
+              "content": "Jabberwock selected one coherent conversation-evaluation dimension as its next subskill toward broad bulk conversational capability. Treat the TeacherRequest predicate as the exact name for the focused subskill; do not use the broad portfolio label as the subskill name. Analyze this focused failure and propose the smallest reusable ability that would improve it. Do not claim that this one subskill solves the full conversation portfolio or other evaluation dimensions. Give a narrow operation contract, its actual graph-selected runtime consumer, an independent semantic evaluator, and varied held-out practice on new wording and content. State how the subskill composes with other abilities for complete multi-ask turns and follow-ups. Keep the proposal provisional; do not claim adoption. Selected focused concern: [reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: bulk conversational capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed.\n\nCurrent production consumer boundary: inspect domains/teacher_construction_replay.py:record_bulk_conversation_route and substrate/world_adapter.py:_release_bulk_compound_response, which dispatches each recorded request to its selected faculty and records an explicit outcome for unsupported items. Inspect the latest independent evaluation attached to this request before inferring that an item was silently dropped. Distinguish a missing runtime coverage behavior from a genuinely unavailable task skill. Propose the smallest executable improvement at the actual consumer; a label, checklist, or evaluator alone is not an adopted ability. Keep all proposals provisional until Jabberwock's independent cross-variant replay and post-reload Qwen-free transfer pass."
+            },
+            {
+              "role": "assistant",
+              "content": "{\"verdict\":\"ambiguous\",\"semantic_differences\":[\"The instruction says to treat the predicate as the exact subskill name and not use the broad portfolio label, yet the name contract mandates the broad label 'bulk conversational capability' as the candidate name — these directives conflict.\",\"The concerns bundle at least two distinct failure modes (self-curriculum misclassification as wordplay, and missing runtime dispatch in the compound consumer); the instruction asks for one smallest reusable ability without specifying which failure is primary.\"],\"candidate_concepts\":[{\"name\":\"self_curriculum_target_recognition\",\"definition\":\"The ability to classify a user utterance that requests selection of a learning target from unresolved concerns as a satisfiable self-curriculum directive, rather than misclassifying it as wordplay or a declarative assertion.\"},{\"name\":\"compound_consumer_family_dispatch_coverage\",\"definition\":\"The ability of _release_bulk_compound_response to dispatch each recognized family to its designated faculty consumer and record an explicit outcome, rather than falling through to the generic unsupported fallback.\"}],\"candidate_relations\":[{\"predicate\":\"dispatches_to_consumer\",\"object\":\"conversation_profile_selector for self_curriculum_directive family\",\"subject\":\"record_bulk_conversation_route\"},{\"predicate\":\"records_explicit_outcome_for\",\"object\":\"each_family_in_families_list via dedicated block or unsupported fallback\",\"subject\":\"_release_bulk_compound_response\"}],\"candidate_frames\":[{\"name\":\"bulk_conversation_route_binding\",\"slots\":[\"adapter\",\"message\",\"intent_family\",\"consumer\",\"families\",\"enumerated_subtasks\",\"code_request_clauses\"]}],\"candidate_constructions\":[],\"missing_assumptions\":[\"Whether the self-curriculum misclassification (concern #136018) is a comprehension-layer dispatch defect (comprehend_text assigning wordplay instead of satisfiable:self_curriculum) or a route-layer family-detection defect — the two layers have different fix surfaces.\",\"Whether the name contract's mandate to use 'bulk conversational capability' as the exact candidate name overrides the instruction's prohibition on using the broad portfolio label, or whether the candidate list should remain empty until this conflict is resolved.\",\"Whether the missing self_curriculum_directive block in _release_bulk_compound_response is the intended fix surface for this concern, or whether the concern targets only the comprehension-layer misclassification before the route layer is reached.\"],\"clarification_propositions\":[\"Which single failure mode should the smallest reusable ability target: comprehension-layer self-curriculum target recognition, or compound-consumer dispatch coverage for the self_curriculum_directive family?\",\"Does the name contract override the instruction's prohibition on using the broad portfolio label, or should the candidate list remain empty until this conflict is resolved?\"],\"evidence\":[\"record_bulk_conversation_route (line 1278) checks intent=='satisfiable:self_curriculum' to add the self_curriculum_directive family; if comprehension assigns a different intent (e.g., wordplay), the family is never added and the turn routes to 'other' or 'declarative_assertion'.\",\"_release_bulk_compound_response (lines 10799-10803) computes unsupported = family_set minus {temporal_relation_query, code_generation_request, arithmetic_question, grounded_multi_step_instruction, conversation_evidence_disagreement}; self_curriculum_directive is not in the handled set and falls into the generic fallback at line 10816-10819.\",\"_evaluate_self_curriculum_cases (line 1387) already exists and tests comprehension dispatch Qwen-free using held-out sentences and negative controls, validating that comprehend_text produces satisfiable:self_curriculum for positive cases.\"]}"
+            }
+          ],
+          "dialogue_turn_index": 2,
+          "teacher_attempt_count": 1,
+          "teacher_io_token": null,
+          "teacher_retry_after": null,
+          "failure_kind": null,
+          "learning_interpretation_minted": true,
+          "clarification_minted": true
+        }
+      },
+      {
+        "id": 214944,
+        "type": "TeacherRequest",
+        "attrs": {
+          "evaluator_id": null,
+          "clarification_round": 2,
+          "tool_policy": "repo_read_python_sandbox.v1",
+          "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+          "task_dialogue": [],
+          "program_task_content": null,
+          "evaluation_checkpoint_sha256": null,
+          "question_predicate": "conversation reply-fix capability",
+          "verification_policy": "independent_witness",
+          "task_dialogue_required": false,
+          "status": "completed",
+          "question_kind": "generalize_reply_fix_capability",
+          "request_revision": 1,
+          "origin": "jabberwock_selected_conversation_curriculum",
+          "teacher_tier": "llm",
+          "evaluation_batch_id": null,
+          "instruction_context": "Jabberwock reviewed your latest contribution and still finds this proposal ambiguous. This is the final bounded exchange for this selected concern; address the remaining evidence directly. You may disagree with Jabberwock and explain why, but do not claim certainty or adoption without support. Preserve the exact task and selected capability label. State a usable consumer and evaluator if they exist, otherwise identify the concrete blocker and next useful action. Original selected task: [reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed. Remaining missing assumptions: [\"The exact input utterance for concern #136018 is still absent from the supplied evidence; without it, the comprehension-layer misclassification cannot be replayed or verified against _evaluate_self_curriculum_cases.\",\"Whether the existing _SELF_CURRICULUM_HELD_OUT test corpus (line 48) already contains a representative utterance for this failure mode or requires a new held-out example.\",\"Whether the fix surface is in comprehend_text's dispatch logic (adding a pattern for learning-target selection requests) or in a downstream reclassification step — the tool findings confirm the boundary but not the specific code change needed.\"] Remaining semantic differences: [\"The prior answer correctly identified the missing trace as a blocker; the tool findings now confirm the comprehension-layer boundary (comprehend_text dispatch) is where the misclassification occurs, but the exact utterance for concern #136018 remains absent, so the earliest divergence point is confirmed structurally but not empirically for this specific turn.\",\"The sibling concerns (#88801, #88412 code gaps; #135741 verbatim repetition) are not shown to share a runtime weakness with #136018; #135741's trace shows comp_kind=statement bypassing multi-family routing, while #136018 involves a comprehension misclassification — these are independent failure modes at different boundaries.\"] Prior candidate: []\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: conversation reply-fix capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed.\n\nCurrent production consumer boundary: inspect domains/teacher_construction_replay.py:record_bulk_conversation_route and substrate/world_adapter.py:_release_bulk_compound_response, which dispatches each recorded request to its selected faculty and records an explicit outcome for unsupported items. Inspect the latest independent evaluation attached to this request before inferring that an item was silently dropped. Distinguish a missing runtime coverage behavior from a genuinely unavailable task skill. Propose the smallest executable improvement at the actual consumer; a label, checklist, or evaluator alone is not an adopted ability. Keep all proposals provisional until Jabberwock's independent cross-variant replay and post-reload Qwen-free transfer pass.",
+          "dialogue_history_profile": "full_parent_exchanges.v1",
+          "dialogue_history_sha256": "4350ceac46e5d3b46e91d38c5c10de0b9774b98cfbbd8c937fc9e6d4eab846b4",
+          "dialogue_history_snapshot": [
+            {
+              "role": "user",
+              "content": "Jabberwock selected one conversation gap from its own independent Qwen-free profile. Analyze the supplied gap as part of the broader bulk-conversation capability. When attached sibling failures are present, compare their task families and dispatch traces to identify a shared runtime weakness, but keep Jabberwock's selected dimension as the learning target unless evidence supports a reusable cross-family improvement. State exactly which failures the proposal does and does not cover. Current production consumer boundary: the known multi-family path is BulkConversationIntentRoute -> per_subask_faculty_composer in substrate/world_adapter.py, with composition in _release_bulk_compound_response. Treat that path as a hypothesis, not a required target: it is relevant only when the selected trace shows that the failed turn reached multi-family composition. First reconstruct the exact input utterance and its recorded parse/dispatch trace. Identify the last confirmed consumer and earliest divergence. If the trace shows the failure happened before that consumer, inspect and name the actual upstream classifier or route-selection boundary. If the source utterance or trace is absent, state exactly what is missing and do not infer a fix. You may disagree with the default consumer framing when evidence shows that it was bypassed. Keep the selected task distinct from the broad portfolio. Propose an executable ability or identify the precise unsupported bridge; name its actual consumer and boundary, give an evaluator appropriate to this task, and provide distinct held-out transfer examples. Do not claim the lesson solves broad conversation. Do not claim the lesson solves broad conversation. State assumptions, and keep it provisional until independent Qwen-free replay and post-reload transfer. Exact selected capability label: conversation reply-fix capability. For each candidate_constructions entry, use that exact label as name and put the specific operation in pattern.\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: conversation reply-fix capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed."
+            },
+            {
+              "role": "assistant",
+              "content": "{\"verdict\":\"ambiguous\",\"semantic_differences\":[\"The selected concern (#136018) describes a comprehension-layer misclassification (self-curriculum directive routed as wordplay), but the default consumer framing assumes the multi-family path BulkConversationIntentRoute -> per_subask_faculty_composer; the trace evidence does not confirm the failed turn reached that path.\",\"The instruction mandates the exact label 'conversation reply-fix capability' as the candidate name, yet the concern bundles at least three distinct failure modes (self-curriculum misclassification, multi-ask code gaps, verbatim repetition) that may require different root-cause fixes at different runtime boundaries.\"],\"candidate_concepts\":[{\"name\":\"self_curriculum_target_recognition\",\"definition\":\"The ability to classify a user utterance requesting selection of a learning target from unresolved concerns as a satisfiable self_curriculum_directive family, rather than misclassifying it as wordplay or declarative_assertion at the comprehension layer.\"},{\"name\":\"bulk_conversation_intent_preservation_boundary\",\"definition\":\"The upstream comprehension/route-selection boundary that assigns comp_kind, comp_intent, and route before the multi-family BulkConversationIntentRoute consumer; when this boundary assigns statement/assert, the multi-family path is bypassed entirely.\"}],\"candidate_relations\":[{\"predicate\":\"gates_entry_to\",\"object\":\"BulkConversationIntentRoute\",\"subject\":\"comprehension_layer_intent_assignment\"},{\"predicate\":\"checks_intent_for_family\",\"object\":\"self_curriculum_directive\",\"subject\":\"record_bulk_conversation_route\"}],\"candidate_frames\":[{\"name\":\"bulk_conversation_route_binding\",\"slots\":[\"adapter\",\"message\",\"intent_family\",\"consumer\",\"families\",\"enumerated_subtasks\",\"code_request_clauses\"]}],\"candidate_constructions\":[],\"missing_assumptions\":[\"The exact input utterance and its recorded parse/dispatch trace for concern #136018 are absent from the supplied evidence; without the trace, the last confirmed consumer and earliest divergence cannot be reconstructed.\",\"Whether the self-curriculum misclassification occurred at the comprehension layer (intent assigned as wordplay before route selection) or at the route layer (family detection failed after correct intent) — these have different fix surfaces and different bounded consumers.\",\"Whether the sibling concerns (#88801, #88412 multi-ask code gaps; #135741 verbatim repetition) share a runtime weakness with #136018 or represent independent failure modes requiring separate fixes.\"],\"clarification_propositions\":[\"Provide the exact input utterance and recorded parse/dispatch trace for concern #136018 so the last confirmed consumer and earliest divergence can be identified before proposing a fix.\",\"Confirm whether the selected dimension targets only the self-curriculum misclassification (concern #136018) or also the sibling code-request and verbatim-repetition failures, as the instruction requires stating exactly which failures the proposal covers and does not cover.\"],\"evidence\":[\"teacher_construction_replay.py line 1279 appends 'self_curriculum_directive' family when intent matches; line 1285 shows intent == 'wordplay:summarize' as a separate branch, confirming the two are mutually exclusive at the family-detection layer.\",\"test_qwen_single_concern_bulk_compiler.py line 44 contains a reply_fix test case with content 'Recognize a learning-target selection request rather than wordplay' at score 90, confirming this is a recognized test dimension but does not confirm the runtime trace for the specific failed turn.\",\"Concern #135741's trace shows route=bulk_conversation_intent_preservation with comp_kind=statement, indicating the multi-family path was bypassed for that sibling; whether #136018 exhibits the same bypass cannot be confirmed without its trace.\"]}"
+            },
+            {
+              "role": "user",
+              "content": "Jabberwock reviewed your proposal against its selected conversation failure and found unresolved assumptions. This is a continuation of the same curriculum dialogue. Address each listed assumption and explain what evidence supports or changes your proposal. You may disagree with Jabberwock's diagnosis when the case evidence warrants it; state the reason and remaining uncertainty rather than complying or fabricating. Keep the selected capability label exact, name the real runtime consumer and independent evaluator, and keep every proposal provisional until replay and post-reload transfer. Original selected task: [reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed. Jabberwock's unresolved questions from your prior answer: [\"The exact input utterance and its recorded parse/dispatch trace for concern #136018 are absent from the supplied evidence; without the trace, the last confirmed consumer and earliest divergence cannot be reconstructed.\",\"Whether the self-curriculum misclassification occurred at the comprehension layer (intent assigned as wordplay before route selection) or at the route layer (family detection failed after correct intent) — these have different fix surfaces and different bounded consumers.\",\"Whether the sibling concerns (#88801, #88412 multi-ask code gaps; #135741 verbatim repetition) share a runtime weakness with #136018 or represent independent failure modes requiring separate fixes.\"] Your prior candidate constructions: [] Relevant independent failure: \"[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.\"\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: conversation reply-fix capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed.\n\nCurrent production consumer boundary: inspect domains/teacher_construction_replay.py:record_bulk_conversation_route and substrate/world_adapter.py:_release_bulk_compound_response, which dispatches each recorded request to its selected faculty and records an explicit outcome for unsupported items. Inspect the latest independent evaluation attached to this request before inferring that an item was silently dropped. Distinguish a missing runtime coverage behavior from a genuinely unavailable task skill. Propose the smallest executable improvement at the actual consumer; a label, checklist, or evaluator alone is not an adopted ability. Keep all proposals provisional until Jabberwock's independent cross-variant replay and post-reload Qwen-free transfer pass."
+            },
+            {
+              "role": "assistant",
+              "content": "{\"verdict\":\"ambiguous\",\"semantic_differences\":[\"The prior answer correctly identified the missing trace as a blocker; the tool findings now confirm the comprehension-layer boundary (comprehend_text dispatch) is where the misclassification occurs, but the exact utterance for concern #136018 remains absent, so the earliest divergence point is confirmed structurally but not empirically for this specific turn.\",\"The sibling concerns (#88801, #88412 code gaps; #135741 verbatim repetition) are not shown to share a runtime weakness with #136018; #135741's trace shows comp_kind=statement bypassing multi-family routing, while #136018 involves a comprehension misclassification — these are independent failure modes at different boundaries.\"],\"candidate_concepts\":[{\"name\":\"comprehend_text_dispatch_boundary\",\"definition\":\"The upstream comprehension function that assigns comp_intent and dispatch path/target before record_bulk_conversation_route executes; when it assigns wordplay instead of satisfiable:self_curriculum, the self_curriculum_directive family is never detected at line 1278 and the turn is misrouted.\"},{\"name\":\"self_curriculum_intent_classification\",\"definition\":\"The specific comprehension-layer classification that must produce dispatch path=satisfiable and target=self_curriculum for learning-target selection requests; failure here prevents family detection regardless of downstream route logic.\"}],\"candidate_relations\":[{\"predicate\":\"assigns_intent_before\",\"object\":\"record_bulk_conversation_route\",\"subject\":\"comprehend_text\"},{\"predicate\":\"gates_family_detection_at_line\",\"object\":\"self_curriculum_directive\",\"subject\":\"intent == satisfiable:self_curriculum\"}],\"candidate_frames\":[{\"name\":\"self_curriculum_comprehension_dispatch\",\"slots\":[\"sentence\",\"dispatch_path\",\"dispatch_target\",\"expected_path\",\"expected_target\",\"passed\"]}],\"candidate_constructions\":[],\"missing_assumptions\":[\"The exact input utterance for concern #136018 is still absent from the supplied evidence; without it, the comprehension-layer misclassification cannot be replayed or verified against _evaluate_self_curriculum_cases.\",\"Whether the existing _SELF_CURRICULUM_HELD_OUT test corpus (line 48) already contains a representative utterance for this failure mode or requires a new held-out example.\",\"Whether the fix surface is in comprehend_text's dispatch logic (adding a pattern for learning-target selection requests) or in a downstream reclassification step — the tool findings confirm the boundary but not the specific code change needed.\"],\"clarification_propositions\":[\"Provide the exact input utterance for concern #136018 so it can be replayed through comprehend_text and _evaluate_self_curriculum_cases to confirm the dispatch misclassification and identify the minimal pattern addition.\",\"Confirm whether the existing _SELF_CURRICULUM_HELD_OUT corpus at line 48 already covers learning-target selection requests or whether a new positive contrast must be added to the held-out set.\"],\"evidence\":[\"teacher_construction_replay.py line 1278: family detection for self_curriculum_directive requires intent == 'satisfiable:self_curriculum'; if comprehend_text assigns a different intent, this branch is never reached.\",\"teacher_construction_replay.py lines 1387-1416: _evaluate_self_curriculum_cases provides the independent Qwen-free replay evaluator that tests comprehend_text dispatch against _SELF_CURRICULUM_HELD_OUT positive cases and _SELF_CURRICULUM_NEGATIVE_CONTROLS negative cases.\",\"teacher_construction_replay.py line 48: _SELF_CURRICULUM_HELD_OUT is the existing held-out corpus for self-curriculum dispatch validation; its contents were not retrieved but its existence confirms an evaluator boundary is available.\",\"Concern #135741's trace shows comp_kind=statement with no families detected, confirming it is an independent failure mode (statement bypass) distinct from #136018's comprehension misclassification.\"]}"
+            }
+          ],
+          "dialogue_turn_index": 3,
+          "teacher_attempt_count": 1,
+          "teacher_io_token": null,
+          "teacher_retry_after": null,
+          "failure_kind": null,
+          "clarification_minted": true
+        }
+      },
+      {
+        "id": 214966,
+        "type": "TeacherRequest",
+        "attrs": {
+          "request_revision": null,
+          "status": "completed",
+          "question_kind": "generalize_reply_fix_capability",
+          "origin": "standing_concern",
+          "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+          "teacher_tier": "llm",
+          "tool_policy": "repo_read_python_sandbox.v1",
+          "question_predicate": "bulk conversational capability",
+          "instruction_context": "Jabberwock reviewed your first clarification, but the lesson remains ambiguous. Resolve the concrete questions in the missing assumptions and semantic differences below. Use the permitted repository tools where evidence is needed. Keep each concern in a heterogeneous batch distinct. Propose one learner-usable ability only if you can name its existing graph-selected consumer, the exact behavior it should change, and an independent evaluator with held-out transfer cases. If no existing consumer can use it, say so and recommend the smallest next learning action; do not claim a lesson is learned. Original request: [reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed. Remaining missing assumptions: [\"No direct evidence of the actual comprehension output (comp_intent value) for the failed self-curriculum turn is provided in the tool findings; the proposal infers wordplay misclassification from the concern description but does not inspect the recorded turn's attrs.\",\"The Qwen proposal's reconciliation of the name conflict (treating the broad label as a graph-alignment key) is a reasonable interpretation but is not confirmed by an explicit contract specification or independent verification.\",\"It is unclear whether the self_curriculum_directive family's absence from the compound consumer's handled set (lines 10799-10803) is the intended fix surface for this concern, or whether the concern targets only the comprehension-layer misclassification before the route layer is reached.\",\"The proposal does not specify whether the existing _evaluate_self_curriculum_cases evaluator (line 1387) already covers the failed turn's wording, or whether new held-out practice variants are needed.\"] Remaining semantic differences: [\"The name contract mandates 'bulk conversational capability' as the candidate name while the instruction prohibits using the broad portfolio label as the subskill name; the Qwen proposal resolves this by treating the name as a graph-alignment key and placing the narrower operation in pattern, but this reconciliation is not independently confirmed by source evidence.\",\"The Qwen proposal identifies the primary failure as comprehension-layer misclassification (comprehend_text assigning wordplay instead of satisfiable:self_curriculum), but the source evidence only shows the route-layer dispatch logic at line 1278; no direct evidence of the actual comprehension output for the failed turn is provided in the tool findings.\"]\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: bulk conversational capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed.\n\nCurrent production consumer boundary: inspect domains/teacher_construction_replay.py:record_bulk_conversation_route and substrate/world_adapter.py:_release_bulk_compound_response, which dispatches each recorded request to its selected faculty and records an explicit outcome for unsupported items. Inspect the latest independent evaluation attached to this request before inferring that an item was silently dropped. Distinguish a missing runtime coverage behavior from a genuinely unavailable task skill. Propose the smallest executable improvement at the actual consumer; a label, checklist, or evaluator alone is not an adopted ability. Keep all proposals provisional until Jabberwock's independent cross-variant replay and post-reload Qwen-free transfer pass.",
+          "clarification_round": 2,
+          "clarification_minted": true,
+          "dialogue_history_profile": "full_parent_exchanges.v1",
+          "dialogue_history_sha256": "32ebbbf72ac086ad688f00113776d42669faa200990d86ce38c63ff8eaf952db",
+          "dialogue_history_snapshot": [
+            {
+              "role": "user",
+              "content": "Jabberwock selected one coherent conversation-evaluation dimension as its next subskill toward broad bulk conversational capability. Treat the TeacherRequest predicate as the exact name for the focused subskill; do not use the broad portfolio label as the subskill name. Analyze this focused failure and propose the smallest reusable ability that would improve it. Do not claim that this one subskill solves the full conversation portfolio or other evaluation dimensions. Give a narrow operation contract, its actual graph-selected runtime consumer, an independent semantic evaluator, and varied held-out practice on new wording and content. State how the subskill composes with other abilities for complete multi-ask turns and follow-ups. Keep the proposal provisional; do not claim adoption. Selected focused concern: [reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: bulk conversational capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed.\n\nCurrent production consumer boundary: inspect domains/teacher_construction_replay.py:record_bulk_conversation_route and substrate/world_adapter.py:_release_bulk_compound_response, which dispatches each recorded request to its selected faculty and records an explicit outcome for unsupported items. Inspect the latest independent evaluation attached to this request before inferring that an item was silently dropped. Distinguish a missing runtime coverage behavior from a genuinely unavailable task skill. Propose the smallest executable improvement at the actual consumer; a label, checklist, or evaluator alone is not an adopted ability. Keep all proposals provisional until Jabberwock's independent cross-variant replay and post-reload Qwen-free transfer pass."
+            },
+            {
+              "role": "assistant",
+              "content": "{\"verdict\":\"ambiguous\",\"semantic_differences\":[\"The instruction says to treat the predicate as the exact subskill name and not use the broad portfolio label, yet the name contract mandates the broad label 'bulk conversational capability' as the candidate name — these directives conflict.\",\"The concerns bundle at least two distinct failure modes (self-curriculum misclassification as wordplay, and missing runtime dispatch in the compound consumer); the instruction asks for one smallest reusable ability without specifying which failure is primary.\"],\"candidate_concepts\":[{\"name\":\"self_curriculum_target_recognition\",\"definition\":\"The ability to classify a user utterance that requests selection of a learning target from unresolved concerns as a satisfiable self-curriculum directive, rather than misclassifying it as wordplay or a declarative assertion.\"},{\"name\":\"compound_consumer_family_dispatch_coverage\",\"definition\":\"The ability of _release_bulk_compound_response to dispatch each recognized family to its designated faculty consumer and record an explicit outcome, rather than falling through to the generic unsupported fallback.\"}],\"candidate_relations\":[{\"predicate\":\"dispatches_to_consumer\",\"object\":\"conversation_profile_selector for self_curriculum_directive family\",\"subject\":\"record_bulk_conversation_route\"},{\"predicate\":\"records_explicit_outcome_for\",\"object\":\"each_family_in_families_list via dedicated block or unsupported fallback\",\"subject\":\"_release_bulk_compound_response\"}],\"candidate_frames\":[{\"name\":\"bulk_conversation_route_binding\",\"slots\":[\"adapter\",\"message\",\"intent_family\",\"consumer\",\"families\",\"enumerated_subtasks\",\"code_request_clauses\"]}],\"candidate_constructions\":[],\"missing_assumptions\":[\"Whether the self-curriculum misclassification (concern #136018) is a comprehension-layer dispatch defect (comprehend_text assigning wordplay instead of satisfiable:self_curriculum) or a route-layer family-detection defect — the two layers have different fix surfaces.\",\"Whether the name contract's mandate to use 'bulk conversational capability' as the exact candidate name overrides the instruction's prohibition on using the broad portfolio label, or whether the candidate list should remain empty until this conflict is resolved.\",\"Whether the missing self_curriculum_directive block in _release_bulk_compound_response is the intended fix surface for this concern, or whether the concern targets only the comprehension-layer misclassification before the route layer is reached.\"],\"clarification_propositions\":[\"Which single failure mode should the smallest reusable ability target: comprehension-layer self-curriculum target recognition, or compound-consumer dispatch coverage for the self_curriculum_directive family?\",\"Does the name contract override the instruction's prohibition on using the broad portfolio label, or should the candidate list remain empty until this conflict is resolved?\"],\"evidence\":[\"record_bulk_conversation_route (line 1278) checks intent=='satisfiable:self_curriculum' to add the self_curriculum_directive family; if comprehension assigns a different intent (e.g., wordplay), the family is never added and the turn routes to 'other' or 'declarative_assertion'.\",\"_release_bulk_compound_response (lines 10799-10803) computes unsupported = family_set minus {temporal_relation_query, code_generation_request, arithmetic_question, grounded_multi_step_instruction, conversation_evidence_disagreement}; self_curriculum_directive is not in the handled set and falls into the generic fallback at line 10816-10819.\",\"_evaluate_self_curriculum_cases (line 1387) already exists and tests comprehension dispatch Qwen-free using held-out sentences and negative controls, validating that comprehend_text produces satisfiable:self_curriculum for positive cases.\"]}"
+            },
+            {
+              "role": "user",
+              "content": "Jabberwock received an ambiguous Qwen proposal for this unresolved capability request. Reconcile the ambiguity and give one narrow, reusable ability that addresses the feedback. Keep the proposed concept name exactly equal to the capability label in the request predicate so Jabberwock can align it. Distinguish what source evidence supports from what remains uncertain. Provide a concrete practice task and an independent success criterion in your proposed construction. This is one bounded clarification; do not claim adoption. Original request: [reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed. Prior ambiguity notes: [\"The instruction says to treat the predicate as the exact subskill name and not use the broad portfolio label, yet the name contract mandates the broad label 'bulk conversational capability' as the candidate name — these directives conflict.\",\"The concerns bundle at least two distinct failure modes (self-curriculum misclassification as wordplay, and missing runtime dispatch in the compound consumer); the instruction asks for one smallest reusable ability without specifying which failure is primary.\"]\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: bulk conversational capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed.\n\nCurrent production consumer boundary: inspect domains/teacher_construction_replay.py:record_bulk_conversation_route and substrate/world_adapter.py:_release_bulk_compound_response, which dispatches each recorded request to its selected faculty and records an explicit outcome for unsupported items. Inspect the latest independent evaluation attached to this request before inferring that an item was silently dropped. Distinguish a missing runtime coverage behavior from a genuinely unavailable task skill. Propose the smallest executable improvement at the actual consumer; a label, checklist, or evaluator alone is not an adopted ability. Keep all proposals provisional until Jabberwock's independent cross-variant replay and post-reload Qwen-free transfer pass."
+            },
+            {
+              "role": "assistant",
+              "content": "{\"verdict\":\"ambiguous\",\"semantic_differences\":[\"The name contract mandates 'bulk conversational capability' as the candidate name while the instruction prohibits using the broad portfolio label as the subskill name; the Qwen proposal resolves this by treating the name as a graph-alignment key and placing the narrower operation in pattern, but this reconciliation is not independently confirmed by source evidence.\",\"The Qwen proposal identifies the primary failure as comprehension-layer misclassification (comprehend_text assigning wordplay instead of satisfiable:self_curriculum), but the source evidence only shows the route-layer dispatch logic at line 1278; no direct evidence of the actual comprehension output for the failed turn is provided in the tool findings.\"],\"candidate_concepts\":[{\"name\":\"self_curriculum_target_recognition\",\"definition\":\"The ability of comprehend_text to assign comp_intent == 'satisfiable:self_curriculum' to a user utterance that requests selection of a learning target from unresolved concerns, rather than misclassifying it as wordplay or another intent.\"},{\"name\":\"compound_consumer_self_curriculum_dispatch\",\"definition\":\"The ability of _release_bulk_compound_response to dispatch the self_curriculum_directive family to its designated faculty consumer (conversation_profile_selector) and record an explicit outcome, rather than falling into the generic unsupported fallback at lines 10799-10819.\"}],\"candidate_relations\":[{\"predicate\":\"assigns_comp_intent\",\"object\":\"satisfiable:self_curriculum for learning-target-selection requests\",\"subject\":\"comprehend_text\"},{\"predicate\":\"dispatches_family_to_consumer\",\"object\":\"self_curriculum_directive to conversation_profile_selector when comp_intent matches\",\"subject\":\"record_bulk_conversation_route\"}],\"candidate_frames\":[{\"name\":\"bulk_conversation_route_binding\",\"slots\":[\"adapter\",\"message\",\"comp_intent\",\"intent_families\",\"consumer\",\"enumerated_subtasks\",\"code_request_clauses\"]}],\"candidate_constructions\":[],\"missing_assumptions\":[\"No direct evidence of the actual comprehension output (comp_intent value) for the failed self-curriculum turn is provided in the tool findings; the proposal infers wordplay misclassification from the concern description but does not inspect the recorded turn's attrs.\",\"The Qwen proposal's reconciliation of the name conflict (treating the broad label as a graph-alignment key) is a reasonable interpretation but is not confirmed by an explicit contract specification or independent verification.\",\"It is unclear whether the self_curriculum_directive family's absence from the compound consumer's handled set (lines 10799-10803) is the intended fix surface for this concern, or whether the concern targets only the comprehension-layer misclassification before the route layer is reached.\",\"The proposal does not specify whether the existing _evaluate_self_curriculum_cases evaluator (line 1387) already covers the failed turn's wording, or whether new held-out practice variants are needed.\"],\"clarification_propositions\":[\"Which single failure mode should the smallest reusable ability target: comprehension-layer self-curriculum target recognition (fixing comprehend_text's intent assignment), or compound-consumer dispatch coverage for the self_curriculum_directive family (adding a dedicated block in _release_bulk_compound_response)?\",\"Does the name contract's mandate to use 'bulk conversational capability' as the exact candidate name override the instruction's prohibition on using the broad portfolio label, or should the candidate list remain empty until this conflict is resolved by an explicit contract amendment?\"],\"evidence\":[\"record_bulk_conversation_route (line 1278) checks intent == 'satisfiable:self_curriculum' to add the self_curriculum_directive family; if comprehension assigns a different intent (e.g., wordplay), the family is never added and the turn routes to 'other' or 'declarative_assertion'.\",\"_release_bulk_compound_response (lines 10799-10803) computes unsupported = family_set minus {temporal_relation_query, code_generation_request, arithmetic_question, grounded_multi_step_instruction, conversation_evidence_disagreement}; self_curriculum_directive is not in the handled set and falls into the generic fallback at lines 10816-10819.\",\"_evaluate_self_curriculum_cases (line 1387) already exists and tests comprehension dispatch Qwen-free using held-out sentences and negative controls, validating that comprehend_text produces satisfiable:self_curriculum for positive cases.\",\"The Qwen proposal's tool findings show the route-layer dispatch logic and the compound consumer's family handling but do not include the actual comprehension output for the failed turn, leaving the primary failure mode identification as an inference rather than a directly observed fact.\"]}"
+            }
+          ],
+          "dialogue_turn_index": 3,
+          "teacher_attempt_count": 1,
+          "teacher_io_token": null,
+          "teacher_retry_after": null,
+          "failure_kind": null,
+          "learning_interpretation_minted": true
+        }
+      },
+      {
+        "id": 214982,
+        "type": "TeacherRequest",
+        "attrs": {
+          "evaluator_id": null,
+          "clarification_round": 3,
+          "tool_policy": "repo_read_python_sandbox.v1",
+          "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+          "task_dialogue": [],
+          "program_task_content": null,
+          "evaluation_checkpoint_sha256": null,
+          "question_predicate": "conversation reply-fix capability",
+          "verification_policy": "independent_witness",
+          "task_dialogue_required": false,
+          "status": "completed",
+          "question_kind": "generalize_reply_fix_capability",
+          "request_revision": 1,
+          "origin": "jabberwock_selected_conversation_curriculum",
+          "teacher_tier": "llm",
+          "evaluation_batch_id": null,
+          "instruction_context": "Jabberwock reviewed your latest contribution and still finds this proposal ambiguous. This is the final bounded exchange for this selected concern; address the remaining evidence directly. You may disagree with Jabberwock and explain why, but do not claim certainty or adoption without support. Preserve the exact task and selected capability label. State a usable consumer and evaluator if they exist, otherwise identify the concrete blocker and next useful action. Original selected task: [reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed. Remaining missing assumptions: [\"The exact input utterance for concern #136018 is still absent from the supplied evidence across all three exchanges; without it, the comprehension-layer misclassification cannot be replayed or verified against _evaluate_self_curriculum_cases.\",\"Whether the existing _SELF_CURRICULUM_HELD_OUT test corpus (line 48) already contains a representative utterance for this failure mode or requires a new held-out example.\",\"Whether the fix surface is in comprehend_text's dispatch logic (adding a pattern for learning-target selection requests) or in a downstream reclassification step — the tool findings confirm the boundary but not the specific code change needed.\"] Remaining semantic differences: [\"The comprehension-layer boundary (comprehend_text dispatch) is structurally confirmed as the misclassification point, but the exact utterance for concern #136018 remains absent from all supplied evidence across three exchanges, so the earliest divergence is confirmed structurally but not empirically for this specific turn.\",\"Sibling concerns (#88801, #88412 code gaps; #135741 verbatim repetition) are independent failure modes at different boundaries and do not share a runtime weakness with #136018; #135741 shows comp_kind=statement bypassing multi-family routing while #136018 involves a comprehension misclassification.\"] Prior candidate: []\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: conversation reply-fix capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed.\n\nCurrent production consumer boundary: inspect domains/teacher_construction_replay.py:record_bulk_conversation_route and substrate/world_adapter.py:_release_bulk_compound_response, which dispatches each recorded request to its selected faculty and records an explicit outcome for unsupported items. Inspect the latest independent evaluation attached to this request before inferring that an item was silently dropped. Distinguish a missing runtime coverage behavior from a genuinely unavailable task skill. Propose the smallest executable improvement at the actual consumer; a label, checklist, or evaluator alone is not an adopted ability. Keep all proposals provisional until Jabberwock's independent cross-variant replay and post-reload Qwen-free transfer pass.",
+          "dialogue_history_profile": "older_exchanges_compacted.v1",
+          "dialogue_history_sha256": "a16a1d3be12e340862fbd9c6db21bed88a02e6d5a69e9904864f53bc09b2ee28",
+          "dialogue_history_snapshot": [
+            {
+              "role": "user",
+              "content": "Jabberwock selected one conversation gap from its own independent Qwen-free profile. Analyze the supplied gap as part of the broader bulk-conversation capability. When attached sibling failures are present, compare their task families and dispatch traces to identify a shared runtime weakness, but keep Jabberwock's selected dimension as the learning target unless evidence supports a reusable cross-family improvement. State exactly which failures the proposal does and does not cover. Current production consumer boundary: the known multi-family path is BulkConversationIntentRoute -> per_subask_faculty_composer in substrate/world_adapter.py, with composition in _release_bulk_compound_response. Treat that path as a hypothesis, not a required target: it is relevant only when the selected trace shows that the failed turn reached multi-family composition. First reconstruct the exact input utterance and its recorded parse/dispatch trace. Identify the last confirmed consumer and earliest divergence. If the trace shows the failure happened before that consumer, inspect and name the actual upstream classifier or route-selection boundary. If the source utterance or trace is absent, state exactly what is missing and do not infer a fix. You may disagree with the default consumer framing when evidence shows that it was bypassed. Keep the selected task distinct from the broad portfolio. Propose an executable ability or identify the precise unsupported bridge; name its actual consumer and boundary, give an evaluator appropriate to this task, and provide distinct held-out transfer examples. Do not claim the lesson solves broad conversation. Do not claim the lesson solves broad conversation. State assumptions, and keep it provisional until independent Qwen-free replay and post-reload transfer. Exact selected capability label: conversation reply-fix capability. For each candidate_constructions entry, use that exact label as name and put the specific operation in pattern.\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: conversation reply-fix capa\n[…middle of prior turn compacted…]\nvalidated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed."
+            },
+            {
+              "role": "assistant",
+              "content": "{\"verdict\":\"ambiguous\",\"semantic_differences\":[\"The selected concern (#136018) describes a comprehension-layer misclassification (self-curriculum directive routed as wordplay), but the default consumer framing assumes the\\n[…middle of prior turn compacted…]\\naculty_composer; the trace evidence does not confirm the failed turn reached that path.\",\"The instruction mandates the exact label 'conversation reply-fix capability' as the candidate name, yet the concern bundles at least three distinct failure modes (self-curri\\n[…middle of prior turn compacted…]\\nepetition) that may require different root-cause fixes at different runtime boundaries.\"],\"candidate_constructions\":[],\"missing_assumptions\":[\"The exact input utterance and its recorded parse/dispatch trace for concern #136018 are absent from the supplied evidence; without the trace, the last confirmed consumer and earliest divergence cannot be reconstructed.\",\"Whether the self-curriculum misclassification occurred at the comprehension layer (intent assigned as wordplay before route selection) or at the route layer (family detection failed after correct intent) — these have different fix surfaces and different bounded consumers.\"],\"clarification_propositions\":[\"Provide the exact input utterance and recorded parse/dispatch trace for concern #136018 so the last confirmed consumer and earliest divergence can be identified before proposing a fix.\",\"Confirm whether the selected dimension targets only the self-curriculum misclassification (concern #136018) or also the sibling code-request and verbatim-repetition failures, as the instruction requires stating exactly which failures the proposal covers and does not cover.\"],\"evidence\":[\"teacher_construction_replay.py line 1279 appends 'self_curriculum_directive' family when intent matches; line 1285 shows intent == 'wordplay:summarize' as a separate branch, confirming the two are mutually exclusive at the family-detection layer.\",\"test_qwen_single_concern_bulk_compiler.py line 44 contains a reply_fix test case with content 'Recognize a learning-target selection request rather than wordplay' at score 90, confirming this is a recognized test dimension but does not confirm the runtime trace for the specific failed turn.\"]}"
+            },
+            {
+              "role": "user",
+              "content": "Jabberwock reviewed your proposal against its selected conversation failure and found unresolved assumptions. This is a continuation of the same curriculum dialogue. Address each listed assumption and explain what evidence supports or changes your proposal. You may disagree with Jabberwock's diagnosis when the case evidence warrants it; state the reason and remaining uncertainty rather than complying or fabricating. Keep the selected capability label exact, name the real runtime consumer and independent evaluator, and keep every proposal provisional until replay and post-reload transfer. Original selected task: [reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed. Jabberwock's unresolved questions from your prior answer: [\"The exact input utterance and its recorded parse/dispatch trace for concern #136018 are absent from the supplied evidence; without the trace, the last confirmed consumer and earliest divergence cannot be reconstructed.\",\"Whether the self-curriculum misclassification occurred at the comprehension layer (intent assigned as wordplay before route selection) or at the route layer (family detection failed after correct intent) — these have different fix surfaces and different bounded consumers.\",\"Whether the sibling concerns (#88801, #88412 multi-ask code gaps; #135741 verbatim repetition) share a runtime weakness with #136018 or represent independent failure modes requiring separate fixes.\"] Your prior candidate constructions: [] Relevant independent failure: \"[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to s\n[…middle of prior turn compacted…]\nstate a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed.\n\nCurrent production consumer boundary: inspect domains/teacher_construction_replay.py:record_bulk_conversation_route and substrate/world_adapter.py:_release_bulk_compound_response, which dispatches each recorded request to its selected faculty and records an explicit outcome for unsupported items. Inspect the latest independent evaluation attached to this request before inferring that an item was silently dropped. Distinguish a missing runtime coverage behavior from a genuinely unavailable task skill. Propose the smallest executable improvement at the actual consumer; a label, checklist, or evaluator alone is not an adopted ability. Keep all proposals provisional until Jabberwock's independent cross-variant replay and post-reload Qwen-free transfer pass."
+            },
+            {
+              "role": "assistant",
+              "content": "{\"verdict\":\"ambiguous\",\"semantic_differences\":[\"The prior answer correctly identified the missing trace as a blocker; the tool findings now confirm the comprehension-layer boundary (comprehend_text dispatch) is where the \\n[…middle of prior turn compacted…]\\n divergence point is confirmed structurally but not empirically for this specific turn.\",\"The sibling concerns (#88801, #88412 code gaps; #135741 verbatim repetition) are not shown to share a runtime weakness with #136018; #135741's trace shows comp_kind=statemen\\n[…middle of prior turn compacted…]\\nsion misclassification — these are independent failure modes at different boundaries.\"],\"candidate_constructions\":[],\"missing_assumptions\":[\"The exact input utterance for concern #136018 is still absent from the supplied evidence; without it, the comprehension-layer misclassification cannot be replayed or verified against _evaluate_self_curriculum_cases.\",\"Whether the existing _SELF_CURRICULUM_HELD_OUT test corpus (line 48) already contains a representative utterance for this failure mode or requires a new held-out example.\"],\"clarification_propositions\":[\"Provide the exact input utterance for concern #136018 so it can be replayed through comprehend_text and _evaluate_self_curriculum_cases to confirm the dispatch misclassification and identify the minimal pattern addition.\",\"Confirm whether the existing _SELF_CURRICULUM_HELD_OUT corpus at line 48 already covers learning-target selection requests or whether a new positive contrast must be added to the held-out set.\"],\"evidence\":[\"teacher_construction_replay.py line 1278: family detection for self_curriculum_directive requires intent == 'satisfiable:self_curriculum'; if comprehend_text assigns a different intent, this branch is never reached.\",\"teacher_construction_replay.py lines 1387-1416: _evaluate_self_curriculum_cases provides the independent Qwen-free replay evaluator that tests comprehend_text dispatch against _SELF_CURRICULUM_HELD_OUT positive cases and _SELF_CURRICULUM_NEGATIVE_CONTROLS negative cases.\"]}"
+            },
+            {
+              "role": "user",
+              "content": "Jabberwock reviewed your latest contribution and still finds this proposal ambiguous. This is the final bounded exchange for this selected concern; address the remaining evidence directly. You may disagree with Jabberwock and explain why, but do not claim certainty or adoption without support. Preserve the exact task and selected capability label. State a usable consumer and evaluator if they exist, otherwise identify the concrete blocker and next useful action. Original selected task: [reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed. Remaining missing assumptions: [\"The exact input utterance for concern #136018 is still absent from the supplied evidence; without it, the comprehension-layer misclassification cannot be replayed or verified against _evaluate_self_curriculum_cases.\",\"Whether the existing _SELF_CURRICULUM_HELD_OUT test corpus (line 48) already contains a representative utterance for this failure mode or requires a new held-out example.\",\"Whether the fix surface is in comprehend_text's dispatch logic (adding a pattern for learning-target selection requests) or in a downstream reclassification step — the tool findings confirm the boundary but not the specific code change needed.\"] Remaining semantic differences: [\"The prior answer correctly identified the missing trace as a blocker; the tool findings now confirm the comprehension-layer boundary (comprehend_text dispatch) is where the misclassification occurs, but the exact utterance for concern #136018 remains absent, so the earliest divergence point is confirmed structurally but not empirically for this specific turn.\",\"The sibling concerns (#88801, #88412 code gaps; #135741 verbatim repetition) are not shown to share a runtime weakness with #136018; #135741's trace shows comp_kind=statement bypassing multi-family routing, while #136018 involves a comprehension misclassification — these are independent failure modes at different boundaries.\"] Prior candidate: []\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: conversation reply-fix capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed.\n\nCurrent production consumer boundary: inspect domains/teacher_construction_replay.py:record_bulk_conversation_route and substrate/world_adapter.py:_release_bulk_compound_response, which dispatches each recorded request to its selected faculty and records an explicit outcome for unsupported items. Inspect the latest independent evaluation attached to this request before inferring that an item was silently dropped. Distinguish a missing runtime coverage behavior from a genuinely unavailable task skill. Propose the smallest executable improvement at the actual consumer; a label, checklist, or evaluator alone is not an adopted ability. Keep all proposals provisional until Jabberwock's independent cross-variant replay and post-reload Qwen-free transfer pass."
+            },
+            {
+              "role": "assistant",
+              "content": "{\"verdict\":\"ambiguous\",\"semantic_differences\":[\"The comprehension-layer boundary (comprehend_text dispatch) is structurally confirmed as the misclassification point, but the exact utterance for concern #136018 remains absent from all supplied evidence across three exchanges, so the earliest divergence is confirmed structurally but not empirically for this specific turn.\",\"Sibling concerns (#88801, #88412 code gaps; #135741 verbatim repetition) are independent failure modes at different boundaries and do not share a runtime weakness with #136018; #135741 shows comp_kind=statement bypassing multi-family routing while #136018 involves a comprehension misclassification.\"],\"candidate_concepts\":[{\"name\":\"comprehend_text_dispatch_boundary\",\"definition\":\"The upstream comprehension function that assigns comp_intent and dispatch path/target before record_bulk_conversation_route executes; when it assigns wordplay instead of satisfiable:self_curriculum, the self_curriculum_directive family is never detected at line 1278 and the turn is misrouted.\"},{\"name\":\"self_curriculum_intent_classification\",\"definition\":\"The specific comprehension-layer classification that must produce dispatch path=satisfiable and target=self_curriculum for learning-target selection requests; failure here prevents family detection regardless of downstream route logic.\"}],\"candidate_relations\":[{\"predicate\":\"assigns_intent_before\",\"object\":\"record_bulk_conversation_route\",\"subject\":\"comprehend_text\"},{\"predicate\":\"gates_family_detection_at_line\",\"object\":\"self_curriculum_directive\",\"subject\":\"intent == satisfiable:self_curriculum\"}],\"candidate_frames\":[{\"name\":\"self_curriculum_comprehension_dispatch\",\"slots\":[\"sentence\",\"dispatch_path\",\"dispatch_target\",\"expected_path\",\"expected_target\",\"passed\"]}],\"candidate_constructions\":[],\"missing_assumptions\":[\"The exact input utterance for concern #136018 is still absent from the supplied evidence across all three exchanges; without it, the comprehension-layer misclassification cannot be replayed or verified against _evaluate_self_curriculum_cases.\",\"Whether the existing _SELF_CURRICULUM_HELD_OUT test corpus (line 48) already contains a representative utterance for this failure mode or requires a new held-out example.\",\"Whether the fix surface is in comprehend_text's dispatch logic (adding a pattern for learning-target selection requests) or in a downstream reclassification step — the tool findings confirm the boundary but not the specific code change needed.\"],\"clarification_propositions\":[\"Provide the exact input utterance for concern #136018 so it can be replayed through comprehend_text and _evaluate_self_curriculum_cases to confirm the dispatch misclassification and identify the minimal pattern addition.\",\"Confirm whether the existing _SELF_CURRICULUM_HELD_OUT corpus at line 48 already covers learning-target selection requests or whether a new positive contrast must be added to the held-out set.\"],\"evidence\":[\"teacher_construction_replay.py line 1278: family detection for self_curriculum_directive requires intent == 'satisfiable:self_curriculum'; if comprehend_text assigns a different intent, this branch is never reached.\",\"teacher_construction_replay.py lines 1387-1416: _evaluate_self_curriculum_cases provides the independent Qwen-free replay evaluator that tests comprehend_text dispatch against _SELF_CURRICULUM_HELD_OUT positive cases and _SELF_CURRICULUM_NEGATIVE_CONTROLS negative cases.\",\"teacher_construction_replay.py line 48: _SELF_CURRICULUM_HELD_OUT is the existing held-out corpus for self-curriculum dispatch validation; its contents were not retrieved but its existence confirms an evaluator boundary is available.\",\"Concern #135741's trace shows comp_kind=statement with no families detected, confirming it is an independent failure mode (statement bypass) distinct from #136018's comprehension misclassification.\",\"No tool_findings were supplied in this final exchange to resolve any of the three remaining missing assumptions.\"]}"
+            }
+          ],
+          "dialogue_turn_index": 4,
+          "teacher_attempt_count": 1,
+          "teacher_io_token": null,
+          "teacher_retry_after": null,
+          "failure_kind": null
+        }
+      }
+    ],
+    "TeacherEvidence": [
+      {
+        "id": 214886,
+        "type": "TeacherEvidence",
+        "attrs": {
+          "semantic_differences": [
+            "The selected concern (#136018) describes a comprehension-layer misclassification (self-curriculum directive routed as wordplay), but the default consumer framing assumes the multi-family path BulkConversationIntentRoute -> per_subask_faculty_composer; the trace evidence does not confirm the failed turn reached that path.",
+            "The instruction mandates the exact label 'conversation reply-fix capability' as the candidate name, yet the concern bundles at least three distinct failure modes (self-curriculum misclassification, multi-ask code gaps, verbatim repetition) that may require different root-cause fixes at different runtime boundaries."
+          ],
+          "dialogue_history_profile": "none.v1",
+          "candidate_concepts": [
+            {
+              "name": "self_curriculum_target_recognition",
+              "definition": "The ability to classify a user utterance requesting selection of a learning target from unresolved concerns as a satisfiable self_curriculum_directive family, rather than misclassifying it as wordplay or declarative_assertion at the comprehension layer."
+            },
+            {
+              "name": "bulk_conversation_intent_preservation_boundary",
+              "definition": "The upstream comprehension/route-selection boundary that assigns comp_kind, comp_intent, and route before the multi-family BulkConversationIntentRoute consumer; when this boundary assigns statement/assert, the multi-family path is bypassed entirely."
+            }
+          ],
+          "candidate_frames": [
+            {
+              "name": "bulk_conversation_route_binding",
+              "slots": [
+                "adapter",
+                "message",
+                "intent_family",
+                "consumer",
+                "families",
+                "enumerated_subtasks",
+                "code_request_clauses"
+              ]
+            }
+          ],
+          "failure_kind": "",
+          "lexical_categories": [],
+          "verification_policy": "independent_witness",
+          "teacher_source": "arcangel:qwen4-35b-a3b",
+          "verdict": "ambiguous",
+          "evidence_schema": "teacher_evidence.v1",
+          "candidate_relations": [
+            {
+              "predicate": "gates_entry_to",
+              "object": "BulkConversationIntentRoute",
+              "subject": "comprehension_layer_intent_assignment"
+            },
+            {
+              "predicate": "checks_intent_for_family",
+              "object": "self_curriculum_directive",
+              "subject": "record_bulk_conversation_route"
+            }
+          ],
+          "dialogue_turn_index": 1,
+          "lesson_key": "llm:conversation_reply-fix_capability:[reply_fix_concern_#136018]_[self_improvement_concern_#39107]_Improve_your_instr",
+          "evidence": [
+            "teacher_construction_replay.py line 1279 appends 'self_curriculum_directive' family when intent matches; line 1285 shows intent == 'wordplay:summarize' as a separate branch, confirming the two are mutually exclusive at the family-detection layer.",
+            "test_qwen_single_concern_bulk_compiler.py line 44 contains a reply_fix test case with content 'Recognize a learning-target selection request rather than wordplay' at score 90, confirming this is a recognized test dimension but does not confirm the runtime trace for the specific failed turn.",
+            "Concern #135741's trace shows route=bulk_conversation_intent_preservation with comp_kind=statement, indicating the multi-family path was bypassed for that sibling; whether #136018 exhibits the same bypass cannot be confirmed without its trace."
+          ],
+          "missing_assumptions": [
+            "The exact input utterance and its recorded parse/dispatch trace for concern #136018 are absent from the supplied evidence; without the trace, the last confirmed consumer and earliest divergence cannot be reconstructed.",
+            "Whether the self-curriculum misclassification occurred at the comprehension layer (intent assigned as wordplay before route selection) or at the route layer (family detection failed after correct intent) — these have different fix surfaces and different bounded consumers.",
+            "Whether the sibling concerns (#88801, #88412 multi-ask code gaps; #135741 verbatim repetition) share a runtime weakness with #136018 or represent independent failure modes requiring separate fixes."
+          ],
+          "request_revision": 1,
+          "question_kind": "generalize_reply_fix_capability",
+          "status": "received",
+          "teacher_tier": "llm",
+          "dialogue_history_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "dialogue_history_failure": "",
+          "candidate_constructions": [],
+          "clarification_propositions": [
+            "Provide the exact input utterance and recorded parse/dispatch trace for concern #136018 so the last confirmed consumer and earliest divergence can be identified before proposing a fix.",
+            "Confirm whether the selected dimension targets only the self-curriculum misclassification (concern #136018) or also the sibling code-request and verbatim-repetition failures, as the instruction requires stating exactly which failures the proposal covers and does not cover."
+          ]
+        }
+      },
+      {
+        "id": 214906,
+        "type": "TeacherEvidence",
+        "attrs": {
+          "semantic_differences": [
+            "The instruction says to treat the predicate as the exact subskill name and not use the broad portfolio label, yet the name contract mandates the broad label 'bulk conversational capability' as the candidate name — these directives conflict.",
+            "The concerns bundle at least two distinct failure modes (self-curriculum misclassification as wordplay, and missing runtime dispatch in the compound consumer); the instruction asks for one smallest reusable ability without specifying which failure is primary."
+          ],
+          "dialogue_history_profile": "none.v1",
+          "candidate_concepts": [
+            {
+              "name": "self_curriculum_target_recognition",
+              "definition": "The ability to classify a user utterance that requests selection of a learning target from unresolved concerns as a satisfiable self-curriculum directive, rather than misclassifying it as wordplay or a declarative assertion."
+            },
+            {
+              "name": "compound_consumer_family_dispatch_coverage",
+              "definition": "The ability of _release_bulk_compound_response to dispatch each recognized family to its designated faculty consumer and record an explicit outcome, rather than falling through to the generic unsupported fallback."
+            }
+          ],
+          "candidate_frames": [
+            {
+              "name": "bulk_conversation_route_binding",
+              "slots": [
+                "adapter",
+                "message",
+                "intent_family",
+                "consumer",
+                "families",
+                "enumerated_subtasks",
+                "code_request_clauses"
+              ]
+            }
+          ],
+          "failure_kind": "",
+          "lexical_categories": [],
+          "verification_policy": "independent_witness",
+          "teacher_source": "arcangel:qwen4-35b-a3b",
+          "verdict": "ambiguous",
+          "evidence_schema": "teacher_evidence.v1",
+          "candidate_relations": [
+            {
+              "predicate": "dispatches_to_consumer",
+              "object": "conversation_profile_selector for self_curriculum_directive family",
+              "subject": "record_bulk_conversation_route"
+            },
+            {
+              "predicate": "records_explicit_outcome_for",
+              "object": "each_family_in_families_list via dedicated block or unsupported fallback",
+              "subject": "_release_bulk_compound_response"
+            }
+          ],
+          "dialogue_turn_index": 1,
+          "lesson_key": "llm:bulk_conversational_capability:[reply_fix_concern_#136018]_[self_improvement_concern_#39107]_Improve_your_instr",
+          "evidence": [
+            "record_bulk_conversation_route (line 1278) checks intent=='satisfiable:self_curriculum' to add the self_curriculum_directive family; if comprehension assigns a different intent (e.g., wordplay), the family is never added and the turn routes to 'other' or 'declarative_assertion'.",
+            "_release_bulk_compound_response (lines 10799-10803) computes unsupported = family_set minus {temporal_relation_query, code_generation_request, arithmetic_question, grounded_multi_step_instruction, conversation_evidence_disagreement}; self_curriculum_directive is not in the handled set and falls into the generic fallback at line 10816-10819.",
+            "_evaluate_self_curriculum_cases (line 1387) already exists and tests comprehension dispatch Qwen-free using held-out sentences and negative controls, validating that comprehend_text produces satisfiable:self_curriculum for positive cases."
+          ],
+          "missing_assumptions": [
+            "Whether the self-curriculum misclassification (concern #136018) is a comprehension-layer dispatch defect (comprehend_text assigning wordplay instead of satisfiable:self_curriculum) or a route-layer family-detection defect — the two layers have different fix surfaces.",
+            "Whether the name contract's mandate to use 'bulk conversational capability' as the exact candidate name overrides the instruction's prohibition on using the broad portfolio label, or whether the candidate list should remain empty until this conflict is resolved.",
+            "Whether the missing self_curriculum_directive block in _release_bulk_compound_response is the intended fix surface for this concern, or whether the concern targets only the comprehension-layer misclassification before the route layer is reached."
+          ],
+          "request_revision": 1,
+          "question_kind": "generalize_reply_fix_capability",
+          "status": "received",
+          "teacher_tier": "llm",
+          "dialogue_history_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "dialogue_history_failure": "",
+          "candidate_constructions": [],
+          "clarification_propositions": [
+            "Which single failure mode should the smallest reusable ability target: comprehension-layer self-curriculum target recognition, or compound-consumer dispatch coverage for the self_curriculum_directive family?",
+            "Does the name contract override the instruction's prohibition on using the broad portfolio label, or should the candidate list remain empty until this conflict is resolved?"
+          ]
+        }
+      },
+      {
+        "id": 214928,
+        "type": "TeacherEvidence",
+        "attrs": {
+          "semantic_differences": [
+            "The prior answer correctly identified the missing trace as a blocker; the tool findings now confirm the comprehension-layer boundary (comprehend_text dispatch) is where the misclassification occurs, but the exact utterance for concern #136018 remains absent, so the earliest divergence point is confirmed structurally but not empirically for this specific turn.",
+            "The sibling concerns (#88801, #88412 code gaps; #135741 verbatim repetition) are not shown to share a runtime weakness with #136018; #135741's trace shows comp_kind=statement bypassing multi-family routing, while #136018 involves a comprehension misclassification — these are independent failure modes at different boundaries."
+          ],
+          "dialogue_history_profile": "full_parent_exchanges.v1",
+          "candidate_concepts": [
+            {
+              "name": "comprehend_text_dispatch_boundary",
+              "definition": "The upstream comprehension function that assigns comp_intent and dispatch path/target before record_bulk_conversation_route executes; when it assigns wordplay instead of satisfiable:self_curriculum, the self_curriculum_directive family is never detected at line 1278 and the turn is misrouted."
+            },
+            {
+              "name": "self_curriculum_intent_classification",
+              "definition": "The specific comprehension-layer classification that must produce dispatch path=satisfiable and target=self_curriculum for learning-target selection requests; failure here prevents family detection regardless of downstream route logic."
+            }
+          ],
+          "candidate_frames": [
+            {
+              "name": "self_curriculum_comprehension_dispatch",
+              "slots": [
+                "sentence",
+                "dispatch_path",
+                "dispatch_target",
+                "expected_path",
+                "expected_target",
+                "passed"
+              ]
+            }
+          ],
+          "failure_kind": "",
+          "lexical_categories": [],
+          "verification_policy": "independent_witness",
+          "teacher_source": "arcangel:qwen4-35b-a3b",
+          "verdict": "ambiguous",
+          "evidence_schema": "teacher_evidence.v1",
+          "candidate_relations": [
+            {
+              "predicate": "assigns_intent_before",
+              "object": "record_bulk_conversation_route",
+              "subject": "comprehend_text"
+            },
+            {
+              "predicate": "gates_family_detection_at_line",
+              "object": "self_curriculum_directive",
+              "subject": "intent == satisfiable:self_curriculum"
+            }
+          ],
+          "dialogue_turn_index": 2,
+          "lesson_key": "llm:conversation_reply-fix_capability:[reply_fix_concern_#136018]_[self_improvement_concern_#39107]_Improve_your_instr",
+          "evidence": [
+            "teacher_construction_replay.py line 1278: family detection for self_curriculum_directive requires intent == 'satisfiable:self_curriculum'; if comprehend_text assigns a different intent, this branch is never reached.",
+            "teacher_construction_replay.py lines 1387-1416: _evaluate_self_curriculum_cases provides the independent Qwen-free replay evaluator that tests comprehend_text dispatch against _SELF_CURRICULUM_HELD_OUT positive cases and _SELF_CURRICULUM_NEGATIVE_CONTROLS negative cases.",
+            "teacher_construction_replay.py line 48: _SELF_CURRICULUM_HELD_OUT is the existing held-out corpus for self-curriculum dispatch validation; its contents were not retrieved but its existence confirms an evaluator boundary is available.",
+            "Concern #135741's trace shows comp_kind=statement with no families detected, confirming it is an independent failure mode (statement bypass) distinct from #136018's comprehension misclassification."
+          ],
+          "missing_assumptions": [
+            "The exact input utterance for concern #136018 is still absent from the supplied evidence; without it, the comprehension-layer misclassification cannot be replayed or verified against _evaluate_self_curriculum_cases.",
+            "Whether the existing _SELF_CURRICULUM_HELD_OUT test corpus (line 48) already contains a representative utterance for this failure mode or requires a new held-out example.",
+            "Whether the fix surface is in comprehend_text's dispatch logic (adding a pattern for learning-target selection requests) or in a downstream reclassification step — the tool findings confirm the boundary but not the specific code change needed."
+          ],
+          "request_revision": 1,
+          "question_kind": "generalize_reply_fix_capability",
+          "status": "received",
+          "teacher_tier": "llm",
+          "dialogue_history_sha256": "9d2eb7f060f239beadfbaba7cdd762434dbf7207304cd4a0f6ce7c8964ee743b",
+          "dialogue_history_failure": "",
+          "candidate_constructions": [],
+          "clarification_propositions": [
+            "Provide the exact input utterance for concern #136018 so it can be replayed through comprehend_text and _evaluate_self_curriculum_cases to confirm the dispatch misclassification and identify the minimal pattern addition.",
+            "Confirm whether the existing _SELF_CURRICULUM_HELD_OUT corpus at line 48 already covers learning-target selection requests or whether a new positive contrast must be added to the held-out set."
+          ]
+        }
+      },
+      {
+        "id": 214947,
+        "type": "TeacherEvidence",
+        "attrs": {
+          "semantic_differences": [
+            "The name contract mandates 'bulk conversational capability' as the candidate name while the instruction prohibits using the broad portfolio label as the subskill name; the Qwen proposal resolves this by treating the name as a graph-alignment key and placing the narrower operation in pattern, but this reconciliation is not independently confirmed by source evidence.",
+            "The Qwen proposal identifies the primary failure as comprehension-layer misclassification (comprehend_text assigning wordplay instead of satisfiable:self_curriculum), but the source evidence only shows the route-layer dispatch logic at line 1278; no direct evidence of the actual comprehension output for the failed turn is provided in the tool findings."
+          ],
+          "dialogue_history_profile": "full_parent_exchanges.v1",
+          "candidate_concepts": [
+            {
+              "name": "self_curriculum_target_recognition",
+              "definition": "The ability of comprehend_text to assign comp_intent == 'satisfiable:self_curriculum' to a user utterance that requests selection of a learning target from unresolved concerns, rather than misclassifying it as wordplay or another intent."
+            },
+            {
+              "name": "compound_consumer_self_curriculum_dispatch",
+              "definition": "The ability of _release_bulk_compound_response to dispatch the self_curriculum_directive family to its designated faculty consumer (conversation_profile_selector) and record an explicit outcome, rather than falling into the generic unsupported fallback at lines 10799-10819."
+            }
+          ],
+          "candidate_frames": [
+            {
+              "name": "bulk_conversation_route_binding",
+              "slots": [
+                "adapter",
+                "message",
+                "comp_intent",
+                "intent_families",
+                "consumer",
+                "enumerated_subtasks",
+                "code_request_clauses"
+              ]
+            }
+          ],
+          "failure_kind": "",
+          "lexical_categories": [],
+          "verification_policy": "independent_witness",
+          "teacher_source": "arcangel:qwen4-35b-a3b",
+          "verdict": "ambiguous",
+          "evidence_schema": "teacher_evidence.v1",
+          "candidate_relations": [
+            {
+              "predicate": "assigns_comp_intent",
+              "object": "satisfiable:self_curriculum for learning-target-selection requests",
+              "subject": "comprehend_text"
+            },
+            {
+              "predicate": "dispatches_family_to_consumer",
+              "object": "self_curriculum_directive to conversation_profile_selector when comp_intent matches",
+              "subject": "record_bulk_conversation_route"
+            }
+          ],
+          "dialogue_turn_index": 2,
+          "lesson_key": "llm:bulk_conversational_capability:[reply_fix_concern_#136018]_[self_improvement_concern_#39107]_Improve_your_instr",
+          "evidence": [
+            "record_bulk_conversation_route (line 1278) checks intent == 'satisfiable:self_curriculum' to add the self_curriculum_directive family; if comprehension assigns a different intent (e.g., wordplay), the family is never added and the turn routes to 'other' or 'declarative_assertion'.",
+            "_release_bulk_compound_response (lines 10799-10803) computes unsupported = family_set minus {temporal_relation_query, code_generation_request, arithmetic_question, grounded_multi_step_instruction, conversation_evidence_disagreement}; self_curriculum_directive is not in the handled set and falls into the generic fallback at lines 10816-10819.",
+            "_evaluate_self_curriculum_cases (line 1387) already exists and tests comprehension dispatch Qwen-free using held-out sentences and negative controls, validating that comprehend_text produces satisfiable:self_curriculum for positive cases.",
+            "The Qwen proposal's tool findings show the route-layer dispatch logic and the compound consumer's family handling but do not include the actual comprehension output for the failed turn, leaving the primary failure mode identification as an inference rather than a directly observed fact."
+          ],
+          "missing_assumptions": [
+            "No direct evidence of the actual comprehension output (comp_intent value) for the failed self-curriculum turn is provided in the tool findings; the proposal infers wordplay misclassification from the concern description but does not inspect the recorded turn's attrs.",
+            "The Qwen proposal's reconciliation of the name conflict (treating the broad label as a graph-alignment key) is a reasonable interpretation but is not confirmed by an explicit contract specification or independent verification.",
+            "It is unclear whether the self_curriculum_directive family's absence from the compound consumer's handled set (lines 10799-10803) is the intended fix surface for this concern, or whether the concern targets only the comprehension-layer misclassification before the route layer is reached.",
+            "The proposal does not specify whether the existing _evaluate_self_curriculum_cases evaluator (line 1387) already covers the failed turn's wording, or whether new held-out practice variants are needed."
+          ],
+          "request_revision": 1,
+          "question_kind": "generalize_reply_fix_capability",
+          "status": "received",
+          "teacher_tier": "llm",
+          "dialogue_history_sha256": "c547ddd8384f9af64dfbc4708d8a859660d943470535686ff4c8b6d14e3f1877",
+          "dialogue_history_failure": "",
+          "candidate_constructions": [],
+          "clarification_propositions": [
+            "Which single failure mode should the smallest reusable ability target: comprehension-layer self-curriculum target recognition (fixing comprehend_text's intent assignment), or compound-consumer dispatch coverage for the self_curriculum_directive family (adding a dedicated block in _release_bulk_compound_response)?",
+            "Does the name contract's mandate to use 'bulk conversational capability' as the exact candidate name override the instruction's prohibition on using the broad portfolio label, or should the candidate list remain empty until this conflict is resolved by an explicit contract amendment?"
+          ]
+        }
+      },
+      {
+        "id": 214969,
+        "type": "TeacherEvidence",
+        "attrs": {
+          "semantic_differences": [
+            "The comprehension-layer boundary (comprehend_text dispatch) is structurally confirmed as the misclassification point, but the exact utterance for concern #136018 remains absent from all supplied evidence across three exchanges, so the earliest divergence is confirmed structurally but not empirically for this specific turn.",
+            "Sibling concerns (#88801, #88412 code gaps; #135741 verbatim repetition) are independent failure modes at different boundaries and do not share a runtime weakness with #136018; #135741 shows comp_kind=statement bypassing multi-family routing while #136018 involves a comprehension misclassification."
+          ],
+          "dialogue_history_profile": "full_parent_exchanges.v1",
+          "candidate_concepts": [
+            {
+              "name": "comprehend_text_dispatch_boundary",
+              "definition": "The upstream comprehension function that assigns comp_intent and dispatch path/target before record_bulk_conversation_route executes; when it assigns wordplay instead of satisfiable:self_curriculum, the self_curriculum_directive family is never detected at line 1278 and the turn is misrouted."
+            },
+            {
+              "name": "self_curriculum_intent_classification",
+              "definition": "The specific comprehension-layer classification that must produce dispatch path=satisfiable and target=self_curriculum for learning-target selection requests; failure here prevents family detection regardless of downstream route logic."
+            }
+          ],
+          "candidate_frames": [
+            {
+              "name": "self_curriculum_comprehension_dispatch",
+              "slots": [
+                "sentence",
+                "dispatch_path",
+                "dispatch_target",
+                "expected_path",
+                "expected_target",
+                "passed"
+              ]
+            }
+          ],
+          "failure_kind": "",
+          "lexical_categories": [],
+          "verification_policy": "independent_witness",
+          "teacher_source": "arcangel:qwen4-35b-a3b",
+          "verdict": "ambiguous",
+          "evidence_schema": "teacher_evidence.v1",
+          "candidate_relations": [
+            {
+              "predicate": "assigns_intent_before",
+              "object": "record_bulk_conversation_route",
+              "subject": "comprehend_text"
+            },
+            {
+              "predicate": "gates_family_detection_at_line",
+              "object": "self_curriculum_directive",
+              "subject": "intent == satisfiable:self_curriculum"
+            }
+          ],
+          "dialogue_turn_index": 3,
+          "lesson_key": "llm:conversation_reply-fix_capability:[reply_fix_concern_#136018]_[self_improvement_concern_#39107]_Improve_your_instr",
+          "evidence": [
+            "teacher_construction_replay.py line 1278: family detection for self_curriculum_directive requires intent == 'satisfiable:self_curriculum'; if comprehend_text assigns a different intent, this branch is never reached.",
+            "teacher_construction_replay.py lines 1387-1416: _evaluate_self_curriculum_cases provides the independent Qwen-free replay evaluator that tests comprehend_text dispatch against _SELF_CURRICULUM_HELD_OUT positive cases and _SELF_CURRICULUM_NEGATIVE_CONTROLS negative cases.",
+            "teacher_construction_replay.py line 48: _SELF_CURRICULUM_HELD_OUT is the existing held-out corpus for self-curriculum dispatch validation; its contents were not retrieved but its existence confirms an evaluator boundary is available.",
+            "Concern #135741's trace shows comp_kind=statement with no families detected, confirming it is an independent failure mode (statement bypass) distinct from #136018's comprehension misclassification.",
+            "No tool_findings were supplied in this final exchange to resolve any of the three remaining missing assumptions."
+          ],
+          "missing_assumptions": [
+            "The exact input utterance for concern #136018 is still absent from the supplied evidence across all three exchanges; without it, the comprehension-layer misclassification cannot be replayed or verified against _evaluate_self_curriculum_cases.",
+            "Whether the existing _SELF_CURRICULUM_HELD_OUT test corpus (line 48) already contains a representative utterance for this failure mode or requires a new held-out example.",
+            "Whether the fix surface is in comprehend_text's dispatch logic (adding a pattern for learning-target selection requests) or in a downstream reclassification step — the tool findings confirm the boundary but not the specific code change needed."
+          ],
+          "request_revision": 1,
+          "question_kind": "generalize_reply_fix_capability",
+          "status": "received",
+          "teacher_tier": "llm",
+          "dialogue_history_sha256": "4350ceac46e5d3b46e91d38c5c10de0b9774b98cfbbd8c937fc9e6d4eab846b4",
+          "dialogue_history_failure": "",
+          "candidate_constructions": [],
+          "clarification_propositions": [
+            "Provide the exact input utterance for concern #136018 so it can be replayed through comprehend_text and _evaluate_self_curriculum_cases to confirm the dispatch misclassification and identify the minimal pattern addition.",
+            "Confirm whether the existing _SELF_CURRICULUM_HELD_OUT corpus at line 48 already covers learning-target selection requests or whether a new positive contrast must be added to the held-out set."
+          ]
+        }
+      },
+      {
+        "id": 214985,
+        "type": "TeacherEvidence",
+        "attrs": {
+          "semantic_differences": [
+            "The name contract mandates 'bulk conversational capability' as the candidate name while the instruction prohibits using the broad portfolio label; the Qwen proposal treats the name as a graph-alignment key with narrower details in pattern, but this reconciliation is not independently confirmed by source evidence.",
+            "The Qwen proposal identifies comprehension-layer misclassification as the primary failure, but the tool findings only show the route-layer dispatch logic at line 1278 and the held-out test set at lines 48-60; no direct evidence of the actual comp_intent value for the failed turn is provided."
+          ],
+          "dialogue_history_profile": "full_parent_exchanges.v1",
+          "candidate_concepts": [
+            {
+              "name": "self_curriculum_target_recognition",
+              "definition": "The ability of comprehend_text to assign dispatch.path == 'satisfiable' and dispatch.target == 'self_curriculum' to a user utterance requesting selection of a learning target from unresolved concerns, rather than misclassifying it as wordplay or another intent."
+            },
+            {
+              "name": "compound_consumer_self_curriculum_dispatch",
+              "definition": "The ability of _release_bulk_compound_response to dispatch the self_curriculum_directive family to its designated faculty consumer (conversation_profile_selector) and record an explicit outcome, rather than falling into the generic unsupported fallback at lines 10799-10819."
+            }
+          ],
+          "candidate_frames": [
+            {
+              "name": "bulk_conversation_route_binding",
+              "slots": [
+                "adapter",
+                "message",
+                "comp_intent",
+                "intent_families",
+                "consumer",
+                "enumerated_subtasks",
+                "code_request_clauses"
+              ]
+            }
+          ],
+          "failure_kind": "",
+          "lexical_categories": [],
+          "verification_policy": "independent_witness",
+          "teacher_source": "arcangel:qwen4-35b-a3b",
+          "verdict": "ambiguous",
+          "evidence_schema": "teacher_evidence.v1",
+          "candidate_relations": [
+            {
+              "predicate": "assigns_dispatch",
+              "object": "satisfiable:self_curriculum for learning-target-selection requests",
+              "subject": "comprehend_text"
+            },
+            {
+              "predicate": "dispatches_family_to_consumer",
+              "object": "self_curriculum_directive to conversation_profile_selector when comp_intent matches",
+              "subject": "record_bulk_conversation_route"
+            }
+          ],
+          "dialogue_turn_index": 3,
+          "lesson_key": "llm:bulk_conversational_capability:[reply_fix_concern_#136018]_[self_improvement_concern_#39107]_Improve_your_instr",
+          "evidence": [
+            "record_bulk_conversation_route (line 1278) checks intent == 'satisfiable:self_curriculum' to add the self_curriculum_directive family; if comprehension assigns a different intent (e.g., wordplay), the family is never added and the turn routes to 'other' or 'declarative_assertion'.",
+            "_release_bulk_compound_response (lines 10799-10803) computes unsupported = family_set minus {temporal_relation_query, code_generation_request, arithmetic_question, grounded_multi_step_instruction, conversation_evidence_disagreement}; self_curriculum_directive is not in the handled set and falls into the generic fallback at lines 10816-10819.",
+            "_evaluate_self_curriculum_cases (line 1387) already exists and tests comprehend_text against 11 held-out positive sentences (lines 48-60) and 2 negative controls (lines 61-64), checking dispatch.path == 'satisfiable' and dispatch.target == 'self_curriculum'.",
+            "The held-out set includes near-identical phrasings to the concern's wording (e.g., 'Choose one useful capability from your unresolved concerns.'), but the concern's actual wording is not in the held-out set, so a wording gap is plausible.",
+            "The Qwen proposal's tool findings show the route-layer dispatch logic and the compound consumer's family handling but do not include the actual comprehension output for the failed turn, leaving the primary failure mode identification as an inference rather than a directly observed fact."
+          ],
+          "missing_assumptions": [
+            "No direct evidence of the actual comprehension output (comp_intent value) for the failed self-curriculum turn is provided in the tool findings; the proposal infers wordplay misclassification from the concern description but does not inspect the recorded turn's attrs.",
+            "The Qwen proposal's reconciliation of the name conflict (treating the broad label as a graph-alignment key) is a reasonable interpretation but is not confirmed by an explicit contract specification or independent verification.",
+            "It is unclear whether the self_curriculum_directive family's absence from the compound consumer's handled set (lines 10799-10803) is the intended fix surface for this concern, or whether the concern targets only the comprehension-layer misclassification before the route layer is reached.",
+            "The proposal does not specify whether the existing _evaluate_self_curriculum_cases evaluator (line 1387) already covers the failed turn's wording, or whether new held-out practice variants are needed."
+          ],
+          "request_revision": 1,
+          "question_kind": "generalize_reply_fix_capability",
+          "status": "received",
+          "teacher_tier": "llm",
+          "dialogue_history_sha256": "32ebbbf72ac086ad688f00113776d42669faa200990d86ce38c63ff8eaf952db",
+          "dialogue_history_failure": "",
+          "candidate_constructions": [],
+          "clarification_propositions": [
+            "Which single failure mode should the smallest reusable ability target: comprehension-layer self-curriculum target recognition (fixing comprehend_text's intent assignment), or compound-consumer dispatch coverage for the self_curriculum_directive family (adding a dedicated block in _release_bulk_compound_response)?",
+            "Does the name contract's mandate to use 'bulk conversational capability' as the exact candidate name override the instruction's prohibition on using the broad portfolio label, or should the candidate list remain empty until this conflict is resolved by an explicit contract amendment?"
+          ]
+        }
+      },
+      {
+        "id": 215004,
+        "type": "TeacherEvidence",
+        "attrs": {
+          "semantic_differences": [
+            "The _SELF_CURRICULUM_HELD_OUT corpus (lines 48-60) already contains 11 representative utterances for learning-target selection requests including 'Choose one useful capability from your unresolved concerns' and 'Review your failed turn and decide what to learn next', resolving the second missing assumption; the evaluator exists and has coverage.",
+            "The exact input utterance for concern #136018 remains absent across all four exchanges, so the comprehension-layer misclassification cannot be empirically replayed for this specific turn despite structural confirmation of the boundary.",
+            "Sibling concerns (#88801, #88412 code gaps; #135741 verbatim repetition) are independent failure modes at different boundaries and do not share a runtime weakness with #136018."
+          ],
+          "dialogue_history_profile": "older_exchanges_compacted.v1",
+          "candidate_concepts": [
+            {
+              "name": "comprehend_text_dispatch_boundary",
+              "definition": "The upstream comprehension function that assigns comp_intent and dispatch path/target before record_bulk_conversation_route executes; when it assigns wordplay instead of satisfiable:self_curriculum, the self_curriculum_directive family is never detected at line 1278 and the turn is misrouted."
+            },
+            {
+              "name": "self_curriculum_held_out_evaluator",
+              "definition": "The _evaluate_self_curriculum_cases function at lines 1387-1416 that replays comprehend_text dispatch against _SELF_CURRICULUM_HELD_OUT positive cases (lines 48-60) and _SELF_CURRICULUM_NEGATIVE_CONTROLS (lines 61-64) to verify correct classification."
+            }
+          ],
+          "candidate_frames": [
+            {
+              "name": "self_curriculum_comprehension_dispatch",
+              "slots": [
+                "sentence",
+                "dispatch_path",
+                "dispatch_target",
+                "expected_path",
+                "expected_target",
+                "passed"
+              ]
+            }
+          ],
+          "failure_kind": "",
+          "lexical_categories": [],
+          "verification_policy": "independent_witness",
+          "teacher_source": "arcangel:qwen4-35b-a3b",
+          "verdict": "ambiguous",
+          "evidence_schema": "teacher_evidence.v1",
+          "candidate_relations": [
+            {
+              "predicate": "gates_family_detection_at_line",
+              "object": "self_curriculum_directive",
+              "subject": "intent == satisfiable:self_curriculum"
+            },
+            {
+              "predicate": "validates_dispatch_against",
+              "object": "_SELF_CURRICULUM_HELD_OUT",
+              "subject": "_evaluate_self_curriculum_cases"
+            }
+          ],
+          "dialogue_turn_index": 4,
+          "lesson_key": "llm:conversation_reply-fix_capability:[reply_fix_concern_#136018]_[self_improvement_concern_#39107]_Improve_your_instr",
+          "evidence": [
+            "teacher_construction_replay.py lines 48-60: _SELF_CURRICULUM_HELD_OUT contains 11 positive utterances for learning-target selection including 'Choose one useful capability from your unresolved concerns' and 'Review your failed turn and decide what to learn next'.",
+            "teacher_construction_replay.py lines 61-64: _SELF_CURRICULUM_NEGATIVE_CONTROLS contains 'What is a jabberwock?' and 'Choose a route you are unsure about' as negative controls.",
+            "teacher_construction_replay.py lines 1387-1416: _evaluate_self_curriculum_cases provides the independent Qwen-free replay evaluator that tests comprehend_text dispatch against the held-out corpus.",
+            "teacher_construction_replay.py line 1278: family detection for self_curriculum_directive requires intent == 'satisfiable:self_curriculum'; if comprehend_text assigns a different intent, this branch is never reached.",
+            "The exact input utterance for concern #136018 was not found in any tool_findings output across four exchanges."
+          ],
+          "missing_assumptions": [
+            "The exact input utterance for concern #136018 is still absent from the supplied evidence across all four exchanges; without it, the comprehension-layer misclassification cannot be replayed or verified against _evaluate_self_curriculum_cases for this specific turn.",
+            "Whether the fix surface is in comprehend_text's dispatch logic (adding a pattern for learning-target selection requests) or in a downstream reclassification step — the tool findings confirm the boundary and evaluator but not the specific code change needed."
+          ],
+          "request_revision": 1,
+          "question_kind": "generalize_reply_fix_capability",
+          "status": "received",
+          "teacher_tier": "llm",
+          "dialogue_history_sha256": "a16a1d3be12e340862fbd9c6db21bed88a02e6d5a69e9904864f53bc09b2ee28",
+          "dialogue_history_failure": "",
+          "candidate_constructions": [],
+          "clarification_propositions": [
+            "Provide the exact input utterance for concern #136018 so it can be replayed through comprehend_text and _evaluate_self_curriculum_cases to confirm the dispatch misclassification and identify the minimal pattern addition.",
+            "Inspect comprehend_text's dispatch logic to determine whether the fix requires adding a new pattern for learning-target selection requests or modifying an existing wordplay classification rule."
+          ]
+        }
+      }
+    ],
+    "LessonCandidate": [],
+    "LessonReplay": [],
+    "LearnedInstructionConstruction": [],
+    "SelfCurriculumSelection": [
+      {
+        "id": 214868,
+        "type": "SelfCurriculumSelection",
+        "attrs": {
+          "selected_evaluation_dimension": null,
+          "selected_kinds": [
+            "reply_fix"
+          ],
+          "selected_relevance": [
+            {
+              "family": "reply_fix",
+              "concern_id": 136018,
+              "capability_label": "reply_fix",
+              "relevance_score": 0.0513
+            }
+          ],
+          "selected_task_dialogue_required": false,
+          "selected_concern_ids": [
+            136018
+          ],
+          "selection_strategy": "graph_priority_and_family_diversity_with_framing_relevance",
+          "selected_evaluation_batch_id": null,
+          "selection_policy": "deduplicated_diverse_open_conversation_concerns",
+          "selected_task_dialogue_turns": 0,
+          "teacher_dispatch_contract": "jabberwock_selection_to_teacher.v1",
+          "status": "selected",
+          "selected_evaluation_checkpoint_sha256": null,
+          "operation": "select_curriculum_concern_from_reflective_learning_request",
+          "selected_count": 1,
+          "selection_framing": "Choose your next conversation capability from your open dialogue gaps. Your primary goal is broad conversational ability, including complete multi-part turns and follow-ups. From your own graph, prefer a reusable capability or composition that could improve several distinct failed families; state the expected transfer and what would disconfirm it. Choose a narrow gap only when you judge it to be the best building block toward that broader goal.",
+          "teacher_request_minted": true
+        }
+      }
+    ],
+    "IndependentConstructionReplayWitness": []
+  },
+  "teacher_requests": [
+    {
+      "status": "completed",
+      "origin": "jabberwock_selected_conversation_curriculum",
+      "question_kind": "generalize_reply_fix_capability",
+      "question_predicate": "conversation reply-fix capability",
+      "evaluation_dimension": null,
+      "teacher_tier": "llm",
+      "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+      "id": 214875
+    },
+    {
+      "status": "completed",
+      "origin": "standing_concern",
+      "question_kind": "generalize_reply_fix_capability",
+      "question_predicate": "bulk conversational capability",
+      "evaluation_dimension": null,
+      "teacher_tier": "llm",
+      "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+      "id": 214882
+    },
+    {
+      "status": "completed",
+      "origin": "jabberwock_selected_conversation_curriculum",
+      "question_kind": "generalize_reply_fix_capability",
+      "question_predicate": "conversation reply-fix capability",
+      "evaluation_dimension": null,
+      "teacher_tier": "llm",
+      "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+      "id": 214903
+    },
+    {
+      "status": "completed",
+      "origin": "standing_concern",
+      "question_kind": "generalize_reply_fix_capability",
+      "question_predicate": "bulk conversational capability",
+      "evaluation_dimension": null,
+      "teacher_tier": "llm",
+      "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+      "id": 214923
+    },
+    {
+      "status": "completed",
+      "origin": "jabberwock_selected_conversation_curriculum",
+      "question_kind": "generalize_reply_fix_capability",
+      "question_predicate": "conversation reply-fix capability",
+      "evaluation_dimension": null,
+      "teacher_tier": "llm",
+      "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+      "id": 214944
+    },
+    {
+      "status": "completed",
+      "origin": "standing_concern",
+      "question_kind": "generalize_reply_fix_capability",
+      "question_predicate": "bulk conversational capability",
+      "evaluation_dimension": null,
+      "teacher_tier": "llm",
+      "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+      "id": 214966
+    },
+    {
+      "status": "completed",
+      "origin": "jabberwock_selected_conversation_curriculum",
+      "question_kind": "generalize_reply_fix_capability",
+      "question_predicate": "conversation reply-fix capability",
+      "evaluation_dimension": null,
+      "teacher_tier": "llm",
+      "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+      "id": 214982
+    }
+  ],
+  "lessons": [],
+  "replays": [],
+  "constructions": [],
+  "new_selections": [
+    {
+      "status": "selected",
+      "selected_concern_ids": [
+        136018
+      ],
+      "selected_evaluation_dimension": null,
+      "selected_kinds": [
+        "reply_fix"
+      ],
+      "selection_framing": "Choose your next conversation capability from your open dialogue gaps. Your primary goal is broad conversational ability, including complete multi-part turns and follow-ups. From your own graph, prefer a reusable capability or composition that could improve several distinct failed families; state the expected transfer and what would disconfirm it. Choose a narrow gap only when you judge it to be the best building block toward that broader goal.",
+      "id": 214868
+    }
+  ],
+  "target_concern_selected": true,
+  "single_concern_selection": true,
+  "request_targets": [
+    {
+      "id": 214875,
+      "mentioned_concern_ids": [
+        39107,
+        136018
+      ]
+    },
+    {
+      "id": 214882,
+      "mentioned_concern_ids": [
+        39107,
+        136018
+      ]
+    },
+    {
+      "id": 214903,
+      "mentioned_concern_ids": [
+        39107,
+        136018
+      ]
+    },
+    {
+      "id": 214923,
+      "mentioned_concern_ids": [
+        39107,
+        136018
+      ]
+    },
+    {
+      "id": 214944,
+      "mentioned_concern_ids": [
+        39107,
+        136018
+      ]
+    },
+    {
+      "id": 214966,
+      "mentioned_concern_ids": [
+        39107,
+        136018
+      ]
+    },
+    {
+      "id": 214982,
+      "mentioned_concern_ids": [
+        39107,
+        136018
+      ]
+    }
+  ]
+}

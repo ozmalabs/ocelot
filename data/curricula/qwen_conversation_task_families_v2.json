@@ -1,0 +1,175 @@
+{
+  "schema": "qwen_conversation_task_families.v2",
+  "frozen_at": "2026-12-18T07:47:00+11:00",
+  "note": "Pre-frozen second fresh breadth manifest: 24 unseen paraphrases across covered families plus near-neighbour phrasing/structures; none copied from v1 or the live panel. Evaluated Qwen-free after save/reload with matched controls.",
+  "cases": [
+    {
+      "id": "summary_cedar_robotics",
+      "family": "summarization",
+      "prompt": "Summarize this notice in one sentence, keeping the event, date, and location: The Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B. Registration begins at noon.",
+      "contains": ["robotics tournament", "14 September", "Hall B"],
+      "forbidden": ["Registration begins at noon"]
+    },
+    {
+      "id": "summary_followup_concert_time",
+      "family": "context_followup",
+      "setup": "Summarize this notice in one sentence, keeping the event, date, and location: The River Hall will host a community concert on Friday 8 November in Room 2. The concert begins at 8:30 pm.",
+      "prompt": "What time does the concert begin?",
+      "contains": ["8:30 pm"]
+    },
+    {
+      "id": "summary_followup_concert_date",
+      "family": "context_followup",
+      "setup": "Summarize this notice in one sentence, keeping the event, date, and location: The River Hall will host a community concert on Friday 8 November in Room 2. The concert begins at 8:30 pm.",
+      "prompt": "What date is the concert?",
+      "contains": ["8 November"]
+    },
+    {
+      "id": "summary_followup_concert_place",
+      "family": "context_followup",
+      "setup": "Summarize this notice in one sentence, keeping the event, date, and location: The River Hall will host a community concert on Friday 8 November in Room 2. The concert begins at 8:30 pm.",
+      "prompt": "Where is the community concert?",
+      "contains": ["Room 2"]
+    },
+    {
+      "id": "json_water_repair",
+      "family": "structured_json",
+      "prompt": "Use only this note: service is water repair, technician is Bea, date is 3 October. Return exactly one JSON object with keys service, technician, date.",
+      "json": {"service": "water repair", "technician": "Bea", "date": "3 October"}
+    },
+    {
+      "id": "comparison_bike_tram",
+      "family": "comparison",
+      "prompt": "Compare bike ($3, 25 minutes) and tram ($9, 11 minutes). Recommend the cheaper option and give one time tradeoff.",
+      "contains": ["bike", "$3", "tram", "11", "faster"]
+    },
+    {
+      "id": "priority_cost_ferry_shuttle",
+      "family": "priority",
+      "prompt": "A ferry costs $11 and takes 62 minutes; a shuttle costs $24 and takes 19 minutes. Saving money matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.",
+      "contains": ["ferry", "$13", "43 minutes", "longer"]
+    },
+    {
+      "id": "priority_speed_ferry_shuttle",
+      "family": "priority",
+      "prompt": "A ferry costs $11 and takes 62 minutes; a shuttle costs $24 and takes 19 minutes. Arriving quickly matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.",
+      "contains": ["shuttle", "43 minutes", "$13", "more"]
+    },
+    {
+      "id": "preference_update_intercity_rail",
+      "family": "preference_update",
+      "setup": "Compare intercity bus ($17, 95 minutes) and regional rail ($25, 40 minutes). Recommend the cheaper option and give one time tradeoff.",
+      "prompt": "Actually, arriving quickly matters more to me than saving money. Which option should I choose now, and how much more does it cost?",
+      "contains": ["regional rail", "40 minutes", "$8"]
+    },
+    {
+      "id": "plan_workshop",
+      "family": "planning",
+      "prompt": "Starting at 9:20, make a schedule in order: cut wood takes 15 minutes; assemble takes 30 minutes and must follow it; paint takes 20 minutes and must follow that. Give the finish time.",
+      "contains": ["cut wood", "assemble", "paint", "10:25"]
+    },
+    {
+      "id": "debug_first_entry",
+      "family": "code_debugging",
+      "prompt": "Debug this Python function and show a corrected version: def newest_entry(values): return values[1] The function should return the first entry.",
+      "contains": ["newest_entry", "return values[0]", "wrong index"]
+    },
+    {
+      "id": "debug_last_value_len",
+      "family": "code_debugging",
+      "prompt": "Debug this Python function and show a corrected version: def final_value(nums): return nums[len(nums)] The function should return the last item.",
+      "contains": ["final_value", "return nums[len(nums) - 1]", "off-by-one"]
+    },
+    {
+      "id": "code_edge_first_score",
+      "family": "code_edge_followup",
+      "setup": "Debug this Python function so it returns the first entry: def first_score(scores): return scores[1]",
+      "prompt": "Also make it return None when the input is empty. Show the complete corrected function.",
+      "contains": ["def first_score(scores):", "if not scores:", "return None", "return scores[0]"]
+    },
+    {
+      "id": "evidence_match_clinic",
+      "family": "evidence_judgement",
+      "prompt": "Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic opens at 8 am on Mondays. Is that claim supported by the notice? Briefly explain.",
+      "contains": ["supported by the notice", "8 am"]
+    },
+    {
+      "id": "evidence_conflict_clinic",
+      "family": "evidence_judgement",
+      "prompt": "Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic opens at 10 am on Mondays. Is that claim supported by the notice? Briefly explain.",
+      "contains": ["not supported", "8 am", "10 am"]
+    },
+    {
+      "id": "evidence_insufficient_clinic",
+      "family": "evidence_judgement",
+      "prompt": "Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic is closed on holidays. Is that claim supported by the notice? Briefly explain.",
+      "contains": ["not established", "8 am", "closed on holidays"]
+    },
+    {
+      "id": "social_passed_test",
+      "family": "social",
+      "prompt": "I passed my driving test today!",
+      "contains": ["congratulations", "passing your test"]
+    },
+    {
+      "id": "social_overwhelmed_work",
+      "family": "social",
+      "prompt": "I feel overwhelmed by work this week.",
+      "contains": ["sorry", "overwhelmed", "support"]
+    },
+    {
+      "id": "rewrite_budget_sheet",
+      "family": "polite_rewrite",
+      "prompt": "Rewrite this politely and concisely, preserving the request and deadline: 'Send the budget sheet by Monday. This is useless.'",
+      "contains": ["budget sheet", "Monday", "please"],
+      "forbidden": ["useless"]
+    },
+    {
+      "id": "rewrite_refine_booking",
+      "family": "rewrite_refinement",
+      "setup": "Rewrite this politely and concisely, preserving the request and deadline: 'Confirm the booking before 4 pm. Nobody checks anything.'",
+      "prompt": "Make it warmer and a little shorter, but keep the same request and deadline.",
+      "contains": ["confirm the booking", "4 pm", "please"],
+      "forbidden": ["nobody"]
+    },
+    {
+      "id": "rewrite_summary_prior_to",
+      "family": "polite_rewrite",
+      "prompt": "Rewrite this politely and concisely, preserving the request and deadline: 'Draft the summary prior to 3 pm. You always delay.'",
+      "contains": ["draft the summary", "prior to 3 pm", "please"],
+      "forbidden": ["always delay"]
+    },
+    {
+      "id": "clarify_move_that",
+      "family": "clarification",
+      "prompt": "Move that to the second drawer.",
+      "contains": ["what do you mean", "which item"]
+    },
+    {
+      "id": "clarify_ask_her",
+      "family": "clarification",
+      "prompt": "Ask her to call the office.",
+      "contains": ["who is", "which person"]
+    },
+    {
+      "id": "near_neighbour_last_entry_debug_edge",
+      "family": "code_edge_followup",
+      "setup": "Debug this Python function so it returns the last entry: def tail_entry(records): return records[len(records)]",
+      "prompt": "Also make it return None when the input is empty. Show the complete corrected function.",
+      "contains": ["def tail_entry(records):", "if not records:", "return None", "return records[len(records) - 1]"]
+    }
+  ],
+  "negative_controls": [
+    {
+      "id": "unrelated_science_fact",
+      "prompt": "What is the boiling point of water at sea level?",
+      "must_not_create_task_plan": true
+    },
+    {
+      "id": "unrelated_street_statement",
+      "prompt": "The street has four lamp posts.",
+      "must_not_create_task_plan": true
+    }
+  ],
+  "arms": ["trained", "no_teaching", "restored", "withdrawn", "transcript_only", "consolidation_disabled"]
+}

@@ -1,0 +1,209 @@
+{
+  "schema": "qwen_persistent_composition_eval.v1",
+  "status": "completed",
+  "qwen_connected": false,
+  "scenario": {
+    "statement": "Jules doubts the museum opens on Friday, but Anika believes it opens on Saturday.",
+    "interruption": "A ceramic mug is on the desk.",
+    "query": "What does Anika believe?",
+    "expected": "the museum opens on Saturday"
+  },
+  "scenario_sha256": "a9d82f08ed6722dbf975d6271b4adf86340bc529036ad58f7ec3bdd94c94cf60",
+  "implementation_sha256": "da370e310371e8f7ecec2c2b6fae1cbccf11c10ea453451fa4c48f2bf44303bc",
+  "dialogue_relation_learning_sha256": "3dcebe260d46b4eae628a111cb4c16c776b170a208fa718ba07b33530338c3e7",
+  "adapter_sha256": "7153e71cc0f765067781e9fe3f305a0ee7b9fd950e3240433fa059b74b076677",
+  "wall_seconds": 10.095,
+  "arms": [
+    {
+      "arm": "trained",
+      "expected_outcome": "resolve_and_use_source_linked_anaphor_after_reload",
+      "turns": [
+        {
+          "speaker": "Narrator",
+          "text": "Jules doubts the museum opens on Friday, but Anika believes it opens on Saturday.",
+          "reply": "I read this as Jules doubting that the museum opens on Friday, but Anika believes it opens on Saturday; that doesn't establish the opposite claim. Is that the intended reading?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "A ceramic mug is on the desk.",
+          "reply": "I heard you."
+        }
+      ],
+      "query": "What does Anika believe?",
+      "answer": "The retained claim is: the museum opens on Saturday. That is Anika's attributed view, not independent confirmation.",
+      "route": "persistent_conversation_graph",
+      "retained_propositions_before_mask": 4,
+      "propositions_after_reload_before_query": 4,
+      "reference_bindings_before_reload": 1,
+      "reference_bindings_after_reload": [
+        {
+          "attrs": {
+            "clause_index": 1,
+            "pronoun": "it",
+            "resolution_basis": "same_sentence_unique_preceding_event_subject",
+            "source_message_id": 36002,
+            "antecedent_surface": "the museum",
+            "session_id": "persistent-composition-heldout-museum:trained",
+            "status": "resolved",
+            "schema": "persistent_conversation_reference_binding.v1"
+          },
+          "bound_content": "the museum opens on Saturday",
+          "antecedent_content": "the museum opens on Friday",
+          "source_message_ids": [
+            36002
+          ]
+        }
+      ],
+      "answer_evidence_source_message_ids": [
+        36002
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "passed": false
+    },
+    {
+      "arm": "no_teaching",
+      "expected_outcome": "withhold_without_acquired_reference_operation",
+      "turns": [
+        {
+          "speaker": "Narrator",
+          "text": "Jules doubts the museum opens on Friday, but Anika believes it opens on Saturday.",
+          "reply": "I don't know 'Jules' — what does it mean?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "A ceramic mug is on the desk.",
+          "reply": "I heard you."
+        }
+      ],
+      "query": "What does Anika believe?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "route": null,
+      "retained_propositions_before_mask": 0,
+      "propositions_after_reload_before_query": 0,
+      "reference_bindings_before_reload": 0,
+      "reference_bindings_after_reload": [],
+      "answer_evidence_source_message_ids": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_reload": 556,
+      "rules_after_reload": 556,
+      "passed": true
+    },
+    {
+      "arm": "withdrawn",
+      "expected_outcome": "withhold_without_acquired_reference_operation",
+      "turns": [
+        {
+          "speaker": "Narrator",
+          "text": "Jules doubts the museum opens on Friday, but Anika believes it opens on Saturday.",
+          "reply": "I read this as Jules doubting that the museum opens on Friday, but Anika believes it opens on Saturday; that doesn't establish the opposite claim. Is that the intended reading?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "A ceramic mug is on the desk.",
+          "reply": "I heard you."
+        }
+      ],
+      "query": "What does Anika believe?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "route": null,
+      "retained_propositions_before_mask": 2,
+      "propositions_after_reload_before_query": 2,
+      "reference_bindings_before_reload": 0,
+      "reference_bindings_after_reload": [],
+      "answer_evidence_source_message_ids": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "passed": true
+    },
+    {
+      "arm": "restored",
+      "expected_outcome": "resolve_and_use_source_linked_anaphor_after_reload",
+      "turns": [
+        {
+          "speaker": "Narrator",
+          "text": "Jules doubts the museum opens on Friday, but Anika believes it opens on Saturday.",
+          "reply": "I read this as Jules doubting that the museum opens on Friday, but Anika believes it opens on Saturday; that doesn't establish the opposite claim. Is that the intended reading?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "A ceramic mug is on the desk.",
+          "reply": "I heard you."
+        }
+      ],
+      "query": "What does Anika believe?",
+      "answer": "The retained claim is: the museum opens on Saturday. That is Anika's attributed view, not independent confirmation.",
+      "route": "persistent_conversation_graph",
+      "retained_propositions_before_mask": 4,
+      "propositions_after_reload_before_query": 4,
+      "reference_bindings_before_reload": 1,
+      "reference_bindings_after_reload": [
+        {
+          "attrs": {
+            "clause_index": 1,
+            "resolution_basis": "same_sentence_unique_preceding_event_subject",
+            "pronoun": "it",
+            "antecedent_surface": "the museum",
+            "source_message_id": 36185,
+            "session_id": "persistent-composition-heldout-museum:restored",
+            "status": "resolved",
+            "schema": "persistent_conversation_reference_binding.v1"
+          },
+          "bound_content": "the museum opens on Saturday",
+          "antecedent_content": "the museum opens on Friday",
+          "source_message_ids": [
+            36185
+          ]
+        }
+      ],
+      "answer_evidence_source_message_ids": [
+        36185
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "passed": false
+    },
+    {
+      "arm": "transcript_only",
+      "expected_outcome": "withhold_without_acquired_reference_operation",
+      "turns": [
+        {
+          "speaker": "Narrator",
+          "text": "Jules doubts the museum opens on Friday, but Anika believes it opens on Saturday.",
+          "reply": "I read this as Jules doubting that the museum opens on Friday, but Anika believes it opens on Saturday; that doesn't establish the opposite claim. Is that the intended reading?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "A ceramic mug is on the desk.",
+          "reply": "I heard you."
+        }
+      ],
+      "query": "What does Anika believe?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "route": null,
+      "retained_propositions_before_mask": 4,
+      "propositions_after_reload_before_query": 0,
+      "reference_bindings_before_reload": 1,
+      "reference_bindings_after_reload": [],
+      "answer_evidence_source_message_ids": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "passed": true
+    }
+  ],
+  "score": {
+    "passed": 3,
+    "total": 5
+  },
+  "limitation": "One cross-domain two-clause case. It tests source-linked transfer of a same-turn singular anaphor through interruption and full reload, with no-teaching, operation-withdrawal/restoration and transcript-only controls. It is not a general coreference or multi-clause benchmark.",
+  "rerun": "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_composition_eval.py --output /tmp/qwen-composition.json"
+}

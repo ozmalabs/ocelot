@@ -1,0 +1,307 @@
+{
+  "schema": "qwen_productive_grammar_eval.v10",
+  "frozen_before_run": true,
+  "supersedes": "qwen_productive_grammar_eval_v9.json",
+  "reason": "New held-out names and propositions frozen after the unresolved-parse neutral receipt change; Qwen disconnected.",
+  "groups": [
+    {
+      "id": "participant_roles",
+      "cases": [
+        {
+          "id": "v10_1_1",
+          "text": "Brena doubts that the willow lantern chipped during travel.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Brena",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reply_contains": [
+            "Brena doubting",
+            "doesn't establish the opposite claim"
+          ]
+        },
+        {
+          "id": "v10_1_2",
+          "text": "We believe that the granite arch creaked at dusk.",
+          "expected_stance": "belief",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "We",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "group believing",
+            "not independent confirmation"
+          ]
+        },
+        {
+          "id": "v10_1_3",
+          "text": "Olan said that Hadi denies that the bell stopped at noon.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Olan",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Hadi",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Olan said that Hadi denies"
+          ]
+        },
+        {
+          "id": "v10_1_4",
+          "text": "Tavi denies that the glass jar cracked in summer.",
+          "expected_stance": "denial",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Tavi",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Tavi denying",
+            "What evidence supports that denial"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "modifier_composition",
+      "cases": [
+        {
+          "id": "v10_2_1",
+          "text": "Suni seriously doubts that the linen awning rattled through rain.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Suni",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Suni seriously doubting"
+          ]
+        },
+        {
+          "id": "v10_2_2",
+          "text": "Suni slightly doubts that the linen awning rattled through rain.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Suni",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "low"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Suni slightly doubting"
+          ]
+        },
+        {
+          "id": "v10_2_3",
+          "text": "Leda sometimes doubts that the granite arch creaked at dusk.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Leda",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "frequency": "sometimes"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Leda sometimes doubting"
+          ]
+        },
+        {
+          "id": "v10_2_4",
+          "text": "Aven cannot yet confirm that the linen awning rattled through rain.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Aven",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "temporal": "not_yet"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Aven cannot yet confirm",
+            "truth remains open"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nested_scope",
+      "cases": [
+        {
+          "id": "v10_3_1",
+          "text": "Apparently, Olan belieOlan Hadi no longer doubts that the blue kettle spilled on the stove.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "operator": "apparent"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Olan",
+              "commitment": "belief"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Hadi",
+              "commitment": "cessation",
+              "semantic_effect": {
+                "temporal": "cessation",
+                "replacement_attitude": "unspecified"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Apparently, Olan belieOlan that Hadi's earlier doubt",
+            "replacement attitude is unspecified"
+          ]
+        },
+        {
+          "id": "v10_3_2",
+          "text": "Olan said that Tavi denies that the valley bridge swayed in gusts.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Olan",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Tavi",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Olan said that Tavi denies"
+          ]
+        },
+        {
+          "id": "v10_3_3",
+          "text": "Leda reportedly belieOlan that the paper screen fluttered near the window.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reportative",
+              "commitment": "reported_speech"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Leda",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "Reportedly, Leda belieOlan"
+          ]
+        },
+        {
+          "id": "v10_3_4",
+          "text": "Frankly, Brena seriously doubts that the maple desk shifted beside the atrium.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "content_effect": "none"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Brena",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Brena seriously doubting"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_repair",
+      "episodes": [
+        {
+          "id": "v10_4_1",
+          "speaker": "GuideA",
+          "initial": "Brena doubts that the granite arch creaked at dusk.",
+          "other_speaker": "PeerA",
+          "other_claim": "Tavi denies that the granite arch creaked at dusk.",
+          "correction": "Correction: Tavi belieOlan that the granite arch creaked at dusk.",
+          "expected_old_holder": "Brena",
+          "expected_new_holder": "Tavi",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "v10_4_2",
+          "speaker": "GuideB",
+          "initial": "Hadi denies that the willow lantern chipped during travel.",
+          "other_speaker": "PeerB",
+          "other_claim": "Leda doubts that the willow lantern chipped during travel.",
+          "correction": "Correction: Hadi belieOlan that the willow lantern chipped during travel.",
+          "expected_old_holder": "Hadi",
+          "expected_new_holder": "Hadi",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "v10_4_3",
+          "speaker": "GuideC",
+          "initial": "Olan said that Aven doubts the bell stopped at noon.",
+          "other_speaker": "PeerC",
+          "other_claim": "Suni belieOlan that the bell stopped at noon.",
+          "correction": "Correction: Olan said that Aven denies the bell stopped at noon.",
+          "expected_old_holder": "Aven",
+          "expected_new_holder": "Aven",
+          "expected_new_commitment": "denial"
+        },
+        {
+          "id": "v10_4_4",
+          "speaker": "GuideD",
+          "initial": "Tavi belieOlan that the maple desk shifted beside the atrium.",
+          "other_speaker": "PeerD",
+          "other_claim": "Hadi denies that the maple desk shifted beside the atrium.",
+          "correction": "Actually, Brena denies that the maple desk shifted beside the atrium.",
+          "expected_old_holder": "Tavi",
+          "expected_new_holder": "Brena",
+          "expected_new_commitment": "denial"
+        }
+      ]
+    }
+  ]
+}

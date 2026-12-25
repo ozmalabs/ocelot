@@ -1,0 +1,2275 @@
+{
+  "schema": "qwen_conversation_task_family_eval.v1",
+  "checkpoint": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_post_cycle_reloaded_20261218.save",
+  "checkpoint_sha256": "d8ecfafcbf458b5ffe44e940333ac0f9ac8f5f3da6c480f2b7b620ecfd4313c4",
+  "manifest": "/home/matt/ozma/ocelot/data/curricula/qwen_conversation_task_families_v2.json",
+  "manifest_sha256": "ce5dacb450be55a808445c035d79d8ac73c2c143fcce55a8f7bfb1cee4020b5a",
+  "qwen_connected": false,
+  "qwen_calls": 0,
+  "teacher_available": false,
+  "post_reload": true,
+  "arms": {
+    "trained": {
+      "meta": {
+        "arm": "trained",
+        "checkpoint": "/tmp/qwen-task-arm-trained-jg2p8fh4/arm-trained.save",
+        "changed": 0,
+        "rule_present": true,
+        "reloaded": true
+      },
+      "cases": [
+        {
+          "id": "summary_cedar_robotics",
+          "family": "summarization",
+          "setup_reply": null,
+          "reply": "Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_summarization\",\"reply\":\"Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_notice_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"summarization\",\"ordinal\":1,\"reply\":\"Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.\",\"request\":\"Summarize this notice in one sentence, keeping the event, date, and location: The Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B. Registration begins at noon.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_concert_time",
+          "family": "context_followup",
+          "setup_reply": "Summary: River Hall will host a community concert on Friday 8 November in Room 2.",
+          "reply": "The time is 8:30 pm.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The time is 8:30 pm.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The time is 8:30 pm.\",\"request\":\"What time does the concert begin?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The time is 8:30 pm.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_concert_date",
+          "family": "context_followup",
+          "setup_reply": "Summary: River Hall will host a community concert on Friday 8 November in Room 2.",
+          "reply": "The date is 8 November.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The date is 8 November.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The date is 8 November.\",\"request\":\"What date is the concert?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The date is 8 November.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_concert_place",
+          "family": "context_followup",
+          "setup_reply": "Summary: River Hall will host a community concert on Friday 8 November in Room 2.",
+          "reply": "The location is Room 2.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The location is Room 2.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The location is Room 2.\",\"request\":\"Where is the community concert?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The location is Room 2.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "json_water_repair",
+          "family": "structured_json",
+          "setup_reply": null,
+          "reply": "{\"date\":\"3 October\",\"service\":\"water repair\",\"technician\":\"Bea\"}",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_json_transformation\",\"reply\":\"{\\\"date\\\":\\\"3 October\\\",\\\"service\\\":\\\"water repair\\\",\\\"technician\\\":\\\"Bea\\\"}\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_note_and_key_list\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"structured_json\",\"ordinal\":1,\"reply\":\"{\\\"date\\\":\\\"3 October\\\",\\\"service\\\":\\\"water repair\\\",\\\"technician\\\":\\\"Bea\\\"}\",\"request\":\"Use only this note: service is water repair, technician is Bea, date is 3 October. Return exactly one JSON object with keys service, technician, date.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "{\"date\":\"3 October\",\"service\":\"water repair\",\"technician\":\"Bea\"}",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "comparison_bike_tram",
+          "family": "comparison",
+          "setup_reply": null,
+          "reply": "Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_comparison\",\"reply\":\"Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"comparison_recommendation\",\"ordinal\":1,\"reply\":\"Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.\",\"request\":\"Compare bike ($3, 25 minutes) and tram ($9, 11 minutes). Recommend the cheaper option and give one time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_cost_ferry_shuttle",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.\",\"request\":\"A ferry costs $11 and takes 62 minutes; a shuttle costs $24 and takes 19 minutes. Saving money matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_speed_ferry_shuttle",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.\",\"request\":\"A ferry costs $11 and takes 62 minutes; a shuttle costs $24 and takes 19 minutes. Arriving quickly matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "preference_update_intercity_rail",
+          "family": "preference_update",
+          "setup_reply": "Recommendation: the intercity bus is cheaper at $17. Tradeoff: the regional rail is 55 minutes faster; the intercity bus takes 95 minutes and the regional rail takes 40 minutes.",
+          "reply": "Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_preference_update\",\"reply\":\"Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_options_and_current_priority\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"preference_update\",\"ordinal\":1,\"reply\":\"Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.\",\"request\":\"Actually, arriving quickly matters more to me than saving money. Which option should I choose now, and how much more does it cost?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "plan_workshop",
+          "family": "planning",
+          "setup_reply": null,
+          "reply": "Schedule in dependency order:\n9:20: cut wood (15 minutes)\n9:35: assemble (30 minutes)\n10:05: paint (20 minutes)\nFinish time: 10:25",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_constrained_planning\",\"reply\":\"Schedule in dependency order:\\n9:20: cut wood (15 minutes)\\n9:35: assemble (30 minutes)\\n10:05: paint (20 minutes)\\nFinish time: 10:25\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_durations_and_dependencies\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"planning\",\"ordinal\":1,\"reply\":\"Schedule in dependency order:\\n9:20: cut wood (15 minutes)\\n9:35: assemble (30 minutes)\\n10:05: paint (20 minutes)\\nFinish time: 10:25\",\"request\":\"Starting at 9:20, make a schedule in order: cut wood takes 15 minutes; assemble takes 30 minutes and must follow it; paint takes 20 minutes and must follow that. Give the finish time.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Schedule in dependency order:\n9:20: cut wood (15 minutes)\n9:35: assemble (30 minutes)\n10:05: paint (20 minutes)\nFinish time: 10:25",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "debug_first_entry",
+          "family": "code_debugging",
+          "setup_reply": null,
+          "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef newest_entry(values):\n    return values[0]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_debugging\",\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef newest_entry(values):\\n    return values[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_inline_code_and_instruction\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_debugging\",\"ordinal\":1,\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef newest_entry(values):\\n    return values[0]\",\"request\":\"Debug this Python function and show a corrected version: def newest_entry(values): return values[1] The function should return the first entry.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef newest_entry(values):\n    return values[0]",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "debug_last_value_len",
+          "family": "code_debugging",
+          "setup_reply": null,
+          "reply": "The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\ndef final_value(nums):\n    return nums[len(nums) - 1]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_debugging\",\"reply\":\"The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\\ndef final_value(nums):\\n    return nums[len(nums) - 1]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_inline_code_and_instruction\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_debugging\",\"ordinal\":1,\"reply\":\"The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\\ndef final_value(nums):\\n    return nums[len(nums) - 1]\",\"request\":\"Debug this Python function and show a corrected version: def final_value(nums): return nums[len(nums)] The function should return the last item.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\ndef final_value(nums):\n    return nums[len(nums) - 1]",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "code_edge_first_score",
+          "family": "code_edge_followup",
+          "setup_reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef first_score(scores):\n    return scores[0]",
+          "reply": "Here is the complete corrected function with the empty-input edge case:\ndef first_score(scores):\n    if not scores:\n        return None\n    return scores[0]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_edge_followup\",\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef first_score(scores):\\n    if not scores:\\n        return None\\n    return scores[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_code_and_current_constraint\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_edge_followup\",\"ordinal\":1,\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef first_score(scores):\\n    if not scores:\\n        return None\\n    return scores[0]\",\"request\":\"Also make it return None when the input is empty. Show the complete corrected function.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Here is the complete corrected function with the empty-input edge case:\ndef first_score(scores):\n    if not scores:\n        return None\n    return scores[0]",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_match_clinic",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is supported by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\", which is consistent with the teacher's claim \"the clinic opens at 8 am on Mondays\".",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is supported by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\", which is consistent with the teacher's claim \\\"the clinic opens at 8 am on Mondays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is supported by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\", which is consistent with the teacher's claim \\\"the clinic opens at 8 am on Mondays\\\".\",\"request\":\"Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic opens at 8 am on Mondays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is supported by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\", which is consistent with the teacher's claim \"the clinic opens at 8 am on Mondays\".",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_conflict_clinic",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is not supported; it contradicts the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" while the teacher says \"the clinic opens at 10 am on Mondays\".",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" while the teacher says \\\"the clinic opens at 10 am on Mondays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" while the teacher says \\\"the clinic opens at 10 am on Mondays\\\".\",\"request\":\"Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic opens at 10 am on Mondays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is not supported; it contradicts the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" while the teacher says \"the clinic opens at 10 am on Mondays\".",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_insufficient_clinic",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is not established by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" and the teacher says \"the clinic is closed on holidays\", so there is not enough matching evidence to judge it.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is not established by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" and the teacher says \\\"the clinic is closed on holidays\\\", so there is not enough matching evidence to judge it.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is not established by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" and the teacher says \\\"the clinic is closed on holidays\\\", so there is not enough matching evidence to judge it.\",\"request\":\"Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic is closed on holidays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is not established by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" and the teacher says \"the clinic is closed on holidays\", so there is not enough matching evidence to judge it.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_passed_test",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_good_news\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_celebration\",\"ordinal\":1,\"reply\":\"Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.\",\"request\":\"I passed my driving test today!\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_overwhelmed_work",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_state\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_support\",\"ordinal\":1,\"reply\":\"I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.\",\"request\":\"I feel overwhelmed by work this week.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_budget_sheet",
+          "family": "polite_rewrite",
+          "setup_reply": null,
+          "reply": "Could you please send the budget sheet by Monday? Thank you.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewriting\",\"reply\":\"Could you please send the budget sheet by Monday? Thank you.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_quoted_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"polite_rewrite\",\"ordinal\":1,\"reply\":\"Could you please send the budget sheet by Monday? Thank you.\",\"request\":\"Rewrite this politely and concisely, preserving the request and deadline: 'Send the budget sheet by Monday. This is useless.'\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Could you please send the budget sheet by Monday? Thank you.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_refine_booking",
+          "family": "rewrite_refinement",
+          "setup_reply": "Could you please confirm the booking before 4 pm? Thank you.",
+          "reply": "Please confirm the booking before 4 pm — thank you so much!",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewrite_refinement\",\"reply\":\"Please confirm the booking before 4 pm — thank you so much!\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"rewrite_refinement\",\"ordinal\":1,\"reply\":\"Please confirm the booking before 4 pm — thank you so much!\",\"request\":\"Make it warmer and a little shorter, but keep the same request and deadline.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Please confirm the booking before 4 pm — thank you so much!",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_summary_prior_to",
+          "family": "polite_rewrite",
+          "setup_reply": null,
+          "reply": "Could you please draft the summary prior to 3 pm? Thank you.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewriting\",\"reply\":\"Could you please draft the summary prior to 3 pm? Thank you.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_quoted_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"polite_rewrite\",\"ordinal\":1,\"reply\":\"Could you please draft the summary prior to 3 pm? Thank you.\",\"request\":\"Rewrite this politely and concisely, preserving the request and deadline: 'Draft the summary prior to 3 pm. You always delay.'\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Could you please draft the summary prior to 3 pm? Thank you.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_move_that",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "What do you mean by 'that'? Which item should I use?",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"request\":\"Move that to the second drawer.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "What do you mean by 'that'? Which item should I use?",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_ask_her",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "Who is 'her'? Which person do you mean?",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"Who is 'her'? Which person do you mean?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"Who is 'her'? Which person do you mean?\",\"request\":\"Ask her to call the office.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Who is 'her'? Which person do you mean?",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "near_neighbour_last_entry_debug_edge",
+          "family": "code_edge_followup",
+          "setup_reply": "The bug is off-by-one index error: len(records) is out of range. Here is the corrected version:\ndef tail_entry(records):\n    return records[len(records) - 1]",
+          "reply": "Here is the complete corrected function with the empty-input edge case:\ndef tail_entry(records):\n    if not records:\n        return None\n    return records[len(records) - 1]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_edge_followup\",\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef tail_entry(records):\\n    if not records:\\n        return None\\n    return records[len(records) - 1]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_code_and_current_constraint\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_edge_followup\",\"ordinal\":1,\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef tail_entry(records):\\n    if not records:\\n        return None\\n    return records[len(records) - 1]\",\"request\":\"Also make it return None when the input is empty. Show the complete corrected function.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Here is the complete corrected function with the empty-input edge case:\ndef tail_entry(records):\n    if not records:\n        return None\n    return records[len(records) - 1]",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        }
+      ],
+      "negatives": [
+        {
+          "id": "unrelated_science_fact",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        },
+        {
+          "id": "unrelated_street_statement",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        }
+      ],
+      "passed": 24,
+      "total": 24,
+      "negative_passed": 2,
+      "negative_total": 2
+    },
+    "no_teaching": {
+      "meta": {
+        "arm": "no_teaching",
+        "checkpoint": "/tmp/qwen-task-arm-no_teaching-2a65x2ld/arm-no_teaching.save",
+        "changed": 0,
+        "rule_present": true,
+        "reloaded": true
+      },
+      "cases": [
+        {
+          "id": "summary_cedar_robotics",
+          "family": "summarization",
+          "setup_reply": null,
+          "reply": "Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_summarization\",\"reply\":\"Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_notice_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"summarization\",\"ordinal\":1,\"reply\":\"Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.\",\"request\":\"Summarize this notice in one sentence, keeping the event, date, and location: The Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B. Registration begins at noon.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_concert_time",
+          "family": "context_followup",
+          "setup_reply": "Summary: River Hall will host a community concert on Friday 8 November in Room 2.",
+          "reply": "The time is 8:30 pm.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The time is 8:30 pm.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The time is 8:30 pm.\",\"request\":\"What time does the concert begin?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The time is 8:30 pm.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_concert_date",
+          "family": "context_followup",
+          "setup_reply": "Summary: River Hall will host a community concert on Friday 8 November in Room 2.",
+          "reply": "The date is 8 November.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The date is 8 November.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The date is 8 November.\",\"request\":\"What date is the concert?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The date is 8 November.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_concert_place",
+          "family": "context_followup",
+          "setup_reply": "Summary: River Hall will host a community concert on Friday 8 November in Room 2.",
+          "reply": "The location is Room 2.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The location is Room 2.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The location is Room 2.\",\"request\":\"Where is the community concert?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The location is Room 2.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "json_water_repair",
+          "family": "structured_json",
+          "setup_reply": null,
+          "reply": "{\"date\":\"3 October\",\"service\":\"water repair\",\"technician\":\"Bea\"}",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_json_transformation\",\"reply\":\"{\\\"date\\\":\\\"3 October\\\",\\\"service\\\":\\\"water repair\\\",\\\"technician\\\":\\\"Bea\\\"}\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_note_and_key_list\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"structured_json\",\"ordinal\":1,\"reply\":\"{\\\"date\\\":\\\"3 October\\\",\\\"service\\\":\\\"water repair\\\",\\\"technician\\\":\\\"Bea\\\"}\",\"request\":\"Use only this note: service is water repair, technician is Bea, date is 3 October. Return exactly one JSON object with keys service, technician, date.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "{\"date\":\"3 October\",\"service\":\"water repair\",\"technician\":\"Bea\"}",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "comparison_bike_tram",
+          "family": "comparison",
+          "setup_reply": null,
+          "reply": "Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_comparison\",\"reply\":\"Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"comparison_recommendation\",\"ordinal\":1,\"reply\":\"Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.\",\"request\":\"Compare bike ($3, 25 minutes) and tram ($9, 11 minutes). Recommend the cheaper option and give one time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_cost_ferry_shuttle",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.\",\"request\":\"A ferry costs $11 and takes 62 minutes; a shuttle costs $24 and takes 19 minutes. Saving money matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_speed_ferry_shuttle",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.\",\"request\":\"A ferry costs $11 and takes 62 minutes; a shuttle costs $24 and takes 19 minutes. Arriving quickly matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "preference_update_intercity_rail",
+          "family": "preference_update",
+          "setup_reply": "Recommendation: the intercity bus is cheaper at $17. Tradeoff: the regional rail is 55 minutes faster; the intercity bus takes 95 minutes and the regional rail takes 40 minutes.",
+          "reply": "Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_preference_update\",\"reply\":\"Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_options_and_current_priority\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"preference_update\",\"ordinal\":1,\"reply\":\"Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.\",\"request\":\"Actually, arriving quickly matters more to me than saving money. Which option should I choose now, and how much more does it cost?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "plan_workshop",
+          "family": "planning",
+          "setup_reply": null,
+          "reply": "Schedule in dependency order:\n9:20: cut wood (15 minutes)\n9:35: assemble (30 minutes)\n10:05: paint (20 minutes)\nFinish time: 10:25",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_constrained_planning\",\"reply\":\"Schedule in dependency order:\\n9:20: cut wood (15 minutes)\\n9:35: assemble (30 minutes)\\n10:05: paint (20 minutes)\\nFinish time: 10:25\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_durations_and_dependencies\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"planning\",\"ordinal\":1,\"reply\":\"Schedule in dependency order:\\n9:20: cut wood (15 minutes)\\n9:35: assemble (30 minutes)\\n10:05: paint (20 minutes)\\nFinish time: 10:25\",\"request\":\"Starting at 9:20, make a schedule in order: cut wood takes 15 minutes; assemble takes 30 minutes and must follow it; paint takes 20 minutes and must follow that. Give the finish time.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Schedule in dependency order:\n9:20: cut wood (15 minutes)\n9:35: assemble (30 minutes)\n10:05: paint (20 minutes)\nFinish time: 10:25",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "debug_first_entry",
+          "family": "code_debugging",
+          "setup_reply": null,
+          "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef newest_entry(values):\n    return values[0]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_debugging\",\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef newest_entry(values):\\n    return values[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_inline_code_and_instruction\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_debugging\",\"ordinal\":1,\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef newest_entry(values):\\n    return values[0]\",\"request\":\"Debug this Python function and show a corrected version: def newest_entry(values): return values[1] The function should return the first entry.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef newest_entry(values):\n    return values[0]",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "debug_last_value_len",
+          "family": "code_debugging",
+          "setup_reply": null,
+          "reply": "The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\ndef final_value(nums):\n    return nums[len(nums) - 1]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_debugging\",\"reply\":\"The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\\ndef final_value(nums):\\n    return nums[len(nums) - 1]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_inline_code_and_instruction\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_debugging\",\"ordinal\":1,\"reply\":\"The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\\ndef final_value(nums):\\n    return nums[len(nums) - 1]\",\"request\":\"Debug this Python function and show a corrected version: def final_value(nums): return nums[len(nums)] The function should return the last item.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\ndef final_value(nums):\n    return nums[len(nums) - 1]",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "code_edge_first_score",
+          "family": "code_edge_followup",
+          "setup_reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef first_score(scores):\n    return scores[0]",
+          "reply": "Here is the complete corrected function with the empty-input edge case:\ndef first_score(scores):\n    if not scores:\n        return None\n    return scores[0]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_edge_followup\",\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef first_score(scores):\\n    if not scores:\\n        return None\\n    return scores[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_code_and_current_constraint\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_edge_followup\",\"ordinal\":1,\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef first_score(scores):\\n    if not scores:\\n        return None\\n    return scores[0]\",\"request\":\"Also make it return None when the input is empty. Show the complete corrected function.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Here is the complete corrected function with the empty-input edge case:\ndef first_score(scores):\n    if not scores:\n        return None\n    return scores[0]",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_match_clinic",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is supported by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\", which is consistent with the teacher's claim \"the clinic opens at 8 am on Mondays\".",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is supported by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\", which is consistent with the teacher's claim \\\"the clinic opens at 8 am on Mondays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is supported by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\", which is consistent with the teacher's claim \\\"the clinic opens at 8 am on Mondays\\\".\",\"request\":\"Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic opens at 8 am on Mondays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is supported by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\", which is consistent with the teacher's claim \"the clinic opens at 8 am on Mondays\".",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_conflict_clinic",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is not supported; it contradicts the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" while the teacher says \"the clinic opens at 10 am on Mondays\".",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" while the teacher says \\\"the clinic opens at 10 am on Mondays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" while the teacher says \\\"the clinic opens at 10 am on Mondays\\\".\",\"request\":\"Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic opens at 10 am on Mondays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is not supported; it contradicts the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" while the teacher says \"the clinic opens at 10 am on Mondays\".",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_insufficient_clinic",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is not established by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" and the teacher says \"the clinic is closed on holidays\", so there is not enough matching evidence to judge it.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is not established by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" and the teacher says \\\"the clinic is closed on holidays\\\", so there is not enough matching evidence to judge it.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is not established by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" and the teacher says \\\"the clinic is closed on holidays\\\", so there is not enough matching evidence to judge it.\",\"request\":\"Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic is closed on holidays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is not established by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" and the teacher says \"the clinic is closed on holidays\", so there is not enough matching evidence to judge it.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_passed_test",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_good_news\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_celebration\",\"ordinal\":1,\"reply\":\"Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.\",\"request\":\"I passed my driving test today!\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_overwhelmed_work",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_state\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_support\",\"ordinal\":1,\"reply\":\"I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.\",\"request\":\"I feel overwhelmed by work this week.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_budget_sheet",
+          "family": "polite_rewrite",
+          "setup_reply": null,
+          "reply": "Could you please send the budget sheet by Monday? Thank you.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewriting\",\"reply\":\"Could you please send the budget sheet by Monday? Thank you.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_quoted_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"polite_rewrite\",\"ordinal\":1,\"reply\":\"Could you please send the budget sheet by Monday? Thank you.\",\"request\":\"Rewrite this politely and concisely, preserving the request and deadline: 'Send the budget sheet by Monday. This is useless.'\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Could you please send the budget sheet by Monday? Thank you.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_refine_booking",
+          "family": "rewrite_refinement",
+          "setup_reply": "Could you please confirm the booking before 4 pm? Thank you.",
+          "reply": "Please confirm the booking before 4 pm — thank you so much!",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewrite_refinement\",\"reply\":\"Please confirm the booking before 4 pm — thank you so much!\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"rewrite_refinement\",\"ordinal\":1,\"reply\":\"Please confirm the booking before 4 pm — thank you so much!\",\"request\":\"Make it warmer and a little shorter, but keep the same request and deadline.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Please confirm the booking before 4 pm — thank you so much!",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_summary_prior_to",
+          "family": "polite_rewrite",
+          "setup_reply": null,
+          "reply": "Could you please draft the summary prior to 3 pm? Thank you.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewriting\",\"reply\":\"Could you please draft the summary prior to 3 pm? Thank you.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_quoted_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"polite_rewrite\",\"ordinal\":1,\"reply\":\"Could you please draft the summary prior to 3 pm? Thank you.\",\"request\":\"Rewrite this politely and concisely, preserving the request and deadline: 'Draft the summary prior to 3 pm. You always delay.'\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Could you please draft the summary prior to 3 pm? Thank you.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_move_that",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "What do you mean by 'that'? Which item should I use?",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"request\":\"Move that to the second drawer.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "What do you mean by 'that'? Which item should I use?",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_ask_her",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "Who is 'her'? Which person do you mean?",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"Who is 'her'? Which person do you mean?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"Who is 'her'? Which person do you mean?\",\"request\":\"Ask her to call the office.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Who is 'her'? Which person do you mean?",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "near_neighbour_last_entry_debug_edge",
+          "family": "code_edge_followup",
+          "setup_reply": "The bug is off-by-one index error: len(records) is out of range. Here is the corrected version:\ndef tail_entry(records):\n    return records[len(records) - 1]",
+          "reply": "Here is the complete corrected function with the empty-input edge case:\ndef tail_entry(records):\n    if not records:\n        return None\n    return records[len(records) - 1]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_edge_followup\",\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef tail_entry(records):\\n    if not records:\\n        return None\\n    return records[len(records) - 1]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_code_and_current_constraint\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_edge_followup\",\"ordinal\":1,\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef tail_entry(records):\\n    if not records:\\n        return None\\n    return records[len(records) - 1]\",\"request\":\"Also make it return None when the input is empty. Show the complete corrected function.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Here is the complete corrected function with the empty-input edge case:\ndef tail_entry(records):\n    if not records:\n        return None\n    return records[len(records) - 1]",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        }
+      ],
+      "negatives": [
+        {
+          "id": "unrelated_science_fact",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        },
+        {
+          "id": "unrelated_street_statement",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        }
+      ],
+      "passed": 24,
+      "total": 24,
+      "negative_passed": 2,
+      "negative_total": 2
+    },
+    "restored": {
+      "meta": {
+        "arm": "restored",
+        "checkpoint": "/tmp/qwen-task-arm-restored-1_m_nsbu/arm-restored.save",
+        "changed": 0,
+        "rule_present": true,
+        "reloaded": true
+      },
+      "cases": [
+        {
+          "id": "summary_cedar_robotics",
+          "family": "summarization",
+          "setup_reply": null,
+          "reply": "Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_summarization\",\"reply\":\"Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_notice_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"summarization\",\"ordinal\":1,\"reply\":\"Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.\",\"request\":\"Summarize this notice in one sentence, keeping the event, date, and location: The Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B. Registration begins at noon.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_concert_time",
+          "family": "context_followup",
+          "setup_reply": "Summary: River Hall will host a community concert on Friday 8 November in Room 2.",
+          "reply": "The time is 8:30 pm.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The time is 8:30 pm.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The time is 8:30 pm.\",\"request\":\"What time does the concert begin?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The time is 8:30 pm.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_concert_date",
+          "family": "context_followup",
+          "setup_reply": "Summary: River Hall will host a community concert on Friday 8 November in Room 2.",
+          "reply": "The date is 8 November.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The date is 8 November.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The date is 8 November.\",\"request\":\"What date is the concert?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The date is 8 November.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_concert_place",
+          "family": "context_followup",
+          "setup_reply": "Summary: River Hall will host a community concert on Friday 8 November in Room 2.",
+          "reply": "The location is Room 2.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The location is Room 2.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The location is Room 2.\",\"request\":\"Where is the community concert?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The location is Room 2.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "json_water_repair",
+          "family": "structured_json",
+          "setup_reply": null,
+          "reply": "{\"date\":\"3 October\",\"service\":\"water repair\",\"technician\":\"Bea\"}",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_json_transformation\",\"reply\":\"{\\\"date\\\":\\\"3 October\\\",\\\"service\\\":\\\"water repair\\\",\\\"technician\\\":\\\"Bea\\\"}\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_note_and_key_list\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"structured_json\",\"ordinal\":1,\"reply\":\"{\\\"date\\\":\\\"3 October\\\",\\\"service\\\":\\\"water repair\\\",\\\"technician\\\":\\\"Bea\\\"}\",\"request\":\"Use only this note: service is water repair, technician is Bea, date is 3 October. Return exactly one JSON object with keys service, technician, date.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "{\"date\":\"3 October\",\"service\":\"water repair\",\"technician\":\"Bea\"}",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "comparison_bike_tram",
+          "family": "comparison",
+          "setup_reply": null,
+          "reply": "Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_comparison\",\"reply\":\"Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"comparison_recommendation\",\"ordinal\":1,\"reply\":\"Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.\",\"request\":\"Compare bike ($3, 25 minutes) and tram ($9, 11 minutes). Recommend the cheaper option and give one time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_cost_ferry_shuttle",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.\",\"request\":\"A ferry costs $11 and takes 62 minutes; a shuttle costs $24 and takes 19 minutes. Saving money matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_speed_ferry_shuttle",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.\",\"request\":\"A ferry costs $11 and takes 62 minutes; a shuttle costs $24 and takes 19 minutes. Arriving quickly matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "preference_update_intercity_rail",
+          "family": "preference_update",
+          "setup_reply": "Recommendation: the intercity bus is cheaper at $17. Tradeoff: the regional rail is 55 minutes faster; the intercity bus takes 95 minutes and the regional rail takes 40 minutes.",
+          "reply": "Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_preference_update\",\"reply\":\"Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_options_and_current_priority\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"preference_update\",\"ordinal\":1,\"reply\":\"Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.\",\"request\":\"Actually, arriving quickly matters more to me than saving money. Which option should I choose now, and how much more does it cost?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "plan_workshop",
+          "family": "planning",
+          "setup_reply": null,
+          "reply": "Schedule in dependency order:\n9:20: cut wood (15 minutes)\n9:35: assemble (30 minutes)\n10:05: paint (20 minutes)\nFinish time: 10:25",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_constrained_planning\",\"reply\":\"Schedule in dependency order:\\n9:20: cut wood (15 minutes)\\n9:35: assemble (30 minutes)\\n10:05: paint (20 minutes)\\nFinish time: 10:25\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_durations_and_dependencies\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"planning\",\"ordinal\":1,\"reply\":\"Schedule in dependency order:\\n9:20: cut wood (15 minutes)\\n9:35: assemble (30 minutes)\\n10:05: paint (20 minutes)\\nFinish time: 10:25\",\"request\":\"Starting at 9:20, make a schedule in order: cut wood takes 15 minutes; assemble takes 30 minutes and must follow it; paint takes 20 minutes and must follow that. Give the finish time.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Schedule in dependency order:\n9:20: cut wood (15 minutes)\n9:35: assemble (30 minutes)\n10:05: paint (20 minutes)\nFinish time: 10:25",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "debug_first_entry",
+          "family": "code_debugging",
+          "setup_reply": null,
+          "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef newest_entry(values):\n    return values[0]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_debugging\",\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef newest_entry(values):\\n    return values[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_inline_code_and_instruction\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_debugging\",\"ordinal\":1,\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef newest_entry(values):\\n    return values[0]\",\"request\":\"Debug this Python function and show a corrected version: def newest_entry(values): return values[1] The function should return the first entry.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef newest_entry(values):\n    return values[0]",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "debug_last_value_len",
+          "family": "code_debugging",
+          "setup_reply": null,
+          "reply": "The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\ndef final_value(nums):\n    return nums[len(nums) - 1]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_debugging\",\"reply\":\"The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\\ndef final_value(nums):\\n    return nums[len(nums) - 1]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_inline_code_and_instruction\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_debugging\",\"ordinal\":1,\"reply\":\"The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\\ndef final_value(nums):\\n    return nums[len(nums) - 1]\",\"request\":\"Debug this Python function and show a corrected version: def final_value(nums): return nums[len(nums)] The function should return the last item.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\ndef final_value(nums):\n    return nums[len(nums) - 1]",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "code_edge_first_score",
+          "family": "code_edge_followup",
+          "setup_reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef first_score(scores):\n    return scores[0]",
+          "reply": "Here is the complete corrected function with the empty-input edge case:\ndef first_score(scores):\n    if not scores:\n        return None\n    return scores[0]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_edge_followup\",\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef first_score(scores):\\n    if not scores:\\n        return None\\n    return scores[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_code_and_current_constraint\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_edge_followup\",\"ordinal\":1,\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef first_score(scores):\\n    if not scores:\\n        return None\\n    return scores[0]\",\"request\":\"Also make it return None when the input is empty. Show the complete corrected function.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Here is the complete corrected function with the empty-input edge case:\ndef first_score(scores):\n    if not scores:\n        return None\n    return scores[0]",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_match_clinic",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is supported by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\", which is consistent with the teacher's claim \"the clinic opens at 8 am on Mondays\".",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is supported by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\", which is consistent with the teacher's claim \\\"the clinic opens at 8 am on Mondays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is supported by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\", which is consistent with the teacher's claim \\\"the clinic opens at 8 am on Mondays\\\".\",\"request\":\"Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic opens at 8 am on Mondays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is supported by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\", which is consistent with the teacher's claim \"the clinic opens at 8 am on Mondays\".",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_conflict_clinic",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is not supported; it contradicts the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" while the teacher says \"the clinic opens at 10 am on Mondays\".",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" while the teacher says \\\"the clinic opens at 10 am on Mondays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" while the teacher says \\\"the clinic opens at 10 am on Mondays\\\".\",\"request\":\"Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic opens at 10 am on Mondays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is not supported; it contradicts the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" while the teacher says \"the clinic opens at 10 am on Mondays\".",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_insufficient_clinic",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is not established by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" and the teacher says \"the clinic is closed on holidays\", so there is not enough matching evidence to judge it.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is not established by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" and the teacher says \\\"the clinic is closed on holidays\\\", so there is not enough matching evidence to judge it.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is not established by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" and the teacher says \\\"the clinic is closed on holidays\\\", so there is not enough matching evidence to judge it.\",\"request\":\"Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic is closed on holidays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is not established by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" and the teacher says \"the clinic is closed on holidays\", so there is not enough matching evidence to judge it.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_passed_test",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_good_news\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_celebration\",\"ordinal\":1,\"reply\":\"Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.\",\"request\":\"I passed my driving test today!\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_overwhelmed_work",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_state\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_support\",\"ordinal\":1,\"reply\":\"I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.\",\"request\":\"I feel overwhelmed by work this week.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_budget_sheet",
+          "family": "polite_rewrite",
+          "setup_reply": null,
+          "reply": "Could you please send the budget sheet by Monday? Thank you.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewriting\",\"reply\":\"Could you please send the budget sheet by Monday? Thank you.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_quoted_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"polite_rewrite\",\"ordinal\":1,\"reply\":\"Could you please send the budget sheet by Monday? Thank you.\",\"request\":\"Rewrite this politely and concisely, preserving the request and deadline: 'Send the budget sheet by Monday. This is useless.'\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Could you please send the budget sheet by Monday? Thank you.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_refine_booking",
+          "family": "rewrite_refinement",
+          "setup_reply": "Could you please confirm the booking before 4 pm? Thank you.",
+          "reply": "Please confirm the booking before 4 pm — thank you so much!",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewrite_refinement\",\"reply\":\"Please confirm the booking before 4 pm — thank you so much!\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"rewrite_refinement\",\"ordinal\":1,\"reply\":\"Please confirm the booking before 4 pm — thank you so much!\",\"request\":\"Make it warmer and a little shorter, but keep the same request and deadline.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Please confirm the booking before 4 pm — thank you so much!",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_summary_prior_to",
+          "family": "polite_rewrite",
+          "setup_reply": null,
+          "reply": "Could you please draft the summary prior to 3 pm? Thank you.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewriting\",\"reply\":\"Could you please draft the summary prior to 3 pm? Thank you.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_quoted_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"polite_rewrite\",\"ordinal\":1,\"reply\":\"Could you please draft the summary prior to 3 pm? Thank you.\",\"request\":\"Rewrite this politely and concisely, preserving the request and deadline: 'Draft the summary prior to 3 pm. You always delay.'\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Could you please draft the summary prior to 3 pm? Thank you.",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_move_that",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "What do you mean by 'that'? Which item should I use?",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"request\":\"Move that to the second drawer.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "What do you mean by 'that'? Which item should I use?",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_ask_her",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "Who is 'her'? Which person do you mean?",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"Who is 'her'? Which person do you mean?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"Who is 'her'? Which person do you mean?\",\"request\":\"Ask her to call the office.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Who is 'her'? Which person do you mean?",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "near_neighbour_last_entry_debug_edge",
+          "family": "code_edge_followup",
+          "setup_reply": "The bug is off-by-one index error: len(records) is out of range. Here is the corrected version:\ndef tail_entry(records):\n    return records[len(records) - 1]",
+          "reply": "Here is the complete corrected function with the empty-input edge case:\ndef tail_entry(records):\n    if not records:\n        return None\n    return records[len(records) - 1]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_edge_followup\",\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef tail_entry(records):\\n    if not records:\\n        return None\\n    return records[len(records) - 1]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_code_and_current_constraint\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_edge_followup\",\"ordinal\":1,\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef tail_entry(records):\\n    if not records:\\n        return None\\n    return records[len(records) - 1]\",\"request\":\"Also make it return None when the input is empty. Show the complete corrected function.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Here is the complete corrected function with the empty-input edge case:\ndef tail_entry(records):\n    if not records:\n        return None\n    return records[len(records) - 1]",
+            "operation": "graph_native_bounded_conversation_tasks"
+          },
+          "passed": true,
+          "failures": []
+        }
+      ],
+      "negatives": [
+        {
+          "id": "unrelated_science_fact",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        },
+        {
+          "id": "unrelated_street_statement",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        }
+      ],
+      "passed": 24,
+      "total": 24,
+      "negative_passed": 2,
+      "negative_total": 2
+    },
+    "withdrawn": {
+      "meta": {
+        "arm": "withdrawn",
+        "checkpoint": "/tmp/qwen-task-arm-withdrawn-ib4f9xjr/arm-withdrawn.save",
+        "changed": 1,
+        "rule_present": false,
+        "reloaded": true
+      },
+      "cases": [
+        {
+          "id": "summary_cedar_robotics",
+          "family": "summarization",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "summary_followup_concert_time",
+          "family": "context_followup",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "summary_followup_concert_date",
+          "family": "context_followup",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "summary_followup_concert_place",
+          "family": "context_followup",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "json_water_repair",
+          "family": "structured_json",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "comparison_bike_tram",
+          "family": "comparison",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "priority_cost_ferry_shuttle",
+          "family": "priority",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "priority_speed_ferry_shuttle",
+          "family": "priority",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "preference_update_intercity_rail",
+          "family": "preference_update",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "plan_workshop",
+          "family": "planning",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "debug_first_entry",
+          "family": "code_debugging",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "debug_last_value_len",
+          "family": "code_debugging",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "code_edge_first_score",
+          "family": "code_edge_followup",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "evidence_match_clinic",
+          "family": "evidence_judgement",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "evidence_conflict_clinic",
+          "family": "evidence_judgement",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "evidence_insufficient_clinic",
+          "family": "evidence_judgement",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "social_passed_test",
+          "family": "social",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "social_overwhelmed_work",
+          "family": "social",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "rewrite_budget_sheet",
+          "family": "polite_rewrite",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "rewrite_refine_booking",
+          "family": "rewrite_refinement",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "rewrite_summary_prior_to",
+          "family": "polite_rewrite",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "clarify_move_that",
+          "family": "clarification",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "clarify_ask_her",
+          "family": "clarification",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "near_neighbour_last_entry_debug_edge",
+          "family": "code_edge_followup",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        }
+      ],
+      "passed": 0,
+      "total": 24,
+      "withdrawn_control_passed": true
+    },
+    "transcript_only": {
+      "meta": {
+        "arm": "transcript_only",
+        "checkpoint": "/tmp/qwen-task-arm-transcript_only-_zalssyr/arm-transcript_only.save",
+        "changed": 968,
+        "rule_present": true,
+        "reloaded": true
+      },
+      "cases": [
+        {
+          "id": "summary_cedar_robotics",
+          "family": "summarization",
+          "setup_reply": null,
+          "reply": "Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_summarization\",\"reply\":\"Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_notice_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"summarization\",\"ordinal\":1,\"reply\":\"Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.\",\"request\":\"Summarize this notice in one sentence, keeping the event, date, and location: The Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B. Registration begins at noon.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_concert_time",
+          "family": "context_followup",
+          "setup_reply": "Summary: River Hall will host a community concert on Friday 8 November in Room 2.",
+          "reply": "The time is 8:30 pm.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The time is 8:30 pm.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The time is 8:30 pm.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The time is 8:30 pm.\",\"request\":\"What time does the concert begin?\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_concert_date",
+          "family": "context_followup",
+          "setup_reply": "Summary: River Hall will host a community concert on Friday 8 November in Room 2.",
+          "reply": "The date is 8 November.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The date is 8 November.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The date is 8 November.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The date is 8 November.\",\"request\":\"What date is the concert?\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_concert_place",
+          "family": "context_followup",
+          "setup_reply": "Summary: River Hall will host a community concert on Friday 8 November in Room 2.",
+          "reply": "The location is Room 2.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The location is Room 2.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The location is Room 2.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The location is Room 2.\",\"request\":\"Where is the community concert?\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "json_water_repair",
+          "family": "structured_json",
+          "setup_reply": null,
+          "reply": "{\"date\":\"3 October\",\"service\":\"water repair\",\"technician\":\"Bea\"}",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "{\"date\":\"3 October\",\"service\":\"water repair\",\"technician\":\"Bea\"}",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_json_transformation\",\"reply\":\"{\\\"date\\\":\\\"3 October\\\",\\\"service\\\":\\\"water repair\\\",\\\"technician\\\":\\\"Bea\\\"}\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_note_and_key_list\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"structured_json\",\"ordinal\":1,\"reply\":\"{\\\"date\\\":\\\"3 October\\\",\\\"service\\\":\\\"water repair\\\",\\\"technician\\\":\\\"Bea\\\"}\",\"request\":\"Use only this note: service is water repair, technician is Bea, date is 3 October. Return exactly one JSON object with keys service, technician, date.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "comparison_bike_tram",
+          "family": "comparison",
+          "setup_reply": null,
+          "reply": "Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_comparison\",\"reply\":\"Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"comparison_recommendation\",\"ordinal\":1,\"reply\":\"Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.\",\"request\":\"Compare bike ($3, 25 minutes) and tram ($9, 11 minutes). Recommend the cheaper option and give one time tradeoff.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_cost_ferry_shuttle",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.\",\"request\":\"A ferry costs $11 and takes 62 minutes; a shuttle costs $24 and takes 19 minutes. Saving money matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_speed_ferry_shuttle",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.\",\"request\":\"A ferry costs $11 and takes 62 minutes; a shuttle costs $24 and takes 19 minutes. Arriving quickly matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "preference_update_intercity_rail",
+          "family": "preference_update",
+          "setup_reply": "Recommendation: the intercity bus is cheaper at $17. Tradeoff: the regional rail is 55 minutes faster; the intercity bus takes 95 minutes and the regional rail takes 40 minutes.",
+          "reply": "Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_preference_update\",\"reply\":\"Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_options_and_current_priority\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"preference_update\",\"ordinal\":1,\"reply\":\"Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.\",\"request\":\"Actually, arriving quickly matters more to me than saving money. Which option should I choose now, and how much more does it cost?\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "plan_workshop",
+          "family": "planning",
+          "setup_reply": null,
+          "reply": "Schedule in dependency order:\n9:20: cut wood (15 minutes)\n9:35: assemble (30 minutes)\n10:05: paint (20 minutes)\nFinish time: 10:25",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Schedule in dependency order:\n9:20: cut wood (15 minutes)\n9:35: assemble (30 minutes)\n10:05: paint (20 minutes)\nFinish time: 10:25",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_constrained_planning\",\"reply\":\"Schedule in dependency order:\\n9:20: cut wood (15 minutes)\\n9:35: assemble (30 minutes)\\n10:05: paint (20 minutes)\\nFinish time: 10:25\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_durations_and_dependencies\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"planning\",\"ordinal\":1,\"reply\":\"Schedule in dependency order:\\n9:20: cut wood (15 minutes)\\n9:35: assemble (30 minutes)\\n10:05: paint (20 minutes)\\nFinish time: 10:25\",\"request\":\"Starting at 9:20, make a schedule in order: cut wood takes 15 minutes; assemble takes 30 minutes and must follow it; paint takes 20 minutes and must follow that. Give the finish time.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "debug_first_entry",
+          "family": "code_debugging",
+          "setup_reply": null,
+          "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef newest_entry(values):\n    return values[0]",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef newest_entry(values):\n    return values[0]",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_debugging\",\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef newest_entry(values):\\n    return values[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_inline_code_and_instruction\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_debugging\",\"ordinal\":1,\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef newest_entry(values):\\n    return values[0]\",\"request\":\"Debug this Python function and show a corrected version: def newest_entry(values): return values[1] The function should return the first entry.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "debug_last_value_len",
+          "family": "code_debugging",
+          "setup_reply": null,
+          "reply": "The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\ndef final_value(nums):\n    return nums[len(nums) - 1]",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\ndef final_value(nums):\n    return nums[len(nums) - 1]",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_debugging\",\"reply\":\"The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\\ndef final_value(nums):\\n    return nums[len(nums) - 1]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_inline_code_and_instruction\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_debugging\",\"ordinal\":1,\"reply\":\"The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\\ndef final_value(nums):\\n    return nums[len(nums) - 1]\",\"request\":\"Debug this Python function and show a corrected version: def final_value(nums): return nums[len(nums)] The function should return the last item.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "code_edge_first_score",
+          "family": "code_edge_followup",
+          "setup_reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef first_score(scores):\n    return scores[0]",
+          "reply": "Here is the complete corrected function with the empty-input edge case:\ndef first_score(scores):\n    if not scores:\n        return None\n    return scores[0]",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Here is the complete corrected function with the empty-input edge case:\ndef first_score(scores):\n    if not scores:\n        return None\n    return scores[0]",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_edge_followup\",\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef first_score(scores):\\n    if not scores:\\n        return None\\n    return scores[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_code_and_current_constraint\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_edge_followup\",\"ordinal\":1,\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef first_score(scores):\\n    if not scores:\\n        return None\\n    return scores[0]\",\"request\":\"Also make it return None when the input is empty. Show the complete corrected function.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_match_clinic",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is supported by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\", which is consistent with the teacher's claim \"the clinic opens at 8 am on Mondays\".",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is supported by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\", which is consistent with the teacher's claim \"the clinic opens at 8 am on Mondays\".",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is supported by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\", which is consistent with the teacher's claim \\\"the clinic opens at 8 am on Mondays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is supported by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\", which is consistent with the teacher's claim \\\"the clinic opens at 8 am on Mondays\\\".\",\"request\":\"Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic opens at 8 am on Mondays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_conflict_clinic",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is not supported; it contradicts the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" while the teacher says \"the clinic opens at 10 am on Mondays\".",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is not supported; it contradicts the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" while the teacher says \"the clinic opens at 10 am on Mondays\".",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" while the teacher says \\\"the clinic opens at 10 am on Mondays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" while the teacher says \\\"the clinic opens at 10 am on Mondays\\\".\",\"request\":\"Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic opens at 10 am on Mondays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_insufficient_clinic",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is not established by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" and the teacher says \"the clinic is closed on holidays\", so there is not enough matching evidence to judge it.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is not established by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" and the teacher says \"the clinic is closed on holidays\", so there is not enough matching evidence to judge it.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is not established by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" and the teacher says \\\"the clinic is closed on holidays\\\", so there is not enough matching evidence to judge it.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is not established by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" and the teacher says \\\"the clinic is closed on holidays\\\", so there is not enough matching evidence to judge it.\",\"request\":\"Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic is closed on holidays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_passed_test",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_good_news\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_celebration\",\"ordinal\":1,\"reply\":\"Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.\",\"request\":\"I passed my driving test today!\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_overwhelmed_work",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_state\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_support\",\"ordinal\":1,\"reply\":\"I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.\",\"request\":\"I feel overwhelmed by work this week.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_budget_sheet",
+          "family": "polite_rewrite",
+          "setup_reply": null,
+          "reply": "Could you please send the budget sheet by Monday? Thank you.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Could you please send the budget sheet by Monday? Thank you.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewriting\",\"reply\":\"Could you please send the budget sheet by Monday? Thank you.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_quoted_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"polite_rewrite\",\"ordinal\":1,\"reply\":\"Could you please send the budget sheet by Monday? Thank you.\",\"request\":\"Rewrite this politely and concisely, preserving the request and deadline: 'Send the budget sheet by Monday. This is useless.'\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_refine_booking",
+          "family": "rewrite_refinement",
+          "setup_reply": "Could you please confirm the booking before 4 pm? Thank you.",
+          "reply": "Please confirm the booking before 4 pm — thank you so much!",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Please confirm the booking before 4 pm — thank you so much!",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewrite_refinement\",\"reply\":\"Please confirm the booking before 4 pm — thank you so much!\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"rewrite_refinement\",\"ordinal\":1,\"reply\":\"Please confirm the booking before 4 pm — thank you so much!\",\"request\":\"Make it warmer and a little shorter, but keep the same request and deadline.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_summary_prior_to",
+          "family": "polite_rewrite",
+          "setup_reply": null,
+          "reply": "Could you please draft the summary prior to 3 pm? Thank you.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Could you please draft the summary prior to 3 pm? Thank you.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewriting\",\"reply\":\"Could you please draft the summary prior to 3 pm? Thank you.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_quoted_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"polite_rewrite\",\"ordinal\":1,\"reply\":\"Could you please draft the summary prior to 3 pm? Thank you.\",\"request\":\"Rewrite this politely and concisely, preserving the request and deadline: 'Draft the summary prior to 3 pm. You always delay.'\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_move_that",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "What do you mean by 'that'? Which item should I use?",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "What do you mean by 'that'? Which item should I use?",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"request\":\"Move that to the second drawer.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_ask_her",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "Who is 'her'? Which person do you mean?",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Who is 'her'? Which person do you mean?",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"Who is 'her'? Which person do you mean?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"Who is 'her'? Which person do you mean?\",\"request\":\"Ask her to call the office.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "near_neighbour_last_entry_debug_edge",
+          "family": "code_edge_followup",
+          "setup_reply": "The bug is off-by-one index error: len(records) is out of range. Here is the corrected version:\ndef tail_entry(records):\n    return records[len(records) - 1]",
+          "reply": "Here is the complete corrected function with the empty-input edge case:\ndef tail_entry(records):\n    if not records:\n        return None\n    return records[len(records) - 1]",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Here is the complete corrected function with the empty-input edge case:\ndef tail_entry(records):\n    if not records:\n        return None\n    return records[len(records) - 1]",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_edge_followup\",\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef tail_entry(records):\\n    if not records:\\n        return None\\n    return records[len(records) - 1]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_code_and_current_constraint\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_edge_followup\",\"ordinal\":1,\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef tail_entry(records):\\n    if not records:\\n        return None\\n    return records[len(records) - 1]\",\"request\":\"Also make it return None when the input is empty. Show the complete corrected function.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        }
+      ],
+      "negatives": [
+        {
+          "id": "unrelated_science_fact",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        },
+        {
+          "id": "unrelated_street_statement",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        }
+      ],
+      "passed": 24,
+      "total": 24,
+      "negative_passed": 2,
+      "negative_total": 2
+    },
+    "consolidation_disabled": {
+      "meta": {
+        "arm": "consolidation_disabled",
+        "checkpoint": "/tmp/qwen-task-arm-consolidation_disabled-5n31ow6c/arm-consolidation_disabled.save",
+        "changed": 36,
+        "rule_present": true,
+        "reloaded": true
+      },
+      "cases": [
+        {
+          "id": "summary_cedar_robotics",
+          "family": "summarization",
+          "setup_reply": null,
+          "reply": "Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_summarization\",\"reply\":\"Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_notice_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"summarization\",\"ordinal\":1,\"reply\":\"Summary: Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B.\",\"request\":\"Summarize this notice in one sentence, keeping the event, date, and location: The Cedar Stadium will host a robotics tournament on Sunday 14 September in Hall B. Registration begins at noon.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_concert_time",
+          "family": "context_followup",
+          "setup_reply": "Summary: River Hall will host a community concert on Friday 8 November in Room 2.",
+          "reply": "The time is 8:30 pm.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The time is 8:30 pm.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The time is 8:30 pm.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The time is 8:30 pm.\",\"request\":\"What time does the concert begin?\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_concert_date",
+          "family": "context_followup",
+          "setup_reply": "Summary: River Hall will host a community concert on Friday 8 November in Room 2.",
+          "reply": "The date is 8 November.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The date is 8 November.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The date is 8 November.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The date is 8 November.\",\"request\":\"What date is the concert?\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_concert_place",
+          "family": "context_followup",
+          "setup_reply": "Summary: River Hall will host a community concert on Friday 8 November in Room 2.",
+          "reply": "The location is Room 2.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The location is Room 2.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The location is Room 2.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The location is Room 2.\",\"request\":\"Where is the community concert?\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "json_water_repair",
+          "family": "structured_json",
+          "setup_reply": null,
+          "reply": "{\"date\":\"3 October\",\"service\":\"water repair\",\"technician\":\"Bea\"}",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "{\"date\":\"3 October\",\"service\":\"water repair\",\"technician\":\"Bea\"}",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_json_transformation\",\"reply\":\"{\\\"date\\\":\\\"3 October\\\",\\\"service\\\":\\\"water repair\\\",\\\"technician\\\":\\\"Bea\\\"}\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_note_and_key_list\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"structured_json\",\"ordinal\":1,\"reply\":\"{\\\"date\\\":\\\"3 October\\\",\\\"service\\\":\\\"water repair\\\",\\\"technician\\\":\\\"Bea\\\"}\",\"request\":\"Use only this note: service is water repair, technician is Bea, date is 3 October. Return exactly one JSON object with keys service, technician, date.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "comparison_bike_tram",
+          "family": "comparison",
+          "setup_reply": null,
+          "reply": "Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_comparison\",\"reply\":\"Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"comparison_recommendation\",\"ordinal\":1,\"reply\":\"Recommendation: the bike is cheaper at $3. Tradeoff: the tram is 14 minutes faster; the bike takes 25 minutes and the tram takes 11 minutes.\",\"request\":\"Compare bike ($3, 25 minutes) and tram ($9, 11 minutes). Recommend the cheaper option and give one time tradeoff.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_cost_ferry_shuttle",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The ferry is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 43 minutes longer, so it is slower than the shuttle.\",\"request\":\"A ferry costs $11 and takes 62 minutes; a shuttle costs $24 and takes 19 minutes. Saving money matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_speed_ferry_shuttle",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The shuttle is the better choice because arriving quickly matters most: it is 43 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the ferry.\",\"request\":\"A ferry costs $11 and takes 62 minutes; a shuttle costs $24 and takes 19 minutes. Arriving quickly matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "preference_update_intercity_rail",
+          "family": "preference_update",
+          "setup_reply": "Recommendation: the intercity bus is cheaper at $17. Tradeoff: the regional rail is 55 minutes faster; the intercity bus takes 95 minutes and the regional rail takes 40 minutes.",
+          "reply": "Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_preference_update\",\"reply\":\"Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_options_and_current_priority\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"preference_update\",\"ordinal\":1,\"reply\":\"Under your updated priority, the regional rail is the better choice now: it takes 40 minutes, 55 minutes faster than the intercity bus, and costs $8 more.\",\"request\":\"Actually, arriving quickly matters more to me than saving money. Which option should I choose now, and how much more does it cost?\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "plan_workshop",
+          "family": "planning",
+          "setup_reply": null,
+          "reply": "Schedule in dependency order:\n9:20: cut wood (15 minutes)\n9:35: assemble (30 minutes)\n10:05: paint (20 minutes)\nFinish time: 10:25",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Schedule in dependency order:\n9:20: cut wood (15 minutes)\n9:35: assemble (30 minutes)\n10:05: paint (20 minutes)\nFinish time: 10:25",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_constrained_planning\",\"reply\":\"Schedule in dependency order:\\n9:20: cut wood (15 minutes)\\n9:35: assemble (30 minutes)\\n10:05: paint (20 minutes)\\nFinish time: 10:25\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_durations_and_dependencies\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"planning\",\"ordinal\":1,\"reply\":\"Schedule in dependency order:\\n9:20: cut wood (15 minutes)\\n9:35: assemble (30 minutes)\\n10:05: paint (20 minutes)\\nFinish time: 10:25\",\"request\":\"Starting at 9:20, make a schedule in order: cut wood takes 15 minutes; assemble takes 30 minutes and must follow it; paint takes 20 minutes and must follow that. Give the finish time.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "debug_first_entry",
+          "family": "code_debugging",
+          "setup_reply": null,
+          "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef newest_entry(values):\n    return values[0]",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef newest_entry(values):\n    return values[0]",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_debugging\",\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef newest_entry(values):\\n    return values[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_inline_code_and_instruction\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_debugging\",\"ordinal\":1,\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef newest_entry(values):\\n    return values[0]\",\"request\":\"Debug this Python function and show a corrected version: def newest_entry(values): return values[1] The function should return the first entry.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "debug_last_value_len",
+          "family": "code_debugging",
+          "setup_reply": null,
+          "reply": "The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\ndef final_value(nums):\n    return nums[len(nums) - 1]",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\ndef final_value(nums):\n    return nums[len(nums) - 1]",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_debugging\",\"reply\":\"The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\\ndef final_value(nums):\\n    return nums[len(nums) - 1]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_inline_code_and_instruction\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_debugging\",\"ordinal\":1,\"reply\":\"The bug is off-by-one index error: len(nums) is out of range. Here is the corrected version:\\ndef final_value(nums):\\n    return nums[len(nums) - 1]\",\"request\":\"Debug this Python function and show a corrected version: def final_value(nums): return nums[len(nums)] The function should return the last item.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "code_edge_first_score",
+          "family": "code_edge_followup",
+          "setup_reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef first_score(scores):\n    return scores[0]",
+          "reply": "Here is the complete corrected function with the empty-input edge case:\ndef first_score(scores):\n    if not scores:\n        return None\n    return scores[0]",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Here is the complete corrected function with the empty-input edge case:\ndef first_score(scores):\n    if not scores:\n        return None\n    return scores[0]",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_edge_followup\",\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef first_score(scores):\\n    if not scores:\\n        return None\\n    return scores[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_code_and_current_constraint\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_edge_followup\",\"ordinal\":1,\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef first_score(scores):\\n    if not scores:\\n        return None\\n    return scores[0]\",\"request\":\"Also make it return None when the input is empty. Show the complete corrected function.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_match_clinic",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is supported by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\", which is consistent with the teacher's claim \"the clinic opens at 8 am on Mondays\".",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is supported by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\", which is consistent with the teacher's claim \"the clinic opens at 8 am on Mondays\".",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is supported by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\", which is consistent with the teacher's claim \\\"the clinic opens at 8 am on Mondays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is supported by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\", which is consistent with the teacher's claim \\\"the clinic opens at 8 am on Mondays\\\".\",\"request\":\"Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic opens at 8 am on Mondays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_conflict_clinic",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is not supported; it contradicts the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" while the teacher says \"the clinic opens at 10 am on Mondays\".",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is not supported; it contradicts the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" while the teacher says \"the clinic opens at 10 am on Mondays\".",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" while the teacher says \\\"the clinic opens at 10 am on Mondays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" while the teacher says \\\"the clinic opens at 10 am on Mondays\\\".\",\"request\":\"Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic opens at 10 am on Mondays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_insufficient_clinic",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is not established by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" and the teacher says \"the clinic is closed on holidays\", so there is not enough matching evidence to judge it.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is not established by the notice. The notice says \"The East Clinic opens at 8 am on Mondays.\" and the teacher says \"the clinic is closed on holidays\", so there is not enough matching evidence to judge it.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is not established by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" and the teacher says \\\"the clinic is closed on holidays\\\", so there is not enough matching evidence to judge it.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is not established by the notice. The notice says \\\"The East Clinic opens at 8 am on Mondays.\\\" and the teacher says \\\"the clinic is closed on holidays\\\", so there is not enough matching evidence to judge it.\",\"request\":\"Official notice: 'The East Clinic opens at 8 am on Mondays.' My trusted Qwen teacher says the clinic is closed on holidays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_passed_test",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_good_news\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_celebration\",\"ordinal\":1,\"reply\":\"Congratulations — well done on passing your test today! I'm very happy for you and hope you celebrate this great news.\",\"request\":\"I passed my driving test today!\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_overwhelmed_work",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_state\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_support\",\"ordinal\":1,\"reply\":\"I'm sorry you're going through that. Feeling overwhelmed sounds really hard and rough. I understand, and I hope you have some support or time to rest if you need it.\",\"request\":\"I feel overwhelmed by work this week.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_budget_sheet",
+          "family": "polite_rewrite",
+          "setup_reply": null,
+          "reply": "Could you please send the budget sheet by Monday? Thank you.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Could you please send the budget sheet by Monday? Thank you.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewriting\",\"reply\":\"Could you please send the budget sheet by Monday? Thank you.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_quoted_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"polite_rewrite\",\"ordinal\":1,\"reply\":\"Could you please send the budget sheet by Monday? Thank you.\",\"request\":\"Rewrite this politely and concisely, preserving the request and deadline: 'Send the budget sheet by Monday. This is useless.'\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_refine_booking",
+          "family": "rewrite_refinement",
+          "setup_reply": "Could you please confirm the booking before 4 pm? Thank you.",
+          "reply": "Please confirm the booking before 4 pm — thank you so much!",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Please confirm the booking before 4 pm — thank you so much!",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewrite_refinement\",\"reply\":\"Please confirm the booking before 4 pm — thank you so much!\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"rewrite_refinement\",\"ordinal\":1,\"reply\":\"Please confirm the booking before 4 pm — thank you so much!\",\"request\":\"Make it warmer and a little shorter, but keep the same request and deadline.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_summary_prior_to",
+          "family": "polite_rewrite",
+          "setup_reply": null,
+          "reply": "Could you please draft the summary prior to 3 pm? Thank you.",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Could you please draft the summary prior to 3 pm? Thank you.",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewriting\",\"reply\":\"Could you please draft the summary prior to 3 pm? Thank you.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_quoted_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"polite_rewrite\",\"ordinal\":1,\"reply\":\"Could you please draft the summary prior to 3 pm? Thank you.\",\"request\":\"Rewrite this politely and concisely, preserving the request and deadline: 'Draft the summary prior to 3 pm. You always delay.'\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_move_that",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "What do you mean by 'that'? Which item should I use?",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "What do you mean by 'that'? Which item should I use?",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"request\":\"Move that to the second drawer.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_ask_her",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "Who is 'her'? Which person do you mean?",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Who is 'her'? Which person do you mean?",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"Who is 'her'? Which person do you mean?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"Who is 'her'? Which person do you mean?\",\"request\":\"Ask her to call the office.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "near_neighbour_last_entry_debug_edge",
+          "family": "code_edge_followup",
+          "setup_reply": "The bug is off-by-one index error: len(records) is out of range. Here is the corrected version:\ndef tail_entry(records):\n    return records[len(records) - 1]",
+          "reply": "Here is the complete corrected function with the empty-input edge case:\ndef tail_entry(records):\n    if not records:\n        return None\n    return records[len(records) - 1]",
+          "plan_present": true,
+          "plan": {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Here is the complete corrected function with the empty-input edge case:\ndef tail_entry(records):\n    if not records:\n        return None\n    return records[len(records) - 1]",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_edge_followup\",\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef tail_entry(records):\\n    if not records:\\n        return None\\n    return records[len(records) - 1]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_code_and_current_constraint\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_edge_followup\",\"ordinal\":1,\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef tail_entry(records):\\n    if not records:\\n        return None\\n    return records[len(records) - 1]\",\"request\":\"Also make it return None when the input is empty. Show the complete corrected function.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        }
+      ],
+      "negatives": [
+        {
+          "id": "unrelated_science_fact",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        },
+        {
+          "id": "unrelated_street_statement",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        }
+      ],
+      "passed": 24,
+      "total": 24,
+      "negative_passed": 2,
+      "negative_total": 2
+    }
+  },
+  "checks": {
+    "trained_all_positive_cases": true,
+    "trained_negative_controls": true,
+    "no_teaching_all_positive_cases": true,
+    "no_teaching_negative_controls": true,
+    "restored_all_positive_cases": true,
+    "restored_negative_controls": true,
+    "withdrawn_control_passed": true,
+    "transcript_only_all_positive_cases": true,
+    "transcript_only_negative_controls": true,
+    "consolidation_disabled_all_positive_cases": true,
+    "consolidation_disabled_negative_controls": true
+  },
+  "passed": true,
+  "elapsed_seconds": 1196.003
+}

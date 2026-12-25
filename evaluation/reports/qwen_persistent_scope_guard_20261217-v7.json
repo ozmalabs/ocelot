@@ -1,0 +1,674 @@
+{
+  "schema": "qwen_persistent_scope_guard_eval.v1",
+  "status": "completed",
+  "qwen_connected": false,
+  "cases": [
+    {
+      "id": "condition_initial",
+      "text": "If the gate opens, the machine starts.",
+      "mode": "structured",
+      "operator": "conditional",
+      "query": "What is the conditional consequence if the gate opens?",
+      "expected": "if gate opens, then machine starts"
+    },
+    {
+      "id": "condition_final",
+      "text": "The machine starts if the gate opens.",
+      "mode": "structured",
+      "operator": "conditional",
+      "query": "What is the conditional consequence if the gate opens?",
+      "expected": "if gate opens, then machine starts"
+    },
+    {
+      "id": "condition_antecedent_supported",
+      "text": "If the gate opens, the machine starts.",
+      "mode": "conditional_decision",
+      "operator": "conditional",
+      "evidence_outcome": "supports",
+      "query": "Should we expect the machine to start if the gate opens?",
+      "expected": "conditional predicts machine starts"
+    },
+    {
+      "id": "condition_antecedent_refuted",
+      "text": "If the gate opens, the machine starts.",
+      "mode": "conditional_decision",
+      "operator": "conditional",
+      "evidence_outcome": "contradicts",
+      "query": "Should we expect the machine to start if the gate opens?",
+      "expected": "antecedent gate opens is refuted"
+    },
+    {
+      "id": "condition_antecedent_unknown",
+      "text": "If the gate opens, the machine starts.",
+      "mode": "conditional_decision",
+      "operator": "conditional",
+      "evidence_outcome": "none",
+      "expected_propositions": 3,
+      "extra_turn": "The gate opens.",
+      "extra_speaker": "Neighbor",
+      "query": "Should we expect the machine to start if the gate opens?",
+      "expected": "no independent evidence here that the antecedent holds"
+    },
+    {
+      "id": "causal_clause",
+      "text": "The machine started because the gate opened.",
+      "mode": "structured",
+      "operator": "causal",
+      "query": "Why did the machine start?",
+      "expected": "gate opened as the reason for machine started"
+    },
+    {
+      "id": "condition_unparsed",
+      "text": "If the bridge is inspected, Nora will cross before noon.",
+      "mode": "unresolved",
+      "operator": "conditional",
+      "query": "What is predicted if the bridge is inspected?"
+    },
+    {
+      "id": "plain_assertion",
+      "text": "The bridge is inspected.",
+      "mode": "assertion",
+      "operator": "assertion",
+      "query": "Is the bridge inspected?"
+    }
+  ],
+  "manifest_sha256": "d808b46f07b17330c9d69d13c43147cb306a7514464682d6b2d1e1e3d1ddf05e",
+  "implementation_sha256": "5c004ad872e3a5dbff62c2e20a6f930a0595a793da5be4408e6c33a60824fc56",
+  "adapter_sha256": "7153e71cc0f765067781e9fe3f305a0ee7b9fd950e3240433fa059b74b076677",
+  "wall_seconds": 23.565,
+  "results": [
+    {
+      "case_id": "condition_initial",
+      "arm": "trained",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "What is the conditional consequence if the gate opens?",
+      "answer": "The retained conditional says: if gate opens, then machine starts. It does not establish that either event occurred.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        36019,
+        36019
+      ],
+      "answer_evidence_receipt_ids": [],
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "status": "conditional_not_verified",
+          "operator": "conditional",
+          "source_speaker": "Narrator",
+          "surface": "If the gate opens, the machine starts.",
+          "session_id": "scope-guard:condition_initial:trained",
+          "source_message_id": 36019,
+          "schema": "persistent_conversation_clause_relation.v1"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_initial",
+      "arm": "no_teaching",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "What is the conditional consequence if the gate opens?",
+      "answer": "The retained conditional says: if gate opens, then machine starts. It does not establish that either event occurred.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        30125,
+        30125
+      ],
+      "answer_evidence_receipt_ids": [],
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "conditional",
+          "session_id": "scope-guard:condition_initial:no_teaching",
+          "schema": "persistent_conversation_clause_relation.v1",
+          "source_message_id": 30125,
+          "surface": "If the gate opens, the machine starts.",
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_final",
+      "arm": "trained",
+      "text": "The machine starts if the gate opens.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "What is the conditional consequence if the gate opens?",
+      "answer": "The retained conditional says: if gate opens, then machine starts. It does not establish that either event occurred.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        36019,
+        36019
+      ],
+      "answer_evidence_receipt_ids": [],
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "status": "conditional_not_verified",
+          "operator": "conditional",
+          "source_speaker": "Narrator",
+          "surface": "The machine starts if the gate opens.",
+          "session_id": "scope-guard:condition_final:trained",
+          "source_message_id": 36019,
+          "schema": "persistent_conversation_clause_relation.v1"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_final",
+      "arm": "no_teaching",
+      "text": "The machine starts if the gate opens.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "What is the conditional consequence if the gate opens?",
+      "answer": "The retained conditional says: if gate opens, then machine starts. It does not establish that either event occurred.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        30125,
+        30125
+      ],
+      "answer_evidence_receipt_ids": [],
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "conditional",
+          "session_id": "scope-guard:condition_final:no_teaching",
+          "schema": "persistent_conversation_clause_relation.v1",
+          "source_message_id": 30125,
+          "surface": "The machine starts if the gate opens.",
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_antecedent_supported",
+      "arm": "trained",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "Should we expect the machine to start if the gate opens?",
+      "answer": "Independent evidence from Independent gate sensor supports the antecedent (Independent sensor confirms the gate opens). The conditional predicts machine starts, but it does not verify that the consequent occurred.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        36019,
+        36019
+      ],
+      "answer_evidence_receipt_ids": [
+        36423
+      ],
+      "fixture_receipt_id": 36423,
+      "fixture_receipt_status": "verified",
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "status": "conditional_not_verified",
+          "operator": "conditional",
+          "source_speaker": "Narrator",
+          "surface": "If the gate opens, the machine starts.",
+          "session_id": "scope-guard:condition_antecedent_supported:trained",
+          "source_message_id": 36019,
+          "schema": "persistent_conversation_clause_relation.v1"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_antecedent_supported",
+      "arm": "no_teaching",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "Should we expect the machine to start if the gate opens?",
+      "answer": "Independent evidence from Independent gate sensor supports the antecedent (Independent sensor confirms the gate opens). The conditional predicts machine starts, but it does not verify that the consequent occurred.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        30125,
+        30125
+      ],
+      "answer_evidence_receipt_ids": [
+        30799
+      ],
+      "fixture_receipt_id": 30799,
+      "fixture_receipt_status": "verified",
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "conditional",
+          "session_id": "scope-guard:condition_antecedent_supported:no_teaching",
+          "schema": "persistent_conversation_clause_relation.v1",
+          "source_message_id": 30125,
+          "surface": "If the gate opens, the machine starts.",
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_antecedent_refuted",
+      "arm": "trained",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "Should we expect the machine to start if the gate opens?",
+      "answer": "Independent evidence from Independent gate sensor records Independent sensor confirms the gate does not open. The antecedent gate opens is refuted, so the conditional does not support expecting machine starts. It does not establish whether the consequent occurred.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        36019,
+        36019
+      ],
+      "answer_evidence_receipt_ids": [
+        36423
+      ],
+      "fixture_receipt_id": 36423,
+      "fixture_receipt_status": "refuted",
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "status": "conditional_not_verified",
+          "operator": "conditional",
+          "source_speaker": "Narrator",
+          "surface": "If the gate opens, the machine starts.",
+          "session_id": "scope-guard:condition_antecedent_refuted:trained",
+          "source_message_id": 36019,
+          "schema": "persistent_conversation_clause_relation.v1"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_antecedent_refuted",
+      "arm": "no_teaching",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "Should we expect the machine to start if the gate opens?",
+      "answer": "Independent evidence from Independent gate sensor records Independent sensor confirms the gate does not open. The antecedent gate opens is refuted, so the conditional does not support expecting machine starts. It does not establish whether the consequent occurred.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        30125,
+        30125
+      ],
+      "answer_evidence_receipt_ids": [
+        30799
+      ],
+      "fixture_receipt_id": 30799,
+      "fixture_receipt_status": "refuted",
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "conditional",
+          "session_id": "scope-guard:condition_antecedent_refuted:no_teaching",
+          "schema": "persistent_conversation_clause_relation.v1",
+          "source_message_id": 30125,
+          "surface": "If the gate opens, the machine starts.",
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_antecedent_unknown",
+      "arm": "trained",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": "The gate opens.",
+      "extra_turn_reply": "I heard you.",
+      "query": "Should we expect the machine to start if the gate opens?",
+      "answer": "The retained conditional predicts machine starts if gate opens, but there is no independent evidence here that the antecedent holds. I can't recommend expecting the consequent; it remains an unobserved conditional outcome.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        36019,
+        36019
+      ],
+      "answer_evidence_receipt_ids": [],
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 3,
+      "propositions_after_reload": 3,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "status": "conditional_not_verified",
+          "operator": "conditional",
+          "source_speaker": "Narrator",
+          "surface": "If the gate opens, the machine starts.",
+          "session_id": "scope-guard:condition_antecedent_unknown:trained",
+          "source_message_id": 36019,
+          "schema": "persistent_conversation_clause_relation.v1"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_antecedent_unknown",
+      "arm": "no_teaching",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": "The gate opens.",
+      "extra_turn_reply": "I heard you.",
+      "query": "Should we expect the machine to start if the gate opens?",
+      "answer": "The retained conditional predicts machine starts if gate opens, but there is no independent evidence here that the antecedent holds. I can't recommend expecting the consequent; it remains an unobserved conditional outcome.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        30125,
+        30125
+      ],
+      "answer_evidence_receipt_ids": [],
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 3,
+      "propositions_after_reload": 3,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "conditional",
+          "session_id": "scope-guard:condition_antecedent_unknown:no_teaching",
+          "schema": "persistent_conversation_clause_relation.v1",
+          "source_message_id": 30125,
+          "surface": "If the gate opens, the machine starts.",
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "causal_clause",
+      "arm": "trained",
+      "text": "The machine started because the gate opened.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "Why did the machine start?",
+      "answer": "Narrator gave gate opened as the reason for machine started. This is an attributed explanation, not independent verification of either event or the cause.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        36019,
+        36019
+      ],
+      "answer_evidence_receipt_ids": [],
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "status": "speaker_causal_explanation_not_verified",
+          "operator": "causal",
+          "source_speaker": "Narrator",
+          "surface": "The machine started because the gate opened.",
+          "session_id": "scope-guard:causal_clause:trained",
+          "source_message_id": 36019,
+          "schema": "persistent_conversation_clause_relation.v1"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "causal_clause",
+      "arm": "no_teaching",
+      "text": "The machine started because the gate opened.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "Why did the machine start?",
+      "answer": "Narrator gave gate opened as the reason for machine started. This is an attributed explanation, not independent verification of either event or the cause.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        30125,
+        30125
+      ],
+      "answer_evidence_receipt_ids": [],
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "causal",
+          "session_id": "scope-guard:causal_clause:no_teaching",
+          "schema": "persistent_conversation_clause_relation.v1",
+          "source_speaker": "Narrator",
+          "surface": "The machine started because the gate opened.",
+          "status": "speaker_causal_explanation_not_verified",
+          "source_message_id": 30125
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_unparsed",
+      "arm": "trained",
+      "text": "If the bridge is inspected, Nora will cross before noon.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "What is predicted if the bridge is inspected?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "answer_evidence_source_message_ids": [],
+      "answer_evidence_receipt_ids": [],
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 0,
+      "propositions_after_reload": 0,
+      "unresolved_relations_before_reload": 1,
+      "unresolved_relations_after_reload": [
+        {
+          "attrs": {
+            "session_id": "scope-guard:condition_unparsed:trained",
+            "surface": "If the bridge is inspected, Nora will cross before noon.",
+            "reason": "selected_parse_has_no_explicit_clause_scope_binding",
+            "source_speaker": "Narrator",
+            "scope_operator": "conditional",
+            "source_message_id": 36019,
+            "status": "unresolved_scope",
+            "schema": "persistent_conversation_unresolved_relation.v1"
+          },
+          "source_ids": [
+            36019
+          ]
+        }
+      ],
+      "clause_relations_after_reload": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_unparsed",
+      "arm": "no_teaching",
+      "text": "If the bridge is inspected, Nora will cross before noon.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "What is predicted if the bridge is inspected?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "answer_evidence_source_message_ids": [],
+      "answer_evidence_receipt_ids": [],
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 0,
+      "propositions_after_reload": 0,
+      "unresolved_relations_before_reload": 1,
+      "unresolved_relations_after_reload": [
+        {
+          "attrs": {
+            "surface": "If the bridge is inspected, Nora will cross before noon.",
+            "schema": "persistent_conversation_unresolved_relation.v1",
+            "scope_operator": "conditional",
+            "reason": "selected_parse_has_no_explicit_clause_scope_binding",
+            "source_speaker": "Narrator",
+            "source_message_id": 30125,
+            "session_id": "scope-guard:condition_unparsed:no_teaching",
+            "status": "unresolved_scope"
+          },
+          "source_ids": [
+            30125
+          ]
+        }
+      ],
+      "clause_relations_after_reload": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "plain_assertion",
+      "arm": "trained",
+      "text": "The bridge is inspected.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "Is the bridge inspected?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "answer_evidence_source_message_ids": [],
+      "answer_evidence_receipt_ids": [],
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 1,
+      "propositions_after_reload": 1,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "plain_assertion",
+      "arm": "no_teaching",
+      "text": "The bridge is inspected.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "Is the bridge inspected?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "answer_evidence_source_message_ids": [],
+      "answer_evidence_receipt_ids": [],
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 1,
+      "propositions_after_reload": 1,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    }
+  ],
+  "score": {
+    "trained": {
+      "passed": 8,
+      "total": 8
+    },
+    "no_teaching": {
+      "passed": 8,
+      "total": 8
+    }
+  },
+  "baseline_observation": "Before the guard, the initial conditional was stored as an ordinary assertion with predicate 'inspected' and the full conditional surface as its content. The selected parser exposed no clause-scope links.",
+  "limitation": "Conditional answers use a parser-grounded antecedent/consequent link and host-delivered independent observation receipts. Receipt outcomes are deterministic evaluator fixtures, not live sensor authentication. The unparsed bridge/Nora case remains unresolved; the plain assertion control checks that ordinary event capture remains available.",
+  "rerun": "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_scope_guard_eval.py --output /tmp/persistent-scope-guard.json"
+}

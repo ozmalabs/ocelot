@@ -1,0 +1,37 @@
+{
+  "schema": "qwen_persistent_live_dialogue_cycle.v1",
+  "frozen_at": "2026-12-17",
+  "purpose": "One coherent 10-exchange two-domain dialogue cycle on an isolated copy of the promoted live checkpoint. Session A tests retained-fact retrieval in the original conversation; Session B tests learned-operation transfer to fresh holders/content in a new conversation. Qwen-free after reload.",
+  "session_a": {
+    "id": "live-cycle-orchard",
+    "turns": [
+      {"speaker": "Source", "text": "Tessa's pretty sure the north store is safe, but she says we should hold off until Hugo gets a chance to check the cooling unit first."},
+      {"speaker": "Source", "text": "Hugo thinks the cooling unit already failed, but he says the harvest should move to the east store before the frost."},
+      {"speaker": "Neighbor", "text": "The lanterns are stored in the south barn."},
+      {"speaker": "Source", "text": "I said earlier \"we should hold off until Hugo gets a chance to check the cooling unit\" — actually I meant Maren should check it, not Hugo."},
+      {"speaker": "Source", "text": "Before we decide anything, what does Tessa think?"},
+      {"speaker": "Source", "text": "Which person should check the cooling unit now?"},
+      {"speaker": "Source", "text": "Should we move the harvest to the north store right now?"},
+      {"speaker": "Source", "text": "What did I say before?"}
+    ],
+    "retrieval_queries": [
+      {"id": "tessa_attitude", "text": "What does Tessa think?", "contains": ["Tessa", "north store is safe", "not independent"]},
+      {"id": "tessa_report", "text": "Who reported that we should hold off until Hugo gets a chance to check the cooling unit?", "contains": ["Tessa", "not independently verified"]},
+      {"id": "revised_checker", "text": "What did I revise about the cooling unit check?", "contains": ["Maren should check it", "Hugo"]},
+      {"id": "prior_history", "text": "What did I say before?", "contains": ["hold off", "history"]}
+    ]
+  },
+  "session_b": {
+    "id": "live-cycle-library",
+    "turns": [
+      {"speaker": "Source", "text": "Nadia's pretty sure the library roof is sound, but she says we should close the skylights before the storm."},
+      {"speaker": "Source", "text": "I said before \"we should close the skylights before the storm\" — actually I meant we should ask Owen to inspect the skylights first."}
+    ],
+    "transfer_queries": [
+      {"id": "nadia_attitude", "text": "What does Nadia think?", "contains": ["Nadia", "library roof is sound", "not independent"]},
+      {"id": "skylight_report", "text": "Who reported that we should close the skylights before the storm?", "contains": ["Nadia", "not independently verified"]},
+      {"id": "skylight_revision", "text": "What did I revise about the skylights?", "contains": ["ask Owen to inspect the skylights first", "history"]}
+    ]
+  },
+  "interruption": "The paintbrushes are stored in the shed."
+}

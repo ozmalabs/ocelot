@@ -1,0 +1,11 @@
+{
+  "model": "qwen4-35b-a3b",
+  "prompt": "Return compact JSON only with key annotations and exactly two rows. Each row keys: surface, proposition, holder, operators (ordered outer to inner; kind and value), truth_entailment. Row 1 surface: \"Apparently, Leah believes Tomas no longer doubts that P\". Preserve outer apparent evidence, Leah as belief holder, Tomas as holder of the ceased doubt; no entailment that P, not-P, or that Tomas now believes P. Row 2 surface: \"Leah said that Tomas denies P\". Preserve Leah as reporter and Tomas as denier; report does not establish not-P. Let P equal \"the clock gained seven minutes overnight\". Use concise labels, no exposition.",
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 170,
+    "completion_tokens": 490,
+    "total_tokens": 660
+  },
+  "completion": "{\"annotations\":[{\"surface\":\"Apparently, Leah believes Tomas no longer doubts that P\",\"proposition\":\"P = \\\"the clock gained seven minutes overnight\\\"\",\"holder\":\"Leah\",\"operators\":[{\"kind\":\"apparent_evidence\",\"value\":\"apparently\"},{\"kind\":\"belief\",\"value\":\"Leah\"},{\"kind\":\"doubt_ceased\",\"value\":\"Tomas\"},{\"kind\":\"proposition\",\"value\":\"P\"}],\"truth_entailment\":\"No entailment of P, not-P, or Tomas believing P; only apparent evidence that Leah believes Tomas's doubt has ceased.\"},{\"surface\":\"Leah said that Tomas denies P\",\"proposition\":\"P = \\\"the clock gained seven minutes overnight\\\"\",\"holder\":\"Leah (reporter); Tomas (denier)\",\"operators\":[{\"kind\":\"report\",\"value\":\"Leah\"},{\"kind\":\"denial\",\"value\":\"Tomas\"},{\"kind\":\"proposition\",\"value\":\"P\"}],\"truth_entailment\":\"Report establishes only that Leah said Tomas denies P; does not establish not-P.\"}]}"
+}

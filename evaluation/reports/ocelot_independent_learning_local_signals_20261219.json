@@ -1,0 +1,1400 @@
+{
+  "all_checks_pass": true,
+  "checks": [
+    {
+      "detail": {
+        "checkpoint_sha256": "e8e8282ca2fbad824d3745e1e0e4fca31339e7a7bf8efdec75e68049a33b6907",
+        "generation": 1,
+        "graph": {
+          "edges": 19899,
+          "nodes": 29605,
+          "rules": 570
+        },
+        "state_dir": "/tmp/ocelot-local-signals-r8znoslv/main_worker",
+        "status": "initialized"
+      },
+      "name": "worker_initialized_with_signal_seed",
+      "passed": true
+    },
+    {
+      "detail": {
+        "bridge": {
+          "appended_event_keys": [
+            "chat_turn_ae7c45ef0bbfe01b1b33b77d38036d1625418995",
+            "chat_turn_cec51db30dcf9fa6956aa713df69deaf3b352f77"
+          ],
+          "counts": {
+            "appended_duplicate_retry": 0,
+            "appended_events": 2,
+            "daemon_concerns_emitted": 0,
+            "signal_files_skipped": 0,
+            "signals_emitted": 0,
+            "signals_rejected": 0,
+            "signals_seen": 0,
+            "signals_skipped_duplicate": 0,
+            "signals_skipped_quota": 0,
+            "signals_skipped_stale": 0,
+            "turns_emitted": 2,
+            "turns_in_snapshot": 4,
+            "turns_skipped_agent_update": 1,
+            "turns_skipped_duplicate": 0,
+            "turns_skipped_pre_cutoff": 1,
+            "turns_skipped_quota": 0,
+            "validation_cases_emitted": 0
+          },
+          "cutoff_epoch": 1797627239.0,
+          "daemon": {
+            "concerns_seen": 0,
+            "error": null,
+            "reachable": false,
+            "status": null,
+            "url": null
+          },
+          "daemon_state": "/tmp/ocelot-local-signals-r8znoslv/main_daemon",
+          "daemon_url": null,
+          "privacy": {
+            "raw_text_in_bridge_state": false,
+            "raw_text_in_summary": false,
+            "worker_replies_used_as_evidence": false
+          },
+          "schema": "ocelot.local_signal_bridge.v1",
+          "signals_dir": "/tmp/ocelot-local-signals-r8znoslv/main_daemon/local-signals",
+          "source_snapshot": {
+            "error": null,
+            "exists": true,
+            "sha256": "238d6424612c4717601795ae1d9146102f4106fc62523e8fde7c07df6600e434",
+            "turn_count": 4
+          },
+          "source_snapshot_sha256": "238d6424612c4717601795ae1d9146102f4106fc62523e8fde7c07df6600e434",
+          "status": "ok",
+          "wall_seconds": 0.001,
+          "worker_state": "/tmp/ocelot-local-signals-r8znoslv/main_worker"
+        },
+        "inbox_events": 2
+      },
+      "name": "bridge_read_only_cutoff_agent_skip_and_append",
+      "passed": true
+    },
+    {
+      "detail": {
+        "summary_clean": true
+      },
+      "name": "bridge_skips_replies_and_protects_privacy",
+      "passed": true
+    },
+    {
+      "detail": {
+        "inbox_bytes": 1343
+      },
+      "name": "bridge_append_lock_file_created_and_daemon_untouched",
+      "passed": true
+    },
+    {
+      "detail": {
+        "counters": {
+          "commits": 1,
+          "concerns_ingested": 0,
+          "corrections_ingested": 0,
+          "cycles": 1,
+          "discriminating_requests_emitted": 0,
+          "evidence_accepted": 2,
+          "evidence_duplicates": 0,
+          "evidence_rejected": 0,
+          "model_calls_attempted": 0,
+          "observation_requests_emitted": 0,
+          "outcomes_ingested": 0,
+          "qwen_teacher_calls_attempted": 0,
+          "receipts_pruned": 0,
+          "replay_requests_resolved": 0,
+          "replies_emitted": 0,
+          "rollbacks": 0,
+          "turns_ingested": 2,
+          "validation_cases_ingested": 0
+        },
+        "counts": {
+          "concern_observations": 0,
+          "concerns": 0,
+          "conversation_observations": 2,
+          "correction_observations": 0,
+          "discriminating_requests": 0,
+          "host_actions": 0,
+          "independent_outcomes": 0,
+          "open_prediction_residuals": 0,
+          "pending_discriminating_requests": 0,
+          "prediction_residuals": 0,
+          "predictions": 2,
+          "retired_concerns": 0,
+          "teacher_evidence": 0,
+          "teacher_requests": 0,
+          "unresolved_concerns": 0
+        }
+      },
+      "name": "worker_projects_turns_predictions_without_fabricating_residuals",
+      "passed": true
+    },
+    {
+      "detail": {
+        "bridge": {
+          "appended_duplicate_retry": 0,
+          "appended_events": 2,
+          "daemon_concerns_emitted": 0,
+          "signal_files_skipped": 0,
+          "signals_emitted": 2,
+          "signals_rejected": 0,
+          "signals_seen": 3,
+          "signals_skipped_duplicate": 0,
+          "signals_skipped_quota": 0,
+          "signals_skipped_stale": 1,
+          "turns_emitted": 0,
+          "turns_in_snapshot": 4,
+          "turns_skipped_agent_update": 1,
+          "turns_skipped_duplicate": 2,
+          "turns_skipped_pre_cutoff": 1,
+          "turns_skipped_quota": 0,
+          "validation_cases_emitted": 0
+        },
+        "outbox": [
+          {
+            "concern_kind": null,
+            "discriminating_dimension": "outcome_agreement_with_prediction",
+            "emitted_at": "2026-12-18T21:22:49.331984Z",
+            "prediction_key": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+            "provenance": "graph_prediction_residual_observation_request",
+            "request_key": "{\"correction\":\"corr:linked:1\",\"kind\":\"correction_residual\",\"prediction\":\"chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16\"}",
+            "request_node_id": 30633,
+            "requested_observation": "independent_outcome_for_predicted_action",
+            "residual_kind": "explicit_correction",
+            "schema": "ocelot.local_discriminating_request.v1",
+            "session_id": "chat_turn:ae7c45ef0bbfe01b1b33b77d",
+            "source_id": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+            "status_at_emit": "pending",
+            "target_key": "{\"correction\":\"corr:linked:1\",\"kind\":\"correction_residual\",\"prediction\":\"chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16\"}",
+            "target_kind": "prediction_residual"
+          },
+          {
+            "concern_kind": "explicit_correction",
+            "discriminating_dimension": "unresolved_concern_observation",
+            "emitted_at": "2026-12-18T21:22:49.332042Z",
+            "prediction_key": null,
+            "provenance": "graph_unresolved_concern_observation_request",
+            "request_key": "corr:unlinked:1",
+            "request_node_id": 30634,
+            "requested_observation": "independent_outcome_or_explicit_clarification",
+            "residual_kind": null,
+            "schema": "ocelot.local_discriminating_request.v1",
+            "session_id": "concern:unlinked1",
+            "source_id": "",
+            "status_at_emit": "pending",
+            "target_key": "corr:unlinked:1",
+            "target_kind": "concern"
+          }
+        ],
+        "residuals": [
+          {
+            "correction_key": "corr:linked:1",
+            "id": 30631,
+            "observed_basis": "correction",
+            "outcome_agreement": "unknown",
+            "outcome_key": null,
+            "prediction_key": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+            "pursuit_status": "observation_requested",
+            "residual_key": "{\"correction\":\"corr:linked:1\",\"kind\":\"correction_residual\",\"prediction\":\"chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16\"}",
+            "residual_kind": "explicit_correction",
+            "session_id": "chat_turn:ae7c45ef0bbfe01b1b33b77d",
+            "source_id": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+            "status": "open"
+          }
+        ]
+      },
+      "name": "correction_linked_mints_residual_and_discriminating_request",
+      "passed": true
+    },
+    {
+      "detail": [
+        {
+          "concern_key": "corr:unlinked:1",
+          "concern_kind": "explicit_correction",
+          "id": 30632,
+          "pursuit_status": "observation_requested",
+          "session_id": "concern:unlinked1",
+          "source_status": "unresolved_correction",
+          "status": "unresolved",
+          "target_source_id": ""
+        }
+      ],
+      "name": "unlinked_correction_stays_unresolved_concern_without_invented_link",
+      "passed": true
+    },
+    {
+      "detail": {
+        "prediction": {
+          "id": 30616,
+          "message_id": 30131,
+          "predicted_value": "statement",
+          "prediction_key": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+          "session_id": "chat_turn:ae7c45ef0bbfe01b1b33b77d",
+          "source_id": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+          "status": "confirmed"
+        },
+        "residual": [
+          {
+            "correction_key": "corr:linked:1",
+            "id": 30631,
+            "observed_basis": "correction",
+            "outcome_agreement": "confirmed",
+            "outcome_key": null,
+            "prediction_key": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+            "pursuit_status": "observation_observed",
+            "residual_key": "{\"correction\":\"corr:linked:1\",\"kind\":\"correction_residual\",\"prediction\":\"chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16\"}",
+            "residual_kind": "explicit_correction",
+            "session_id": "chat_turn:ae7c45ef0bbfe01b1b33b77d",
+            "source_id": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+            "status": "retired"
+          }
+        ]
+      },
+      "name": "independent_outcome_confirms_prediction_and_retires_correction_residual",
+      "passed": true
+    },
+    {
+      "detail": {
+        "outcomes": [
+          {
+            "id": 30640,
+            "observed_value": "",
+            "outcome_key": "out:concern:1",
+            "outcome_kind": "synthetic_observable_concern_answer",
+            "session_id": "outcome_sess:concern1",
+            "status": "observed",
+            "target_concern_key": "concern:structured:1",
+            "target_prediction_key": "",
+            "target_source_id": ""
+          },
+          {
+            "id": 30643,
+            "observed_value": "statement",
+            "outcome_key": "out:confirm:post_a",
+            "outcome_kind": "synthetic_observable_action_result",
+            "session_id": "outcome_sess:confirm_a",
+            "status": "linked_confirmed",
+            "target_concern_key": "",
+            "target_prediction_key": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+            "target_source_id": ""
+          },
+          {
+            "id": 30646,
+            "observed_value": "statement::mismatch",
+            "outcome_key": "out:mismatch:post_b",
+            "outcome_kind": "synthetic_observable_action_result",
+            "session_id": "outcome_sess:mismatch_b",
+            "status": "linked_mismatch",
+            "target_concern_key": "",
+            "target_prediction_key": "chat_turn:cec51db30dcf9fa6956aa713df69deaf",
+            "target_source_id": ""
+          },
+          {
+            "id": 30649,
+            "observed_value": "",
+            "outcome_key": "out:missing_value:post_b",
+            "outcome_kind": "synthetic_observable_action_result",
+            "session_id": "outcome_sess:missing_b",
+            "status": "observed",
+            "target_concern_key": "",
+            "target_prediction_key": "chat_turn:cec51db30dcf9fa6956aa713df69deaf",
+            "target_source_id": ""
+          }
+        ],
+        "residuals": [
+          {
+            "correction_key": null,
+            "id": 30654,
+            "observed_basis": "independent_outcome",
+            "outcome_agreement": "mismatch",
+            "outcome_key": "out:mismatch:post_b",
+            "prediction_key": "chat_turn:cec51db30dcf9fa6956aa713df69deaf",
+            "pursuit_status": "outcome_recorded",
+            "residual_key": "{\"kind\":\"outcome_mismatch_residual\",\"outcome\":\"out:mismatch:post_b\",\"prediction\":\"chat_turn:cec51db30dcf9fa6956aa713df69deaf\"}",
+            "residual_kind": "independent_outcome_mismatch",
+            "session_id": "chat_turn:cec51db30dcf9fa6956aa713",
+            "source_id": "chat_turn:cec51db30dcf9fa6956aa713df69deaf",
+            "status": "open"
+          }
+        ]
+      },
+      "name": "outcome_mismatch_mints_failed_prediction_and_missing_value_stays_pending",
+      "passed": true
+    },
+    {
+      "detail": {
+        "alpha": [
+          {
+            "concern_key": "concern:structured:1",
+            "concern_kind": "synthetic_knowledge_gap",
+            "id": 30651,
+            "pursuit_status": "observation_observed",
+            "session_id": "concern:concern:structured:1",
+            "source_status": "noted",
+            "status": "unresolved",
+            "target_source_id": ""
+          }
+        ],
+        "duplicate": [
+          {
+            "concern_key": "concern:structured:2",
+            "concern_kind": "synthetic_knowledge_gap",
+            "id": 30652,
+            "pursuit_status": "duplicate_retired",
+            "session_id": "concern:concern:structured:2",
+            "source_status": "noted",
+            "status": "retired",
+            "target_source_id": ""
+          }
+        ],
+        "outbox": [
+          {
+            "concern_kind": null,
+            "discriminating_dimension": "outcome_agreement_with_prediction",
+            "emitted_at": "2026-12-18T21:22:49.331984Z",
+            "prediction_key": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+            "provenance": "graph_prediction_residual_observation_request",
+            "request_key": "{\"correction\":\"corr:linked:1\",\"kind\":\"correction_residual\",\"prediction\":\"chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16\"}",
+            "request_node_id": 30633,
+            "requested_observation": "independent_outcome_for_predicted_action",
+            "residual_kind": "explicit_correction",
+            "schema": "ocelot.local_discriminating_request.v1",
+            "session_id": "chat_turn:ae7c45ef0bbfe01b1b33b77d",
+            "source_id": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+            "status_at_emit": "pending",
+            "target_key": "{\"correction\":\"corr:linked:1\",\"kind\":\"correction_residual\",\"prediction\":\"chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16\"}",
+            "target_kind": "prediction_residual"
+          },
+          {
+            "concern_kind": "explicit_correction",
+            "discriminating_dimension": "unresolved_concern_observation",
+            "emitted_at": "2026-12-18T21:22:49.332042Z",
+            "prediction_key": null,
+            "provenance": "graph_unresolved_concern_observation_request",
+            "request_key": "corr:unlinked:1",
+            "request_node_id": 30634,
+            "requested_observation": "independent_outcome_or_explicit_clarification",
+            "residual_kind": null,
+            "schema": "ocelot.local_discriminating_request.v1",
+            "session_id": "concern:unlinked1",
+            "source_id": "",
+            "status_at_emit": "pending",
+            "target_key": "corr:unlinked:1",
+            "target_kind": "concern"
+          },
+          {
+            "concern_kind": "synthetic_knowledge_gap",
+            "discriminating_dimension": "unresolved_concern_observation",
+            "emitted_at": "2026-12-18T21:22:50.315797Z",
+            "prediction_key": null,
+            "provenance": "graph_unresolved_concern_observation_request",
+            "request_key": "concern:structured:1",
+            "request_node_id": 30653,
+            "requested_observation": "independent_outcome_or_explicit_clarification",
+            "residual_kind": null,
+            "schema": "ocelot.local_discriminating_request.v1",
+            "session_id": "concern:concern:structured:1",
+            "source_id": "",
+            "status_at_emit": "fulfilled",
+            "target_key": "concern:structured:1",
+            "target_kind": "concern"
+          }
+        ]
+      },
+      "name": "unresolved_concern_dedup_retirement_and_targeted_outcome_fulfillment",
+      "passed": true
+    },
+    {
+      "detail": {
+        "concern": [
+          {
+            "concern_key": "concern:structured:1",
+            "concern_kind": "synthetic_knowledge_gap",
+            "id": 30651,
+            "pursuit_status": "source_resolved",
+            "session_id": "concern:concern:structured:1",
+            "source_status": "noted",
+            "status": "retired",
+            "target_source_id": ""
+          }
+        ],
+        "counts": {
+          "concern_observations": 3,
+          "concerns": 3,
+          "conversation_observations": 2,
+          "correction_observations": 2,
+          "discriminating_requests": 3,
+          "host_actions": 0,
+          "independent_outcomes": 4,
+          "open_prediction_residuals": 1,
+          "pending_discriminating_requests": 1,
+          "prediction_residuals": 2,
+          "predictions": 2,
+          "retired_concerns": 2,
+          "teacher_evidence": 0,
+          "teacher_requests": 0,
+          "unresolved_concerns": 1
+        },
+        "requests": [
+          {
+            "discriminating_dimension": "outcome_agreement_with_prediction",
+            "fulfilled_outcome_key": "out:confirm:post_a",
+            "id": 30633,
+            "prediction_key": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+            "request_key": "{\"correction\":\"corr:linked:1\",\"kind\":\"correction_residual\",\"prediction\":\"chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16\"}",
+            "requested_observation": "independent_outcome_for_predicted_action",
+            "session_id": "chat_turn:ae7c45ef0bbfe01b1b33b77d",
+            "source_id": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+            "status": "fulfilled",
+            "target_key": "{\"correction\":\"corr:linked:1\",\"kind\":\"correction_residual\",\"prediction\":\"chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16\"}",
+            "target_kind": "prediction_residual"
+          },
+          {
+            "discriminating_dimension": "unresolved_concern_observation",
+            "fulfilled_outcome_key": null,
+            "id": 30634,
+            "prediction_key": null,
+            "request_key": "corr:unlinked:1",
+            "requested_observation": "independent_outcome_or_explicit_clarification",
+            "session_id": "concern:unlinked1",
+            "source_id": "",
+            "status": "pending",
+            "target_key": "corr:unlinked:1",
+            "target_kind": "concern"
+          },
+          {
+            "discriminating_dimension": "unresolved_concern_observation",
+            "fulfilled_outcome_key": "out:concern:1",
+            "id": 30653,
+            "prediction_key": null,
+            "request_key": "concern:structured:1",
+            "requested_observation": "independent_outcome_or_explicit_clarification",
+            "session_id": "concern:concern:structured:1",
+            "source_id": "",
+            "status": "fulfilled",
+            "target_key": "concern:structured:1",
+            "target_kind": "concern"
+          }
+        ]
+      },
+      "name": "resolved_concern_observation_retires_concern_and_request",
+      "passed": true
+    },
+    {
+      "detail": {
+        "after": {
+          "concern_observations": 3,
+          "concerns": 3,
+          "conversation_observations": 2,
+          "correction_observations": 2,
+          "discriminating_requests": 3,
+          "host_actions": 0,
+          "independent_outcomes": 4,
+          "open_prediction_residuals": 1,
+          "pending_discriminating_requests": 1,
+          "prediction_residuals": 2,
+          "predictions": 2,
+          "retired_concerns": 2,
+          "teacher_evidence": 0,
+          "teacher_requests": 0,
+          "unresolved_concerns": 1
+        },
+        "before": {
+          "concern_observations": 3,
+          "concerns": 3,
+          "conversation_observations": 2,
+          "correction_observations": 2,
+          "discriminating_requests": 3,
+          "host_actions": 0,
+          "independent_outcomes": 4,
+          "open_prediction_residuals": 1,
+          "pending_discriminating_requests": 1,
+          "prediction_residuals": 2,
+          "predictions": 2,
+          "retired_concerns": 2,
+          "teacher_evidence": 0,
+          "teacher_requests": 0,
+          "unresolved_concerns": 1
+        },
+        "validation_case_count": 1
+      },
+      "name": "held_out_validation_is_disjoint_not_projected_as_observation_or_outcome",
+      "passed": true
+    },
+    {
+      "detail": {
+        "bridge": {
+          "appended_duplicate_retry": 0,
+          "appended_events": 1,
+          "daemon_concerns_emitted": 0,
+          "signal_files_skipped": 0,
+          "signals_emitted": 0,
+          "signals_rejected": 0,
+          "signals_seen": 11,
+          "signals_skipped_duplicate": 10,
+          "signals_skipped_quota": 0,
+          "signals_skipped_stale": 1,
+          "turns_emitted": 1,
+          "turns_in_snapshot": 2,
+          "turns_skipped_agent_update": 0,
+          "turns_skipped_duplicate": 1,
+          "turns_skipped_pre_cutoff": 0,
+          "turns_skipped_quota": 0,
+          "validation_cases_emitted": 0
+        },
+        "counts": {
+          "concern_observations": 3,
+          "concerns": 3,
+          "conversation_observations": 3,
+          "correction_observations": 2,
+          "discriminating_requests": 3,
+          "host_actions": 0,
+          "independent_outcomes": 4,
+          "open_prediction_residuals": 1,
+          "pending_discriminating_requests": 1,
+          "prediction_residuals": 2,
+          "predictions": 3,
+          "retired_concerns": 2,
+          "teacher_evidence": 0,
+          "teacher_requests": 0,
+          "unresolved_concerns": 1
+        }
+      },
+      "name": "rotation_overlap_and_id_drop_emit_only_unseen_turn_without_growth_loop",
+      "passed": true
+    },
+    {
+      "detail": {
+        "bridge": {
+          "appended_duplicate_retry": 0,
+          "appended_events": 0,
+          "daemon_concerns_emitted": 0,
+          "signal_files_skipped": 0,
+          "signals_emitted": 0,
+          "signals_rejected": 0,
+          "signals_seen": 11,
+          "signals_skipped_duplicate": 10,
+          "signals_skipped_quota": 0,
+          "signals_skipped_stale": 1,
+          "turns_emitted": 0,
+          "turns_in_snapshot": 2,
+          "turns_skipped_agent_update": 0,
+          "turns_skipped_duplicate": 2,
+          "turns_skipped_pre_cutoff": 0,
+          "turns_skipped_quota": 0,
+          "validation_cases_emitted": 0
+        }
+      },
+      "name": "duplicate_replay_after_restart_zero_graph_or_outbox_growth",
+      "passed": true
+    },
+    {
+      "detail": {
+        "status": {
+          "cycles": 1,
+          "exit_code": 0,
+          "last_error": null,
+          "state_dir": "/tmp/ocelot-local-signals-r8znoslv/main_worker",
+          "status": "idle"
+        }
+      },
+      "name": "idle_restart_commits_nothing_and_uses_no_own_replies_as_evidence",
+      "passed": true
+    },
+    {
+      "detail": {
+        "bridge": {
+          "appended_event_keys": [],
+          "counts": {
+            "appended_duplicate_retry": 0,
+            "appended_events": 0,
+            "daemon_concerns_emitted": 0,
+            "signals_emitted": 0,
+            "signals_rejected": 0,
+            "signals_seen": 0,
+            "signals_skipped_duplicate": 0,
+            "signals_skipped_quota": 0,
+            "signals_skipped_stale": 0,
+            "turns_emitted": 0,
+            "turns_in_snapshot": 0,
+            "turns_skipped_agent_update": 0,
+            "turns_skipped_duplicate": 0,
+            "turns_skipped_pre_cutoff": 0,
+            "turns_skipped_quota": 0,
+            "validation_cases_emitted": 0
+          },
+          "cutoff_epoch": 1797627239.0,
+          "daemon_state": "/tmp/ocelot-local-signals-r8znoslv/main_daemon",
+          "daemon_url": null,
+          "error": "STOP flag present; no inbox/state write",
+          "privacy": {
+            "raw_text_in_bridge_state": false,
+            "raw_text_in_summary": false,
+            "worker_replies_used_as_evidence": false
+          },
+          "schema": "ocelot.local_signal_bridge.v1",
+          "signals_dir": "/tmp/ocelot-local-signals-r8znoslv/main_daemon/local-signals",
+          "source_snapshot_sha256": null,
+          "status": "stopped_by_flag",
+          "wall_seconds": 0.0,
+          "worker_state": "/tmp/ocelot-local-signals-r8znoslv/main_worker"
+        },
+        "worker": {
+          "state_dir": "/tmp/ocelot-local-signals-r8znoslv/main_worker",
+          "status": "stopped_by_flag",
+          "stop_flag_present": true
+        }
+      },
+      "name": "stop_flag_blocks_bridge_append_and_worker_consumption",
+      "passed": true
+    },
+    {
+      "detail": {
+        "status": {
+          "cycles": 1,
+          "exit_code": 0,
+          "last_error": null,
+          "state_dir": "/tmp/ocelot-local-signals-r8znoslv/main_worker",
+          "status": "idle"
+        }
+      },
+      "name": "stop_clear_resumes_without_duplicate_growth",
+      "passed": true
+    },
+    {
+      "detail": {
+        "bridge": {
+          "appended_event_keys": [
+            "chat_turn_ae7c45ef0bbfe01b1b33b77d38036d1625418995"
+          ],
+          "counts": {
+            "appended_duplicate_retry": 0,
+            "appended_events": 1,
+            "daemon_concerns_emitted": 0,
+            "signal_files_skipped": 0,
+            "signals_emitted": 0,
+            "signals_rejected": 0,
+            "signals_seen": 0,
+            "signals_skipped_duplicate": 0,
+            "signals_skipped_quota": 0,
+            "signals_skipped_stale": 0,
+            "turns_emitted": 1,
+            "turns_in_snapshot": 1,
+            "turns_skipped_agent_update": 0,
+            "turns_skipped_duplicate": 0,
+            "turns_skipped_pre_cutoff": 0,
+            "turns_skipped_quota": 0,
+            "validation_cases_emitted": 0
+          },
+          "cutoff_epoch": 1797627239.0,
+          "daemon": {
+            "concerns_seen": 1,
+            "error": null,
+            "reachable": true,
+            "status": 200,
+            "url": "http://127.0.0.1:41807"
+          },
+          "daemon_state": "/tmp/ocelot-local-signals-r8znoslv/http_daemon",
+          "daemon_url": "http://127.0.0.1:41807",
+          "privacy": {
+            "raw_text_in_bridge_state": false,
+            "raw_text_in_summary": false,
+            "worker_replies_used_as_evidence": false
+          },
+          "schema": "ocelot.local_signal_bridge.v1",
+          "signals_dir": "/tmp/ocelot-local-signals-r8znoslv/http_daemon/local-signals",
+          "source_snapshot": {
+            "error": null,
+            "exists": true,
+            "sha256": "0d14e96ebee401d4ed41e364325a0dfd8baf3f306f9c4917182c388445391698",
+            "turn_count": 1
+          },
+          "source_snapshot_sha256": "0d14e96ebee401d4ed41e364325a0dfd8baf3f306f9c4917182c388445391698",
+          "status": "ok",
+          "wall_seconds": 0.003,
+          "worker_state": "/tmp/ocelot-local-signals-r8znoslv/http_worker"
+        },
+        "counts": {
+          "concern_observations": 0,
+          "concerns": 0,
+          "conversation_observations": 1,
+          "correction_observations": 0,
+          "discriminating_requests": 0,
+          "host_actions": 0,
+          "independent_outcomes": 0,
+          "open_prediction_residuals": 0,
+          "pending_discriminating_requests": 0,
+          "prediction_residuals": 0,
+          "predictions": 1,
+          "retired_concerns": 0,
+          "teacher_evidence": 0,
+          "teacher_requests": 0,
+          "unresolved_concerns": 0
+        }
+      },
+      "name": "daemon_http_baseline_preexisting_concern_not_backfilled",
+      "passed": true
+    },
+    {
+      "detail": {
+        "counts": {
+          "concern_observations": 0,
+          "concerns": 0,
+          "conversation_observations": 1,
+          "correction_observations": 1,
+          "discriminating_requests": 1,
+          "host_actions": 0,
+          "independent_outcomes": 0,
+          "open_prediction_residuals": 1,
+          "pending_discriminating_requests": 1,
+          "prediction_residuals": 1,
+          "predictions": 1,
+          "retired_concerns": 0,
+          "teacher_evidence": 0,
+          "teacher_requests": 0,
+          "unresolved_concerns": 0
+        },
+        "residuals": [
+          {
+            "correction_key": "daemon_concern:9002",
+            "id": 30456,
+            "observed_basis": "correction",
+            "outcome_agreement": "unknown",
+            "outcome_key": null,
+            "prediction_key": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+            "pursuit_status": "observation_requested",
+            "residual_key": "{\"correction\":\"daemon_concern:9002\",\"kind\":\"correction_residual\",\"prediction\":\"chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16\"}",
+            "residual_kind": "explicit_correction",
+            "session_id": "chat_turn:ae7c45ef0bbfe01b1b33b77d",
+            "source_id": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+            "status": "open"
+          }
+        ]
+      },
+      "name": "daemon_http_new_reply_fix_links_post_cutoff_turn_and_pursues",
+      "passed": true
+    },
+    {
+      "detail": {
+        "counts": {
+          "concern_observations": 1,
+          "concerns": 0,
+          "conversation_observations": 1,
+          "correction_observations": 1,
+          "discriminating_requests": 1,
+          "host_actions": 0,
+          "independent_outcomes": 0,
+          "open_prediction_residuals": 0,
+          "pending_discriminating_requests": 0,
+          "prediction_residuals": 1,
+          "predictions": 1,
+          "retired_concerns": 0,
+          "teacher_evidence": 0,
+          "teacher_requests": 0,
+          "unresolved_concerns": 0
+        },
+        "residuals": [
+          {
+            "correction_key": "daemon_concern:9002",
+            "id": 30456,
+            "observed_basis": "correction",
+            "outcome_agreement": "unknown",
+            "outcome_key": null,
+            "prediction_key": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+            "pursuit_status": "source_resolved",
+            "residual_key": "{\"correction\":\"daemon_concern:9002\",\"kind\":\"correction_residual\",\"prediction\":\"chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16\"}",
+            "residual_kind": "explicit_correction",
+            "session_id": "chat_turn:ae7c45ef0bbfe01b1b33b77d",
+            "source_id": "chat_turn:ae7c45ef0bbfe01b1b33b77d38036d16",
+            "status": "retired"
+          }
+        ]
+      },
+      "name": "daemon_http_resolved_concern_retires_residual_and_request",
+      "passed": true
+    },
+    {
+      "detail": {
+        "bridge": {
+          "appended_event_keys": [
+            "bridge_daemon_concern_ac7df80b650931d087b9a923159b1c2a0f8a"
+          ],
+          "counts": {
+            "appended_duplicate_retry": 0,
+            "appended_events": 1,
+            "daemon_concerns_emitted": 1,
+            "signal_files_skipped": 0,
+            "signals_emitted": 1,
+            "signals_rejected": 0,
+            "signals_seen": 0,
+            "signals_skipped_duplicate": 0,
+            "signals_skipped_quota": 0,
+            "signals_skipped_stale": 0,
+            "turns_emitted": 0,
+            "turns_in_snapshot": 1,
+            "turns_skipped_agent_update": 0,
+            "turns_skipped_duplicate": 1,
+            "turns_skipped_pre_cutoff": 0,
+            "turns_skipped_quota": 0,
+            "validation_cases_emitted": 0
+          },
+          "cutoff_epoch": 1797627239.0,
+          "daemon": {
+            "concerns_seen": 2,
+            "error": null,
+            "reachable": true,
+            "status": 200,
+            "url": "http://127.0.0.1:41807"
+          },
+          "daemon_state": "/tmp/ocelot-local-signals-r8znoslv/http_daemon",
+          "daemon_url": "http://127.0.0.1:41807",
+          "privacy": {
+            "raw_text_in_bridge_state": false,
+            "raw_text_in_summary": false,
+            "worker_replies_used_as_evidence": false
+          },
+          "schema": "ocelot.local_signal_bridge.v1",
+          "signals_dir": "/tmp/ocelot-local-signals-r8znoslv/http_daemon/local-signals",
+          "source_snapshot": {
+            "error": null,
+            "exists": true,
+            "sha256": "0d14e96ebee401d4ed41e364325a0dfd8baf3f306f9c4917182c388445391698",
+            "turn_count": 1
+          },
+          "source_snapshot_sha256": "0d14e96ebee401d4ed41e364325a0dfd8baf3f306f9c4917182c388445391698",
+          "status": "ok",
+          "wall_seconds": 0.002,
+          "worker_state": "/tmp/ocelot-local-signals-r8znoslv/http_worker"
+        },
+        "concerns": [
+          {
+            "concern_key": "daemon_concern:9003",
+            "concern_kind": "knowledge",
+            "id": 30462,
+            "pursuit_status": "observation_requested",
+            "session_id": "concern:6047d6a2afbc92b460fd254f",
+            "source_status": "noted",
+            "status": "unresolved",
+            "target_source_id": ""
+          }
+        ],
+        "worker": {
+          "cycles": 1,
+          "exit_code": 0,
+          "last_error": null,
+          "state_dir": "/tmp/ocelot-local-signals-r8znoslv/http_worker",
+          "status": "processed"
+        }
+      },
+      "name": "daemon_http_new_unmatched_concern_emitted_after_baseline",
+      "passed": true
+    },
+    {
+      "detail": {
+        "bridge": {
+          "appended_duplicate_retry": 0,
+          "appended_events": 1,
+          "daemon_concerns_emitted": 1,
+          "signal_files_skipped": 0,
+          "signals_emitted": 1,
+          "signals_rejected": 0,
+          "signals_seen": 0,
+          "signals_skipped_duplicate": 0,
+          "signals_skipped_quota": 0,
+          "signals_skipped_stale": 0,
+          "turns_emitted": 0,
+          "turns_in_snapshot": 1,
+          "turns_skipped_agent_update": 0,
+          "turns_skipped_duplicate": 1,
+          "turns_skipped_pre_cutoff": 0,
+          "turns_skipped_quota": 0,
+          "validation_cases_emitted": 0
+        },
+        "concerns": [
+          {
+            "concern_key": "daemon_concern:9003",
+            "concern_kind": "knowledge",
+            "id": 30462,
+            "pursuit_status": "source_resolved",
+            "session_id": "concern:6047d6a2afbc92b460fd254f",
+            "source_status": "noted",
+            "status": "retired",
+            "target_source_id": ""
+          }
+        ]
+      },
+      "name": "daemon_http_disappeared_concern_retires_via_observation",
+      "passed": true
+    },
+    {
+      "detail": {
+        "bridge": {
+          "appended_event_keys": [],
+          "counts": {
+            "appended_duplicate_retry": 0,
+            "appended_events": 0,
+            "daemon_concerns_emitted": 0,
+            "signal_files_skipped": 0,
+            "signals_emitted": 0,
+            "signals_rejected": 0,
+            "signals_seen": 0,
+            "signals_skipped_duplicate": 0,
+            "signals_skipped_quota": 0,
+            "signals_skipped_stale": 0,
+            "turns_emitted": 0,
+            "turns_in_snapshot": 1,
+            "turns_skipped_agent_update": 0,
+            "turns_skipped_duplicate": 1,
+            "turns_skipped_pre_cutoff": 0,
+            "turns_skipped_quota": 0,
+            "validation_cases_emitted": 0
+          },
+          "cutoff_epoch": 1797627239.0,
+          "daemon_state": "/tmp/ocelot-local-signals-r8znoslv/http_daemon",
+          "daemon_url": "http://example.com:8788",
+          "error": "refusing non-loopback daemon url host 'example.com'",
+          "privacy": {
+            "raw_text_in_bridge_state": false,
+            "raw_text_in_summary": false,
+            "worker_replies_used_as_evidence": false
+          },
+          "schema": "ocelot.local_signal_bridge.v1",
+          "signals_dir": "/tmp/ocelot-local-signals-r8znoslv/http_daemon/local-signals",
+          "source_snapshot": {
+            "error": null,
+            "exists": true,
+            "sha256": "0d14e96ebee401d4ed41e364325a0dfd8baf3f306f9c4917182c388445391698",
+            "turn_count": 1
+          },
+          "source_snapshot_sha256": "0d14e96ebee401d4ed41e364325a0dfd8baf3f306f9c4917182c388445391698",
+          "status": "error",
+          "wall_seconds": 0.0,
+          "worker_state": "/tmp/ocelot-local-signals-r8znoslv/http_worker"
+        }
+      },
+      "name": "bridge_refuses_non_loopback_daemon_url_without_network",
+      "passed": true
+    },
+    {
+      "detail": {
+        "again": {
+          "clean_before": false,
+          "generation": 2,
+          "graph": {
+            "edges": 19899,
+            "nodes": 29605,
+            "rules": 570
+          },
+          "schema": "ocelot.independent_worker_migration.v1",
+          "state_dir": "/tmp/ocelot-local-signals-r8znoslv/legacy_worker",
+          "status": "already_migrated"
+        },
+        "mig": {
+          "before": {
+            "generation": 1,
+            "graph": {
+              "edges": 19898,
+              "nodes": 29604,
+              "rules": 554
+            },
+            "phase": "baseline"
+          },
+          "checkpoint": "checkpoints/gen-000002.save",
+          "checkpoint_sha256": "2a3659f544d2475ba6ede872bee981ae458c9da8306b5ac149c9b1a8fac5528b",
+          "clean_before": true,
+          "counters_preserved_except_commit": {
+            "concerns_ingested": 0,
+            "corrections_ingested": 0,
+            "cycles": 0,
+            "discriminating_requests_emitted": 0,
+            "evidence_accepted": 0,
+            "evidence_duplicates": 0,
+            "evidence_rejected": 0,
+            "model_calls_attempted": 0,
+            "observation_requests_emitted": 0,
+            "outcomes_ingested": 0,
+            "qwen_teacher_calls_attempted": 0,
+            "receipts_pruned": 0,
+            "replay_requests_resolved": 0,
+            "replies_emitted": 0,
+            "rollbacks": 0,
+            "turns_ingested": 0,
+            "validation_cases_ingested": 0
+          },
+          "cursor_preserved": {
+            "line_count": 0,
+            "offset": 0
+          },
+          "generation": 2,
+          "graph": {
+            "edges": 19899,
+            "nodes": 29605,
+            "rules": 570
+          },
+          "ledger_preserved": true,
+          "phase": "migration",
+          "schema": "ocelot.independent_worker_migration.v1",
+          "seed_id": "local_conversation_signal_learning",
+          "seed_installed": true,
+          "state_dir": "/tmp/ocelot-local-signals-r8znoslv/legacy_worker",
+          "status": "migrated"
+        },
+        "pre": {
+          "cycles": 0,
+          "exit_code": 3,
+          "last_error": "checkpoint is missing required seed local_conversation_signal_learning; run `ocelot_independent_worker.py migrate --state <STATE>` before starting the worker",
+          "state_dir": "/tmp/ocelot-local-signals-r8znoslv/legacy_worker",
+          "status": "corrupt_state"
+        }
+      },
+      "name": "legacy_gen1_requires_and_supports_clean_migration",
+      "passed": true
+    },
+    {
+      "detail": {
+        "counts": {
+          "concern_observations": 0,
+          "concerns": 0,
+          "conversation_observations": 1,
+          "correction_observations": 0,
+          "discriminating_requests": 0,
+          "host_actions": 0,
+          "independent_outcomes": 0,
+          "open_prediction_residuals": 0,
+          "pending_discriminating_requests": 0,
+          "prediction_residuals": 0,
+          "predictions": 1,
+          "retired_concerns": 0,
+          "teacher_evidence": 0,
+          "teacher_requests": 0,
+          "unresolved_concerns": 0
+        }
+      },
+      "name": "migrated_state_processes_local_signal_evidence",
+      "passed": true
+    },
+    {
+      "detail": {
+        "q1": {
+          "appended_duplicate_retry": 0,
+          "appended_events": 1,
+          "daemon_concerns_emitted": 0,
+          "signal_files_skipped": 0,
+          "signals_emitted": 0,
+          "signals_rejected": 0,
+          "signals_seen": 0,
+          "signals_skipped_duplicate": 0,
+          "signals_skipped_quota": 0,
+          "signals_skipped_stale": 0,
+          "turns_emitted": 1,
+          "turns_in_snapshot": 2,
+          "turns_skipped_agent_update": 0,
+          "turns_skipped_duplicate": 0,
+          "turns_skipped_pre_cutoff": 0,
+          "turns_skipped_quota": 0,
+          "validation_cases_emitted": 0
+        },
+        "q2": {
+          "appended_duplicate_retry": 0,
+          "appended_events": 1,
+          "daemon_concerns_emitted": 0,
+          "signal_files_skipped": 0,
+          "signals_emitted": 0,
+          "signals_rejected": 0,
+          "signals_seen": 0,
+          "signals_skipped_duplicate": 0,
+          "signals_skipped_quota": 0,
+          "signals_skipped_stale": 0,
+          "turns_emitted": 1,
+          "turns_in_snapshot": 2,
+          "turns_skipped_agent_update": 0,
+          "turns_skipped_duplicate": 1,
+          "turns_skipped_pre_cutoff": 0,
+          "turns_skipped_quota": 0,
+          "validation_cases_emitted": 0
+        }
+      },
+      "name": "bridge_quota_bounds_events_per_run_and_catches_up",
+      "passed": true
+    },
+    {
+      "detail": {
+        "bridge": {
+          "appended_duplicate_retry": 0,
+          "appended_events": 0,
+          "daemon_concerns_emitted": 0,
+          "signal_files_skipped": 0,
+          "signals_emitted": 0,
+          "signals_rejected": 0,
+          "signals_seen": 0,
+          "signals_skipped_duplicate": 0,
+          "signals_skipped_quota": 0,
+          "signals_skipped_stale": 0,
+          "turns_emitted": 0,
+          "turns_in_snapshot": 1,
+          "turns_skipped_agent_update": 0,
+          "turns_skipped_duplicate": 0,
+          "turns_skipped_pre_cutoff": 0,
+          "turns_skipped_quota": 1,
+          "validation_cases_emitted": 0
+        }
+      },
+      "name": "bridge_oversized_text_skipped_without_leaking_text",
+      "passed": true
+    },
+    {
+      "detail": {
+        "lines": 40,
+        "returncodes": [
+          0,
+          0
+        ]
+      },
+      "name": "concurrent_producers_serialised_complete_jsonl_lines",
+      "passed": true
+    },
+    {
+      "detail": {
+        "audit": "bridge loopback-only; worker/builder no network"
+      },
+      "name": "source_audit_no_external_network_teacher_or_python_decisions",
+      "passed": true
+    },
+    {
+      "detail": {
+        "timer": "/home/matt/ozma/ocelot/deploy/ocelot-local-signal-bridge.timer",
+        "unit": "/home/matt/ozma/ocelot/deploy/ocelot-local-signal-bridge.service"
+      },
+      "name": "deployment_units_and_runbook_present_and_read_only",
+      "passed": true
+    }
+  ],
+  "checks_passed": 30,
+  "checks_total": 30,
+  "cost": {
+    "bridge_invocations": 19,
+    "external_network_calls": 0,
+    "human_interventions": 0,
+    "isolated_states_created": 5,
+    "model_calls": 0,
+    "production_paths_written": 0,
+    "qwen_teacher_calls": 0,
+    "qwen_tokens": 0,
+    "wall_seconds": 20.408,
+    "worker_process_invocations": 24
+  },
+  "cutoff_epoch": 1797627239.0,
+  "deployment_and_migration_steps": [
+    "Review this report and source hashes; confirm all_checks_pass and zero cost/teacher/network/token claims.",
+    "Stop the existing worker service gracefully: systemctl --user stop ocelot-independent-worker (existing commits are atomic).",
+    "Confirm clean gen1 state: python3 scripts/ocelot_independent_worker.py status --state ~/.local/state/ocelot-independent-worker --verify-load.",
+    "Migrate isolated clean gen1 state: python3 scripts/ocelot_independent_worker.py migrate --state ~/.local/state/ocelot-independent-worker (idempotent; preserves cursor/ledger/counters and verifies load).",
+    "Start the worker again: systemctl --user start ocelot-independent-worker; verify status --verify-load and health.json.",
+    "Install the read-only bridge units: cp deploy/ocelot-local-signal-bridge.service deploy/ocelot-local-signal-bridge.timer ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now ocelot-local-signal-bridge.timer.",
+    "Watch bridge summaries/journal and <STATE>/outbox/discriminating_requests.jsonl; keep <STATE>/STOP fail-closed for operator halt; never point bridge or worker at production daemon checkpoints."
+  ],
+  "failures": [],
+  "frozen_before_trial": true,
+  "generated_at": "2026-12-18T21:23:07Z",
+  "live_services_touched": false,
+  "live_state_touched": false,
+  "manifest": {
+    "frozen_before_trial": true,
+    "path": "evaluation/reports/ocelot_independent_learning_local_signals_cases_20261219.json",
+    "sha256": "5b652c56ecd0aa7741aca2e7bd41c3fb31410f1e18657e7b82d797946c327a3e"
+  },
+  "operator_commands": {
+    "bridge_once": "python3 scripts/ocelot_local_signal_bridge.py run --worker-state <STATE> --daemon-state ~/.local/state/jabberwock-local-qwen --signals-dir ~/.local/state/jabberwock-local-qwen/local-signals --daemon-url http://127.0.0.1:8788 --cutoff 1797627239",
+    "clear_stop": "rm -f <STATE>/STOP",
+    "init": "python3 scripts/ocelot_independent_worker.py init --state <STATE>",
+    "migrate_clean_gen1": "python3 scripts/ocelot_independent_worker.py migrate --state <STATE>",
+    "run_once": "python3 scripts/ocelot_independent_worker.py run --state <STATE> --once",
+    "status": "python3 scripts/ocelot_independent_worker.py status --state <STATE> --verify-load",
+    "stop_flag": "touch <STATE>/STOP",
+    "systemd_enable": "systemctl --user enable --now ocelot-local-signal-bridge.timer",
+    "systemd_install": "cp deploy/ocelot-local-signal-bridge.service deploy/ocelot-local-signal-bridge.timer ~/.config/systemd/user/ && systemctl --user daemon-reload"
+  },
+  "outstanding_limitations": [
+    "Bridge reads chat_history.json whose turns carry no reliable session id; each turn is isolated rather than inferring conversation session continuity.",
+    "Daemon /api/self_concerns exposes no creation timestamp; the bridge prevents backfill with a first-successful-fetch baseline plus post-cutoff turn matching, and only observes new/changed/disappeared concerns after that baseline.",
+    "A correction or unresolved concern never identifies the correct side; it only mints an open residual/concern and a discriminating request. Confirmation/mismatch requires an explicit targeted independent outcome with an observed value; missing observed values stay pending.",
+    "Structured signal files are trusted producer observations with explicit provenance; a malicious local producer can still fabricate an outcome (same residual trust boundary as the documented worker evidence contract).",
+    "The bridge ledger and daemon concern cache are bounded (--max-ledger-keys, default 4096); pruning very old identities while a rotated snapshot still contains those turns could re-append (worker event-key ledger remains the second dedup layer); choose ledger size larger than retained producer history.",
+    "Only the disposable synthetic trial and scoped regressions were run; the live daemon, live worker state, Qwen worker, systemd user units and the full migrated suite were not touched or run.",
+    "Loopback HTTP concerns come from the live daemon's in-memory graph; if the daemon is busy or unreachable the bridge records the error and still processes conversation/signal files (no blocking retry loop).",
+    "Outbox logs are append-only historical records and are not rolled back; worker rollback/STOP semantics are inherited from the bounded worker."
+  ],
+  "producer_interfaces": {
+    "chat_history": {
+      "agent_updates": "skipped",
+      "atomic_read_only": true,
+      "cutoff_exclusive": 1797627239,
+      "daemon_replies": "never used as evidence/truth",
+      "path": "~/.local/state/jabberwock-local-qwen/chat_history.json",
+      "session_isolation": "one isolated session per turn",
+      "stable_identity": "sha256 of preserved fields (text, reply, heard, ts)"
+    },
+    "daemon_http": {
+      "baseline": "first successful fetch records unmatched pre-existing concerns without backfill",
+      "endpoint": "GET http://127.0.0.1:8788/api/self_concerns",
+      "non_loopback": "refused",
+      "read_only": true
+    },
+    "evidence_schema": "ocelot.local_evidence.v1",
+    "kinds": [
+      "turn",
+      "correction",
+      "concern",
+      "outcome",
+      "validation_case"
+    ],
+    "lock": "flock on <worker_state>/inbox/append.lock",
+    "provenance_required": {
+      "structured_signal_freshness": "observed_at/observed_at_epoch > 1797627239 and signal file mtime > cutoff",
+      "turn/correction/concern/outcome/validation_case": [
+        "producer",
+        "source",
+        "observed_at"
+      ]
+    },
+    "stop": "touch <worker_state>/STOP",
+    "structured_signal_file_schema": "ocelot.local_signal.v1",
+    "structured_signal_location": "~/.local/state/jabberwock-local-qwen/local-signals/ (*.json / *.jsonl, read-only to bridge)"
+  },
+  "production_touched": false,
+  "qwen_worker_stop_untouched": true,
+  "schema": "ocelot.independent_learning_local_signals_readiness.v1",
+  "service_enabled": false,
+  "sources": {
+    "deploy/ocelot-local-signal-bridge.service": "9b5247cf920be063d8b7637a11ac8232c46172f79e8f19086744fbb4066d4784",
+    "deploy/ocelot-local-signal-bridge.timer": "2c36c1614ef20d85ba2d9d84212809a6b9a2b22f50e365a385e4f9fda07691b5",
+    "docs/features/OCELOT_INDEPENDENT_LEARNING.md": "7d2438145668f18f3ceab87b7de54734c0112f0873ff5a97627e833bdd61be8a",
+    "domains/local_signal_learning.py": "81c806e23d36431cd76ae1c8766013ec2d5580e920960b68431051d0bf813b8c",
+    "evaluation/reports/ocelot_independent_learning_local_signals_cases_20261219.json": "5b652c56ecd0aa7741aca2e7bd41c3fb31410f1e18657e7b82d797946c327a3e",
+    "scripts/ocelot_independent_learning_local_signals_experiment.py": "bca1d53478da7ecb463b1e587c1cd57a5945da91dd36cbe8a58f0cc0b4012750",
+    "scripts/ocelot_independent_worker.py": "ee1b8867e9fd8816d462339f36d7995ecee9a89dd0cd368b982f7d8ede6f005e",
+    "scripts/ocelot_local_evidence_append.py": "c653e99d7992f1ad9480beb1691c24b9beea4adad343392f3c86d8d9a7eb2f9c",
+    "scripts/ocelot_local_signal_bridge.py": "8405849ecfd13e642efd6d7f01c6828ea9732bc26cf0e874f57528ae86e59e35",
+    "seeds/local_conversation_signal_learning.json": "dd8298fc9aa26ac308380570f2aad4a305fe68e112b49179c43024bf9cd838f7",
+    "tools/build_local_conversation_signal_seed.py": "7591682b0bdf6cabfae4a70c0c3654752f28404df4aa561ed31973e212446d21"
+  },
+  "teacher_disconnected": true,
+  "trials": {
+    "daemon_http": {
+      "baseline_no_backfill": true,
+      "disappearance_retired": true,
+      "matched_reply_fix_emitted": true,
+      "non_loopback_rejected": true,
+      "resolution_retired": true
+    },
+    "main": {
+      "after_corrections_counts": {
+        "concern_observations": 0,
+        "concerns": 1,
+        "conversation_observations": 2,
+        "correction_observations": 2,
+        "discriminating_requests": 2,
+        "host_actions": 0,
+        "independent_outcomes": 0,
+        "open_prediction_residuals": 1,
+        "pending_discriminating_requests": 2,
+        "prediction_residuals": 1,
+        "predictions": 2,
+        "retired_concerns": 0,
+        "teacher_evidence": 0,
+        "teacher_requests": 0,
+        "unresolved_concerns": 1
+      },
+      "after_outcomes_counts": {
+        "concern_observations": 2,
+        "concerns": 3,
+        "conversation_observations": 2,
+        "correction_observations": 2,
+        "discriminating_requests": 3,
+        "host_actions": 0,
+        "independent_outcomes": 4,
+        "open_prediction_residuals": 1,
+        "pending_discriminating_requests": 1,
+        "prediction_residuals": 2,
+        "predictions": 2,
+        "retired_concerns": 1,
+        "teacher_evidence": 0,
+        "teacher_requests": 0,
+        "unresolved_concerns": 2
+      },
+      "after_resolution_counts": {
+        "concern_observations": 3,
+        "concerns": 3,
+        "conversation_observations": 2,
+        "correction_observations": 2,
+        "discriminating_requests": 3,
+        "host_actions": 0,
+        "independent_outcomes": 4,
+        "open_prediction_residuals": 1,
+        "pending_discriminating_requests": 1,
+        "prediction_residuals": 2,
+        "predictions": 2,
+        "retired_concerns": 2,
+        "teacher_evidence": 0,
+        "teacher_requests": 0,
+        "unresolved_concerns": 1
+      },
+      "after_rotation_counts": {
+        "concern_observations": 3,
+        "concerns": 3,
+        "conversation_observations": 3,
+        "correction_observations": 2,
+        "discriminating_requests": 3,
+        "host_actions": 0,
+        "independent_outcomes": 4,
+        "open_prediction_residuals": 1,
+        "pending_discriminating_requests": 1,
+        "prediction_residuals": 2,
+        "predictions": 3,
+        "retired_concerns": 2,
+        "teacher_evidence": 0,
+        "teacher_requests": 0,
+        "unresolved_concerns": 1
+      },
+      "final_generation": 7,
+      "inbox_bytes": 9368,
+      "initial_counts": {
+        "concern_observations": 0,
+        "concerns": 0,
+        "conversation_observations": 2,
+        "correction_observations": 0,
+        "discriminating_requests": 0,
+        "host_actions": 0,
+        "independent_outcomes": 0,
+        "open_prediction_residuals": 0,
+        "pending_discriminating_requests": 0,
+        "prediction_residuals": 0,
+        "predictions": 2,
+        "retired_concerns": 0,
+        "teacher_evidence": 0,
+        "teacher_requests": 0,
+        "unresolved_concerns": 0
+      },
+      "outbox_discriminating_records": 3,
+      "validation_case_count": 1
+    },
+    "migration": {
+      "already_migrated_status": "already_migrated",
+      "generation_after": 2,
+      "migration_status": "migrated",
+      "pre_run_returncode": 3
+    },
+    "quota_and_lock": {
+      "lock_lines": 40,
+      "oversized_skip": 1,
+      "quota_bridge_counts": [
+        1,
+        1,
+        0
+      ]
+    }
+  }
+}

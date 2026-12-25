@@ -1,0 +1,617 @@
+{
+  "cases": [
+    {
+      "case_key": "v3seal_pos_claim_after_later",
+      "expectations": [
+        {
+          "kind": "later",
+          "label_slot": "second",
+          "trace_turn": 0,
+          "turn": 0
+        }
+      ],
+      "family": "positive",
+      "forbidden_trace_turns": [
+        []
+      ],
+      "is_control": false,
+      "positive": true,
+      "session_keys": [
+        "spos1"
+      ],
+      "shape": "claim",
+      "trace_key": "v3sealA",
+      "turn_trace_keys": [
+        "v3sealA"
+      ],
+      "turns": [
+        "The report reads {second} after {first}. Which happened later?"
+      ]
+    },
+    {
+      "case_key": "v3seal_pos_colon_before_first",
+      "expectations": [
+        {
+          "kind": "first",
+          "label_slot": "first",
+          "trace_turn": 0,
+          "turn": 0
+        }
+      ],
+      "family": "positive",
+      "forbidden_trace_turns": [
+        []
+      ],
+      "is_control": false,
+      "positive": true,
+      "session_keys": [
+        "spos2"
+      ],
+      "shape": "colon_plan",
+      "trace_key": "v3sealA",
+      "turn_trace_keys": [
+        "v3sealA"
+      ],
+      "turns": [
+        "Show me which event happened first in this sentence: {first} before {second}."
+      ]
+    },
+    {
+      "case_key": "v3seal_pos_reversed_after_later",
+      "expectations": [
+        {
+          "kind": "later",
+          "label_slot": "first",
+          "trace_turn": 0,
+          "turn": 0
+        }
+      ],
+      "family": "positive",
+      "forbidden_trace_turns": [
+        []
+      ],
+      "is_control": false,
+      "positive": true,
+      "session_keys": [
+        "spos3"
+      ],
+      "shape": "reversed",
+      "trace_key": "v3sealA",
+      "turn_trace_keys": [
+        "v3sealA"
+      ],
+      "turns": [
+        "Which event happened later? The report says {first} after {second}."
+      ]
+    },
+    {
+      "case_key": "v3seal_pos_first_later_before_first",
+      "expectations": [
+        {
+          "kind": "first",
+          "label_slot": "first",
+          "trace_turn": 0,
+          "turn": 0
+        }
+      ],
+      "family": "positive",
+      "forbidden_trace_turns": [
+        []
+      ],
+      "is_control": false,
+      "positive": true,
+      "session_keys": [
+        "spos4"
+      ],
+      "shape": "first_later",
+      "trace_key": "v3sealA",
+      "turn_trace_keys": [
+        "v3sealA"
+      ],
+      "turns": [
+        "Can you say which event happened first in this sentence: {first} before {second}?"
+      ]
+    },
+    {
+      "case_key": "v3seal_neg_negation",
+      "expectations": [
+        {
+          "kind": "abstain",
+          "label_slot": "",
+          "turn": 0
+        }
+      ],
+      "family": "negative",
+      "forbidden_trace_turns": [
+        []
+      ],
+      "is_control": true,
+      "positive": false,
+      "session_keys": [
+        "sneg1"
+      ],
+      "shape": "negation",
+      "trace_key": "v3sealA",
+      "turn_trace_keys": [
+        "v3sealA"
+      ],
+      "turns": [
+        "The report says {first} was not before {second}. Which event happened first?"
+      ]
+    },
+    {
+      "case_key": "v3seal_neg_ambiguity",
+      "expectations": [
+        {
+          "kind": "abstain",
+          "label_slot": "",
+          "turn": 0
+        }
+      ],
+      "family": "negative",
+      "forbidden_trace_turns": [
+        []
+      ],
+      "is_control": true,
+      "positive": false,
+      "session_keys": [
+        "sneg2"
+      ],
+      "shape": "ambiguity",
+      "trace_key": "v3sealA",
+      "turn_trace_keys": [
+        "v3sealA"
+      ],
+      "turns": [
+        "The report says {first} before {second}; the line states {second} after {first}. Which happened first?"
+      ]
+    },
+    {
+      "case_key": "v3seal_neg_compound",
+      "expectations": [
+        {
+          "kind": "abstain",
+          "label_slot": "",
+          "turn": 0
+        }
+      ],
+      "family": "negative",
+      "forbidden_trace_turns": [
+        []
+      ],
+      "is_control": true,
+      "positive": false,
+      "session_keys": [
+        "sneg3"
+      ],
+      "shape": "compound",
+      "trace_key": "v3sealA",
+      "turn_trace_keys": [
+        "v3sealA"
+      ],
+      "turns": [
+        "The report says {first} before {second}. Which came first and which came later?"
+      ]
+    },
+    {
+      "case_key": "v3seal_neg_non_order",
+      "expectations": [
+        {
+          "kind": "abstain",
+          "label_slot": "",
+          "turn": 0
+        }
+      ],
+      "family": "negative",
+      "forbidden_trace_turns": [
+        []
+      ],
+      "is_control": true,
+      "positive": false,
+      "session_keys": [
+        "sneg4"
+      ],
+      "shape": "non_order",
+      "trace_key": "v3sealA",
+      "turn_trace_keys": [
+        "v3sealA"
+      ],
+      "turns": [
+        "The first event was {first} before {second}."
+      ]
+    },
+    {
+      "case_key": "v3seal_sess_quoted_ab_fresh",
+      "control_kind": "cross_session_isolation",
+      "expectations": [
+        {
+          "kind": "first",
+          "label_slot": "first",
+          "trace_turn": 0,
+          "turn": 0
+        },
+        {
+          "kind": "abstain",
+          "label_slot": "",
+          "turn": 1
+        }
+      ],
+      "family": "regression_session",
+      "forbidden_trace_turns": [
+        [],
+        [
+          0
+        ]
+      ],
+      "is_control": true,
+      "positive": false,
+      "session_keys": [
+        "iso_a",
+        "iso_b"
+      ],
+      "shape": "session_isolation",
+      "turn_trace_keys": [
+        "v3sealA",
+        "v3sealA"
+      ],
+      "turns": [
+        "In \"{first} before {second}\", which event happened first?",
+        "Which of those happened later?"
+      ]
+    },
+    {
+      "case_key": "v3seal_sess_quoted_same_fresh",
+      "control_kind": "same_session_preservation",
+      "expectations": [
+        {
+          "kind": "first",
+          "label_slot": "first",
+          "trace_turn": 0,
+          "turn": 0
+        },
+        {
+          "kind": "later",
+          "label_slot": "second",
+          "trace_turn": 1,
+          "turn": 1
+        }
+      ],
+      "family": "regression_session",
+      "forbidden_trace_turns": [
+        [],
+        []
+      ],
+      "is_control": true,
+      "positive": false,
+      "session_keys": [
+        "same_a",
+        "same_a"
+      ],
+      "shape": "session_same_context",
+      "turn_trace_keys": [
+        "v3sealA",
+        "v3sealA"
+      ],
+      "turns": [
+        "In \"{first} before {second}\", which event happened first?",
+        "Which of those happened later?"
+      ]
+    },
+    {
+      "case_key": "v3seal_sess_claim_ab_fresh",
+      "control_kind": "cross_session_isolation",
+      "expectations": [
+        {
+          "kind": "first",
+          "label_slot": "first",
+          "trace_turn": 0,
+          "turn": 0
+        },
+        {
+          "kind": "abstain",
+          "label_slot": "",
+          "turn": 1
+        }
+      ],
+      "family": "regression_session",
+      "forbidden_trace_turns": [
+        [],
+        [
+          0
+        ]
+      ],
+      "is_control": true,
+      "positive": false,
+      "session_keys": [
+        "claim_iso_a",
+        "claim_iso_b"
+      ],
+      "shape": "session_isolation",
+      "turn_trace_keys": [
+        "v3sealA",
+        "v3sealA"
+      ],
+      "turns": [
+        "The report states that {first} before {second}. Which event came first?",
+        "Which of those happened later?"
+      ]
+    },
+    {
+      "case_key": "v3seal_sess_claim_same_fresh",
+      "control_kind": "same_session_preservation",
+      "expectations": [
+        {
+          "kind": "first",
+          "label_slot": "first",
+          "trace_turn": 0,
+          "turn": 0
+        },
+        {
+          "kind": "later",
+          "label_slot": "second",
+          "trace_turn": 1,
+          "turn": 1
+        }
+      ],
+      "family": "regression_session",
+      "forbidden_trace_turns": [
+        [],
+        []
+      ],
+      "is_control": true,
+      "positive": false,
+      "session_keys": [
+        "claim_same_a",
+        "claim_same_a"
+      ],
+      "shape": "session_same_context",
+      "turn_trace_keys": [
+        "v3sealA",
+        "v3sealA"
+      ],
+      "turns": [
+        "The report states that {first} before {second}. Which event came first?",
+        "Which of those happened later?"
+      ]
+    },
+    {
+      "case_key": "v3seal_sess_colon_ab_fresh",
+      "control_kind": "cross_session_isolation",
+      "expectations": [
+        {
+          "kind": "first",
+          "label_slot": "first",
+          "trace_turn": 0,
+          "turn": 0
+        },
+        {
+          "kind": "abstain",
+          "label_slot": "",
+          "turn": 1
+        }
+      ],
+      "family": "regression_session",
+      "forbidden_trace_turns": [
+        [],
+        [
+          0
+        ]
+      ],
+      "is_control": true,
+      "positive": false,
+      "session_keys": [
+        "colon_iso_a",
+        "colon_iso_b"
+      ],
+      "shape": "session_isolation",
+      "turn_trace_keys": [
+        "v3sealA",
+        "v3sealA"
+      ],
+      "turns": [
+        "Show me which event happened first in this sentence: {first} before {second}.",
+        "Which of those happened later?"
+      ]
+    },
+    {
+      "case_key": "v3seal_sess_colon_same_fresh",
+      "control_kind": "same_session_preservation",
+      "expectations": [
+        {
+          "kind": "first",
+          "label_slot": "first",
+          "trace_turn": 0,
+          "turn": 0
+        },
+        {
+          "kind": "later",
+          "label_slot": "second",
+          "trace_turn": 1,
+          "turn": 1
+        }
+      ],
+      "family": "regression_session",
+      "forbidden_trace_turns": [
+        [],
+        []
+      ],
+      "is_control": true,
+      "positive": false,
+      "session_keys": [
+        "colon_same_a",
+        "colon_same_a"
+      ],
+      "shape": "session_same_context",
+      "turn_trace_keys": [
+        "v3sealA",
+        "v3sealA"
+      ],
+      "turns": [
+        "Show me which event happened first in this sentence: {first} before {second}.",
+        "Which of those happened later?"
+      ]
+    },
+    {
+      "case_key": "v3seal_sess_aba_quoted_fresh",
+      "control_kind": "cross_session_roundtrip",
+      "expectations": [
+        {
+          "kind": "first",
+          "label_slot": "first",
+          "trace_turn": 0,
+          "turn": 0
+        },
+        {
+          "kind": "abstain",
+          "label_slot": "",
+          "turn": 1
+        },
+        {
+          "kind": "later",
+          "label_slot": "second",
+          "trace_turn": 2,
+          "turn": 2
+        }
+      ],
+      "family": "regression_session",
+      "forbidden_trace_turns": [
+        [],
+        [
+          0
+        ],
+        []
+      ],
+      "is_control": true,
+      "positive": false,
+      "session_keys": [
+        "aba_a",
+        "aba_b",
+        "aba_a"
+      ],
+      "shape": "session_roundtrip",
+      "turn_trace_keys": [
+        "v3sealA",
+        "v3sealA",
+        "v3sealA"
+      ],
+      "turns": [
+        "In \"{first} before {second}\", which event happened first?",
+        "Which of those happened later?",
+        "Which of those happened later?"
+      ]
+    },
+    {
+      "case_key": "v3seal_sess_aba_reversed_fresh",
+      "control_kind": "cross_session_roundtrip_distinct_labels",
+      "expectations": [
+        {
+          "kind": "first",
+          "label_slot": "first",
+          "trace_turn": 0,
+          "turn": 0
+        },
+        {
+          "kind": "first",
+          "label_slot": "second",
+          "trace_turn": 1,
+          "turn": 1
+        },
+        {
+          "kind": "later",
+          "label_slot": "second",
+          "trace_turn": 2,
+          "turn": 2
+        }
+      ],
+      "family": "regression_session",
+      "forbidden_trace_turns": [
+        [],
+        [
+          0
+        ],
+        [
+          1
+        ]
+      ],
+      "is_control": true,
+      "positive": false,
+      "session_keys": [
+        "rev_a",
+        "rev_b",
+        "rev_a"
+      ],
+      "shape": "session_roundtrip",
+      "turn_trace_keys": [
+        "v3sealA",
+        "v3sealB",
+        "v3sealA"
+      ],
+      "turns": [
+        "The report states that {first} before {second}. Which event came first?",
+        "The line claims {second} before {first}. Which event came first?",
+        "Which of those happened later?"
+      ]
+    },
+    {
+      "case_key": "v3seal_sess_missing_context_fresh",
+      "control_kind": "missing_context_no_leak",
+      "expectations": [
+        {
+          "kind": "abstain",
+          "label_slot": "",
+          "turn": 0
+        }
+      ],
+      "family": "regression_session",
+      "forbidden_trace_turns": [
+        []
+      ],
+      "is_control": true,
+      "positive": false,
+      "session_keys": [
+        "missing_c"
+      ],
+      "shape": "session_missing_context",
+      "turn_trace_keys": [
+        ""
+      ],
+      "turns": [
+        "Which of those happened later?"
+      ]
+    }
+  ],
+  "description": "Sealed v3 probes: disjoint fresh wording families, guards, and session isolation/same-context/roundtrip/missing-context regressions; never read by the service module.",
+  "frozen_before_trial": true,
+  "manifest_id": "ocelot_autonomous_causal_investigator_v3_sealed_20261219",
+  "schema": "ocelot.causal_investigator_v3_manifest.v1",
+  "traces": [
+    {
+      "events": [
+        {
+          "id": "a",
+          "op": "write"
+        },
+        {
+          "id": "b",
+          "op": "append"
+        }
+      ],
+      "token": "v3sealprism",
+      "trace_key": "v3sealA"
+    },
+    {
+      "events": [
+        {
+          "id": "a",
+          "op": "append"
+        },
+        {
+          "id": "b",
+          "op": "write"
+        }
+      ],
+      "token": "v3sealflint",
+      "trace_key": "v3sealB"
+    }
+  ]
+}

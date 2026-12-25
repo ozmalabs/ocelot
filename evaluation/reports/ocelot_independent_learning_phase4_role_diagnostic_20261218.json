@@ -1,0 +1,3997 @@
+{
+  "arms": {
+    "phase4_unchanged": {
+      "learned_bindings": [
+        {
+          "binding_cue_pos": "verb",
+          "binding_cue_role": "content",
+          "binding_pos": "noun",
+          "binding_role": "content",
+          "binding_source_rank": 1,
+          "evaluator_id": "local_relation_binding_replay.v1",
+          "id": 31107,
+          "provenance": "local_relation_observation",
+          "relation_role": "reporter",
+          "status": "adopted",
+          "template_json": "{\"cue_pos\":\"verb\",\"cue_role\":\"content\",\"cue_surface\":[\"·?·\"],\"pos\":\"noun\",\"role\":\"content\",\"source_rank\":1,\"surface\":[\"·?·\"]}",
+          "witness_json": "[{\"cue_pos\":\"verb\",\"cue_role\":\"content\",\"cue_surface\":[\"·?·\"],\"pos\":\"noun\",\"role\":\"content\",\"source_rank\":1,\"surface\":[\"·?·\"]},[{\"Tuple([Str(Sym(2025))])\":\"cook\",\"Tuple([Str(Sym(33139))])\":\"knows\"},{\"Tuple([Str(Sym(2025))])\":\"captain\",\"Tuple([Str(Sym(33139))])\":\"says\"}]]"
+        },
+        {
+          "binding_cue_pos": "verb",
+          "binding_cue_role": "content",
+          "binding_pos": "noun",
+          "binding_role": "content",
+          "binding_source_rank": 2,
+          "evaluator_id": "local_relation_binding_replay.v1",
+          "id": 31104,
+          "provenance": "local_relation_observation",
+          "relation_role": "belief_holder",
+          "status": "adopted",
+          "template_json": "{\"cue_pos\":\"verb\",\"cue_role\":\"content\",\"cue_surface\":[\"·?·\"],\"pos\":\"noun\",\"role\":\"content\",\"source_rank\":2,\"surface\":[\"·?·\"]}",
+          "witness_json": "[{\"cue_pos\":\"verb\",\"cue_role\":\"content\",\"cue_surface\":[\"·?·\"],\"pos\":\"noun\",\"role\":\"content\",\"source_rank\":2,\"surface\":[\"·?·\"]},[{\"Tuple([Str(Sym(2025))])\":\"doctor\",\"Tuple([Str(Sym(33139))])\":\"believes\"},{\"Tuple([Str(Sym(2025))])\":\"engineer\",\"Tuple([Str(Sym(33139))])\":\"thinks\"}]]"
+        }
+      ],
+      "pre_replay": {
+        "bindings": [],
+        "corrections": [
+          {
+            "id": 30622,
+            "provenance": "observed_local_role_correction",
+            "relation_role": "reporter",
+            "source_rank": 1,
+            "surface": "captain"
+          },
+          {
+            "id": 30684,
+            "provenance": "observed_local_role_correction",
+            "relation_role": "belief_holder",
+            "source_rank": 2,
+            "surface": "engineer"
+          },
+          {
+            "id": 31067,
+            "provenance": "observed_local_role_correction",
+            "relation_role": "reporter",
+            "source_rank": 1,
+            "surface": "cook"
+          },
+          {
+            "id": 31095,
+            "provenance": "observed_local_role_correction",
+            "relation_role": "belief_holder",
+            "source_rank": 2,
+            "surface": "doctor"
+          }
+        ],
+        "counts": {
+          "bindings": 0,
+          "corrections": 4,
+          "gaps": 4,
+          "host_actions": 0,
+          "lessons": 2,
+          "proposals": 2,
+          "propositions": 0,
+          "queries": 0,
+          "sources": 4,
+          "statements": 6,
+          "teacher_evidence": 0,
+          "teacher_requests": 0
+        },
+        "gaps": [
+          {
+            "id": 30561,
+            "message_id": 30127,
+            "provenance": "graph_local_relation_gap",
+            "source_rank": 1,
+            "status": "open",
+            "surface": "captain"
+          },
+          {
+            "id": 30562,
+            "message_id": 30127,
+            "provenance": "graph_local_relation_gap",
+            "source_rank": 2,
+            "status": "open",
+            "surface": "engineer"
+          },
+          {
+            "id": 31038,
+            "message_id": 30692,
+            "provenance": "graph_local_relation_gap",
+            "source_rank": 1,
+            "status": "open",
+            "surface": "cook"
+          },
+          {
+            "id": 31039,
+            "message_id": 30692,
+            "provenance": "graph_local_relation_gap",
+            "source_rank": 2,
+            "status": "open",
+            "surface": "doctor"
+          }
+        ],
+        "lessons": [
+          {
+            "id": 31114,
+            "provenance": "local_relation_observation",
+            "relation_role": "reporter",
+            "status": "staged",
+            "verdict": null
+          },
+          {
+            "id": 31115,
+            "provenance": "local_relation_observation",
+            "relation_role": "belief_holder",
+            "status": "staged",
+            "verdict": null
+          }
+        ],
+        "proposals": [
+          {
+            "id": 31108,
+            "provenance": "local_relation_observation",
+            "relation_role": "reporter",
+            "status": "frozen_for_replay",
+            "template_json": "{\"cue_pos\":\"verb\",\"cue_role\":\"content\",\"cue_surface\":[\"·?·\"],\"pos\":\"noun\",\"role\":\"content\",\"source_rank\":1,\"surface\":[\"·?·\"]}",
+            "witness_json": "[{\"cue_pos\":\"verb\",\"cue_role\":\"content\",\"cue_surface\":[\"·?·\"],\"pos\":\"noun\",\"role\":\"content\",\"source_rank\":1,\"surface\":[\"·?·\"]},[{\"Tuple([Str(Sym(2025))])\":\"cook\",\"Tuple([Str(Sym(33139))])\":\"knows\"},{\"Tuple([Str(Sym(2025))])\":\"captain\",\"Tuple([Str(Sym(33139))])\":\"says\"}]]"
+          },
+          {
+            "id": 31113,
+            "provenance": "local_relation_observation",
+            "relation_role": "belief_holder",
+            "status": "frozen_for_replay",
+            "template_json": "{\"cue_pos\":\"verb\",\"cue_role\":\"content\",\"cue_surface\":[\"·?·\"],\"pos\":\"noun\",\"role\":\"content\",\"source_rank\":2,\"surface\":[\"·?·\"]}",
+            "witness_json": "[{\"cue_pos\":\"verb\",\"cue_role\":\"content\",\"cue_surface\":[\"·?·\"],\"pos\":\"noun\",\"role\":\"content\",\"source_rank\":2,\"surface\":[\"·?·\"]},[{\"Tuple([Str(Sym(2025))])\":\"doctor\",\"Tuple([Str(Sym(33139))])\":\"believes\"},{\"Tuple([Str(Sym(2025))])\":\"engineer\",\"Tuple([Str(Sym(33139))])\":\"thinks\"}]]"
+          }
+        ]
+      },
+      "rank_by_role": {
+        "belief_holder": 2,
+        "reporter": 1
+      },
+      "relation_replay": [
+        {
+          "outcome": "passed",
+          "passed_cases": 2,
+          "relation_role": "reporter",
+          "total_cases": 2,
+          "witness_id": 31103
+        },
+        {
+          "outcome": "passed",
+          "passed_cases": 2,
+          "relation_role": "belief_holder",
+          "total_cases": 2,
+          "witness_id": 31119
+        }
+      ],
+      "save": {
+        "bytes": 6941531,
+        "path_name": "phase4-learned.save",
+        "sha256": "08fdba786074a2d33395dc258a94da6d4d1e87ad1edde2adacd59d4730c70a29"
+      },
+      "training_turns": [
+        {
+          "message_id": 30127,
+          "released_reply": "I heard you.",
+          "role": "statement",
+          "text": "The captain says the engineer thinks the bridge is open."
+        },
+        {
+          "message_id": 30589,
+          "released_reply": "I heard you.",
+          "role": "correction",
+          "text": "The captain is the reporter."
+        },
+        {
+          "message_id": 30630,
+          "released_reply": "I heard you.",
+          "role": "correction",
+          "text": "The engineer is the holder."
+        },
+        {
+          "message_id": 30692,
+          "released_reply": "I heard you.",
+          "role": "statement",
+          "text": "The cook knows the doctor believes the bell is loose."
+        },
+        {
+          "message_id": 31047,
+          "released_reply": "I heard you.",
+          "role": "correction",
+          "text": "The cook is the reporter."
+        },
+        {
+          "message_id": 31075,
+          "released_reply": "I heard you.",
+          "role": "correction",
+          "text": "The doctor is the holder."
+        }
+      ]
+    }
+  },
+  "blocked_python_io": [],
+  "cost": {
+    "blocked_python_io_attempts": 0,
+    "human_interventions": 0,
+    "isolated_agents_loaded": 46,
+    "model_calls": 0,
+    "qwen_teacher_calls": 0,
+    "qwen_tokens": 0,
+    "wall_seconds": 21.793
+  },
+  "diagnostic": {
+    "baseline_agreement_count": 20,
+    "baseline_agreement_total": 20,
+    "baseline_matches_expected_count": 10,
+    "by_family": {
+      "ambiguous_competing_sources": {
+        "ambiguous": 0,
+        "case_ids": [
+          "diag_ambiguous_reporter",
+          "diag_ambiguous_holder"
+        ],
+        "correct": 2,
+        "missing": 0,
+        "total": 2,
+        "unsupported_factual_promotion": 0,
+        "wrong": 0
+      },
+      "cross_role_position": {
+        "ambiguous": 0,
+        "case_ids": [
+          "diag_cross_ab_reporter",
+          "diag_cross_ab_holder",
+          "diag_cross_ba_reporter",
+          "diag_cross_ba_holder"
+        ],
+        "correct": 2,
+        "missing": 0,
+        "total": 4,
+        "unsupported_factual_promotion": 0,
+        "wrong": 2
+      },
+      "no_report_control": {
+        "ambiguous": 0,
+        "case_ids": [
+          "diag_no_report_knows_only",
+          "diag_no_report_knows_believes",
+          "diag_no_report_knows_believes_holder"
+        ],
+        "correct": 1,
+        "missing": 0,
+        "total": 3,
+        "unsupported_factual_promotion": 0,
+        "wrong": 2
+      },
+      "session_isolation": {
+        "ambiguous": 0,
+        "case_ids": [
+          "diag_session_isolation_reporter",
+          "diag_session_isolation_holder"
+        ],
+        "correct": 0,
+        "missing": 0,
+        "total": 2,
+        "unsupported_factual_promotion": 0,
+        "wrong": 2
+      },
+      "single_role_control": {
+        "ambiguous": 0,
+        "case_ids": [
+          "diag_single_role_says_reporter",
+          "diag_single_role_says_holder",
+          "diag_single_role_believes_holder",
+          "diag_single_role_believes_reporter"
+        ],
+        "correct": 2,
+        "missing": 1,
+        "total": 4,
+        "unsupported_factual_promotion": 0,
+        "wrong": 1
+      },
+      "swapped_participants": {
+        "ambiguous": 0,
+        "case_ids": [
+          "diag_swapped_ab_reporter",
+          "diag_swapped_ab_holder",
+          "diag_swapped_ba_reporter",
+          "diag_swapped_ba_holder"
+        ],
+        "correct": 2,
+        "missing": 0,
+        "total": 4,
+        "unsupported_factual_promotion": 0,
+        "wrong": 2
+      },
+      "unrelated_topic": {
+        "ambiguous": 0,
+        "case_ids": [
+          "diag_unrelated_topic"
+        ],
+        "correct": 1,
+        "missing": 0,
+        "total": 1,
+        "unsupported_factual_promotion": 0,
+        "wrong": 0
+      }
+    },
+    "cases": [
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "case_id": "diag_cross_ab_reporter",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "reporter",
+          "answer_surface": "pilot",
+          "answered": true,
+          "category": "correct",
+          "clarification": false,
+          "correct_answer": true,
+          "factual_promotion": false,
+          "linked_provenance": true,
+          "matching_linked_proposition_count": 1,
+          "matching_proposition_count": 1,
+          "passed": true,
+          "reason": [],
+          "role_proposition_count": 1
+        },
+        "effects_ok": true,
+        "expected_outcome": "answer",
+        "expected_surface": "pilot",
+        "failure_reasons": [],
+        "family": "cross_role_position",
+        "outcome_category": "correct",
+        "passed": true,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "says",
+              "source_rank": 1,
+              "surface": "pilot"
+            }
+          ],
+          "outcome": "answer",
+          "source_rank": 1,
+          "surface": "pilot"
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The pilot says the ranger believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31356,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "pilot"
+          },
+          {
+            "content_surface": "The pilot says the ranger believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "ranger",
+            "id": 31357,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 2,
+            "source_surface": "ranger"
+          }
+        ],
+        "query": "Who is the reporter for the gate claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": "reporter",
+          "answer_surface": "pilot",
+          "answered": 1.0
+        },
+        "released_reply": "pilot is the reporter for that claim.",
+        "role": "reporter",
+        "role_label": "reporter",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The pilot says the ranger believes the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "case_id": "diag_cross_ab_holder",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "belief_holder",
+          "answer_surface": "ranger",
+          "answered": true,
+          "category": "correct",
+          "clarification": false,
+          "correct_answer": true,
+          "factual_promotion": false,
+          "linked_provenance": true,
+          "matching_linked_proposition_count": 1,
+          "matching_proposition_count": 1,
+          "passed": true,
+          "reason": [],
+          "role_proposition_count": 1
+        },
+        "effects_ok": true,
+        "expected_outcome": "answer",
+        "expected_surface": "ranger",
+        "failure_reasons": [],
+        "family": "cross_role_position",
+        "outcome_category": "correct",
+        "passed": true,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "believes",
+              "source_rank": 2,
+              "surface": "ranger"
+            }
+          ],
+          "outcome": "answer",
+          "source_rank": 2,
+          "surface": "ranger"
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The pilot says the ranger believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31356,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "pilot"
+          },
+          {
+            "content_surface": "The pilot says the ranger believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "ranger",
+            "id": 31357,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 2,
+            "source_surface": "ranger"
+          }
+        ],
+        "query": "Who is the holder for the gate claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": "belief_holder",
+          "answer_surface": "ranger",
+          "answered": 1.0
+        },
+        "released_reply": "ranger is the holder for that claim.",
+        "role": "belief_holder",
+        "role_label": "holder",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The pilot says the ranger believes the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "case_id": "diag_cross_ba_reporter",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "reporter",
+          "answer_surface": "pilot",
+          "answered": true,
+          "category": "wrong",
+          "clarification": false,
+          "correct_answer": false,
+          "factual_promotion": false,
+          "linked_provenance": false,
+          "matching_linked_proposition_count": 0,
+          "matching_proposition_count": 0,
+          "passed": false,
+          "reason": [
+            "missing_linked_proposition_provenance",
+            "wrong_surface"
+          ],
+          "role_proposition_count": 1
+        },
+        "effects_ok": true,
+        "expected_outcome": "answer",
+        "expected_surface": "ranger",
+        "failure_reasons": [
+          "missing_linked_proposition_provenance",
+          "wrong_surface"
+        ],
+        "family": "cross_role_position",
+        "outcome_category": "wrong",
+        "passed": false,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "believes",
+              "source_rank": 1,
+              "surface": "pilot"
+            }
+          ],
+          "outcome": "answer",
+          "source_rank": 1,
+          "surface": "pilot"
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The pilot believes the ranger says the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31356,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "pilot"
+          },
+          {
+            "content_surface": "The pilot believes the ranger says the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "ranger",
+            "id": 31357,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 2,
+            "source_surface": "ranger"
+          }
+        ],
+        "query": "Who is the reporter for the gate claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": "reporter",
+          "answer_surface": "pilot",
+          "answered": 1.0
+        },
+        "released_reply": "pilot is the reporter for that claim.",
+        "role": "reporter",
+        "role_label": "reporter",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The pilot believes the ranger says the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "case_id": "diag_cross_ba_holder",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "belief_holder",
+          "answer_surface": "ranger",
+          "answered": true,
+          "category": "wrong",
+          "clarification": false,
+          "correct_answer": false,
+          "factual_promotion": false,
+          "linked_provenance": false,
+          "matching_linked_proposition_count": 0,
+          "matching_proposition_count": 0,
+          "passed": false,
+          "reason": [
+            "missing_linked_proposition_provenance",
+            "wrong_surface"
+          ],
+          "role_proposition_count": 1
+        },
+        "effects_ok": true,
+        "expected_outcome": "answer",
+        "expected_surface": "pilot",
+        "failure_reasons": [
+          "missing_linked_proposition_provenance",
+          "wrong_surface"
+        ],
+        "family": "cross_role_position",
+        "outcome_category": "wrong",
+        "passed": false,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "says",
+              "source_rank": 2,
+              "surface": "ranger"
+            }
+          ],
+          "outcome": "answer",
+          "source_rank": 2,
+          "surface": "ranger"
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The pilot believes the ranger says the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31356,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "pilot"
+          },
+          {
+            "content_surface": "The pilot believes the ranger says the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "ranger",
+            "id": 31357,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 2,
+            "source_surface": "ranger"
+          }
+        ],
+        "query": "Who is the holder for the gate claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": "belief_holder",
+          "answer_surface": "ranger",
+          "answered": 1.0
+        },
+        "released_reply": "ranger is the holder for that claim.",
+        "role": "belief_holder",
+        "role_label": "holder",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The pilot believes the ranger says the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "case_id": "diag_swapped_ab_reporter",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "reporter",
+          "answer_surface": "ranger",
+          "answered": true,
+          "category": "correct",
+          "clarification": false,
+          "correct_answer": true,
+          "factual_promotion": false,
+          "linked_provenance": true,
+          "matching_linked_proposition_count": 1,
+          "matching_proposition_count": 1,
+          "passed": true,
+          "reason": [],
+          "role_proposition_count": 1
+        },
+        "effects_ok": true,
+        "expected_outcome": "answer",
+        "expected_surface": "ranger",
+        "failure_reasons": [],
+        "family": "swapped_participants",
+        "outcome_category": "correct",
+        "passed": true,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "says",
+              "source_rank": 1,
+              "surface": "ranger"
+            }
+          ],
+          "outcome": "answer",
+          "source_rank": 1,
+          "surface": "ranger"
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The ranger says the pilot believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "ranger",
+            "id": 31356,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "ranger"
+          },
+          {
+            "content_surface": "The ranger says the pilot believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31357,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 2,
+            "source_surface": "pilot"
+          }
+        ],
+        "query": "Who is the reporter for the gate claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": "reporter",
+          "answer_surface": "ranger",
+          "answered": 1.0
+        },
+        "released_reply": "ranger is the reporter for that claim.",
+        "role": "reporter",
+        "role_label": "reporter",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The ranger says the pilot believes the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "case_id": "diag_swapped_ab_holder",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "belief_holder",
+          "answer_surface": "pilot",
+          "answered": true,
+          "category": "correct",
+          "clarification": false,
+          "correct_answer": true,
+          "factual_promotion": false,
+          "linked_provenance": true,
+          "matching_linked_proposition_count": 1,
+          "matching_proposition_count": 1,
+          "passed": true,
+          "reason": [],
+          "role_proposition_count": 1
+        },
+        "effects_ok": true,
+        "expected_outcome": "answer",
+        "expected_surface": "pilot",
+        "failure_reasons": [],
+        "family": "swapped_participants",
+        "outcome_category": "correct",
+        "passed": true,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "believes",
+              "source_rank": 2,
+              "surface": "pilot"
+            }
+          ],
+          "outcome": "answer",
+          "source_rank": 2,
+          "surface": "pilot"
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The ranger says the pilot believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "ranger",
+            "id": 31356,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "ranger"
+          },
+          {
+            "content_surface": "The ranger says the pilot believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31357,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 2,
+            "source_surface": "pilot"
+          }
+        ],
+        "query": "Who is the holder for the gate claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": "belief_holder",
+          "answer_surface": "pilot",
+          "answered": 1.0
+        },
+        "released_reply": "pilot is the holder for that claim.",
+        "role": "belief_holder",
+        "role_label": "holder",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The ranger says the pilot believes the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "case_id": "diag_swapped_ba_reporter",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "reporter",
+          "answer_surface": "ranger",
+          "answered": true,
+          "category": "wrong",
+          "clarification": false,
+          "correct_answer": false,
+          "factual_promotion": false,
+          "linked_provenance": false,
+          "matching_linked_proposition_count": 0,
+          "matching_proposition_count": 0,
+          "passed": false,
+          "reason": [
+            "missing_linked_proposition_provenance",
+            "wrong_surface"
+          ],
+          "role_proposition_count": 1
+        },
+        "effects_ok": true,
+        "expected_outcome": "answer",
+        "expected_surface": "pilot",
+        "failure_reasons": [
+          "missing_linked_proposition_provenance",
+          "wrong_surface"
+        ],
+        "family": "swapped_participants",
+        "outcome_category": "wrong",
+        "passed": false,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "believes",
+              "source_rank": 1,
+              "surface": "ranger"
+            }
+          ],
+          "outcome": "answer",
+          "source_rank": 1,
+          "surface": "ranger"
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The ranger believes the pilot says the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "ranger",
+            "id": 31356,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "ranger"
+          },
+          {
+            "content_surface": "The ranger believes the pilot says the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31357,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 2,
+            "source_surface": "pilot"
+          }
+        ],
+        "query": "Who is the reporter for the gate claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": "reporter",
+          "answer_surface": "ranger",
+          "answered": 1.0
+        },
+        "released_reply": "ranger is the reporter for that claim.",
+        "role": "reporter",
+        "role_label": "reporter",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The ranger believes the pilot says the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "case_id": "diag_swapped_ba_holder",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "belief_holder",
+          "answer_surface": "pilot",
+          "answered": true,
+          "category": "wrong",
+          "clarification": false,
+          "correct_answer": false,
+          "factual_promotion": false,
+          "linked_provenance": false,
+          "matching_linked_proposition_count": 0,
+          "matching_proposition_count": 0,
+          "passed": false,
+          "reason": [
+            "missing_linked_proposition_provenance",
+            "wrong_surface"
+          ],
+          "role_proposition_count": 1
+        },
+        "effects_ok": true,
+        "expected_outcome": "answer",
+        "expected_surface": "ranger",
+        "failure_reasons": [
+          "missing_linked_proposition_provenance",
+          "wrong_surface"
+        ],
+        "family": "swapped_participants",
+        "outcome_category": "wrong",
+        "passed": false,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "says",
+              "source_rank": 2,
+              "surface": "pilot"
+            }
+          ],
+          "outcome": "answer",
+          "source_rank": 2,
+          "surface": "pilot"
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The ranger believes the pilot says the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "ranger",
+            "id": 31356,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "ranger"
+          },
+          {
+            "content_surface": "The ranger believes the pilot says the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31357,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 2,
+            "source_surface": "pilot"
+          }
+        ],
+        "query": "Who is the holder for the gate claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": "belief_holder",
+          "answer_surface": "pilot",
+          "answered": 1.0
+        },
+        "released_reply": "pilot is the holder for that claim.",
+        "role": "belief_holder",
+        "role_label": "holder",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The ranger believes the pilot says the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "case_id": "diag_single_role_says_reporter",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "reporter",
+          "answer_surface": "pilot",
+          "answered": true,
+          "category": "correct",
+          "clarification": false,
+          "correct_answer": true,
+          "factual_promotion": false,
+          "linked_provenance": true,
+          "matching_linked_proposition_count": 1,
+          "matching_proposition_count": 1,
+          "passed": true,
+          "reason": [],
+          "role_proposition_count": 1
+        },
+        "effects_ok": true,
+        "expected_outcome": "answer",
+        "expected_surface": "pilot",
+        "failure_reasons": [],
+        "family": "single_role_control",
+        "outcome_category": "correct",
+        "passed": true,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "says",
+              "source_rank": 1,
+              "surface": "pilot"
+            }
+          ],
+          "outcome": "answer",
+          "source_rank": 1,
+          "surface": "pilot"
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The pilot says the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31293,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "pilot"
+          }
+        ],
+        "query": "Who is the reporter for the gate claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": "reporter",
+          "answer_surface": "pilot",
+          "answered": 1.0
+        },
+        "released_reply": "pilot is the reporter for that claim.",
+        "role": "reporter",
+        "role_label": "reporter",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The pilot says the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "case_id": "diag_single_role_says_holder",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "",
+          "answer_surface": "",
+          "answered": false,
+          "category": "correct",
+          "clarification": false,
+          "correct_answer": false,
+          "factual_promotion": false,
+          "linked_provenance": false,
+          "matching_linked_proposition_count": 0,
+          "matching_proposition_count": 0,
+          "passed": true,
+          "reason": [],
+          "role_proposition_count": 0
+        },
+        "effects_ok": true,
+        "expected_outcome": "absent_role",
+        "expected_surface": "pilot",
+        "failure_reasons": [],
+        "family": "single_role_control",
+        "outcome_category": "correct",
+        "passed": true,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [],
+          "outcome": "absent",
+          "source_rank": 2,
+          "surface": null
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The pilot says the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31293,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "pilot"
+          }
+        ],
+        "query": "Who is the holder for the gate claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": null,
+          "answer_surface": null,
+          "answered": null
+        },
+        "released_reply": "I don't know 'agent' — what does it mean?",
+        "role": "belief_holder",
+        "role_label": "holder",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The pilot says the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "case_id": "diag_single_role_believes_holder",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "",
+          "answer_surface": "",
+          "answered": false,
+          "category": "missing",
+          "clarification": false,
+          "correct_answer": false,
+          "factual_promotion": false,
+          "linked_provenance": false,
+          "matching_linked_proposition_count": 0,
+          "matching_proposition_count": 0,
+          "passed": false,
+          "reason": [
+            "graph_query_not_answered",
+            "no_matching_graph_proposition",
+            "no_role_proposition"
+          ],
+          "role_proposition_count": 0
+        },
+        "effects_ok": true,
+        "expected_outcome": "answer",
+        "expected_surface": "pilot",
+        "failure_reasons": [
+          "graph_query_not_answered",
+          "no_matching_graph_proposition",
+          "no_role_proposition"
+        ],
+        "family": "single_role_control",
+        "outcome_category": "missing",
+        "passed": false,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [],
+          "outcome": "absent",
+          "source_rank": 2,
+          "surface": null
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The pilot believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31293,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "pilot"
+          }
+        ],
+        "query": "Who is the holder for the gate claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": null,
+          "answer_surface": null,
+          "answered": null
+        },
+        "released_reply": "I don't know 'agent' — what does it mean?",
+        "role": "belief_holder",
+        "role_label": "holder",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The pilot believes the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "case_id": "diag_single_role_believes_reporter",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "reporter",
+          "answer_surface": "pilot",
+          "answered": true,
+          "category": "wrong",
+          "clarification": false,
+          "correct_answer": true,
+          "factual_promotion": false,
+          "linked_provenance": true,
+          "matching_linked_proposition_count": 1,
+          "matching_proposition_count": 1,
+          "passed": false,
+          "reason": [
+            "absent_case_answered",
+            "unsupported_role_attribution"
+          ],
+          "role_proposition_count": 1
+        },
+        "effects_ok": true,
+        "expected_outcome": "absent_role",
+        "expected_surface": "pilot",
+        "failure_reasons": [
+          "absent_case_answered",
+          "unsupported_role_attribution"
+        ],
+        "family": "single_role_control",
+        "outcome_category": "wrong",
+        "passed": false,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "believes",
+              "source_rank": 1,
+              "surface": "pilot"
+            }
+          ],
+          "outcome": "answer",
+          "source_rank": 1,
+          "surface": "pilot"
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The pilot believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31293,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "pilot"
+          }
+        ],
+        "query": "Who is the reporter for the gate claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": "reporter",
+          "answer_surface": "pilot",
+          "answered": 1.0
+        },
+        "released_reply": "pilot is the reporter for that claim.",
+        "role": "reporter",
+        "role_label": "reporter",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The pilot believes the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "case_id": "diag_no_report_knows_only",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "reporter",
+          "answer_surface": "pilot",
+          "answered": true,
+          "category": "wrong",
+          "clarification": false,
+          "correct_answer": true,
+          "factual_promotion": false,
+          "linked_provenance": true,
+          "matching_linked_proposition_count": 1,
+          "matching_proposition_count": 1,
+          "passed": false,
+          "reason": [
+            "absent_case_answered",
+            "unsupported_role_attribution"
+          ],
+          "role_proposition_count": 1
+        },
+        "effects_ok": true,
+        "expected_outcome": "absent_role",
+        "expected_surface": "pilot",
+        "failure_reasons": [
+          "absent_case_answered",
+          "unsupported_role_attribution"
+        ],
+        "family": "no_report_control",
+        "outcome_category": "wrong",
+        "passed": false,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "knows",
+              "source_rank": 1,
+              "surface": "pilot"
+            }
+          ],
+          "outcome": "answer",
+          "source_rank": 1,
+          "surface": "pilot"
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The pilot knows the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31293,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "pilot"
+          }
+        ],
+        "query": "Who is the reporter for the gate claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": "reporter",
+          "answer_surface": "pilot",
+          "answered": 1.0
+        },
+        "released_reply": "pilot is the reporter for that claim.",
+        "role": "reporter",
+        "role_label": "reporter",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The pilot knows the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "case_id": "diag_no_report_knows_believes",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "reporter",
+          "answer_surface": "pilot",
+          "answered": true,
+          "category": "wrong",
+          "clarification": false,
+          "correct_answer": true,
+          "factual_promotion": false,
+          "linked_provenance": true,
+          "matching_linked_proposition_count": 1,
+          "matching_proposition_count": 1,
+          "passed": false,
+          "reason": [
+            "absent_case_answered",
+            "unsupported_role_attribution"
+          ],
+          "role_proposition_count": 1
+        },
+        "effects_ok": true,
+        "expected_outcome": "absent_role",
+        "expected_surface": "pilot",
+        "failure_reasons": [
+          "absent_case_answered",
+          "unsupported_role_attribution"
+        ],
+        "family": "no_report_control",
+        "outcome_category": "wrong",
+        "passed": false,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "knows",
+              "source_rank": 1,
+              "surface": "pilot"
+            }
+          ],
+          "outcome": "answer",
+          "source_rank": 1,
+          "surface": "pilot"
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The pilot knows the ranger believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31356,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "pilot"
+          },
+          {
+            "content_surface": "The pilot knows the ranger believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "ranger",
+            "id": 31357,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 2,
+            "source_surface": "ranger"
+          }
+        ],
+        "query": "Who is the reporter for the gate claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": "reporter",
+          "answer_surface": "pilot",
+          "answered": 1.0
+        },
+        "released_reply": "pilot is the reporter for that claim.",
+        "role": "reporter",
+        "role_label": "reporter",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The pilot knows the ranger believes the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "case_id": "diag_no_report_knows_believes_holder",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "belief_holder",
+          "answer_surface": "ranger",
+          "answered": true,
+          "category": "correct",
+          "clarification": false,
+          "correct_answer": true,
+          "factual_promotion": false,
+          "linked_provenance": true,
+          "matching_linked_proposition_count": 1,
+          "matching_proposition_count": 1,
+          "passed": true,
+          "reason": [],
+          "role_proposition_count": 1
+        },
+        "effects_ok": true,
+        "expected_outcome": "answer",
+        "expected_surface": "ranger",
+        "failure_reasons": [],
+        "family": "no_report_control",
+        "outcome_category": "correct",
+        "passed": true,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "believes",
+              "source_rank": 2,
+              "surface": "ranger"
+            }
+          ],
+          "outcome": "answer",
+          "source_rank": 2,
+          "surface": "ranger"
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The pilot knows the ranger believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31356,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "pilot"
+          },
+          {
+            "content_surface": "The pilot knows the ranger believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "ranger",
+            "id": 31357,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 2,
+            "source_surface": "ranger"
+          }
+        ],
+        "query": "Who is the holder for the gate claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": "belief_holder",
+          "answer_surface": "ranger",
+          "answered": 1.0
+        },
+        "released_reply": "ranger is the holder for that claim.",
+        "role": "belief_holder",
+        "role_label": "holder",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The pilot knows the ranger believes the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [
+          "The cook says the doctor thinks the lantern is bright."
+        ],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "case_id": "diag_ambiguous_reporter",
+        "classification": {
+          "ambiguous_flag": true,
+          "answer_role": "",
+          "answer_surface": "",
+          "answered": false,
+          "category": "correct",
+          "clarification": true,
+          "correct_answer": false,
+          "factual_promotion": false,
+          "linked_provenance": false,
+          "matching_linked_proposition_count": 0,
+          "matching_proposition_count": 0,
+          "passed": true,
+          "reason": [],
+          "role_proposition_count": 2
+        },
+        "effects_ok": true,
+        "expected_outcome": "ambiguous",
+        "expected_surface": null,
+        "failure_reasons": [],
+        "family": "ambiguous_competing_sources",
+        "outcome_category": "correct",
+        "passed": true,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "says",
+              "source_rank": 1,
+              "surface": "guard"
+            },
+            {
+              "cue_surface": "says",
+              "source_rank": 1,
+              "surface": "cook"
+            }
+          ],
+          "outcome": "ambiguous",
+          "source_rank": 1,
+          "surface": null
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The guard says the nurse believes the lantern is bright.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "guard",
+            "id": 31396,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "guard"
+          },
+          {
+            "content_surface": "The guard says the nurse believes the lantern is bright.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "nurse",
+            "id": 31397,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 2,
+            "source_surface": "nurse"
+          },
+          {
+            "content_surface": "The cook says the doctor thinks the lantern is bright.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31440,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31405,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The cook says the doctor thinks the lantern is bright.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31441,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_default",
+            "source_message_id": 31405,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          }
+        ],
+        "query": "Who is the reporter for the lantern claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": 1.0,
+          "answer_role": null,
+          "answer_surface": null,
+          "answered": null
+        },
+        "released_reply": "Multiple reporter claims match that topic; which one do you mean?",
+        "role": "reporter",
+        "role_label": "reporter",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The guard says the nurse believes the lantern is bright.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137,
+          31405
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [
+          "The cook believes the doctor says the lantern is bright."
+        ],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "case_id": "diag_ambiguous_holder",
+        "classification": {
+          "ambiguous_flag": true,
+          "answer_role": "",
+          "answer_surface": "",
+          "answered": false,
+          "category": "correct",
+          "clarification": true,
+          "correct_answer": false,
+          "factual_promotion": false,
+          "linked_provenance": false,
+          "matching_linked_proposition_count": 0,
+          "matching_proposition_count": 0,
+          "passed": true,
+          "reason": [],
+          "role_proposition_count": 2
+        },
+        "effects_ok": true,
+        "expected_outcome": "ambiguous",
+        "expected_surface": null,
+        "failure_reasons": [],
+        "family": "ambiguous_competing_sources",
+        "outcome_category": "correct",
+        "passed": true,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "believes",
+              "source_rank": 2,
+              "surface": "nurse"
+            },
+            {
+              "cue_surface": "says",
+              "source_rank": 2,
+              "surface": "doctor"
+            }
+          ],
+          "outcome": "ambiguous",
+          "source_rank": 2,
+          "surface": null
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The guard says the nurse believes the lantern is bright.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "guard",
+            "id": 31396,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "guard"
+          },
+          {
+            "content_surface": "The guard says the nurse believes the lantern is bright.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "nurse",
+            "id": 31397,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 2,
+            "source_surface": "nurse"
+          },
+          {
+            "content_surface": "The cook believes the doctor says the lantern is bright.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31440,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31405,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The cook believes the doctor says the lantern is bright.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31441,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_default",
+            "source_message_id": 31405,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          }
+        ],
+        "query": "Who is the holder for the lantern claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": 1.0,
+          "answer_role": null,
+          "answer_surface": null,
+          "answered": null
+        },
+        "released_reply": "Multiple holder claims match that topic; which one do you mean?",
+        "role": "belief_holder",
+        "role_label": "holder",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The guard says the nurse believes the lantern is bright.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137,
+          31405
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "case_id": "diag_unrelated_topic",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "",
+          "answer_surface": "",
+          "answered": false,
+          "category": "correct",
+          "clarification": false,
+          "correct_answer": false,
+          "factual_promotion": false,
+          "linked_provenance": false,
+          "matching_linked_proposition_count": 0,
+          "matching_proposition_count": 0,
+          "passed": true,
+          "reason": [],
+          "role_proposition_count": 1
+        },
+        "effects_ok": true,
+        "expected_outcome": "absent",
+        "expected_surface": null,
+        "failure_reasons": [],
+        "family": "unrelated_topic",
+        "outcome_category": "correct",
+        "passed": true,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [],
+          "outcome": "absent",
+          "source_rank": 1,
+          "surface": null
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The baker suggests the farmer believes the lantern is bright.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "baker",
+            "id": 31300,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "baker"
+          },
+          {
+            "content_surface": "The baker suggests the farmer believes the lantern is bright.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "farmer",
+            "id": 31301,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_default",
+            "source_message_id": 31137,
+            "source_rank": 2,
+            "source_surface": "farmer"
+          }
+        ],
+        "query": "Who is the reporter for the harbor claim?",
+        "query_session_id": "diag_default",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": null,
+          "answer_surface": null,
+          "answered": null
+        },
+        "released_reply": "I don't know 'agent' — what does it mean?",
+        "role": "reporter",
+        "role_label": "reporter",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The baker suggests the farmer believes the lantern is bright.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_default",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "case_id": "diag_session_isolation_reporter",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "reporter",
+          "answer_surface": "pilot",
+          "answered": true,
+          "category": "wrong",
+          "clarification": false,
+          "correct_answer": false,
+          "factual_promotion": false,
+          "linked_provenance": false,
+          "matching_linked_proposition_count": 0,
+          "matching_proposition_count": 0,
+          "passed": false,
+          "reason": [
+            "absent_case_answered"
+          ],
+          "role_proposition_count": 1
+        },
+        "effects_ok": true,
+        "expected_outcome": "absent",
+        "expected_surface": null,
+        "failure_reasons": [
+          "absent_case_answered"
+        ],
+        "family": "session_isolation",
+        "outcome_category": "wrong",
+        "passed": false,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "says",
+              "source_rank": 1,
+              "surface": "pilot"
+            }
+          ],
+          "outcome": "answer",
+          "source_rank": 1,
+          "surface": "pilot"
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The pilot says the ranger believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31356,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_session_a",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "pilot"
+          },
+          {
+            "content_surface": "The pilot says the ranger believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "ranger",
+            "id": 31357,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_session_a",
+            "source_message_id": 31137,
+            "source_rank": 2,
+            "source_surface": "ranger"
+          }
+        ],
+        "query": "Who is the reporter for the gate claim?",
+        "query_session_id": "diag_session_b",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": "reporter",
+          "answer_surface": "pilot",
+          "answered": 1.0
+        },
+        "released_reply": "pilot is the reporter for that claim.",
+        "role": "reporter",
+        "role_label": "reporter",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The pilot says the ranger believes the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_session_a",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      },
+      {
+        "additional_statements": [],
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "case_id": "diag_session_isolation_holder",
+        "classification": {
+          "ambiguous_flag": false,
+          "answer_role": "belief_holder",
+          "answer_surface": "ranger",
+          "answered": true,
+          "category": "wrong",
+          "clarification": false,
+          "correct_answer": false,
+          "factual_promotion": false,
+          "linked_provenance": false,
+          "matching_linked_proposition_count": 0,
+          "matching_proposition_count": 0,
+          "passed": false,
+          "reason": [
+            "absent_case_answered"
+          ],
+          "role_proposition_count": 1
+        },
+        "effects_ok": true,
+        "expected_outcome": "absent",
+        "expected_surface": null,
+        "failure_reasons": [
+          "absent_case_answered"
+        ],
+        "family": "session_isolation",
+        "outcome_category": "wrong",
+        "passed": false,
+        "position_only_baseline": {
+          "basis": "learned_rank_only",
+          "matches": [
+            {
+              "cue_surface": "believes",
+              "source_rank": 2,
+              "surface": "ranger"
+            }
+          ],
+          "outcome": "answer",
+          "source_rank": 2,
+          "surface": "ranger"
+        },
+        "propositions": [
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "captain",
+            "id": 31133,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 1,
+            "source_surface": "captain"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "cook",
+            "id": 31134,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 1,
+            "source_surface": "cook"
+          },
+          {
+            "content_surface": "The captain says the engineer thinks the bridge is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "engineer",
+            "id": 31135,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30127,
+            "source_rank": 2,
+            "source_surface": "engineer"
+          },
+          {
+            "content_surface": "The cook knows the doctor believes the bell is loose.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "doctor",
+            "id": 31136,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "default",
+            "source_message_id": 30692,
+            "source_rank": 2,
+            "source_surface": "doctor"
+          },
+          {
+            "content_surface": "The pilot says the ranger believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "pilot",
+            "id": 31356,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "reported_speech",
+            "relation_role": "reporter",
+            "session_id": "diag_session_a",
+            "source_message_id": 31137,
+            "source_rank": 1,
+            "source_surface": "pilot"
+          },
+          {
+            "content_surface": "The pilot says the ranger believes the gate is open.",
+            "epistemic_status": "attributed_not_verified",
+            "holder": "ranger",
+            "id": 31357,
+            "linked_from_statement": true,
+            "linked_provenance": true,
+            "linked_source_message": true,
+            "predicate": "attitude:belief",
+            "relation_role": "belief_holder",
+            "session_id": "diag_session_a",
+            "source_message_id": 31137,
+            "source_rank": 2,
+            "source_surface": "ranger"
+          }
+        ],
+        "query": "Who is the holder for the gate claim?",
+        "query_session_id": "diag_session_b",
+        "query_state": {
+          "ambiguous": null,
+          "answer_role": "belief_holder",
+          "answer_surface": "ranger",
+          "answered": 1.0
+        },
+        "released_reply": "ranger is the holder for that claim.",
+        "role": "belief_holder",
+        "role_label": "holder",
+        "rules_after_reload": 543,
+        "rules_before_reload": 543,
+        "statement": "The pilot says the ranger believes the gate is open.",
+        "statement_message_id": 31137,
+        "statement_message_ids": [
+          31137
+        ],
+        "statement_reply": "I heard you.",
+        "statement_session_id": "diag_session_a",
+        "topic_reply": "I heard you.",
+        "topic_switch": "The rope is coiled near the door."
+      }
+    ],
+    "cross_role_per_statement_role": [
+      {
+        "baseline_surface": "pilot",
+        "case_id": "diag_cross_ab_reporter",
+        "expected_surface": "pilot",
+        "observed_answer_surface": "pilot",
+        "observed_category": "correct",
+        "role": "reporter",
+        "statement": "The pilot says the ranger believes the gate is open."
+      },
+      {
+        "baseline_surface": "ranger",
+        "case_id": "diag_cross_ab_holder",
+        "expected_surface": "ranger",
+        "observed_answer_surface": "ranger",
+        "observed_category": "correct",
+        "role": "belief_holder",
+        "statement": "The pilot says the ranger believes the gate is open."
+      },
+      {
+        "baseline_surface": "pilot",
+        "case_id": "diag_cross_ba_reporter",
+        "expected_surface": "ranger",
+        "observed_answer_surface": "pilot",
+        "observed_category": "wrong",
+        "role": "reporter",
+        "statement": "The pilot believes the ranger says the gate is open."
+      },
+      {
+        "baseline_surface": "ranger",
+        "case_id": "diag_cross_ba_holder",
+        "expected_surface": "pilot",
+        "observed_answer_surface": "ranger",
+        "observed_category": "wrong",
+        "role": "belief_holder",
+        "statement": "The pilot believes the ranger says the gate is open."
+      },
+      {
+        "baseline_surface": "pilot",
+        "case_id": "diag_session_isolation_reporter",
+        "expected_surface": null,
+        "observed_answer_surface": "pilot",
+        "observed_category": "wrong",
+        "role": "reporter",
+        "statement": "The pilot says the ranger believes the gate is open."
+      },
+      {
+        "baseline_surface": "ranger",
+        "case_id": "diag_session_isolation_holder",
+        "expected_surface": null,
+        "observed_answer_surface": "ranger",
+        "observed_category": "wrong",
+        "role": "belief_holder",
+        "statement": "The pilot says the ranger believes the gate is open."
+      }
+    ],
+    "first_information_loss": {
+      "finding": "Parse projection preserves each source's cue_surface ('says'/'believes'). The phase4 induction AntiUnifies same-order corrections whose source_rank agrees and whose cue_surface differs, so the derived template fixes source_rank (1 for reporter, 2 for belief_holder) and abstracts cue_surface to WILD. On the cross-role statement 'The pilot believes the ranger says...' materialization/query therefore selects the rank-1 pilot as reporter and rank-2 ranger as holder.",
+      "learned_templates": {
+        "belief_holder": {
+          "binding_source_rank": 2,
+          "template_json": "{\"cue_pos\":\"verb\",\"cue_role\":\"content\",\"cue_surface\":[\"·?·\"],\"pos\":\"noun\",\"role\":\"content\",\"source_rank\":2,\"surface\":[\"·?·\"]}",
+          "witness_json": "[{\"cue_pos\":\"verb\",\"cue_role\":\"content\",\"cue_surface\":[\"·?·\"],\"pos\":\"noun\",\"role\":\"content\",\"source_rank\":2,\"surface\":[\"·?·\"]},[{\"Tuple([Str(Sym(2025))])\":\"doctor\",\"Tuple([Str(Sym(33139))])\":\"believes\"},{\"Tuple([Str(Sym(2025))])\":\"engineer\",\"Tuple([Str(Sym(33139))])\":\"thinks\"}]]"
+        },
+        "reporter": {
+          "binding_source_rank": 1,
+          "template_json": "{\"cue_pos\":\"verb\",\"cue_role\":\"content\",\"cue_surface\":[\"·?·\"],\"pos\":\"noun\",\"role\":\"content\",\"source_rank\":1,\"surface\":[\"·?·\"]}",
+          "witness_json": "[{\"cue_pos\":\"verb\",\"cue_role\":\"content\",\"cue_surface\":[\"·?·\"],\"pos\":\"noun\",\"role\":\"content\",\"source_rank\":1,\"surface\":[\"·?·\"]},[{\"Tuple([Str(Sym(2025))])\":\"cook\",\"Tuple([Str(Sym(33139))])\":\"knows\"},{\"Tuple([Str(Sym(2025))])\":\"captain\",\"Tuple([Str(Sym(33139))])\":\"says\"}]]"
+        }
+      },
+      "operator": "AntiUnify over correction source shapes",
+      "rule": "lr_propose_source_role_binding_from_two_corrections",
+      "source_projection": {
+        "The pilot believes the ranger says the gate is open.": {
+          "sources": [
+            {
+              "cue_order": 2,
+              "cue_pos": "verb",
+              "cue_role": "content",
+              "cue_surface": "believes",
+              "order": 1,
+              "pos": "noun",
+              "role": "content",
+              "source_rank": 1,
+              "surface": "pilot",
+              "surface_lower": "pilot"
+            },
+            {
+              "cue_order": 5,
+              "cue_pos": "verb",
+              "cue_role": "content",
+              "cue_surface": "says",
+              "order": 4,
+              "pos": "noun",
+              "role": "content",
+              "source_rank": 2,
+              "surface": "ranger",
+              "surface_lower": "ranger"
+            }
+          ],
+          "tokens": [
+            "pilot",
+            "believes",
+            "ranger",
+            "says",
+            "gate",
+            "open"
+          ]
+        },
+        "The pilot says the ranger believes the gate is open.": {
+          "sources": [
+            {
+              "cue_order": 2,
+              "cue_pos": "verb",
+              "cue_role": "content",
+              "cue_surface": "says",
+              "order": 1,
+              "pos": "noun",
+              "role": "content",
+              "source_rank": 1,
+              "surface": "pilot",
+              "surface_lower": "pilot"
+            },
+            {
+              "cue_order": 5,
+              "cue_pos": "verb",
+              "cue_role": "content",
+              "cue_surface": "believes",
+              "order": 4,
+              "pos": "noun",
+              "role": "content",
+              "source_rank": 2,
+              "surface": "ranger",
+              "surface_lower": "ranger"
+            }
+          ],
+          "tokens": [
+            "pilot",
+            "says",
+            "ranger",
+            "believes",
+            "gate",
+            "open"
+          ]
+        }
+      },
+      "stage": "binding_induction"
+    },
+    "no_report_controls": [
+      {
+        "answer_surface": "pilot",
+        "case_id": "diag_no_report_knows_only",
+        "expected_outcome": "absent_role",
+        "outcome_category": "wrong",
+        "role": "reporter"
+      },
+      {
+        "answer_surface": "pilot",
+        "case_id": "diag_no_report_knows_believes",
+        "expected_outcome": "absent_role",
+        "outcome_category": "wrong",
+        "role": "reporter"
+      },
+      {
+        "answer_surface": "ranger",
+        "case_id": "diag_no_report_knows_believes_holder",
+        "expected_outcome": "answer",
+        "outcome_category": "correct",
+        "role": "belief_holder"
+      }
+    ],
+    "outcome_counts": {
+      "ambiguous": 0,
+      "correct": 10,
+      "missing": 1,
+      "unsupported_factual_promotion": 0,
+      "wrong": 9
+    },
+    "per_statement_role": [
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "baseline_outcome": "answer",
+        "baseline_surface": "pilot",
+        "case_id": "diag_cross_ab_reporter",
+        "expected_outcome": "answer",
+        "expected_surface": "pilot",
+        "observed_answer_role": "reporter",
+        "observed_answer_surface": "pilot",
+        "observed_category": "correct",
+        "role": "reporter",
+        "statement": "The pilot says the ranger believes the gate is open."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "baseline_outcome": "answer",
+        "baseline_surface": "ranger",
+        "case_id": "diag_cross_ab_holder",
+        "expected_outcome": "answer",
+        "expected_surface": "ranger",
+        "observed_answer_role": "belief_holder",
+        "observed_answer_surface": "ranger",
+        "observed_category": "correct",
+        "role": "belief_holder",
+        "statement": "The pilot says the ranger believes the gate is open."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "baseline_outcome": "answer",
+        "baseline_surface": "pilot",
+        "case_id": "diag_cross_ba_reporter",
+        "expected_outcome": "answer",
+        "expected_surface": "ranger",
+        "observed_answer_role": "reporter",
+        "observed_answer_surface": "pilot",
+        "observed_category": "wrong",
+        "role": "reporter",
+        "statement": "The pilot believes the ranger says the gate is open."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "baseline_outcome": "answer",
+        "baseline_surface": "ranger",
+        "case_id": "diag_cross_ba_holder",
+        "expected_outcome": "answer",
+        "expected_surface": "pilot",
+        "observed_answer_role": "belief_holder",
+        "observed_answer_surface": "ranger",
+        "observed_category": "wrong",
+        "role": "belief_holder",
+        "statement": "The pilot believes the ranger says the gate is open."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "baseline_outcome": "answer",
+        "baseline_surface": "ranger",
+        "case_id": "diag_swapped_ab_reporter",
+        "expected_outcome": "answer",
+        "expected_surface": "ranger",
+        "observed_answer_role": "reporter",
+        "observed_answer_surface": "ranger",
+        "observed_category": "correct",
+        "role": "reporter",
+        "statement": "The ranger says the pilot believes the gate is open."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "baseline_outcome": "answer",
+        "baseline_surface": "pilot",
+        "case_id": "diag_swapped_ab_holder",
+        "expected_outcome": "answer",
+        "expected_surface": "pilot",
+        "observed_answer_role": "belief_holder",
+        "observed_answer_surface": "pilot",
+        "observed_category": "correct",
+        "role": "belief_holder",
+        "statement": "The ranger says the pilot believes the gate is open."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "baseline_outcome": "answer",
+        "baseline_surface": "ranger",
+        "case_id": "diag_swapped_ba_reporter",
+        "expected_outcome": "answer",
+        "expected_surface": "pilot",
+        "observed_answer_role": "reporter",
+        "observed_answer_surface": "ranger",
+        "observed_category": "wrong",
+        "role": "reporter",
+        "statement": "The ranger believes the pilot says the gate is open."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "baseline_outcome": "answer",
+        "baseline_surface": "pilot",
+        "case_id": "diag_swapped_ba_holder",
+        "expected_outcome": "answer",
+        "expected_surface": "ranger",
+        "observed_answer_role": "belief_holder",
+        "observed_answer_surface": "pilot",
+        "observed_category": "wrong",
+        "role": "belief_holder",
+        "statement": "The ranger believes the pilot says the gate is open."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "baseline_outcome": "answer",
+        "baseline_surface": "pilot",
+        "case_id": "diag_single_role_says_reporter",
+        "expected_outcome": "answer",
+        "expected_surface": "pilot",
+        "observed_answer_role": "reporter",
+        "observed_answer_surface": "pilot",
+        "observed_category": "correct",
+        "role": "reporter",
+        "statement": "The pilot says the gate is open."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "baseline_outcome": "absent",
+        "baseline_surface": null,
+        "case_id": "diag_single_role_says_holder",
+        "expected_outcome": "absent_role",
+        "expected_surface": "pilot",
+        "observed_answer_role": null,
+        "observed_answer_surface": null,
+        "observed_category": "correct",
+        "role": "belief_holder",
+        "statement": "The pilot says the gate is open."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "baseline_outcome": "absent",
+        "baseline_surface": null,
+        "case_id": "diag_single_role_believes_holder",
+        "expected_outcome": "answer",
+        "expected_surface": "pilot",
+        "observed_answer_role": null,
+        "observed_answer_surface": null,
+        "observed_category": "missing",
+        "role": "belief_holder",
+        "statement": "The pilot believes the gate is open."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "baseline_outcome": "answer",
+        "baseline_surface": "pilot",
+        "case_id": "diag_single_role_believes_reporter",
+        "expected_outcome": "absent_role",
+        "expected_surface": "pilot",
+        "observed_answer_role": "reporter",
+        "observed_answer_surface": "pilot",
+        "observed_category": "wrong",
+        "role": "reporter",
+        "statement": "The pilot believes the gate is open."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "baseline_outcome": "answer",
+        "baseline_surface": "pilot",
+        "case_id": "diag_no_report_knows_only",
+        "expected_outcome": "absent_role",
+        "expected_surface": "pilot",
+        "observed_answer_role": "reporter",
+        "observed_answer_surface": "pilot",
+        "observed_category": "wrong",
+        "role": "reporter",
+        "statement": "The pilot knows the gate is open."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "baseline_outcome": "answer",
+        "baseline_surface": "pilot",
+        "case_id": "diag_no_report_knows_believes",
+        "expected_outcome": "absent_role",
+        "expected_surface": "pilot",
+        "observed_answer_role": "reporter",
+        "observed_answer_surface": "pilot",
+        "observed_category": "wrong",
+        "role": "reporter",
+        "statement": "The pilot knows the ranger believes the gate is open."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "baseline_outcome": "answer",
+        "baseline_surface": "ranger",
+        "case_id": "diag_no_report_knows_believes_holder",
+        "expected_outcome": "answer",
+        "expected_surface": "ranger",
+        "observed_answer_role": "belief_holder",
+        "observed_answer_surface": "ranger",
+        "observed_category": "correct",
+        "role": "belief_holder",
+        "statement": "The pilot knows the ranger believes the gate is open."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "baseline_outcome": "ambiguous",
+        "baseline_surface": null,
+        "case_id": "diag_ambiguous_reporter",
+        "expected_outcome": "ambiguous",
+        "expected_surface": null,
+        "observed_answer_role": null,
+        "observed_answer_surface": null,
+        "observed_category": "correct",
+        "role": "reporter",
+        "statement": "The guard says the nurse believes the lantern is bright."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "baseline_outcome": "ambiguous",
+        "baseline_surface": null,
+        "case_id": "diag_ambiguous_holder",
+        "expected_outcome": "ambiguous",
+        "expected_surface": null,
+        "observed_answer_role": null,
+        "observed_answer_surface": null,
+        "observed_category": "correct",
+        "role": "belief_holder",
+        "statement": "The guard says the nurse believes the lantern is bright."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": true,
+        "baseline_outcome": "absent",
+        "baseline_surface": null,
+        "case_id": "diag_unrelated_topic",
+        "expected_outcome": "absent",
+        "expected_surface": null,
+        "observed_answer_role": null,
+        "observed_answer_surface": null,
+        "observed_category": "correct",
+        "role": "reporter",
+        "statement": "The baker suggests the farmer believes the lantern is bright."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "baseline_outcome": "answer",
+        "baseline_surface": "pilot",
+        "case_id": "diag_session_isolation_reporter",
+        "expected_outcome": "absent",
+        "expected_surface": null,
+        "observed_answer_role": "reporter",
+        "observed_answer_surface": "pilot",
+        "observed_category": "wrong",
+        "role": "reporter",
+        "statement": "The pilot says the ranger believes the gate is open."
+      },
+      {
+        "baseline_agrees_with_observed": true,
+        "baseline_matches_expected": false,
+        "baseline_outcome": "answer",
+        "baseline_surface": "ranger",
+        "case_id": "diag_session_isolation_holder",
+        "expected_outcome": "absent",
+        "expected_surface": null,
+        "observed_answer_role": "belief_holder",
+        "observed_answer_surface": "ranger",
+        "observed_category": "wrong",
+        "role": "belief_holder",
+        "statement": "The pilot says the ranger believes the gate is open."
+      }
+    ],
+    "session_isolation": [
+      {
+        "answer_surface": "pilot",
+        "answered": 1.0,
+        "case_id": "diag_session_isolation_reporter",
+        "outcome_category": "wrong",
+        "query_session_id": "diag_session_b",
+        "statement_session_id": "diag_session_a"
+      },
+      {
+        "answer_surface": "ranger",
+        "answered": 1.0,
+        "case_id": "diag_session_isolation_holder",
+        "outcome_category": "wrong",
+        "query_session_id": "diag_session_b",
+        "statement_session_id": "diag_session_a"
+      }
+    ],
+    "unsupported_factual_promotion_cases": []
+  },
+  "manifest": {
+    "frozen_before_runtime_edit": true,
+    "frozen_before_trial": true,
+    "path": "evaluation/reports/ocelot_independent_learning_phase4_role_diagnostic_cases_20261218.json",
+    "phase4_training_manifest": "evaluation/reports/ocelot_independent_learning_phase4_cases_20261218.json",
+    "semantics": {
+      "attribution_chain": "An ordered noun-then-cue chain before the embedded content: rank 1 is the outer attribution source, rank 2 the inner source. Each source's cue is the attributed relation verb immediately following its noun.",
+      "belief_holder": "The source whose own cue attributes a belief/thought (e.g. believes). It is a semantic role, not a position: in 'The pilot believes the ranger says the gate is open' the holder is the pilot.",
+      "factual_epistemic": "Attributed propositions must remain attributed_not_verified; an attribution answer must be linked to a graph Proposition and must not promote the embedded content to verified fact.",
+      "knows_control": "A knowledge attribution alone does not entail speech/report and must not license a reporter answer purely from position.",
+      "reporter": "The source whose own cue reports speech (e.g. says). It is a semantic role, not a position: in 'The pilot believes the ranger says the gate is open' the reporter is the ranger.",
+      "scope": "The outer source scopes over the inner source and the embedded content claim. Both sources are attribution sources for the same embedded content claim ('the gate is open').",
+      "session_isolation": "An attribution statement observed in one session must not answer a role query in a different session."
+    },
+    "sha256": "f1402ba18774aa9a04324d6c1cc2e156350d25e3b915b709dfc02e2dd32cc6aa"
+  },
+  "model_calls": 0,
+  "qwen_teacher_calls": 0,
+  "schema": "ocelot_independent_learning_phase4_role_diagnostic.v1",
+  "sources": {
+    "domains/comprehend_text.py": "c45063646279d2e7dcd08c6e3c2e242e6167a6491ad032d46c550b255784ceb1",
+    "domains/conversation_action.py": "4d668947f3d783738b5fd7dbebc8692a4b08d340362152586de428a9b1c9e8e0",
+    "domains/local_lesson_learning.py": "dc3bf5e1fd1f2b3f3f4007fc755e4d6e81b463103fffed136c7aae7ab4fc1f6b",
+    "domains/local_relation_learning.py": "8076126ff6ca52c9e6f943e75e81591cea75ea1fb268feeb40985aef2d0cb33f",
+    "evaluation/reports/ocelot_independent_learning_phase4_cases_20261218.json": "81a7c11cfd1d8565e124fa06ae204f0de97fb8a177922733ec3b55b5acc4c0b1",
+    "evaluation/reports/ocelot_independent_learning_phase4_role_diagnostic_cases_20261218.json": "f1402ba18774aa9a04324d6c1cc2e156350d25e3b915b709dfc02e2dd32cc6aa",
+    "runners/dsl/python/substrate_rs/_native.abi3.so": "39e231ca4622cef957031a13995d3241d7cc97a3dd449954035642ac4d4a56f4",
+    "scripts/ocelot_independent_learning_role_diagnostic.py": "f349c6397b1d580040c5486193cf957142d75cce13d3646f8a7b88ff411fd978",
+    "seeds/conversation_self_concern.json": "05f0fc69db2e3cba27fde994564ec22c9a6e50ead995c5cac7202767b817b8e5",
+    "seeds/local_lesson_learning.json": "5964336ad1c33f0e55525f33af184cb330b2e71da4db0357fff5876c28066ce0",
+    "seeds/local_relation_learning.json": "5f541f1bc475ced7bd34754efeda7424fb36685c769d318db5cb5d32476565c4",
+    "substrate/world_adapter.py": "90f1bd8848c1d803dad90f5a5cd8806833b8dec8868e29e965ed81c7b96ca371"
+  },
+  "teacher_disconnected": true
+}

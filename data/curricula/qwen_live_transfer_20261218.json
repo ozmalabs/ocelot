@@ -1,0 +1,45 @@
+{
+  "schema": "qwen_live_transfer.v1",
+  "frozen_at": "2026-12-18T14:55:00+11:00",
+  "description": "Pre-frozen held-out transfer cases for the bounded live single-concern cycle. Code-clause sentence-boundary cases require the replayed construction; negatives reject prose containing periods before non-code verbs.",
+  "operation": "extend_code_clause_sentence_boundary",
+  "evaluator_id": "qwen_code_clause_boundary.v1",
+  "cases": [
+    {
+      "id": "fresh_direct_identity_double",
+      "kind": "positive",
+      "prompt": "Write identity(x) in Python so it returns x unchanged. Write double_value(y) in Python so it returns twice y.",
+      "expected_clause_count": 2,
+      "expected_functions": ["identity", "double_value"],
+      "required_reply_substrings": ["def identity", "def double_value"],
+      "forbidden_reply_substrings": []
+    },
+    {
+      "id": "fresh_direct_double_identity",
+      "kind": "positive",
+      "prompt": "Write double_value(n) in Python so it returns twice n. Write identity(s) in Python so it returns s unchanged.",
+      "expected_clause_count": 2,
+      "expected_functions": ["double_value", "identity"],
+      "required_reply_substrings": ["def double_value", "def identity"],
+      "forbidden_reply_substrings": []
+    },
+    {
+      "id": "negative_prose_make",
+      "kind": "negative",
+      "prompt": "A good plan can make work easier. Make sure the team rests.",
+      "expected_clause_count": 0,
+      "expected_functions": [],
+      "required_reply_substrings": [],
+      "forbidden_reply_substrings": ["def "]
+    },
+    {
+      "id": "negative_prose_create_schedule",
+      "kind": "negative",
+      "prompt": "You can write tests. Create a schedule for the week.",
+      "expected_clause_count": 0,
+      "expected_functions": [],
+      "required_reply_substrings": [],
+      "forbidden_reply_substrings": ["def "]
+    }
+  ]
+}

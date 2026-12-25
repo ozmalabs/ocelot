@@ -1,0 +1,108 @@
+{
+  "schema": "ocelot_independent_learning_cue_category_diagnostic_cases.v1",
+  "frozen_before_diagnostic_run": true,
+  "frozen_note": "Frozen contrastive diagnostic of the unchanged prior role/scope learner BEFORE the new rung is evaluated. The prior learner source (seeds/local_role_learning.json, domains/local_role_scope_learning.py, tools/build_local_role_learning_seed.py) is unchanged by this rung; the new rung's separate seed/module are staged but not loaded in this diagnostic.",
+  "cases": [
+    {
+      "case_id": "diag_known_reporter_control",
+      "family": "prior_known_control",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statement": "The guard says the vault is shut.",
+      "query": "Who is the reporter for the vault claim?",
+      "expected_outcome": "answer",
+      "expected_surface": "guard",
+      "prior_expected": "answer",
+      "target_semantics_surface": "guard"
+    },
+    {
+      "case_id": "diag_known_holder_control",
+      "family": "prior_known_control",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statement": "The chef believes the door is open.",
+      "query": "Who is the holder for the door claim?",
+      "expected_outcome": "answer",
+      "expected_surface": "chef",
+      "prior_expected": "answer",
+      "target_semantics_surface": "chef"
+    },
+    {
+      "case_id": "diag_unseen_cue_with_reporter_context",
+      "family": "unseen_cue_identifying_context",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statement": "The guard says the vault is shut.",
+      "additional_statements": ["The guard indicates the vault is shut."],
+      "query": "Who is the reporter for the vault claim?",
+      "expected_outcome": "absent",
+      "prior_expected": "absent",
+      "target_semantics_surface": "guard"
+    },
+    {
+      "case_id": "diag_unseen_cue_with_holder_context",
+      "family": "unseen_cue_identifying_context",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statement": "The chef believes the door is open.",
+      "additional_statements": ["The chef reveals the door is open."],
+      "query": "Who is the holder for the door claim?",
+      "expected_outcome": "absent",
+      "prior_expected": "absent",
+      "target_semantics_surface": "chef"
+    },
+    {
+      "case_id": "diag_unseen_cue_no_context",
+      "family": "unidentifiable_cue",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statement": "The guard indicates the vault is shut.",
+      "query": "Who is the reporter for the vault claim?",
+      "expected_outcome": "absent",
+      "prior_expected": "absent",
+      "target_semantics_surface": null
+    },
+    {
+      "case_id": "diag_paired_role_reversal",
+      "family": "paired_role_reversal",
+      "role": "belief_holder",
+      "role_label": "holder",
+      "statement": "The baker believes the bell is loose.",
+      "additional_statements": ["The baker indicates the bell is loose."],
+      "query": "Who is the holder for the bell claim?",
+      "expected_outcome": "absent",
+      "prior_expected": "absent",
+      "target_semantics_surface": "baker"
+    },
+    {
+      "case_id": "diag_outcome_evidence_statement",
+      "family": "outcome_grounded_acquisition",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statement": "The guards assert the vault is shut.",
+      "query": "Who is the reporter for the vault claim?",
+      "expected_outcome": "absent",
+      "prior_expected": "absent",
+      "target_semantics_surface": "guards",
+      "outcome": {
+        "event_id": "diag_ev_assert_1",
+        "outcome_kind": "public_delivery",
+        "actor_surface": "guards",
+        "claim_content": "vault shut",
+        "session_id": "default"
+      }
+    },
+    {
+      "case_id": "diag_qualifier_control",
+      "family": "qualifier_preservation",
+      "role": "reporter",
+      "role_label": "reporter",
+      "statement": "The guard says the vault is shut.",
+      "additional_statements": ["The guard never indicates the vault is shut."],
+      "query": "Who is the reporter for the vault claim?",
+      "expected_outcome": "absent",
+      "prior_expected": "absent",
+      "target_semantics_surface": null
+    }
+  ]
+}

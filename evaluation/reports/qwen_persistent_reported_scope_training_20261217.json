@@ -1,0 +1,127 @@
+{
+  "schema": "qwen_persistent_reported_scope_training.v1",
+  "status": "completed",
+  "teacher_response": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_reported_scope_teacher_20261217-retry1.json",
+  "teacher_response_sha256": "53c32ba8e9d89b92af763e0ead78fc10c0c7ee8ce0eb67c6fb7d7a0d934ac746",
+  "teacher_tokens": {
+    "prompt": 667,
+    "completion": 1159
+  },
+  "teacher_elapsed_seconds": 27.291,
+  "teacher_finish_reason": "stop",
+  "teacher_lesson_analysis": {
+    "supported_reading": "The utterance contains two clauses sharing Jordan as the attributed source. The first clause ('my partner Jordan thinks we shouldn't bother with the stairs') explicitly names Jordan as the believer. The second clause ('says we should just wait until Marcus confirms the lift is actually working') uses a subject-omitted reporting verb 'says' whose subject is inherited from the immediately preceding clause's subject (Jordan). The full reading is: Jordan thinks X and Jordan says Y. The content of Y (that they should wait for Marcus's confirmation) is reported speech attributed to Jordan; it does not entail that Marcus has confirmed anything or that the lift is working.",
+    "ambiguity_or_disagreement": "The subject-omitted 'says' could in principle bind to the speaker (I) rather than Jordan, yielding 'Jordan thinks X — [and I] say Y.' However, the discourse context (the speaker is relaying Jordan's position, not asserting their own) and the semantic content (the advice aligns with Jordan's stated concern about mobility issues) strongly favor Jordan as the source. The 'Actually' correction marker has no resolvable prior turn in the observed context; it may target an unstated assumption or a prior conversational move not shown, but no specific antecedent can be identified from the given data.",
+    "non_entailments": [
+      "Marcus has confirmed the lift is working",
+      "The lift is actually working",
+      "The stairs are objectively too steep (this is Jordan's assessment)",
+      "The speaker endorses Jordan's position",
+      "There was a prior turn that 'Actually' corrects"
+    ]
+  },
+  "teacher_contrasts": {
+    "explicit_source": {
+      "context_before": "Asha thinks the footpath is closed.",
+      "wrapped": "Omar says the ranger changed the route",
+      "source": "Omar",
+      "reason": "When the reporting verb has an explicit subject different from the previous clause's subject, the source is the named subject (Omar), not the inherited one (Asha). The subject-omitted form only inherits when no explicit subject is present."
+    },
+    "non_report": {
+      "context_before": "Asha thinks the footpath is closed.",
+      "wrapped": "and hopes the ranger changed the route",
+      "source": null,
+      "reason": "'Hopes' is a propositional-attitude verb, not a reporting verb. It expresses a desire or wish rather than attributing speech. The subject-omitted form here inherits Asha as the hoper, but the commitment is hope/desire, not reported speech. The distinction matters: 'says' commits the source to having uttered the content; 'hopes' commits the source to wanting the content to be true."
+    }
+  },
+  "input_checkpoint": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+  "input_checkpoint_sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06",
+  "output_checkpoint": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+  "output_checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59",
+  "pre_teaching_prediction": {
+    "stance": "assertion",
+    "alias": "",
+    "alias_link_stance": "assertion",
+    "marker": "unmarked_positive_clause",
+    "reported_source": "",
+    "construction_id": "",
+    "construction_node_id": "",
+    "construction_teacher_source": "",
+    "construction_source_call_id": "",
+    "commitment_frames": [
+      {
+        "kind": "assertion",
+        "commitment": "assertion",
+        "source": "speaker",
+        "surface": "says the ranger changed the route"
+      }
+    ]
+  },
+  "acquisition": {
+    "demonstrations": 2,
+    "retained_forms": 1,
+    "retained_modifiers": 0,
+    "forms": [
+      {
+        "family": "outer_proposition_scope",
+        "suffix_tokens_json": "[]",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "commitment": "reported_speech",
+        "schema": "learned_proposition_commitment_construction.v1",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+        "semantic_effect_json": "{\"scope_operation\": \"reported_speech\", \"source_binding\": \"inherit_previous_clause_subject\"}",
+        "status": "retained",
+        "confidence": 0.7,
+        "commitment_source_anchor": "inherited_participant",
+        "prefix_tokens_json": "[\"says\"]",
+        "supporting_proposition_count": 2,
+        "teacher_source": "Qwen4-35B-A3B",
+        "commitment_source": "Asha"
+      }
+    ],
+    "modifiers": [],
+    "correction_node_id": 44797,
+    "corrected_prediction_id": 44793
+  },
+  "construction": {
+    "family": "outer_proposition_scope",
+    "suffix_tokens_json": "[]",
+    "construction_key": "SUBJECT_INHERITED_REPORT",
+    "commitment": "reported_speech",
+    "schema": "learned_proposition_commitment_construction.v1",
+    "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+    "semantic_effect_json": "{\"scope_operation\": \"reported_speech\", \"source_binding\": \"inherit_previous_clause_subject\"}",
+    "status": "retained",
+    "confidence": 0.7,
+    "commitment_source_anchor": "inherited_participant",
+    "prefix_tokens_json": "[\"says\"]",
+    "supporting_proposition_count": 2,
+    "teacher_source": "Qwen4-35B-A3B",
+    "commitment_source": "Asha"
+  },
+  "source_failure_message_id": 42982,
+  "frozen_evaluation": "evaluation/reports/qwen_persistent_reported_scope_eval_v2_20261217.json",
+  "manifest": "/home/matt/ozma/ocelot/data/curricula/qwen_persistent_reported_scope_v2.json",
+  "manifest_sha256": "4419704fcef56c87421ac46abdd3d6876be0a52cecb3fb866a00aad6b954c617",
+  "scores": {
+    "development:trained": {
+      "passed": 0,
+      "total": 1
+    },
+    "development:no_teaching": {
+      "passed": 0,
+      "total": 1
+    },
+    "heldout:trained": {
+      "passed": 3,
+      "total": 4
+    },
+    "heldout:no_teaching": {
+      "passed": 3,
+      "total": 4
+    }
+  },
+  "elapsed_seconds": 18.646,
+  "qwen_disconnected_for_all_transfer_and_controls": true,
+  "interpretation_limit": "Qwen examples are teacher proposals; only post-reload independent outcomes count. A passing narrow operation does not demonstrate broad conversation competence."
+}

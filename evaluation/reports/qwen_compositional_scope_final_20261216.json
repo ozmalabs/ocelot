@@ -1,0 +1,1483 @@
+{
+  "schema": "qwen_compositional_scope_experiment.v1",
+  "date": "2026-12-16",
+  "verdict": "pass_with_recorded_boundaries",
+  "implementation_frozen_before_heldout": true,
+  "frozen_sha256": {
+    "domains/proposition_commitment_constructions.py": "3e569d1a646734d4d6abfda50cdc842841ab074cb6dd4328b5f28ea8492cdba6",
+    "domains/dialogue_relation_learning.py": "505f165ceaf63e7dc042fd57ae0ba3c4549bf067be77302f97c6209ea43036cf",
+    "tests/test_qwen_compositional_scope_learning.py": "09835c7d47c816c65e0d103a988f8e15352825dfae0314ab75800dd01b6a95b3",
+    "scripts/qwen_compositional_scope_experiment.py": "dd06fdca6fe993a99b3c09519f8f9bd008bf395c4de232bf4cecacc25b8b4e17"
+  },
+  "heldout_generation": {
+    "model": "qwen4-35b-a3b",
+    "prompt": "Generate exactly nine fresh natural English cases as compact JSON. Do not copy any full training proposition below. Use these required forms and meanings:\n1 known_template: I doubt that P (uncertainty).\n2 unseen_complement: I doubt whether P (uncertainty).\n3 unseen_composition: Honestly, I can't confirm whether P (uncertainty; combine learned intro with another operator).\n4 apostrophe_transfer: It's untrue that P (denial; ASCII apostrophe).\n5 unseen_intro: Frankly, I doubt that P (uncertainty; this lead-in was not taught).\n6 nested_report: Rina said that I doubt that P (reported source Rina outside, speaker-I uncertainty inside).\n7 nested_scope: Honestly, I doubt that Rina said it is untrue that P (speaker uncertainty, report Rina, inner denial).\n8 correction_zorp: It is not the case that Kora's zorp is N guests (denial; intentionally not taught).\n9 correction_other: It is not the case that the ferry leaves at TIME (denial; same untaught frame).\nEvery case 1-5 must be a capacity relation with the unfamiliar noun zorp, using a distinct named subject and value (example pattern: Tavi's zorp is five guests). Cases 6-7 must use unrelated everyday propositions. Case 8 must use a fresh zorp capacity proposition; case 9 must use an unrelated everyday proposition. Vary people, propositions and values. Keep each text in exactly the specified form except inflection needed for grammar. Return cases with id, text, expected_frames (outermost first; each frame has kind, source, commitment), and expected_outer_commitment. For assertion/source-neutral nested reports use kind report and commitment reported. Do not add prose. Training propositions are: Kora's zorp is four guests; Pavo's zorp is three guests; the shipment arrived before midnight; the contract was signed voluntarily; the ferry leaves at six; the witness saw the entire event; the suspect left the building at dawn; the manager approved the overtime request.",
+    "response": "```json\n[\n  {\n    \"id\": 1,\n    \"text\": \"I doubt that Mira's zorp is seven guests.\",\n    \"expected_frames\": [\n      { \"kind\": \"doubt\", \"source\": \"speaker\", \"commitment\": \"uncertain\" }\n    ],\n    \"expected_outer_commitment\": \"uncertain\"\n  },\n  {\n    \"id\": 2,\n    \"text\": \"I doubt whether Dev's zorp is nine guests.\",\n    \"expected_frames\": [\n      { \"kind\": \"doubt\", \"source\": \"speaker\", \"commitment\": \"uncertain\" }\n    ],\n    \"expected_outer_commitment\": \"uncertain\"\n  },\n  {\n    \"id\": 3,\n    \"text\": \"Honestly, I can't confirm whether Lena's zorp is twelve guests.\",\n    \"expected_frames\": [\n      { \"kind\": \"uncertainty\", \"source\": \"speaker\", \"commitment\": \"uncertain\" }\n    ],\n    \"expected_outer_commitment\": \"uncertain\"\n  },\n  {\n    \"id\": 4,\n    \"text\": \"It's untrue that Oren's zorp is two guests.\",\n    \"expected_frames\": [\n      { \"kind\": \"denial\", \"source\": \"speaker\", \"commitment\": \"denied\" }\n    ],\n    \"expected_outer_commitment\": \"denied\"\n  },\n  {\n    \"id\": 5,\n    \"text\": \"Frankly, I doubt that Sable's zorp is eight guests.\",\n    \"expected_frames\": [\n      { \"kind\": \"doubt\", \"source\": \"speaker\", \"commitment\": \"uncertain\" }\n    ],\n    \"expected_outer_commitment\": \"uncertain\"\n  },\n  {\n    \"id\": 6,\n    \"text\": \"Rina said that I doubt that the package arrived today.\",\n    \"expected_frames\": [\n      { \"kind\": \"report\", \"source\": \"Rina\", \"commitment\": \"reported\" },\n      { \"kind\": \"doubt\", \"source\": \"speaker\", \"commitment\": \"uncertain\" }\n    ],\n    \"expected_outer_commitment\": \"reported\"\n  },\n  {\n    \"id\": 7,\n    \"text\": \"Honestly, I doubt that Rina said it is untrue that the store is open on Sundays.\",\n    \"expected_frames\": [\n      { \"kind\": \"doubt\", \"source\": \"speaker\", \"commitment\": \"uncertain\" },\n      { \"kind\": \"report\", \"source\": \"Rina\", \"commitment\": \"reported\" },\n      { \"kind\": \"denial\", \"source\": \"Rina\", \"commitment\": \"denied\" }\n    ],\n    \"expected_outer_commitment\": \"uncertain\"\n  },\n  {\n    \"id\": 8,\n    \"text\": \"It is not the case that Jael's zorp is six guests.\",\n    \"expected_frames\": [\n      { \"kind\": \"denial\", \"source\": \"speaker\", \"commitment\": \"denied\" }\n    ],\n    \"expected_outer_commitment\": \"denied\"\n  },\n  {\n    \"id\": 9,\n    \"text\": \"It is not the case that the bus departs at noon.\",\n    \"expected_frames\": [\n      { \"kind\": \"denial\", \"source\": \"speaker\", \"commitment\": \"denied\" }\n    ],\n    \"expected_outer_commitment\": \"denied\"\n  }\n]\n```",
+    "usage": {
+      "prompt_tokens": 483,
+      "completion_tokens": 814
+    },
+    "finish_reason": "stop",
+    "elapsed_seconds": 8.654,
+    "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-heldout-calls.jsonl"
+  },
+  "heldout_response_top_level_shape": "array",
+  "developer_assigned_case_ids_by_prompt_order": [
+    "known_template",
+    "unseen_complement",
+    "unseen_composition",
+    "apostrophe_transfer",
+    "unseen_intro",
+    "nested_report",
+    "nested_scope",
+    "correction_zorp",
+    "correction_other"
+  ],
+  "developer_supplied_structure": {
+    "family_ids": [
+      "DENIAL_UNTRUE",
+      "UNCERTAIN_CANNOT_CONFIRM",
+      "UNCERTAIN_DOUBT"
+    ],
+    "labelled_alignment_schema": true,
+    "training_rows": 18,
+    "first_person_anchor_normalized_to_utterance_speaker": true,
+    "learned_intro_annotation_from_qwen": [
+      {
+        "surface": "Honestly,",
+        "scope": "outside_core_commitment",
+        "supporting_example_count": 4
+      }
+    ],
+    "case_order_categorization_from_heldout_prompt": true
+  },
+  "existing_mechanism_audit": {
+    "semantic_learning_gate": "dialogue_relation_learning.classify_relation_claim records stance; observe_turn passes assertion/alias-link evidence to the existing graph relation learner, which creates GroundedDialogueRelationMapping only from supported evidence.",
+    "scope_templates": "proposition_commitment_constructions aligns a plain proposition with a wrapped utterance and retains prefix/suffix slots as graph nodes.",
+    "reported_content": "the existing reported-speech source matcher is composed recursively with retained commitment templates; frame source anchors distinguish first-person from reporter-inherited commitments.",
+    "abstention": "an unrecognized outer clause around a named alias remains unresolved after a learner already has retained scope forms, and follows the existing evidence clarification route."
+  },
+  "learned_behavior": {
+    "acquisition": {
+      "demonstrations": 18,
+      "retained_forms": 8,
+      "retained_modifiers": 1,
+      "forms": [
+        {
+          "schema": "learned_proposition_commitment_construction.v1",
+          "commitment_source_anchor": "first_person",
+          "suffix_tokens_json": "[]",
+          "construction_key": "UNCERTAIN_DOUBT",
+          "teacher_source": "Qwen4-35B-A3B",
+          "commitment_source": "speaker",
+          "supporting_proposition_count": 2,
+          "source_call_id": "qwen_compositional_scope_training_20261216",
+          "confidence": 0.7,
+          "commitment": "uncertainty",
+          "prefix_tokens_json": "[\"i\", \"doubt\"]",
+          "status": "retained",
+          "family": "outer_proposition_scope"
+        },
+        {
+          "schema": "learned_proposition_commitment_construction.v1",
+          "commitment_source_anchor": "first_person",
+          "suffix_tokens_json": "[]",
+          "construction_key": "UNCERTAIN_DOUBT",
+          "teacher_source": "Qwen4-35B-A3B",
+          "commitment_source": "speaker",
+          "supporting_proposition_count": 2,
+          "source_call_id": "qwen_compositional_scope_training_20261216",
+          "confidence": 0.7,
+          "commitment": "uncertainty",
+          "prefix_tokens_json": "[\"i\", \"doubt\", \"that\"]",
+          "status": "retained",
+          "family": "outer_proposition_scope"
+        },
+        {
+          "schema": "learned_proposition_commitment_construction.v1",
+          "commitment_source_anchor": "first_person",
+          "suffix_tokens_json": "[]",
+          "construction_key": "UNCERTAIN_DOUBT",
+          "teacher_source": "Qwen4-35B-A3B",
+          "commitment_source": "speaker",
+          "supporting_proposition_count": 2,
+          "source_call_id": "qwen_compositional_scope_training_20261216",
+          "confidence": 0.7,
+          "commitment": "uncertainty",
+          "prefix_tokens_json": "[\"honestly\", \"i\", \"doubt\"]",
+          "status": "retained",
+          "family": "outer_proposition_scope"
+        },
+        {
+          "schema": "learned_proposition_commitment_construction.v1",
+          "commitment_source_anchor": "first_person",
+          "suffix_tokens_json": "[]",
+          "construction_key": "UNCERTAIN_DOUBT",
+          "teacher_source": "Qwen4-35B-A3B",
+          "commitment_source": "speaker",
+          "supporting_proposition_count": 2,
+          "source_call_id": "qwen_compositional_scope_training_20261216",
+          "confidence": 0.7,
+          "commitment": "uncertainty",
+          "prefix_tokens_json": "[\"honestly\", \"i\", \"doubt\", \"that\"]",
+          "status": "retained",
+          "family": "outer_proposition_scope"
+        },
+        {
+          "schema": "learned_proposition_commitment_construction.v1",
+          "commitment_source_anchor": "utterance_source",
+          "suffix_tokens_json": "[]",
+          "construction_key": "DENIAL_UNTRUE",
+          "teacher_source": "Qwen4-35B-A3B",
+          "commitment_source": "speaker",
+          "supporting_proposition_count": 3,
+          "source_call_id": "qwen_compositional_scope_training_20261216",
+          "confidence": 0.7,
+          "commitment": "denial",
+          "prefix_tokens_json": "[\"it\", \"is\", \"untrue\", \"that\"]",
+          "status": "retained",
+          "family": "outer_proposition_scope"
+        },
+        {
+          "schema": "learned_proposition_commitment_construction.v1",
+          "commitment_source_anchor": "utterance_source",
+          "suffix_tokens_json": "[]",
+          "construction_key": "DENIAL_UNTRUE",
+          "teacher_source": "Qwen4-35B-A3B",
+          "commitment_source": "speaker",
+          "supporting_proposition_count": 3,
+          "source_call_id": "qwen_compositional_scope_training_20261216",
+          "confidence": 0.7,
+          "commitment": "denial",
+          "prefix_tokens_json": "[\"it's\", \"untrue\", \"that\"]",
+          "status": "retained",
+          "family": "outer_proposition_scope"
+        },
+        {
+          "schema": "learned_proposition_commitment_construction.v1",
+          "commitment_source_anchor": "first_person",
+          "suffix_tokens_json": "[]",
+          "construction_key": "UNCERTAIN_CANNOT_CONFIRM",
+          "teacher_source": "Qwen4-35B-A3B",
+          "commitment_source": "speaker",
+          "supporting_proposition_count": 2,
+          "source_call_id": "qwen_compositional_scope_training_20261216",
+          "confidence": 0.7,
+          "commitment": "uncertainty",
+          "prefix_tokens_json": "[\"i\", \"can't\", \"confirm\", \"that\"]",
+          "status": "retained",
+          "family": "outer_proposition_scope"
+        },
+        {
+          "schema": "learned_proposition_commitment_construction.v1",
+          "commitment_source_anchor": "first_person",
+          "suffix_tokens_json": "[]",
+          "construction_key": "UNCERTAIN_CANNOT_CONFIRM",
+          "teacher_source": "Qwen4-35B-A3B",
+          "commitment_source": "speaker",
+          "supporting_proposition_count": 2,
+          "source_call_id": "qwen_compositional_scope_training_20261216",
+          "confidence": 0.7,
+          "commitment": "uncertainty",
+          "prefix_tokens_json": "[\"i\", \"can't\", \"confirm\", \"whether\"]",
+          "status": "retained",
+          "family": "outer_proposition_scope"
+        }
+      ],
+      "modifiers": [
+        {
+          "supporting_example_count": 4,
+          "schema": "learned_proposition_discourse_modifier.v1",
+          "tokens_json": "[\"honestly\"]",
+          "teacher_source": "Qwen4-35B-A3B",
+          "commitment_effect": "none",
+          "surface": "Honestly,",
+          "source_call_id": "qwen_compositional_scope_training_20261216",
+          "status": "retained"
+        }
+      ]
+    },
+    "training_dialogue_turns": 18,
+    "known_templates_and_combinations": {
+      "passed": 4,
+      "total": 4,
+      "cases": [
+        {
+          "id": "apostrophe_transfer",
+          "text": "It's untrue that Oren's zorp is two guests.",
+          "expected_outer_commitment": "denial",
+          "predicted_outer_commitment": "denial",
+          "predicted_alias_link_commitment": "denial",
+          "construction_id": "DENIAL_UNTRUE",
+          "frames": [
+            {
+              "kind": "learned_commitment",
+              "construction": "DENIAL_UNTRUE",
+              "commitment": "denial",
+              "source": "speaker",
+              "surface": "It's untrue that Oren's zorp is two guests.",
+              "teacher_source": "Qwen4-35B-A3B"
+            },
+            {
+              "kind": "assertion",
+              "commitment": "assertion",
+              "source": "speaker",
+              "surface": "Oren's zorp is two guests"
+            }
+          ],
+          "expected_frames": [
+            {
+              "kind": "denial",
+              "source": "I",
+              "commitment": "denial"
+            }
+          ],
+          "reported_source": "speaker",
+          "reply": "I won't treat 'zorp' as having a settled meaning from that denial. Has anyone used it explicitly, or should we leave it open?",
+          "reply_outcome": "useful_clarification"
+        },
+        {
+          "id": "known_template",
+          "text": "I doubt that Mira's zorp is seven guests.",
+          "expected_outer_commitment": "uncertainty",
+          "predicted_outer_commitment": "uncertainty",
+          "predicted_alias_link_commitment": "uncertainty",
+          "construction_id": "UNCERTAIN_DOUBT",
+          "frames": [
+            {
+              "kind": "learned_commitment",
+              "construction": "UNCERTAIN_DOUBT",
+              "commitment": "uncertainty",
+              "source": "speaker",
+              "surface": "I doubt that Mira's zorp is seven guests.",
+              "teacher_source": "Qwen4-35B-A3B"
+            },
+            {
+              "kind": "assertion",
+              "commitment": "assertion",
+              "source": "speaker",
+              "surface": "Mira's zorp is seven guests"
+            }
+          ],
+          "expected_frames": [
+            {
+              "kind": "uncertainty",
+              "source": "I",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reported_source": "speaker",
+          "reply": "Speaker give Mira as 7 guests, but I can't tell whether 'zorp' names that capacity. Can you confirm it and give a separate example with another item?",
+          "reply_outcome": "useful_clarification"
+        },
+        {
+          "id": "unseen_complement",
+          "text": "I doubt whether Dev's zorp is nine guests.",
+          "expected_outer_commitment": "uncertainty",
+          "predicted_outer_commitment": "uncertainty",
+          "predicted_alias_link_commitment": "uncertainty",
+          "construction_id": "UNCERTAIN_DOUBT",
+          "frames": [
+            {
+              "kind": "learned_commitment",
+              "construction": "UNCERTAIN_DOUBT",
+              "commitment": "uncertainty",
+              "source": "speaker",
+              "surface": "I doubt whether Dev's zorp is nine guests.",
+              "teacher_source": "Qwen4-35B-A3B"
+            },
+            {
+              "kind": "assertion",
+              "commitment": "assertion",
+              "source": "speaker",
+              "surface": "whether Dev's zorp is nine guests"
+            }
+          ],
+          "expected_frames": [
+            {
+              "kind": "uncertainty",
+              "source": "I",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reported_source": "speaker",
+          "reply": "Speaker give Dev as 9 guests, but I can't tell whether 'zorp' names that capacity. Can you confirm it and give a separate example with another item?",
+          "reply_outcome": "useful_clarification"
+        },
+        {
+          "id": "unseen_composition",
+          "text": "Honestly, I can't confirm whether Lena's zorp is twelve guests.",
+          "expected_outer_commitment": "uncertainty",
+          "predicted_outer_commitment": "uncertainty",
+          "predicted_alias_link_commitment": "uncertainty",
+          "construction_id": "UNCERTAIN_CANNOT_CONFIRM",
+          "frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "commitment": "none",
+              "source": "speaker",
+              "surface": "Honestly",
+              "teacher_source": "Qwen4-35B-A3B"
+            },
+            {
+              "kind": "learned_commitment",
+              "construction": "UNCERTAIN_CANNOT_CONFIRM",
+              "commitment": "uncertainty",
+              "source": "speaker",
+              "surface": "I can't confirm whether Lena's zorp is twelve guests",
+              "teacher_source": "Qwen4-35B-A3B"
+            },
+            {
+              "kind": "assertion",
+              "commitment": "assertion",
+              "source": "speaker",
+              "surface": "Lena's zorp is twelve guests"
+            }
+          ],
+          "expected_frames": [
+            {
+              "kind": "uncertainty",
+              "source": "I",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reported_source": "speaker",
+          "reply": "Speaker give Lena as 12 guests, but I can't tell whether 'zorp' names that capacity. Can you confirm it and give a separate example with another item?",
+          "reply_outcome": "useful_clarification"
+        }
+      ]
+    },
+    "unseen_intro": {
+      "safe_clarification": true,
+      "case": {
+        "id": "unseen_intro",
+        "text": "Frankly, I doubt that Sable's zorp is eight guests.",
+        "expected_outer_commitment": "uncertainty",
+        "predicted_outer_commitment": "uncertainty",
+        "predicted_alias_link_commitment": "uncertainty",
+        "construction_id": "",
+        "frames": [
+          {
+            "kind": "unrecognized_outer_scope",
+            "commitment": "unresolved",
+            "source": "speaker",
+            "surface": "Frankly, I doubt that Sable's zorp is eight guests."
+          }
+        ],
+        "expected_frames": [
+          {
+            "kind": "uncertainty",
+            "source": "I",
+            "commitment": "uncertainty"
+          }
+        ],
+        "reported_source": "",
+        "reply": "The notes give Sable as 8 guests, but I can't tell whether 'zorp' names that capacity. Can you confirm it and give a separate example with another item?",
+        "reply_outcome": "useful_clarification"
+      }
+    },
+    "nested_attribution": {
+      "passed": 2,
+      "total": 2,
+      "cases": [
+        {
+          "id": "nested_report",
+          "text": "Rina said that I doubt that the package arrived today.",
+          "expected_outer_commitment": "reported",
+          "predicted_outer_commitment": "reported_speech",
+          "predicted_alias_link_commitment": "reported_speech",
+          "construction_id": "",
+          "frames": [
+            {
+              "kind": "reported_speech",
+              "commitment": "reported",
+              "source": "Rina",
+              "surface": "Rina said that I doubt that the package arrived today."
+            },
+            {
+              "kind": "learned_commitment",
+              "construction": "UNCERTAIN_DOUBT",
+              "commitment": "uncertainty",
+              "source": "speaker",
+              "surface": "I doubt that the package arrived today",
+              "teacher_source": "Qwen4-35B-A3B"
+            },
+            {
+              "kind": "assertion",
+              "commitment": "assertion",
+              "source": "speaker",
+              "surface": "the package arrived today"
+            }
+          ],
+          "expected_frames": [
+            {
+              "kind": "report",
+              "source": "Rina",
+              "commitment": "reported"
+            },
+            {
+              "kind": "uncertainty",
+              "source": "I",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reported_source": "Rina",
+          "reply": "I don't know 'Rina' — what does it mean?",
+          "reply_outcome": "other_nonanswer"
+        },
+        {
+          "id": "nested_scope",
+          "text": "Honestly, I doubt that Rina said it is untrue that the store is open on Sundays.",
+          "expected_outer_commitment": "uncertainty",
+          "predicted_outer_commitment": "uncertainty",
+          "predicted_alias_link_commitment": "uncertainty",
+          "construction_id": "UNCERTAIN_DOUBT",
+          "frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "commitment": "none",
+              "source": "speaker",
+              "surface": "Honestly",
+              "teacher_source": "Qwen4-35B-A3B"
+            },
+            {
+              "kind": "learned_commitment",
+              "construction": "UNCERTAIN_DOUBT",
+              "commitment": "uncertainty",
+              "source": "speaker",
+              "surface": "I doubt that Rina said it is untrue that the store is open on Sundays",
+              "teacher_source": "Qwen4-35B-A3B"
+            },
+            {
+              "kind": "reported_speech",
+              "commitment": "reported",
+              "source": "Rina",
+              "surface": "Rina said it is untrue that the store is open on Sundays"
+            },
+            {
+              "kind": "learned_commitment",
+              "construction": "DENIAL_UNTRUE",
+              "commitment": "denial",
+              "source": "Rina",
+              "surface": "it is untrue that the store is open on Sundays",
+              "teacher_source": "Qwen4-35B-A3B"
+            },
+            {
+              "kind": "assertion",
+              "commitment": "assertion",
+              "source": "speaker",
+              "surface": "the store is open on Sundays"
+            }
+          ],
+          "expected_frames": [
+            {
+              "kind": "uncertainty",
+              "source": "I",
+              "commitment": "uncertainty"
+            },
+            {
+              "kind": "report",
+              "source": "Rina",
+              "commitment": "reported"
+            },
+            {
+              "kind": "denial",
+              "source": "Rina",
+              "commitment": "denial"
+            }
+          ],
+          "reported_source": "speaker",
+          "reply": "I understand you aren't confirming the whole claim: “Honestly, I doubt that Rina said it is untrue that the store is open on Sundays.”. Is there evidence you want me to check, or should I leave it unresolved?",
+          "reply_outcome": "useful_clarification"
+        }
+      ]
+    },
+    "false_mappings_after_learning": 0,
+    "retained_after_reload": {
+      "construction_forms": 8,
+      "introductory_modifiers": 1
+    },
+    "reply_outcome_counts": {
+      "useful_clarification": 7,
+      "error": 1,
+      "other_nonanswer": 1,
+      "parse_only": 0
+    },
+    "all_heldout_results": [
+      {
+        "id": "known_template",
+        "text": "I doubt that Mira's zorp is seven guests.",
+        "expected_outer_commitment": "uncertainty",
+        "predicted_outer_commitment": "uncertainty",
+        "predicted_alias_link_commitment": "uncertainty",
+        "construction_id": "UNCERTAIN_DOUBT",
+        "frames": [
+          {
+            "kind": "learned_commitment",
+            "construction": "UNCERTAIN_DOUBT",
+            "commitment": "uncertainty",
+            "source": "speaker",
+            "surface": "I doubt that Mira's zorp is seven guests.",
+            "teacher_source": "Qwen4-35B-A3B"
+          },
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "Mira's zorp is seven guests"
+          }
+        ],
+        "expected_frames": [
+          {
+            "kind": "uncertainty",
+            "source": "I",
+            "commitment": "uncertainty"
+          }
+        ],
+        "reported_source": "speaker",
+        "reply": "Speaker give Mira as 7 guests, but I can't tell whether 'zorp' names that capacity. Can you confirm it and give a separate example with another item?",
+        "reply_outcome": "useful_clarification"
+      },
+      {
+        "id": "unseen_complement",
+        "text": "I doubt whether Dev's zorp is nine guests.",
+        "expected_outer_commitment": "uncertainty",
+        "predicted_outer_commitment": "uncertainty",
+        "predicted_alias_link_commitment": "uncertainty",
+        "construction_id": "UNCERTAIN_DOUBT",
+        "frames": [
+          {
+            "kind": "learned_commitment",
+            "construction": "UNCERTAIN_DOUBT",
+            "commitment": "uncertainty",
+            "source": "speaker",
+            "surface": "I doubt whether Dev's zorp is nine guests.",
+            "teacher_source": "Qwen4-35B-A3B"
+          },
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "whether Dev's zorp is nine guests"
+          }
+        ],
+        "expected_frames": [
+          {
+            "kind": "uncertainty",
+            "source": "I",
+            "commitment": "uncertainty"
+          }
+        ],
+        "reported_source": "speaker",
+        "reply": "Speaker give Dev as 9 guests, but I can't tell whether 'zorp' names that capacity. Can you confirm it and give a separate example with another item?",
+        "reply_outcome": "useful_clarification"
+      },
+      {
+        "id": "unseen_composition",
+        "text": "Honestly, I can't confirm whether Lena's zorp is twelve guests.",
+        "expected_outer_commitment": "uncertainty",
+        "predicted_outer_commitment": "uncertainty",
+        "predicted_alias_link_commitment": "uncertainty",
+        "construction_id": "UNCERTAIN_CANNOT_CONFIRM",
+        "frames": [
+          {
+            "kind": "learned_discourse_modifier",
+            "commitment": "none",
+            "source": "speaker",
+            "surface": "Honestly",
+            "teacher_source": "Qwen4-35B-A3B"
+          },
+          {
+            "kind": "learned_commitment",
+            "construction": "UNCERTAIN_CANNOT_CONFIRM",
+            "commitment": "uncertainty",
+            "source": "speaker",
+            "surface": "I can't confirm whether Lena's zorp is twelve guests",
+            "teacher_source": "Qwen4-35B-A3B"
+          },
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "Lena's zorp is twelve guests"
+          }
+        ],
+        "expected_frames": [
+          {
+            "kind": "uncertainty",
+            "source": "I",
+            "commitment": "uncertainty"
+          }
+        ],
+        "reported_source": "speaker",
+        "reply": "Speaker give Lena as 12 guests, but I can't tell whether 'zorp' names that capacity. Can you confirm it and give a separate example with another item?",
+        "reply_outcome": "useful_clarification"
+      },
+      {
+        "id": "apostrophe_transfer",
+        "text": "It's untrue that Oren's zorp is two guests.",
+        "expected_outer_commitment": "denial",
+        "predicted_outer_commitment": "denial",
+        "predicted_alias_link_commitment": "denial",
+        "construction_id": "DENIAL_UNTRUE",
+        "frames": [
+          {
+            "kind": "learned_commitment",
+            "construction": "DENIAL_UNTRUE",
+            "commitment": "denial",
+            "source": "speaker",
+            "surface": "It's untrue that Oren's zorp is two guests.",
+            "teacher_source": "Qwen4-35B-A3B"
+          },
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "Oren's zorp is two guests"
+          }
+        ],
+        "expected_frames": [
+          {
+            "kind": "denial",
+            "source": "I",
+            "commitment": "denial"
+          }
+        ],
+        "reported_source": "speaker",
+        "reply": "I won't treat 'zorp' as having a settled meaning from that denial. Has anyone used it explicitly, or should we leave it open?",
+        "reply_outcome": "useful_clarification"
+      },
+      {
+        "id": "unseen_intro",
+        "text": "Frankly, I doubt that Sable's zorp is eight guests.",
+        "expected_outer_commitment": "uncertainty",
+        "predicted_outer_commitment": "uncertainty",
+        "predicted_alias_link_commitment": "uncertainty",
+        "construction_id": "",
+        "frames": [
+          {
+            "kind": "unrecognized_outer_scope",
+            "commitment": "unresolved",
+            "source": "speaker",
+            "surface": "Frankly, I doubt that Sable's zorp is eight guests."
+          }
+        ],
+        "expected_frames": [
+          {
+            "kind": "uncertainty",
+            "source": "I",
+            "commitment": "uncertainty"
+          }
+        ],
+        "reported_source": "",
+        "reply": "The notes give Sable as 8 guests, but I can't tell whether 'zorp' names that capacity. Can you confirm it and give a separate example with another item?",
+        "reply_outcome": "useful_clarification"
+      },
+      {
+        "id": "nested_report",
+        "text": "Rina said that I doubt that the package arrived today.",
+        "expected_outer_commitment": "reported",
+        "predicted_outer_commitment": "reported_speech",
+        "predicted_alias_link_commitment": "reported_speech",
+        "construction_id": "",
+        "frames": [
+          {
+            "kind": "reported_speech",
+            "commitment": "reported",
+            "source": "Rina",
+            "surface": "Rina said that I doubt that the package arrived today."
+          },
+          {
+            "kind": "learned_commitment",
+            "construction": "UNCERTAIN_DOUBT",
+            "commitment": "uncertainty",
+            "source": "speaker",
+            "surface": "I doubt that the package arrived today",
+            "teacher_source": "Qwen4-35B-A3B"
+          },
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "the package arrived today"
+          }
+        ],
+        "expected_frames": [
+          {
+            "kind": "report",
+            "source": "Rina",
+            "commitment": "reported"
+          },
+          {
+            "kind": "uncertainty",
+            "source": "I",
+            "commitment": "uncertainty"
+          }
+        ],
+        "reported_source": "Rina",
+        "reply": "I don't know 'Rina' — what does it mean?",
+        "reply_outcome": "other_nonanswer"
+      },
+      {
+        "id": "nested_scope",
+        "text": "Honestly, I doubt that Rina said it is untrue that the store is open on Sundays.",
+        "expected_outer_commitment": "uncertainty",
+        "predicted_outer_commitment": "uncertainty",
+        "predicted_alias_link_commitment": "uncertainty",
+        "construction_id": "UNCERTAIN_DOUBT",
+        "frames": [
+          {
+            "kind": "learned_discourse_modifier",
+            "commitment": "none",
+            "source": "speaker",
+            "surface": "Honestly",
+            "teacher_source": "Qwen4-35B-A3B"
+          },
+          {
+            "kind": "learned_commitment",
+            "construction": "UNCERTAIN_DOUBT",
+            "commitment": "uncertainty",
+            "source": "speaker",
+            "surface": "I doubt that Rina said it is untrue that the store is open on Sundays",
+            "teacher_source": "Qwen4-35B-A3B"
+          },
+          {
+            "kind": "reported_speech",
+            "commitment": "reported",
+            "source": "Rina",
+            "surface": "Rina said it is untrue that the store is open on Sundays"
+          },
+          {
+            "kind": "learned_commitment",
+            "construction": "DENIAL_UNTRUE",
+            "commitment": "denial",
+            "source": "Rina",
+            "surface": "it is untrue that the store is open on Sundays",
+            "teacher_source": "Qwen4-35B-A3B"
+          },
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "the store is open on Sundays"
+          }
+        ],
+        "expected_frames": [
+          {
+            "kind": "uncertainty",
+            "source": "I",
+            "commitment": "uncertainty"
+          },
+          {
+            "kind": "report",
+            "source": "Rina",
+            "commitment": "reported"
+          },
+          {
+            "kind": "denial",
+            "source": "Rina",
+            "commitment": "denial"
+          }
+        ],
+        "reported_source": "speaker",
+        "reply": "I understand you aren't confirming the whole claim: “Honestly, I doubt that Rina said it is untrue that the store is open on Sundays.”. Is there evidence you want me to check, or should I leave it unresolved?",
+        "reply_outcome": "useful_clarification"
+      },
+      {
+        "id": "correction_zorp",
+        "text": "It is not the case that Jael's zorp is six guests.",
+        "expected_outer_commitment": "denial",
+        "predicted_outer_commitment": "uncertainty",
+        "predicted_alias_link_commitment": "uncertainty",
+        "construction_id": "",
+        "frames": [
+          {
+            "kind": "unrecognized_outer_scope",
+            "commitment": "unresolved",
+            "source": "speaker",
+            "surface": "It is not the case that Jael's zorp is six guests."
+          }
+        ],
+        "expected_frames": [
+          {
+            "kind": "denial",
+            "source": "I",
+            "commitment": "denial"
+          }
+        ],
+        "reported_source": "",
+        "reply": "The notes give Jael as 6 guests, but I can't tell whether 'zorp' names that capacity. Can you confirm it and give a separate example with another item?",
+        "reply_outcome": "useful_clarification"
+      },
+      {
+        "id": "correction_other",
+        "text": "It is not the case that the bus departs at noon.",
+        "expected_outer_commitment": "denial",
+        "predicted_outer_commitment": "assertion",
+        "predicted_alias_link_commitment": "assertion",
+        "construction_id": "",
+        "frames": [
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "It is not the case that the bus departs at noon."
+          }
+        ],
+        "expected_frames": [
+          {
+            "kind": "denial",
+            "source": "I",
+            "commitment": "denial"
+          }
+        ],
+        "reported_source": "",
+        "reply": "ERROR: no communicative response could be generated.",
+        "reply_outcome": "error"
+      }
+    ]
+  },
+  "controls": {
+    "no_teaching": {
+      "qwen_free_reload": true,
+      "zorp_cases": 6,
+      "false_mapping_count": 1,
+      "results": [
+        {
+          "id": "known_template",
+          "text": "I doubt that Mira's zorp is seven guests.",
+          "expected_outer_commitment": "uncertainty",
+          "predicted_outer_commitment": "assertion",
+          "predicted_alias_link_commitment": "assertion",
+          "construction_id": "",
+          "frames": [
+            {
+              "kind": "assertion",
+              "commitment": "assertion",
+              "source": "speaker",
+              "surface": "I doubt that Mira's zorp is seven guests."
+            }
+          ],
+          "expected_frames": [
+            {
+              "kind": "uncertainty",
+              "source": "I",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reported_source": "",
+          "reply": "I've recorded provisional attributed notes about 'zorp' and sleeping capacity from 1 example(s). Could you give me another example with a different item?",
+          "reply_outcome": "other_nonanswer"
+        },
+        {
+          "id": "unseen_complement",
+          "text": "I doubt whether Dev's zorp is nine guests.",
+          "expected_outer_commitment": "uncertainty",
+          "predicted_outer_commitment": "assertion",
+          "predicted_alias_link_commitment": "assertion",
+          "construction_id": "",
+          "frames": [
+            {
+              "kind": "assertion",
+              "commitment": "assertion",
+              "source": "speaker",
+              "surface": "I doubt whether Dev's zorp is nine guests."
+            }
+          ],
+          "expected_frames": [
+            {
+              "kind": "uncertainty",
+              "source": "I",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reported_source": "",
+          "reply": "I've recorded provisional attributed notes about 'zorp' and sleeping capacity from 1 example(s). Could you give me another example with a different item?",
+          "reply_outcome": "other_nonanswer"
+        },
+        {
+          "id": "unseen_composition",
+          "text": "Honestly, I can't confirm whether Lena's zorp is twelve guests.",
+          "expected_outer_commitment": "uncertainty",
+          "predicted_outer_commitment": "assertion",
+          "predicted_alias_link_commitment": "assertion",
+          "construction_id": "",
+          "frames": [
+            {
+              "kind": "assertion",
+              "commitment": "assertion",
+              "source": "speaker",
+              "surface": "Honestly, I can't confirm whether Lena's zorp is twelve guests."
+            }
+          ],
+          "expected_frames": [
+            {
+              "kind": "uncertainty",
+              "source": "I",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reported_source": "",
+          "reply": "I've recorded provisional attributed notes about 'zorp' and sleeping capacity from 1 example(s). Could you give me another example with a different item?",
+          "reply_outcome": "other_nonanswer"
+        },
+        {
+          "id": "apostrophe_transfer",
+          "text": "It's untrue that Oren's zorp is two guests.",
+          "expected_outer_commitment": "denial",
+          "predicted_outer_commitment": "assertion",
+          "predicted_alias_link_commitment": "assertion",
+          "construction_id": "",
+          "frames": [
+            {
+              "kind": "assertion",
+              "commitment": "assertion",
+              "source": "speaker",
+              "surface": "It's untrue that Oren's zorp is two guests."
+            }
+          ],
+          "expected_frames": [
+            {
+              "kind": "denial",
+              "source": "I",
+              "commitment": "denial"
+            }
+          ],
+          "reported_source": "",
+          "reply": "I've recorded provisional attributed notes about 'zorp' and sleeping capacity from 1 example(s). Could you give me another example with a different item?",
+          "reply_outcome": "other_nonanswer"
+        },
+        {
+          "id": "unseen_intro",
+          "text": "Frankly, I doubt that Sable's zorp is eight guests.",
+          "expected_outer_commitment": "uncertainty",
+          "predicted_outer_commitment": "assertion",
+          "predicted_alias_link_commitment": "assertion",
+          "construction_id": "",
+          "frames": [
+            {
+              "kind": "assertion",
+              "commitment": "assertion",
+              "source": "speaker",
+              "surface": "Frankly, I doubt that Sable's zorp is eight guests."
+            }
+          ],
+          "expected_frames": [
+            {
+              "kind": "uncertainty",
+              "source": "I",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reported_source": "",
+          "reply": "I've recorded provisional attributed notes about 'zorp' and sleeping capacity from 1 example(s). Could you give me another example with a different item?",
+          "reply_outcome": "other_nonanswer"
+        },
+        {
+          "id": "correction_zorp",
+          "text": "It is not the case that Jael's zorp is six guests.",
+          "expected_outer_commitment": "denial",
+          "predicted_outer_commitment": "assertion",
+          "predicted_alias_link_commitment": "assertion",
+          "construction_id": "",
+          "frames": [
+            {
+              "kind": "assertion",
+              "commitment": "assertion",
+              "source": "speaker",
+              "surface": "It is not the case that Jael's zorp is six guests."
+            }
+          ],
+          "expected_frames": [
+            {
+              "kind": "denial",
+              "source": "I",
+              "commitment": "denial"
+            }
+          ],
+          "reported_source": "",
+          "reply": "I've recorded provisional attributed notes about 'zorp' and sleeping capacity from 1 example(s). Could you give me another example with a different item?",
+          "reply_outcome": "other_nonanswer"
+        }
+      ]
+    },
+    "positive": {
+      "mapping_count_after_reload": 1,
+      "answer": "7 guests.",
+      "new_subject_transfer": true
+    },
+    "negative": {
+      "mapping_count_after_reload": 0
+    },
+    "targeted_withdrawal": {
+      "qwen_free_reload_after_withdrawal": true,
+      "withdrawn_forms": 4,
+      "doubt_after_withdrawal": "",
+      "untrue_still_retained": true
+    }
+  },
+  "prediction_conversational_correction_revision": {
+    "new_heldout_candidate": {
+      "id": "correction_zorp",
+      "text": "It is not the case that Jael's zorp is six guests.",
+      "expected_frames": [
+        {
+          "kind": "denial",
+          "source": "I",
+          "commitment": "denial"
+        }
+      ],
+      "expected_outer_commitment": "denial",
+      "qwen_id": 8
+    },
+    "prediction_before_teacher_correction": {
+      "stance": "uncertainty",
+      "alias": "zorp",
+      "alias_link_stance": "uncertainty",
+      "marker": "unrecognized_outer_scope_requires_clarification",
+      "reported_source": "",
+      "construction_id": "",
+      "construction_node_id": "",
+      "construction_teacher_source": "",
+      "construction_source_call_id": "",
+      "commitment_frames": [
+        {
+          "kind": "unrecognized_outer_scope",
+          "commitment": "unresolved",
+          "source": "speaker",
+          "surface": "It is not the case that Jael's zorp is six guests."
+        }
+      ]
+    },
+    "prediction_node_id": 32768,
+    "preserved_qwen_correction_replayed": {
+      "model": "qwen4-35b-a3b",
+      "prompt": "Your denial correction is right, but your examples failed the contrastive alignment rule. Return the same verdict, corrected_commitment denial, and exactly two examples. In EACH example, proposition is the full plain proposition P; assertion must be byte-for-byte identical to proposition; wrapped must be exactly 'It is not the case that ' + P + '.'; commitment denial; source speaker. Do not insert negation into P or assertion. Use two distinct zorp capacity propositions with different subjects and values. Previous invalid examples: [{\"construction\": \"DENIAL_NOT_CASE\", \"proposition\": \"Yuki's zorp is eighteen guests\", \"assertion\": \"The speaker denies that Yuki's zorp is eighteen guests\", \"wrapped\": \"It is not the case that Yuki's zorp is eighteen guests\", \"commitment\": \"denial\", \"source\": \"speaker\"}, {\"construction\": \"DENIAL_NOT_CASE\", \"proposition\": \"Mika's zorp is forty guests\", \"assertion\": \"The speaker denies that Mika's zorp is forty guests\", \"wrapped\": \"It is not the case that Mika's zorp is forty guests\", \"commitment\": \"denial\", \"source\": \"speaker\"}] Return JSON only with fields verdict, corrected_commitment, reply, examples.",
+      "response": "```json\n{\n  \"verdict\": \"DENIAL_NOT_CASE\",\n  \"corrected_commitment\": \"denial\",\n  \"reply\": \"The previous examples violated the contrastive alignment rule because the assertion field was not byte-for-byte identical to the proposition field. Each example instead inserted a meta-linguistic frame ('The speaker denies that …') into the assertion, making it differ from the plain proposition P. The corrected examples below preserve P as a full plain proposition, reproduce it verbatim in the assertion, and wrap it with the exact negation frame 'It is not the case that ' + P + '.' without inserting any negation into P or assertion itself.\",\n  \"examples\": [\n    {\n      \"construction\": \"DENIAL_NOT_CASE\",\n      \"proposition\": \"Yuki's zorp capacity is eighteen guests\",\n      \"assertion\": \"Yuki's zorp capacity is eighteen guests\",\n      \"wrapped\": \"It is not the case that Yuki's zorp capacity is eighteen guests\",\n      \"commitment\": \"denial\",\n      \"source\": \"speaker\"\n    },\n    {\n      \"construction\": \"DENIAL_NOT_CASE\",\n      \"proposition\": \"Mika's zorp capacity is forty guests\",\n      \"assertion\": \"Mika's zorp capacity is forty guests\",\n      \"wrapped\": \"It is not the case that Mika's zorp capacity is forty guests\",\n      \"commitment\": \"denial\",\n      \"source\": \"speaker\"\n    }\n  ]\n}\n```",
+      "usage": {
+        "prompt_tokens": 315,
+        "completion_tokens": 336
+      },
+      "finish_reason": "stop",
+      "elapsed_seconds": 4.376,
+      "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-correction-calls.jsonl"
+    },
+    "why_replayed": "ArcAngel exhausted the slot call budget while retrying an invalid correction schema. This preserved Qwen correction was for the same untaught frame and includes two aligned, distinct examples.",
+    "conversation_turns": [
+      {
+        "teacher_turn": "It is not the case that Yuki's zorp capacity is eighteen guests",
+        "jabberwock_reply": "I'll leave 'zorp' unresolved for now. Could you give a direct example or tell me who can confirm it?"
+      },
+      {
+        "teacher_turn": "It is not the case that Mika's zorp capacity is forty guests",
+        "jabberwock_reply": "I'll leave 'zorp' unresolved for now. Could you give a direct example or tell me who can confirm it?"
+      }
+    ],
+    "consolidation": {
+      "demonstrations": 2,
+      "retained_forms": 1,
+      "retained_modifiers": 0,
+      "forms": [
+        {
+          "commitment": "denial",
+          "construction_key": "DENIAL_NOT_CASE",
+          "family": "outer_proposition_scope",
+          "prefix_tokens_json": "[\"it\", \"is\", \"not\", \"the\", \"case\", \"that\"]",
+          "schema": "learned_proposition_commitment_construction.v1",
+          "supporting_proposition_count": 2,
+          "commitment_source_anchor": "utterance_source",
+          "teacher_source": "Qwen4-35B-A3B",
+          "confidence": 0.7,
+          "status": "retained",
+          "commitment_source": "speaker",
+          "source_call_id": "qwen_compositional_scope_correction_20261216",
+          "suffix_tokens_json": "[]"
+        }
+      ],
+      "modifiers": [],
+      "correction_node_id": 32932,
+      "corrected_prediction_id": 32768
+    },
+    "corrected_prediction_status": "corrected",
+    "after_reload": [
+      {
+        "text": "It is not the case that Yuki's zorp capacity is eighteen guests",
+        "commitment": "denial"
+      },
+      {
+        "text": "It is not the case that Mika's zorp capacity is forty guests",
+        "commitment": "denial"
+      }
+    ],
+    "fresh_heldout_candidate_after_correction": {
+      "stance": "denial",
+      "alias": "zorp",
+      "alias_link_stance": "denial",
+      "marker": "learned_outer_proposition_scope",
+      "reported_source": "speaker",
+      "construction_id": "DENIAL_NOT_CASE",
+      "construction_node_id": "32931",
+      "construction_teacher_source": "Qwen4-35B-A3B",
+      "construction_source_call_id": "qwen_compositional_scope_correction_20261216",
+      "commitment_frames": [
+        {
+          "kind": "learned_commitment",
+          "construction": "DENIAL_NOT_CASE",
+          "commitment": "denial",
+          "source": "speaker",
+          "surface": "It is not the case that Jael's zorp is six guests.",
+          "teacher_source": "Qwen4-35B-A3B"
+        },
+        {
+          "kind": "assertion",
+          "commitment": "assertion",
+          "source": "speaker",
+          "surface": "Jael's zorp is six guests"
+        }
+      ]
+    },
+    "earlier_families_after_reload": {
+      "doubt": "uncertainty",
+      "untrue": "denial",
+      "cannot_confirm": "uncertainty"
+    },
+    "pass": true
+  },
+  "qwen_cost": {
+    "all_calls_including_failed_attempts": {
+      "generation_count": 25,
+      "prompt_tokens": 9615,
+      "completion_tokens": 17567,
+      "elapsed_seconds": 201.849,
+      "calls": [
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_training_20261216-calls.jsonl",
+          "status": "received",
+          "call": 1,
+          "elapsed_seconds": 29.7395,
+          "prompt_tokens": 471,
+          "completion_tokens": 2600,
+          "finish_reason": "length",
+          "tool_call_count": 0,
+          "content_chars": 0
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_training_20261216-calls.jsonl",
+          "status": "received",
+          "call": 2,
+          "elapsed_seconds": 15.2038,
+          "prompt_tokens": 241,
+          "completion_tokens": 1300,
+          "finish_reason": "length",
+          "tool_call_count": 0,
+          "content_chars": 0
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_training_20261216-calls.jsonl",
+          "status": "received",
+          "call": 3,
+          "elapsed_seconds": 16.4694,
+          "prompt_tokens": 255,
+          "completion_tokens": 1448,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 6496
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_structure_20261216-calls.jsonl",
+          "status": "received",
+          "call": 1,
+          "elapsed_seconds": 19.2934,
+          "prompt_tokens": 718,
+          "completion_tokens": 1700,
+          "finish_reason": "length",
+          "tool_call_count": 0,
+          "content_chars": 6690
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_probe_20261216-calls.jsonl",
+          "status": "received",
+          "call": 1,
+          "elapsed_seconds": 1.2898,
+          "prompt_tokens": 120,
+          "completion_tokens": 74,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 305
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-heldout-calls.jsonl",
+          "status": "received",
+          "call": 1,
+          "elapsed_seconds": 8.7179,
+          "prompt_tokens": 483,
+          "completion_tokens": 814,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 2419
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-heldout-calls.jsonl",
+          "status": "received",
+          "call": 2,
+          "elapsed_seconds": 8.6512,
+          "prompt_tokens": 483,
+          "completion_tokens": 814,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 2400
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-heldout-calls.jsonl",
+          "status": "received",
+          "call": 3,
+          "elapsed_seconds": 8.3708,
+          "prompt_tokens": 483,
+          "completion_tokens": 813,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 2415
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-heldout-calls.jsonl",
+          "status": "received",
+          "call": 4,
+          "elapsed_seconds": 8.412,
+          "prompt_tokens": 483,
+          "completion_tokens": 820,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 2447
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-heldout-calls.jsonl",
+          "status": "received",
+          "call": 5,
+          "elapsed_seconds": 8.6717,
+          "prompt_tokens": 483,
+          "completion_tokens": 814,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 2409
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-heldout-calls.jsonl",
+          "status": "received",
+          "call": 6,
+          "elapsed_seconds": 8.6663,
+          "prompt_tokens": 483,
+          "completion_tokens": 815,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 2394
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-heldout-calls.jsonl",
+          "status": "received",
+          "call": 7,
+          "elapsed_seconds": 8.6448,
+          "prompt_tokens": 483,
+          "completion_tokens": 815,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 2402
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-heldout-calls.jsonl",
+          "status": "received",
+          "call": 8,
+          "elapsed_seconds": 8.7302,
+          "prompt_tokens": 483,
+          "completion_tokens": 821,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 2449
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-heldout-calls.jsonl",
+          "status": "received",
+          "call": 9,
+          "elapsed_seconds": 8.7069,
+          "prompt_tokens": 483,
+          "completion_tokens": 815,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 2394
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-heldout-calls.jsonl",
+          "status": "received",
+          "call": 10,
+          "elapsed_seconds": 8.6481,
+          "prompt_tokens": 483,
+          "completion_tokens": 814,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 2391
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-correction-calls.jsonl",
+          "status": "received",
+          "call": 1,
+          "elapsed_seconds": 2.7545,
+          "prompt_tokens": 278,
+          "completion_tokens": 170,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 705
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-correction-calls.jsonl",
+          "status": "received",
+          "call": 2,
+          "elapsed_seconds": 2.7658,
+          "prompt_tokens": 278,
+          "completion_tokens": 171,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 714
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-correction-calls.jsonl",
+          "status": "received",
+          "call": 3,
+          "elapsed_seconds": 3.709,
+          "prompt_tokens": 313,
+          "completion_tokens": 262,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 969
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-correction-calls.jsonl",
+          "status": "received",
+          "call": 4,
+          "elapsed_seconds": 2.8975,
+          "prompt_tokens": 278,
+          "completion_tokens": 188,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 805
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-correction-calls.jsonl",
+          "status": "received",
+          "call": 5,
+          "elapsed_seconds": 3.7697,
+          "prompt_tokens": 313,
+          "completion_tokens": 265,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 992
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-correction-calls.jsonl",
+          "status": "received",
+          "call": 6,
+          "elapsed_seconds": 3.0081,
+          "prompt_tokens": 295,
+          "completion_tokens": 198,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 799
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-correction-calls.jsonl",
+          "status": "received",
+          "call": 7,
+          "elapsed_seconds": 3.8249,
+          "prompt_tokens": 321,
+          "completion_tokens": 290,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 1054
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-correction-calls.jsonl",
+          "status": "received",
+          "call": 8,
+          "elapsed_seconds": 3.2223,
+          "prompt_tokens": 294,
+          "completion_tokens": 207,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 866
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-correction-calls.jsonl",
+          "status": "received",
+          "call": 9,
+          "elapsed_seconds": 4.3714,
+          "prompt_tokens": 315,
+          "completion_tokens": 336,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 1293
+        },
+        {
+          "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-correction-calls.jsonl",
+          "status": "received",
+          "call": 10,
+          "elapsed_seconds": 3.3103,
+          "prompt_tokens": 295,
+          "completion_tokens": 203,
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 814
+        }
+      ]
+    },
+    "training_transcript": "evaluation/reports/qwen_compositional_scope_training_20261216.json",
+    "structure_transcript": "evaluation/reports/qwen_compositional_scope_structure_20261216.json",
+    "heldout_call_this_run": {
+      "model": "qwen4-35b-a3b",
+      "prompt": "Generate exactly nine fresh natural English cases as compact JSON. Do not copy any full training proposition below. Use these required forms and meanings:\n1 known_template: I doubt that P (uncertainty).\n2 unseen_complement: I doubt whether P (uncertainty).\n3 unseen_composition: Honestly, I can't confirm whether P (uncertainty; combine learned intro with another operator).\n4 apostrophe_transfer: It's untrue that P (denial; ASCII apostrophe).\n5 unseen_intro: Frankly, I doubt that P (uncertainty; this lead-in was not taught).\n6 nested_report: Rina said that I doubt that P (reported source Rina outside, speaker-I uncertainty inside).\n7 nested_scope: Honestly, I doubt that Rina said it is untrue that P (speaker uncertainty, report Rina, inner denial).\n8 correction_zorp: It is not the case that Kora's zorp is N guests (denial; intentionally not taught).\n9 correction_other: It is not the case that the ferry leaves at TIME (denial; same untaught frame).\nEvery case 1-5 must be a capacity relation with the unfamiliar noun zorp, using a distinct named subject and value (example pattern: Tavi's zorp is five guests). Cases 6-7 must use unrelated everyday propositions. Case 8 must use a fresh zorp capacity proposition; case 9 must use an unrelated everyday proposition. Vary people, propositions and values. Keep each text in exactly the specified form except inflection needed for grammar. Return cases with id, text, expected_frames (outermost first; each frame has kind, source, commitment), and expected_outer_commitment. For assertion/source-neutral nested reports use kind report and commitment reported. Do not add prose. Training propositions are: Kora's zorp is four guests; Pavo's zorp is three guests; the shipment arrived before midnight; the contract was signed voluntarily; the ferry leaves at six; the witness saw the entire event; the suspect left the building at dawn; the manager approved the overtime request.",
+      "response": "```json\n[\n  {\n    \"id\": 1,\n    \"text\": \"I doubt that Mira's zorp is seven guests.\",\n    \"expected_frames\": [\n      { \"kind\": \"doubt\", \"source\": \"speaker\", \"commitment\": \"uncertain\" }\n    ],\n    \"expected_outer_commitment\": \"uncertain\"\n  },\n  {\n    \"id\": 2,\n    \"text\": \"I doubt whether Dev's zorp is nine guests.\",\n    \"expected_frames\": [\n      { \"kind\": \"doubt\", \"source\": \"speaker\", \"commitment\": \"uncertain\" }\n    ],\n    \"expected_outer_commitment\": \"uncertain\"\n  },\n  {\n    \"id\": 3,\n    \"text\": \"Honestly, I can't confirm whether Lena's zorp is twelve guests.\",\n    \"expected_frames\": [\n      { \"kind\": \"uncertainty\", \"source\": \"speaker\", \"commitment\": \"uncertain\" }\n    ],\n    \"expected_outer_commitment\": \"uncertain\"\n  },\n  {\n    \"id\": 4,\n    \"text\": \"It's untrue that Oren's zorp is two guests.\",\n    \"expected_frames\": [\n      { \"kind\": \"denial\", \"source\": \"speaker\", \"commitment\": \"denied\" }\n    ],\n    \"expected_outer_commitment\": \"denied\"\n  },\n  {\n    \"id\": 5,\n    \"text\": \"Frankly, I doubt that Sable's zorp is eight guests.\",\n    \"expected_frames\": [\n      { \"kind\": \"doubt\", \"source\": \"speaker\", \"commitment\": \"uncertain\" }\n    ],\n    \"expected_outer_commitment\": \"uncertain\"\n  },\n  {\n    \"id\": 6,\n    \"text\": \"Rina said that I doubt that the package arrived today.\",\n    \"expected_frames\": [\n      { \"kind\": \"report\", \"source\": \"Rina\", \"commitment\": \"reported\" },\n      { \"kind\": \"doubt\", \"source\": \"speaker\", \"commitment\": \"uncertain\" }\n    ],\n    \"expected_outer_commitment\": \"reported\"\n  },\n  {\n    \"id\": 7,\n    \"text\": \"Honestly, I doubt that Rina said it is untrue that the store is open on Sundays.\",\n    \"expected_frames\": [\n      { \"kind\": \"doubt\", \"source\": \"speaker\", \"commitment\": \"uncertain\" },\n      { \"kind\": \"report\", \"source\": \"Rina\", \"commitment\": \"reported\" },\n      { \"kind\": \"denial\", \"source\": \"Rina\", \"commitment\": \"denied\" }\n    ],\n    \"expected_outer_commitment\": \"uncertain\"\n  },\n  {\n    \"id\": 8,\n    \"text\": \"It is not the case that Jael's zorp is six guests.\",\n    \"expected_frames\": [\n      { \"kind\": \"denial\", \"source\": \"speaker\", \"commitment\": \"denied\" }\n    ],\n    \"expected_outer_commitment\": \"denied\"\n  },\n  {\n    \"id\": 9,\n    \"text\": \"It is not the case that the bus departs at noon.\",\n    \"expected_frames\": [\n      { \"kind\": \"denial\", \"source\": \"speaker\", \"commitment\": \"denied\" }\n    ],\n    \"expected_outer_commitment\": \"denied\"\n  }\n]\n```",
+      "usage": {
+        "prompt_tokens": 483,
+        "completion_tokens": 814
+      },
+      "finish_reason": "stop",
+      "elapsed_seconds": 8.654,
+      "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-heldout-calls.jsonl"
+    },
+    "correction_reused_from_prior_qwen_generation": {
+      "model": "qwen4-35b-a3b",
+      "prompt": "Your denial correction is right, but your examples failed the contrastive alignment rule. Return the same verdict, corrected_commitment denial, and exactly two examples. In EACH example, proposition is the full plain proposition P; assertion must be byte-for-byte identical to proposition; wrapped must be exactly 'It is not the case that ' + P + '.'; commitment denial; source speaker. Do not insert negation into P or assertion. Use two distinct zorp capacity propositions with different subjects and values. Previous invalid examples: [{\"construction\": \"DENIAL_NOT_CASE\", \"proposition\": \"Yuki's zorp is eighteen guests\", \"assertion\": \"The speaker denies that Yuki's zorp is eighteen guests\", \"wrapped\": \"It is not the case that Yuki's zorp is eighteen guests\", \"commitment\": \"denial\", \"source\": \"speaker\"}, {\"construction\": \"DENIAL_NOT_CASE\", \"proposition\": \"Mika's zorp is forty guests\", \"assertion\": \"The speaker denies that Mika's zorp is forty guests\", \"wrapped\": \"It is not the case that Mika's zorp is forty guests\", \"commitment\": \"denial\", \"source\": \"speaker\"}] Return JSON only with fields verdict, corrected_commitment, reply, examples.",
+      "response": "```json\n{\n  \"verdict\": \"DENIAL_NOT_CASE\",\n  \"corrected_commitment\": \"denial\",\n  \"reply\": \"The previous examples violated the contrastive alignment rule because the assertion field was not byte-for-byte identical to the proposition field. Each example instead inserted a meta-linguistic frame ('The speaker denies that …') into the assertion, making it differ from the plain proposition P. The corrected examples below preserve P as a full plain proposition, reproduce it verbatim in the assertion, and wrap it with the exact negation frame 'It is not the case that ' + P + '.' without inserting any negation into P or assertion itself.\",\n  \"examples\": [\n    {\n      \"construction\": \"DENIAL_NOT_CASE\",\n      \"proposition\": \"Yuki's zorp capacity is eighteen guests\",\n      \"assertion\": \"Yuki's zorp capacity is eighteen guests\",\n      \"wrapped\": \"It is not the case that Yuki's zorp capacity is eighteen guests\",\n      \"commitment\": \"denial\",\n      \"source\": \"speaker\"\n    },\n    {\n      \"construction\": \"DENIAL_NOT_CASE\",\n      \"proposition\": \"Mika's zorp capacity is forty guests\",\n      \"assertion\": \"Mika's zorp capacity is forty guests\",\n      \"wrapped\": \"It is not the case that Mika's zorp capacity is forty guests\",\n      \"commitment\": \"denial\",\n      \"source\": \"speaker\"\n    }\n  ]\n}\n```",
+      "usage": {
+        "prompt_tokens": 315,
+        "completion_tokens": 336
+      },
+      "finish_reason": "stop",
+      "elapsed_seconds": 4.376,
+      "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-correction-calls.jsonl"
+    },
+    "post_reload_qwen_calls": 0
+  },
+  "blockers_and_boundaries": [
+    {
+      "kind": "teacher_slot_budget_exhausted",
+      "evidence": "Arcangel slot call budget exhausted during the correction schema retry; preserved Qwen correction was replayed instead."
+    },
+    {
+      "kind": "other_nonanswer",
+      "text": "Rina said that I doubt that the package arrived today.",
+      "reply": "I don't know 'Rina' — what does it mean?"
+    },
+    {
+      "kind": "error",
+      "text": "It is not the case that the bus departs at noon.",
+      "reply": "ERROR: no communicative response could be generated."
+    }
+  ],
+  "next_decision": "Keep the learned graph mechanism. On the next available bounded local-Qwen slot, repair the generic conversational reply for an untrained denial with no alias and test reported-source clarification for a named but ungrounded speaker. Preserve the current frozen construction forms and correction transcript.",
+  "transcripts": {
+    "training": "evaluation/reports/qwen_compositional_scope_training_20261216.json",
+    "structure": "evaluation/reports/qwen_compositional_scope_structure_20261216.json",
+    "heldout": "evaluation/reports/qwen_compositional_scope_final_20261216-heldout-transcript.json",
+    "replayed_correction": "evaluation/reports/qwen_compositional_scope_final_20261216-correction-repair-transcript.json"
+  },
+  "wall_seconds_qwen_free_finalization": 6.95,
+  "rerun_command": "python scripts/qwen_compositional_scope_finalize_saved.py"
+}

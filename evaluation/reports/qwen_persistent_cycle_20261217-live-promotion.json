@@ -1,0 +1,66 @@
+{
+  "schema": "qwen_persistent_cycle_report.v2.live_promotion",
+  "status": "completed_with_blocker",
+  "generated_at": "2026-12-17T14:12:00+11:00",
+  "cycle": "persistent_conversation_live_promotion_attempt_20261217",
+  "production_changes": {
+    "promotion_installed": true,
+    "live_restarts": 3,
+    "rollback_invoked": true,
+    "current_live_service": "restored_pre_promotion_backup_active",
+    "continuous_worker_stopped_with_STOP_marker": true,
+    "worker_service_active": false,
+    "daemon_service_active": true,
+    "no_idle_monitoring": true
+  },
+  "budget": {
+    "prior_continuation_isolated_calls": {"dispatched": 29, "limit": 30, "remaining": 1, "report": "evaluation/reports/qwen_persistent_cycle_20261217-orchard_paraphrase.json"},
+    "this_continuation_manual_or_isolated_qwen_calls": 0,
+    "remaining_isolated_calls_unused": 1,
+    "autonomous_live_teacher_drain": {
+      "scope": "pre-existing/queued live daemon requests before STOP gate; not manual experiment calls",
+      "requests": [212932, 212943, 212963, 212981, 213002, 213022, 213040, 213236, 213243, 213262, 213286, 213304],
+      "dispatched_calls": 62,
+      "received_calls": 59,
+      "prompt_tokens": 531102,
+      "completion_tokens": 21370,
+      "recorded_inference_seconds": 1283.32,
+      "new_teacher_call_journals_after_STOP_or_rollback": 0
+    },
+    "stop_marker": "/home/matt/.local/state/ocelot-qwen-continuous/STOP",
+    "note": "The prior 30-call isolated experiment budget remains at 29 used / 1 unused; no manual call was made this continuation. Live autonomous teacher traffic drained 12 requests and is accounted separately and explicitly."
+  },
+  "promotion_attempt": {
+    "backup_snapshot_sha256": "5d9ecf52a274b9853eeb66402af1fef2d9e18830a01116ffb939fbe7e3cf5a5c",
+    "promoted_checkpoint_sha256": "146615ad7db897954af9cbad45376dfed0417fcc88466cf00d0b8834881a718c",
+    "strict_booted_sha256": "11253c64cb29efa6ad1944ec63749df13f9a1fcb20a8b0a79710f64e3afe8b5b",
+    "live_running_promoted_sha256": "4adac71c5d60dad0814621eb63f72205c36b870f2c39e04704d027b33e8e8900",
+    "raw_rules": 569,
+    "strict_boot_rules": 614,
+    "constructions_after_restart": {"LearnedPropositionCommitmentConstruction": 28, "LearnedQuotedRepairConstruction": 1, "QuotedRepairDemonstration": 2},
+    "live_panel_before": {"passed": 50, "total": 95, "complete_turns": "8/14", "subtasks": "32/35", "breadth": "2/38", "mixed": "0/4"},
+    "live_panel_after": {"passed": 3, "total": 95, "complete_turns": "0/14", "subtasks": "0/35", "breadth": "2/38", "mixed": "0/4", "no_response": 10},
+    "outcome": "rolled back to pre-promotion backup; promoted artifacts retained for inspection"
+  },
+  "validation": {
+    "baseline_trained_569": {"scores": {"development:trained": "5/5", "development:no_teaching": "5/5", "heldout:trained": "5/5", "heldout:no_teaching": "5/5"}, "report": "evaluation/reports/qwen_persistent_live_promotion_baseline_trained_569_20261217.json"},
+    "baseline_strict_booted_614": {"scores": {"development:trained": "5/5", "development:no_teaching": "5/5", "heldout:trained": "5/5", "heldout:no_teaching": "5/5"}, "report": "evaluation/reports/qwen_persistent_live_promotion_baseline_strict_booted_20261217.json"},
+    "baseline_merge_failed": {"scores": {"development:trained": "0/5", "heldout:trained": "0/5"}, "report": "evaluation/reports/qwen_persistent_live_promotion_baseline_merged_rules_20261217-failed.json"},
+    "orchard_live_promotion": {"observed": "8/8 arms", "fresh": "7/7 in five arms", "report": "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-live-promotion-validation.json"},
+    "fresh_paraphrase_generalization": {"arms": {"trained": "9/9", "restored": "9/9", "no_teaching": "9/9", "consolidation_disabled": "9/9", "withdrawn": "9/9", "transcript_only": "9/9"}, "qwen_calls": 0, "report": "evaluation/reports/qwen_persistent_paraphrase_generalization_20261217.json"},
+    "dialogue_cycle": {"retained_fact_retrieval": "7/7", "learned_operation_transfer": "6/6", "withdrawn_control_passed": true, "qwen_calls": 0, "report": "evaluation/reports/qwen_persistent_live_dialogue_cycle_20261217.json"},
+    "live_teacher_null_cycle": {"requests": 12, "lesson_candidates_after_212900": 0, "lesson_replays_after_212900": 0, "verdicts": "ambiguous/unavailable — honest nulls"},
+    "repairs": {"processed_no_axis_on_backup_after": 0, "fixed_pipeline_processed_after": 352, "tests": {"persistent_conversation": "16 passed in 92.14s", "repair_focused": "3 passed in 17.23s", "compile": "ok"}}
+  },
+  "artifacts": {
+    "evaluation/reports/qwen_persistent_live_promotion_20261217.json": "7d6611e24ebb24b8c35e71afd83691813854f42e53944b0517df26986009c561",
+    "tests/test_qwen_persistent_live_promotion.py": "2bf1cced4b77ff70fe432bcb3ddeda2e3ab5c9157a6f00a17e5aaae272e5717b",
+    "evaluation/reports/qwen_persistent_live_panel_after_promotion_20261217.json": "fc445d89abaa9787059072524acb5c8b91bc4290f4ab2dadff92d6213720b16b",
+    "evaluation/reports/qwen_persistent_live_dialogue_cycle_20261217.json": "7c437bce4be2ceab2dd31c0c5912d3584548ed043591a2c32551f5567114f2a2",
+    "evaluation/reports/qwen_persistent_paraphrase_generalization_20261217.json": "560eb9ae7a98f380aa2f0fb826c8521f2743bd1813057ebea94ea731ac57ad22",
+    "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-live-promotion-validation.json": "933d6b03814e9fc629290a467813540484ab744f4e009c734e117eedea6ce2d0",
+    "docs/features/QWEN_PERSISTENT_CONVERSATION.md": "3ba5e083c7d24525e08f7b4af3cac7ed7d5ec0b3328bdbd6d134ea33d1cb7a3f",
+    "docs/features/QWEN_DEVELOPMENTAL_CONVERSATION.md": "73fbf7ce96c03158dc70bc71a92f4caa60010e75c5d0ac1d457222119fd7cc6d"
+  },
+  "blocker": "Minimal 10-seed/569-rule trained checkpoint lacks the live 138-seed/1075-active-rule profile and learned instruction constructions: wholesale promotion gives live panel 3/95 vs 50/95, while live-rules merge breaks baseline 0/5. Promotion rolled back; lossless profile-aware migration is required before re-promotion."
+}

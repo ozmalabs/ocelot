@@ -1,0 +1,1743 @@
+{
+  "schema": "qwen_productive_grammar_experiment.v1",
+  "started_at": "2026-12-16T10:49:39.755846+00:00",
+  "manifest": "data/curricula/qwen_productive_grammar_eval_v7.json",
+  "freeze": {
+    "manifest_sha256": "c3d512e64dc7a11bf569a639f0bb8c38c98e14cb3bbbf48e09ddd2f9c49f12ae",
+    "training_sha256": "905154dc3b7acaa26d6ca3139287cfb370d89063bf0e142b081cec9168d93235",
+    "scope_training_sha256": "bc3c115083d0ca2e7cc259fc6acec32f14ea29ad7cdaa6dcec0d165e5d71fdac",
+    "relevant_file_sha256": {
+      "domains/proposition_commitment_constructions.py": "9114af0363b11d1dbaa6ea785606b94a7349b49b5074f0f741f0ee518aeaf41f",
+      "domains/dialogue_relation_learning.py": "1714edcd3df4fbf413cacdb919d4de2393e523882965097655e4f3febc8bdef7",
+      "domains/comprehend_text.py": "081c78af3f4d9616bf403f95bbe09ceb1d75def8335e8d4430f748da39d353de",
+      "seeds/instruction_understanding.json": "96fa2a2bc228a2ed97817a4f34c32880a05da7d23d0295c9c1e0fe0bb092e862",
+      "seeds/communication_intent_arbitration.json": "dbac3037569a022da83cfa11367efd7848f5554bd2d19a21ffa5bb0d8c54554a",
+      "substrate/world_adapter.py": "fad4142d62ef73957d25b3854dbc04a6bd0dba947eda74e35739f9a09ee8a996",
+      "scripts/qwen_productive_grammar_experiment.py": "ee63aa6b2934d9cba93a1d7437d5bd5d37af3d7279cda8c839fbf53847552d01",
+      "tests/test_qwen_compositional_scope_learning.py": "ee72708c808f4d9336a4ce2e483ec66b9b1e01d34b76e074ece567252181263f",
+      "tests/test_qwen_commitment_construction_learning.py": "4dbf560cd3dfe2b623bbfaf140c38fe5dc57e9cc4b82034ba351d5af5ec36ae7",
+      "tests/test_qwen_evidence_sensitive_learning.py": "3ba200db8f2f20b975056a9714cbff2073a9c2789aff42f484f4ade92d2e50d4",
+      "tests/test_comprehend_recognition.py": "2d29622ddf7d90045fd5bb9a2dd0b72b3bd3ac97b5ef4073bedb9b063acd65cc",
+      "scripts/qwen_productive_grammar_dialogue.py": "6114a5fba76e1b91c69a958fd0b3a06cbf6c5aa11dbc04e26e95125bf2e1b7a5",
+      "scripts/qwen_productive_grammar_replay.py": "5da34eae12b0e4135de0b7924e7f1928b6e5113bad3a21a5c6591991858011bf"
+    }
+  },
+  "training_artifacts": {
+    "participant_and_attitude": "evaluation/reports/qwen_productive_grammar_training_20261216.json",
+    "scope_operators": "evaluation/reports/qwen_productive_scope_operator_training_20261216.json",
+    "no_eval_examples_embedded": true
+  },
+  "evaluation": {
+    "qwen_connected": false,
+    "input_units": 12,
+    "multi_turn_episodes": 4,
+    "modes": [
+      "untrained",
+      "dialogue_exposure_only",
+      "prior_forms",
+      "trained",
+      "withdrawn",
+      "restored"
+    ],
+    "metrics": {
+      "untrained": {
+        "participant_roles": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "modifier_composition": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "nested_scope": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "multi_turn_repair": {
+          "denominator": 4,
+          "parser_exact_passes": null,
+          "released_answer_or_repair_passes": 0
+        }
+      },
+      "dialogue_exposure_only": {
+        "participant_roles": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "modifier_composition": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "nested_scope": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "multi_turn_repair": {
+          "denominator": 4,
+          "parser_exact_passes": null,
+          "released_answer_or_repair_passes": 0
+        }
+      },
+      "prior_forms": {
+        "participant_roles": {
+          "denominator": 4,
+          "parser_exact_passes": 1,
+          "released_answer_or_repair_passes": 1
+        },
+        "modifier_composition": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "nested_scope": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "multi_turn_repair": {
+          "denominator": 4,
+          "parser_exact_passes": null,
+          "released_answer_or_repair_passes": 0
+        }
+      },
+      "trained": {
+        "participant_roles": {
+          "denominator": 4,
+          "parser_exact_passes": 4,
+          "released_answer_or_repair_passes": 4
+        },
+        "modifier_composition": {
+          "denominator": 4,
+          "parser_exact_passes": 4,
+          "released_answer_or_repair_passes": 4
+        },
+        "nested_scope": {
+          "denominator": 4,
+          "parser_exact_passes": 4,
+          "released_answer_or_repair_passes": 4
+        },
+        "multi_turn_repair": {
+          "denominator": 4,
+          "parser_exact_passes": null,
+          "released_answer_or_repair_passes": 4
+        }
+      },
+      "withdrawn": {
+        "participant_roles": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "modifier_composition": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "nested_scope": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "multi_turn_repair": {
+          "denominator": 4,
+          "parser_exact_passes": null,
+          "released_answer_or_repair_passes": 0
+        }
+      },
+      "restored": {
+        "participant_roles": {
+          "denominator": 4,
+          "parser_exact_passes": 4,
+          "released_answer_or_repair_passes": 4
+        },
+        "modifier_composition": {
+          "denominator": 4,
+          "parser_exact_passes": 4,
+          "released_answer_or_repair_passes": 4
+        },
+        "nested_scope": {
+          "denominator": 4,
+          "parser_exact_passes": 4,
+          "released_answer_or_repair_passes": 4
+        },
+        "multi_turn_repair": {
+          "denominator": 4,
+          "parser_exact_passes": null,
+          "released_answer_or_repair_passes": 4
+        }
+      }
+    },
+    "control_checks": {
+      "untrained": {
+        "modifier_composition": 0,
+        "nested_scope": 0,
+        "multi_turn_repair": 0
+      },
+      "dialogue_exposure_only": {
+        "modifier_composition": 0,
+        "nested_scope": 0,
+        "multi_turn_repair": 0
+      },
+      "prior_forms": {
+        "modifier_composition": 0,
+        "nested_scope": 0,
+        "multi_turn_repair": 0
+      },
+      "trained": {
+        "modifier_composition": 4,
+        "nested_scope": 4,
+        "multi_turn_repair": 4
+      },
+      "withdrawn": {
+        "modifier_composition": 0,
+        "nested_scope": 0,
+        "multi_turn_repair": 0
+      },
+      "restored": {
+        "modifier_composition": 4,
+        "nested_scope": 4,
+        "multi_turn_repair": 4
+      }
+    },
+    "trained_combined_case_passes": 16,
+    "trained_combined_denominator": 16,
+    "per_group_shortfall": {
+      "participant_roles": 0,
+      "modifier_composition": 0,
+      "nested_scope": 0,
+      "multi_turn_repair": 0
+    },
+    "control_audit_passed": true
+  },
+  "checkpoints": {
+    "untrained": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_final_v7_20261216-checkpoints/untrained.save",
+      "sha256": "024871c4a50f8e8adbce02a68f7e701d4c16ae3d066621ef9392f78e513a0a06",
+      "acquisition": null,
+      "node_counts": {
+        "PropositionConstructionDemonstration": 0,
+        "LearnedPropositionCommitmentConstruction": 0,
+        "LearnedPropositionDiscourseModifier": 0,
+        "PropositionCommitmentCorrection": 0,
+        "PropositionConstructionCorrection": 0,
+        "PropositionConstructionPrediction": 0,
+        "Message": 0,
+        "EpisodicEvent": 0,
+        "MemoryCycle": 0
+      },
+      "demonstrations_grounded_in_dialogue": 0,
+      "applied_belief_corrections": 0
+    },
+    "dialogue_exposure_only": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_final_v7_20261216-checkpoints/dialogue_exposure_only.save",
+      "sha256": "5946d13043834e0c1454aaf8a074841c8a015959f379912f2b073180d6152ca2",
+      "acquisition": {
+        "exposure_only": {
+          "ordinary_qwen_example_turns": 69,
+          "ordinary_dialogue_trace": [
+            {
+              "message_id": 30124,
+              "input": "the neighbor's cat learned to open latches",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 30419,
+              "input": "I doubt that the neighbor's cat learned to open latches",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 30502,
+              "input": "the neighbor's cat learned to open latches",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 30521,
+              "input": "Mira doubts that the neighbor's cat learned to open latches",
+              "reply": "I don't know 'Mira' — what does it mean?"
+            },
+            {
+              "message_id": 30646,
+              "input": "the second floor pipe froze overnight",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 30942,
+              "input": "I doubt that the second floor pipe froze overnight",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 30963,
+              "input": "the second floor pipe froze overnight",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 30981,
+              "input": "Mira doubts that the second floor pipe froze overnight",
+              "reply": "I don't know 'Mira' — what does it mean?"
+            },
+            {
+              "message_id": 31018,
+              "input": "the choir rehearsed without the director",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 31142,
+              "input": "I believe that the choir rehearsed without the director",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 31209,
+              "input": "the choir rehearsed without the director",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 31227,
+              "input": "Daro believes that the choir rehearsed without the director",
+              "reply": "I don't know 'Daro' — what does it mean?"
+            },
+            {
+              "message_id": 31301,
+              "input": "the vending machine swallowed my token",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 31481,
+              "input": "I believe that the vending machine swallowed my token",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 31502,
+              "input": "the vending machine swallowed my token",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 31520,
+              "input": "Daro believes that the vending machine swallowed my token",
+              "reply": "I don't know 'Daro' — what does it mean?"
+            },
+            {
+              "message_id": 31557,
+              "input": "the streetlamp blinked every ninth minute",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 31655,
+              "input": "I deny that the streetlamp blinked every ninth minute",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 31705,
+              "input": "the streetlamp blinked every ninth minute",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 31723,
+              "input": "Kesa denies that the streetlamp blinked every ninth minute",
+              "reply": "I don't know 'Kesa' — what does it mean?"
+            },
+            {
+              "message_id": 31789,
+              "input": "the pastry chef retired before winter",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 31889,
+              "input": "I deny that the pastry chef retired before winter",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 31911,
+              "input": "the pastry chef retired before winter",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 31929,
+              "input": "Kesa denies that the pastry chef retired before winter",
+              "reply": "I don't know 'Kesa' — what does it mean?"
+            },
+            {
+              "message_id": 31966,
+              "input": "the library branch opens in spring",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32193,
+              "input": "I doubt that the library branch opens in spring",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32214,
+              "input": "the library branch opens in spring",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32232,
+              "input": "I seriously doubt that the library branch opens in spring",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32257,
+              "input": "the library branch opens in spring",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32275,
+              "input": "I slightly doubt that the library branch opens in spring",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32300,
+              "input": "the library branch opens in spring",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32318,
+              "input": "Tomas doubts that the library branch opens in spring",
+              "reply": "I don't know 'Tomas' — what does it mean?"
+            },
+            {
+              "message_id": 32355,
+              "input": "the library branch opens in spring",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32373,
+              "input": "Tomas sometimes doubts that the library branch opens in spring",
+              "reply": "I don't know 'Tomas' — what does it mean?"
+            },
+            {
+              "message_id": 32413,
+              "input": "the library branch opens in spring",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32431,
+              "input": "Tomas no longer doubts that the library branch opens in spring",
+              "reply": "I don't know 'Tomas' — what does it mean?"
+            },
+            {
+              "message_id": 32494,
+              "input": "the library branch opens in spring",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32512,
+              "input": "I cannot confirm that the library branch opens in spring",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32557,
+              "input": "the library branch opens in spring",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32575,
+              "input": "I cannot yet confirm that the library branch opens in spring",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32601,
+              "input": "the library branch opens in spring",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32619,
+              "input": "Frankly, I doubt that the library branch opens in spring",
+              "reply": "I don't know 'Frankly' — what does it mean?"
+            },
+            {
+              "message_id": 32659,
+              "input": "the neighbor's dog barks at night",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32882,
+              "input": "Apparently, Tomas believes the neighbor's dog barks at night",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32906,
+              "input": "the library branch opens in spring",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 32924,
+              "input": "Tomas reportedly believes the library branch opens in spring",
+              "reply": "I don't know 'Tomas' — what does it mean?"
+            },
+            {
+              "message_id": 32963,
+              "input": "the greenhouse roof rattles during rain",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33101,
+              "input": "I doubt that the greenhouse roof rattles during rain",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33122,
+              "input": "the greenhouse roof rattles during rain",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33140,
+              "input": "I seriously doubt that the greenhouse roof rattles during rain",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33162,
+              "input": "the greenhouse roof rattles during rain",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33180,
+              "input": "I slightly doubt that the greenhouse roof rattles during rain",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33202,
+              "input": "the greenhouse roof rattles during rain",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33220,
+              "input": "Tomas doubts that the greenhouse roof rattles during rain",
+              "reply": "I don't know 'Tomas' — what does it mean?"
+            },
+            {
+              "message_id": 33257,
+              "input": "the greenhouse roof rattles during rain",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33275,
+              "input": "Tomas sometimes doubts that the greenhouse roof rattles during rain",
+              "reply": "I don't know 'Tomas' — what does it mean?"
+            },
+            {
+              "message_id": 33313,
+              "input": "the greenhouse roof rattles during rain",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33331,
+              "input": "Tomas no longer doubts that the greenhouse roof rattles during rain",
+              "reply": "I don't know 'Tomas' — what does it mean?"
+            },
+            {
+              "message_id": 33370,
+              "input": "the greenhouse roof rattles during rain",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33388,
+              "input": "I cannot confirm that the greenhouse roof rattles during rain",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33410,
+              "input": "the greenhouse roof rattles during rain",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33428,
+              "input": "I cannot yet confirm that the greenhouse roof rattles during rain",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33451,
+              "input": "the greenhouse roof rattles during rain",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33469,
+              "input": "Frankly, I doubt that the greenhouse roof rattles during rain",
+              "reply": "I don't know 'Frankly' — what does it mean?"
+            },
+            {
+              "message_id": 33507,
+              "input": "the neighbor's dog sleeps beside the gate",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33613,
+              "input": "Apparently, Tomas believes the neighbor's dog sleeps beside the gate",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33635,
+              "input": "the greenhouse roof rattles during rain",
+              "reply": "ERROR: no communicative response could be generated."
+            },
+            {
+              "message_id": 33653,
+              "input": "Tomas reportedly believes the greenhouse roof rattles during rain",
+              "reply": "I don't know 'Tomas' — what does it mean?"
+            },
+            {
+              "message_id": 33690,
+              "input": "Correction: my earlier answer wrongly treated 'I believe that P' as a marker of uncertainty. It is not. Belief is a positive doxastic attitude attributed to a source; doubt is a distinct attitude that leaves P and not-P unsettled. Neither belief nor doubt, by itself, establishes that P is true, and neither is evidence of uncertainty on the part of the reporter.",
+              "reply": "I don't know 'Correction' — what does it mean?"
+            }
+          ],
+          "consolidation_cycles": 1
+        }
+      },
+      "node_counts": {
+        "PropositionConstructionDemonstration": 0,
+        "LearnedPropositionCommitmentConstruction": 0,
+        "LearnedPropositionDiscourseModifier": 0,
+        "PropositionCommitmentCorrection": 0,
+        "PropositionConstructionCorrection": 0,
+        "PropositionConstructionPrediction": 0,
+        "Message": 207,
+        "EpisodicEvent": 69,
+        "MemoryCycle": 1
+      },
+      "demonstrations_grounded_in_dialogue": 0,
+      "applied_belief_corrections": 0
+    },
+    "prior_forms": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_final_v7_20261216-checkpoints/prior_forms.save",
+      "sha256": "1f7a023073ab62298ab5159d62ff264453cf3cbefeb409734e7bfb6ca03761fe",
+      "acquisition": {
+        "demonstrations": 18,
+        "retained_forms": 8,
+        "retained_modifiers": 1,
+        "forms": [
+          {
+            "suffix_tokens_json": "[]",
+            "construction_key": "UNCERTAIN_DOUBT",
+            "schema": "learned_proposition_commitment_construction.v1",
+            "commitment_source": "speaker",
+            "teacher_source": "Qwen4-35B-A3B",
+            "confidence": 0.7,
+            "commitment": "uncertainty",
+            "prefix_tokens_json": "[\"i\", \"doubt\"]",
+            "semantic_effect_json": "{}",
+            "supporting_proposition_count": 2,
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "family": "outer_proposition_scope",
+            "commitment_source_anchor": "first_person",
+            "status": "retained"
+          },
+          {
+            "suffix_tokens_json": "[]",
+            "construction_key": "UNCERTAIN_DOUBT",
+            "schema": "learned_proposition_commitment_construction.v1",
+            "commitment_source": "speaker",
+            "teacher_source": "Qwen4-35B-A3B",
+            "confidence": 0.7,
+            "commitment": "uncertainty",
+            "prefix_tokens_json": "[\"i\", \"doubt\", \"that\"]",
+            "semantic_effect_json": "{}",
+            "supporting_proposition_count": 2,
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "family": "outer_proposition_scope",
+            "commitment_source_anchor": "first_person",
+            "status": "retained"
+          },
+          {
+            "suffix_tokens_json": "[]",
+            "construction_key": "UNCERTAIN_DOUBT",
+            "schema": "learned_proposition_commitment_construction.v1",
+            "commitment_source": "speaker",
+            "teacher_source": "Qwen4-35B-A3B",
+            "confidence": 0.7,
+            "commitment": "uncertainty",
+            "prefix_tokens_json": "[\"honestly\", \"i\", \"doubt\"]",
+            "semantic_effect_json": "{}",
+            "supporting_proposition_count": 2,
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "family": "outer_proposition_scope",
+            "commitment_source_anchor": "first_person",
+            "status": "retained"
+          },
+          {
+            "suffix_tokens_json": "[]",
+            "construction_key": "UNCERTAIN_DOUBT",
+            "schema": "learned_proposition_commitment_construction.v1",
+            "commitment_source": "speaker",
+            "teacher_source": "Qwen4-35B-A3B",
+            "confidence": 0.7,
+            "commitment": "uncertainty",
+            "prefix_tokens_json": "[\"honestly\", \"i\", \"doubt\", \"that\"]",
+            "semantic_effect_json": "{}",
+            "supporting_proposition_count": 2,
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "family": "outer_proposition_scope",
+            "commitment_source_anchor": "first_person",
+            "status": "retained"
+          },
+          {
+            "suffix_tokens_json": "[]",
+            "construction_key": "DENIAL_UNTRUE",
+            "schema": "learned_proposition_commitment_construction.v1",
+            "commitment_source": "speaker",
+            "teacher_source": "Qwen4-35B-A3B",
+            "confidence": 0.7,
+            "commitment": "denial",
+            "prefix_tokens_json": "[\"it\", \"is\", \"untrue\", \"that\"]",
+            "semantic_effect_json": "{}",
+            "supporting_proposition_count": 3,
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "family": "outer_proposition_scope",
+            "commitment_source_anchor": "utterance_source",
+            "status": "retained"
+          },
+          {
+            "suffix_tokens_json": "[]",
+            "construction_key": "DENIAL_UNTRUE",
+            "schema": "learned_proposition_commitment_construction.v1",
+            "commitment_source": "speaker",
+            "teacher_source": "Qwen4-35B-A3B",
+            "confidence": 0.7,
+            "commitment": "denial",
+            "prefix_tokens_json": "[\"it's\", \"untrue\", \"that\"]",
+            "semantic_effect_json": "{}",
+            "supporting_proposition_count": 3,
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "family": "outer_proposition_scope",
+            "commitment_source_anchor": "utterance_source",
+            "status": "retained"
+          },
+          {
+            "suffix_tokens_json": "[]",
+            "construction_key": "UNCERTAIN_CANNOT_CONFIRM",
+            "schema": "learned_proposition_commitment_construction.v1",
+            "commitment_source": "speaker",
+            "teacher_source": "Qwen4-35B-A3B",
+            "confidence": 0.7,
+            "commitment": "uncertainty",
+            "prefix_tokens_json": "[\"i\", \"can't\", \"confirm\", \"that\"]",
+            "semantic_effect_json": "{}",
+            "supporting_proposition_count": 2,
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "family": "outer_proposition_scope",
+            "commitment_source_anchor": "first_person",
+            "status": "retained"
+          },
+          {
+            "suffix_tokens_json": "[]",
+            "construction_key": "UNCERTAIN_CANNOT_CONFIRM",
+            "schema": "learned_proposition_commitment_construction.v1",
+            "commitment_source": "speaker",
+            "teacher_source": "Qwen4-35B-A3B",
+            "confidence": 0.7,
+            "commitment": "uncertainty",
+            "prefix_tokens_json": "[\"i\", \"can't\", \"confirm\", \"whether\"]",
+            "semantic_effect_json": "{}",
+            "supporting_proposition_count": 2,
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "family": "outer_proposition_scope",
+            "commitment_source_anchor": "first_person",
+            "status": "retained"
+          }
+        ],
+        "modifiers": [
+          {
+            "supporting_example_count": 4,
+            "tokens_json": "[\"honestly\"]",
+            "schema": "learned_proposition_discourse_modifier.v1",
+            "teacher_source": "Qwen4-35B-A3B",
+            "commitment_effect": "none",
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "surface": "Honestly,",
+            "semantic_effect_json": "{}",
+            "status": "retained"
+          }
+        ]
+      },
+      "node_counts": {
+        "PropositionConstructionDemonstration": 18,
+        "LearnedPropositionCommitmentConstruction": 8,
+        "LearnedPropositionDiscourseModifier": 1,
+        "PropositionCommitmentCorrection": 0,
+        "PropositionConstructionCorrection": 0,
+        "PropositionConstructionPrediction": 0,
+        "Message": 0,
+        "EpisodicEvent": 0,
+        "MemoryCycle": 0
+      },
+      "demonstrations_grounded_in_dialogue": 0,
+      "applied_belief_corrections": 0
+    },
+    "trained": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_final_v7_20261216-checkpoints/trained.save",
+      "sha256": "fc8b035a3bb794a635c50d6efd99a386b348a93094982f42849ea43129167c51",
+      "acquisition": {
+        "prior_forms": {
+          "demonstrations": 18,
+          "retained_forms": 8,
+          "retained_modifiers": 1,
+          "forms": [
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "UNCERTAIN_DOUBT",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "speaker",
+              "teacher_source": "Qwen4-35B-A3B",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "prefix_tokens_json": "[\"i\", \"doubt\"]",
+              "semantic_effect_json": "{}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "first_person",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "UNCERTAIN_DOUBT",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "speaker",
+              "teacher_source": "Qwen4-35B-A3B",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "prefix_tokens_json": "[\"i\", \"doubt\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "first_person",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "UNCERTAIN_DOUBT",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "speaker",
+              "teacher_source": "Qwen4-35B-A3B",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "prefix_tokens_json": "[\"honestly\", \"i\", \"doubt\"]",
+              "semantic_effect_json": "{}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "first_person",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "UNCERTAIN_DOUBT",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "speaker",
+              "teacher_source": "Qwen4-35B-A3B",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "prefix_tokens_json": "[\"honestly\", \"i\", \"doubt\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "first_person",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "DENIAL_UNTRUE",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "speaker",
+              "teacher_source": "Qwen4-35B-A3B",
+              "confidence": 0.7,
+              "commitment": "denial",
+              "prefix_tokens_json": "[\"it\", \"is\", \"untrue\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "supporting_proposition_count": 3,
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "utterance_source",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "DENIAL_UNTRUE",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "speaker",
+              "teacher_source": "Qwen4-35B-A3B",
+              "confidence": 0.7,
+              "commitment": "denial",
+              "prefix_tokens_json": "[\"it's\", \"untrue\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "supporting_proposition_count": 3,
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "utterance_source",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "UNCERTAIN_CANNOT_CONFIRM",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "speaker",
+              "teacher_source": "Qwen4-35B-A3B",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "prefix_tokens_json": "[\"i\", \"can't\", \"confirm\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "first_person",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "UNCERTAIN_CANNOT_CONFIRM",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "speaker",
+              "teacher_source": "Qwen4-35B-A3B",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "prefix_tokens_json": "[\"i\", \"can't\", \"confirm\", \"whether\"]",
+              "semantic_effect_json": "{}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "first_person",
+              "status": "retained"
+            }
+          ],
+          "modifiers": [
+            {
+              "supporting_example_count": 4,
+              "tokens_json": "[\"honestly\"]",
+              "schema": "learned_proposition_discourse_modifier.v1",
+              "teacher_source": "Qwen4-35B-A3B",
+              "commitment_effect": "none",
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "surface": "Honestly,",
+              "semantic_effect_json": "{}",
+              "status": "retained"
+            }
+          ]
+        },
+        "belief_correction": {
+          "demonstrations": 4,
+          "retained_forms": 2,
+          "retained_modifiers": 0,
+          "forms": [
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "BELIEF_ATTITUDE",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "speaker",
+              "teacher_source": "qwen4-35b-a3b",
+              "confidence": 0.7,
+              "commitment": "belief",
+              "prefix_tokens_json": "[\"i\", \"believe\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_grammar_belief_correction_v1:1",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "first_person",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "BELIEF_ATTITUDE",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "Daro",
+              "teacher_source": "qwen4-35b-a3b",
+              "confidence": 0.7,
+              "commitment": "belief",
+              "prefix_tokens_json": "[\"daro\", \"believes\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_grammar_belief_correction_v1:1",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "participant_slot",
+              "status": "retained"
+            }
+          ],
+          "modifiers": [],
+          "correction_node_id": 32991,
+          "corrected_prediction_id": 29625
+        },
+        "participant_commitment": {
+          "demonstrations": 8,
+          "retained_forms": 3,
+          "retained_modifiers": 0,
+          "forms": [
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "UNCERTAIN_DOUBT",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "Mira",
+              "teacher_source": "qwen4-35b-a3b",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "prefix_tokens_json": "[\"mira\", \"doubts\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_grammar_belief_correction_v1:1",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "participant_slot",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "DENIAL_ATTITUDE",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "speaker",
+              "teacher_source": "qwen4-35b-a3b",
+              "confidence": 0.7,
+              "commitment": "denial",
+              "prefix_tokens_json": "[\"i\", \"deny\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_grammar_belief_correction_v1:1",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "first_person",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "DENIAL_ATTITUDE",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "Kesa",
+              "teacher_source": "qwen4-35b-a3b",
+              "confidence": 0.7,
+              "commitment": "denial",
+              "prefix_tokens_json": "[\"kesa\", \"denies\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_grammar_belief_correction_v1:1",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "participant_slot",
+              "status": "retained"
+            }
+          ],
+          "modifiers": []
+        },
+        "scope_operators": {
+          "demonstrations": 22,
+          "retained_forms": 11,
+          "retained_modifiers": 2,
+          "forms": [
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "DOUBT_BASE",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "speaker",
+              "teacher_source": "qwen4-35b-a3b",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "prefix_tokens_json": "[\"i\", \"doubt\", \"that\"]",
+              "semantic_effect_json": "{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"baseline\"}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "first_person",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "DOUBT_SERIOUS",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "speaker",
+              "teacher_source": "qwen4-35b-a3b",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "prefix_tokens_json": "[\"i\", \"seriously\", \"doubt\", \"that\"]",
+              "semantic_effect_json": "{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"high\"}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "first_person",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "DOUBT_SLIGHT",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "speaker",
+              "teacher_source": "qwen4-35b-a3b",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "prefix_tokens_json": "[\"i\", \"slightly\", \"doubt\", \"that\"]",
+              "semantic_effect_json": "{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"low\"}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "first_person",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "DOUBT_NAMED",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "Tomas",
+              "teacher_source": "qwen4-35b-a3b",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "prefix_tokens_json": "[\"tomas\", \"doubts\", \"that\"]",
+              "semantic_effect_json": "{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"baseline\"}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "participant_slot",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "DOUBT_SOMETIMES",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "Tomas",
+              "teacher_source": "qwen4-35b-a3b",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "prefix_tokens_json": "[\"tomas\", \"sometimes\", \"doubts\", \"that\"]",
+              "semantic_effect_json": "{\"family\": \"epistemic\", \"frequency\": \"sometimes\", \"operator\": \"doubt\"}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "participant_slot",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "DOUBT_CEASED",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "Tomas",
+              "teacher_source": "qwen4-35b-a3b",
+              "confidence": 0.7,
+              "commitment": "cessation",
+              "prefix_tokens_json": "[\"tomas\", \"no\", \"longer\", \"doubts\", \"that\"]",
+              "semantic_effect_json": "{\"family\": \"temporal_epistemic\", \"operator\": \"past_doubt\", \"replacement_attitude\": \"unspecified\", \"temporal\": \"cessation\"}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "participant_slot",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "CANNOT_CONFIRM",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "speaker",
+              "teacher_source": "qwen4-35b-a3b",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "prefix_tokens_json": "[\"i\", \"cannot\", \"confirm\", \"that\"]",
+              "semantic_effect_json": "{\"family\": \"epistemic_access\", \"operator\": \"cannot_confirm\"}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "first_person",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "CANNOT_YET_CONFIRM",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "speaker",
+              "teacher_source": "qwen4-35b-a3b",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "prefix_tokens_json": "[\"i\", \"cannot\", \"yet\", \"confirm\", \"that\"]",
+              "semantic_effect_json": "{\"family\": \"epistemic_access\", \"operator\": \"cannot_confirm\", \"temporal\": \"not_yet\"}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "first_person",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "FRANKLY_DOUBT",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "speaker",
+              "teacher_source": "qwen4-35b-a3b",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "prefix_tokens_json": "[\"frankly\", \"i\", \"doubt\", \"that\"]",
+              "semantic_effect_json": "{\"content_effect\": \"none\", \"family\": \"discourse\", \"operator\": \"frankness\"}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "first_person",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "APPARENT_BELIEF",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "Tomas",
+              "teacher_source": "qwen4-35b-a3b",
+              "confidence": 0.7,
+              "commitment": "belief",
+              "prefix_tokens_json": "[\"apparently\", \"tomas\", \"believes\"]",
+              "semantic_effect_json": "{\"family\": \"evidential\", \"operator\": \"apparent\", \"outer_commitment\": \"reported_speech\"}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "utterance_source",
+              "status": "retained"
+            },
+            {
+              "suffix_tokens_json": "[]",
+              "construction_key": "REPORTED_BELIEF",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source": "Tomas",
+              "teacher_source": "qwen4-35b-a3b",
+              "confidence": 0.7,
+              "commitment": "belief",
+              "prefix_tokens_json": "[\"tomas\", \"reportedly\", \"believes\"]",
+              "semantic_effect_json": "{\"family\": \"reportative\", \"operator\": \"reported\", \"outer_commitment\": \"reported_speech\"}",
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "family": "outer_proposition_scope",
+              "commitment_source_anchor": "participant_slot",
+              "status": "retained"
+            }
+          ],
+          "modifiers": [
+            {
+              "supporting_example_count": 2,
+              "tokens_json": "[\"frankly\"]",
+              "schema": "learned_proposition_discourse_modifier.v1",
+              "teacher_source": "qwen4-35b-a3b",
+              "commitment_effect": "none",
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "surface": "Frankly",
+              "semantic_effect_json": "{\"content_effect\": \"none\", \"family\": \"discourse\", \"operator\": \"frankness\"}",
+              "status": "retained"
+            },
+            {
+              "supporting_example_count": 2,
+              "tokens_json": "[\"apparently\"]",
+              "schema": "learned_proposition_discourse_modifier.v1",
+              "teacher_source": "qwen4-35b-a3b",
+              "commitment_effect": "none",
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "surface": "Apparently",
+              "semantic_effect_json": "{\"family\": \"evidential\", \"operator\": \"apparent\", \"outer_commitment\": \"reported_speech\"}",
+              "status": "retained"
+            }
+          ]
+        },
+        "ordinary_qwen_example_turns": 69,
+        "ordinary_dialogue_trace": [
+          {
+            "message_id": 30152,
+            "input": "the neighbor's cat learned to open latches",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 30447,
+            "input": "I doubt that the neighbor's cat learned to open latches",
+            "reply": "I understand this as uncertainty about: “I doubt that the neighbor's cat learned to open latches”. That doesn't establish the opposite claim. What evidence should I consider?"
+          },
+          {
+            "message_id": 30595,
+            "input": "the neighbor's cat learned to open latches",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 30614,
+            "input": "Mira doubts that the neighbor's cat learned to open latches",
+            "reply": "I read this as Mira doubting that the neighbor's cat learned to open latches; that doesn't establish the opposite claim. Is that the intended reading?"
+          },
+          {
+            "message_id": 30666,
+            "input": "the second floor pipe froze overnight",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 30962,
+            "input": "I doubt that the second floor pipe froze overnight",
+            "reply": "I understand this as uncertainty about: “I doubt that the second floor pipe froze overnight”. That doesn't establish the opposite claim. What evidence should I consider?"
+          },
+          {
+            "message_id": 30988,
+            "input": "the second floor pipe froze overnight",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 31006,
+            "input": "Mira doubts that the second floor pipe froze overnight",
+            "reply": "I read this as Mira doubting that the second floor pipe froze overnight; that doesn't establish the opposite claim. Is that the intended reading?"
+          },
+          {
+            "message_id": 31031,
+            "input": "the choir rehearsed without the director",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 31155,
+            "input": "I believe that the choir rehearsed without the director",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 31222,
+            "input": "the choir rehearsed without the director",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 31240,
+            "input": "Daro believes that the choir rehearsed without the director",
+            "reply": "I don't know 'Daro' — what does it mean?"
+          },
+          {
+            "message_id": 31315,
+            "input": "the vending machine swallowed my token",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 31495,
+            "input": "I believe that the vending machine swallowed my token",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 31516,
+            "input": "the vending machine swallowed my token",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 31534,
+            "input": "Daro believes that the vending machine swallowed my token",
+            "reply": "I don't know 'Daro' — what does it mean?"
+          },
+          {
+            "message_id": 31571,
+            "input": "the streetlamp blinked every ninth minute",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 31669,
+            "input": "I deny that the streetlamp blinked every ninth minute",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 31719,
+            "input": "the streetlamp blinked every ninth minute",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 31737,
+            "input": "Kesa denies that the streetlamp blinked every ninth minute",
+            "reply": "I don't know 'Kesa' — what does it mean?"
+          },
+          {
+            "message_id": 31803,
+            "input": "the pastry chef retired before winter",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 31903,
+            "input": "I deny that the pastry chef retired before winter",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 31925,
+            "input": "the pastry chef retired before winter",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 31943,
+            "input": "Kesa denies that the pastry chef retired before winter",
+            "reply": "I don't know 'Kesa' — what does it mean?"
+          },
+          {
+            "message_id": 31980,
+            "input": "Correction: my earlier answer wrongly treated 'I believe that P' as a marker of uncertainty. It is not. Belief is a positive doxastic attitude attributed to a source; doubt is a distinct attitude that leaves P and not-P unsettled. Neither belief nor doubt, by itself, establishes that P is true, and neither is evidence of uncertainty on the part of the reporter.",
+            "reply": "I don't know 'Correction' — what does it mean?"
+          },
+          {
+            "message_id": 33003,
+            "input": "the library branch opens in spring",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 33230,
+            "input": "I doubt that the library branch opens in spring",
+            "reply": "I understand this as uncertainty about: “I doubt that the library branch opens in spring”. That doesn't establish the opposite claim. What evidence should I consider?"
+          },
+          {
+            "message_id": 33256,
+            "input": "the library branch opens in spring",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 33274,
+            "input": "I seriously doubt that the library branch opens in spring",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 33299,
+            "input": "the library branch opens in spring",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 33317,
+            "input": "I slightly doubt that the library branch opens in spring",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 33342,
+            "input": "the library branch opens in spring",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 33360,
+            "input": "Tomas doubts that the library branch opens in spring",
+            "reply": "I read this as Tomas doubting that the library branch opens in spring; that doesn't establish the opposite claim. Is that the intended reading?"
+          },
+          {
+            "message_id": 33385,
+            "input": "the library branch opens in spring",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 33403,
+            "input": "Tomas sometimes doubts that the library branch opens in spring",
+            "reply": "I don't know 'Tomas' — what does it mean?"
+          },
+          {
+            "message_id": 33443,
+            "input": "the library branch opens in spring",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 33461,
+            "input": "Tomas no longer doubts that the library branch opens in spring",
+            "reply": "I don't know 'Tomas' — what does it mean?"
+          },
+          {
+            "message_id": 33524,
+            "input": "the library branch opens in spring",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 33542,
+            "input": "I cannot confirm that the library branch opens in spring",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 33587,
+            "input": "the library branch opens in spring",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 33605,
+            "input": "I cannot yet confirm that the library branch opens in spring",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 33631,
+            "input": "the library branch opens in spring",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 33649,
+            "input": "Frankly, I doubt that the library branch opens in spring",
+            "reply": "I don't know 'Frankly' — what does it mean?"
+          },
+          {
+            "message_id": 33689,
+            "input": "the neighbor's dog barks at night",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 33912,
+            "input": "Apparently, Tomas believes the neighbor's dog barks at night",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 33936,
+            "input": "the library branch opens in spring",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 33954,
+            "input": "Tomas reportedly believes the library branch opens in spring",
+            "reply": "I don't know 'Tomas' — what does it mean?"
+          },
+          {
+            "message_id": 33993,
+            "input": "the greenhouse roof rattles during rain",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 34131,
+            "input": "I doubt that the greenhouse roof rattles during rain",
+            "reply": "I understand this as uncertainty about: “I doubt that the greenhouse roof rattles during rain”. That doesn't establish the opposite claim. What evidence should I consider?"
+          },
+          {
+            "message_id": 34157,
+            "input": "the greenhouse roof rattles during rain",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 34175,
+            "input": "I seriously doubt that the greenhouse roof rattles during rain",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 34197,
+            "input": "the greenhouse roof rattles during rain",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 34215,
+            "input": "I slightly doubt that the greenhouse roof rattles during rain",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 34237,
+            "input": "the greenhouse roof rattles during rain",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 34255,
+            "input": "Tomas doubts that the greenhouse roof rattles during rain",
+            "reply": "I read this as Tomas doubting that the greenhouse roof rattles during rain; that doesn't establish the opposite claim. Is that the intended reading?"
+          },
+          {
+            "message_id": 34280,
+            "input": "the greenhouse roof rattles during rain",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 34298,
+            "input": "Tomas sometimes doubts that the greenhouse roof rattles during rain",
+            "reply": "I don't know 'Tomas' — what does it mean?"
+          },
+          {
+            "message_id": 34336,
+            "input": "the greenhouse roof rattles during rain",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 34354,
+            "input": "Tomas no longer doubts that the greenhouse roof rattles during rain",
+            "reply": "I don't know 'Tomas' — what does it mean?"
+          },
+          {
+            "message_id": 34393,
+            "input": "the greenhouse roof rattles during rain",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 34411,
+            "input": "I cannot confirm that the greenhouse roof rattles during rain",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 34433,
+            "input": "the greenhouse roof rattles during rain",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 34451,
+            "input": "I cannot yet confirm that the greenhouse roof rattles during rain",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 34474,
+            "input": "the greenhouse roof rattles during rain",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 34492,
+            "input": "Frankly, I doubt that the greenhouse roof rattles during rain",
+            "reply": "I don't know 'Frankly' — what does it mean?"
+          },
+          {
+            "message_id": 34530,
+            "input": "the neighbor's dog sleeps beside the gate",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 34636,
+            "input": "Apparently, Tomas believes the neighbor's dog sleeps beside the gate",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 34658,
+            "input": "the greenhouse roof rattles during rain",
+            "reply": "ERROR: no communicative response could be generated."
+          },
+          {
+            "message_id": 34676,
+            "input": "Tomas reportedly believes the greenhouse roof rattles during rain",
+            "reply": "I don't know 'Tomas' — what does it mean?"
+          }
+        ],
+        "teacher_correction_note_message_id": 31980,
+        "prediction_before_correction": "assertion",
+        "consolidation_cycles": 1,
+        "consolidated_replays": 1
+      },
+      "node_counts": {
+        "PropositionConstructionDemonstration": 52,
+        "LearnedPropositionCommitmentConstruction": 24,
+        "LearnedPropositionDiscourseModifier": 3,
+        "PropositionCommitmentCorrection": 0,
+        "PropositionConstructionCorrection": 1,
+        "PropositionConstructionPrediction": 1,
+        "Message": 203,
+        "EpisodicEvent": 69,
+        "MemoryCycle": 1
+      },
+      "demonstrations_grounded_in_dialogue": 34,
+      "applied_belief_corrections": 1
+    },
+    "withdrawn": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_final_v7_20261216-checkpoints/withdrawn.save",
+      "sha256": "3c8f4916adad696d5e27777917078b01fdcda9aa87ea844e46def1ae23f89bbb",
+      "changed_operator_nodes": 27,
+      "node_counts": {
+        "LearnedPropositionCommitmentConstruction": 24,
+        "LearnedPropositionDiscourseModifier": 3
+      }
+    },
+    "restored": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_final_v7_20261216-checkpoints/restored.save",
+      "sha256": "76cfb85ddc0f39522913e7d1a05c6b5155c866533bfd4ed2fae47ebeb33d49e7",
+      "restored_operator_nodes": 27,
+      "node_counts": {
+        "LearnedPropositionCommitmentConstruction": 24,
+        "LearnedPropositionDiscourseModifier": 3
+      }
+    }
+  },
+  "persisted_trained_learner": {
+    "path": "evaluation/reports/qwen_productive_grammar_trained_v7_20261216.save",
+    "sha256": "fc8b035a3bb794a635c50d6efd99a386b348a93094982f42849ea43129167c51"
+  },
+  "transcript": "evaluation/reports/qwen_productive_grammar_final_v7_20261216-transcript.jsonl",
+  "transcript_sha256": "b91160e45b06fb157d7138f8c8ffd4315d25ed59f2251647b570cbf69d3c0b6c",
+  "qwen_training_cost": {
+    "dispatch_attempts": 6,
+    "completed_generations": 5,
+    "failed_attempts": 1,
+    "prompt_tokens": 1321,
+    "completion_tokens": 7195,
+    "inference_seconds": 167.568,
+    "attempt_rows": [
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_belief_correction_v1-calls.jsonl",
+        "status": "dispatched",
+        "request_sha256": "09c6901b3b9257cceb59fd89de735e69f4cc4df804bbb63b99758e8dd6d7f027",
+        "model": "qwen4-35b-a3b",
+        "completion_token_limit": 2500,
+        "call": 1
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_belief_correction_v1-calls.jsonl",
+        "status": "received",
+        "call": 1,
+        "elapsed_seconds": 86.155,
+        "prompt_tokens": 298,
+        "completion_tokens": 1931,
+        "finish_reason": "stop",
+        "tool_call_count": 0,
+        "content_chars": 6010
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_nested_scope_retry_v1-calls.jsonl",
+        "status": "dispatched",
+        "request_sha256": "4b34e7d864cc49b01a40b525cdb77e62bb32903b0c0817fcf7f625fea7779c5a",
+        "model": "qwen4-35b-a3b",
+        "completion_token_limit": 850,
+        "call": 1
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_nested_scope_retry_v1-calls.jsonl",
+        "status": "received",
+        "call": 1,
+        "elapsed_seconds": 15.5071,
+        "prompt_tokens": 170,
+        "completion_tokens": 490,
+        "finish_reason": "stop",
+        "tool_call_count": 0,
+        "content_chars": 848
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_scope_operators_second_proposition_v1-calls.jsonl",
+        "status": "dispatched",
+        "request_sha256": "4ce256245f0407ce1fb5128a0db1502a027c9b77068fe7bf00d64ff9b13afbde",
+        "model": "qwen4-35b-a3b",
+        "completion_token_limit": 2100,
+        "call": 1
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_scope_operators_second_proposition_v1-calls.jsonl",
+        "status": "received",
+        "call": 1,
+        "elapsed_seconds": 13.9256,
+        "prompt_tokens": 283,
+        "completion_tokens": 1284,
+        "finish_reason": "stop",
+        "tool_call_count": 0,
+        "content_chars": 3180
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_scope_operators_v1-calls.jsonl",
+        "status": "dispatched",
+        "request_sha256": "22633b93242633214077c01bd86799a390b1b6048b52dc9d50813fe57ebbae8e",
+        "model": "qwen4-35b-a3b",
+        "completion_token_limit": 2300,
+        "call": 1
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_scope_operators_v1-calls.jsonl",
+        "status": "received",
+        "call": 1,
+        "elapsed_seconds": 28.4216,
+        "prompt_tokens": 357,
+        "completion_tokens": 2300,
+        "finish_reason": "length",
+        "tool_call_count": 0,
+        "content_chars": 3963
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_training_retry_v1-calls.jsonl",
+        "status": "dispatched",
+        "request_sha256": "3dcdd0bf27800a4b1ae9df7c22a0fac4981733c89e2ee569df3fabd1d58d350a",
+        "model": "qwen4-35b-a3b",
+        "completion_token_limit": 1200,
+        "call": 1
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_training_retry_v1-calls.jsonl",
+        "status": "received",
+        "call": 1,
+        "elapsed_seconds": 23.559,
+        "prompt_tokens": 213,
+        "completion_tokens": 1190,
+        "finish_reason": "stop",
+        "tool_call_count": 0,
+        "content_chars": 2647
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_training_v1-calls.jsonl",
+        "status": "dispatched",
+        "request_sha256": "8ab347eee3381588ed6a589743f1f1702c10f07be85e1449ac5f5070377a0dcb",
+        "model": "qwen4-35b-a3b",
+        "completion_token_limit": 3000,
+        "call": 1
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_training_v1-calls.jsonl",
+        "status": "transport_error",
+        "call": 1
+      }
+    ]
+  },
+  "qwen_heldout_calls": 0,
+  "evaluation_wall_seconds": 38.422,
+  "rerun": "python scripts/qwen_productive_grammar_experiment.py --manifest data/curricula/qwen_productive_grammar_eval_v7.json --report evaluation/reports/qwen_productive_grammar_final_v7_20261216.json --transcript evaluation/reports/qwen_productive_grammar_final_v7_20261216-transcript.jsonl --learner evaluation/reports/qwen_productive_grammar_trained_v7_20261216.save",
+  "decision": "productive_transfer_supported_in_this_frozen_pilot"
+}

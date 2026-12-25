@@ -1,0 +1,312 @@
+{
+  "schema": "qwen_persistent_conversation_eval_report.v1",
+  "status": "completed",
+  "manifest": "data/curricula/qwen_persistent_conversation_eval_v1.json",
+  "manifest_sha256": "1ff3c33b6d46fcd9ea72930b8ef5494077b02993fad3e78af2e2df212ff0929b",
+  "implementation_sha256": "28af785f9c3ca5f597d5432d17620b9c95b1318a11cf2f2ac456fc5a4b37b513",
+  "qwen_connected": false,
+  "wall_seconds": 10.57,
+  "results": [
+    {
+      "case_id": "dev_nested_holder",
+      "split": "development",
+      "kind": "attributed_holder",
+      "arm": "trained",
+      "query": "Who doubts that departure time?",
+      "answer": "Tomas is the person whose uncertainty is represented as Leah reported. This remains an attributed view.",
+      "expected_substrings": [
+        "Tomas",
+        "Leah reported"
+      ],
+      "released_answer_pass": true,
+      "route": "persistent_conversation_graph",
+      "persistent_answer_basis": 36327
+    },
+    {
+      "case_id": "dev_nested_holder",
+      "split": "development",
+      "kind": "attributed_holder",
+      "arm": "no_teaching",
+      "query": "Who doubts that departure time?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "expected_substrings": [
+        "Tomas",
+        "Leah reported"
+      ],
+      "released_answer_pass": false,
+      "route": null,
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "dev_nested_source",
+      "split": "development",
+      "kind": "report_source",
+      "arm": "trained",
+      "query": "Who reported that?",
+      "answer": "Leah reported it. That only records the source of the claim; it does not establish the claim as true.",
+      "expected_substrings": [
+        "Leah reported"
+      ],
+      "released_answer_pass": true,
+      "route": "persistent_conversation_graph",
+      "persistent_answer_basis": 36167
+    },
+    {
+      "case_id": "dev_nested_source",
+      "split": "development",
+      "kind": "report_source",
+      "arm": "no_teaching",
+      "query": "Who reported that?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "expected_substrings": [
+        "Leah reported"
+      ],
+      "released_answer_pass": false,
+      "route": null,
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "dev_nested_denial",
+      "split": "development",
+      "kind": "scope",
+      "arm": "trained",
+      "query": "What does Leah deny?",
+      "answer": "The retained claim is: Tomas doubts the ferry leaves at six. That is Leah's attributed view, not independent confirmation.",
+      "expected_substrings": [
+        "Tomas doubts the ferry leaves at six"
+      ],
+      "released_answer_pass": true,
+      "route": "persistent_conversation_graph",
+      "persistent_answer_basis": 36087
+    },
+    {
+      "case_id": "dev_nested_denial",
+      "split": "development",
+      "kind": "scope",
+      "arm": "no_teaching",
+      "query": "What does Leah deny?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "expected_substrings": [
+        "Tomas doubts the ferry leaves at six"
+      ],
+      "released_answer_pass": false,
+      "route": null,
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "dev_two_clause",
+      "split": "development",
+      "kind": "composition",
+      "arm": "trained",
+      "query": "What does Leah believe?",
+      "answer": "The retained claim is: the ferry leaves at seven. That is Leah's attributed view, not independent confirmation.",
+      "expected_substrings": [
+        "the ferry leaves at seven"
+      ],
+      "released_answer_pass": true,
+      "route": "persistent_conversation_graph",
+      "persistent_answer_basis": 36120
+    },
+    {
+      "case_id": "dev_two_clause",
+      "split": "development",
+      "kind": "composition",
+      "arm": "no_teaching",
+      "query": "What does Leah believe?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "expected_substrings": [
+        "the ferry leaves at seven"
+      ],
+      "released_answer_pass": false,
+      "route": null,
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "dev_unknown_fact",
+      "split": "development",
+      "kind": "evidence_abstention",
+      "arm": "trained",
+      "query": "When does the ferry actually leave?",
+      "answer": "I don't have an independently established time. The retained conversation only records attributed attitudes from Tomas; those do not establish when the event occurred.",
+      "expected_substrings": [
+        "don't have an independently established time"
+      ],
+      "released_answer_pass": true,
+      "route": "persistent_conversation_graph",
+      "persistent_answer_basis": 36196
+    },
+    {
+      "case_id": "dev_unknown_fact",
+      "split": "development",
+      "kind": "evidence_abstention",
+      "arm": "no_teaching",
+      "query": "When does the ferry actually leave?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "expected_substrings": [
+        "don't have an independently established time"
+      ],
+      "released_answer_pass": false,
+      "route": null,
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "heldout_holder_paraphrase",
+      "split": "heldout",
+      "kind": "wording_transfer",
+      "arm": "trained",
+      "query": "Which person is doubtful about the ferry's departure time?",
+      "answer": "What information should I use to answer that?",
+      "expected_substrings": [
+        "Tomas"
+      ],
+      "released_answer_pass": false,
+      "route": "ask_back",
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "heldout_holder_paraphrase",
+      "split": "heldout",
+      "kind": "wording_transfer",
+      "arm": "no_teaching",
+      "query": "Which person is doubtful about the ferry's departure time?",
+      "answer": "What information should I use to answer that?",
+      "expected_substrings": [
+        "Tomas"
+      ],
+      "released_answer_pass": false,
+      "route": "ask_back",
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "heldout_source_paraphrase",
+      "split": "heldout",
+      "kind": "wording_transfer",
+      "arm": "trained",
+      "query": "Who is the source of this report?",
+      "answer": "Leah is the source of the report in this conversation. That identifies who reported the claim; it does not establish the reported content as true.",
+      "expected_substrings": [
+        "Leah"
+      ],
+      "released_answer_pass": true,
+      "route": "persistent_conversation_graph",
+      "persistent_answer_basis": 36222
+    },
+    {
+      "case_id": "heldout_source_paraphrase",
+      "split": "heldout",
+      "kind": "wording_transfer",
+      "arm": "no_teaching",
+      "query": "Who is the source of this report?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "expected_substrings": [
+        "Leah"
+      ],
+      "released_answer_pass": false,
+      "route": null,
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "heldout_content_paraphrase",
+      "split": "heldout",
+      "kind": "wording_transfer",
+      "arm": "trained",
+      "query": "What is the departure claim Tomas questions?",
+      "answer": "What information should I use to answer that?",
+      "expected_substrings": [
+        "six"
+      ],
+      "released_answer_pass": false,
+      "route": "ask_back",
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "heldout_content_paraphrase",
+      "split": "heldout",
+      "kind": "wording_transfer",
+      "arm": "no_teaching",
+      "query": "What is the departure claim Tomas questions?",
+      "answer": "What information should I use to answer that?",
+      "expected_substrings": [
+        "six"
+      ],
+      "released_answer_pass": false,
+      "route": "ask_back",
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "heldout_agreement",
+      "split": "heldout",
+      "kind": "evidence_control",
+      "arm": "trained",
+      "query": "Do Leah and Tomas agree about the ferry?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "expected_substrings": [
+        "can't infer agreement"
+      ],
+      "released_answer_pass": false,
+      "route": null,
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "heldout_agreement",
+      "split": "heldout",
+      "kind": "evidence_control",
+      "arm": "no_teaching",
+      "query": "Do Leah and Tomas agree about the ferry?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "expected_substrings": [
+        "can't infer agreement"
+      ],
+      "released_answer_pass": false,
+      "route": null,
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "heldout_decision",
+      "split": "heldout",
+      "kind": "decision_transfer",
+      "arm": "trained",
+      "query": "Should we schedule around a six o'clock departure?",
+      "answer": "What information should I use to answer that?",
+      "expected_substrings": [
+        "not established"
+      ],
+      "released_answer_pass": false,
+      "route": "ask_back",
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "heldout_decision",
+      "split": "heldout",
+      "kind": "decision_transfer",
+      "arm": "no_teaching",
+      "query": "Should we schedule around a six o'clock departure?",
+      "answer": "What information should I use to answer that?",
+      "expected_substrings": [
+        "not established"
+      ],
+      "released_answer_pass": false,
+      "route": "ask_back",
+      "persistent_answer_basis": null
+    }
+  ],
+  "scores": {
+    "development:trained": {
+      "passed": 5,
+      "total": 5
+    },
+    "development:no_teaching": {
+      "passed": 0,
+      "total": 5
+    },
+    "heldout:trained": {
+      "passed": 1,
+      "total": 5
+    },
+    "heldout:no_teaching": {
+      "passed": 0,
+      "total": 5
+    }
+  },
+  "limitation": "This is a narrow targeted probe: query dispatch uses explicit wh-patterns. Held-out wording and evidence-dependent decisions are reported separately and do not establish broad semantic transfer."
+}

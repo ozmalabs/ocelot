@@ -1,0 +1,446 @@
+{
+  "schema": "qwen_persistent_cycle_report.v2.final_live_soak",
+  "generated_at": "2026-12-17T22:43:38.103649+00:00",
+  "cycle": "final_live_learning_and_soak_20261218",
+  "status": "no_go",
+  "go_no_go": "NO-GO",
+  "decision_reason": "Live learning cycle was an honest null: graph-owned curriculum selection opened stale independent-evaluation concern 212647 (conversation preference update), dispatched 3 TeacherRequests (213990/214020 completed, 214037 unavailable), and Qwen returned ambiguous/ambiguous/unavailable evidence; no LessonCandidate or LessonReplay was created, so no graph adoption or Qwen-free post-reload transfer could be demonstrated. Fix the stale open independent concern/selection evidence, then rerun one bounded live cycle. STOP was restored and the verified 1154-rule live checkpoint was kept on the active daemon. The 1-2 h soak was not run because step 3 did not pass.",
+  "qwen_budget": {
+    "isolated_new_qwen_calls": 0,
+    "remaining_isolated_qwen_budget": 1,
+    "prior_isolated_budget": "29/30 used before this goal; 1 unused",
+    "live_teacher_traffic_accounted_separately": true,
+    "live_cycle_requests": 3,
+    "live_cycle_request_cap": 12,
+    "live_cycle_model_call_dispatches": 18,
+    "live_cycle_model_call_received": 16,
+    "live_cycle_prompt_tokens": 153077,
+    "live_cycle_completion_tokens": 5541,
+    "live_cycle_inference_seconds": 167.468,
+    "live_cycle_wall_seconds_observed": 633.593,
+    "live_cycle_wall_cap_seconds": 7200,
+    "attempt1_aborted": {
+      "reason": "The bounded supervisor incorrectly treated the 12-call guard as a per-model-dispatch cap, counted 14 tool-loop model calls across 3 graph-owned TeacherRequests, and initiated a hard stop while TeacherRequest 214037 was still running. The frozen plan cap is <=12 TeacherRequests (3 used, 9 remaining), not model calls. STOP was restored; the daemon stop timed out after saving the checkpoint and systemd killed the worker.",
+      "elapsed_seconds_reported_by_job": 200.64,
+      "requests": 3
+    }
+  },
+  "triage": {
+    "open_reply_fix_unhandled_before": 555,
+    "demonstrated_resolved": 377,
+    "remaining_genuine_gaps": 178,
+    "remaining_by_kind": {
+      "lesson_adoption": 168,
+      "reply_fix": 10
+    },
+    "evidence_type": "ConcernResolutionEvidence",
+    "raw_records_preserved": true,
+    "rules_before_after": [
+      1151,
+      1151
+    ],
+    "task_rule_preserved": true
+  },
+  "driver_rebinding": {
+    "stale_learner_graph": "/home/matt/.local/state/ocelot-qwen-continuous/learner.graph",
+    "stale_learner_graph_sha256": "5e106ea9f5bb4945cb84a8191cdaf8fa2dd6515f9696a23acc5f2159282a5bd9",
+    "live_target_checkpoint": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_post_cycle_reloaded_20261218.save",
+    "live_target_checkpoint_sha256": "d8ecfafcbf458b5ffe44e940333ac0f9ac8f5f3da6c480f2b7b620ecfd4313c4",
+    "uses_stale_learner_graph": false,
+    "driver_kind": "live_daemon_http_api_resume_graph_owned_request",
+    "backup": {
+      "path": "/home/matt/.local/state/jabberwock-local-qwen/backups/live-before-live-cycle-20261218.save",
+      "bytes": 160171280
+    },
+    "continuation_backup": {
+      "path": "/home/matt/.local/state/jabberwock-local-qwen/backups/live-before-live-cycle-attempt2-20261218.save",
+      "bytes": 160395076
+    },
+    "stop_restored": true,
+    "continuous_worker_state": "inactive",
+    "live_daemon_state": "active",
+    "live_rule_count": 1154,
+    "live_node_count": 214021,
+    "task_rule_active": [
+      [
+        "graph_native_conversation_task_outcome",
+        true
+      ]
+    ]
+  },
+  "live_cycle": {
+    "status": "null_no_adoptable_lesson",
+    "honest_null": true,
+    "verdict": "Honest live null: the graph-owned selection opened one concern and dispatched 3 TeacherRequests; Qwen returned ambiguous/ambiguous/unavailable evidence, so no LessonCandidate or LessonReplay was created and no adoption or capability transfer was claimed. Full final gate cannot pass because no complete adoption cycle exists; STOP is restored and the verified 1154-rule checkpoint is kept.",
+    "teacher_requests": [
+      {
+        "id": 213990,
+        "status": "completed",
+        "origin": "jabberwock_selected_conversation_curriculum",
+        "question_kind": "generalize_reply_fix_capability",
+        "question_predicate": "conversation preference update",
+        "teacher_tier": "llm"
+      },
+      {
+        "id": 214020,
+        "status": "completed",
+        "origin": "jabberwock_selected_conversation_curriculum",
+        "question_kind": "generalize_reply_fix_capability",
+        "question_predicate": "conversation preference update",
+        "teacher_tier": "llm"
+      },
+      {
+        "id": 214037,
+        "status": "unavailable",
+        "origin": "jabberwock_selected_conversation_curriculum",
+        "question_kind": "generalize_reply_fix_capability",
+        "question_predicate": "conversation preference update",
+        "teacher_tier": "llm"
+      }
+    ],
+    "teacher_evidence": [
+      {
+        "id": 214006,
+        "verdict": "ambiguous",
+        "teacher_source": "arcangel:qwen4-35b-a3b",
+        "missing_assumptions": [
+          "The evaluator marked the case failed despite the actual_reply appearing correct; the basis for the failure label is unexplained and must be resolved before treating this as a genuine capability gap.",
+          "It is unconfirmed whether the dispatch trace's comp_dispatch_path='meta' / comp_intent='ask_self:self_shape' represents the same runtime state as the grounded_multi_step_instruction family described in QWEN_PERSISTENT_CONVERSATION.md:705, or a different routing outcome.",
+          "The sibling failures (code follow-up, summary follow-up) share the same compound_bulk_faculty_composition route and the same 'Grounded context fact lookup' failure pattern, suggesting a shared upstream context-reader limitation, but whether this is the same root cause as the preference-update case is unverified."
+        ]
+      },
+      {
+        "id": 214023,
+        "verdict": "ambiguous",
+        "teacher_source": "arcangel:qwen4-35b-a3b",
+        "missing_assumptions": [
+          "The evaluator marked the case failed despite the actual_reply appearing correct; the basis for the failure label is unexplained and must be resolved before treating this as a genuine capability gap.",
+          "It is unconfirmed whether the dispatch trace's comp_dispatch_path='meta' / comp_intent='ask_self:self_shape' represents the same runtime state as the grounded_multi_step_instruction family described in QWEN_PERSISTENT_CONVERSATION.md:705, or a different routing outcome.",
+          "The sibling failures (code follow-up, summary follow-up) share the same compound_bulk_faculty_composition route and the same 'Grounded context fact lookup' failure pattern, suggesting a shared upstream context-reader limitation, but whether this is the same root cause as the preference-update case is unverified."
+        ]
+      },
+      {
+        "id": 214042,
+        "verdict": "unavailable",
+        "teacher_source": "arcangel:qwen4-35b-a3b",
+        "missing_assumptions": [
+          "teacher tier unavailable:llm"
+        ]
+      }
+    ],
+    "teacher_proposals": [
+      {
+        "id": 214018,
+        "name": "conversation preference update",
+        "pattern": "On a preference-change follow-up referencing prior comparison options, grounded_multistep_response_composer must (1) detect the preference-shift signal in the current utterance, (2) re-extract option facts from the current turn's text rather than only prior turns, (3) recompute the recommendation under the new priority, and (4) report the cost/time delta. Positive contrast: given prior ferry/train comparison and 'Actually, arriving quickly matters more', the system selects train and states $5 more. Negative contrast: given the same prior comparison and 'Actually, I prefer the cheapest option',",
+        "status": "proposed"
+      },
+      {
+        "id": 214035,
+        "name": "conversation preference update",
+        "pattern": "On a comparison request, grounded_context_fact_lookup must extract and store option names and attributes (cost, time, etc.) as grounded facts before responding. On a subsequent preference-change follow-up, the system must retrieve those stored facts, recompute the recommendation under the new priority, and report the delta. Positive contrast: given prior ferry/train comparison stored as facts and 'Actually, arriving quickly matters more', the system retrieves stored facts, selects train, and states $5 more. Negative contrast: given the same stored comparison and 'Actually, I prefer the cheapes",
+        "status": "proposed"
+      }
+    ],
+    "lessons": 0,
+    "replays": 0,
+    "constructions": 0,
+    "checks": {
+      "graph_owned_curriculum_selection": true,
+      "teacher_requests_created": true,
+      "all_teacher_requests_terminal": true,
+      "qwen_proposal_ambiguous_or_unavailable": true,
+      "lesson_candidate_created": false,
+      "lesson_replay_created": false,
+      "graph_adoption_observed": false,
+      "manifest_caps_respected": true,
+      "stop_restored": true,
+      "continuous_worker_inactive": true,
+      "live_daemon_active": true,
+      "task_rule_active": true,
+      "live_matches_reloaded_snapshot": true,
+      "no_pending_host_action": true,
+      "no_isolated_qwen_calls": true,
+      "no_bulk_runs": true,
+      "stale_learner_graph_unused": true
+    },
+    "save_reload": {
+      "performed": true,
+      "reloaded": true,
+      "reloaded_from": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_post_cycle_reloaded_20261218.save",
+      "reloaded_sha256": "d8ecfafcbf458b5ffe44e940333ac0f9ac8f5f3da6c480f2b7b620ecfd4313c4",
+      "live_node_count": 214021,
+      "live_rule_count": 1154,
+      "live_sha256_pinned_snapshot": "d8ecfafcbf458b5ffe44e940333ac0f9ac8f5f3da6c480f2b7b620ecfd4313c4",
+      "task_rule_active": true,
+      "requests_terminal": true,
+      "continuous_worker_inactive": true,
+      "stop_restored": true
+    }
+  },
+  "post_cycle_gates": {
+    "frozen_panel": {
+      "summary": {
+        "passed": 95,
+        "total": 95,
+        "bulk_turns_passed": 14,
+        "bulk_turns_total": 14,
+        "bulk_subtasks_passed": 35,
+        "bulk_subtasks_total": 35,
+        "no_response_cases": 0,
+        "portfolio_tasks_passed": 38,
+        "portfolio_tasks_total": 38,
+        "mixed_conversations_passed": 4,
+        "mixed_conversations_total": 4
+      },
+      "evaluator_revision": "broad_portfolio_plus_mixed_multi_turn.v17_semantic_gate_hygiene",
+      "checkpoint_sha256": "d8ecfafcbf458b5ffe44e940333ac0f9ac8f5f3da6c480f2b7b620ecfd4313c4",
+      "elapsed_seconds": 1327.4923346233554,
+      "regression_passed": true,
+      "regression_targets": {
+        "passed_ge_70": true,
+        "complete_turns_ge_12": true,
+        "sub_asks_ge_34": true,
+        "mixed_ge_2": true,
+        "no_response_zero": true,
+        "zero_baseline_regressions": true
+      },
+      "row_regressions": 0,
+      "dimension_regressions": []
+    },
+    "baseline": {
+      "development:trained": {
+        "passed": 5,
+        "total": 5
+      },
+      "development:no_teaching": {
+        "passed": 5,
+        "total": 5
+      },
+      "heldout:trained": {
+        "passed": 5,
+        "total": 5
+      },
+      "heldout:no_teaching": {
+        "passed": 5,
+        "total": 5
+      }
+    },
+    "orchard": {
+      "observed": {
+        "trained": {
+          "passed": 1,
+          "total": 1
+        },
+        "no_teaching": {
+          "passed": 1,
+          "total": 1
+        },
+        "withdrawn": {
+          "passed": 1,
+          "total": 1
+        },
+        "restored": {
+          "passed": 1,
+          "total": 1
+        },
+        "transcript_only": {
+          "passed": 1,
+          "total": 1
+        },
+        "withdrawn_possessive": {
+          "passed": 1,
+          "total": 1
+        },
+        "withdrawn_pronoun": {
+          "passed": 1,
+          "total": 1
+        },
+        "withdrawn_quoted_repair": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "fresh": {
+        "trained": {
+          "passed": 7,
+          "total": 7
+        },
+        "no_teaching": {
+          "passed": 7,
+          "total": 7
+        },
+        "withdrawn": {
+          "passed": 7,
+          "total": 7
+        },
+        "restored": {
+          "passed": 7,
+          "total": 7
+        },
+        "transcript_only": {
+          "passed": 7,
+          "total": 7
+        }
+      },
+      "wall_seconds": 896.732
+    },
+    "generalization": {
+      "trained": {
+        "passed": 9,
+        "total": 9
+      },
+      "restored": {
+        "passed": 9,
+        "total": 9
+      },
+      "no_teaching": {
+        "passed": 9,
+        "total": 9
+      },
+      "consolidation_disabled": {
+        "passed": 9,
+        "total": 9
+      },
+      "withdrawn": {
+        "passed": 9,
+        "total": 9
+      },
+      "transcript_only": {
+        "passed": 9,
+        "total": 9
+      }
+    },
+    "dialogue": {
+      "retained_fact_retrieval": {
+        "passed": 7,
+        "total": 7
+      },
+      "learned_operation_transfer": {
+        "passed": 6,
+        "total": 6
+      },
+      "withdrawn_control": {
+        "retrieval": {
+          "passed": 6,
+          "total": 6
+        },
+        "transfer": {
+          "passed": 5,
+          "total": 5
+        },
+        "passed": true
+      },
+      "wall_seconds": 1350.858
+    },
+    "fresh_v2_breadth": {
+      "passed": true,
+      "checks": {
+        "trained_all_positive_cases": true,
+        "trained_negative_controls": true,
+        "no_teaching_all_positive_cases": true,
+        "no_teaching_negative_controls": true,
+        "restored_all_positive_cases": true,
+        "restored_negative_controls": true,
+        "withdrawn_control_passed": true,
+        "transcript_only_all_positive_cases": true,
+        "transcript_only_negative_controls": true,
+        "consolidation_disabled_all_positive_cases": true,
+        "consolidation_disabled_negative_controls": true
+      },
+      "arms": {
+        "trained": {
+          "passed": 24,
+          "total": 24,
+          "negative_passed": 2,
+          "negative_total": 2,
+          "withdrawn_control_passed": null
+        },
+        "no_teaching": {
+          "passed": 24,
+          "total": 24,
+          "negative_passed": 2,
+          "negative_total": 2,
+          "withdrawn_control_passed": null
+        },
+        "restored": {
+          "passed": 24,
+          "total": 24,
+          "negative_passed": 2,
+          "negative_total": 2,
+          "withdrawn_control_passed": null
+        },
+        "withdrawn": {
+          "passed": 0,
+          "total": 24,
+          "negative_passed": null,
+          "negative_total": null,
+          "withdrawn_control_passed": true
+        },
+        "transcript_only": {
+          "passed": 24,
+          "total": 24,
+          "negative_passed": 2,
+          "negative_total": 2,
+          "withdrawn_control_passed": null
+        },
+        "consolidation_disabled": {
+          "passed": 24,
+          "total": 24,
+          "negative_passed": 2,
+          "negative_total": 2,
+          "withdrawn_control_passed": null
+        }
+      },
+      "elapsed_seconds": 1196.003,
+      "checkpoint_sha256": "d8ecfafcbf458b5ffe44e940333ac0f9ac8f5f3da6c480f2b7b620ecfd4313c4"
+    },
+    "soak": {
+      "performed": false,
+      "reason": "not run: step 3 live cycle did not produce an adoptable lesson"
+    }
+  },
+  "storage": {
+    "live_checkpoint_bytes": 160397502,
+    "post_cycle_reloaded_sha256": "d8ecfafcbf458b5ffe44e940333ac0f9ac8f5f3da6c480f2b7b620ecfd4313c4",
+    "checkpoints_directory_bytes": 481192507,
+    "teacher_call_journal_bytes": 12704,
+    "live_state_directory_bytes": 4903460280
+  },
+  "final_live_state": {
+    "daemon_state": "active",
+    "continuous_worker_state": "inactive",
+    "stop_marker_present": true,
+    "backup_paths": [
+      "/home/matt/.local/state/jabberwock-local-qwen/backups/live-before-live-cycle-20261218.save",
+      "/home/matt/.local/state/jabberwock-local-qwen/backups/live-before-live-cycle-attempt2-20261218.save"
+    ]
+  },
+  "blocker": {
+    "step": "step 3 live learning cycle",
+    "kind": "honest_null_no_adoptable_lesson_stale_open_concern",
+    "smallest_reproducible": "select_curriculum_concerns on the post-cycle live checkpoint still selects stale independent_evaluation concern 212647 (then 154416) because the 95/95 panel is not ingested to resolve independent_evaluation concerns; Qwen evidence for the selected concern is ambiguous (old audit appears correct), so no LessonCandidate/LessonReplay/adoption is minted.",
+    "regression_tests": [
+      "tests/test_qwen_final_triage_cycle.py::test_live_cycle_blocker_is_stale_open_independent_concern",
+      "tests/test_qwen_final_triage_cycle.py::test_live_cycle_report_records_honest_null_and_restores_stop",
+      "tests/test_qwen_final_triage_cycle.py::test_bounded_live_cycle_manifest_freezes_target_caps_and_stale_state"
+    ]
+  },
+  "artifact_hashes": {
+    "evaluation/reports/qwen_concern_triage_20261218.json": "a393f1a73cf1df77f69a670d15502a555a65d53b43f2539a4c63f49b861c97ed",
+    "evaluation/reports/qwen_persistent_concerns_triaged_20261218.save": "219a98e9b3bd0d1871d1e83cbee58c7c2e5e17d7174fa8ea89e3faae0a6dbfac",
+    "evaluation/reports/qwen_live_cycle_manifest_20261218.json": "ca43cb3fe34650dc7221d686cd65727e4c226cae4141f01b49dbb8a77f0fc8de",
+    "evaluation/reports/qwen_live_cycle_manifest_20261218-attempt2.json": "b77273e07a4f961ffe5b67d56e0f4bb40ef40ca496fc9e3b05444e7231b2ef76",
+    "evaluation/reports/qwen_live_cycle_attempt1_aborted_20261218.json": "9feac7a39441fd50b59f94cfb857800930846ae113c8a4348cfd60311e6c9539",
+    "evaluation/reports/qwen_live_cycle_20261218.json": "f9775781badd165098e816f253ba07304961b0e58d0c9f61e630fbaeb2e2947e",
+    "evaluation/reports/qwen_persistent_post_cycle_reloaded_20261218.save": "d8ecfafcbf458b5ffe44e940333ac0f9ac8f5f3da6c480f2b7b620ecfd4313c4",
+    "evaluation/reports/qwen_persistent_post_cycle_panel_20261218.json": "7d62730120ccd5772a4f8f5b8fc9b67b03846398afaf0bde411b9c29520544ee",
+    "evaluation/reports/qwen_persistent_post_cycle_regression_20261218.json": "2cfcf920857813a6b50f3e962e9344fe278df414068073f3b2dd6c1a8c59b1e9",
+    "evaluation/reports/qwen_persistent_conversation_eval_20261218-post-cycle.json": "7bc68f18069ad25e1dcc2f08429c95d56cb7abbd8cd8343826f5de5b9d5d9247",
+    "evaluation/reports/qwen_persistent_orchard_paraphrase_20261218-post-cycle.json": "b729b462a44d5a82b725ffe68150a18321805e1685e342d9dab4dd63ec8f0ff5",
+    "evaluation/reports/qwen_persistent_paraphrase_generalization_20261218-post-cycle.json": "d1fbc236816fa757ee823953299c773f6cc1b8288d7dc838cc00b49fa4f58b88",
+    "evaluation/reports/qwen_persistent_live_dialogue_cycle_20261218-post-cycle.json": "a30688db095363ad6140f89f94f991104097d312b6c549bb9b4b289fa78b8090",
+    "evaluation/reports/qwen_conversation_task_families_v2_eval_20261218.json": "eef31ea6d27573baf984eb7fc99dcd2e2072a17b958765affa1634cb0b20a59a"
+  },
+  "no_bulk_runs": true
+}

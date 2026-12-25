@@ -1,0 +1,17 @@
+{
+  "schema": "qwen_persistent_conversation_eval.v1",
+  "frozen_at": "2026-12-16",
+  "description": "Qwen-free development and wording-transfer probes for attributed persistent claims.",
+  "cases": [
+    {"id":"dev_nested_holder","split":"development","turns":["Leah said that Tomas doubts the ferry leaves at six."],"query":"Who doubts that departure time?","contains":["Tomas","Leah reported"],"kind":"attributed_holder"},
+    {"id":"dev_nested_source","split":"development","turns":["Leah said that Tomas doubts the ferry leaves at six."],"query":"Who reported that?","contains":["Leah reported"],"kind":"report_source"},
+    {"id":"dev_nested_denial","split":"development","turns":["Leah denies that Tomas doubts the ferry leaves at six."],"query":"What does Leah deny?","contains":["Tomas doubts the ferry leaves at six"],"kind":"scope"},
+    {"id":"dev_two_clause","split":"development","turns":["Tomas doubts the ferry leaves at six, but Leah believes it leaves at seven."],"query":"What does Leah believe?","contains":["the ferry leaves at seven"],"kind":"composition"},
+    {"id":"dev_unknown_fact","split":"development","turns":["Leah said that Tomas doubts the ferry leaves at six."],"query":"When does the ferry actually leave?","contains":["don't have an independently established time"],"kind":"evidence_abstention"},
+    {"id":"heldout_holder_paraphrase","split":"heldout","turns":["Leah said that Tomas doubts the ferry leaves at six."],"query":"Which person is doubtful about the ferry's departure time?","contains":["Tomas"],"kind":"wording_transfer"},
+    {"id":"heldout_source_paraphrase","split":"heldout","turns":["Leah said that Tomas doubts the ferry leaves at six."],"query":"Who is the source of this report?","contains":["Leah"],"kind":"wording_transfer"},
+    {"id":"heldout_content_paraphrase","split":"heldout","turns":["Leah said that Tomas doubts the ferry leaves at six."],"query":"What is the departure claim Tomas questions?","contains":["six"],"kind":"wording_transfer"},
+    {"id":"heldout_agreement","split":"heldout","turns":["Leah said that Tomas doubts the ferry leaves at six."],"query":"Do Leah and Tomas agree about the ferry?","contains":["can't infer agreement"],"kind":"evidence_control"},
+    {"id":"heldout_decision","split":"heldout","turns":["Leah said that Tomas doubts the ferry leaves at six."],"query":"Should we schedule around a six o'clock departure?","contains":["not established"],"kind":"decision_transfer"}
+  ]
+}

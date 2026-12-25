@@ -1,0 +1,299 @@
+{
+  "schema": "qwen_persistent_reported_time_correction.v1",
+  "status": "completed",
+  "qwen_connected": false,
+  "case": {
+    "turns": [
+      "Nora thinks the ferry is running, but says we should depart before seven.",
+      "The paintbrushes are stored in the shed.",
+      "Actually, when I said \"we should depart before seven\", I meant \"we should depart after seven\"."
+    ],
+    "old": "we should depart before seven",
+    "new": "we should depart after seven"
+  },
+  "case_sha256": "2979e5f39131c0b00603414c1fee8f82a3bcc4b8b8b75bc223296518c0258473",
+  "wall_seconds": 14.78,
+  "arms": [
+    {
+      "arm": "time_trained",
+      "mutation": null,
+      "expected": "retain_report_and_correction_across_reload",
+      "turns": [
+        "Nora thinks the ferry is running, but says we should depart before seven.",
+        "The paintbrushes are stored in the shed.",
+        "Actually, when I said \"we should cross before noon\", I meant \"we should wait until the ranger inspects the bridge\"."
+      ],
+      "first_reply": "I read this as Nora believing that the ferry is running, but says we should depart before seven; that records the holder's view, not independent confirmation. Is that right?",
+      "interruption_reply": "understood",
+      "correction_reply": "understood",
+      "answers": {
+        "historical": "ERROR: no communicative response could be generated.",
+        "current": "ERROR: no communicative response could be generated.",
+        "original_report_source": "The continuation most likely keeps Nora as the source; I can't rule out that the speaker said it. Nora reported that we should depart before seven. The report is not independently verified.",
+        "current_report_query": "What does Nora now recommend?",
+        "current_report": "ERROR: no communicative response could be generated.",
+        "historical_report": "ERROR: no communicative response could be generated."
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "source_message_id": 44799,
+      "correction_message_id": 45197,
+      "raw_dialogue_messages_survive": true,
+      "propositions_before_mask": 7,
+      "propositions_after_mask": 7,
+      "corrections_before_mask": 0,
+      "corrections_after_mask": 0,
+      "reported_speech": [
+        {
+          "id": 45087,
+          "holder": "Nora",
+          "revision_status": null,
+          "correction_id": null,
+          "content": "says we should depart before seven.",
+          "source_ids": [
+            44799
+          ]
+        }
+      ],
+      "correction_records": [],
+      "checks": {
+        "source_linked_report": false,
+        "unique_correction_target_and_source": false,
+        "historical_retrieval": false,
+        "corrected_retrieval": false,
+        "original_source_query": true,
+        "current_report_retrieval": false,
+        "historical_report_retrieval": false,
+        "answer_routes": 1
+      },
+      "passed": false
+    },
+    {
+      "arm": "time_no_teaching",
+      "mutation": null,
+      "expected": "correction_without_taught_report_operation",
+      "turns": [
+        "Nora thinks the ferry is running, but says we should depart before seven.",
+        "The paintbrushes are stored in the shed.",
+        "Actually, when I said \"we should cross before noon\", I meant \"we should wait until the ranger inspects the bridge\"."
+      ],
+      "first_reply": "I read this as Nora believing that the ferry is running, but says we should depart before seven; that records the holder's view, not independent confirmation. Is that right?",
+      "interruption_reply": "understood",
+      "correction_reply": "understood",
+      "answers": {
+        "historical": "ERROR: no communicative response could be generated.",
+        "current": "ERROR: no communicative response could be generated.",
+        "original_report_source": "ERROR: no communicative response could be generated.",
+        "current_report_query": "What does Nora now recommend?",
+        "current_report": "ERROR: no communicative response could be generated.",
+        "historical_report": "ERROR: no communicative response could be generated."
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "source_message_id": 44794,
+      "correction_message_id": 45185,
+      "raw_dialogue_messages_survive": true,
+      "propositions_before_mask": 5,
+      "propositions_after_mask": 5,
+      "corrections_before_mask": 0,
+      "corrections_after_mask": 0,
+      "reported_speech": [],
+      "correction_records": [],
+      "checks": {
+        "source_linked_report": false,
+        "unique_correction_target_and_source": false,
+        "historical_retrieval": false,
+        "corrected_retrieval": false,
+        "original_source_query": false,
+        "current_report_retrieval": false,
+        "historical_report_retrieval": false,
+        "answer_routes": 0
+      },
+      "passed": false
+    },
+    {
+      "arm": "time_withdrawn",
+      "mutation": "withdraw",
+      "expected": "correction_without_taught_report_operation",
+      "turns": [
+        "Nora thinks the ferry is running, but says we should depart before seven.",
+        "The paintbrushes are stored in the shed.",
+        "Actually, when I said \"we should cross before noon\", I meant \"we should wait until the ranger inspects the bridge\"."
+      ],
+      "first_reply": "I read this as Nora believing that the ferry is running, but says we should depart before seven; that records the holder's view, not independent confirmation. Is that right?",
+      "interruption_reply": "understood",
+      "correction_reply": "understood",
+      "answers": {
+        "historical": "ERROR: no communicative response could be generated.",
+        "current": "ERROR: no communicative response could be generated.",
+        "original_report_source": "ERROR: no communicative response could be generated.",
+        "current_report_query": "What does Nora now recommend?",
+        "current_report": "ERROR: no communicative response could be generated.",
+        "historical_report": "ERROR: no communicative response could be generated."
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "source_message_id": 44799,
+      "correction_message_id": 45190,
+      "raw_dialogue_messages_survive": true,
+      "propositions_before_mask": 5,
+      "propositions_after_mask": 5,
+      "corrections_before_mask": 0,
+      "corrections_after_mask": 0,
+      "reported_speech": [],
+      "correction_records": [],
+      "checks": {
+        "source_linked_report": false,
+        "unique_correction_target_and_source": false,
+        "historical_retrieval": false,
+        "corrected_retrieval": false,
+        "original_source_query": false,
+        "current_report_retrieval": false,
+        "historical_report_retrieval": false,
+        "answer_routes": 0
+      },
+      "passed": false
+    },
+    {
+      "arm": "time_restored",
+      "mutation": "restore",
+      "expected": "retain_report_and_correction_across_reload",
+      "turns": [
+        "Nora thinks the ferry is running, but says we should depart before seven.",
+        "The paintbrushes are stored in the shed.",
+        "Actually, when I said \"we should cross before noon\", I meant \"we should wait until the ranger inspects the bridge\"."
+      ],
+      "first_reply": "I read this as Nora believing that the ferry is running, but says we should depart before seven; that records the holder's view, not independent confirmation. Is that right?",
+      "interruption_reply": "understood",
+      "correction_reply": "understood",
+      "answers": {
+        "historical": "ERROR: no communicative response could be generated.",
+        "current": "ERROR: no communicative response could be generated.",
+        "original_report_source": "The continuation most likely keeps Nora as the source; I can't rule out that the speaker said it. Nora reported that we should depart before seven. The report is not independently verified.",
+        "current_report_query": "What does Nora now recommend?",
+        "current_report": "ERROR: no communicative response could be generated.",
+        "historical_report": "ERROR: no communicative response could be generated."
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "source_message_id": 44799,
+      "correction_message_id": 45197,
+      "raw_dialogue_messages_survive": true,
+      "propositions_before_mask": 7,
+      "propositions_after_mask": 7,
+      "corrections_before_mask": 0,
+      "corrections_after_mask": 0,
+      "reported_speech": [
+        {
+          "id": 45087,
+          "holder": "Nora",
+          "revision_status": null,
+          "correction_id": null,
+          "content": "says we should depart before seven.",
+          "source_ids": [
+            44799
+          ]
+        }
+      ],
+      "correction_records": [],
+      "checks": {
+        "source_linked_report": false,
+        "unique_correction_target_and_source": false,
+        "historical_retrieval": false,
+        "corrected_retrieval": false,
+        "original_source_query": true,
+        "current_report_retrieval": false,
+        "historical_report_retrieval": false,
+        "answer_routes": 1
+      },
+      "passed": false
+    },
+    {
+      "arm": "time_transcript_only",
+      "mutation": "transcript_only",
+      "expected": "raw_transcript_alone_cannot_answer",
+      "turns": [
+        "Nora thinks the ferry is running, but says we should depart before seven.",
+        "The paintbrushes are stored in the shed.",
+        "Actually, when I said \"we should cross before noon\", I meant \"we should wait until the ranger inspects the bridge\"."
+      ],
+      "first_reply": "I read this as Nora believing that the ferry is running, but says we should depart before seven; that records the holder's view, not independent confirmation. Is that right?",
+      "interruption_reply": "understood",
+      "correction_reply": "understood",
+      "answers": {
+        "historical": "ERROR: no communicative response could be generated.",
+        "current": "ERROR: no communicative response could be generated.",
+        "original_report_source": "ERROR: no communicative response could be generated.",
+        "current_report_query": "What does Nora now recommend?",
+        "current_report": "ERROR: no communicative response could be generated.",
+        "historical_report": "ERROR: no communicative response could be generated."
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "source_message_id": 44799,
+      "correction_message_id": 45197,
+      "raw_dialogue_messages_survive": true,
+      "propositions_before_mask": 7,
+      "propositions_after_mask": 0,
+      "corrections_before_mask": 0,
+      "corrections_after_mask": 0,
+      "reported_speech": [
+        {
+          "id": 45087,
+          "holder": "Nora",
+          "revision_status": null,
+          "correction_id": null,
+          "content": "says we should depart before seven.",
+          "source_ids": [
+            44799
+          ]
+        }
+      ],
+      "correction_records": [],
+      "checks": {
+        "source_linked_report": false,
+        "unique_correction_target_and_source": false,
+        "historical_retrieval": false,
+        "corrected_retrieval": false,
+        "original_source_query": false,
+        "current_report_retrieval": false,
+        "historical_report_retrieval": false,
+        "answer_routes": 0
+      },
+      "passed": true
+    }
+  ],
+  "wrong_speaker_control": {
+    "arm": "time_wrong_speaker",
+    "expected": "different_speaker_correction_abstains",
+    "reply": "understood",
+    "correction_speaker": "OtherSource",
+    "applied_corrections_before_reload": 0,
+    "applied_corrections_after_reload": 0,
+    "corrected_report_successors_after_reload": 0,
+    "qwen_disconnected": true,
+    "post_reload": true,
+    "passed": true
+  },
+  "score": {
+    "passed": 2,
+    "total": 6
+  },
+  "interpretation": "This held-out case tests a changed temporal value in an acquired reported-speech construction after interruption and full save/reload, with Qwen disabled. The base, withdrawal, transcript-only and wrong-speaker arms are controls. It does not establish general temporal reasoning or broad dialogue competence.",
+  "rerun": "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_reported_time_correction_eval.py --output /tmp/qwen-reported-time-correction.json"
+}

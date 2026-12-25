@@ -1,0 +1,478 @@
+{
+  "active": 1081,
+  "blocked_python_io": [],
+  "cases": {
+    "bare_object": {
+      "about_message": [
+        {
+          "content": "reasoning",
+          "id": 215818
+        }
+      ],
+      "interpretations": [
+        {
+          "arbitration_basis": "complete_turn_action_request",
+          "dispatch_path": "instruction",
+          "intent": "do:Improve(reasoning)",
+          "kind_conflict": 0,
+          "native_kind": "instruction"
+        }
+      ],
+      "message": {
+        "comp_dispatch_path": "instruction",
+        "comp_intent": "do:Improve(reasoning)",
+        "comp_object": null,
+        "comp_reply_text": "I understand -- you'd like me to improve 'reasoning'. I've filed it as a self-concern to work on. I won't change myself without review.",
+        "turn_interpretation_conflict": 0
+      },
+      "mid": 215742,
+      "prediction": {
+        "intent": "do:Improve(reasoning)",
+        "object": "reasoning",
+        "path": "instruction",
+        "target": null
+      },
+      "released": "I understand -- you'd like me to improve 'reasoning'. I've filed it as a self-concern to work on. I won't change myself without review.",
+      "status_delta": {
+        "HostAction": [],
+        "LearnedInstructionConstruction": [],
+        "LessonCandidate": [],
+        "LessonReplay": [],
+        "SelfConcern": [
+          {
+            "after": "noted",
+            "before": null,
+            "id": 215818,
+            "new": true,
+            "removed": false
+          }
+        ],
+        "SelfCurriculumSelection": [],
+        "TeacherEvidence": [],
+        "TeacherRequest": []
+      },
+      "text": "Improve reasoning."
+    },
+    "coinage": {
+      "about_message": [],
+      "interpretations": [
+        {
+          "arbitration_basis": "unresolved_turn_compatible_information_request",
+          "dispatch_path": "wordplay",
+          "intent": "wordplay:frobulation",
+          "kind_conflict": 0,
+          "native_kind": "question"
+        }
+      ],
+      "message": {
+        "comp_dispatch_path": "wordplay",
+        "comp_intent": "wordplay:frobulation",
+        "comp_object": null,
+        "comp_reply_text": null,
+        "turn_interpretation_conflict": 0
+      },
+      "mid": 215742,
+      "prediction": {
+        "intent": "wordplay:frobulation",
+        "object": null,
+        "path": "wordplay",
+        "target": null
+      },
+      "released": "I'm not familiar with 'What is frobulation'; might I ask what it means?",
+      "status_delta": {
+        "HostAction": [],
+        "LearnedInstructionConstruction": [],
+        "LessonCandidate": [],
+        "LessonReplay": [],
+        "SelfConcern": [],
+        "SelfCurriculumSelection": [],
+        "TeacherEvidence": [],
+        "TeacherRequest": []
+      },
+      "text": "What is frobulation?"
+    },
+    "correction": {
+      "about_message": [
+        {
+          "content": "your",
+          "id": 215870
+        }
+      ],
+      "interpretations": [
+        {
+          "arbitration_basis": "complete_turn_action_request",
+          "dispatch_path": "instruction",
+          "intent": "do:Improve(your)",
+          "kind_conflict": 0,
+          "native_kind": "instruction"
+        }
+      ],
+      "message": {
+        "comp_dispatch_path": "instruction",
+        "comp_intent": "do:Improve(your)",
+        "comp_object": null,
+        "comp_reply_text": "I understand -- you'd like me to improve 'your'. I've filed it as a self-concern to work on. I won't change myself without review.",
+        "turn_interpretation_conflict": 0
+      },
+      "mid": 215742,
+      "prediction": {
+        "intent": "do:Improve(your)",
+        "object": "your",
+        "path": "instruction",
+        "target": null
+      },
+      "released": "I understand -- you'd like me to improve 'your'. I've filed it as a self-concern to work on. I won't change myself without review.",
+      "status_delta": {
+        "HostAction": [],
+        "LearnedInstructionConstruction": [],
+        "LessonCandidate": [],
+        "LessonReplay": [],
+        "SelfConcern": [
+          {
+            "after": "noted",
+            "before": null,
+            "id": 215870,
+            "new": true,
+            "removed": false
+          }
+        ],
+        "SelfCurriculumSelection": [],
+        "TeacherEvidence": [],
+        "TeacherRequest": []
+      },
+      "text": "Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed."
+    },
+    "direct": {
+      "about_message": [],
+      "interpretations": [
+        {
+          "arbitration_basis": "indirect_request_force",
+          "dispatch_path": "satisfiable",
+          "intent": "satisfiable:self_curriculum",
+          "kind_conflict": 1,
+          "native_kind": "instruction"
+        }
+      ],
+      "message": {
+        "comp_dispatch_path": "satisfiable",
+        "comp_intent": "satisfiable:self_curriculum",
+        "comp_object": null,
+        "comp_reply_text": "I checked my unresolved conversation concerns, but none is eligible for a bulk curriculum request. I have not claimed a new capability.",
+        "turn_interpretation_conflict": 1
+      },
+      "mid": 215742,
+      "prediction": {
+        "intent": "satisfiable:self_curriculum",
+        "object": null,
+        "path": "satisfiable",
+        "target": "self_curriculum"
+      },
+      "released": "I checked my unresolved conversation concerns, but none is eligible for a bulk curriculum request. I have not claimed a new capability.",
+      "status_delta": {
+        "HostAction": [],
+        "LearnedInstructionConstruction": [],
+        "LessonCandidate": [],
+        "LessonReplay": [],
+        "SelfConcern": [],
+        "SelfCurriculumSelection": [],
+        "TeacherEvidence": [],
+        "TeacherRequest": []
+      },
+      "text": "Choose one useful capability from your unresolved concerns."
+    },
+    "identity": {
+      "about_message": [],
+      "interpretations": [
+        {
+          "arbitration_basis": "unresolved_turn_compatible_information_request",
+          "dispatch_path": "own_name",
+          "intent": "own_name",
+          "kind_conflict": 0,
+          "native_kind": "question"
+        }
+      ],
+      "message": {
+        "comp_dispatch_path": "own_name",
+        "comp_intent": "own_name",
+        "comp_object": null,
+        "comp_reply_text": null,
+        "turn_interpretation_conflict": 0
+      },
+      "mid": 215741,
+      "prediction": {
+        "intent": "own_name",
+        "object": null,
+        "path": "own_name",
+        "target": null
+      },
+      "released": "I'm not familiar with 'thing'; might I ask what it means?",
+      "status_delta": {
+        "HostAction": [],
+        "LearnedInstructionConstruction": [],
+        "LessonCandidate": [],
+        "LessonReplay": [],
+        "SelfConcern": [],
+        "SelfCurriculumSelection": [],
+        "TeacherEvidence": [],
+        "TeacherRequest": []
+      },
+      "text": "What is your name?"
+    },
+    "original_request": {
+      "about_message": [],
+      "interpretations": [
+        {
+          "arbitration_basis": "indirect_request_force",
+          "dispatch_path": "satisfiable",
+          "intent": "satisfiable:self_curriculum",
+          "kind_conflict": 1,
+          "native_kind": "instruction"
+        }
+      ],
+      "message": {
+        "comp_dispatch_path": "satisfiable",
+        "comp_intent": "satisfiable:self_curriculum",
+        "comp_object": null,
+        "comp_reply_text": "I checked my unresolved conversation concerns, but none is eligible for a bulk curriculum request. I have not claimed a new capability.",
+        "turn_interpretation_conflict": 1
+      },
+      "mid": 215742,
+      "prediction": {
+        "intent": "satisfiable:self_curriculum",
+        "object": null,
+        "path": "satisfiable",
+        "target": "self_curriculum"
+      },
+      "released": "I checked my unresolved conversation concerns, but none is eligible for a bulk curriculum request. I have not claimed a new capability.",
+      "status_delta": {
+        "HostAction": [],
+        "LearnedInstructionConstruction": [],
+        "LessonCandidate": [],
+        "LessonReplay": [],
+        "SelfConcern": [],
+        "SelfCurriculumSelection": [],
+        "TeacherEvidence": [],
+        "TeacherRequest": []
+      },
+      "text": "Choose one useful next capability to grow from your retained graph, beyond the tie-aware max-selection code and after-clause drill. Inspect your unresolved concerns and recent failures, decide whether local Qwen can help, and if so create a bounded request through your existing graph-owned TeacherRequest and replay/adoption path. Do not invent evidence, repeat a mastered exercise, or claim growth from a proposal alone."
+    },
+    "possessive": {
+      "about_message": [
+        {
+          "content": "your",
+          "id": 215819
+        }
+      ],
+      "interpretations": [
+        {
+          "arbitration_basis": "complete_turn_action_request",
+          "dispatch_path": "instruction",
+          "intent": "do:Improve(your)",
+          "kind_conflict": 0,
+          "native_kind": "instruction"
+        }
+      ],
+      "message": {
+        "comp_dispatch_path": "instruction",
+        "comp_intent": "do:Improve(your)",
+        "comp_object": null,
+        "comp_reply_text": "I understand -- you'd like me to improve 'your'. I've filed it as a self-concern to work on. I won't change myself without review.",
+        "turn_interpretation_conflict": 0
+      },
+      "mid": 215742,
+      "prediction": {
+        "intent": "do:Improve(your)",
+        "object": "your",
+        "path": "instruction",
+        "target": null
+      },
+      "released": "I understand -- you'd like me to improve 'your'. I've filed it as a self-concern to work on. I won't change myself without review.",
+      "status_delta": {
+        "HostAction": [],
+        "LearnedInstructionConstruction": [],
+        "LessonCandidate": [],
+        "LessonReplay": [],
+        "SelfConcern": [
+          {
+            "after": "noted",
+            "before": null,
+            "id": 215819,
+            "new": true,
+            "removed": false
+          }
+        ],
+        "SelfCurriculumSelection": [],
+        "TeacherEvidence": [],
+        "TeacherRequest": []
+      },
+      "text": "Improve your reasoning."
+    }
+  },
+  "checkpoint": "qwen_persistent_post_wordplay_cycle_20261218.save",
+  "history": {
+    "intent": "wordplay:recognize",
+    "interpretation": 39081,
+    "prior_operation": "select_curriculum_concern_from_reflective_learning_request",
+    "reply": "I understand -- you'd like me to improve 'Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.'. I've filed it as a self-concern to work on. I won't change myself without review.",
+    "staged_lesson_edges": [
+      {
+        "attrs": {},
+        "src": 215738,
+        "tgt": 215721,
+        "type": "grounded_in_evidence"
+      },
+      {
+        "attrs": {},
+        "src": 215738,
+        "tgt": 215736,
+        "type": "tests_construction_proposal"
+      },
+      {
+        "attrs": {},
+        "src": 215738,
+        "tgt": 215739,
+        "type": "requires_replay"
+      },
+      {
+        "attrs": {},
+        "src": 215738,
+        "tgt": 215689,
+        "type": "reviewed_by"
+      },
+      {
+        "attrs": {},
+        "src": 215738,
+        "tgt": 215740,
+        "type": "has_replay_blocker"
+      },
+      {
+        "attrs": {},
+        "src": 215688,
+        "tgt": 215738,
+        "type": "opened_lesson"
+      },
+      {
+        "attrs": {},
+        "src": 215718,
+        "tgt": 215738,
+        "type": "proposed_lesson"
+      }
+    ]
+  },
+  "lesson_writers": {
+    "iu_stage_structured_teacher_lesson": [
+      [
+        "agent",
+        "has_teacher_weaning_metrics",
+        "metrics"
+      ],
+      [
+        "request",
+        "has_evidence",
+        "evidence"
+      ],
+      [
+        "interpretation",
+        "seeks_teacher",
+        "request"
+      ],
+      [
+        "interpretation",
+        "has_understanding_check",
+        "check"
+      ]
+    ],
+    "stage_aligned_selected_conversation_proposal_for_independent_replay": [
+      [
+        "agent",
+        "has_self_curriculum_selection",
+        "selection"
+      ],
+      [
+        "selection",
+        "opened_concern",
+        "concern"
+      ],
+      [
+        "selection",
+        "seeks_teacher",
+        "request"
+      ],
+      [
+        "request",
+        "has_evidence",
+        "evidence"
+      ],
+      [
+        "evidence",
+        "proposes_construction",
+        "proposal"
+      ]
+    ]
+  },
+  "match_order_changes": [
+    "adaptive_control_open_bounded_eligibility_trace",
+    "adaptive_control_assign_discounted_credit",
+    "adaptive_control_calibrate_forward_model",
+    "adaptive_control_mark_reliable_decision",
+    "adaptive_control_propose_repeated_skill_option",
+    "adaptive_control_select_functional_broadcast",
+    "world_model_expand_root_action_branch",
+    "world_model_expand_successor_branches",
+    "world_model_revise_transition_confidence",
+    "default_mode_integrate_latest_network_sample",
+    "default_mode_mint_goal_context",
+    "default_mode_mint_episode_context",
+    "default_mode_request_content_bearing_simulation",
+    "default_mode_offer_world_model_actions",
+    "default_mode_interrupt_for_salient_external_demand",
+    "default_mode_expire_context_at_deadline",
+    "default_mode_close_exhausted_context",
+    "stage_identity_bound_cited_causal_claim",
+    "answer_from_immediately_preceding_reported_relation",
+    "episodic_bind_observed_event_once",
+    "working_memory_update_gate",
+    "rule_intervention_mint",
+    "iu_replay_aligned_teacher_proposal",
+    "iu_reject_relation_contradicted_by_observation",
+    "iu_replay_observed_teacher_relation",
+    "tally_repeated_question",
+    "iu_replay_independent_teacher_construction",
+    "qwen_program_create_lesson_replay_from_digest_bound_witness",
+    "qwen_program_create_lesson_replay_from_digest_bound_witness",
+    "iu_replay_aligned_teacher_proposal",
+    "iu_clarify_supported_but_unaligned_qwen_lesson_once",
+    "iu_replay_independent_teacher_construction",
+    "iu_replay_independent_teacher_construction",
+    "iu_replay_independent_teacher_construction",
+    "request_teacher_for_contextual_followup_reply_fix",
+    "iu_replay_independent_teacher_construction",
+    "request_teacher_for_contextual_followup_reply_fix",
+    "detect_allegory",
+    "request_teacher_for_contextual_followup_reply_fix",
+    "iu_replay_independent_teacher_construction",
+    "iu_replay_independent_teacher_construction",
+    "iu_replay_independent_teacher_construction",
+    "iu_reject_counterexample_contradicted_teacher_construction",
+    "iu_reject_counterexample_teacher_construction",
+    "adopt_selected_conversation_construction_only_after_independent_replay",
+    "adopt_selected_conversation_construction_only_after_independent_replay",
+    "adopt_selected_conversation_construction_only_after_independent_replay",
+    "iu_replay_independent_teacher_construction",
+    "adopt_selected_conversation_construction_only_after_independent_replay",
+    "iu_replay_independent_teacher_construction",
+    "qwen_program_adopt_selected_dialogue_code_after_independent_replay",
+    "iu_replay_independent_teacher_construction",
+    "request_teacher_for_contextual_followup_reply_fix",
+    "iu_replay_independent_teacher_construction"
+  ],
+  "rules": 1161,
+  "sha256": "0fa4482098494d7572bf872d32ac2f554ad4450bf228eb2afa95e1c18d8fd2cd",
+  "sources": {
+    "domains/comprehend_text.py": "ecca96115b28912d80a74525e7aad3e439ed3c7478fc03e697e6968bdb4571c9",
+    "domains/teacher_construction_replay.py": "7f868792554b2e3dcfc88b2956f94b70e079f350485d5d299f0094fc3201c158",
+    "runners/dsl/python/substrate_rs/_native.abi3.so": "39e231ca4622cef957031a13995d3241d7cc97a3dd449954035642ac4d4a56f4",
+    "scripts/ocelot_independent_trace.py": "302a958a5efea57e5a7c22220667d15b18e80a7c788d60dc42f9f840270790a5",
+    "substrate/world_adapter.py": "78b421972ffb9a5508a82e9e65ded0c1cbb9b9170d48e748daa2cfb394ab524a"
+  }
+}

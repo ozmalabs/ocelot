@@ -1,0 +1,593 @@
+{
+  "schema": "qwen_productive_scope_operator_training.v1",
+  "model": "qwen4-35b-a3b",
+  "source_transcripts": [
+    {
+      "path": "evaluation/reports/qwen_productive_grammar_scope_operators_v1.json",
+      "sha256": "8773d9b00cc076fa7ecd740c3e606da0d5cb37dc36f3e49816934cd1fc3588d1"
+    },
+    {
+      "path": "evaluation/reports/qwen_productive_grammar_scope_operators_second_proposition_v1.json",
+      "sha256": "7304a5df917b25d641bbdd0159b1307548f281619c46eaf34b4d04bf219ac516"
+    }
+  ],
+  "review_note": "Teacher operator labels were checked against the stated contrasts. Doubt and inability-to-confirm remain nonfactive; belief records a holder attitude only; cessation does not imply belief; discourse/evidential/reportative operators do not assert the proposition. The incomplete first response was salvaged only through its 11 complete JSON rows; the retry contains the missing nested cases for held-out evaluation, not training. Independent review specifically separates DOUBT_CEASED into a cessation state, not uncertainty or belief.",
+  "examples": [
+    {
+      "construction": "DOUBT_BASE",
+      "proposition": "the library branch opens in spring",
+      "assertion": "the library branch opens in spring",
+      "wrapped": "I doubt that the library branch opens in spring",
+      "commitment": "uncertainty",
+      "source": "speaker",
+      "explanation": "P not entailed; speaker's uncertainty is negative, no commitment to P or its negation",
+      "semantic_effect": {
+        "family": "epistemic",
+        "operator": "doubt",
+        "strength": "baseline"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "epistemic",
+          "value": "doubt"
+        },
+        {
+          "kind": "strength",
+          "value": "baseline"
+        },
+        {
+          "kind": "proposition",
+          "value": "P"
+        }
+      ]
+    },
+    {
+      "construction": "DOUBT_SERIOUS",
+      "proposition": "the library branch opens in spring",
+      "assertion": "the library branch opens in spring",
+      "wrapped": "I seriously doubt that the library branch opens in spring",
+      "commitment": "uncertainty",
+      "source": "speaker",
+      "explanation": "Same uncertainty polarity as baseline, stronger degree; P still not entailed",
+      "semantic_effect": {
+        "family": "epistemic",
+        "operator": "doubt",
+        "strength": "high"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "epistemic",
+          "value": "doubt"
+        },
+        {
+          "kind": "strength",
+          "value": "high"
+        },
+        {
+          "kind": "proposition",
+          "value": "P"
+        }
+      ]
+    },
+    {
+      "construction": "DOUBT_SLIGHT",
+      "proposition": "the library branch opens in spring",
+      "assertion": "the library branch opens in spring",
+      "wrapped": "I slightly doubt that the library branch opens in spring",
+      "commitment": "uncertainty",
+      "source": "speaker",
+      "explanation": "Same uncertainty polarity, weaker degree; P not entailed",
+      "semantic_effect": {
+        "family": "epistemic",
+        "operator": "doubt",
+        "strength": "low"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "epistemic",
+          "value": "doubt"
+        },
+        {
+          "kind": "strength",
+          "value": "low"
+        },
+        {
+          "kind": "proposition",
+          "value": "P"
+        }
+      ]
+    },
+    {
+      "construction": "DOUBT_NAMED",
+      "proposition": "the library branch opens in spring",
+      "assertion": "the library branch opens in spring",
+      "wrapped": "Tomas doubts that the library branch opens in spring",
+      "commitment": "uncertainty",
+      "source": "Tomas",
+      "explanation": "Attributes doubt to Tomas only; does not entail Tomas believes P, nor that P is true",
+      "semantic_effect": {
+        "family": "epistemic",
+        "operator": "doubt",
+        "strength": "baseline"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "epistemic",
+          "value": "doubt"
+        },
+        {
+          "kind": "holder",
+          "value": "Tomas"
+        },
+        {
+          "kind": "proposition",
+          "value": "P"
+        }
+      ]
+    },
+    {
+      "construction": "DOUBT_SOMETIMES",
+      "proposition": "the library branch opens in spring",
+      "assertion": "the library branch opens in spring",
+      "wrapped": "Tomas sometimes doubts that the library branch opens in spring",
+      "commitment": "uncertainty",
+      "source": "Tomas",
+      "explanation": "Doubt is episodic, not continuous; no entailment of belief in P or of P",
+      "semantic_effect": {
+        "family": "epistemic",
+        "operator": "doubt",
+        "frequency": "sometimes"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "epistemic",
+          "value": "doubt"
+        },
+        {
+          "kind": "frequency",
+          "value": "sometimes"
+        },
+        {
+          "kind": "holder",
+          "value": "Tomas"
+        },
+        {
+          "kind": "proposition",
+          "value": "P"
+        }
+      ]
+    },
+    {
+      "construction": "DOUBT_CEASED",
+      "proposition": "the library branch opens in spring",
+      "assertion": "the library branch opens in spring",
+      "wrapped": "Tomas no longer doubts that the library branch opens in spring",
+      "commitment": "cessation",
+      "source": "Tomas",
+      "explanation": "Prior doubt has ceased; replacement attitude unspecified, and neither belief in P nor P is entailed",
+      "semantic_effect": {
+        "family": "temporal_epistemic",
+        "operator": "past_doubt",
+        "temporal": "cessation",
+        "replacement_attitude": "unspecified"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "epistemic",
+          "value": "doubt"
+        },
+        {
+          "kind": "tense",
+          "value": "cessation-of-past-state"
+        },
+        {
+          "kind": "holder",
+          "value": "Tomas"
+        },
+        {
+          "kind": "proposition",
+          "value": "P"
+        }
+      ]
+    },
+    {
+      "construction": "CANNOT_CONFIRM",
+      "proposition": "the library branch opens in spring",
+      "assertion": "the library branch opens in spring",
+      "wrapped": "I cannot confirm that the library branch opens in spring",
+      "commitment": "uncertainty",
+      "source": "speaker",
+      "explanation": "Speaker currently lacks confirmation; P neither asserted nor denied",
+      "semantic_effect": {
+        "family": "epistemic_access",
+        "operator": "cannot_confirm"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "epistemic-access",
+          "value": "inability-to-confirm"
+        },
+        {
+          "kind": "proposition",
+          "value": "P"
+        }
+      ]
+    },
+    {
+      "construction": "CANNOT_YET_CONFIRM",
+      "proposition": "the library branch opens in spring",
+      "assertion": "the library branch opens in spring",
+      "wrapped": "I cannot yet confirm that the library branch opens in spring",
+      "commitment": "uncertainty",
+      "source": "speaker",
+      "explanation": "Same current uncertainty, plus temporal qualification leaving confirmation open later; P not entailed",
+      "semantic_effect": {
+        "family": "epistemic_access",
+        "operator": "cannot_confirm",
+        "temporal": "not_yet"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "epistemic-access",
+          "value": "inability-to-confirm"
+        },
+        {
+          "kind": "temporal",
+          "value": "yet"
+        },
+        {
+          "kind": "proposition",
+          "value": "P"
+        }
+      ]
+    },
+    {
+      "construction": "FRANKLY_DOUBT",
+      "proposition": "the library branch opens in spring",
+      "assertion": "the library branch opens in spring",
+      "wrapped": "Frankly, I doubt that the library branch opens in spring",
+      "commitment": "uncertainty",
+      "source": "speaker",
+      "explanation": "Candor marker only; doubt content unchanged, P not entailed",
+      "semantic_effect": {
+        "family": "discourse",
+        "operator": "frankness",
+        "content_effect": "none"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "discourse",
+          "value": "candor-frankness"
+        },
+        {
+          "kind": "epistemic",
+          "value": "doubt"
+        },
+        {
+          "kind": "proposition",
+          "value": "P"
+        }
+      ]
+    },
+    {
+      "construction": "APPARENT_BELIEF",
+      "proposition": "the neighbor's dog barks at night",
+      "assertion": "the neighbor's dog barks at night",
+      "wrapped": "Apparently, Tomas believes the neighbor's dog barks at night",
+      "commitment": "belief",
+      "source": "Tomas",
+      "explanation": "Appearance-based inference about Tomas's belief; Q not asserted, Tomas's belief not confirmed",
+      "semantic_effect": {
+        "family": "evidential",
+        "operator": "apparent",
+        "outer_commitment": "reported_speech"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "evidential",
+          "value": "apparent"
+        },
+        {
+          "kind": "attitude",
+          "value": "believe"
+        },
+        {
+          "kind": "holder",
+          "value": "Tomas"
+        },
+        {
+          "kind": "proposition",
+          "value": "Q"
+        }
+      ]
+    },
+    {
+      "construction": "REPORTED_BELIEF",
+      "proposition": "the library branch opens in spring",
+      "assertion": "the library branch opens in spring",
+      "wrapped": "Tomas reportedly believes the library branch opens in spring",
+      "commitment": "belief",
+      "source": "Tomas",
+      "explanation": "Source is reported speech; neither Tomas's belief nor P is asserted by the speaker",
+      "semantic_effect": {
+        "family": "reportative",
+        "operator": "reported",
+        "outer_commitment": "reported_speech"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "reportative",
+          "value": "hearsay-source"
+        },
+        {
+          "kind": "attitude",
+          "value": "believe"
+        },
+        {
+          "kind": "holder",
+          "value": "Tomas"
+        },
+        {
+          "kind": "proposition",
+          "value": "P"
+        }
+      ]
+    },
+    {
+      "construction": "DOUBT_BASE",
+      "proposition": "the greenhouse roof rattles during rain",
+      "assertion": "the greenhouse roof rattles during rain",
+      "wrapped": "I doubt that the greenhouse roof rattles during rain",
+      "commitment": "uncertainty",
+      "source": "speaker",
+      "explanation": "does not entail R; does not entail not-R; R left undetermined",
+      "semantic_effect": {
+        "family": "epistemic",
+        "operator": "doubt",
+        "strength": "baseline"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "doubt",
+          "value": "speaker"
+        }
+      ]
+    },
+    {
+      "construction": "DOUBT_SERIOUS",
+      "proposition": "the greenhouse roof rattles during rain",
+      "assertion": "the greenhouse roof rattles during rain",
+      "wrapped": "I seriously doubt that the greenhouse roof rattles during rain",
+      "commitment": "uncertainty",
+      "source": "speaker",
+      "explanation": "stronger doubt than bare doubt; does not entail R; does not entail not-R",
+      "semantic_effect": {
+        "family": "epistemic",
+        "operator": "doubt",
+        "strength": "high"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "strength",
+          "value": "high"
+        },
+        {
+          "kind": "doubt",
+          "value": "speaker"
+        }
+      ]
+    },
+    {
+      "construction": "DOUBT_SLIGHT",
+      "proposition": "the greenhouse roof rattles during rain",
+      "assertion": "the greenhouse roof rattles during rain",
+      "wrapped": "I slightly doubt that the greenhouse roof rattles during rain",
+      "commitment": "uncertainty",
+      "source": "speaker",
+      "explanation": "weaker doubt than bare doubt; does not entail R; does not entail not-R",
+      "semantic_effect": {
+        "family": "epistemic",
+        "operator": "doubt",
+        "strength": "low"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "strength",
+          "value": "low"
+        },
+        {
+          "kind": "doubt",
+          "value": "speaker"
+        }
+      ]
+    },
+    {
+      "construction": "DOUBT_NAMED",
+      "proposition": "the greenhouse roof rattles during rain",
+      "assertion": "the greenhouse roof rattles during rain",
+      "wrapped": "Tomas doubts that the greenhouse roof rattles during rain",
+      "commitment": "uncertainty",
+      "source": "Tomas",
+      "explanation": "does not entail R; does not entail not-R; R left undetermined",
+      "semantic_effect": {
+        "family": "epistemic",
+        "operator": "doubt",
+        "strength": "baseline"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "doubt",
+          "value": "Tomas"
+        }
+      ]
+    },
+    {
+      "construction": "DOUBT_SOMETIMES",
+      "proposition": "the greenhouse roof rattles during rain",
+      "assertion": "the greenhouse roof rattles during rain",
+      "wrapped": "Tomas sometimes doubts that the greenhouse roof rattles during rain",
+      "commitment": "uncertainty",
+      "source": "Tomas",
+      "explanation": "entails doubt at some times only; does not entail R; does not entail not-R",
+      "semantic_effect": {
+        "family": "epistemic",
+        "operator": "doubt",
+        "frequency": "sometimes"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "frequency",
+          "value": "sometimes"
+        },
+        {
+          "kind": "doubt",
+          "value": "Tomas"
+        }
+      ]
+    },
+    {
+      "construction": "DOUBT_CEASED",
+      "proposition": "the greenhouse roof rattles during rain",
+      "assertion": "the greenhouse roof rattles during rain",
+      "wrapped": "Tomas no longer doubts that the greenhouse roof rattles during rain",
+      "commitment": "cessation",
+      "source": "Tomas",
+      "explanation": "entails past doubt has ceased; does not entail Tomas believes R; does not entail R",
+      "semantic_effect": {
+        "family": "temporal_epistemic",
+        "operator": "past_doubt",
+        "temporal": "cessation",
+        "replacement_attitude": "unspecified"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "cessation",
+          "value": "past_doubt_ended"
+        },
+        {
+          "kind": "doubt",
+          "value": "Tomas"
+        }
+      ]
+    },
+    {
+      "construction": "CANNOT_CONFIRM",
+      "proposition": "the greenhouse roof rattles during rain",
+      "assertion": "the greenhouse roof rattles during rain",
+      "wrapped": "I cannot confirm that the greenhouse roof rattles during rain",
+      "commitment": "uncertainty",
+      "source": "speaker",
+      "explanation": "does not entail R; does not entail not-R; R left undetermined",
+      "semantic_effect": {
+        "family": "epistemic_access",
+        "operator": "cannot_confirm"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "inability_confirm",
+          "value": "speaker"
+        }
+      ]
+    },
+    {
+      "construction": "CANNOT_YET_CONFIRM",
+      "proposition": "the greenhouse roof rattles during rain",
+      "assertion": "the greenhouse roof rattles during rain",
+      "wrapped": "I cannot yet confirm that the greenhouse roof rattles during rain",
+      "commitment": "uncertainty",
+      "source": "speaker",
+      "explanation": "adds temporal scope only; does not entail R; does not entail not-R",
+      "semantic_effect": {
+        "family": "epistemic_access",
+        "operator": "cannot_confirm",
+        "temporal": "not_yet"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "temporal_qualification",
+          "value": "up_to_now"
+        },
+        {
+          "kind": "inability_confirm",
+          "value": "speaker"
+        }
+      ]
+    },
+    {
+      "construction": "FRANKLY_DOUBT",
+      "proposition": "the greenhouse roof rattles during rain",
+      "assertion": "the greenhouse roof rattles during rain",
+      "wrapped": "Frankly, I doubt that the greenhouse roof rattles during rain",
+      "commitment": "uncertainty",
+      "source": "speaker",
+      "explanation": "candor marker only; does not entail R; does not entail not-R",
+      "semantic_effect": {
+        "family": "discourse",
+        "operator": "frankness",
+        "content_effect": "none"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "candor",
+          "value": "frankly"
+        },
+        {
+          "kind": "doubt",
+          "value": "speaker"
+        }
+      ]
+    },
+    {
+      "construction": "APPARENT_BELIEF",
+      "proposition": "the neighbor's dog sleeps beside the gate",
+      "assertion": "the neighbor's dog sleeps beside the gate",
+      "wrapped": "Apparently, Tomas believes the neighbor's dog sleeps beside the gate",
+      "commitment": "belief",
+      "source": "Tomas",
+      "explanation": "appearance only; does not entail Tomas believes S; does not entail S",
+      "semantic_effect": {
+        "family": "evidential",
+        "operator": "apparent",
+        "outer_commitment": "reported_speech"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "evidential_appearance",
+          "value": "apparently"
+        },
+        {
+          "kind": "belief",
+          "value": "Tomas"
+        }
+      ]
+    },
+    {
+      "construction": "REPORTED_BELIEF",
+      "proposition": "the greenhouse roof rattles during rain",
+      "assertion": "the greenhouse roof rattles during rain",
+      "wrapped": "Tomas reportedly believes the greenhouse roof rattles during rain",
+      "commitment": "belief",
+      "source": "Tomas",
+      "explanation": "reportative only, source unspecified; does not entail Tomas believes R; does not entail R",
+      "semantic_effect": {
+        "family": "reportative",
+        "operator": "reported",
+        "outer_commitment": "reported_speech"
+      },
+      "teacher_operator_annotations": [
+        {
+          "kind": "reportative",
+          "value": "unspecified_source"
+        },
+        {
+          "kind": "belief",
+          "value": "Tomas"
+        }
+      ]
+    }
+  ],
+  "heldout_nested_transcripts": [
+    "evaluation/reports/qwen_productive_grammar_nested_scope_retry_v1.json"
+  ],
+  "evaluation_examples_embedded": false
+}

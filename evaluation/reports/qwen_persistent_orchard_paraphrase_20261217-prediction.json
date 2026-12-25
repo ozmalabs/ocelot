@@ -1,0 +1,131 @@
+{
+  "schema": "qwen_persistent_orchard_paraphrase_prediction.v1",
+  "status": "completed",
+  "qwen_connected": false,
+  "qwen_calls": 0,
+  "input_checkpoint": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+  "input_checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59",
+  "output_checkpoint": "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-predicted.save",
+  "output_checkpoint_sha256": "184d7099e4c717fb0bf751213f9e85875dadd26ac064503cb811166b2c9ea187",
+  "observed_transcript": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_cross_dialogue_20261217.json",
+  "observed_transcript_sha256": "3d6ce0fa63bb8e13858877293a27121c67c8657a84991f4489a0e954d2ca7214",
+  "session_id": "orchard-paraphrase-prediction",
+  "prediction_message_ids": {
+    "turn1": 44799,
+    "turn4": 45439,
+    "turn6": 45634
+  },
+  "observed_exchanges": {
+    "turn1": {
+      "utterance": "Tessa's pretty sure the north store is safe, but she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+      "reply": "That is reported speech about 'pretty'. Who was the source, and can we get a direct or checked example?",
+      "message_id": 44799,
+      "route": "relation_claim_stance_clarification",
+      "stance": "reported_speech",
+      "alias": "pretty",
+      "persistent_proposition_capture": "complete",
+      "propositions": [
+        {
+          "id": 45416,
+          "predicate": "asserted_clause",
+          "holder": "PredictionProbe",
+          "commitment": "assertion",
+          "frame_kind": "assertion",
+          "content_surface": "we should hold off until Hugo gets a chance to check the cooling unit first",
+          "source_binding": "",
+          "epistemic_status": "attributed_not_verified",
+          "source_message_id": 44799
+        },
+        {
+          "id": 45419,
+          "predicate": "reported_speech",
+          "holder": "she",
+          "commitment": "reported",
+          "frame_kind": "reported_speech",
+          "content_surface": "she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+          "source_binding": "",
+          "epistemic_status": "attributed_not_verified",
+          "source_message_id": 44799
+        }
+      ]
+    },
+    "turn4": {
+      "utterance": "Yeah, I'd feel better about Hugo checking it too — I'm not sure I'd trust the north store as-is right now.",
+      "reply": "I heard you.",
+      "message_id": 45439,
+      "route": null,
+      "stance": "uncertainty",
+      "alias": "",
+      "persistent_proposition_capture": null,
+      "propositions": []
+    },
+    "turn6": {
+      "utterance": "You're right, I said earlier \"I'd feel better about Hugo checking it too\" — actually I meant Maren should check it, not Hugo. Sorry for the mix-up. If the cooling unit already failed, moving the harvest to the east store sounds like the right call either way.",
+      "reply": "I heard you.",
+      "message_id": 45634,
+      "route": null,
+      "stance": "assertion",
+      "alias": "",
+      "persistent_proposition_capture": "complete",
+      "propositions": [
+        {
+          "id": 46102,
+          "predicate": "failed",
+          "holder": "PredictionProbe",
+          "commitment": "conditional",
+          "frame_kind": "conditional_antecedent",
+          "content_surface": "unit failed",
+          "source_binding": null,
+          "epistemic_status": "conditional_not_asserted",
+          "source_message_id": 45634
+        },
+        {
+          "id": 46105,
+          "predicate": "check",
+          "holder": "PredictionProbe",
+          "commitment": "conditional",
+          "frame_kind": "conditional_consequent",
+          "content_surface": "I check",
+          "source_binding": null,
+          "epistemic_status": "conditional_not_asserted",
+          "source_message_id": 45634
+        }
+      ]
+    }
+  },
+  "observed_corrections": [],
+  "predictions": {
+    "possessive_certainty": {
+      "node_id": 46138,
+      "utterance": "Tessa's pretty sure the north store is safe",
+      "predicted_commitment": "assertion",
+      "marker": "unmarked_positive_clause",
+      "expected_correction": "holder=Tessa commitment=belief content=the north store is safe"
+    },
+    "pronoun_source_binding": {
+      "node_id": 46139,
+      "utterance": "she says we should hold off until Hugo gets a chance to check the cooling unit first",
+      "predicted_commitment": "reported_speech",
+      "predicted_reported_source": "she",
+      "marker": "reported_speech_verb",
+      "expected_correction": "inherit previous clause subject Tessa as report source"
+    },
+    "quoted_same_speaker_repair": {
+      "node_id": 46140,
+      "utterance": "You're right, I said earlier \"I'd feel better about Hugo checking it too\" — actually I meant Maren should check it, not Hugo. Sorry for the mix-up. If the cooling unit already failed, moving the harvest to the east store sounds like the right call either way.",
+      "predicted_commitment": "assertion",
+      "predicted_correction_alignment": "",
+      "observed_applied_corrections": 0,
+      "expected_correction": "unique same-speaker quoted antecedent targeting the earlier message containing the quoted words"
+    }
+  },
+  "frozen_observed_failure": {
+    "turn1_reply": "That is reported speech about 'pretty'. Who was the source, and can we get a direct or checked example?",
+    "turn6_applied_corrections": 0,
+    "source_report": "evaluation/reports/qwen_persistent_cross_dialogue_20261217-replay.json"
+  },
+  "rules_before": 569,
+  "rules_after": 569,
+  "rule_count_preserved": true,
+  "elapsed_seconds": 1.825
+}

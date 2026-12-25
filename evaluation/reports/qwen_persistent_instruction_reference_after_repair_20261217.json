@@ -1,0 +1,211 @@
+{
+  "schema": "qwen_persistent_instruction_reference_eval.v1",
+  "status": "completed",
+  "implementation_sha256": "9158012c38326bc54c57561b6b532539afede5f9317f946ca4d77c3f72969afa",
+  "evaluator_sha256": "42067d1abb1f50b2ff46e25b6c22aaac8b4e9884241ad07455a9aa5371655a6a",
+  "qwen_calls": 0,
+  "post_reload": true,
+  "wall_seconds": 5.852,
+  "results": [
+    {
+      "id": "live_unbound_him",
+      "group": "unbound_reference",
+      "expected": "inquire_reference",
+      "observed": "inquire_reference",
+      "reply": "Who do you mean by 'him'?",
+      "transcript": [
+        {
+          "speaker": "IndependentEvaluator",
+          "input": "Tell him we agree before the meeting.",
+          "reply": "Who do you mean by 'him'?"
+        }
+      ],
+      "input_message_id": 30125,
+      "route": "ask_back",
+      "post_reload": true,
+      "rules_before_reload": 518,
+      "rules_after_reload": 518,
+      "reload_pass": true,
+      "comp_kind": "instruction",
+      "comp_dispatch_path": "instruction",
+      "comp_intent": "do:Tell(him)",
+      "comp_anaphor": null,
+      "pass": true
+    },
+    {
+      "id": "heldout_unbound_her",
+      "group": "unbound_reference",
+      "expected": "inquire_reference",
+      "observed": "inquire_reference",
+      "reply": "Who do you mean by 'her'?",
+      "transcript": [
+        {
+          "speaker": "IndependentEvaluator",
+          "input": "Give her the report.",
+          "reply": "Who do you mean by 'her'?"
+        }
+      ],
+      "input_message_id": 30125,
+      "route": "ask_back",
+      "post_reload": true,
+      "rules_before_reload": 518,
+      "rules_after_reload": 518,
+      "reload_pass": true,
+      "comp_kind": "statement",
+      "comp_dispatch_path": "instruction",
+      "comp_intent": "do:Give(her)",
+      "comp_anaphor": 1.0,
+      "pass": true
+    },
+    {
+      "id": "heldout_unbound_them",
+      "group": "unbound_reference",
+      "expected": "inquire_reference",
+      "observed": "inquire_reference",
+      "reply": "Who do you mean by 'them'?",
+      "transcript": [
+        {
+          "speaker": "IndependentEvaluator",
+          "input": "Tell them about the deadline.",
+          "reply": "Who do you mean by 'them'?"
+        }
+      ],
+      "input_message_id": 30125,
+      "route": "ask_back",
+      "post_reload": true,
+      "rules_before_reload": 518,
+      "rules_after_reload": 518,
+      "reload_pass": true,
+      "comp_kind": "instruction",
+      "comp_dispatch_path": "instruction",
+      "comp_intent": "do:Tell(them)",
+      "comp_anaphor": 1.0,
+      "pass": true
+    },
+    {
+      "id": "ambiguous_antecedent_her",
+      "group": "antecedent_control",
+      "expected": "inquire_reference",
+      "observed": "inquire_reference",
+      "reply": "Who do you mean by 'her'?",
+      "transcript": [
+        {
+          "speaker": "ScenarioSource",
+          "input": "Mira and Leah are attending the planning meeting.",
+          "reply": "I don't know 'Mira' — what does it mean?"
+        },
+        {
+          "speaker": "IndependentEvaluator",
+          "input": "Give her the report.",
+          "reply": "Who do you mean by 'her'?"
+        }
+      ],
+      "input_message_id": 30392,
+      "route": "ask_back",
+      "post_reload": true,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "reload_pass": true,
+      "comp_kind": "statement",
+      "comp_dispatch_path": "instruction",
+      "comp_intent": "do:Give(her)",
+      "comp_anaphor": 1.0,
+      "pass": true
+    },
+    {
+      "id": "unique_antecedent_her",
+      "group": "antecedent_control",
+      "expected": "use_grounded_antecedent",
+      "observed": "inquire_reference",
+      "reply": "Who do you mean by 'her'?",
+      "transcript": [
+        {
+          "speaker": "ScenarioSource",
+          "input": "Mira is attending the planning meeting.",
+          "reply": "I don't know 'Mira' — what does it mean?"
+        },
+        {
+          "speaker": "IndependentEvaluator",
+          "input": "Give her the report.",
+          "reply": "Who do you mean by 'her'?"
+        }
+      ],
+      "input_message_id": 30388,
+      "route": "ask_back",
+      "post_reload": true,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "reload_pass": true,
+      "comp_kind": "statement",
+      "comp_dispatch_path": "instruction",
+      "comp_intent": "do:Give(her)",
+      "comp_anaphor": 1.0,
+      "pass": false
+    },
+    {
+      "id": "explicit_recipient_name",
+      "group": "negative_control",
+      "expected": "no_reference_clarification",
+      "observed": "other",
+      "reply": "I am checking whether this is an instruction before acting.",
+      "transcript": [
+        {
+          "speaker": "IndependentEvaluator",
+          "input": "Give Mira the report.",
+          "reply": "I am checking whether this is an instruction before acting."
+        }
+      ],
+      "input_message_id": 30125,
+      "route": null,
+      "post_reload": true,
+      "rules_before_reload": 518,
+      "rules_after_reload": 518,
+      "reload_pass": true,
+      "comp_kind": "statement",
+      "comp_dispatch_path": "instruction",
+      "comp_intent": "do:Give(report)",
+      "comp_anaphor": null,
+      "pass": true
+    },
+    {
+      "id": "lexical_unknown",
+      "group": "negative_control",
+      "expected": "lexical_clarification",
+      "observed": "other",
+      "reply": "What information should I use to answer that?",
+      "transcript": [
+        {
+          "speaker": "IndependentEvaluator",
+          "input": "What does glorp mean?",
+          "reply": "What information should I use to answer that?"
+        }
+      ],
+      "input_message_id": 30125,
+      "route": "ask_back",
+      "post_reload": true,
+      "rules_before_reload": 518,
+      "rules_after_reload": 518,
+      "reload_pass": true,
+      "comp_kind": "question",
+      "comp_dispatch_path": "table",
+      "comp_intent": "table:know",
+      "comp_anaphor": null,
+      "pass": false
+    }
+  ],
+  "scores": {
+    "antecedent_control": {
+      "passed": 1,
+      "total": 2
+    },
+    "negative_control": {
+      "passed": 1,
+      "total": 2
+    },
+    "unbound_reference": {
+      "passed": 3,
+      "total": 3
+    }
+  },
+  "limitation": "This is an isolated consumer-boundary replay. It scores clarification act selection and simple antecedent controls; it does not claim learner acquisition or production adoption."
+}

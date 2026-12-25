@@ -1,0 +1,337 @@
+{
+  "schema": "qwen_persistent_thinks_transfer_experiment.v1",
+  "status": "completed",
+  "passed": true,
+  "qwen_connected_during_evaluation": false,
+  "local_teacher_graph_flag_disabled_in_all_evaluation_arms": true,
+  "runner_sha256": "e5a773b798e767c685a0634be87238cf7e6b4e16b92402f0d1f169e8b77e47d6",
+  "code_hashes": {
+    "persistent_conversation": "c27dbe71f6ab06e24b2bd5fa2dd4e6712d8601b71599840e7621258f04771221",
+    "dialogue_relation_learning": "20f242dfc4391327ceb4b8046d205cf206453791032b939f9c852dc39f4d8d57",
+    "world_adapter": "7153e71cc0f765067781e9fe3f305a0ee7b9fd950e3240433fa059b74b076677"
+  },
+  "frozen_manifest": "data/curricula/qwen_persistent_thinks_transfer_v1.json",
+  "frozen_manifest_sha256": "d1bea39bf54c935c97ee8a8eb6d4fa898ccab08ee0de27f0c6f8f4c7f4b0194f",
+  "teacher_response": {
+    "file": "evaluation/reports/qwen_persistent_thinks_teacher_20261217.json",
+    "sha256": "230b69f23d10c14e8acb6a028677d84e730b946294b8d9f85717274392119f05",
+    "finish_reason": "length",
+    "teacher_output_was_truncated": true,
+    "complete_example_objects_extracted": 2,
+    "extraction_policy": "Only independently decodable complete example objects were retained from the token-limited response; incomplete negative-control prose was not used as training data."
+  },
+  "training_input_checkpoint": "evaluation/reports/qwen_persistent_conversation_station_continuation_20261217.save",
+  "training_input_sha256": "74b511464024830a5937ce1fdaee4867692153d91914eed1d633326d4af6d43c",
+  "source_dialogue_report": "evaluation/reports/qwen_persistent_conversation_station_continuation_20261217.json",
+  "source_dialogue_report_sha256": "444b5bbb4937bc53ca921c8527b15b31b6d9b8730d4e0bace71e417ff1589a61",
+  "source_dialogue_failure": {
+    "message_id": 42982,
+    "utterance": "Actually, my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out.",
+    "reply": "ERROR: no communicative response could be generated.",
+    "linked_to_correction_node_id": 44792
+  },
+  "pre_correction_prediction": {
+    "stance": "assertion",
+    "reason": null,
+    "frames": [
+      {
+        "kind": "assertion",
+        "commitment": "assertion",
+        "source": "speaker",
+        "surface": "Mira thinks the library branch opens in spring."
+      }
+    ]
+  },
+  "teacher_examples": [
+    {
+      "construction": "PARTICIPANT_THINKS",
+      "proposition": "the restaurant on Fifth Street has gone downhill",
+      "assertion": "The restaurant on Fifth Street has gone downhill.",
+      "wrapped": "Nadia thinks the restaurant on Fifth Street has gone downhill.",
+      "commitment": "belief",
+      "source": "Nadia",
+      "explanation": "In the plain assertion, the speaker commits to the restaurant's decline as fact. In the wrapped version, the speaker only reports that Nadia holds this belief; the restaurant's actual condition is left open. The speaker might agree, disagree, or remain neutral — the grammar encodes none of these stances.",
+      "semantic_effect": {}
+    },
+    {
+      "construction": "PARTICIPANT_THINKS",
+      "proposition": "the deadline for the grant application has been extended",
+      "assertion": "The deadline for the grant application has been extended.",
+      "wrapped": "Omar thinks the deadline for the grant application has been extended.",
+      "commitment": "belief",
+      "source": "Omar",
+      "explanation": "The plain assertion presents the extension as established fact with the speaker as its source. The wrapped version attributes the belief to Omar only; the speaker does not confirm whether the extension actually happened. Omar could be mistaken, misinformed, or correct — the construction suspends verification.",
+      "semantic_effect": {}
+    }
+  ],
+  "acquisition": {
+    "demonstrations": 2,
+    "retained_forms": 1,
+    "correction_node_id": 44792,
+    "corrected_prediction_id": 44788
+  },
+  "construction": {
+    "prefix_tokens_json": "[\"nadia\", \"thinks\"]",
+    "supporting_proposition_count": 2,
+    "teacher_source": "Qwen4-35B-A3B",
+    "schema": "learned_proposition_commitment_construction.v1",
+    "commitment_source": "Nadia",
+    "family": "outer_proposition_scope",
+    "construction_key": "PARTICIPANT_THINKS",
+    "commitment": "belief",
+    "suffix_tokens_json": "[]",
+    "source_call_id": "qwen_persistent_thinks_teacher_20261217_partial_examples",
+    "status": "retained",
+    "semantic_effect_json": "{}",
+    "confidence": 0.7,
+    "commitment_source_anchor": "participant_slot"
+  },
+  "full_rule_reload": {
+    "rules_before_save": 569,
+    "rules_after_reload": 569,
+    "checkpoint": "evaluation/reports/qwen_persistent_thinks_transfer_20261217-scope-audit-v4.save",
+    "checkpoint_sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+  },
+  "cross_dialogue_transfer": {
+    "new_holder": "Mira",
+    "new_content": "Mira thinks the library branch opens in spring.",
+    "post_reload_query": "What does Mira think?",
+    "answer": "The conversation records Mira believing that the library branch opens in spring. This is an attributed view, not independent confirmation.",
+    "answer_route": "persistent_conversation_graph",
+    "proposition_count": 2,
+    "propositions": [
+      {
+        "argument_roles": "[\"content\"]",
+        "evidence_id": "conversation:cross_dialogue_transfer:44794:0:1",
+        "polarity": "affirmed",
+        "predicate": "asserted_clause",
+        "commitment_status": "uncommitted",
+        "schema": "structured_proposition.v1",
+        "session_id": "cross_dialogue_transfer",
+        "source_message_id": 44794,
+        "clause_index": 0,
+        "frame_index": 1,
+        "frame_kind": "assertion",
+        "commitment": "assertion",
+        "holder": "ScenarioSource",
+        "content_surface": "the library branch opens in spring",
+        "coordination": "",
+        "stance": "belief",
+        "epistemic_status": "attributed_not_verified",
+        "semantic_effect_json": "{}",
+        "source_binding": "",
+        "source_resolution": ""
+      },
+      {
+        "argument_roles": "[\"content\",\"holder\"]",
+        "evidence_id": "conversation:cross_dialogue_transfer:44794:0:0",
+        "polarity": "affirmed",
+        "predicate": "attitude:belief",
+        "commitment_status": "uncommitted",
+        "schema": "structured_proposition.v1",
+        "session_id": "cross_dialogue_transfer",
+        "source_message_id": 44794,
+        "clause_index": 0,
+        "frame_index": 0,
+        "frame_kind": "learned_commitment",
+        "commitment": "belief",
+        "holder": "Mira",
+        "content_surface": "Mira thinks the library branch opens in spring.",
+        "coordination": "",
+        "stance": "belief",
+        "epistemic_status": "attributed_not_verified",
+        "semantic_effect_json": "{}",
+        "source_binding": "",
+        "source_resolution": ""
+      }
+    ],
+    "attributed_only": true,
+    "passed": true
+  },
+  "original_failure_retest": {
+    "utterance": "Actually, my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out.",
+    "first_reply": "I read that as Jordan believes that we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out. This records an attributed view, not independent confirmation. I can't match it to an earlier statement from this speaker. Which earlier claim should I revise?",
+    "first_reply_is_error": false,
+    "persistent_proposition_count": 3,
+    "capture_status": "partial_attributed_scope",
+    "learned_holder_frame": {
+      "kind": "learned_commitment",
+      "construction": "PARTICIPANT_THINKS",
+      "commitment": "belief",
+      "polarity": "affirmed",
+      "source": "Jordan",
+      "holder_role": "provisional_discourse_participant",
+      "surface": "my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out.",
+      "teacher_source": "Qwen4-35B-A3B",
+      "semantic_effect": {}
+    },
+    "opaque_scope_retained_without_causal_edge": true,
+    "unresolved_scope_operator": "causal",
+    "post_interruption_reload_query": "What does Jordan think?",
+    "post_interruption_reload_answer": "The conversation records Jordan believing that we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out. This is an attributed view, not independent confirmation.",
+    "answer_route": "persistent_conversation_graph",
+    "answer_evidence_source_message_ids": [
+      44794
+    ],
+    "answer_evidence_is_source_linked": true,
+    "answer_preserves_holder": true,
+    "answer_preserves_claim_content": true,
+    "answer_preserves_attribution": true,
+    "claim_survives_reload": true
+  },
+  "controls": [
+    {
+      "case_id": "heldout_new_holder_new_content",
+      "control": "positive_transfer",
+      "prediction": {
+        "stance": "belief",
+        "reason": null,
+        "frames": [
+          {
+            "kind": "learned_commitment",
+            "construction": "PARTICIPANT_THINKS",
+            "commitment": "belief",
+            "polarity": "affirmed",
+            "source": "Mira",
+            "holder_role": "provisional_discourse_participant",
+            "surface": "Mira thinks that the library branch opens in spring.",
+            "teacher_source": "Qwen4-35B-A3B",
+            "semantic_effect": {}
+          },
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "the library branch opens in spring"
+          }
+        ]
+      },
+      "reply": "I read this as Mira believing that the library branch opens in spring; that records the holder's view, not independent confirmation. Is that right?",
+      "persistent_proposition_count": 2,
+      "pass": true
+    },
+    {
+      "case_id": "negative_plain_assertion",
+      "control": "no_operator",
+      "prediction": {
+        "stance": "assertion",
+        "reason": null,
+        "frames": [
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "The library branch opens in spring."
+          }
+        ]
+      },
+      "reply": "understood",
+      "persistent_proposition_count": 1,
+      "pass": true
+    },
+    {
+      "case_id": "negative_doubt_operator",
+      "control": "different_operator",
+      "prediction": {
+        "stance": "uncertainty",
+        "reason": null,
+        "frames": [
+          {
+            "kind": "learned_commitment",
+            "construction": "UNCERTAIN_DOUBT",
+            "commitment": "uncertainty",
+            "polarity": "affirmed",
+            "source": "Mira",
+            "holder_role": "provisional_discourse_participant",
+            "surface": "Mira doubts that the library branch opens in spring.",
+            "teacher_source": "qwen4-35b-a3b",
+            "semantic_effect": {}
+          },
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "the library branch opens in spring"
+          }
+        ]
+      },
+      "reply": "I read this as Mira doubting that the library branch opens in spring; that doesn't establish the opposite claim. Is that the intended reading?",
+      "persistent_proposition_count": 2,
+      "pass": true
+    },
+    {
+      "case_id": "negative_denied_thought",
+      "control": "negated_operator_scope",
+      "prediction": {
+        "stance": "negated_attitude",
+        "reason": null,
+        "frames": [
+          {
+            "kind": "learned_commitment",
+            "construction": "PARTICIPANT_THINKS",
+            "commitment": "belief",
+            "polarity": "negated",
+            "source": "Mira",
+            "holder_role": "provisional_discourse_participant",
+            "surface": "Mira does not think that the library branch opens in spring.",
+            "teacher_source": "Qwen4-35B-A3B",
+            "semantic_effect": {}
+          },
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "the library branch opens in spring"
+          }
+        ]
+      },
+      "reply": "The conversation records Mira as not believing that the library branch opens in spring. That does not mean Mira believes the opposite; the underlying claim remains unverified. Is that right?",
+      "persistent_proposition_count": 2,
+      "pass": true
+    },
+    {
+      "case_id": "positive_second_transfer",
+      "control": "new_holder_new_content",
+      "prediction": {
+        "stance": "belief",
+        "reason": null,
+        "frames": [
+          {
+            "kind": "learned_commitment",
+            "construction": "PARTICIPANT_THINKS",
+            "commitment": "belief",
+            "polarity": "affirmed",
+            "source": "Tomas",
+            "holder_role": "provisional_discourse_participant",
+            "surface": "Tomas thinks the community workshop starts at noon.",
+            "teacher_source": "Qwen4-35B-A3B",
+            "semantic_effect": {}
+          },
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "the community workshop starts at noon"
+          }
+        ]
+      },
+      "reply": "I read this as Tomas believing that the community workshop starts at noon; that records the holder's view, not independent confirmation. Is that right?",
+      "persistent_proposition_count": 2,
+      "pass": true
+    }
+  ],
+  "control_scores": {
+    "passed": 5,
+    "total": 5
+  },
+  "counterfactuals": {
+    "no_teaching_has_match": false,
+    "one_example_retained_forms": 0,
+    "consolidation_disabled_has_match": false,
+    "withdrawn_has_match": false,
+    "restored_has_match": true
+  },
+  "elapsed_seconds": 30.862,
+  "rerun_command": "env PYTHONPATH=/home/matt/ozma/ocelot/runners/dsl/python:/home/matt/ozma/ocelot /usr/bin/python /home/matt/ozma/ocelot/scripts/qwen_persistent_thinks_transfer.py --teacher-response evaluation/reports/qwen_persistent_thinks_teacher_20261217.json --checkpoint-in evaluation/reports/qwen_persistent_conversation_station_continuation_20261217.save --manifest data/curricula/qwen_persistent_thinks_transfer_v1.json --report evaluation/reports/qwen_persistent_thinks_transfer_20261217-scope-audit-v4-rerun.json --checkpoint-out evaluation/reports/qwen_persistent_thinks_transfer_20261217-scope-audit-v4-rerun.save --source-retest-checkpoint evaluation/reports/qwen_persistent_thinks_transfer_20261217-scope-audit-v4-source-rerun.save",
+  "interpretation_limit": "This is one Qwen-taught participant-belief operation from a partial teacher response whose two complete example objects were validated. It does not prove general conversational growth or solve the broader held-out failures."
+}

@@ -1,0 +1,452 @@
+{
+  "blocked_python_io": [],
+  "cases": {
+    "bare_noun_reasoning": {
+      "deltas": {
+        "HostAction": [],
+        "LearnedInstructionConstruction": [],
+        "LessonCandidate": [],
+        "LessonReplay": [],
+        "SelfConcern": [
+          216041
+        ],
+        "TeacherEvidence": [],
+        "TeacherRequest": []
+      },
+      "message": {
+        "comp_action_target_candidates_json": "[{\"nominal_rank\":1,\"order\":1,\"pos\":\"noun\",\"role\":\"content\",\"selected\":1,\"structural_role\":\"nominal\",\"surface\":\"reasoning\",\"surface_lower\":\"reasoning\"}]",
+        "comp_content": "reasoning",
+        "comp_dispatch_path": "instruction",
+        "comp_intent": "do:Improve(reasoning)",
+        "comp_object_surface": "reasoning",
+        "comp_predicate": "improve",
+        "comp_referent_status": null,
+        "comp_repair_evidence": null
+      },
+      "mid": 216024,
+      "new_self_concerns": [
+        {
+          "content": "reasoning",
+          "id": 216041,
+          "kind": "self_improvement",
+          "source": "conversation",
+          "status": "noted"
+        }
+      ],
+      "prediction": {
+        "action_target_alternatives": null,
+        "action_target_candidates": [
+          {
+            "nominal_rank": 1,
+            "order": 1,
+            "pos": "noun",
+            "role": "content",
+            "selected": 1,
+            "structural_role": "nominal",
+            "surface": "reasoning",
+            "surface_lower": "reasoning"
+          }
+        ],
+        "intent": "do:Improve(reasoning)",
+        "object": "reasoning",
+        "path": "instruction",
+        "predicate": "Improve",
+        "referent_status": null,
+        "repair_evidence": null,
+        "target": null
+      },
+      "released": "I understand -- you'd like me to improve 'reasoning'. I've filed it as a self-concern to work on. I won't change myself without review.",
+      "text": "Improve reasoning."
+    },
+    "correction_39012": {
+      "deltas": {
+        "HostAction": [],
+        "LearnedInstructionConstruction": [],
+        "LessonCandidate": [],
+        "LessonReplay": [],
+        "SelfConcern": [
+          215962
+        ],
+        "TeacherEvidence": [],
+        "TeacherRequest": []
+      },
+      "message": {
+        "comp_action_target_candidates_json": "[{\"nominal_rank\":0,\"order\":1,\"pos\":\"pronoun\",\"role\":\"function\",\"selected\":0,\"structural_role\":\"pronominal_reference\",\"surface\":\"your\",\"surface_lower\":\"your\"},{\"nominal_rank\":1,\"order\":2,\"pos\":\"noun\",\"role\":\"content\",\"selected\":0,\"structural_role\":\"nominal\",\"surface\":\"instruction\",\"surface_lower\":\"instruction\"},{\"nominal_rank\":2,\"order\":3,\"pos\":\"noun\",\"role\":\"content\",\"selected\":1,\"structural_role\":\"nominal\",\"surface\":\"understanding\",\"surface_lower\":\"understanding\"},{\"nominal_rank\":3,\"order\":18,\"pos\":\"noun\",\"role\":\"content\",\"selected\":0,\"structural_role\":\"nominal\",\"surface\":\"request\",\"surface_lower\":\"request\"},{\"nominal_rank\":4,\"order\":23,\"pos\":\"noun\",\"role\":\"content\",\"selected\":0,\"structural_role\":\"nominal\",\"surface\":\"target\",\"surface_lower\":\"target\"},{\"nominal_rank\":5,\"order\":26,\"pos\":\"noun\",\"role\":\"content\",\"selected\":0,\"structural_role\":\"nominal\",\"surface\":\"concerns\",\"surface_lower\":\"concerns\"},{\"nominal_rank\":0,\"order\":29,\"pos\":\"pronoun\",\"role\":\"function\",\"selected\":0,\"structural_role\":\"pronominal_reference\",\"surface\":\"it\",\"surface_lower\":\"it\"},{\"nominal_rank\":6,\"order\":38,\"pos\":\"noun\",\"role\":\"content\",\"selected\":0,\"structural_role\":\"nominal\",\"surface\":\"concern\",\"surface_lower\":\"concern\"},{\"nominal_rank\":0,\"order\":42,\"pos\":\"pronoun\",\"role\":\"function\",\"selected\":0,\"structural_role\":\"pronominal_reference\",\"surface\":\"your\",\"surface_lower\":\"your\"},{\"nominal_rank\":7,\"order\":46,\"pos\":\"noun\",\"role\":\"content\",\"selected\":0,\"structural_role\":\"nominal\",\"surface\":\"teacher\",\"surface_lower\":\"teacher\"},{\"nominal_rank\":8,\"order\":47,\"pos\":\"noun\",\"role\":\"content\",\"selected\":0,\"structural_role\":\"nominal\",\"surface\":\"path\",\"surface_lower\":\"path\"},{\"nominal_rank\":9,\"order\":50,\"pos\":\"noun\",\"role\":\"content\",\"selected\":0,\"structural_role\":\"nominal\",\"surface\":\"claim\",\"surface_lower\":\"claim\"},{\"nominal_rank\":0,\"order\":51,\"pos\":\"pronoun\",\"role\":\"function\",\"selected\":0,\"structural_role\":\"pronominal_reference\",\"surface\":\"it\",\"surface_lower\":\"it\"}]",
+        "comp_content": "instruction understanding",
+        "comp_dispatch_path": "instruction",
+        "comp_intent": "do:Improve(instruction understanding)",
+        "comp_object_surface": "your instruction understanding",
+        "comp_predicate": "improve",
+        "comp_referent_status": null,
+        "comp_repair_evidence": null
+      },
+      "mid": 215894,
+      "new_self_concerns": [
+        {
+          "content": "instruction understanding",
+          "id": 215962,
+          "kind": "self_improvement",
+          "source": "conversation",
+          "status": "noted"
+        }
+      ],
+      "prediction": {
+        "action_target_alternatives": null,
+        "action_target_candidates": [
+          {
+            "nominal_rank": 0,
+            "order": 1,
+            "pos": "pronoun",
+            "role": "function",
+            "selected": 0,
+            "structural_role": "pronominal_reference",
+            "surface": "your",
+            "surface_lower": "your"
+          },
+          {
+            "nominal_rank": 1,
+            "order": 2,
+            "pos": "noun",
+            "role": "content",
+            "selected": 0,
+            "structural_role": "nominal",
+            "surface": "instruction",
+            "surface_lower": "instruction"
+          },
+          {
+            "nominal_rank": 2,
+            "order": 3,
+            "pos": "noun",
+            "role": "content",
+            "selected": 1,
+            "structural_role": "nominal",
+            "surface": "understanding",
+            "surface_lower": "understanding"
+          },
+          {
+            "nominal_rank": 3,
+            "order": 18,
+            "pos": "noun",
+            "role": "content",
+            "selected": 0,
+            "structural_role": "nominal",
+            "surface": "request",
+            "surface_lower": "request"
+          },
+          {
+            "nominal_rank": 4,
+            "order": 23,
+            "pos": "noun",
+            "role": "content",
+            "selected": 0,
+            "structural_role": "nominal",
+            "surface": "target",
+            "surface_lower": "target"
+          },
+          {
+            "nominal_rank": 5,
+            "order": 26,
+            "pos": "noun",
+            "role": "content",
+            "selected": 0,
+            "structural_role": "nominal",
+            "surface": "concerns",
+            "surface_lower": "concerns"
+          },
+          {
+            "nominal_rank": 0,
+            "order": 29,
+            "pos": "pronoun",
+            "role": "function",
+            "selected": 0,
+            "structural_role": "pronominal_reference",
+            "surface": "it",
+            "surface_lower": "it"
+          },
+          {
+            "nominal_rank": 6,
+            "order": 38,
+            "pos": "noun",
+            "role": "content",
+            "selected": 0,
+            "structural_role": "nominal",
+            "surface": "concern",
+            "surface_lower": "concern"
+          },
+          {
+            "nominal_rank": 0,
+            "order": 42,
+            "pos": "pronoun",
+            "role": "function",
+            "selected": 0,
+            "structural_role": "pronominal_reference",
+            "surface": "your",
+            "surface_lower": "your"
+          },
+          {
+            "nominal_rank": 7,
+            "order": 46,
+            "pos": "noun",
+            "role": "content",
+            "selected": 0,
+            "structural_role": "nominal",
+            "surface": "teacher",
+            "surface_lower": "teacher"
+          },
+          {
+            "nominal_rank": 8,
+            "order": 47,
+            "pos": "noun",
+            "role": "content",
+            "selected": 0,
+            "structural_role": "nominal",
+            "surface": "path",
+            "surface_lower": "path"
+          },
+          {
+            "nominal_rank": 9,
+            "order": 50,
+            "pos": "noun",
+            "role": "content",
+            "selected": 0,
+            "structural_role": "nominal",
+            "surface": "claim",
+            "surface_lower": "claim"
+          },
+          {
+            "nominal_rank": 0,
+            "order": 51,
+            "pos": "pronoun",
+            "role": "function",
+            "selected": 0,
+            "structural_role": "pronominal_reference",
+            "surface": "it",
+            "surface_lower": "it"
+          }
+        ],
+        "intent": "do:Improve(instruction understanding)",
+        "object": "instruction understanding",
+        "path": "instruction",
+        "predicate": "Improve",
+        "referent_status": null,
+        "repair_evidence": null,
+        "target": null
+      },
+      "released": "I understand -- you'd like me to improve 'instruction understanding'. I've filed it as a self-concern to work on. I won't change myself without review.",
+      "text": "Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed."
+    },
+    "improve_your_reasoning": {
+      "deltas": {
+        "HostAction": [],
+        "LearnedInstructionConstruction": [],
+        "LessonCandidate": [],
+        "LessonReplay": [],
+        "SelfConcern": [
+          216003
+        ],
+        "TeacherEvidence": [],
+        "TeacherRequest": []
+      },
+      "message": {
+        "comp_action_target_candidates_json": "[{\"nominal_rank\":0,\"order\":1,\"pos\":\"pronoun\",\"role\":\"function\",\"selected\":0,\"structural_role\":\"pronominal_reference\",\"surface\":\"your\",\"surface_lower\":\"your\"},{\"nominal_rank\":1,\"order\":2,\"pos\":\"noun\",\"role\":\"content\",\"selected\":1,\"structural_role\":\"nominal\",\"surface\":\"reasoning\",\"surface_lower\":\"reasoning\"}]",
+        "comp_content": "reasoning",
+        "comp_dispatch_path": "instruction",
+        "comp_intent": "do:Improve(reasoning)",
+        "comp_object_surface": "your reasoning",
+        "comp_predicate": "improve",
+        "comp_referent_status": null,
+        "comp_repair_evidence": null
+      },
+      "mid": 215984,
+      "new_self_concerns": [
+        {
+          "content": "reasoning",
+          "id": 216003,
+          "kind": "self_improvement",
+          "source": "conversation",
+          "status": "noted"
+        }
+      ],
+      "prediction": {
+        "action_target_alternatives": null,
+        "action_target_candidates": [
+          {
+            "nominal_rank": 0,
+            "order": 1,
+            "pos": "pronoun",
+            "role": "function",
+            "selected": 0,
+            "structural_role": "pronominal_reference",
+            "surface": "your",
+            "surface_lower": "your"
+          },
+          {
+            "nominal_rank": 1,
+            "order": 2,
+            "pos": "noun",
+            "role": "content",
+            "selected": 1,
+            "structural_role": "nominal",
+            "surface": "reasoning",
+            "surface_lower": "reasoning"
+          }
+        ],
+        "intent": "do:Improve(reasoning)",
+        "object": "reasoning",
+        "path": "instruction",
+        "predicate": "Improve",
+        "referent_status": null,
+        "repair_evidence": null,
+        "target": null
+      },
+      "released": "I understand -- you'd like me to improve 'reasoning'. I've filed it as a self-concern to work on. I won't change myself without review.",
+      "text": "Improve your reasoning."
+    },
+    "original_38638_request": {
+      "deltas": {
+        "HostAction": [],
+        "LearnedInstructionConstruction": [],
+        "LessonCandidate": [],
+        "LessonReplay": [],
+        "SelfConcern": [],
+        "TeacherEvidence": [],
+        "TeacherRequest": []
+      },
+      "message": {
+        "comp_action_target_candidates_json": null,
+        "comp_content": "",
+        "comp_dispatch_path": "satisfiable",
+        "comp_intent": "satisfiable:self_curriculum",
+        "comp_object_surface": "",
+        "comp_predicate": null,
+        "comp_referent_status": null,
+        "comp_repair_evidence": null
+      },
+      "mid": 215743,
+      "new_self_concerns": [],
+      "prediction": {
+        "action_target_alternatives": null,
+        "action_target_candidates": null,
+        "intent": "satisfiable:self_curriculum",
+        "object": null,
+        "path": "satisfiable",
+        "predicate": null,
+        "referent_status": null,
+        "repair_evidence": null,
+        "target": "self_curriculum"
+      },
+      "released": "I checked my unresolved conversation concerns, but none is eligible for a bulk curriculum request. I have not claimed a new capability.",
+      "text": "Choose one useful next capability to grow from your retained graph, beyond the tie-aware max-selection code and after-clause drill. Inspect your unresolved concerns and recent failures, decide whether local Qwen can help, and if so create a bounded request through your existing graph-owned TeacherRequest and replay/adoption path. Do not invent evidence, repeat a mastered exercise, or claim growth from a proposal alone."
+    }
+  },
+  "checkpoint": "evaluation/reports/qwen_persistent_post_wordplay_cycle_20261218.save",
+  "checkpoint_sha256": "0fa4482098494d7572bf872d32ac2f554ad4450bf228eb2afa95e1c18d8fd2cd",
+  "checks": {
+    "38638_distinct_from_39012": true,
+    "39012_actual_self_concern": true,
+    "39012_target_not_pronoun": true,
+    "bare_noun_preserved": true,
+    "candidates_preserved": true,
+    "no_new_teacher_or_host_records": true,
+    "possessive_reply_and_concern": true
+  },
+  "cost": {
+    "blocked_python_io_attempts": 0,
+    "model_calls": 0,
+    "qwen_tokens": 0,
+    "wall_seconds": 19.638
+  },
+  "isolated_copy": true,
+  "model_calls": 0,
+  "original_lineage": {
+    "38638": {
+      "about_message_concerns": [
+        {
+          "content": "The request asked Jabberwock to select one growth target from its own unresolved concerns. It routed the leading 'choose' as wordplay, requested dictionary instruction-head classification, and produced no communicative response. Improve instruction understanding so a self-curriculum request preserves that intent and reaches a graph-owned learning faculty; do not claim a lesson from a teacher proposal.",
+          "id": 39111,
+          "kind": "reply_fix",
+          "source": "human_feedback",
+          "status": "promoted",
+          "type": "SelfConcern"
+        },
+        {
+          "content": "",
+          "id": 39113,
+          "kind": "reply_fix",
+          "source": "conversation_promoted",
+          "status": "processed",
+          "type": "StandingConcern"
+        }
+      ],
+      "comp_content": "Choose one useful next capability to grow from your retained graph, beyond the tie-aware max-selection code and after-clause drill. Inspect your unresolved concerns and recent failures, decide whether local Qwen can help, and if so create a bounded request through your existing graph-owned TeacherRequest and replay/adoption path. Do not invent evidence, repeat a mastered exercise, or claim growth from a proposal alone.",
+      "comp_dispatch_path": "instruction",
+      "comp_intent": "wordplay:capability",
+      "comp_predicate": "choose",
+      "id": 38638,
+      "interpretation": {
+        "dispatch_path": "wordplay",
+        "id": 38729,
+        "intent": "wordplay:capability",
+        "kind": "statement",
+        "kind_conflict": 1,
+        "type": "CommunicationInterpretation"
+      },
+      "text": "Choose one useful next capability to grow from your retained graph, beyond the tie-aware max-selection code and after-clause drill. Inspect your unresolved concerns and recent failures, decide whether local Qwen can help, and if so create a bounded request through your existing graph-owned TeacherRequest and replay/adoption path. Do not invent evidence, repeat a mastered exercise, or claim growth from a proposal alone.",
+      "type": "Message"
+    },
+    "39012": {
+      "about_message_concerns": [
+        {
+          "content": "Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+          "id": 39107,
+          "kind": "self_improvement",
+          "source": "conversation",
+          "status": "noted",
+          "type": "SelfConcern"
+        }
+      ],
+      "comp_content": "Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+      "comp_dispatch_path": "instruction",
+      "comp_intent": "wordplay:recognize",
+      "comp_predicate": "improve",
+      "id": 39012,
+      "interpretation": {
+        "dispatch_path": "wordplay",
+        "id": 39081,
+        "intent": "wordplay:recognize",
+        "kind": "statement",
+        "kind_conflict": 1,
+        "type": "CommunicationInterpretation"
+      },
+      "text": "Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+      "type": "Message"
+    }
+  },
+  "qwen_teacher_calls": 0,
+  "rules": {
+    "local_rules": [
+      "clarify_ambiguous_self_improvement_target",
+      "ll_adopt_local_target_binding_after_replay",
+      "ll_apply_learned_target_binding",
+      "ll_classify_ambiguous_observation",
+      "ll_classify_consistent_nominal_observation",
+      "ll_classify_discrepant_function_observation",
+      "ll_link_local_correction",
+      "ll_originate_local_target_binding_lesson",
+      "ll_record_local_replay_failed",
+      "ll_record_local_replay_passed"
+    ],
+    "total": 1171
+  },
+  "schema": "ocelot_phase_a_verify.v1",
+  "sources": {
+    "domains/comprehend_text.py": "e0111ccd6a1269f4adbde7bacd3b6d012baf9b3b1d4b1d10b5d46ec5a28a29f3",
+    "domains/conversation_action.py": "4d668947f3d783738b5fd7dbebc8692a4b08d340362152586de428a9b1c9e8e0",
+    "domains/local_lesson_learning.py": "9eaf964b42b7ef3558e00b273947926f204af06d31273cb9fe2ca82841c11d49",
+    "runners/dsl/python/substrate_rs/_native.abi3.so": "39e231ca4622cef957031a13995d3241d7cc97a3dd449954035642ac4d4a56f4",
+    "seeds/conversation_self_concern.json": "05f0fc69db2e3cba27fde994564ec22c9a6e50ead995c5cac7202767b817b8e5",
+    "seeds/local_lesson_learning.json": "90bc848c371a6342105ae99583b60a53e02d61585038b1f8edfb533d61474925",
+    "substrate/world_adapter.py": "912319ecf78ace3b75953395539f79963c821b3e8425a434434e770b3e5892ff"
+  },
+  "teacher_disconnected": true
+}

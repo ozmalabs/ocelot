@@ -1,0 +1,1036 @@
+{
+  "schema": "qwen_adaptive_conversation_stage.v1",
+  "started_at": "2026-12-16T00:03:15.755598+00:00",
+  "model": "qwen4-35b-a3b",
+  "model_calls": 10,
+  "qwen_connected": true,
+  "generation_budget": 30,
+  "matched_mixed_fact_order": {
+    "passed": true,
+    "cases": [
+      {
+        "trained_meaning": "capacity",
+        "trained_relation": "capacity:guest",
+        "fact_order": "guests_then_doors",
+        "facts": [
+          "Zeta holds seven guests.",
+          "Zeta has three doors."
+        ],
+        "fact_replies": [
+          {
+            "input": "Zeta holds seven guests.",
+            "reply": "I don't know 'Zeta' — what does it mean?"
+          },
+          {
+            "input": "Zeta has three doors.",
+            "reply": "I don't know 'Zeta' — what does it mean?"
+          }
+        ],
+        "query": "What is Zeta's glim?",
+        "expected_reply": "7 guests.",
+        "reply": "7 guests.",
+        "selected_plans": [
+          {
+            "attrs": {
+              "unit": "guest",
+              "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+              "relation_key": "capacity:guest",
+              "observation_status": "not_observed",
+              "alias": "glim",
+              "quantity": 7.0,
+              "status": "selected",
+              "uncertainty": 0.3333333333333333
+            },
+            "evidence": [
+              {
+                "parser_predicate": "holds",
+                "source_message_id": 30590,
+                "schema": "dialogue_relation_evidence.v1",
+                "entity_key": "zeta",
+                "observation_status": "not_observed",
+                "interpretation_id": 30631,
+                "quantity": 7.0,
+                "source_speaker": "Evaluator",
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "uncertainty": 0.5,
+                "evidence_kind": "quantity_fact",
+                "provenance_kind": "parsed_attributed_statement",
+                "relation_key": "capacity:guest",
+                "status": "provisional",
+                "alias": "",
+                "unit": "guest"
+              }
+            ],
+            "mapping": {
+              "schema": "grounded_dialogue_relation_mapping.v1",
+              "induction_basis": "two_distinct_replayed_attributed_examples",
+              "relation_key": "capacity:guest",
+              "observation_status": "not_observed",
+              "alias": "glim",
+              "distinct_source_count": 2.0,
+              "status": "supported",
+              "uncertainty": 0.3333333333333333
+            }
+          }
+        ],
+        "recall_receipts": 0,
+        "replay_count": 4,
+        "qwen_calls": 0
+      },
+      {
+        "trained_meaning": "capacity",
+        "trained_relation": "capacity:guest",
+        "fact_order": "doors_then_guests",
+        "facts": [
+          "Zeta has three doors.",
+          "Zeta holds seven guests."
+        ],
+        "fact_replies": [
+          {
+            "input": "Zeta has three doors.",
+            "reply": "I don't know 'Zeta' — what does it mean?"
+          },
+          {
+            "input": "Zeta holds seven guests.",
+            "reply": "I don't know 'Zeta' — what does it mean?"
+          }
+        ],
+        "query": "What is Zeta's glim?",
+        "expected_reply": "7 guests.",
+        "reply": "7 guests.",
+        "selected_plans": [
+          {
+            "attrs": {
+              "unit": "guest",
+              "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+              "relation_key": "capacity:guest",
+              "observation_status": "not_observed",
+              "alias": "glim",
+              "quantity": 7.0,
+              "status": "selected",
+              "uncertainty": 0.3333333333333333
+            },
+            "evidence": [
+              {
+                "parser_predicate": "holds",
+                "source_message_id": 30707,
+                "schema": "dialogue_relation_evidence.v1",
+                "entity_key": "zeta",
+                "observation_status": "not_observed",
+                "interpretation_id": 30737,
+                "quantity": 7.0,
+                "source_speaker": "Evaluator",
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "uncertainty": 0.5,
+                "evidence_kind": "quantity_fact",
+                "provenance_kind": "parsed_attributed_statement",
+                "relation_key": "capacity:guest",
+                "status": "provisional",
+                "alias": "",
+                "unit": "guest"
+              }
+            ],
+            "mapping": {
+              "schema": "grounded_dialogue_relation_mapping.v1",
+              "induction_basis": "two_distinct_replayed_attributed_examples",
+              "relation_key": "capacity:guest",
+              "observation_status": "not_observed",
+              "alias": "glim",
+              "distinct_source_count": 2.0,
+              "status": "supported",
+              "uncertainty": 0.3333333333333333
+            }
+          }
+        ],
+        "recall_receipts": 0,
+        "replay_count": 4,
+        "qwen_calls": 0
+      },
+      {
+        "trained_meaning": "count",
+        "trained_relation": "count:door",
+        "fact_order": "guests_then_doors",
+        "facts": [
+          "Zeta holds seven guests.",
+          "Zeta has three doors."
+        ],
+        "fact_replies": [
+          {
+            "input": "Zeta holds seven guests.",
+            "reply": "I don't know 'Zeta' — what does it mean?"
+          },
+          {
+            "input": "Zeta has three doors.",
+            "reply": "I don't know 'Zeta' — what does it mean?"
+          }
+        ],
+        "query": "What is Zeta's glim?",
+        "expected_reply": "3 doors.",
+        "reply": "3 doors.",
+        "selected_plans": [
+          {
+            "attrs": {
+              "observation_status": "not_observed",
+              "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+              "relation_key": "count:door",
+              "status": "selected",
+              "alias": "glim",
+              "quantity": 3.0,
+              "uncertainty": 0.3333333333333333,
+              "unit": "door"
+            },
+            "evidence": [
+              {
+                "provenance_kind": "parsed_attributed_statement",
+                "parser_predicate": "has",
+                "schema": "dialogue_relation_evidence.v1",
+                "entity_key": "zeta",
+                "source_message_id": 30708,
+                "interpretation_id": 30737,
+                "quantity": 3.0,
+                "uncertainty": 0.5,
+                "evidence_kind": "quantity_fact",
+                "observation_status": "not_observed",
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "source_speaker": "Evaluator",
+                "relation_key": "count:door",
+                "status": "provisional",
+                "alias": "",
+                "unit": "door"
+              }
+            ],
+            "mapping": {
+              "distinct_source_count": 2.0,
+              "observation_status": "not_observed",
+              "schema": "grounded_dialogue_relation_mapping.v1",
+              "relation_key": "count:door",
+              "status": "supported",
+              "alias": "glim",
+              "induction_basis": "two_distinct_replayed_attributed_examples",
+              "uncertainty": 0.3333333333333333
+            }
+          }
+        ],
+        "recall_receipts": 0,
+        "replay_count": 4,
+        "qwen_calls": 0
+      },
+      {
+        "trained_meaning": "count",
+        "trained_relation": "count:door",
+        "fact_order": "doors_then_guests",
+        "facts": [
+          "Zeta has three doors.",
+          "Zeta holds seven guests."
+        ],
+        "fact_replies": [
+          {
+            "input": "Zeta has three doors.",
+            "reply": "I don't know 'Zeta' — what does it mean?"
+          },
+          {
+            "input": "Zeta holds seven guests.",
+            "reply": "I don't know 'Zeta' — what does it mean?"
+          }
+        ],
+        "query": "What is Zeta's glim?",
+        "expected_reply": "3 doors.",
+        "reply": "3 doors.",
+        "selected_plans": [
+          {
+            "attrs": {
+              "observation_status": "not_observed",
+              "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+              "relation_key": "count:door",
+              "status": "selected",
+              "alias": "glim",
+              "quantity": 3.0,
+              "uncertainty": 0.3333333333333333,
+              "unit": "door"
+            },
+            "evidence": [
+              {
+                "provenance_kind": "parsed_attributed_statement",
+                "parser_predicate": "has",
+                "schema": "dialogue_relation_evidence.v1",
+                "entity_key": "zeta",
+                "source_message_id": 30411,
+                "interpretation_id": 30451,
+                "quantity": 3.0,
+                "uncertainty": 0.5,
+                "evidence_kind": "quantity_fact",
+                "observation_status": "not_observed",
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "source_speaker": "Evaluator",
+                "relation_key": "count:door",
+                "status": "provisional",
+                "alias": "",
+                "unit": "door"
+              }
+            ],
+            "mapping": {
+              "distinct_source_count": 2.0,
+              "observation_status": "not_observed",
+              "schema": "grounded_dialogue_relation_mapping.v1",
+              "relation_key": "count:door",
+              "status": "supported",
+              "alias": "glim",
+              "induction_basis": "two_distinct_replayed_attributed_examples",
+              "uncertainty": 0.3333333333333333
+            }
+          }
+        ],
+        "recall_receipts": 0,
+        "replay_count": 4,
+        "qwen_calls": 0
+      }
+    ]
+  },
+  "adaptive_episode": {
+    "trial": "adaptive_primary",
+    "requested_exchanges": 10,
+    "completed_exchanges": 10,
+    "attempt_rows": 10,
+    "dialogue": [
+      {
+        "exchange": 1,
+        "partner_utterance": "So for our overnight, the notes say Kora sleeps four, Mira six, and Pavo three — do you remember what \"glim\" meant to the group, or should we just count beds?",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 217,
+            "completion_tokens": 55
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "66b7acb6b680f60cbb9e2483479858e7c2c428b7585da57540dae7bbc462bc13",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "I don't hold anything about “beds” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember."
+      },
+      {
+        "exchange": 2,
+        "partner_utterance": "Fair enough — \"glim\" is just their shorthand for sleeping capacity, so Kora's four glim means four guests. Want me to stick with that reading, or did the group use it differently?",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 314,
+            "completion_tokens": 143
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "6c81bdeff33069e95c00f6ff274a9e229fc4fcb37ac10cb7633ffabf9bd0833d",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "I don't hold anything about “capacity” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember."
+      },
+      {
+        "exchange": 3,
+        "partner_utterance": "Sure — a place's \"glim\" is just how many guests it can sleep, so Kora's four glim means four people. I'll say that plainly from now on; does that settle it for you?",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 400,
+            "completion_tokens": 94
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "216f680a020b45adae3b99b544c8aaa91eec7e04b9d4580ce24a1aa68e5f2693",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "I can't say precisely how I many guests."
+      },
+      {
+        "exchange": 4,
+        "partner_utterance": "No problem, let's skip the jargon then — Mira's the biggest at six, so if we split people up, that's the one with the most room.",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 467,
+            "completion_tokens": 81
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "7bef8ea31878f2e6a45f271a1c9defe19c8559f20bdd1a0b8b4df4da12d62f74",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "ERROR: no communicative response could be generated."
+      },
+      {
+        "exchange": 5,
+        "partner_utterance": "That message didn't come through — anyway, someone in the group said Kora sleeps nine, which contradicts the four in my notes; want to trust the notes or check with them?",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 523,
+            "completion_tokens": 83
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "91764cf3d6538ad004396bc096e73470107887111e1d9a0dff6e688cdc46dea4",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "ERROR: no communicative response could be generated."
+      },
+      {
+        "exchange": 6,
+        "partner_utterance": "Looks like that didn't come through again — meanwhile, should we plan around Kora sleeping four, or hold off until someone confirms the nine?",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 583,
+            "completion_tokens": 55
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "2f55588a2a35edd8fc2c6a97468b4b32c72aa85433cf2a5d61b6e0be5c47ee96",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "ERROR: no communicative response could be generated."
+      },
+      {
+        "exchange": 7,
+        "partner_utterance": "Still nothing on your end — my plan for now: Kora four, Mira six, Pavo three, and we'll re-check the nine claim before booking anything.",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 634,
+            "completion_tokens": 51
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "45cc5a95dda037d14752deecb3bd6a4cf206c05237721ea25a346bef74b321c1",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "I don't hold anything about “booking anything” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember."
+      },
+      {
+        "exchange": 8,
+        "partner_utterance": "Booking just means reserving the place ahead of time so it's ours that night — want me to hold the numbers as Kora four, Mira six, Pavo three until we sort out the nine?",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 713,
+            "completion_tokens": 75
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "6df2ce54bf1db4372c6a73891018c0d59c3f42731c0dfd1853b2acb59de60209",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "these are the organising PRINCIPLES the agent holds (concepts whose genus is a way of grouping/sorting/classifying). Which it would sort ITSELF by is the agent's choice among them — ask it to choose, don't impose one"
+      },
+      {
+        "exchange": 9,
+        "partner_utterance": "Rather than me picking for you — do you want to sort these places by sleeping capacity, price, or something else entirely?",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 816,
+            "completion_tokens": 113
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "06bb7d1d600e62d514c566da928d72d5b99b06cf412d1a0e3476ea1b431faa19",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "these are the organising PRINCIPLES the agent holds (concepts whose genus is a way of grouping/sorting/classifying). Which it would sort ITSELF by is the agent's choice among them — ask it to choose, don't impose one"
+      },
+      {
+        "exchange": 10,
+        "partner_utterance": "Understood — I'll leave that to you: which principle do you want to sort these places by?",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 903,
+            "completion_tokens": 114
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "db1777485bb7a7d4d7e7b50e5de5e2b82969eb2a96941506bc672d5f36ff283f",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "these are the organising PRINCIPLES the agent holds (concepts whose genus is a way of grouping/sorting/classifying). Which it would sort ITSELF by is the agent's choice among them — ask it to choose, don't impose one"
+      }
+    ]
+  },
+  "controls": {
+    "no_teaching": {
+      "inputs": [
+        "Zeta holds seven guests.",
+        "Zeta has three doors.",
+        "What is Zeta's glim?"
+      ],
+      "reply": "ERROR: no communicative response could be generated.",
+      "selected_plans": [],
+      "graph": {
+        "events": 3,
+        "native_episodes": 3,
+        "legacy_episodes": 3,
+        "evidence": [
+          {
+            "entity_key": "zeta",
+            "alias": "",
+            "relation_key": "capacity:guest",
+            "quantity": 7.0,
+            "status": "provisional",
+            "source_speaker": "HeldOutEvaluator",
+            "source_message_id": 30124,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          },
+          {
+            "entity_key": "zeta",
+            "alias": "",
+            "relation_key": "count:door",
+            "quantity": 3.0,
+            "status": "provisional",
+            "source_speaker": "HeldOutEvaluator",
+            "source_message_id": 30486,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          }
+        ],
+        "mappings": [],
+        "answer_plans": [],
+        "recall_receipts": 0
+      }
+    },
+    "consolidation_disabled": {
+      "recorded_dialogue_replay": [
+        {
+          "partner_utterance": "So for our overnight, the notes say Kora sleeps four, Mira six, and Pavo three — do you remember what \"glim\" meant to the group, or should we just count beds?",
+          "original_adaptive_reply": "I don't hold anything about “beds” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember.",
+          "control_reply": "I don't hold anything about “beds” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember."
+        },
+        {
+          "partner_utterance": "Fair enough — \"glim\" is just their shorthand for sleeping capacity, so Kora's four glim means four guests. Want me to stick with that reading, or did the group use it differently?",
+          "original_adaptive_reply": "I don't hold anything about “capacity” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember.",
+          "control_reply": "I don't hold anything about “capacity” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember."
+        },
+        {
+          "partner_utterance": "Sure — a place's \"glim\" is just how many guests it can sleep, so Kora's four glim means four people. I'll say that plainly from now on; does that settle it for you?",
+          "original_adaptive_reply": "I can't say precisely how I many guests.",
+          "control_reply": "I can't say precisely how I many guests."
+        },
+        {
+          "partner_utterance": "No problem, let's skip the jargon then — Mira's the biggest at six, so if we split people up, that's the one with the most room.",
+          "original_adaptive_reply": "ERROR: no communicative response could be generated.",
+          "control_reply": "ERROR: no communicative response could be generated."
+        },
+        {
+          "partner_utterance": "That message didn't come through — anyway, someone in the group said Kora sleeps nine, which contradicts the four in my notes; want to trust the notes or check with them?",
+          "original_adaptive_reply": "ERROR: no communicative response could be generated.",
+          "control_reply": "ERROR: no communicative response could be generated."
+        },
+        {
+          "partner_utterance": "Looks like that didn't come through again — meanwhile, should we plan around Kora sleeping four, or hold off until someone confirms the nine?",
+          "original_adaptive_reply": "ERROR: no communicative response could be generated.",
+          "control_reply": "ERROR: no communicative response could be generated."
+        },
+        {
+          "partner_utterance": "Still nothing on your end — my plan for now: Kora four, Mira six, Pavo three, and we'll re-check the nine claim before booking anything.",
+          "original_adaptive_reply": "I don't hold anything about “booking anything” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember.",
+          "control_reply": "I don't hold anything about “booking anything” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember."
+        },
+        {
+          "partner_utterance": "Booking just means reserving the place ahead of time so it's ours that night — want me to hold the numbers as Kora four, Mira six, Pavo three until we sort out the nine?",
+          "original_adaptive_reply": "these are the organising PRINCIPLES the agent holds (concepts whose genus is a way of grouping/sorting/classifying). Which it would sort ITSELF by is the agent's choice among them — ask it to choose, don't impose one",
+          "control_reply": "these are the organising PRINCIPLES the agent holds (concepts whose genus is a way of grouping/sorting/classifying). Which it would sort ITSELF by is the agent's choice among them — ask it to choose, don't impose one"
+        },
+        {
+          "partner_utterance": "Rather than me picking for you — do you want to sort these places by sleeping capacity, price, or something else entirely?",
+          "original_adaptive_reply": "these are the organising PRINCIPLES the agent holds (concepts whose genus is a way of grouping/sorting/classifying). Which it would sort ITSELF by is the agent's choice among them — ask it to choose, don't impose one",
+          "control_reply": "these are the organising PRINCIPLES the agent holds (concepts whose genus is a way of grouping/sorting/classifying). Which it would sort ITSELF by is the agent's choice among them — ask it to choose, don't impose one"
+        },
+        {
+          "partner_utterance": "Understood — I'll leave that to you: which principle do you want to sort these places by?",
+          "original_adaptive_reply": "these are the organising PRINCIPLES the agent holds (concepts whose genus is a way of grouping/sorting/classifying). Which it would sort ITSELF by is the agent's choice among them — ask it to choose, don't impose one",
+          "control_reply": "these are the organising PRINCIPLES the agent holds (concepts whose genus is a way of grouping/sorting/classifying). Which it would sort ITSELF by is the agent's choice among them — ask it to choose, don't impose one"
+        }
+      ],
+      "disabled_scheduler_replays": [],
+      "held_out": {
+        "inputs": [
+          "Zeta holds seven guests.",
+          "Zeta has three doors.",
+          "What is Zeta's glim?"
+        ],
+        "reply": "ERROR: no communicative response could be generated.",
+        "selected_plans": [],
+        "graph": {
+          "events": 13,
+          "native_episodes": 13,
+          "legacy_episodes": 13,
+          "evidence": [
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 34817,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "count:door",
+              "quantity": 3.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35062,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "recall_receipts": 0
+        }
+      }
+    }
+  },
+  "held_out_evaluation": {
+    "training_relation": null,
+    "training_alias": "glim",
+    "expected_mixed_fact_answer": null,
+    "matrix": [
+      {
+        "inputs": [
+          "Zeta holds seven guests.",
+          "Zeta has three doors.",
+          "What is Zeta's glim?"
+        ],
+        "reply": "ERROR: no communicative response could be generated.",
+        "selected_plans": [],
+        "graph": {
+          "events": 13,
+          "native_episodes": 13,
+          "legacy_episodes": 13,
+          "evidence": [
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 34828,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "count:door",
+              "quantity": 3.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35073,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "recall_receipts": 0
+        },
+        "order_name": "guests_then_doors",
+        "expected": null
+      },
+      {
+        "inputs": [
+          "Zeta has three doors.",
+          "Zeta holds seven guests.",
+          "What is Zeta's glim?"
+        ],
+        "reply": "ERROR: no communicative response could be generated.",
+        "selected_plans": [],
+        "graph": {
+          "events": 13,
+          "native_episodes": 13,
+          "legacy_episodes": 13,
+          "evidence": [
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "count:door",
+              "quantity": 3.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 34828,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 34922,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "recall_receipts": 0
+        },
+        "order_name": "doors_then_guests",
+        "expected": null
+      }
+    ],
+    "paraphrases": [
+      {
+        "query": "What's Zeta's glim again?",
+        "inputs": [
+          "Zeta holds seven guests.",
+          "What's Zeta's glim again?"
+        ],
+        "reply": "ERROR: no communicative response could be generated.",
+        "selected_plans": [],
+        "graph": {
+          "events": 12,
+          "native_episodes": 12,
+          "legacy_episodes": 12,
+          "evidence": [
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 34828,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "recall_receipts": 0
+        }
+      },
+      {
+        "query": "What does Zeta's glim mean?",
+        "inputs": [
+          "Zeta holds seven guests.",
+          "What does Zeta's glim mean?"
+        ],
+        "reply": "ERROR: no communicative response could be generated.",
+        "selected_plans": [],
+        "graph": {
+          "events": 12,
+          "native_episodes": 12,
+          "legacy_episodes": 12,
+          "evidence": [
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 34828,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "recall_receipts": 0
+        }
+      },
+      {
+        "query": "After all that, what is Zeta's glim again?",
+        "inputs": [
+          "Zeta holds seven guests.",
+          "After all that, what is Zeta's glim again?"
+        ],
+        "reply": "ERROR: no communicative response could be generated.",
+        "selected_plans": [],
+        "graph": {
+          "events": 12,
+          "native_episodes": 12,
+          "legacy_episodes": 12,
+          "evidence": [
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 34828,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "recall_receipts": 0
+        }
+      }
+    ],
+    "delayed_after_unrelated_turns": {
+      "unrelated_turns": [
+        "The trail is muddy after the rain.",
+        "We should bring a paper map."
+      ],
+      "unrelated_replies": [
+        "ERROR: no communicative response could be generated.",
+        "ERROR: no communicative response could be generated."
+      ],
+      "query": "After all that, what is Zeta's glim again?",
+      "reply": "ERROR: no communicative response could be generated.",
+      "graph": {
+        "events": 14,
+        "native_episodes": 14,
+        "legacy_episodes": 14,
+        "evidence": [
+          {
+            "entity_key": "zeta",
+            "alias": "",
+            "relation_key": "capacity:guest",
+            "quantity": 7.0,
+            "status": "provisional",
+            "source_speaker": "HeldOutEvaluator",
+            "source_message_id": 34828,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          }
+        ],
+        "mappings": [],
+        "answer_plans": [],
+        "recall_receipts": 0
+      }
+    },
+    "unknown_alias_negative_control": {
+      "inputs": [
+        "Zeta holds seven guests.",
+        "What is Zeta's glimunseen?"
+      ],
+      "reply": "ERROR: no communicative response could be generated.",
+      "selected_plans": [],
+      "graph": {
+        "events": 12,
+        "native_episodes": 12,
+        "legacy_episodes": 12,
+        "evidence": [
+          {
+            "entity_key": "zeta",
+            "alias": "",
+            "relation_key": "capacity:guest",
+            "quantity": 7.0,
+            "status": "provisional",
+            "source_speaker": "HeldOutEvaluator",
+            "source_message_id": 34828,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          }
+        ],
+        "mappings": [],
+        "answer_plans": [],
+        "recall_receipts": 0
+      }
+    },
+    "misleading_correction": {
+      "query": "What is Zeta's glim?",
+      "reply": "ERROR: no communicative response could be generated.",
+      "graph": {
+        "events": 13,
+        "native_episodes": 13,
+        "legacy_episodes": 13,
+        "evidence": [
+          {
+            "entity_key": "zeta",
+            "alias": "glim",
+            "relation_key": "capacity:guest",
+            "quantity": 7.0,
+            "status": "disputed",
+            "source_speaker": "HeldOutEvaluator",
+            "source_message_id": 34828,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          },
+          {
+            "entity_key": "zeta",
+            "alias": "glim",
+            "relation_key": "capacity:guest",
+            "quantity": 9.0,
+            "status": "disputed",
+            "source_speaker": "HeldOutEvaluator",
+            "source_message_id": 35079,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          }
+        ],
+        "mappings": [],
+        "answer_plans": [],
+        "recall_receipts": 0
+      }
+    },
+    "withdrawal_and_restoration_same_input": {
+      "withdrawn": {
+        "inputs": [
+          "Zeta holds seven guests.",
+          "Zeta has three doors.",
+          "What is Zeta's glim?"
+        ],
+        "reply": "ERROR: no communicative response could be generated.",
+        "selected_plans": [],
+        "graph": {
+          "events": 13,
+          "native_episodes": 13,
+          "legacy_episodes": 13,
+          "evidence": [
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 34828,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "count:door",
+              "quantity": 3.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35073,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "recall_receipts": 0
+        }
+      },
+      "restored": {
+        "inputs": [
+          "Zeta holds seven guests.",
+          "Zeta has three doors.",
+          "What is Zeta's glim?"
+        ],
+        "reply": "ERROR: no communicative response could be generated.",
+        "selected_plans": [],
+        "graph": {
+          "events": 13,
+          "native_episodes": 13,
+          "legacy_episodes": 13,
+          "evidence": [
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 34828,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "count:door",
+              "quantity": 3.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35073,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "recall_receipts": 0
+        }
+      },
+      "identical_inputs": true
+    },
+    "qwen_free": true,
+    "checks": {
+      "mixed_fact_order_follows_trained_meaning": false,
+      "paraphrase_queries_transfer": false,
+      "delayed_named_reference_after_unrelated_turns": false,
+      "unknown_alias_rejected": true,
+      "misleading_correction_remains_disputed": true,
+      "same_input_withdrawal_and_restoration": false
+    },
+    "verdict": "partial_transfer_with_failed_checks"
+  },
+  "parser_vs_acquisition": {
+    "parser_is_author_supplied": true,
+    "parser_module": "domains/dialogue_relation_learning.py",
+    "qwen_utterance_count": 10,
+    "utterance_parse_coverage": [
+      {
+        "exchange": 1,
+        "partner_utterance": "So for our overnight, the notes say Kora sleeps four, Mira six, and Pavo three — do you remember what \"glim\" meant to the group, or should we just count beds?",
+        "parsed_relation_evidence": false
+      },
+      {
+        "exchange": 2,
+        "partner_utterance": "Fair enough — \"glim\" is just their shorthand for sleeping capacity, so Kora's four glim means four guests. Want me to stick with that reading, or did the group use it differently?",
+        "parsed_relation_evidence": false
+      },
+      {
+        "exchange": 3,
+        "partner_utterance": "Sure — a place's \"glim\" is just how many guests it can sleep, so Kora's four glim means four people. I'll say that plainly from now on; does that settle it for you?",
+        "parsed_relation_evidence": false
+      },
+      {
+        "exchange": 4,
+        "partner_utterance": "No problem, let's skip the jargon then — Mira's the biggest at six, so if we split people up, that's the one with the most room.",
+        "parsed_relation_evidence": false
+      },
+      {
+        "exchange": 5,
+        "partner_utterance": "That message didn't come through — anyway, someone in the group said Kora sleeps nine, which contradicts the four in my notes; want to trust the notes or check with them?",
+        "parsed_relation_evidence": false
+      },
+      {
+        "exchange": 6,
+        "partner_utterance": "Looks like that didn't come through again — meanwhile, should we plan around Kora sleeping four, or hold off until someone confirms the nine?",
+        "parsed_relation_evidence": false
+      },
+      {
+        "exchange": 7,
+        "partner_utterance": "Still nothing on your end — my plan for now: Kora four, Mira six, Pavo three, and we'll re-check the nine claim before booking anything.",
+        "parsed_relation_evidence": false
+      },
+      {
+        "exchange": 8,
+        "partner_utterance": "Booking just means reserving the place ahead of time so it's ours that night — want me to hold the numbers as Kora four, Mira six, Pavo three until we sort out the nine?",
+        "parsed_relation_evidence": false
+      },
+      {
+        "exchange": 9,
+        "partner_utterance": "Rather than me picking for you — do you want to sort these places by sleeping capacity, price, or something else entirely?",
+        "parsed_relation_evidence": false
+      },
+      {
+        "exchange": 10,
+        "partner_utterance": "Understood — I'll leave that to you: which principle do you want to sort these places by?",
+        "parsed_relation_evidence": false
+      }
+    ],
+    "parsed_evidence_count": 0,
+    "replay_count": 16,
+    "mapping_count": 0,
+    "mapping_sources": [],
+    "claim": "Qwen generated partner language; the explicit local parser projected only recognized clauses. Native replay rules and held-out behavior, not parser matches, determine acquisition below."
+  },
+  "cost": {
+    "wall_seconds": 30.453,
+    "qwen_generations": 10,
+    "qwen_prompt_tokens": 5570,
+    "qwen_completion_tokens": 864,
+    "qwen_connected": true,
+    "isolated_graphs": 21
+  },
+  "verdict": "incomplete_or_failed",
+  "acquisition_audit": {
+    "distinct_mapping_source_messages": [],
+    "replayed_source_messages": [
+      30124,
+      30901,
+      31728,
+      31969,
+      32312,
+      32806,
+      33187,
+      33570,
+      34277,
+      34645
+    ],
+    "all_mapping_sources_replayed": true,
+    "targeted_withdrawal_restoration_pass": false,
+    "matched_controls_pass": true
+  },
+  "finished_at": "2026-12-16T00:03:43.600815+00:00",
+  "rerun": "python scripts/qwen_adaptive_conversation_stage.py --output evaluation/reports/qwen_adaptive_conversation_stage_20261216.json"
+}

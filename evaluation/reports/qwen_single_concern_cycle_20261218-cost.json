@@ -1,0 +1,108 @@
+{
+  "schema": "qwen_single_concern_cycle_cost.v1",
+  "status": "no_go",
+  "go_no_go": "NO-GO",
+  "failed_step": "step3_live_cycle_no_adoption",
+  "target": {
+    "concern_id": 136018,
+    "selected_concern_ids": [
+      136018
+    ],
+    "source": "self_curriculum",
+    "kind": "reply_fix",
+    "status": "promoted",
+    "content_sha256": "2a061b166e738ce3fda6dfee8cb332268c2cb8676c2eb05637730c0ea403210d"
+  },
+  "single_concern_targeting": {
+    "graph_owned_selection_count": true,
+    "selection_selected_concern_ids": [
+      [
+        136018
+      ]
+    ],
+    "requests_checked": 7,
+    "single_target_verified": true,
+    "raw_report_check_requests_single_target": false,
+    "raw_check_false_negative_reason": "The frozen target concern #136018 content contains its own source concern id #39107; the original check sorted ids and compared the first sorted id. The target content and first mentioned id are both the frozen target #136018."
+  },
+  "live_cycle": {
+    "manifest": "/home/matt/ozma/ocelot/evaluation/reports/qwen_live_cycle_manifest_20261218-single-concern.json",
+    "manifest_sha256": "c3c3dbc68862fc225d44ea34ef0e9fd5dee998eff726a266bafe35d54837add9",
+    "report": "/home/matt/ozma/ocelot/evaluation/reports/qwen_live_cycle_20261218-single-concern.json",
+    "report_sha256": "488c8507845c0c6082534572e223daf13e36c68ed4663384b3df7344aeb70381",
+    "status": "null_no_adoptable_lesson",
+    "stop_reason": "request_terminal_no_lesson",
+    "wall_seconds": 430.708,
+    "teacher_requests": 7,
+    "teacher_request_origins": {
+      "jabberwock_selected_conversation_curriculum": 4,
+      "standing_concern": 3
+    },
+    "teacher_request_statuses": {
+      "completed": 7
+    },
+    "teacher_evidence_verdicts": {
+      "ambiguous": 7
+    },
+    "lesson_candidates": 0,
+    "lesson_replays": 0,
+    "adopted_constructions": 0,
+    "dispatched_model_calls": 31,
+    "received_model_calls": 31,
+    "prompt_tokens": 263000,
+    "completion_tokens": 12381,
+    "inference_seconds": 282.172,
+    "journal_files": 7,
+    "storage_after_bytes": 161338302,
+    "stop_restored": true
+  },
+  "transfer": {
+    "manifest": "/home/matt/ozma/ocelot/data/curricula/qwen_live_transfer_20261218.json",
+    "manifest_sha256": "4fbd4cd0d082a9de5db2457c7ddde5ac7ac57aea06ac53e220ffbc16f9e2e55c",
+    "run": false,
+    "reason": "no_adoption_no_learned_operation_to_transfer"
+  },
+  "live_state_after": {
+    "service_active": true,
+    "continuous_worker_inactive": true,
+    "stop_marker_present": true,
+    "latest_checkpoint": "/home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261218T042258_145205.save",
+    "latest_checkpoint_sha256": "7e78397a6cf5500472308603b0090a872222a85faf21a5463e8b6d709fdcbfb3",
+    "nodes": 214997,
+    "edges": 797087,
+    "rules": 1155,
+    "task_rule_active": true,
+    "pending_host_actions": 0,
+    "rollback_backup": "/home/matt/.local/state/jabberwock-local-qwen/backups/live-before-single-concern-cycle-20261218.save",
+    "rollback_backup_sha256": "b1334d5001f06dde45a443992b7183d53dd773242c6ee5e986c2b94662aee1b7",
+    "pre_cleanup_backup": "/home/matt/.local/state/jabberwock-local-qwen/backups/live-before-single-concern-20261218.save",
+    "pre_cleanup_backup_sha256": "19d498724f1bc4d34285655b978d3ea7111f07011debce16e049f54e7b02d60d"
+  },
+  "qwen_budget": {
+    "isolated_new_qwen_calls": 0,
+    "isolated_calls_remaining": 1,
+    "live_cycle_model_calls_dispatched": 31,
+    "live_cycle_model_calls_received": 31,
+    "note": "Live teacher traffic is accounted separately from the isolated call budget."
+  },
+  "blocker": {
+    "summary": "Target concern #136018 is a self_curriculum wrapper without an attached failed input utterance or evaluation case; all 7 Qwen evidence answers were ambiguous and proposed no construction. Legacy active rule iu_request_qwen_for_selected_self_curriculum_gap_v2_single_dimension also minted duplicate standing_concern requests with predicate 'bulk conversational capability', contributing the name-contract conflict.",
+    "exact_failing_step": "single-concern live cycle produced 0 LessonCandidate / 0 LessonReplay / 0 adoption",
+    "smallest_reproducible_fix": "Attach the exact failed self-curriculum turn (input utterance, parse/dispatch trace) to the selected concern's teacher request or select a concern with replayable evidence; retire or guard the legacy v2 standing-concern duplicate rule.",
+    "regression_tests": [
+      "tests/test_qwen_single_concern_bulk_compiler.py"
+    ]
+  },
+  "artifact_sha256": {
+    "evaluation/reports/qwen_live_cycle_manifest_20261218-single-concern.json": "c3c3dbc68862fc225d44ea34ef0e9fd5dee998eff726a266bafe35d54837add9",
+    "evaluation/reports/qwen_live_cycle_20261218-single-concern.json": "488c8507845c0c6082534572e223daf13e36c68ed4663384b3df7344aeb70381",
+    "data/curricula/qwen_live_transfer_20261218.json": "4fbd4cd0d082a9de5db2457c7ddde5ac7ac57aea06ac53e220ffbc16f9e2e55c",
+    "docs/features/QWEN_PERSISTENT_CONVERSATION.md": "788f8860d483b690ec217afc2cf7b4bb975602698b571486fbb0ce31d272cbc5",
+    "docs/features/QWEN_DEVELOPMENTAL_CONVERSATION.md": "ca2a6f48cb1aa49c06bdd66712e060665b3b91f871d2425edc70df72d26330bd",
+    "tests/test_qwen_single_concern_bulk_compiler.py": "194c50ecedc8f955c6f91dba779c2580bf2d98c25234de022777d2b952d2b8ae"
+  },
+  "docs_updated": [
+    "docs/features/QWEN_PERSISTENT_CONVERSATION.md",
+    "docs/features/QWEN_DEVELOPMENTAL_CONVERSATION.md"
+  ]
+}

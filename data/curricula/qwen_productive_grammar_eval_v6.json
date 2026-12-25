@@ -1,0 +1,307 @@
+{
+  "schema": "qwen_productive_grammar_eval.v6",
+  "frozen_before_run": true,
+  "supersedes": "qwen_productive_grammar_eval_v5.json",
+  "reason": "Fresh participant names and propositions after the numeric-possessive and discourse-starter entity-grounding repairs; created before the v6 run, Qwen disconnected.",
+  "groups": [
+    {
+      "id": "participant_roles",
+      "cases": [
+        {
+          "id": "v6_1_1",
+          "text": "Liora doubts that the lift bridge jammed in cold rain.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Liora",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reply_contains": [
+            "Liora doubting",
+            "doesn't establish the opposite claim"
+          ]
+        },
+        {
+          "id": "v6_1_2",
+          "text": "We believe that the brass kettle whistled at midnight.",
+          "expected_stance": "belief",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "We",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "group believing",
+            "not independent confirmation"
+          ]
+        },
+        {
+          "id": "v6_1_3",
+          "text": "Siven said that Merek denies that the greenhouse pane cracked during hail.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Siven",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Merek",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Siven said that Merek denies"
+          ]
+        },
+        {
+          "id": "v6_1_4",
+          "text": "Oren denies that the striped awning sagged near the market.",
+          "expected_stance": "denial",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Oren",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Oren denying",
+            "What evidence supports that denial"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "modifier_composition",
+      "cases": [
+        {
+          "id": "v6_2_1",
+          "text": "Yara seriously doubts that the rooftop turbine shuddered during a thaw.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Yara",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Yara seriously doubting"
+          ]
+        },
+        {
+          "id": "v6_2_2",
+          "text": "Yara slightly doubts that the rooftop turbine shuddered during a thaw.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Yara",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "low"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Yara slightly doubting"
+          ]
+        },
+        {
+          "id": "v6_2_3",
+          "text": "Dema sometimes doubts that the brass kettle whistled at midnight.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Dema",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "frequency": "sometimes"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Dema sometimes doubting"
+          ]
+        },
+        {
+          "id": "v6_2_4",
+          "text": "Eris cannot yet confirm that the rooftop turbine shuddered during a thaw.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Eris",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "temporal": "not_yet"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Eris cannot yet confirm",
+            "truth remains open"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nested_scope",
+      "cases": [
+        {
+          "id": "v6_3_1",
+          "text": "Apparently, Siven believes Merek no longer doubts that the marble sundial cracked during a heatwave.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "operator": "apparent"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Siven",
+              "commitment": "belief"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Merek",
+              "commitment": "cessation",
+              "semantic_effect": {
+                "temporal": "cessation",
+                "replacement_attitude": "unspecified"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Apparently, Siven believes that Merek's earlier doubt",
+            "replacement attitude is unspecified"
+          ]
+        },
+        {
+          "id": "v6_3_2",
+          "text": "Siven said that Oren denies that the old footbridge flooded before dawn.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Siven",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Oren",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Siven said that Oren denies"
+          ]
+        },
+        {
+          "id": "v6_3_3",
+          "text": "Dema reportedly believes that the copper compass spun beside the forge.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reportative",
+              "commitment": "reported_speech"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Dema",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "Reportedly, Dema believes"
+          ]
+        },
+        {
+          "id": "v6_3_4",
+          "text": "Frankly, Liora seriously doubts that the violet curtain hid the stairwell.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "content_effect": "none"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Liora",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Liora seriously doubting"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_repair",
+      "episodes": [
+        {
+          "id": "v6_4_1",
+          "speaker": "GuideA",
+          "initial": "Liora doubts that the brass kettle whistled at midnight.",
+          "other_speaker": "WitnessA",
+          "other_claim": "Oren denies that the brass kettle whistled at midnight.",
+          "correction": "Correction: Oren believes that the brass kettle whistled at midnight.",
+          "expected_old_holder": "Liora",
+          "expected_new_holder": "Oren",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "v6_4_2",
+          "speaker": "GuideB",
+          "initial": "Merek denies that the lift bridge jammed in cold rain.",
+          "other_speaker": "WitnessB",
+          "other_claim": "Dema doubts that the lift bridge jammed in cold rain.",
+          "correction": "Correction: Merek believes that the lift bridge jammed in cold rain.",
+          "expected_old_holder": "Merek",
+          "expected_new_holder": "Merek",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "v6_4_3",
+          "speaker": "GuideC",
+          "initial": "Siven said that Eris doubts the greenhouse pane cracked during hail.",
+          "other_speaker": "WitnessC",
+          "other_claim": "Yara believes that the greenhouse pane cracked during hail.",
+          "correction": "Correction: Siven said that Eris denies the greenhouse pane cracked during hail.",
+          "expected_old_holder": "Eris",
+          "expected_new_holder": "Eris",
+          "expected_new_commitment": "denial"
+        },
+        {
+          "id": "v6_4_4",
+          "speaker": "GuideD",
+          "initial": "Oren believes that the violet curtain hid the stairwell.",
+          "other_speaker": "WitnessD",
+          "other_claim": "Merek denies that the violet curtain hid the stairwell.",
+          "correction": "Actually, Liora denies that the violet curtain hid the stairwell.",
+          "expected_old_holder": "Oren",
+          "expected_new_holder": "Liora",
+          "expected_new_commitment": "denial"
+        }
+      ]
+    }
+  ]
+}

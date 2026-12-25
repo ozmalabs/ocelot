@@ -1,0 +1,307 @@
+{
+  "schema": "qwen_productive_grammar_eval.v7",
+  "frozen_before_run": true,
+  "supersedes": "qwen_productive_grammar_eval_v6.json",
+  "reason": "Fresh held-out participants and propositions after semicolon-question routing and unresolved-information-repair arbitration updates; frozen before v7 execution, Qwen disconnected.",
+  "groups": [
+    {
+      "id": "participant_roles",
+      "cases": [
+        {
+          "id": "v7_1_1",
+          "text": "Saria doubts that the lantern glass cracked during frost.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Saria",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reply_contains": [
+            "Saria doubting",
+            "doesn't establish the opposite claim"
+          ]
+        },
+        {
+          "id": "v7_1_2",
+          "text": "We believe that the cider press rattled at sunrise.",
+          "expected_stance": "belief",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "We",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "group believing",
+            "not independent confirmation"
+          ]
+        },
+        {
+          "id": "v7_1_3",
+          "text": "Calen said that Daro denies that the orchard gate swung open at noon.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Calen",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Daro",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Calen said that Daro denies"
+          ]
+        },
+        {
+          "id": "v7_1_4",
+          "text": "Bex denies that the blue canoe drifted past the pier.",
+          "expected_stance": "denial",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Bex",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Bex denying",
+            "What evidence supports that denial"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "modifier_composition",
+      "cases": [
+        {
+          "id": "v7_2_1",
+          "text": "Nima seriously doubts that the bell tower rocked in winter wind.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Nima",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Nima seriously doubting"
+          ]
+        },
+        {
+          "id": "v7_2_2",
+          "text": "Nima slightly doubts that the bell tower rocked in winter wind.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Nima",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "low"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Nima slightly doubting"
+          ]
+        },
+        {
+          "id": "v7_2_3",
+          "text": "Rian sometimes doubts that the cider press rattled at sunrise.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Rian",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "frequency": "sometimes"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Rian sometimes doubting"
+          ]
+        },
+        {
+          "id": "v7_2_4",
+          "text": "Tavi cannot yet confirm that the bell tower rocked in winter wind.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Tavi",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "temporal": "not_yet"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Tavi cannot yet confirm",
+            "truth remains open"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nested_scope",
+      "cases": [
+        {
+          "id": "v7_3_1",
+          "text": "Apparently, Calen believes Daro no longer doubts that the silver latch rusted beside the well.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "operator": "apparent"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Calen",
+              "commitment": "belief"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Daro",
+              "commitment": "cessation",
+              "semantic_effect": {
+                "temporal": "cessation",
+                "replacement_attitude": "unspecified"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Apparently, Calen believes that Daro's earlier doubt",
+            "replacement attitude is unspecified"
+          ]
+        },
+        {
+          "id": "v7_3_2",
+          "text": "Calen said that Bex denies that the orchard gate froze before sunrise.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Calen",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Bex",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Calen said that Bex denies"
+          ]
+        },
+        {
+          "id": "v7_3_3",
+          "text": "Rian reportedly believes that the paper lantern swung above the pond.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reportative",
+              "commitment": "reported_speech"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Rian",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "Reportedly, Rian believes"
+          ]
+        },
+        {
+          "id": "v7_3_4",
+          "text": "Frankly, Saria seriously doubts that the painted bench blocked the passage.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "content_effect": "none"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Saria",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Saria seriously doubting"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_repair",
+      "episodes": [
+        {
+          "id": "v7_4_1",
+          "speaker": "MakerA",
+          "initial": "Saria doubts that the cider press rattled at sunrise.",
+          "other_speaker": "FriendA",
+          "other_claim": "Bex denies that the cider press rattled at sunrise.",
+          "correction": "Correction: Bex believes that the cider press rattled at sunrise.",
+          "expected_old_holder": "Saria",
+          "expected_new_holder": "Bex",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "v7_4_2",
+          "speaker": "MakerB",
+          "initial": "Daro denies that the lantern glass cracked during frost.",
+          "other_speaker": "FriendB",
+          "other_claim": "Rian doubts that the lantern glass cracked during frost.",
+          "correction": "Correction: Daro believes that the lantern glass cracked during frost.",
+          "expected_old_holder": "Daro",
+          "expected_new_holder": "Daro",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "v7_4_3",
+          "speaker": "MakerC",
+          "initial": "Calen said that Tavi doubts the orchard gate swung open at noon.",
+          "other_speaker": "FriendC",
+          "other_claim": "Nima believes that the orchard gate swung open at noon.",
+          "correction": "Correction: Calen said that Tavi denies the orchard gate swung open at noon.",
+          "expected_old_holder": "Tavi",
+          "expected_new_holder": "Tavi",
+          "expected_new_commitment": "denial"
+        },
+        {
+          "id": "v7_4_4",
+          "speaker": "MakerD",
+          "initial": "Bex believes that the painted bench blocked the passage.",
+          "other_speaker": "FriendD",
+          "other_claim": "Daro denies that the painted bench blocked the passage.",
+          "correction": "Actually, Saria denies that the painted bench blocked the passage.",
+          "expected_old_holder": "Bex",
+          "expected_new_holder": "Saria",
+          "expected_new_commitment": "denial"
+        }
+      ]
+    }
+  ]
+}

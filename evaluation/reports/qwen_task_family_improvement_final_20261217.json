@@ -1,0 +1,246 @@
+{
+  "schema": "qwen_task_family_improvement_final.v1",
+  "status": "passed",
+  "checks": {
+    "baseline_taxonomy_frozen": true,
+    "gate_hygiene_diagnostic_57_and_zero_capability_credit": true,
+    "gate_hygiene_zero_baseline_regressions": true,
+    "fresh_task_families_and_controls": true,
+    "self_improvement_audit_clean": true,
+    "live_panel_targets": true,
+    "old_report_retained": true,
+    "no_new_qwen_calls": true,
+    "baseline_5_5_controls": true,
+    "orchard_8_8_fresh_7_7": true,
+    "generalization_9_9_six_arms": true,
+    "dialogue_7_7_6_6_control": true
+  },
+  "failed_checks": [],
+  "summary": {
+    "baseline": {
+      "passed": 50,
+      "total": 95
+    },
+    "gate_hygiene_diagnostic": {
+      "passed": 57,
+      "total": 95,
+      "bulk_turns_passed": 10,
+      "bulk_turns_total": 14,
+      "bulk_subtasks_passed": 35,
+      "bulk_subtasks_total": 35,
+      "no_response_cases": 0,
+      "portfolio_tasks_passed": 4,
+      "portfolio_tasks_total": 38,
+      "mixed_conversations_passed": 0,
+      "mixed_conversations_total": 4
+    },
+    "task_families": {
+      "passed": 95,
+      "total": 95,
+      "bulk_turns_passed": 14,
+      "bulk_turns_total": 14,
+      "bulk_subtasks_passed": 35,
+      "bulk_subtasks_total": 35,
+      "no_response_cases": 0,
+      "portfolio_tasks_passed": 38,
+      "portfolio_tasks_total": 38,
+      "mixed_conversations_passed": 4,
+      "mixed_conversations_total": 4
+    },
+    "new_evaluator_revision": "broad_portfolio_plus_mixed_multi_turn.v17_semantic_gate_hygiene",
+    "fresh_cases": {
+      "trained": {
+        "passed": 18,
+        "total": 18
+      },
+      "no_teaching": {
+        "passed": 18,
+        "total": 18
+      },
+      "restored": {
+        "passed": 18,
+        "total": 18
+      },
+      "withdrawn": {
+        "passed": 0,
+        "total": 18,
+        "withdrawn_control_passed": true
+      },
+      "transcript_only": {
+        "passed": 18,
+        "total": 18
+      },
+      "consolidation_disabled": {
+        "passed": 18,
+        "total": 18
+      }
+    },
+    "self_improvement": {
+      "experiment_outcomes": {
+        "abstained": 45,
+        "inconclusive": 44,
+        "none": 5,
+        "refuted": 13
+      },
+      "adopted_lessons": 16,
+      "adopted_lessons_violations": 0,
+      "teacher_requests": {
+        "total": 2232,
+        "statuses": {
+          "cancelled": 38,
+          "completed": 2091,
+          "unavailable": 103
+        }
+      }
+    },
+    "remeasure": {
+      "baseline": {
+        "scores": {
+          "development:trained": {
+            "passed": 5,
+            "total": 5
+          },
+          "development:no_teaching": {
+            "passed": 5,
+            "total": 5
+          },
+          "heldout:trained": {
+            "passed": 5,
+            "total": 5
+          },
+          "heldout:no_teaching": {
+            "passed": 5,
+            "total": 5
+          }
+        }
+      },
+      "orchard": {
+        "observed": {
+          "trained": {
+            "passed": 1,
+            "total": 1
+          },
+          "no_teaching": {
+            "passed": 1,
+            "total": 1
+          },
+          "withdrawn": {
+            "passed": 1,
+            "total": 1
+          },
+          "restored": {
+            "passed": 1,
+            "total": 1
+          },
+          "transcript_only": {
+            "passed": 1,
+            "total": 1
+          },
+          "withdrawn_possessive": {
+            "passed": 1,
+            "total": 1
+          },
+          "withdrawn_pronoun": {
+            "passed": 1,
+            "total": 1
+          },
+          "withdrawn_quoted_repair": {
+            "passed": 1,
+            "total": 1
+          }
+        },
+        "fresh": {
+          "trained": {
+            "passed": 7,
+            "total": 7
+          },
+          "no_teaching": {
+            "passed": 7,
+            "total": 7
+          },
+          "withdrawn": {
+            "passed": 7,
+            "total": 7
+          },
+          "restored": {
+            "passed": 7,
+            "total": 7
+          },
+          "transcript_only": {
+            "passed": 7,
+            "total": 7
+          }
+        },
+        "qwen_calls": 0
+      },
+      "generalization": {
+        "scores": {
+          "trained": {
+            "passed": 9,
+            "total": 9
+          },
+          "restored": {
+            "passed": 9,
+            "total": 9
+          },
+          "no_teaching": {
+            "passed": 9,
+            "total": 9
+          },
+          "consolidation_disabled": {
+            "passed": 9,
+            "total": 9
+          },
+          "withdrawn": {
+            "passed": 9,
+            "total": 9
+          },
+          "transcript_only": {
+            "passed": 9,
+            "total": 9
+          }
+        },
+        "qwen_calls": 0
+      },
+      "dialogue": {
+        "retrieval": {
+          "passed": 7,
+          "total": 7
+        },
+        "transfer": {
+          "passed": 6,
+          "total": 6
+        },
+        "withdrawn": {
+          "retrieval": {
+            "passed": 6,
+            "total": 6
+          },
+          "transfer": {
+            "passed": 5,
+            "total": 5
+          },
+          "passed": true
+        },
+        "qwen_calls": 0
+      }
+    }
+  },
+  "artifact_hashes": {
+    "taxonomy": "28079bd92ee3d76660961d6341e886552e34722f37f6db1af63dbd77f4ba280a",
+    "gate_panel": "363a4bd0bc3d61af8dff1b0b5111348c2b388403001dcec72543f989bbc43235",
+    "gate_regression": "5195635a44d7c755b9ae156896526a335b0cbca83651d65154d460e128c4e196",
+    "fresh_eval": "6d07442283558f43ea988019671c645bfa59dc75113bab523f3f6bff57eff18c",
+    "self_improvement_audit": "0415fd43740c971350243471a8e980771291bde740aae6078e80159805f79469",
+    "new_panel": "45059c6e8a793192c877f054fa20f00de80c47b30ddc4759c01cf424d732a146",
+    "new_regression": "15bdd82a3c1801e3d2bab67b47be80bdf9192b8eaacdf7b5c9a0dc3230e53427",
+    "candidate_checkpoint": "455ae1bfd6ea225dfbb9dfa32a0ea4420c3f0f1d9129b7aa61f7b388a0652254"
+  },
+  "cost": {
+    "new_qwen_calls": 0,
+    "remaining_isolated_qwen_call": 1,
+    "live_teacher_traffic_gated_by_STOP": true,
+    "no_bulk_runs": true,
+    "isolated_panel_and_fresh_eval_only": true
+  }
+}

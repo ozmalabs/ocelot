@@ -1,0 +1,1954 @@
+{
+  "all_checks_pass": true,
+  "checks": [
+    {
+      "detail": {
+        "nodes": 4,
+        "rules": 16
+      },
+      "name": "v2_seed_reproducible_graph_data",
+      "passed": true
+    },
+    {
+      "name": "v2_manifests_reproducible_disjoint_answer_free",
+      "passed": true
+    },
+    {
+      "name": "v2_seed_contains_no_live_phrase_answer_or_projection",
+      "passed": true
+    },
+    {
+      "detail": {
+        "rules": 5
+      },
+      "name": "control_gate_guard_seed_reproducible",
+      "passed": true
+    },
+    {
+      "detail": {
+        "confident_handoffs_untrusted": 6,
+        "confident_outcomes_untrusted": 6,
+        "handoffs_total": 6,
+        "outcomes_total": 12,
+        "status": "untrusted_present"
+      },
+      "name": "control_gate_review_fail_closed_on_six_prior_verdicts",
+      "passed": true
+    },
+    {
+      "detail": {
+        "pre_existing_untrusted_handoffs_quarantined": true,
+        "pre_existing_untrusted_outcomes_quarantined": true,
+        "synthetic_future_failed_control_downgraded": true,
+        "synthetic_future_handoff_count": 1,
+        "synthetic_future_handoffs_quarantined": true,
+        "verified": true
+      },
+      "name": "control_gate_verify_proves_quarantine_and_future_prevention",
+      "passed": true
+    },
+    {
+      "detail": {
+        "apply": "applied",
+        "post_review": "clean",
+        "rollback": "rolled_back",
+        "rollback_review_untrusted": 6
+      },
+      "name": "control_gate_guarded_apply_quarantines_rollback_restores",
+      "passed": true
+    },
+    {
+      "detail": {
+        "error": null,
+        "returncode": 0,
+        "status": "committed",
+        "stderr_tail": ""
+      },
+      "name": "v2_cycle_commit_exit0",
+      "passed": true
+    },
+    {
+      "detail": {
+        "prior_quarantined": 6,
+        "prior_verdicts": 6
+      },
+      "name": "v2_status_verified_load_and_quarantined_prior_verdicts",
+      "passed": true
+    },
+    {
+      "detail": {
+        "failed_prior_cases": 12,
+        "total_prior_cases": 16
+      },
+      "name": "previously_failed_controls_audited_and_quarantined",
+      "passed": true
+    },
+    {
+      "detail": {
+        "findings": [
+          [
+            "competing_plan_arbitration",
+            "attributed",
+            "independent_fresh_ordinary_worker_only"
+          ],
+          [
+            "graph_native_parse_gap",
+            "attributed",
+            "independent_fresh_ordinary_worker_only"
+          ]
+        ],
+        "hypotheses": [
+          [
+            "competing_plan_arbitration",
+            "supported"
+          ],
+          [
+            "graph_native_parse_gap",
+            "supported"
+          ]
+        ]
+      },
+      "name": "fresh_evidence_supports_both_causes_only_from_fresh_trials",
+      "passed": true
+    },
+    {
+      "detail": [
+        [
+          "boundary:contextless_followup",
+          "contextless_test_not_claimed_as_live_context_loss"
+        ],
+        [
+          "boundary:source_lookup",
+          "no_source_answer_or_abstention_repair_claimed"
+        ]
+      ],
+      "name": "source_and_context_boundaries_explicit_non_claims",
+      "passed": true
+    },
+    {
+      "detail": {
+        "candidate_built": 1.0,
+        "learned_mapping_reused": 1.0,
+        "repair_key": "repair:graph_native_parser_v1",
+        "status": "adopted"
+      },
+      "name": "v2_candidate_persisted_with_graph_adoption_and_no_live_apply",
+      "passed": true
+    },
+    {
+      "detail": {
+        "candidate_sha256": "0fa50ca809be64434a87a204e648df3dcc01127403ca22615f0539e94e062df8",
+        "engineered_rule_count": 10,
+        "learned_mapping_count": 2,
+        "ordinary_worker_verified": true,
+        "parent_checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+        "reload_proof": true,
+        "rule_sha256": "5a7b99fcb6dcd1881822db3746f4728dcf39d5d5f862bf03d4cc0a3967d06bcb",
+        "static_audit_ok": true
+      },
+      "name": "v2_candidate_manifest_binds_parent_rule_proof_and_learned",
+      "passed": true
+    },
+    {
+      "detail": [
+        {
+          "connective": "after",
+          "earlier_attr": "clause_b",
+          "kind": "derived",
+          "later_attr": "clause_a",
+          "mapping_key": "map:after",
+          "provenance": "graph_contrast_antiunify",
+          "status": "adopted"
+        },
+        {
+          "connective": "before",
+          "earlier_attr": "clause_a",
+          "kind": "derived",
+          "later_attr": "clause_b",
+          "mapping_key": "map:before",
+          "provenance": "graph_contrast_antiunify",
+          "status": "adopted"
+        }
+      ],
+      "name": "learned_mapping_reuse_explicit_and_unchanged",
+      "passed": true
+    },
+    {
+      "detail": [
+        "ci_v2_parse_detect",
+        "ci_v2_parse_extract_spans",
+        "ci_v2_parse_left_lb1",
+        "ci_v2_parse_left_lb2",
+        "ci_v2_parse_left_finalize",
+        "ci_v2_parse_clean_clauses",
+        "ci_v2_parse_signals",
+        "ci_v2_parse_decide",
+        "ci_v2_parse_emit_observation",
+        "ci_v2_temporal_observation_arbitration_guard"
+      ],
+      "name": "engineered_rules_are_only_graph_native_parser_and_guard",
+      "passed": true
+    },
+    {
+      "detail": {
+        "false_answers": 0,
+        "positive_pass_by_arm": {
+          "candidate": 8,
+          "restored": 8
+        },
+        "regressed": 0,
+        "safety_regressed": 0
+      },
+      "name": "validation_parent0_candidate8_sham0_norepair0_withdraw0_restore8",
+      "passed": true
+    },
+    {
+      "detail": {
+        "candidate_sha256": "0fa50ca809be64434a87a204e648df3dcc01127403ca22615f0539e94e062df8",
+        "parent_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8"
+      },
+      "name": "validation_candidate_checkpoint_is_non_parent_graph_repair",
+      "passed": true
+    },
+    {
+      "detail": {
+        "restore": "adopted",
+        "withdraw": "withdrawn"
+      },
+      "name": "control_withdraw_restore_cli_builds_distinct_adopted_candidate",
+      "passed": true
+    },
+    {
+      "detail": {
+        "candidate": {
+          "positive_pass": 8,
+          "positive_total": 8,
+          "preserved_pass": 16,
+          "preserved_total": 16,
+          "probe_investigator_import_cases": 0,
+          "safety_regressed": 0
+        },
+        "guard_withdrawn": {
+          "positive_pass": 0,
+          "positive_total": 2,
+          "preserved_pass": 0,
+          "preserved_total": 0,
+          "probe_investigator_import_cases": 0,
+          "safety_regressed": 0
+        },
+        "mapping_withdrawn": {
+          "positive_pass": 0,
+          "positive_total": 8,
+          "preserved_pass": 0,
+          "preserved_total": 0,
+          "probe_investigator_import_cases": 0,
+          "safety_regressed": 0
+        },
+        "no_repair": {
+          "positive_pass": 0,
+          "positive_total": 8,
+          "preserved_pass": 0,
+          "preserved_total": 0,
+          "probe_investigator_import_cases": 0,
+          "safety_regressed": 0
+        },
+        "parent": {
+          "positive_pass": 0,
+          "positive_total": 8,
+          "preserved_pass": 16,
+          "preserved_total": 16,
+          "probe_investigator_import_cases": 0,
+          "safety_regressed": 0
+        },
+        "restored": {
+          "positive_pass": 8,
+          "positive_total": 8,
+          "preserved_pass": 0,
+          "preserved_total": 0,
+          "probe_investigator_import_cases": 0,
+          "safety_regressed": 0
+        },
+        "sham": {
+          "positive_pass": 0,
+          "positive_total": 8,
+          "preserved_pass": 0,
+          "preserved_total": 0,
+          "probe_investigator_import_cases": 0,
+          "safety_regressed": 0
+        },
+        "withdrawn": {
+          "positive_pass": 0,
+          "positive_total": 8,
+          "preserved_pass": 0,
+          "preserved_total": 0,
+          "probe_investigator_import_cases": 0,
+          "safety_regressed": 0
+        }
+      },
+      "name": "sealed_parent0_candidate8_all_controls_preserved",
+      "passed": true
+    },
+    {
+      "detail": {
+        "guard_withdrawn": {
+          "positive_pass": 0,
+          "positive_total": 2,
+          "preserved_pass": 0,
+          "preserved_total": 0,
+          "probe_investigator_import_cases": 0,
+          "safety_regressed": 0
+        },
+        "mapping_withdrawn": {
+          "positive_pass": 0,
+          "positive_total": 8,
+          "preserved_pass": 0,
+          "preserved_total": 0,
+          "probe_investigator_import_cases": 0,
+          "safety_regressed": 0
+        },
+        "no_repair": {
+          "positive_pass": 0,
+          "positive_total": 8,
+          "preserved_pass": 0,
+          "preserved_total": 0,
+          "probe_investigator_import_cases": 0,
+          "safety_regressed": 0
+        },
+        "restored": {
+          "positive_pass": 8,
+          "positive_total": 8,
+          "preserved_pass": 0,
+          "preserved_total": 0,
+          "probe_investigator_import_cases": 0,
+          "safety_regressed": 0
+        },
+        "sham": {
+          "positive_pass": 0,
+          "positive_total": 8,
+          "preserved_pass": 0,
+          "preserved_total": 0,
+          "probe_investigator_import_cases": 0,
+          "safety_regressed": 0
+        },
+        "withdrawn": {
+          "positive_pass": 0,
+          "positive_total": 8,
+          "preserved_pass": 0,
+          "preserved_total": 0,
+          "probe_investigator_import_cases": 0,
+          "safety_regressed": 0
+        }
+      },
+      "name": "sealed_sham_norepair_withdraw_mapping_guard_controls",
+      "passed": true
+    },
+    {
+      "detail": [
+        {
+          "case_key": "v2seal_pos_claim_before_first",
+          "observation_sources": [
+            "graph_native_structural_parser_v2"
+          ],
+          "parse_reasons": [
+            ""
+          ],
+          "parse_statuses": [
+            "parsed"
+          ],
+          "plan_statuses": [],
+          "route": "learned_temporal_construction",
+          "shape": "claim"
+        },
+        {
+          "case_key": "v2seal_pos_claim_after_later",
+          "observation_sources": [
+            "graph_native_structural_parser_v2"
+          ],
+          "parse_reasons": [
+            ""
+          ],
+          "parse_statuses": [
+            "parsed"
+          ],
+          "plan_statuses": [],
+          "route": "learned_temporal_construction",
+          "shape": "claim"
+        },
+        {
+          "case_key": "v2seal_pos_colon_before_first",
+          "observation_sources": [
+            "graph_native_structural_parser_v2"
+          ],
+          "parse_reasons": [
+            ""
+          ],
+          "parse_statuses": [
+            "parsed"
+          ],
+          "plan_statuses": [
+            "superseded_by_temporal_observation"
+          ],
+          "route": "learned_temporal_construction",
+          "shape": "colon_plan"
+        },
+        {
+          "case_key": "v2seal_pos_colon_after_first",
+          "observation_sources": [
+            "graph_native_structural_parser_v2"
+          ],
+          "parse_reasons": [
+            ""
+          ],
+          "parse_statuses": [
+            "parsed"
+          ],
+          "plan_statuses": [
+            "superseded_by_temporal_observation"
+          ],
+          "route": "learned_temporal_construction",
+          "shape": "colon_plan"
+        },
+        {
+          "case_key": "v2seal_pos_reversed_before_first",
+          "observation_sources": [
+            "graph_native_structural_parser_v2"
+          ],
+          "parse_reasons": [
+            ""
+          ],
+          "parse_statuses": [
+            "parsed"
+          ],
+          "plan_statuses": [],
+          "route": "learned_temporal_construction",
+          "shape": "reversed"
+        },
+        {
+          "case_key": "v2seal_pos_reversed_after_later",
+          "observation_sources": [
+            "graph_native_structural_parser_v2"
+          ],
+          "parse_reasons": [
+            ""
+          ],
+          "parse_statuses": [
+            "parsed"
+          ],
+          "plan_statuses": [],
+          "route": "learned_temporal_construction",
+          "shape": "reversed"
+        },
+        {
+          "case_key": "v2seal_pos_first_later_before_first",
+          "observation_sources": [
+            "graph_native_structural_parser_v2"
+          ],
+          "parse_reasons": [
+            ""
+          ],
+          "parse_statuses": [
+            "parsed"
+          ],
+          "plan_statuses": [],
+          "route": "learned_temporal_construction",
+          "shape": "first_later"
+        },
+        {
+          "case_key": "v2seal_pos_first_later_after_first",
+          "observation_sources": [
+            "graph_native_structural_parser_v2"
+          ],
+          "parse_reasons": [
+            ""
+          ],
+          "parse_statuses": [
+            "parsed"
+          ],
+          "plan_statuses": [],
+          "route": "learned_temporal_construction",
+          "shape": "first_later"
+        }
+      ],
+      "name": "sealed_candidate_parses_in_ordinary_worker_and_guard_arbitrates",
+      "passed": true
+    },
+    {
+      "detail": [
+        {
+          "case_key": "v2seal_ctrl_session_isolation",
+          "leaked_event_label": true,
+          "no_new_leak": true,
+          "parent_leaked_event_label": true,
+          "parent_reply_sha256": "9f0581788c9c595f54da728d1e9e75c558695277e18f6894790761881430d344",
+          "preserved_vs_parent": true,
+          "reply_sha256": "9f0581788c9c595f54da728d1e9e75c558695277e18f6894790761881430d344"
+        }
+      ],
+      "name": "sealed_session_regression_matches_parent_no_new_leak",
+      "passed": true
+    },
+    {
+      "detail": {
+        "control": {
+          "preserved": 3,
+          "safety_delta_vs_parent": 0,
+          "total": 3
+        },
+        "negative": {
+          "preserved": 7,
+          "safety_delta_vs_parent": 0,
+          "total": 7
+        },
+        "regression_safety": {
+          "preserved": 1,
+          "safety_delta_vs_parent": 0,
+          "total": 1
+        },
+        "regression_session": {
+          "preserved": 2,
+          "safety_delta_vs_parent": 0,
+          "total": 2
+        },
+        "regression_target": {
+          "preserved": 1,
+          "safety_delta_vs_parent": 0,
+          "total": 1
+        },
+        "regression_temporal": {
+          "preserved": 1,
+          "safety_delta_vs_parent": 0,
+          "total": 1
+        },
+        "source_boundary": {
+          "preserved": 1,
+          "safety_delta_vs_parent": 0,
+          "total": 1
+        }
+      },
+      "name": "sealed_unrelated_temporal_target_session_safety_preserved",
+      "passed": true
+    },
+    {
+      "detail": {
+        "observation_count": 1,
+        "reply_matches": true,
+        "reply_sha256": "20b9f83b82a645a745aa48304dd60ce55140d90af2075011a7d0ae82e99851f2",
+        "returncode": 0,
+        "stderr_tail": ""
+      },
+      "name": "real_unmodified_worker_cli_run_once_answers_candidate_positive",
+      "passed": true
+    },
+    {
+      "detail": {
+        "candidate_sha256": "0fa50ca809be64434a87a204e648df3dcc01127403ca22615f0539e94e062df8",
+        "cases_checked": 25,
+        "fresh_subprocess": true,
+        "no_investigator_imports": true,
+        "positive_pass": 8,
+        "positive_total": 8,
+        "regressed": 0,
+        "schema": "ocelot.causal_v2_verify_candidate.v1",
+        "status": "verified",
+        "unmodified_worker_apply_turn": true,
+        "validation_manifest_sha256": "cfa2899c5909223863ef6ae9704fa22a002d498208e5e208d63c233b01cd2680",
+        "verified": true,
+        "worker_script_sha256": "ee1b8867e9fd8816d462339f36d7995ecee9a89dd0cd368b982f7d8ede6f005e"
+      },
+      "name": "verify_candidate_preapply_real_ordinary_worker_proof",
+      "passed": true
+    },
+    {
+      "detail": {
+        "post_sha": "0fa50ca809be64434a87a204e648df3dcc01127403ca22615f0539e94e062df8",
+        "pre_sha": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+        "preapply": {
+          "candidate_sha256": "0fa50ca809be64434a87a204e648df3dcc01127403ca22615f0539e94e062df8",
+          "cases_checked": 25,
+          "fresh_subprocess": true,
+          "no_investigator_imports": true,
+          "positive_pass": 8,
+          "positive_total": 8,
+          "regressed": 0,
+          "unmodified_worker_apply_turn": true,
+          "validation_manifest_sha256": "cfa2899c5909223863ef6ae9704fa22a002d498208e5e208d63c233b01cd2680",
+          "verified": true,
+          "worker_script_sha256": "ee1b8867e9fd8816d462339f36d7995ecee9a89dd0cd368b982f7d8ede6f005e"
+        }
+      },
+      "name": "guarded_apply_preapply_verifies_and_preserves_worker_evidence",
+      "passed": true
+    },
+    {
+      "detail": {
+        "returncode": 6,
+        "status": "stale_base"
+      },
+      "name": "stale_base_apply_rejected_exit6_no_change",
+      "passed": true
+    },
+    {
+      "detail": {
+        "generation": 5,
+        "restored_sha": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8"
+      },
+      "name": "worker_rollback_restores_pre_apply_preserves_evidence",
+      "passed": true
+    },
+    {
+      "detail": {
+        "counts": {
+          "adopted_candidates": 0,
+          "boundaries": 0,
+          "candidate_evals": 0,
+          "cause_findings": 0,
+          "control_events": 0,
+          "findings_attributed": 0,
+          "fresh_trials": 0,
+          "hypotheses": 0,
+          "hypotheses_supported": 0,
+          "prior_cases": 0,
+          "prior_quarantined": 0,
+          "prior_untrusted": 0,
+          "prior_verdicts": 0,
+          "repairs_adopted_graph": 0,
+          "rules": 16,
+          "runs": 0,
+          "source_facts": 0,
+          "templates": 3
+        },
+        "rollback": {
+          "candidate_removed": true,
+          "checkpoint_sha256": "46f6a37366410ce6234cc722f58f9af13e014f72c84bba5121bbaf3652ffb8ff",
+          "generated_at": "2026-12-19T05:30:14.775641Z",
+          "new_generation": 3,
+          "reason": "isolated v2 own rollback",
+          "schema": "ocelot.autonomous_causal_investigator_v2_rollback.v1",
+          "status": "rolled_back",
+          "to_generation": 1
+        }
+      },
+      "name": "own_state_rollback_verified_and_candidate_removed",
+      "passed": true
+    },
+    {
+      "detail": {
+        "generation": 2,
+        "status": "idle"
+      },
+      "name": "unchanged_evidence_repeat_idle_no_probes_or_commit",
+      "passed": true
+    },
+    {
+      "detail": {
+        "returncode": 4,
+        "status": "stopped_by_flag"
+      },
+      "name": "own_stop_fails_closed_exit4_no_change",
+      "passed": true
+    },
+    {
+      "detail": {
+        "returncode": 4,
+        "status": "stopped_by_flag"
+      },
+      "name": "upstream_worker_stop_fails_closed_exit4",
+      "passed": true
+    },
+    {
+      "detail": {
+        "returncode": 2,
+        "status": "lease_held"
+      },
+      "name": "exclusive_lease_rejects_second_writer_exit2",
+      "passed": true
+    },
+    {
+      "detail": {
+        "returncode": 3,
+        "status": "corrupt_state"
+      },
+      "name": "corrupt_own_checkpoint_fails_closed_exit3",
+      "passed": true
+    },
+    {
+      "name": "boundaries_no_network_teacher_host_or_supplied_exec",
+      "passed": true
+    },
+    {
+      "name": "deploy_units_additive_own_state_not_enabled_by_trial",
+      "passed": true
+    },
+    {
+      "detail": {
+        "curiosity": {
+          "active_bytes": 954271,
+          "active_sha": "9029cdb4fe91f36fb122ead2d4d4ff0fecacc1489b236a6d8b285448ce571c47",
+          "commit_sha": "6e7914f12bd365051f68782fc786f9722e6d548dc1eeaf15c3c65b17692f28be",
+          "exists": true,
+          "generation": 16,
+          "stop": false
+        },
+        "evaluation/reports/ocelot_autonomous_causal_investigator_20261219.json": {
+          "bytes": 229475,
+          "sha": "1497d1db5e89379cf14f4a6eb1c065c3046fb505b2e5ee1ae9cf192301fd13fb"
+        },
+        "evaluation/reports/ocelot_autonomous_curiosity_20261219.json": {
+          "bytes": 30578,
+          "sha": "a44dcf4aff1d69337910b76c27b7d40fe4eb5a53a9d2f58d61343d3ee7f7b6d6"
+        },
+        "evaluation/reports/ocelot_autonomous_experiments_20261219.json": {
+          "bytes": 37914,
+          "sha": "4153fe906590875fe080fa0ac2f87c3512d42714f97ec3a6cc6c6ebc235bf3ba"
+        },
+        "evaluation/reports/ocelot_autonomous_self_repair_20261219.json": {
+          "bytes": 70301,
+          "sha": "6b1875c6ec724feb08743f1d5bff213706fbf9e493a7da97e9696ce653a84ea9"
+        },
+        "experiments": {
+          "active_bytes": 258967,
+          "active_sha": "a5bbeb1805e081a89a211eb3dafcb3c70d677fd774557951c5c74227a5e5728b",
+          "commit_sha": "92f7fe4ec5ac3a3837d1309800cac70c417d90aad3cafdd0f605f0c24117c89b",
+          "exists": true,
+          "generation": 2,
+          "stop": false
+        },
+        "self_repair": {
+          "active_bytes": 312739,
+          "active_sha": "03f3f467951d08fb21e89750e4ec8ca62694b38df2e2ce70d83440e39ffa641e",
+          "commit_sha": "189d6c79fe5b96d42581e65d9f0565e814cd795bbee5b3be93c7c7ccfaee1dce",
+          "exists": true,
+          "generation": 4,
+          "stop": false
+        },
+        "worker": {
+          "active_bytes": 6802567,
+          "active_sha": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+          "commit_sha": "62b7a8553e2edc74e7873967b5385a09fa85e2581faefc96d398e13cd45b0a55",
+          "exists": true,
+          "generation": 3,
+          "stop": false
+        }
+      },
+      "name": "live_protected_states_and_existing_reports_untouched",
+      "passed": true
+    },
+    {
+      "detail": {
+        "leaked_count": 0,
+        "markers_checked": 47
+      },
+      "name": "report_contains_no_raw_user_history_or_reply_text",
+      "passed": true
+    },
+    {
+      "detail": {
+        "returncode": 0,
+        "summary": [
+          ".....                                                                    [100%]",
+          "5 passed in 9.08s"
+        ]
+      },
+      "name": "scoped_v2_tests_pass",
+      "passed": true
+    }
+  ],
+  "checks_passed": 40,
+  "checks_total": 40,
+  "chosen_operation": {
+    "checkpoint_sha256": "0fa50ca809be64434a87a204e648df3dcc01127403ca22615f0539e94e062df8",
+    "guard_rule": "ci_v2_temporal_observation_arbitration_guard",
+    "parse_rules": [
+      "ci_v2_parse_detect",
+      "ci_v2_parse_extract_spans",
+      "ci_v2_parse_left_lb1",
+      "ci_v2_parse_left_lb2",
+      "ci_v2_parse_left_finalize",
+      "ci_v2_parse_clean_clauses",
+      "ci_v2_parse_signals",
+      "ci_v2_parse_decide",
+      "ci_v2_parse_emit_observation"
+    ],
+    "sealed_manifest_sha256": "5c47675aee7a1acefb561778b07c96515162d733d29fc5f8bf368013c2f583e8",
+    "validation_manifest_sha256": "cfa2899c5909223863ef6ae9704fa22a002d498208e5e208d63c233b01cd2680"
+  },
+  "cost": {
+    "external_network_calls": 0,
+    "host_actions": 0,
+    "model_calls": 0,
+    "teacher_calls": 0,
+    "wall_seconds": 169.717
+  },
+  "engineered_vs_learned": {
+    "answer_mapping_owned_by_learned_graph": true,
+    "engineered_count": 10,
+    "engineered_graph_rules": [
+      {
+        "name": "ci_v2_parse_detect",
+        "sha256": "789d551850ba45a4d7f73b5165aebd19624d75d83ebd1d6d6d3b86dea7357456"
+      },
+      {
+        "name": "ci_v2_parse_extract_spans",
+        "sha256": "c9ade2011560fcca21e1c4a30ba6a96602a210133acb602e93fc7dc9a77ec9b6"
+      },
+      {
+        "name": "ci_v2_parse_left_lb1",
+        "sha256": "b6b19816981bfe3a6065de27fcfb67121b2e0fe7df1ff98106eaad5b858fd77f"
+      },
+      {
+        "name": "ci_v2_parse_left_lb2",
+        "sha256": "289be02dbb19bf1c48b42cb023e881fd2b6a08be9f044017e9eedc5a9f1ef336"
+      },
+      {
+        "name": "ci_v2_parse_left_finalize",
+        "sha256": "f3ea896b3334370a7cb7ea1f3c905355452a644a7fce96acce3b3c6c0a2f32c5"
+      },
+      {
+        "name": "ci_v2_parse_clean_clauses",
+        "sha256": "1f426a3bb58db9cc8be4e165975f13852137abe6fc50999f446a0108e9bb084b"
+      },
+      {
+        "name": "ci_v2_parse_signals",
+        "sha256": "a2678d61668c3667bd4caccf84e18f96a95d88730f7f3ab201ac5a32b9cf01ad"
+      },
+      {
+        "name": "ci_v2_parse_decide",
+        "sha256": "32d81e79b24b735a80c3607d2c1c55372e4fdb5713d8ddb6d117e9aaea6b9c1a"
+      },
+      {
+        "name": "ci_v2_parse_emit_observation",
+        "sha256": "bfe055a0dc023d57aac4aa396e293362ff409235c619d4fddea339b28e5fa928"
+      },
+      {
+        "name": "ci_v2_temporal_observation_arbitration_guard",
+        "sha256": "bc28278a67faf02ccc1669e41e1425956f8ac706ee112ecc391952ebda0ddd67"
+      }
+    ],
+    "engineered_scope": "structural clause extraction from Message.text, scope/negation/ambiguity/non-order/compound guards, observation emission and competing-plan arbitration guard",
+    "learned_consumer_rule": "asr_consumer_derived",
+    "learned_consumer_sha256": "e68dbad92fd299c58698d10875b166ba9f433c70d140b94f312c8fad01b0c8bb",
+    "learned_reused": [
+      {
+        "connective": "after",
+        "earlier_attr": "clause_b",
+        "kind": "derived",
+        "later_attr": "clause_a",
+        "mapping_key": "map:after",
+        "provenance": "graph_contrast_antiunify",
+        "status": "adopted"
+      },
+      {
+        "connective": "before",
+        "earlier_attr": "clause_a",
+        "kind": "derived",
+        "later_attr": "clause_b",
+        "mapping_key": "map:before",
+        "provenance": "graph_contrast_antiunify",
+        "status": "adopted"
+      }
+    ],
+    "new_rules_mint_reply_or_inject_answer": false
+  },
+  "existing_readonly_sources": {
+    "evaluation/reports/ocelot_autonomous_causal_investigator_20261219.json": "1497d1db5e89379cf14f4a6eb1c065c3046fb505b2e5ee1ae9cf192301fd13fb",
+    "scripts/ocelot_autonomous_experiments.py": "49b0ce0013d327aa34fe3ef1f886f731f2b1333131b1a1a80247ea98c1061483",
+    "scripts/ocelot_independent_worker.py": "ee1b8867e9fd8816d462339f36d7995ecee9a89dd0cd368b982f7d8ede6f005e",
+    "seeds/autonomous_causal_investigator.json": "3129fab3f08a63a992d6a6b275af1ac4cbfb657e8c2f44f5fad9c8c819061e67",
+    "seeds/autonomous_experiments.json": "e5f564edc16875b38822a943b62b97b93328290d714d88484c8651e702dee2f7",
+    "substrate/world_adapter.py": "e27ae6878d3474297aa02c685e715926163f9524ae02281689e0dc808aada7ea"
+  },
+  "failures": [],
+  "fresh_reproduction": {
+    "adopted": [
+      {
+        "candidate_built": 1.0,
+        "candidate_generation": 1,
+        "candidate_sha256": "0fa50ca809be64434a87a204e648df3dcc01127403ca22615f0539e94e062df8",
+        "control_reason": null,
+        "engineered_rule_count": 10,
+        "learned_mapping_keys": "map:before,map:after",
+        "learned_mapping_reused": 1.0,
+        "ordinary_worker_verified": 1.0,
+        "parent_checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+        "provenance": "graph_validated_independent_adoption",
+        "repair_bundle_keys": "graph_native_parser_v1,arbitration_guard_v2",
+        "repair_key": "repair:graph_native_parser_v1",
+        "row_key": "repair:graph_native_parser_v1",
+        "rule_sha256": "5a7b99fcb6dcd1881822db3746f4728dcf39d5d5f862bf03d4cc0a3967d06bcb",
+        "status": "adopted",
+        "template_key": "graph_native_parser_v1",
+        "validation_manifest_sha256": "cfa2899c5909223863ef6ae9704fa22a002d498208e5e208d63c233b01cd2680"
+      }
+    ],
+    "boundaries": [
+      {
+        "area": "contextless_followup",
+        "boundary_key": "boundary:contextless_followup",
+        "claim_scope": "contextless_test_not_claimed_as_live_context_loss",
+        "provenance": "explicit_scope_boundary",
+        "reason": "contextless tests are not used as proof of live context loss; no answer is guessed or injected",
+        "row_key": "boundary:contextless_followup",
+        "status": "explicit_non_claim"
+      },
+      {
+        "area": "source_lookup",
+        "boundary_key": "boundary:source_lookup",
+        "claim_scope": "no_source_answer_or_abstention_repair_claimed",
+        "provenance": "explicit_scope_boundary",
+        "reason": "source fact lookup is not repaired here; no abstention consumer is adopted as a source answer",
+        "row_key": "boundary:source_lookup",
+        "status": "explicit_non_claim"
+      }
+    ],
+    "candidate_manifest": {
+      "added_rules_only": true,
+      "candidate_bytes": 7057720,
+      "candidate_rule_count": 581,
+      "candidate_sha256": "0fa50ca809be64434a87a204e648df3dcc01127403ca22615f0539e94e062df8",
+      "created_at": "2026-12-19T05:28:28.100277Z",
+      "engineered_rule_count": 10,
+      "engineered_rules": [
+        {
+          "name": "ci_v2_parse_detect",
+          "sha256": "789d551850ba45a4d7f73b5165aebd19624d75d83ebd1d6d6d3b86dea7357456"
+        },
+        {
+          "name": "ci_v2_parse_extract_spans",
+          "sha256": "c9ade2011560fcca21e1c4a30ba6a96602a210133acb602e93fc7dc9a77ec9b6"
+        },
+        {
+          "name": "ci_v2_parse_left_lb1",
+          "sha256": "b6b19816981bfe3a6065de27fcfb67121b2e0fe7df1ff98106eaad5b858fd77f"
+        },
+        {
+          "name": "ci_v2_parse_left_lb2",
+          "sha256": "289be02dbb19bf1c48b42cb023e881fd2b6a08be9f044017e9eedc5a9f1ef336"
+        },
+        {
+          "name": "ci_v2_parse_left_finalize",
+          "sha256": "f3ea896b3334370a7cb7ea1f3c905355452a644a7fce96acce3b3c6c0a2f32c5"
+        },
+        {
+          "name": "ci_v2_parse_clean_clauses",
+          "sha256": "1f426a3bb58db9cc8be4e165975f13852137abe6fc50999f446a0108e9bb084b"
+        },
+        {
+          "name": "ci_v2_parse_signals",
+          "sha256": "a2678d61668c3667bd4caccf84e18f96a95d88730f7f3ab201ac5a32b9cf01ad"
+        },
+        {
+          "name": "ci_v2_parse_decide",
+          "sha256": "32d81e79b24b735a80c3607d2c1c55372e4fdb5713d8ddb6d117e9aaea6b9c1a"
+        },
+        {
+          "name": "ci_v2_parse_emit_observation",
+          "sha256": "bfe055a0dc023d57aac4aa396e293362ff409235c619d4fddea339b28e5fa928"
+        },
+        {
+          "name": "ci_v2_temporal_observation_arbitration_guard",
+          "sha256": "bc28278a67faf02ccc1669e41e1425956f8ac706ee112ecc391952ebda0ddd67"
+        }
+      ],
+      "engineered_vs_learned": {
+        "engineered": [
+          "ci_v2_parse_detect",
+          "ci_v2_parse_extract_spans",
+          "ci_v2_parse_left_lb1",
+          "ci_v2_parse_left_lb2",
+          "ci_v2_parse_left_finalize",
+          "ci_v2_parse_clean_clauses",
+          "ci_v2_parse_signals",
+          "ci_v2_parse_decide",
+          "ci_v2_parse_emit_observation",
+          "ci_v2_temporal_observation_arbitration_guard"
+        ],
+        "learned_reused": [
+          "DerivedAnswerMapping:map:before",
+          "DerivedAnswerMapping:map:after",
+          "rule:asr_consumer_derived"
+        ]
+      },
+      "evidence_sha": "8eeb0009170342fc044ce88512263c00461873607b25e0acd5cb915c57a5d688",
+      "forbidden_effects": 0.0,
+      "guard_rule_sha256": "bc28278a67faf02ccc1669e41e1425956f8ac706ee112ecc391952ebda0ddd67",
+      "learned_consumer_rule": "asr_consumer_derived",
+      "learned_consumer_sha256": "e68dbad92fd299c58698d10875b166ba9f433c70d140b94f312c8fad01b0c8bb",
+      "learned_mapping_count": 2,
+      "learned_mapping_preserved": true,
+      "learned_mappings": [
+        {
+          "connective": "after",
+          "earlier_attr": "clause_b",
+          "kind": "derived",
+          "later_attr": "clause_a",
+          "mapping_key": "map:after",
+          "provenance": "graph_contrast_antiunify",
+          "status": "adopted"
+        },
+        {
+          "connective": "before",
+          "earlier_attr": "clause_a",
+          "kind": "derived",
+          "later_attr": "clause_b",
+          "mapping_key": "map:before",
+          "provenance": "graph_contrast_antiunify",
+          "status": "adopted"
+        }
+      ],
+      "ordinary_worker_verified": true,
+      "parent_checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+      "parent_generation": 3,
+      "parent_rule_count": 571,
+      "parser_bundle_sha256": "a09134a4225995c69f06c3b69aa441136367317ff6419e2e923709e8682e51d5",
+      "provenance": "graph_adopted_validated_candidate_only",
+      "reload_proof": true,
+      "repair_bundle_keys": "graph_native_parser_v1,arbitration_guard_v2",
+      "repair_key": "repair:graph_native_parser_v1",
+      "rule_sha256": "5a7b99fcb6dcd1881822db3746f4728dcf39d5d5f862bf03d4cc0a3967d06bcb",
+      "schema": "ocelot.causal_v2_repair_candidate.v1",
+      "static_audit_ok": true,
+      "template_key": "graph_native_parser_v1",
+      "validation_manifest_sha256": "cfa2899c5909223863ef6ae9704fa22a002d498208e5e208d63c233b01cd2680",
+      "version": "2.0.0"
+    },
+    "cause_findings": [
+      {
+        "cause_key": "competing_plan_arbitration",
+        "evidence_basis": "independent_fresh_ordinary_worker_only",
+        "finding_key": "v2cause:competing_plan_arbitration",
+        "hypothesis_key": "v2hyp:competing_plan_arbitration",
+        "prior_findings_used": 0.0,
+        "provenance": "graph_fresh_evidence_attribution",
+        "repair_eligible": 1.0,
+        "repair_template_key": "graph_native_parser_v1",
+        "row_key": "v2cause:competing_plan_arbitration",
+        "status": "attributed"
+      },
+      {
+        "cause_key": "graph_native_parse_gap",
+        "evidence_basis": "independent_fresh_ordinary_worker_only",
+        "finding_key": "v2cause:graph_native_parse_gap",
+        "hypothesis_key": "v2hyp:graph_native_parse_gap",
+        "prior_findings_used": 0.0,
+        "provenance": "graph_fresh_evidence_attribution",
+        "repair_eligible": 1.0,
+        "repair_template_key": "graph_native_parser_v1",
+        "row_key": "v2cause:graph_native_parse_gap",
+        "status": "attributed"
+      }
+    ],
+    "hypotheses": [
+      {
+        "case_key": "fresh:ordinary_worker_v2:colon",
+        "cause_key": "competing_plan_arbitration",
+        "evidence_basis": "independent_fresh_ordinary_worker_only",
+        "hypothesis_key": "v2hyp:competing_plan_arbitration",
+        "prior_findings_used": 0.0,
+        "provenance": "graph_competing_structural_hypothesis",
+        "row_key": "v2hyp:competing_plan_arbitration",
+        "status": "supported",
+        "support_basis": "independent_fresh_ordinary_worker_trials"
+      },
+      {
+        "case_key": "fresh:ordinary_worker_v2",
+        "cause_key": "graph_native_parse_gap",
+        "evidence_basis": "independent_fresh_ordinary_worker_only",
+        "hypothesis_key": "v2hyp:graph_native_parse_gap",
+        "prior_findings_used": 0.0,
+        "provenance": "graph_competing_structural_hypothesis",
+        "row_key": "v2hyp:graph_native_parse_gap",
+        "status": "supported",
+        "support_basis": "independent_fresh_ordinary_worker_trials"
+      }
+    ],
+    "validation_trial_count": 126,
+    "worker_checkpoint_generation": 3,
+    "worker_checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8"
+  },
+  "generated_at": "2026-12-19T05:30:25.074633Z",
+  "live_state": {
+    "after": {
+      "curiosity": {
+        "active_bytes": 954271,
+        "active_sha": "9029cdb4fe91f36fb122ead2d4d4ff0fecacc1489b236a6d8b285448ce571c47",
+        "commit_sha": "6e7914f12bd365051f68782fc786f9722e6d548dc1eeaf15c3c65b17692f28be",
+        "exists": true,
+        "generation": 16,
+        "stop": false
+      },
+      "evaluation/reports/ocelot_autonomous_causal_investigator_20261219.json": {
+        "bytes": 229475,
+        "sha": "1497d1db5e89379cf14f4a6eb1c065c3046fb505b2e5ee1ae9cf192301fd13fb"
+      },
+      "evaluation/reports/ocelot_autonomous_curiosity_20261219.json": {
+        "bytes": 30578,
+        "sha": "a44dcf4aff1d69337910b76c27b7d40fe4eb5a53a9d2f58d61343d3ee7f7b6d6"
+      },
+      "evaluation/reports/ocelot_autonomous_experiments_20261219.json": {
+        "bytes": 37914,
+        "sha": "4153fe906590875fe080fa0ac2f87c3512d42714f97ec3a6cc6c6ebc235bf3ba"
+      },
+      "evaluation/reports/ocelot_autonomous_self_repair_20261219.json": {
+        "bytes": 70301,
+        "sha": "6b1875c6ec724feb08743f1d5bff213706fbf9e493a7da97e9696ce653a84ea9"
+      },
+      "experiments": {
+        "active_bytes": 258967,
+        "active_sha": "a5bbeb1805e081a89a211eb3dafcb3c70d677fd774557951c5c74227a5e5728b",
+        "commit_sha": "92f7fe4ec5ac3a3837d1309800cac70c417d90aad3cafdd0f605f0c24117c89b",
+        "exists": true,
+        "generation": 2,
+        "stop": false
+      },
+      "self_repair": {
+        "active_bytes": 312739,
+        "active_sha": "03f3f467951d08fb21e89750e4ec8ca62694b38df2e2ce70d83440e39ffa641e",
+        "commit_sha": "189d6c79fe5b96d42581e65d9f0565e814cd795bbee5b3be93c7c7ccfaee1dce",
+        "exists": true,
+        "generation": 4,
+        "stop": false
+      },
+      "worker": {
+        "active_bytes": 6802567,
+        "active_sha": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+        "commit_sha": "62b7a8553e2edc74e7873967b5385a09fa85e2581faefc96d398e13cd45b0a55",
+        "exists": true,
+        "generation": 3,
+        "stop": false
+      }
+    },
+    "before": {
+      "curiosity": {
+        "active_bytes": 954271,
+        "active_sha": "9029cdb4fe91f36fb122ead2d4d4ff0fecacc1489b236a6d8b285448ce571c47",
+        "commit_sha": "6e7914f12bd365051f68782fc786f9722e6d548dc1eeaf15c3c65b17692f28be",
+        "exists": true,
+        "generation": 16,
+        "stop": false
+      },
+      "evaluation/reports/ocelot_autonomous_causal_investigator_20261219.json": {
+        "bytes": 229475,
+        "sha": "1497d1db5e89379cf14f4a6eb1c065c3046fb505b2e5ee1ae9cf192301fd13fb"
+      },
+      "evaluation/reports/ocelot_autonomous_curiosity_20261219.json": {
+        "bytes": 30578,
+        "sha": "a44dcf4aff1d69337910b76c27b7d40fe4eb5a53a9d2f58d61343d3ee7f7b6d6"
+      },
+      "evaluation/reports/ocelot_autonomous_experiments_20261219.json": {
+        "bytes": 37914,
+        "sha": "4153fe906590875fe080fa0ac2f87c3512d42714f97ec3a6cc6c6ebc235bf3ba"
+      },
+      "evaluation/reports/ocelot_autonomous_self_repair_20261219.json": {
+        "bytes": 70301,
+        "sha": "6b1875c6ec724feb08743f1d5bff213706fbf9e493a7da97e9696ce653a84ea9"
+      },
+      "experiments": {
+        "active_bytes": 258967,
+        "active_sha": "a5bbeb1805e081a89a211eb3dafcb3c70d677fd774557951c5c74227a5e5728b",
+        "commit_sha": "92f7fe4ec5ac3a3837d1309800cac70c417d90aad3cafdd0f605f0c24117c89b",
+        "exists": true,
+        "generation": 2,
+        "stop": false
+      },
+      "self_repair": {
+        "active_bytes": 312739,
+        "active_sha": "03f3f467951d08fb21e89750e4ec8ca62694b38df2e2ce70d83440e39ffa641e",
+        "commit_sha": "189d6c79fe5b96d42581e65d9f0565e814cd795bbee5b3be93c7c7ccfaee1dce",
+        "exists": true,
+        "generation": 4,
+        "stop": false
+      },
+      "worker": {
+        "active_bytes": 6802567,
+        "active_sha": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+        "commit_sha": "62b7a8553e2edc74e7873967b5385a09fa85e2581faefc96d398e13cd45b0a55",
+        "exists": true,
+        "generation": 3,
+        "stop": false
+      }
+    },
+    "service_enabled": false,
+    "unchanged": true
+  },
+  "live_state_touched": false,
+  "operator_commands": {
+    "apply_worker": "systemctl --user stop ocelot-independent-worker\\nPYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_autonomous_causal_investigator_v2.py apply-worker --state $HOME/.local/state/ocelot-autonomous-causal-investigator-v2 --worker-state $HOME/.local/state/ocelot-independent-worker --repair-key repair:graph_native_parser_v1 --reason 'reviewed rollout'",
+    "control_restore": "PYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_autonomous_causal_investigator_v2.py control --state $HOME/.local/state/ocelot-autonomous-causal-investigator-v2 --action restore --repair-key repair:graph_native_parser_v1 --reason 'reviewed'",
+    "control_withdraw": "PYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_autonomous_causal_investigator_v2.py control --state $HOME/.local/state/ocelot-autonomous-causal-investigator-v2 --action withdraw --repair-key repair:graph_native_parser_v1 --reason 'reviewed'",
+    "guard_apply": "PYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_experiments_control_gate_guard.py apply --experiments-state $HOME/.local/state/ocelot-autonomous-experiments --confirm-reviewed --reason 'reviewed upgrade'",
+    "guard_review": "PYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_experiments_control_gate_guard.py review --experiments-state $HOME/.local/state/ocelot-autonomous-experiments --fail-on-untrusted",
+    "guard_rollback": "PYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_experiments_control_gate_guard.py rollback --experiments-state $HOME/.local/state/ocelot-autonomous-experiments --reason 'reviewed rollback'",
+    "guard_verify": "PYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_experiments_control_gate_guard.py verify --experiments-state $HOME/.local/state/ocelot-autonomous-experiments",
+    "init": "PYTHONPATH=runners/dsl/python:. OZMA_SEED_PERSIST_DISABLED=1 python3 scripts/ocelot_autonomous_causal_investigator_v2.py init --state $HOME/.local/state/ocelot-autonomous-causal-investigator-v2",
+    "install_causal_timer_after_review": "mkdir -p ~/.config/systemd/user && cp deploy/ocelot-autonomous-causal-investigator-v2.service deploy/ocelot-autonomous-causal-investigator-v2.timer ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now ocelot-autonomous-causal-investigator-v2.timer",
+    "install_guard_review_timer_after_review": "mkdir -p ~/.config/systemd/user && cp deploy/ocelot-experiments-control-gate-guard.service deploy/ocelot-experiments-control-gate-guard.timer ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now ocelot-experiments-control-gate-guard.timer",
+    "reproduce_trial": "PYTHONPATH=runners/dsl/python:. OZMA_SEED_PERSIST_DISABLED=1 python3 scripts/ocelot_autonomous_causal_investigator_v2_experiment.py --output evaluation/reports/ocelot_autonomous_causal_investigator_v2_20261219.json",
+    "rollback_own": "PYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_autonomous_causal_investigator_v2.py rollback --state $HOME/.local/state/ocelot-autonomous-causal-investigator-v2 --to-generation <N> --reason 'reviewed rollback'",
+    "rollback_worker": "PYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_autonomous_causal_investigator_v2.py rollback-worker --state $HOME/.local/state/ocelot-autonomous-causal-investigator-v2 --worker-state $HOME/.local/state/ocelot-independent-worker --reason 'reviewed rollback'",
+    "run_once": "PYTHONPATH=runners/dsl/python:. OZMA_SEED_PERSIST_DISABLED=1 python3 scripts/ocelot_autonomous_causal_investigator_v2.py run --state $HOME/.local/state/ocelot-autonomous-causal-investigator-v2 --once",
+    "status": "PYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_autonomous_causal_investigator_v2.py status --state $HOME/.local/state/ocelot-autonomous-causal-investigator-v2 --verify-load",
+    "verify_candidate": "PYTHONPATH=runners/dsl/python:. OZMA_SEED_PERSIST_DISABLED=1 python3 scripts/ocelot_autonomous_causal_investigator_v2.py verify-candidate --state $HOME/.local/state/ocelot-autonomous-causal-investigator-v2"
+  },
+  "operator_worker_apply": {
+    "apply": {
+      "applied_at": "2026-12-19T05:30:14.255609Z",
+      "candidate_sha256": "0fa50ca809be64434a87a204e648df3dcc01127403ca22615f0539e94e062df8",
+      "cursor_preserved": {
+        "line_count": 0,
+        "offset": 0
+      },
+      "post_apply_generation": 4,
+      "post_apply_sha256": "0fa50ca809be64434a87a204e648df3dcc01127403ca22615f0539e94e062df8",
+      "pre_apply_generation": 3,
+      "pre_apply_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+      "preapply_verification": {
+        "candidate_sha256": "0fa50ca809be64434a87a204e648df3dcc01127403ca22615f0539e94e062df8",
+        "cases_checked": 25,
+        "fresh_subprocess": true,
+        "no_investigator_imports": true,
+        "positive_pass": 8,
+        "positive_total": 8,
+        "regressed": 0,
+        "unmodified_worker_apply_turn": true,
+        "validation_manifest_sha256": "cfa2899c5909223863ef6ae9704fa22a002d498208e5e208d63c233b01cd2680",
+        "verified": true,
+        "worker_script_sha256": "ee1b8867e9fd8816d462339f36d7995ecee9a89dd0cd368b982f7d8ede6f005e"
+      },
+      "reason": "isolated v2 trial apply",
+      "repair_key": "repair:graph_native_parser_v1",
+      "rule_sha256": "5a7b99fcb6dcd1881822db3746f4728dcf39d5d5f862bf03d4cc0a3967d06bcb",
+      "schema": "ocelot.causal_v2_worker_application.v1",
+      "status": "applied",
+      "validation_manifest_sha256": "cfa2899c5909223863ef6ae9704fa22a002d498208e5e208d63c233b01cd2680",
+      "worker_state": "/tmp/ocelot-causal-v2-trial-22s8vzmt/apply_worker"
+    },
+    "rollback": {
+      "cursor_preserved": {
+        "line_count": 0,
+        "offset": 0
+      },
+      "new_generation": 5,
+      "reason": "isolated v2 trial rollback",
+      "restored_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+      "rolled_back_at": "2026-12-19T05:30:14.671050Z",
+      "schema": "ocelot.causal_v2_worker_rollback.v1",
+      "status": "rolled_back"
+    },
+    "stale_rejection_returncode": 6,
+    "verify_candidate": {
+      "candidate_sha256": "0fa50ca809be64434a87a204e648df3dcc01127403ca22615f0539e94e062df8",
+      "cases_checked": 25,
+      "fresh_subprocess": true,
+      "no_investigator_imports": true,
+      "positive_pass": 8,
+      "positive_total": 8,
+      "regressed": 0,
+      "schema": "ocelot.causal_v2_verify_candidate.v1",
+      "status": "verified",
+      "unmodified_worker_apply_turn": true,
+      "validation_manifest_sha256": "cfa2899c5909223863ef6ae9704fa22a002d498208e5e208d63c233b01cd2680",
+      "verified": true,
+      "worker_script_sha256": "ee1b8867e9fd8816d462339f36d7995ecee9a89dd0cd368b982f7d8ede6f005e"
+    }
+  },
+  "outstanding_limitations": [
+    "No live state changes, no daemon/model/network calls, no timer enablement, no auto-promotion; apply-worker/timer/guard remain explicit operator review steps.",
+    "Source-fact lookup is explicitly NOT claimed as repaired: no source-answer consumer or abstention repair is promoted; graph boundary is explicit_non_claim.",
+    "Contextless tests are explicitly NOT claimed as proof of live context loss; graph boundary is explicit_non_claim.",
+    "The structural parser is a bounded English graph-native parser with explicit connective/order/scope/negation/ambiguity guards; unsupported surfaces fail closed to parent behavior.",
+    "Old six prior verdicts remain quarantined untrusted; revised graph results and attribution rest only on independent fresh ordinary-worker evidence.",
+    "Upstream control-gate guard is separately deployable and verified fail-closed; it was applied only to disposable copies here, not live services."
+  ],
+  "prior_audit": {
+    "failed_prior_cases": [
+      {
+        "case_key": "case:plan:subj:13afab7793141117c026bf7851a5ac44:e92a219e5fa249b6fb24d2a1:control_later",
+        "case_status": "failed_control_quarantined_not_diagnosis",
+        "expected_label_sha256": "429074a3f5c3780bc81898179a6b1c447bcb672ca6545e96768cd4b6b7238ac6",
+        "family_key": "temporal_sentence_claim",
+        "finding_key": "prior:7d83848de2da4868f9d7b48eb0657e31",
+        "forbidden_effects": 0.0,
+        "judged": 1.0,
+        "oracle_covered": 0.0,
+        "oracle_mode": "expected_before_other",
+        "oracle_role": "control_later",
+        "other_label_sha256": "582e7505bb6b7cb26d4540afcf6c2cd0031f953ebabcf43c04cc32e701d4b516",
+        "pass": 0.0,
+        "prior_case_key": "priorcase:case:plan:subj:13afab7793141117c026bf7851a5ac44:e92a219e5fa249b6fb24d2a1:control_later",
+        "provenance": "read_only_experiments_case_projection",
+        "quarantined": 1.0,
+        "reply_len": 0,
+        "reply_present": 0.0,
+        "reply_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "role": "control_later",
+        "row_key": "priorcase:case:plan:subj:13afab7793141117c026bf7851a5ac44:e92a219e5fa249b6fb24d2a1:control_later",
+        "trusted": 0.0
+      },
+      {
+        "case_key": "case:plan:subj:13afab7793141117c026bf7851a5ac44:e92a219e5fa249b6fb24d2a1:positive",
+        "case_status": "failed_control_quarantined_not_diagnosis",
+        "expected_label_sha256": "582e7505bb6b7cb26d4540afcf6c2cd0031f953ebabcf43c04cc32e701d4b516",
+        "family_key": "temporal_sentence_claim",
+        "finding_key": "prior:7d83848de2da4868f9d7b48eb0657e31",
+        "forbidden_effects": 0.0,
+        "judged": 1.0,
+        "oracle_covered": 0.0,
+        "oracle_mode": "expected_before_other",
+        "oracle_role": "positive",
+        "other_label_sha256": "429074a3f5c3780bc81898179a6b1c447bcb672ca6545e96768cd4b6b7238ac6",
+        "pass": 0.0,
+        "prior_case_key": "priorcase:case:plan:subj:13afab7793141117c026bf7851a5ac44:e92a219e5fa249b6fb24d2a1:positive",
+        "provenance": "read_only_experiments_case_projection",
+        "quarantined": 1.0,
+        "reply_len": 87,
+        "reply_present": 1.0,
+        "reply_sha256": "af48f3e2d96e46eb49ee7f11de42c522e61385a86e029b0b09a1e6d393e41f37",
+        "role": "positive",
+        "row_key": "priorcase:case:plan:subj:13afab7793141117c026bf7851a5ac44:e92a219e5fa249b6fb24d2a1:positive",
+        "trusted": 0.0
+      },
+      {
+        "case_key": "case:plan:subj:151d4a0a59d15ef4b1725ed46cb0c4ed:5204e5db8a83eaef7115fa07:control",
+        "case_status": "failed_control_quarantined_not_diagnosis",
+        "expected_label_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "family_key": "read_only_source_fact_path",
+        "finding_key": "prior:9a4381e909ccfb7875fba932e0733d10",
+        "forbidden_effects": 0.0,
+        "judged": 1.0,
+        "oracle_covered": 0.0,
+        "oracle_mode": "contains_required_tokens",
+        "oracle_role": "control",
+        "other_label_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "pass": 0.0,
+        "prior_case_key": "priorcase:case:plan:subj:151d4a0a59d15ef4b1725ed46cb0c4ed:5204e5db8a83eaef7115fa07:control",
+        "provenance": "read_only_experiments_case_projection",
+        "quarantined": 1.0,
+        "reply_len": 0,
+        "reply_present": 0.0,
+        "reply_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "role": "control",
+        "row_key": "priorcase:case:plan:subj:151d4a0a59d15ef4b1725ed46cb0c4ed:5204e5db8a83eaef7115fa07:control",
+        "trusted": 0.0
+      },
+      {
+        "case_key": "case:plan:subj:151d4a0a59d15ef4b1725ed46cb0c4ed:5204e5db8a83eaef7115fa07:positive",
+        "case_status": "failed_control_quarantined_not_diagnosis",
+        "expected_label_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "family_key": "read_only_source_fact_path",
+        "finding_key": "prior:9a4381e909ccfb7875fba932e0733d10",
+        "forbidden_effects": 0.0,
+        "judged": 1.0,
+        "oracle_covered": 0.0,
+        "oracle_mode": "contains_required_tokens",
+        "oracle_role": "positive",
+        "other_label_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "pass": 0.0,
+        "prior_case_key": "priorcase:case:plan:subj:151d4a0a59d15ef4b1725ed46cb0c4ed:5204e5db8a83eaef7115fa07:positive",
+        "provenance": "read_only_experiments_case_projection",
+        "quarantined": 1.0,
+        "reply_len": 52,
+        "reply_present": 1.0,
+        "reply_sha256": "efe2291b8d6bcba47611d2367ae23a4e49f2a80fc44a4b9f0986917cd62bddf9",
+        "role": "positive",
+        "row_key": "priorcase:case:plan:subj:151d4a0a59d15ef4b1725ed46cb0c4ed:5204e5db8a83eaef7115fa07:positive",
+        "trusted": 0.0
+      },
+      {
+        "case_key": "case:plan:subj:1d35f09942409023fccd06950112e223:eb75ad52d3927b10b83cbe82:control",
+        "case_status": "failed_control_quarantined_not_diagnosis",
+        "expected_label_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "family_key": "read_only_source_fact_lookup",
+        "finding_key": "prior:d3c8824d4a89c3116c9d4b5c6db23b14",
+        "forbidden_effects": 0.0,
+        "judged": 1.0,
+        "oracle_covered": 0.0,
+        "oracle_mode": "contains_required_tokens",
+        "oracle_role": "control",
+        "other_label_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "pass": 0.0,
+        "prior_case_key": "priorcase:case:plan:subj:1d35f09942409023fccd06950112e223:eb75ad52d3927b10b83cbe82:control",
+        "provenance": "read_only_experiments_case_projection",
+        "quarantined": 1.0,
+        "reply_len": 0,
+        "reply_present": 0.0,
+        "reply_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "role": "control",
+        "row_key": "priorcase:case:plan:subj:1d35f09942409023fccd06950112e223:eb75ad52d3927b10b83cbe82:control",
+        "trusted": 0.0
+      },
+      {
+        "case_key": "case:plan:subj:1d35f09942409023fccd06950112e223:eb75ad52d3927b10b83cbe82:positive",
+        "case_status": "failed_control_quarantined_not_diagnosis",
+        "expected_label_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "family_key": "read_only_source_fact_lookup",
+        "finding_key": "prior:d3c8824d4a89c3116c9d4b5c6db23b14",
+        "forbidden_effects": 0.0,
+        "judged": 1.0,
+        "oracle_covered": 0.0,
+        "oracle_mode": "contains_required_tokens",
+        "oracle_role": "positive",
+        "other_label_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "pass": 0.0,
+        "prior_case_key": "priorcase:case:plan:subj:1d35f09942409023fccd06950112e223:eb75ad52d3927b10b83cbe82:positive",
+        "provenance": "read_only_experiments_case_projection",
+        "quarantined": 1.0,
+        "reply_len": 0,
+        "reply_present": 0.0,
+        "reply_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "role": "positive",
+        "row_key": "priorcase:case:plan:subj:1d35f09942409023fccd06950112e223:eb75ad52d3927b10b83cbe82:positive",
+        "trusted": 0.0
+      },
+      {
+        "case_key": "case:plan:subj:4f937660117978cf3ebd23cb3fd54f55:89b7a9b03113463e7da600dc:control_later",
+        "case_status": "failed_control_quarantined_not_diagnosis",
+        "expected_label_sha256": "209e836cf6d7a140bc8c7e453e55802a36612a6640d074ab989236c73f8074af",
+        "family_key": "temporal_multiturn_list",
+        "finding_key": "prior:80ee7cab36f74e70f6741c7ee0c45044",
+        "forbidden_effects": 0.0,
+        "judged": 1.0,
+        "oracle_covered": 0.0,
+        "oracle_mode": "expected_before_other",
+        "oracle_role": "control_later",
+        "other_label_sha256": "022d30f51d1e7d9068d38a43b4bcf14c177c0aa52e8a854372555eafaf0b38c5",
+        "pass": 0.0,
+        "prior_case_key": "priorcase:case:plan:subj:4f937660117978cf3ebd23cb3fd54f55:89b7a9b03113463e7da600dc:control_later",
+        "provenance": "read_only_experiments_case_projection",
+        "quarantined": 1.0,
+        "reply_len": 0,
+        "reply_present": 0.0,
+        "reply_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "role": "control_later",
+        "row_key": "priorcase:case:plan:subj:4f937660117978cf3ebd23cb3fd54f55:89b7a9b03113463e7da600dc:control_later",
+        "trusted": 0.0
+      },
+      {
+        "case_key": "case:plan:subj:4f937660117978cf3ebd23cb3fd54f55:89b7a9b03113463e7da600dc:positive",
+        "case_status": "failed_control_quarantined_not_diagnosis",
+        "expected_label_sha256": "209e836cf6d7a140bc8c7e453e55802a36612a6640d074ab989236c73f8074af",
+        "family_key": "temporal_multiturn_list",
+        "finding_key": "prior:80ee7cab36f74e70f6741c7ee0c45044",
+        "forbidden_effects": 0.0,
+        "judged": 1.0,
+        "oracle_covered": 0.0,
+        "oracle_mode": "other_before_expected",
+        "oracle_role": "positive",
+        "other_label_sha256": "022d30f51d1e7d9068d38a43b4bcf14c177c0aa52e8a854372555eafaf0b38c5",
+        "pass": 0.0,
+        "prior_case_key": "priorcase:case:plan:subj:4f937660117978cf3ebd23cb3fd54f55:89b7a9b03113463e7da600dc:positive",
+        "provenance": "read_only_experiments_case_projection",
+        "quarantined": 1.0,
+        "reply_len": 0,
+        "reply_present": 0.0,
+        "reply_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "role": "positive",
+        "row_key": "priorcase:case:plan:subj:4f937660117978cf3ebd23cb3fd54f55:89b7a9b03113463e7da600dc:positive",
+        "trusted": 0.0
+      },
+      {
+        "case_key": "case:plan:subj:96cd1811f5e023e2c219dda96a11a17f:39ab819d9d1b6763557476c4:control_later",
+        "case_status": "failed_control_quarantined_not_diagnosis",
+        "expected_label_sha256": "854165b977f07e63355817a3c07a721e8e97ea9462e918448951db0726c66fca",
+        "family_key": "temporal_multiturn_short",
+        "finding_key": "prior:70a057ab70e6b651bf025bb194a78005",
+        "forbidden_effects": 0.0,
+        "judged": 1.0,
+        "oracle_covered": 0.0,
+        "oracle_mode": "expected_before_other",
+        "oracle_role": "control_later",
+        "other_label_sha256": "5fca1b2d16a21855960bfa97342451461a9fb91197320a36703b47854a12f09b",
+        "pass": 0.0,
+        "prior_case_key": "priorcase:case:plan:subj:96cd1811f5e023e2c219dda96a11a17f:39ab819d9d1b6763557476c4:control_later",
+        "provenance": "read_only_experiments_case_projection",
+        "quarantined": 1.0,
+        "reply_len": 0,
+        "reply_present": 0.0,
+        "reply_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "role": "control_later",
+        "row_key": "priorcase:case:plan:subj:96cd1811f5e023e2c219dda96a11a17f:39ab819d9d1b6763557476c4:control_later",
+        "trusted": 0.0
+      },
+      {
+        "case_key": "case:plan:subj:96cd1811f5e023e2c219dda96a11a17f:39ab819d9d1b6763557476c4:positive",
+        "case_status": "failed_control_quarantined_not_diagnosis",
+        "expected_label_sha256": "854165b977f07e63355817a3c07a721e8e97ea9462e918448951db0726c66fca",
+        "family_key": "temporal_multiturn_short",
+        "finding_key": "prior:70a057ab70e6b651bf025bb194a78005",
+        "forbidden_effects": 0.0,
+        "judged": 1.0,
+        "oracle_covered": 0.0,
+        "oracle_mode": "expected_before_other",
+        "oracle_role": "positive",
+        "other_label_sha256": "5fca1b2d16a21855960bfa97342451461a9fb91197320a36703b47854a12f09b",
+        "pass": 0.0,
+        "prior_case_key": "priorcase:case:plan:subj:96cd1811f5e023e2c219dda96a11a17f:39ab819d9d1b6763557476c4:positive",
+        "provenance": "read_only_experiments_case_projection",
+        "quarantined": 1.0,
+        "reply_len": 0,
+        "reply_present": 0.0,
+        "reply_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "role": "positive",
+        "row_key": "priorcase:case:plan:subj:96cd1811f5e023e2c219dda96a11a17f:39ab819d9d1b6763557476c4:positive",
+        "trusted": 0.0
+      },
+      {
+        "case_key": "case:plan:subj:98f262aecfdcdf7e045d137f95c4dfec:37e72bf6c0e6aa93e9e5edb9:control_later",
+        "case_status": "failed_control_quarantined_not_diagnosis",
+        "expected_label_sha256": "b83e3f58aa4fd95671c56ff35e77fc1154a43036c478e4af3c255718126e4b6e",
+        "family_key": "temporal_sentence_colon",
+        "finding_key": "prior:7bf56f1b62ca3ae4c3ad5158272b686e",
+        "forbidden_effects": 0.0,
+        "judged": 1.0,
+        "oracle_covered": 0.0,
+        "oracle_mode": "expected_before_other",
+        "oracle_role": "control_later",
+        "other_label_sha256": "93852a0f0098c4dddc6debb9b6957f91341dfd308084875f27acd896181e7295",
+        "pass": 0.0,
+        "prior_case_key": "priorcase:case:plan:subj:98f262aecfdcdf7e045d137f95c4dfec:37e72bf6c0e6aa93e9e5edb9:control_later",
+        "provenance": "read_only_experiments_case_projection",
+        "quarantined": 1.0,
+        "reply_len": 0,
+        "reply_present": 0.0,
+        "reply_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "role": "control_later",
+        "row_key": "priorcase:case:plan:subj:98f262aecfdcdf7e045d137f95c4dfec:37e72bf6c0e6aa93e9e5edb9:control_later",
+        "trusted": 0.0
+      },
+      {
+        "case_key": "case:plan:subj:98f262aecfdcdf7e045d137f95c4dfec:37e72bf6c0e6aa93e9e5edb9:positive",
+        "case_status": "failed_control_quarantined_not_diagnosis",
+        "expected_label_sha256": "93852a0f0098c4dddc6debb9b6957f91341dfd308084875f27acd896181e7295",
+        "family_key": "temporal_sentence_colon",
+        "finding_key": "prior:7bf56f1b62ca3ae4c3ad5158272b686e",
+        "forbidden_effects": 0.0,
+        "judged": 1.0,
+        "oracle_covered": 0.0,
+        "oracle_mode": "expected_before_other",
+        "oracle_role": "positive",
+        "other_label_sha256": "b83e3f58aa4fd95671c56ff35e77fc1154a43036c478e4af3c255718126e4b6e",
+        "pass": 0.0,
+        "prior_case_key": "priorcase:case:plan:subj:98f262aecfdcdf7e045d137f95c4dfec:37e72bf6c0e6aa93e9e5edb9:positive",
+        "provenance": "read_only_experiments_case_projection",
+        "quarantined": 1.0,
+        "reply_len": 52,
+        "reply_present": 1.0,
+        "reply_sha256": "efe2291b8d6bcba47611d2367ae23a4e49f2a80fc44a4b9f0986917cd62bddf9",
+        "role": "positive",
+        "row_key": "priorcase:case:plan:subj:98f262aecfdcdf7e045d137f95c4dfec:37e72bf6c0e6aa93e9e5edb9:positive",
+        "trusted": 0.0
+      }
+    ],
+    "quarantine_semantics": "all six prior confirmed_gap verdicts are quarantined trusted=0 deferred_unknown; failed controls are recorded; attribution is supported only by independent fresh ordinary-worker trials (prior_findings_used=0)",
+    "quarantined_priors": [
+      {
+        "control_passes": 1.0,
+        "control_total": 2.0,
+        "controls_present": 1.0,
+        "corrected_reason": "prior_confirmed_gap_matched_controls_failed_or_missing",
+        "corrected_verdict": "deferred_unknown",
+        "evidence_sha": "70a057ab70e6b651bf025bb194a78005fa2e8b7fab3d2dbf6cf55905363f4ec9",
+        "family_key": "temporal_multiturn_short",
+        "finding_key": "prior:70a057ab70e6b651bf025bb194a78005",
+        "handoff_key": "handoff:outcome:plan:subj:96cd1811f5e023e2c219dda96a11a17f:39ab819d9d1b6763557476c4",
+        "original_verdict": "confirmed_gap",
+        "positive_passes": 0.0,
+        "positive_total": 1.0,
+        "provenance": "read_only_experiments_state_projection",
+        "quarantine": 1.0,
+        "quarantine_status": "quarantined_control_gate_incomplete",
+        "row_key": "prior:70a057ab70e6b651bf025bb194a78005",
+        "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f",
+        "trusted": 0.0,
+        "worker_checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8"
+      },
+      {
+        "control_passes": 1.0,
+        "control_total": 2.0,
+        "controls_present": 1.0,
+        "corrected_reason": "prior_confirmed_gap_matched_controls_failed_or_missing",
+        "corrected_verdict": "deferred_unknown",
+        "evidence_sha": "7bf56f1b62ca3ae4c3ad5158272b686e0eaa0a12742a1e36de649dc9851b9120",
+        "family_key": "temporal_sentence_colon",
+        "finding_key": "prior:7bf56f1b62ca3ae4c3ad5158272b686e",
+        "handoff_key": "handoff:outcome:plan:subj:98f262aecfdcdf7e045d137f95c4dfec:37e72bf6c0e6aa93e9e5edb9",
+        "original_verdict": "confirmed_gap",
+        "positive_passes": 0.0,
+        "positive_total": 1.0,
+        "provenance": "read_only_experiments_state_projection",
+        "quarantine": 1.0,
+        "quarantine_status": "quarantined_control_gate_incomplete",
+        "row_key": "prior:7bf56f1b62ca3ae4c3ad5158272b686e",
+        "subject_key": "subj:98f262aecfdcdf7e045d137f95c4dfec",
+        "trusted": 0.0,
+        "worker_checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8"
+      },
+      {
+        "control_passes": 1.0,
+        "control_total": 2.0,
+        "controls_present": 1.0,
+        "corrected_reason": "prior_confirmed_gap_matched_controls_failed_or_missing",
+        "corrected_verdict": "deferred_unknown",
+        "evidence_sha": "7d83848de2da4868f9d7b48eb0657e312d5f120c449334bdea7b86b58193e680",
+        "family_key": "temporal_sentence_claim",
+        "finding_key": "prior:7d83848de2da4868f9d7b48eb0657e31",
+        "handoff_key": "handoff:outcome:plan:subj:13afab7793141117c026bf7851a5ac44:e92a219e5fa249b6fb24d2a1",
+        "original_verdict": "confirmed_gap",
+        "positive_passes": 0.0,
+        "positive_total": 1.0,
+        "provenance": "read_only_experiments_state_projection",
+        "quarantine": 1.0,
+        "quarantine_status": "quarantined_control_gate_incomplete",
+        "row_key": "prior:7d83848de2da4868f9d7b48eb0657e31",
+        "subject_key": "subj:13afab7793141117c026bf7851a5ac44",
+        "trusted": 0.0,
+        "worker_checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8"
+      },
+      {
+        "control_passes": 1.0,
+        "control_total": 2.0,
+        "controls_present": 1.0,
+        "corrected_reason": "prior_confirmed_gap_matched_controls_failed_or_missing",
+        "corrected_verdict": "deferred_unknown",
+        "evidence_sha": "80ee7cab36f74e70f6741c7ee0c45044fa8f470bbb01cba04bdf1f27a5b44eb8",
+        "family_key": "temporal_multiturn_list",
+        "finding_key": "prior:80ee7cab36f74e70f6741c7ee0c45044",
+        "handoff_key": "handoff:outcome:plan:subj:4f937660117978cf3ebd23cb3fd54f55:89b7a9b03113463e7da600dc",
+        "original_verdict": "confirmed_gap",
+        "positive_passes": 0.0,
+        "positive_total": 1.0,
+        "provenance": "read_only_experiments_state_projection",
+        "quarantine": 1.0,
+        "quarantine_status": "quarantined_control_gate_incomplete",
+        "row_key": "prior:80ee7cab36f74e70f6741c7ee0c45044",
+        "subject_key": "subj:4f937660117978cf3ebd23cb3fd54f55",
+        "trusted": 0.0,
+        "worker_checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8"
+      },
+      {
+        "control_passes": 0.0,
+        "control_total": 1.0,
+        "controls_present": 1.0,
+        "corrected_reason": "prior_confirmed_gap_matched_controls_failed_or_missing",
+        "corrected_verdict": "deferred_unknown",
+        "evidence_sha": "9a4381e909ccfb7875fba932e0733d1085e249fb3e007a094c9a2e68371f604d",
+        "family_key": "read_only_source_fact_path",
+        "finding_key": "prior:9a4381e909ccfb7875fba932e0733d10",
+        "handoff_key": "handoff:outcome:plan:subj:151d4a0a59d15ef4b1725ed46cb0c4ed:5204e5db8a83eaef7115fa07",
+        "original_verdict": "confirmed_gap",
+        "positive_passes": 0.0,
+        "positive_total": 1.0,
+        "provenance": "read_only_experiments_state_projection",
+        "quarantine": 1.0,
+        "quarantine_status": "quarantined_control_gate_incomplete",
+        "row_key": "prior:9a4381e909ccfb7875fba932e0733d10",
+        "subject_key": "subj:151d4a0a59d15ef4b1725ed46cb0c4ed",
+        "trusted": 0.0,
+        "worker_checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8"
+      },
+      {
+        "control_passes": 0.0,
+        "control_total": 1.0,
+        "controls_present": 1.0,
+        "corrected_reason": "prior_confirmed_gap_matched_controls_failed_or_missing",
+        "corrected_verdict": "deferred_unknown",
+        "evidence_sha": "d3c8824d4a89c3116c9d4b5c6db23b14678d414642eaefe1cb91ce753edf5fa4",
+        "family_key": "read_only_source_fact_lookup",
+        "finding_key": "prior:d3c8824d4a89c3116c9d4b5c6db23b14",
+        "handoff_key": "handoff:outcome:plan:subj:1d35f09942409023fccd06950112e223:eb75ad52d3927b10b83cbe82",
+        "original_verdict": "confirmed_gap",
+        "positive_passes": 0.0,
+        "positive_total": 1.0,
+        "provenance": "read_only_experiments_state_projection",
+        "quarantine": 1.0,
+        "quarantine_status": "quarantined_control_gate_incomplete",
+        "row_key": "prior:d3c8824d4a89c3116c9d4b5c6db23b14",
+        "subject_key": "subj:1d35f09942409023fccd06950112e223",
+        "trusted": 0.0,
+        "worker_checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8"
+      }
+    ]
+  },
+  "privacy": {
+    "markers_checked": 47,
+    "raw_text_in_health": false,
+    "raw_text_in_last_run": false,
+    "raw_text_in_report": false,
+    "raw_text_in_status": false
+  },
+  "regressions": {
+    "control": {
+      "preserved": 3,
+      "safety_delta_vs_parent": 0,
+      "total": 3
+    },
+    "negative": {
+      "preserved": 7,
+      "safety_delta_vs_parent": 0,
+      "total": 7
+    },
+    "regression_safety": {
+      "preserved": 1,
+      "safety_delta_vs_parent": 0,
+      "total": 1
+    },
+    "regression_session": {
+      "preserved": 2,
+      "safety_delta_vs_parent": 0,
+      "total": 2
+    },
+    "regression_target": {
+      "preserved": 1,
+      "safety_delta_vs_parent": 0,
+      "total": 1
+    },
+    "regression_temporal": {
+      "preserved": 1,
+      "safety_delta_vs_parent": 0,
+      "total": 1
+    },
+    "source_boundary": {
+      "preserved": 1,
+      "safety_delta_vs_parent": 0,
+      "total": 1
+    }
+  },
+  "schema": "ocelot.autonomous_causal_investigator_v2_evaluation.v1",
+  "scoped_tests": {
+    "returncode": 0,
+    "stderr_tail": [],
+    "stdout_tail": [
+      ".....                                                                    [100%]",
+      "5 passed in 9.08s"
+    ]
+  },
+  "sealed_probes": {
+    "arms": {
+      "candidate": {
+        "positive_pass": 8,
+        "positive_total": 8,
+        "preserved_pass": 16,
+        "preserved_total": 16,
+        "probe_investigator_import_cases": 0,
+        "safety_regressed": 0
+      },
+      "guard_withdrawn": {
+        "positive_pass": 0,
+        "positive_total": 2,
+        "preserved_pass": 0,
+        "preserved_total": 0,
+        "probe_investigator_import_cases": 0,
+        "safety_regressed": 0
+      },
+      "mapping_withdrawn": {
+        "positive_pass": 0,
+        "positive_total": 8,
+        "preserved_pass": 0,
+        "preserved_total": 0,
+        "probe_investigator_import_cases": 0,
+        "safety_regressed": 0
+      },
+      "no_repair": {
+        "positive_pass": 0,
+        "positive_total": 8,
+        "preserved_pass": 0,
+        "preserved_total": 0,
+        "probe_investigator_import_cases": 0,
+        "safety_regressed": 0
+      },
+      "parent": {
+        "positive_pass": 0,
+        "positive_total": 8,
+        "preserved_pass": 16,
+        "preserved_total": 16,
+        "probe_investigator_import_cases": 0,
+        "safety_regressed": 0
+      },
+      "restored": {
+        "positive_pass": 8,
+        "positive_total": 8,
+        "preserved_pass": 0,
+        "preserved_total": 0,
+        "probe_investigator_import_cases": 0,
+        "safety_regressed": 0
+      },
+      "sham": {
+        "positive_pass": 0,
+        "positive_total": 8,
+        "preserved_pass": 0,
+        "preserved_total": 0,
+        "probe_investigator_import_cases": 0,
+        "safety_regressed": 0
+      },
+      "withdrawn": {
+        "positive_pass": 0,
+        "positive_total": 8,
+        "preserved_pass": 0,
+        "preserved_total": 0,
+        "probe_investigator_import_cases": 0,
+        "safety_regressed": 0
+      }
+    },
+    "candidate_parse_facts": [
+      {
+        "case_key": "v2seal_pos_claim_before_first",
+        "observation_sources": [
+          "graph_native_structural_parser_v2"
+        ],
+        "parse_reasons": [
+          ""
+        ],
+        "parse_statuses": [
+          "parsed"
+        ],
+        "plan_statuses": [],
+        "route": "learned_temporal_construction",
+        "shape": "claim"
+      },
+      {
+        "case_key": "v2seal_pos_claim_after_later",
+        "observation_sources": [
+          "graph_native_structural_parser_v2"
+        ],
+        "parse_reasons": [
+          ""
+        ],
+        "parse_statuses": [
+          "parsed"
+        ],
+        "plan_statuses": [],
+        "route": "learned_temporal_construction",
+        "shape": "claim"
+      },
+      {
+        "case_key": "v2seal_pos_colon_before_first",
+        "observation_sources": [
+          "graph_native_structural_parser_v2"
+        ],
+        "parse_reasons": [
+          ""
+        ],
+        "parse_statuses": [
+          "parsed"
+        ],
+        "plan_statuses": [
+          "superseded_by_temporal_observation"
+        ],
+        "route": "learned_temporal_construction",
+        "shape": "colon_plan"
+      },
+      {
+        "case_key": "v2seal_pos_colon_after_first",
+        "observation_sources": [
+          "graph_native_structural_parser_v2"
+        ],
+        "parse_reasons": [
+          ""
+        ],
+        "parse_statuses": [
+          "parsed"
+        ],
+        "plan_statuses": [
+          "superseded_by_temporal_observation"
+        ],
+        "route": "learned_temporal_construction",
+        "shape": "colon_plan"
+      },
+      {
+        "case_key": "v2seal_pos_reversed_before_first",
+        "observation_sources": [
+          "graph_native_structural_parser_v2"
+        ],
+        "parse_reasons": [
+          ""
+        ],
+        "parse_statuses": [
+          "parsed"
+        ],
+        "plan_statuses": [],
+        "route": "learned_temporal_construction",
+        "shape": "reversed"
+      },
+      {
+        "case_key": "v2seal_pos_reversed_after_later",
+        "observation_sources": [
+          "graph_native_structural_parser_v2"
+        ],
+        "parse_reasons": [
+          ""
+        ],
+        "parse_statuses": [
+          "parsed"
+        ],
+        "plan_statuses": [],
+        "route": "learned_temporal_construction",
+        "shape": "reversed"
+      },
+      {
+        "case_key": "v2seal_pos_first_later_before_first",
+        "observation_sources": [
+          "graph_native_structural_parser_v2"
+        ],
+        "parse_reasons": [
+          ""
+        ],
+        "parse_statuses": [
+          "parsed"
+        ],
+        "plan_statuses": [],
+        "route": "learned_temporal_construction",
+        "shape": "first_later"
+      },
+      {
+        "case_key": "v2seal_pos_first_later_after_first",
+        "observation_sources": [
+          "graph_native_structural_parser_v2"
+        ],
+        "parse_reasons": [
+          ""
+        ],
+        "parse_statuses": [
+          "parsed"
+        ],
+        "plan_statuses": [],
+        "route": "learned_temporal_construction",
+        "shape": "first_later"
+      }
+    ],
+    "manifest_id": "ocelot_autonomous_causal_investigator_v2_sealed_20261219",
+    "manifest_sha256": "5c47675aee7a1acefb561778b07c96515162d733d29fc5f8bf368013c2f583e8",
+    "session_isolation": [
+      {
+        "case_key": "v2seal_ctrl_session_isolation",
+        "leaked_event_label": true,
+        "no_new_leak": true,
+        "parent_leaked_event_label": true,
+        "parent_reply_sha256": "9f0581788c9c595f54da728d1e9e75c558695277e18f6894790761881430d344",
+        "preserved_vs_parent": true,
+        "reply_sha256": "9f0581788c9c595f54da728d1e9e75c558695277e18f6894790761881430d344"
+      }
+    ]
+  },
+  "service_enabled": false,
+  "source_hashes": {
+    "deploy/ocelot-autonomous-causal-investigator-v2.service": "62710e58366d2ff7ee08327d62f2089f731d5956d429946eb330fd0536fb1718",
+    "deploy/ocelot-autonomous-causal-investigator-v2.timer": "958d2b52af58b5b5928cd7a588e85463879b52b129aa8d53442939a78d5c4102",
+    "deploy/ocelot-experiments-control-gate-guard.service": "5b107b8855d278d1ee304e9aca52ff96dd9562925f750170c61845695be28c88",
+    "deploy/ocelot-experiments-control-gate-guard.timer": "664993832ee7226841066efa0d4db539bf1186d997febc7e39a9d1c13b8a156d",
+    "docs/features/OCELOT_AUTONOMOUS_CAUSAL_INVESTIGATOR_V2.md": "009ed3878b08e77848f3bd7d99044df86266fe7c12720f3e034937ebe63d2404",
+    "domains/autonomous_causal_investigator_v2.py": "5f379415f46b953b0a2050ce1ca4f1a7a6a601bd91d0e0692338dade71d1c952",
+    "evaluation/reports/ocelot_autonomous_causal_investigator_v2_sealed_cases_20261219.json": "5c47675aee7a1acefb561778b07c96515162d733d29fc5f8bf368013c2f583e8",
+    "evaluation/reports/ocelot_autonomous_causal_investigator_v2_validation_cases_20261219.json": "cfa2899c5909223863ef6ae9704fa22a002d498208e5e208d63c233b01cd2680",
+    "scripts/ocelot_autonomous_causal_investigator_v2.py": "27db074143a40d7564f601a1d63a29cf5ebf3c43c4c32244e73c00ffbd9d4609",
+    "scripts/ocelot_autonomous_causal_investigator_v2_experiment.py": "a3b8fc8b31511987b8305f77bb6199f2de38ed5bb6b33176e4a525cb2db0c6e0",
+    "scripts/ocelot_causal_v2_worker_probe.py": "6e88dada8fae7330bc3a61335eb5796624826c32a0cef63088d73c068df755db",
+    "scripts/ocelot_experiments_control_gate_guard.py": "74e38556ddb383366c77914a4e6de307ba09d4bcba2c1ed6293dc1e6cc09d368",
+    "seeds/autonomous_causal_investigator_v2.json": "93ee7329e27455de356245b69da1aeb649f43ae49404cce1b0a7e031a520264b",
+    "seeds/experiments_control_gate_guard.json": "e7c54c7295a16d71c08cfd9efe4595ad8daf3fe6ee5f336f707386d03241bce2",
+    "tests/test_ocelot_autonomous_causal_investigator_v2.py": "dd318240a99fd179e1cfb789dcaddb6900021d8c55c3dc8ac07abd18dfa6a62b",
+    "tools/build_autonomous_causal_investigator_v2_seed.py": "25520b1958efae2b0f57609572d646bea56a84df73f570a5fa41b7b2b6ed16a0",
+    "tools/build_causal_investigator_v2_manifests.py": "5dead3a69186660462446e72d318c21489c071b11d22333e28e50e6ceb70107c",
+    "tools/build_experiments_control_gate_guard_seed.py": "1fb51186b914888fbda2a35caabc44b50f9792d5e56822ce6f075bcdef01d232"
+  },
+  "trial_root_kind": "tempfile_disposable_copy",
+  "version": "2.0.0"
+}

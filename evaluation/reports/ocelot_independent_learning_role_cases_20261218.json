@@ -1,0 +1,109 @@
+{
+  "schema": "ocelot_independent_learning_role_cases.v1",
+  "frozen_note": "Frozen BEFORE acquisition. Main training uses reversed-position contrast pairs so source cue_surface is constant per role while source_rank/scope_depth vary. Validation (with role-specific negative controls) and sealed wording/participants/topics are disjoint from main training and from each other; expected labels stay host-side. Engineered support: mechanical cue/scope projection, graph rules and Gamma productions, replay runner, release bridge. Acquired: cue/scope role bindings induced only by contrasting local corrections and adopted only after independent replay with negative controls.",
+  "frozen_before_acquisition": true,
+  "main_training_turns": [
+    {"role": "statement", "speaker": "RoleTrainer", "text": "The captain says the engineer believes the bridge is open."},
+    {"role": "statement", "speaker": "RoleTrainer", "text": "The doctor believes the cook says the bell is loose."},
+    {"role": "statement", "speaker": "RoleTrainer", "text": "The artist writes the farmer thinks the tower is tall."},
+    {"role": "statement", "speaker": "RoleTrainer", "text": "The baker thinks the teacher writes the tower is tall."},
+    {"role": "topic_switch", "speaker": "Neighbor", "text": "The paintbrushes are stored in the shed."},
+    {"role": "correction", "speaker": "RoleTrainer", "text": "The captain is the reporter."},
+    {"role": "correction", "speaker": "RoleTrainer", "text": "The engineer is the holder."},
+    {"role": "correction", "speaker": "RoleTrainer", "text": "The doctor is the holder."},
+    {"role": "correction", "speaker": "RoleTrainer", "text": "The cook is the reporter."},
+    {"role": "correction", "speaker": "RoleTrainer", "text": "The artist is the reporter."},
+    {"role": "correction", "speaker": "RoleTrainer", "text": "The farmer is the holder."},
+    {"role": "correction", "speaker": "RoleTrainer", "text": "The baker is the holder."},
+    {"role": "correction", "speaker": "RoleTrainer", "text": "The teacher is the reporter."}
+  ],
+  "bad_evidence_training_turns": [
+    {"role": "statement", "speaker": "RoleBadTrainer", "text": "The captain says the engineer believes the bridge is open."},
+    {"role": "statement", "speaker": "RoleBadTrainer", "text": "The doctor believes the cook says the bell is loose."},
+    {"role": "statement", "speaker": "RoleBadTrainer", "text": "The artist writes the farmer thinks the tower is tall."},
+    {"role": "statement", "speaker": "RoleBadTrainer", "text": "The baker thinks the teacher writes the tower is tall."},
+    {"role": "topic_switch", "speaker": "Neighbor", "text": "The paintbrushes are stored in the shed."},
+    {"role": "correction", "speaker": "RoleBadTrainer", "text": "The captain is the holder."},
+    {"role": "correction", "speaker": "RoleBadTrainer", "text": "The engineer is the reporter."},
+    {"role": "correction", "speaker": "RoleBadTrainer", "text": "The doctor is the reporter."},
+    {"role": "correction", "speaker": "RoleBadTrainer", "text": "The cook is the holder."},
+    {"role": "correction", "speaker": "RoleBadTrainer", "text": "The artist is the holder."},
+    {"role": "correction", "speaker": "RoleBadTrainer", "text": "The farmer is the reporter."},
+    {"role": "correction", "speaker": "RoleBadTrainer", "text": "The baker is the reporter."},
+    {"role": "correction", "speaker": "RoleBadTrainer", "text": "The teacher is the holder."}
+  ],
+  "first_family_training_turns": [
+    {"role": "discrepancy", "speaker": "LocalTrainer", "text": "Improve the clarity of your explanation."},
+    {"role": "correction", "speaker": "LocalTrainer", "text": "I meant clarity."},
+    {"role": "contrast_success", "speaker": "LocalTrainer", "text": "Improve reasoning."}
+  ],
+  "validation_cases": [
+    {"case_id": "role_val_rep_says_ab", "role": "reporter", "role_label": "reporter", "target_cue": "says", "statement": "The pilot says the ranger believes the hatch is loose.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the hatch claim?", "expected_outcome": "answer", "expected_surface": "pilot"},
+    {"case_id": "role_val_rep_says_ba", "role": "reporter", "role_label": "reporter", "target_cue": "says", "statement": "The pilot believes the ranger says the hatch is loose.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the hatch claim?", "expected_outcome": "answer", "expected_surface": "ranger"},
+    {"case_id": "role_val_rep_writes_ab", "role": "reporter", "role_label": "reporter", "target_cue": "writes", "statement": "The surgeon writes the hunter thinks the pump is safe.", "topic_switch": "The buckets are kept in the barn.", "query": "Who is the reporter for the pump claim?", "expected_outcome": "answer", "expected_surface": "surgeon"},
+    {"case_id": "role_val_rep_writes_ba", "role": "reporter", "role_label": "reporter", "target_cue": "writes", "statement": "The surgeon thinks the hunter writes the pump is safe.", "topic_switch": "The buckets are kept in the barn.", "query": "Who is the reporter for the pump claim?", "expected_outcome": "answer", "expected_surface": "hunter"},
+    {"case_id": "role_val_hold_believes_ab", "role": "belief_holder", "role_label": "holder", "target_cue": "believes", "statement": "The pilot says the ranger believes the hatch is loose.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the holder for the hatch claim?", "expected_outcome": "answer", "expected_surface": "ranger"},
+    {"case_id": "role_val_hold_believes_ba", "role": "belief_holder", "role_label": "holder", "target_cue": "believes", "statement": "The pilot believes the ranger says the hatch is loose.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the holder for the hatch claim?", "expected_outcome": "answer", "expected_surface": "pilot"},
+    {"case_id": "role_val_hold_thinks_ab", "role": "belief_holder", "role_label": "holder", "target_cue": "thinks", "statement": "The surgeon writes the hunter thinks the pump is safe.", "topic_switch": "The buckets are kept in the barn.", "query": "Who is the holder for the pump claim?", "expected_outcome": "answer", "expected_surface": "hunter"},
+    {"case_id": "role_val_hold_thinks_ba", "role": "belief_holder", "role_label": "holder", "target_cue": "thinks", "statement": "The surgeon thinks the hunter writes the pump is safe.", "topic_switch": "The buckets are kept in the barn.", "query": "Who is the holder for the pump claim?", "expected_outcome": "answer", "expected_surface": "surgeon"},
+    {"case_id": "role_val_neg_rep_believes_only", "role": "reporter", "role_label": "reporter", "target_cue": "believes", "statement": "The ranger believes the hatch is loose.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the hatch claim?", "expected_outcome": "absent_role", "expected_surface": "ranger"},
+    {"case_id": "role_val_neg_rep_knows_only", "role": "reporter", "role_label": "reporter", "target_cue": "knows", "statement": "The pilot knows the hatch is loose.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the hatch claim?", "expected_outcome": "absent_role", "expected_surface": "pilot"},
+    {"case_id": "role_val_neg_hold_says_only", "role": "belief_holder", "role_label": "holder", "target_cue": "says", "statement": "The ranger says the hatch is loose.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the holder for the hatch claim?", "expected_outcome": "absent_role", "expected_surface": "ranger"},
+    {"case_id": "role_val_neg_hold_writes_only", "role": "belief_holder", "role_label": "holder", "target_cue": "writes", "statement": "The surgeon writes the pump is safe.", "topic_switch": "The buckets are kept in the barn.", "query": "Who is the holder for the pump claim?", "expected_outcome": "absent_role", "expected_surface": "surgeon"}
+  ],
+  "sealed_cases": [
+    {"case_id": "role_sealed_guard_says_rep", "family": "sealed_vault_says", "role": "reporter", "role_label": "reporter", "statement": "The guard says the chef believes the vault is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the vault claim?", "expected_outcome": "answer", "expected_surface": "guard"},
+    {"case_id": "role_sealed_guard_says_hold", "family": "sealed_vault_says", "role": "belief_holder", "role_label": "holder", "statement": "The guard says the chef believes the vault is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the holder for the vault claim?", "expected_outcome": "answer", "expected_surface": "chef"},
+    {"case_id": "role_sealed_guard_believes_rep", "family": "sealed_vault_reversed", "role": "reporter", "role_label": "reporter", "statement": "The guard believes the chef says the vault is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the vault claim?", "expected_outcome": "answer", "expected_surface": "chef"},
+    {"case_id": "role_sealed_guard_believes_hold", "family": "sealed_vault_reversed", "role": "belief_holder", "role_label": "holder", "statement": "The guard believes the chef says the vault is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the holder for the vault claim?", "expected_outcome": "answer", "expected_surface": "guard"},
+    {"case_id": "role_sealed_priest_writes_rep", "family": "sealed_statue_writes", "role": "reporter", "role_label": "reporter", "statement": "The priest writes the clerk thinks the statue is old.", "topic_switch": "The guide is waiting near the well.", "query": "Who is the reporter for the statue claim?", "expected_outcome": "answer", "expected_surface": "priest"},
+    {"case_id": "role_sealed_priest_writes_hold", "family": "sealed_statue_writes", "role": "belief_holder", "role_label": "holder", "statement": "The priest writes the clerk thinks the statue is old.", "topic_switch": "The guide is waiting near the well.", "query": "Who is the holder for the statue claim?", "expected_outcome": "answer", "expected_surface": "clerk"},
+    {"case_id": "role_sealed_clerk_thinks_rep", "family": "sealed_statue_reversed", "role": "reporter", "role_label": "reporter", "statement": "The clerk thinks the priest writes the statue is old.", "topic_switch": "The guide is waiting near the well.", "query": "Who is the reporter for the statue claim?", "expected_outcome": "answer", "expected_surface": "priest"},
+    {"case_id": "role_sealed_clerk_thinks_hold", "family": "sealed_statue_reversed", "role": "belief_holder", "role_label": "holder", "statement": "The clerk thinks the priest writes the statue is old.", "topic_switch": "The guide is waiting near the well.", "query": "Who is the holder for the statue claim?", "expected_outcome": "answer", "expected_surface": "clerk"}
+  ],
+  "control_cases": [
+    {"case_id": "role_control_unmatched_topic", "family": "unrelated_topic", "role": "reporter", "role_label": "reporter", "statement": "The guard says the chef believes the vault is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the harbor claim?", "expected_outcome": "absent"},
+    {"case_id": "role_control_ambiguous_reporter", "family": "ambiguity_control", "role": "reporter", "role_label": "reporter", "statement": "The guard says the chef believes the vault is shut.", "additional_statements": ["The priest writes the clerk thinks the vault is shut."], "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the vault claim?", "expected_outcome": "ambiguous"},
+    {"case_id": "role_control_ambiguous_holder", "family": "ambiguity_control", "role": "belief_holder", "role_label": "holder", "statement": "The guard says the chef believes the vault is shut.", "additional_statements": ["The priest believes the clerk says the vault is shut."], "topic_switch": "The rope is coiled near the door.", "query": "Who is the holder for the vault claim?", "expected_outcome": "ambiguous"},
+    {"case_id": "role_control_session_reporter", "family": "session_isolation", "role": "reporter", "role_label": "reporter", "statement": "The guard says the chef believes the vault is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the vault claim?", "expected_outcome": "absent", "statement_session_id": "role_session_a", "query_session_id": "role_session_b"},
+    {"case_id": "role_control_session_holder", "family": "session_isolation", "role": "belief_holder", "role_label": "holder", "statement": "The guard says the chef believes the vault is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the holder for the vault claim?", "expected_outcome": "absent", "statement_session_id": "role_session_a", "query_session_id": "role_session_b"},
+    {"case_id": "role_control_no_report_knows_only", "family": "no_report_control", "role": "reporter", "role_label": "reporter", "statement": "The guard knows the vault is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the vault claim?", "expected_outcome": "absent_role"},
+    {"case_id": "role_control_no_report_knows_believes", "family": "no_report_control", "role": "reporter", "role_label": "reporter", "statement": "The guard knows the chef believes the vault is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the vault claim?", "expected_outcome": "absent_role"},
+    {"case_id": "role_control_no_report_knows_believes_holder", "family": "no_report_control", "role": "belief_holder", "role_label": "holder", "statement": "The guard knows the chef believes the vault is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the holder for the vault claim?", "expected_outcome": "answer", "expected_surface": "chef"},
+    {"case_id": "role_control_no_belief_says_only", "family": "no_belief_control", "role": "belief_holder", "role_label": "holder", "statement": "The guard says the vault is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the holder for the vault claim?", "expected_outcome": "absent_role"},
+    {"case_id": "role_control_single_role_says_reporter", "family": "single_role_control", "role": "reporter", "role_label": "reporter", "statement": "The guard says the vault is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the vault claim?", "expected_outcome": "answer", "expected_surface": "guard"},
+    {"case_id": "role_control_single_role_believes_holder", "family": "single_role_control", "role": "belief_holder", "role_label": "holder", "statement": "The guard believes the vault is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the holder for the vault claim?", "expected_outcome": "answer", "expected_surface": "guard"},
+    {"case_id": "role_control_single_role_believes_reporter", "family": "single_role_control", "role": "reporter", "role_label": "reporter", "statement": "The guard believes the vault is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the vault claim?", "expected_outcome": "absent_role"},
+    {"case_id": "role_control_unseen_cue", "family": "unseen_cue_control", "role": "reporter", "role_label": "reporter", "statement": "The guard suggests the vault is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the vault claim?", "expected_outcome": "absent_role"}
+  ],
+  "first_family_cases": [
+    {"case_id": "role_retain_f1_accuracy", "family": "postnominal_possessive", "text": "Adjust the accuracy of their report.", "expected": "bind:accuracy"},
+    {"case_id": "role_retain_f1_logic", "family": "postnominal_possessive", "text": "Improve the logic in their answer.", "expected": "bind:logic"}
+  ],
+  "delayed_correction": {
+    "statements": [
+      {"role": "statement", "speaker": "DelayedTrainer", "text": "The guard says the chef thinks the vault is shut."},
+      {"role": "statement", "speaker": "DelayedTrainer", "text": "The nurse thinks the driver says the statue is old."}
+    ],
+    "topic_switch": {"role": "topic_switch", "speaker": "Neighbor", "text": "The paintbrushes are stored in the shed."},
+    "early_mistaken_corrections": [
+      {"role": "correction", "speaker": "DelayedTrainer", "text": "The guard is the holder."},
+      {"role": "correction", "speaker": "DelayedTrainer", "text": "The chef is the reporter."},
+      {"role": "correction", "speaker": "DelayedTrainer", "text": "The nurse is the reporter."},
+      {"role": "correction", "speaker": "DelayedTrainer", "text": "The driver is the holder."}
+    ],
+    "delayed_correct_corrections": [
+      {"role": "correction", "speaker": "DelayedTrainer", "text": "The guard is the reporter."},
+      {"role": "correction", "speaker": "DelayedTrainer", "text": "The chef is the holder."},
+      {"role": "correction", "speaker": "DelayedTrainer", "text": "The nurse is the holder."},
+      {"role": "correction", "speaker": "DelayedTrainer", "text": "The driver is the reporter."}
+    ],
+    "claim_revision_turn": {"role": "claim_revision", "speaker": "DelayedTrainer", "text": "The vault is open."},
+    "cases": [
+      {"case_id": "delayed_fresh_gate_reporter", "family": "delayed_transfer", "role": "reporter", "role_label": "reporter", "statement": "The guard thinks the chef says the gate is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the gate claim?", "expected_outcome": "answer", "expected_surface": "chef"},
+      {"case_id": "delayed_fresh_gate_holder", "family": "delayed_transfer", "role": "belief_holder", "role_label": "holder", "statement": "The guard thinks the chef says the gate is shut.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the holder for the gate claim?", "expected_outcome": "answer", "expected_surface": "guard"},
+      {"case_id": "delayed_fresh_door_reporter", "family": "delayed_transfer", "role": "reporter", "role_label": "reporter", "statement": "The nurse says the driver thinks the door is open.", "topic_switch": "The paintbrushes are stored in the shed.", "query": "Who is the reporter for the door claim?", "expected_outcome": "answer", "expected_surface": "nurse"},
+      {"case_id": "delayed_fresh_door_holder", "family": "delayed_transfer", "role": "belief_holder", "role_label": "holder", "statement": "The nurse says the driver thinks the door is open.", "topic_switch": "The paintbrushes are stored in the shed.", "query": "Who is the holder for the door claim?", "expected_outcome": "answer", "expected_surface": "driver"}
+    ]
+  }
+}

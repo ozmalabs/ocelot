@@ -1,0 +1,349 @@
+{
+  "schema": "qwen_productive_grammar_dialogue.v1",
+  "status": "completed",
+  "started_at": "2026-12-16T09:59:59.530853+00:00",
+  "driver_sha256": "9ef88a639caea2ccd21a9bb1f7d43135ed36ad0bdb390b8a04a69c506db112f5",
+  "post_reload_probe_sha256": "cf2c759a001fbfed898c370a4174287af3a3d725d12580766c085579bf34fa5a",
+  "source_learner": "evaluation/reports/qwen_productive_grammar_trained_v3_20261216.save",
+  "source_learner_sha256": "ff66b9c60059afc46582eb4b4aebb69af3bff964d3c44c3e3206f0f861c4f7fa",
+  "dialogue_checkpoint": "evaluation/reports/qwen_productive_grammar_dialogue_v3_20261216.save",
+  "dialogue_checkpoint_sha256": "14ff5150687c222b5ab0a1fa7953c5bd318cf210d5527c6ffbc46c2a59b129eb",
+  "generation_budget": 10,
+  "completed_exchanges": 10,
+  "actual_generations": 10,
+  "dialogue": [
+    {
+      "exchange": 1,
+      "speaker": "Neri",
+      "partner_utterance": "I've been thinking we should book the community hall for late spring — Jabberwock mentioned they'd love to curate a poetry segment, and I think you'd be the one to reach out to them about it.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 207,
+          "completion_tokens": 46
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 191
+        },
+        "prompt_sha256": "edb6e6ee4dcaf2cb616abd23c40b77993b12320c4fb4a9c32ceeee70fe821be7",
+        "elapsed_seconds": 1.387
+      },
+      "jabberwock_reply": "My name is itself a reference — a coinage from Carroll's 'Jabberwocky' (Lewis Carroll, Through the Looking-Glass, 1871). I am named after Carroll's nonsense monster — a coinage from a nonsense poem.",
+      "reply_kind": "substantive_or_other",
+      "released_route": "reference",
+      "reply_source": "agent",
+      "message_id": 34786
+    },
+    {
+      "exchange": 2,
+      "speaker": "Imani",
+      "partner_utterance": "I know, I know — I was just saying Jabberwock would be perfect for the poetry night, you know? Anyway, back to the hall, do you think we should aim for May or June?",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 303,
+          "completion_tokens": 44
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 164
+        },
+        "prompt_sha256": "830419f15089bd702d5475bc50dab404dbb3a75a13e2881785c72f94f587e805",
+        "elapsed_seconds": 1.272
+      },
+      "jabberwock_reply": "My name is itself a reference — a coinage from Carroll's 'Jabberwocky' (Lewis Carroll, Through the Looking-Glass, 1871). I am named after Carroll's nonsense monster — a coinage from a nonsense poem.",
+      "reply_kind": "substantive_or_other",
+      "released_route": "reference",
+      "reply_source": "agent",
+      "message_id": 35485
+    },
+    {
+      "exchange": 3,
+      "speaker": "Neri",
+      "partner_utterance": "Right, I know Jabberwock is the name — I'm not confused about that. I meant we should ask them to curate the poetry segment, since they clearly care about that kind of thing. So, May or June — what's your gut?",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 411,
+          "completion_tokens": 54
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 209
+        },
+        "prompt_sha256": "e68f4365fb0f405219cad839d23200735455a8c57e1b17e481e33388f3e031f6",
+        "elapsed_seconds": 1.414
+      },
+      "jabberwock_reply": "I don't have a grounded meaning for 'your' yet. Are you asking about a confirmed use, or suggesting one?",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "released_route": "relation_claim_stance_clarification",
+      "reply_source": "agent",
+      "message_id": 35916
+    },
+    {
+      "exchange": 4,
+      "speaker": "Imani",
+      "partner_utterance": "I'm suggesting we ask them to curate the poetry segment — I just meant it would be great if they were the one doing that. Now, May or June for the event?",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 501,
+          "completion_tokens": 38
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 153
+        },
+        "prompt_sha256": "5192caeaf9bd1937ce24d3510383ce6f0799988bf7b9812b0eb933fc682f445c",
+        "elapsed_seconds": 1.256
+      },
+      "jabberwock_reply": "ERROR: no communicative response could be generated.",
+      "reply_kind": "error",
+      "released_route": null,
+      "reply_source": "agent",
+      "message_id": 36501
+    },
+    {
+      "exchange": 5,
+      "speaker": "Neri",
+      "partner_utterance": "Never mind that then — I think June gives us more breathing room for invitations and prep, but I'd rather not lock it in before you weigh in.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 560,
+          "completion_tokens": 32
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 141
+        },
+        "prompt_sha256": "1c07d70d578bbd2736bfb045664ffff36ec951172c781fbdb73c982aaa7f2754",
+        "elapsed_seconds": 1.231
+      },
+      "jabberwock_reply": "I am checking whether this is an instruction before acting.",
+      "reply_kind": "instruction_check",
+      "released_route": null,
+      "reply_source": "agent",
+      "message_id": 36677
+    },
+    {
+      "exchange": 6,
+      "speaker": "Imani",
+      "partner_utterance": "Fair enough — I'll just say it plainly: I'm suggesting we invite them to curate the poetry segment. So, does June work for you?",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 614,
+          "completion_tokens": 32
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 127
+        },
+        "prompt_sha256": "3627187c2d32c657167a92da16bcf97b31ac0caa4e9c81338fb61a55a7b51d3f",
+        "elapsed_seconds": 1.159
+      },
+      "jabberwock_reply": "ERROR: no communicative response could be generated.",
+      "reply_kind": "error",
+      "released_route": null,
+      "reply_source": "agent",
+      "message_id": 37354
+    },
+    {
+      "exchange": 7,
+      "speaker": "Neri",
+      "partner_utterance": "No worries, let's just move forward — I'm leaning toward June for the event, but I want to hear what you think about the venue first.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 667,
+          "completion_tokens": 32
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 133
+        },
+        "prompt_sha256": "22205a13e58ca1c657d2f4f4af32549ed13109f64497839344c722a266de6327",
+        "elapsed_seconds": 1.155
+      },
+      "jabberwock_reply": "I'll leave 'just' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "released_route": "relation_claim_stance_clarification",
+      "reply_source": "agent",
+      "message_id": 37790
+    },
+    {
+      "exchange": 8,
+      "speaker": "Imani",
+      "partner_utterance": "I'm the one who can confirm the hall's availability — I'll call them tomorrow, but I'm still torn between May and June for the date itself.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 734,
+          "completion_tokens": 33
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 139
+        },
+        "prompt_sha256": "41a2fe8e4152e0d765b136fe4ca7039c2e174dec6f37f5d8b33baa6449eccc86",
+        "elapsed_seconds": 1.23
+      },
+      "jabberwock_reply": "I'll leave 'availability' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "released_route": "relation_claim_stance_clarification",
+      "reply_source": "agent",
+      "message_id": 38207
+    },
+    {
+      "exchange": 9,
+      "speaker": "Neri",
+      "partner_utterance": "The hall coordinator, Mrs. Okafor, can confirm both dates — I'll call her tomorrow and ask about May 24th and June 7th.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 802,
+          "completion_tokens": 35
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 119
+        },
+        "prompt_sha256": "732a37f55b943890bf5ef442951e748f73d5c7f2d032dfddd8509180d0d51780",
+        "elapsed_seconds": 1.324
+      },
+      "jabberwock_reply": "ERROR: no communicative response could be generated.",
+      "reply_kind": "error",
+      "released_route": null,
+      "reply_source": "agent",
+      "message_id": 38733
+    },
+    {
+      "exchange": 10,
+      "speaker": "Imani",
+      "partner_utterance": "I'll handle the call with Mrs. Okafor — between May 24th and June 7th, which date do you actually prefer?",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 859,
+          "completion_tokens": 32
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 105
+        },
+        "prompt_sha256": "0b3cb0585b7421fd43f7afa0ea07a887d22f04a6107683f4db368c2a43b66f41",
+        "elapsed_seconds": 1.203
+      },
+      "jabberwock_reply": "I don't hold anything about “june 7th” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember.",
+      "reply_kind": "substantive_or_other",
+      "released_route": null,
+      "reply_source": "agent",
+      "message_id": 38909
+    }
+  ],
+  "dialogue_learning_delta": {
+    "new_construction_count": 0,
+    "new_constructions": [],
+    "new_modifier_count": 0,
+    "new_modifiers": [],
+    "new_correction_count": 0,
+    "new_corrections": [],
+    "attributed_conversation_event_count": 79
+  },
+  "reply_kind_counts": {
+    "error": 3,
+    "instruction_check": 1,
+    "potentially_specific_clarification_or_question": 3,
+    "substantive_or_other": 3
+  },
+  "qwen_cost": {
+    "prompt_tokens": 5658,
+    "completion_tokens": 378,
+    "inference_seconds": 12.567,
+    "attempts": 10,
+    "failed": 0
+  },
+  "qwen_free_post_reload_transfer": {
+    "input": "Apparently, Sel believes that Orin no longer doubts that the stone arch leaned eastward at dusk.",
+    "parser_stance": "reported_speech",
+    "parser_frames": [
+      {
+        "kind": "learned_discourse_modifier",
+        "commitment": "none",
+        "source": "speaker",
+        "surface": "Apparently",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {
+          "family": "evidential",
+          "operator": "apparent",
+          "outer_commitment": "reported_speech"
+        }
+      },
+      {
+        "kind": "learned_commitment",
+        "construction": "BELIEF_ATTITUDE",
+        "commitment": "belief",
+        "source": "Sel",
+        "holder_role": "provisional_discourse_participant",
+        "surface": "Sel believes that Orin no longer doubts that the stone arch leaned eastward at dusk",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {}
+      },
+      {
+        "kind": "learned_commitment",
+        "construction": "DOUBT_CEASED",
+        "commitment": "cessation",
+        "source": "Orin",
+        "holder_role": "provisional_discourse_participant",
+        "surface": "Orin no longer doubts that the stone arch leaned eastward at dusk",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {
+          "family": "temporal_epistemic",
+          "operator": "past_doubt",
+          "replacement_attitude": "unspecified",
+          "temporal": "cessation"
+        }
+      },
+      {
+        "kind": "assertion",
+        "commitment": "assertion",
+        "source": "speaker",
+        "surface": "the stone arch leaned eastward at dusk"
+      }
+    ],
+    "released_reply": "Apparently, Sel believes that Orin's earlier doubt that the stone arch leaned eastward at dusk has ceased; Orin's replacement attitude is unspecified. This framing does not independently establish the proposition or the attributed attitude. Is that the intended layered reading?",
+    "released_route": "proposition_commitment_clarification",
+    "heldout_pass": true,
+    "qwen_calls": 0
+  },
+  "wall_seconds": 17.731,
+  "manual_dialogue_rubric": {
+    "initial_interpretation": "review transcript: first unfamiliar nested claim and released reply",
+    "specific_clarification": "review any question for explicit unresolved role/reference",
+    "next_turn_recovery": "review whether the next partner turn answers Jabberwock's question and whether it resumes the topic",
+    "final_answer": "review turn 10 for a direct answer to the end-of-dialogue question"
+  },
+  "journal": "evaluation/reports/qwen_productive_grammar_dialogue_v3_20261216-calls/conversation.jsonl"
+}

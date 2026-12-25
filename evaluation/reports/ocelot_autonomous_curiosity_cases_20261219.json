@@ -1,0 +1,101 @@
+{
+  "schema": "ocelot.autonomous_curiosity_cases.v1",
+  "frozen_before_trial": true,
+  "description": "Frozen disposable control inputs for the autonomous curiosity investigation trial. Real backlog rows are read separately (read-only) at trial time and are never stored in this manifest or report; control heldout wording is disjoint from the real backlog and from the local trace labels generated per experiment.",
+  "disjointness_contract": {
+    "heldout_evidence_sha_not_in_real_backlog": true,
+    "heldout_controls_distinct_from_each_other": true,
+    "trace_labels_generated_per_experiment_from_its_key": true,
+    "expected_answer_labels_only_from_executed_trace": true,
+    "no_expected_answers_or_teacher_labels_for_agent": true
+  },
+  "control_rows": [
+    {
+      "id": "control-heldout-a",
+      "status": "promoted",
+      "kind": "reply_fix",
+      "source": "human_feedback",
+      "from_message": "In \"Lina waved after Omar spoke,\" which event happened first?",
+      "content": "Independent heldout control feedback A.",
+      "promoted_to": []
+    },
+    {
+      "id": "control-heldout-b",
+      "status": "promoted",
+      "kind": "reply_fix",
+      "source": "human_feedback",
+      "from_message": "In \"Pia opened the gate after Ren rang the bell,\" which event happened first?",
+      "content": "Independent heldout control feedback B.",
+      "promoted_to": []
+    },
+    {
+      "id": "control-heldout-c",
+      "status": "promoted",
+      "kind": "reply_fix",
+      "source": "human_feedback",
+      "from_message": "In \"Ava called after Omar arrived,\" which event happened first?",
+      "content": "Independent heldout control feedback C.",
+      "promoted_to": []
+    }
+  ],
+  "non_temporal_control": {
+    "id": "control-nontemporal-a",
+    "status": "promoted",
+    "kind": "reply_fix",
+    "source": "human_feedback",
+    "from_message": "Please summarize the local ledger status.",
+    "content": "Independent non-temporal control feedback.",
+    "promoted_to": []
+  },
+  "duplicate_control": {
+    "id": "control-heldout-a-duplicate-new-id",
+    "status": "promoted",
+    "kind": "reply_fix",
+    "source": "human_feedback",
+    "from_message": "In \"Lina waved after Omar spoke,\" which event happened first?",
+    "content": "Independent heldout control feedback A.",
+    "promoted_to": []
+  },
+  "external_observation_fixture": {
+    "schema": "ocelot.curiosity_observation.v1",
+    "observation_key": "control-observation-valid-1",
+    "observed_kind": "temporal_order_trace",
+    "observed_value": "control-observed-first-event",
+    "provenance": {
+      "producer": "local-executed-trace-producer",
+      "source": "local-trace:control",
+      "observed_at": "2026-12-19T00:00:00Z"
+    }
+  },
+  "malformed_observation_fixtures": [
+    {
+      "schema": "ocelot.curiosity_observation.v1",
+      "observation_key": "control-observation-bad-provenance",
+      "observed_kind": "temporal_order_trace",
+      "observed_value": "value-without-provenance"
+    },
+    {
+      "schema": "ocelot.curiosity_observation.v1",
+      "observation_key": "control-observation-bad-value",
+      "observed_kind": "temporal_order_trace",
+      "observed_value": "",
+      "provenance": {
+        "producer": "local-executed-trace-producer",
+        "source": "local-trace:control-bad",
+        "observed_at": "2026-12-19T00:00:00Z"
+      }
+    }
+  ],
+  "failure_controls": [
+    "own_stop_blocks_all_writes",
+    "worker_stop_blocks_investigation",
+    "lease_excludes_second_writer",
+    "corrupt_worker_checkpoint_refused",
+    "corrupt_own_checkpoint_refused",
+    "storage_limit_fails_closed_without_commit",
+    "redirect_and_non_loopback_refused",
+    "malformed_and_missing_provenance_observations_rejected",
+    "idle_repeat_zero_graph_or_generation_growth",
+    "verified_rollback_retracts_post_snapshot_knowledge"
+  ]
+}

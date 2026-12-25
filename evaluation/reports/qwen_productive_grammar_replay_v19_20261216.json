@@ -1,0 +1,1486 @@
+{
+  "schema": "qwen_productive_grammar_qwen_free_replay.v1",
+  "source_dialogue": "evaluation/reports/qwen_productive_grammar_dialogue_v4_followup_probe_20261216.json",
+  "source_dialogue_sha256": "dc2cf74d48ea928c8ea4f9430f018115f9c937c65a683feb8933f026d0cb929b",
+  "learner": "evaluation/reports/qwen_productive_grammar_trained_v10r_20261216.save",
+  "learner_sha256": "3b8243d4c665cd7444e2f6e14131f1cc1f9b413261ad0a18b6d1f0e3f67c1717",
+  "checkpoint": "evaluation/reports/qwen_productive_grammar_replay_v19_20261216.save",
+  "checkpoint_sha256": "ba60bd2712d3ca3bba6a9741f045da00f241f2b1a5a9eadfd78610431ffc115f",
+  "qwen_connected": false,
+  "new_qwen_calls": 0,
+  "replayed_turn_count": 8,
+  "idle_epochs": 320,
+  "turns": [
+    {
+      "exchange": 1,
+      "speaker": "Neri",
+      "input": "I've been thinking about that faded mural on the east wall of the old library — I know you'd agree it's still there underneath the paint, even after the storm washed over it, and honestly Imani seems to have stopped questioning whether the original artwork survived the damage too.",
+      "reply": "I heard you.",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "route": null,
+      "reply_source": "agent",
+      "diagnostics": {
+        "comp_kind": "statement",
+        "comp_verb": "paint",
+        "sak_first_pos": "pronoun",
+        "turn_reply_surface": "I heard you.",
+        "relation_claim_alias": "",
+        "interpretation": {
+          "cognitive_disposition": "defer",
+          "fastpath": 0,
+          "parsed_predicate": "paint,",
+          "grounding_status": "unresolved",
+          "parsed_relation_schema": "communication_relation_projection.v1",
+          "conflict_resolution": "agreement",
+          "parsed_subject_role": "function",
+          "schema": "communication_interpretation.v1",
+          "literal_first_role": "function",
+          "evidence_force": "assertion_or_correction",
+          "focus": "",
+          "reflexive": 0,
+          "native_kind": "statement",
+          "evidence_source": "native_kind+comprehension_dispatch+parse",
+          "authority": "comprehension",
+          "explicit_uncertainty": 0,
+          "grounding_evidence_path": "",
+          "parsed_predicate_role": "content",
+          "interaction_mode": "turn_compatible",
+          "parsed_relation_status": "selected_parse_unverified",
+          "kind": "statement",
+          "kind_conflict": 0,
+          "parsed_subject_pos": "pronoun",
+          "event_kind": "utterance",
+          "literal_first_pos": "pronoun",
+          "evidence_provider": "language_adapter",
+          "literal_form_source": "language_adapter_parse",
+          "relation_support": "missing",
+          "anaphor": 0,
+          "speech_act_input": "statement",
+          "explicit_failure": 0,
+          "authority_status": "not_applicable",
+          "predicate": "paint,",
+          "gap_count": 25.0,
+          "parsed_predicate_pos": "verb",
+          "cognitive_goal_hypothesis": "update_common_ground",
+          "interaction_relation": "",
+          "communicative_force_hypothesis": "assertion_or_report",
+          "object": "",
+          "dispatch_path": "statement",
+          "literal_ends_question": 0,
+          "parsed_subject": "there",
+          "evidence_goal": "update_common_ground",
+          "literal_form": "declarative",
+          "relation_focus": "polar",
+          "evidence_schema": "communication_evidence.v1",
+          "status": "selected",
+          "selected_reflective_faculty": null,
+          "literal_mood": "declarative_or_fragment",
+          "intent": "assert",
+          "communicative_force": "assertion_or_correction",
+          "cognitive_goal": "update_common_ground",
+          "arbitration_basis": "unresolved_turn_assertion_receipt",
+          "receipt_selected_by_rule": "neutral_receipt"
+        }
+      },
+      "message_id": 35307
+    },
+    {
+      "exchange": 2,
+      "speaker": "Imani",
+      "input": "Well, the city archivist, Marta Voss, has the 1934 photographic survey — she can confirm what's underneath. I called her last week, and she said she'd pull the files once she finishes cataloging the flood-damaged collections, though she mentioned she's been struggling with the backlog since the roof leaked.",
+      "reply": "I heard you.",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "route": null,
+      "reply_source": "agent",
+      "diagnostics": {
+        "comp_kind": "statement",
+        "comp_verb": "called",
+        "sak_first_pos": "adv",
+        "turn_reply_surface": "I heard you.",
+        "relation_claim_alias": "",
+        "interpretation": {
+          "cognitive_disposition": "defer",
+          "fastpath": 0,
+          "parsed_predicate": "called",
+          "relation_focus": "thing",
+          "grounding_status": "unresolved",
+          "parsed_relation_schema": "communication_relation_projection.v1",
+          "conflict_resolution": "agreement",
+          "parsed_subject_role": "function",
+          "parsed_object_role": "function",
+          "schema": "communication_interpretation.v1",
+          "literal_first_role": "content",
+          "evidence_force": "assertion_or_correction",
+          "focus": "thing",
+          "reflexive": 0,
+          "native_kind": "statement",
+          "evidence_source": "native_kind+comprehension_dispatch+parse",
+          "authority": "comprehension",
+          "explicit_uncertainty": 0,
+          "parsed_predicate_lemma_basis": "wordnet_morphology.v1",
+          "grounding_evidence_path": "",
+          "parsed_predicate_role": "content",
+          "interaction_mode": "turn_compatible",
+          "parsed_relation_status": "selected_parse_unverified",
+          "kind": "statement",
+          "kind_conflict": 0,
+          "parsed_subject_pos": "pronoun",
+          "event_kind": "utterance",
+          "literal_first_pos": "adv",
+          "parsed_object_pos": "pronoun",
+          "evidence_provider": "language_adapter",
+          "literal_form_source": "language_adapter_parse",
+          "anaphor": 0,
+          "speech_act_input": "statement",
+          "explicit_failure": 0,
+          "authority_status": "not_applicable",
+          "predicate": "called",
+          "gap_count": 26.0,
+          "parsed_predicate_pos": "verb",
+          "parsed_predicate_lemma": "call",
+          "cognitive_goal_hypothesis": "update_common_ground",
+          "interaction_relation": "",
+          "communicative_force_hypothesis": "assertion_or_report",
+          "object": "her",
+          "dispatch_path": "statement",
+          "literal_ends_question": 0,
+          "parsed_subject": "I",
+          "evidence_goal": "update_common_ground",
+          "literal_form": "declarative",
+          "parsed_object": "her",
+          "evidence_schema": "communication_evidence.v1",
+          "status": "selected",
+          "selected_reflective_faculty": null,
+          "literal_mood": "declarative_or_fragment",
+          "intent": "assert",
+          "communicative_force": "assertion_or_correction",
+          "cognitive_goal": "update_common_ground",
+          "arbitration_basis": "unresolved_turn_assertion_receipt",
+          "receipt_selected_by_rule": "neutral_receipt"
+        }
+      },
+      "message_id": 36076
+    },
+    {
+      "exchange": 3,
+      "speaker": "Neri",
+      "input": "The source is the city archivist, Marta Voss, and I could go with you to her office next week to pull those 1934 photographs ourselves — we'd see exactly what's beneath the paint rather than relying on anyone's account of it.",
+      "reply": "understood",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "route": null,
+      "reply_source": "agent",
+      "diagnostics": {
+        "comp_kind": "statement",
+        "comp_verb": "is",
+        "sak_first_pos": "determiner",
+        "turn_reply_surface": "understood",
+        "relation_claim_alias": "",
+        "interpretation": {
+          "cognitive_disposition": "defer",
+          "fastpath": 0,
+          "parsed_predicate": "is",
+          "relation_focus": "polar",
+          "grounding_status": "unresolved",
+          "parsed_relation_schema": "communication_relation_projection.v1",
+          "conflict_resolution": "agreement",
+          "parsed_subject_role": "content",
+          "parsed_object_role": "content",
+          "schema": "communication_interpretation.v1",
+          "literal_first_role": "function",
+          "evidence_force": "assertion_or_correction",
+          "focus": "thing",
+          "reflexive": 0,
+          "language_statement_act": "assertion",
+          "native_kind": "statement",
+          "evidence_source": "native_kind+comprehension_dispatch+parse",
+          "authority": "comprehension",
+          "explicit_uncertainty": 0,
+          "grounding_evidence_path": "",
+          "parsed_predicate_role": "function",
+          "interaction_mode": "turn_compatible",
+          "parsed_relation_status": "selected_parse_unverified",
+          "kind": "statement",
+          "kind_conflict": 0,
+          "parsed_subject_pos": "noun",
+          "event_kind": "utterance",
+          "literal_first_pos": "determiner",
+          "parsed_object_pos": "noun",
+          "evidence_provider": "language_adapter",
+          "literal_form_source": "language_adapter_parse",
+          "relation_support": "missing",
+          "anaphor": 0,
+          "speech_act_input": "statement",
+          "explicit_failure": 0,
+          "authority_status": "not_applicable",
+          "predicate": "is",
+          "gap_count": 19.0,
+          "parsed_predicate_pos": "copula",
+          "cognitive_goal_hypothesis": "update_common_ground",
+          "interaction_relation": "",
+          "communicative_force_hypothesis": "assertion_or_report",
+          "object": "city",
+          "dispatch_path": "statement",
+          "literal_ends_question": 0,
+          "parsed_subject": "source",
+          "evidence_goal": "update_common_ground",
+          "literal_form": "declarative",
+          "parsed_object": "city",
+          "evidence_schema": "communication_evidence.v1",
+          "status": "selected",
+          "selected_reflective_faculty": null,
+          "literal_mood": "declarative_or_fragment",
+          "intent": "assert",
+          "communicative_force": "assertion_or_correction",
+          "cognitive_goal": "update_common_ground",
+          "arbitration_basis": "unresolved_turn_assertion_receipt",
+          "receipt_selected_by_rule": "neutral_receipt"
+        }
+      },
+      "message_id": 36987
+    },
+    {
+      "exchange": 4,
+      "speaker": "Neri",
+      "input": "I actually believe the mural panels were moved on Monday — the conservation team came in, and I saw the crates stacked in the loading bay, so the original artwork should be intact in storage now.",
+      "reply": "I understand that you believe: “I actually believe the mural panels were moved on Monday — the conservation team came in, and I saw the crates stacked in the loading bay, so the original artwork should be intact in storage now.”. I will keep that as your view rather than independent confirmation. Is that right?",
+      "reply_kind": "error",
+      "route": "proposition_commitment_clarification",
+      "reply_source": "agent",
+      "diagnostics": {
+        "comp_kind": "statement",
+        "sak_first_pos": "pronoun",
+        "communication_route": "proposition_commitment_clarification",
+        "turn_reply_surface": "I understand that you believe: “I actually believe the mural panels were moved on Monday — the conservation team came in, and I saw the crates stacked in the loading bay, so the original artwork should be intact in storage now.”. I will keep that as your view rather than independent confirmation. Is that right?",
+        "relation_claim_alias": "",
+        "interpretation": {
+          "cognitive_disposition": null,
+          "fastpath": 0,
+          "grounding_status": "unresolved",
+          "conflict_resolution": "agreement",
+          "schema": "communication_interpretation.v1",
+          "literal_first_role": "",
+          "evidence_force": "assertion_or_correction",
+          "focus": "",
+          "reflexive": 0,
+          "native_kind": "statement",
+          "evidence_source": "native_kind+comprehension_dispatch+parse",
+          "authority": "comprehension",
+          "explicit_uncertainty": 0,
+          "grounding_evidence_path": "",
+          "interaction_mode": "turn_compatible",
+          "kind": "statement",
+          "kind_conflict": 0,
+          "event_kind": "utterance",
+          "literal_first_pos": "",
+          "evidence_provider": "language_adapter",
+          "literal_form_source": "language_adapter_parse",
+          "anaphor": 0,
+          "speech_act_input": "statement",
+          "explicit_failure": 0,
+          "authority_status": "not_applicable",
+          "predicate": "",
+          "gap_count": 0.0,
+          "cognitive_goal_hypothesis": "undetermined",
+          "interaction_relation": "",
+          "communicative_force_hypothesis": "undetermined",
+          "object": "",
+          "dispatch_path": "wordplay",
+          "literal_ends_question": 0,
+          "evidence_goal": "update_common_ground",
+          "literal_form": "declarative",
+          "evidence_schema": "communication_evidence.v1",
+          "status": "selected",
+          "selected_reflective_faculty": null,
+          "literal_mood": "declarative_or_fragment",
+          "intent": "wordplay:conservation",
+          "communicative_force": "assertion_or_correction",
+          "cognitive_goal": "update_common_ground",
+          "arbitration_basis": "declarative_force"
+        }
+      },
+      "message_id": 37510
+    },
+    {
+      "exchange": 5,
+      "speaker": "Imani",
+      "input": "I'm pretty sure the panels were moved on Thursday, not Monday — I walked past the library Wednesday night and they were still on the wall, so Monday doesn't add up for me.",
+      "reply": "understood",
+      "reply_kind": "error",
+      "route": null,
+      "reply_source": "agent",
+      "diagnostics": {
+        "comp_kind": "statement",
+        "comp_verb": "walked",
+        "sak_first_pos": "pronoun",
+        "turn_reply_surface": "understood",
+        "relation_claim_alias": "",
+        "interpretation": {
+          "cognitive_disposition": "defer",
+          "fastpath": 0,
+          "parsed_predicate": "walked",
+          "relation_focus": "polar",
+          "grounding_status": "unresolved",
+          "parsed_relation_schema": "communication_relation_projection.v1",
+          "conflict_resolution": "agreement",
+          "parsed_subject_role": "function",
+          "parsed_object_role": "content",
+          "schema": "communication_interpretation.v1",
+          "literal_first_role": "function",
+          "evidence_force": "assertion_or_correction",
+          "focus": "",
+          "reflexive": 0,
+          "native_kind": "statement",
+          "evidence_source": "native_kind+comprehension_dispatch+parse",
+          "authority": "comprehension",
+          "explicit_uncertainty": 0,
+          "parsed_predicate_lemma_basis": "wordnet_morphology.v1",
+          "grounding_evidence_path": "",
+          "parsed_predicate_role": "content",
+          "interaction_mode": "turn_compatible",
+          "parsed_relation_status": "selected_parse_unverified",
+          "kind": "statement",
+          "kind_conflict": 0,
+          "parsed_subject_pos": "pronoun",
+          "event_kind": "utterance",
+          "literal_first_pos": "pronoun",
+          "parsed_object_pos": "noun",
+          "evidence_provider": "language_adapter",
+          "literal_form_source": "language_adapter_parse",
+          "relation_support": "missing",
+          "anaphor": 0,
+          "speech_act_input": "statement",
+          "explicit_failure": 0,
+          "authority_status": "not_applicable",
+          "predicate": "walked",
+          "gap_count": 15.0,
+          "parsed_predicate_pos": "verb",
+          "parsed_predicate_lemma": "walk",
+          "cognitive_goal_hypothesis": "update_common_ground",
+          "interaction_relation": "",
+          "communicative_force_hypothesis": "assertion_or_report",
+          "object": "past",
+          "dispatch_path": "statement",
+          "literal_ends_question": 0,
+          "parsed_subject": "I",
+          "evidence_goal": "update_common_ground",
+          "literal_form": "declarative",
+          "parsed_object": "past",
+          "evidence_schema": "communication_evidence.v1",
+          "status": "selected",
+          "selected_reflective_faculty": null,
+          "literal_mood": "declarative_or_fragment",
+          "intent": "assert",
+          "communicative_force": "assertion_or_correction",
+          "cognitive_goal": "update_common_ground",
+          "arbitration_basis": "unresolved_turn_assertion_receipt",
+          "receipt_selected_by_rule": "neutral_receipt"
+        }
+      },
+      "message_id": 38165
+    },
+    {
+      "exchange": 6,
+      "speaker": "Neri",
+      "input": "Correction — I checked my notes and it was actually Tuesday, not Monday; the loading bay door was open and I saw the timestamp on a delivery slip dated that morning.",
+      "reply": "Correction recorded: the same speaker revised their earlier belief to “the mural panels were moved on Tuesday — the conservation team came in, and i saw the crates stacked in the loading bay, so the original artwork should be intact in storage now”. The earlier statement remains in the history; I have not independently verified the revision.",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "route": "proposition_commitment_clarification",
+      "reply_source": "agent",
+      "diagnostics": {
+        "comp_kind": "statement",
+        "comp_verb": "checked",
+        "sak_first_pos": "by-position",
+        "instruction_hypothesised": 1,
+        "instruction_hypothesis_acknowledged": 1,
+        "communication_route": "proposition_commitment_clarification",
+        "turn_reply_surface": "Correction recorded: the same speaker revised their earlier belief to “the mural panels were moved on Tuesday — the conservation team came in, and i saw the crates stacked in the loading bay, so the original artwork should be intact in storage now”. The earlier statement remains in the history; I have not independently verified the revision.",
+        "relation_claim_alias": "",
+        "interpretation": {
+          "cognitive_disposition": null,
+          "fastpath": 0,
+          "parsed_predicate": "checked",
+          "relation_focus": "polar",
+          "grounding_status": "unresolved",
+          "parsed_relation_schema": "communication_relation_projection.v1",
+          "conflict_resolution": "agreement",
+          "parsed_subject_role": "function",
+          "parsed_object_role": "function",
+          "schema": "communication_interpretation.v1",
+          "literal_first_role": "gap",
+          "evidence_force": "repair_or_defer",
+          "focus": "",
+          "reflexive": 0,
+          "language_statement_act": "assertion",
+          "native_kind": "statement",
+          "evidence_source": "native_kind+comprehension_dispatch+parse",
+          "authority": "comprehension",
+          "explicit_uncertainty": 0,
+          "parsed_predicate_lemma_basis": "wordnet_morphology.v1",
+          "grounding_evidence_path": "",
+          "parsed_predicate_role": "content",
+          "interaction_mode": "turn_compatible",
+          "parsed_relation_status": "selected_parse_unverified",
+          "kind": "statement",
+          "kind_conflict": 0,
+          "parsed_subject_pos": "pronoun",
+          "event_kind": "utterance",
+          "literal_first_pos": "by-position",
+          "parsed_object_pos": "pronoun",
+          "evidence_provider": "language_adapter",
+          "literal_form_source": "language_adapter_parse",
+          "relation_support": "missing",
+          "anaphor": 0,
+          "speech_act_input": "statement",
+          "explicit_failure": 0,
+          "authority_status": "not_applicable",
+          "predicate": "checked",
+          "gap_count": 17.0,
+          "parsed_predicate_pos": "verb",
+          "parsed_predicate_lemma": "check",
+          "cognitive_goal_hypothesis": "update_common_ground",
+          "interaction_relation": "",
+          "communicative_force_hypothesis": "assertion_or_report",
+          "object": "my",
+          "dispatch_path": "statement",
+          "literal_ends_question": 0,
+          "parsed_subject": "I",
+          "evidence_goal": "clarify_or_defer",
+          "literal_form": "declarative",
+          "parsed_object": "my",
+          "evidence_schema": "communication_evidence.v1",
+          "status": "selected",
+          "selected_reflective_faculty": null,
+          "literal_mood": "declarative_or_fragment",
+          "intent": "assert",
+          "communicative_force": "repair_or_defer",
+          "cognitive_goal": "clarify_or_defer",
+          "arbitration_basis": "grounding_failure"
+        }
+      },
+      "message_id": 38363
+    },
+    {
+      "exchange": 7,
+      "speaker": "Imani",
+      "input": "\"Correction\" just means fixing a mistake in what you said before — no worries. But going back to Marta, she mentioned she'd been struggling with the backlog since the roof leaked; do you know if the archive roof has actually been repaired yet?",
+      "reply": "I don't have evidence about whether the archive roof has actually been repaired yet. Is there a source you'd like me to check?",
+      "reply_kind": "substantive_or_other",
+      "route": "ask_back",
+      "reply_source": "agent",
+      "diagnostics": {
+        "comp_kind": "question",
+        "comp_verb": "know",
+        "sak_first_pos": "by-position",
+        "communication_route": "ask_back",
+        "turn_reply_surface": "I don't have evidence about whether the archive roof has actually been repaired yet. Is there a source you'd like me to check?",
+        "relation_claim_alias": "",
+        "interpretation": {
+          "cognitive_disposition": "repair",
+          "fastpath": 0,
+          "parsed_predicate": "know",
+          "grounding_status": "unresolved",
+          "parsed_relation_schema": "communication_relation_projection.v1",
+          "conflict_resolution": "agreement",
+          "parsed_subject_role": "function",
+          "schema": "communication_interpretation.v1",
+          "literal_first_role": "function",
+          "evidence_force": "information_request",
+          "focus": "",
+          "reflexive": 1,
+          "native_kind": "question",
+          "evidence_source": "native_kind+comprehension_dispatch+parse",
+          "authority": "comprehension",
+          "explicit_uncertainty": 0,
+          "parsed_predicate_lemma_basis": "wordnet_morphology.v1",
+          "grounding_evidence_path": "",
+          "parsed_predicate_role": "content",
+          "interaction_mode": "turn_compatible",
+          "parsed_relation_status": "selected_parse_unverified",
+          "kind": "question",
+          "kind_conflict": 0,
+          "parsed_subject_pos": "pronoun",
+          "event_kind": "utterance",
+          "literal_first_pos": "auxiliary",
+          "evidence_provider": "language_adapter",
+          "literal_form_source": "language_adapter_parse",
+          "relation_support": "missing",
+          "anaphor": 0,
+          "speech_act_input": "statement",
+          "explicit_failure": 0,
+          "authority_status": "not_applicable",
+          "predicate": "know",
+          "gap_count": 6.0,
+          "parsed_predicate_pos": "verb",
+          "parsed_predicate_lemma": "know",
+          "cognitive_goal_hypothesis": "undetermined",
+          "interaction_relation": "",
+          "communicative_force_hypothesis": "undetermined",
+          "object": "",
+          "dispatch_path": "honest_capability",
+          "literal_ends_question": 1,
+          "parsed_subject": "you",
+          "evidence_goal": "answer_or_learn",
+          "literal_form": "interrogative",
+          "relation_focus": "polar",
+          "evidence_schema": "communication_evidence.v1",
+          "status": "selected",
+          "selected_reflective_faculty": null,
+          "literal_mood": "interrogative",
+          "intent": "ask_capability:know",
+          "communicative_force": "request_information",
+          "cognitive_goal": "clarify_or_defer",
+          "arbitration_basis": "unresolved_turn_compatible_information_request"
+        }
+      },
+      "message_id": 38941
+    },
+    {
+      "exchange": 8,
+      "speaker": "Imani",
+      "input": "According to the city archive survey, the roof was repaired in October.",
+      "reply": "You report that the city archive survey says “the roof was repaired in October”. I have not independently verified that claim. Should I treat it as attributed evidence?",
+      "reply_kind": "synthetic_qwen_free_followup_probe",
+      "route": "proposition_commitment_clarification",
+      "reply_source": "agent",
+      "diagnostics": {
+        "comp_kind": "statement",
+        "sak_first_pos": "preposition",
+        "communication_route": "proposition_commitment_clarification",
+        "turn_reply_surface": "You report that the city archive survey says “the roof was repaired in October”. I have not independently verified that claim. Should I treat it as attributed evidence?",
+        "relation_claim_alias": "",
+        "interpretation": {
+          "cognitive_disposition": null,
+          "fastpath": 0,
+          "grounding_status": "unresolved",
+          "conflict_resolution": "agreement",
+          "schema": "communication_interpretation.v1",
+          "literal_first_role": "function",
+          "evidence_force": "assertion_or_correction",
+          "focus": "",
+          "reflexive": 0,
+          "native_kind": "statement",
+          "evidence_source": "native_kind+comprehension_dispatch+parse",
+          "authority": "comprehension",
+          "explicit_uncertainty": 0,
+          "grounding_evidence_path": "",
+          "interaction_mode": "turn_compatible",
+          "kind": "statement",
+          "kind_conflict": 0,
+          "event_kind": "utterance",
+          "literal_first_pos": "preposition",
+          "evidence_provider": "language_adapter",
+          "literal_form_source": "language_adapter_parse",
+          "relation_support": "missing",
+          "anaphor": 0,
+          "speech_act_input": "statement",
+          "explicit_failure": 0,
+          "authority_status": "not_applicable",
+          "predicate": "",
+          "gap_count": 6.0,
+          "cognitive_goal_hypothesis": "update_common_ground",
+          "interaction_relation": "",
+          "communicative_force_hypothesis": "assertion_or_report",
+          "object": "",
+          "dispatch_path": "statement",
+          "literal_ends_question": 0,
+          "evidence_goal": "update_common_ground",
+          "literal_form": "declarative",
+          "relation_focus": "polar",
+          "evidence_schema": "communication_evidence.v1",
+          "status": "selected",
+          "selected_reflective_faculty": null,
+          "literal_mood": "declarative_or_fragment",
+          "intent": "assert",
+          "communicative_force": "assertion_or_correction",
+          "cognitive_goal": "update_common_ground",
+          "arbitration_basis": "declarative_force"
+        }
+      },
+      "message_id": 39473
+    }
+  ],
+  "learning_delta": {
+    "new_construction_count": 0,
+    "new_constructions": [],
+    "new_ordinary_correction_count": 1,
+    "new_ordinary_corrections": [
+      {
+        "superseded_proposition": "the mural panels were moved on monday — the conservation team came in, and i saw the crates stacked in the loading bay, so the original artwork should be intact in storage now",
+        "correction_alignment": "explicit_old_value_replacement",
+        "corrected_commitment": "belief",
+        "target_message_id": 37510,
+        "previous_holder": "I",
+        "prior_evidence_retained": true,
+        "schema": "proposition_commitment_correction.v1",
+        "replacement_value": "Tuesday",
+        "corrected_holder": "I",
+        "source_message_id": 38363,
+        "corrected_proposition": "the mural panels were moved on Tuesday — the conservation team came in, and i saw the crates stacked in the loading bay, so the original artwork should be intact in storage now",
+        "same_speaker": true,
+        "rejected_value": "Monday",
+        "status": "applied",
+        "proposition": "the mural panels were moved on Tuesday — the conservation team came in, and i saw the crates stacked in the loading bay, so the original artwork should be intact in storage now",
+        "previous_commitment": "belief"
+      }
+    ],
+    "new_teacher_correction_count": 0,
+    "new_teacher_corrections": [],
+    "consolidation_cycles": 1,
+    "completed_cycles": 1,
+    "selected_replay_count": 80,
+    "selected_replays": [
+      {
+        "epoch": 1,
+        "episode_id": 30439,
+        "source_message_ids": [
+          30152
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 5,
+        "episode_id": 30621,
+        "source_message_ids": [
+          30545
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 9,
+        "episode_id": 30645,
+        "source_message_ids": [
+          30633
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 13,
+        "episode_id": 30714,
+        "source_message_ids": [
+          30673
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 17,
+        "episode_id": 31017,
+        "source_message_ids": [
+          30728
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 21,
+        "episode_id": 31038,
+        "source_message_ids": [
+          31024
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 25,
+        "episode_id": 31061,
+        "source_message_ids": [
+          31050
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 29,
+        "episode_id": 31082,
+        "source_message_ids": [
+          31068
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 33,
+        "episode_id": 31213,
+        "source_message_ids": [
+          31096
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 37,
+        "episode_id": 31280,
+        "source_message_ids": [
+          31220
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 41,
+        "episode_id": 31318,
+        "source_message_ids": [
+          31307
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 45,
+        "episode_id": 31376,
+        "source_message_ids": [
+          31325
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 49,
+        "episode_id": 31575,
+        "source_message_ids": [
+          31402
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 53,
+        "episode_id": 31596,
+        "source_message_ids": [
+          31582
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 57,
+        "episode_id": 31634,
+        "source_message_ids": [
+          31623
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 61,
+        "episode_id": 31655,
+        "source_message_ids": [
+          31641
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 65,
+        "episode_id": 31772,
+        "source_message_ids": [
+          31681
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 69,
+        "episode_id": 31822,
+        "source_message_ids": [
+          31779
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 73,
+        "episode_id": 31860,
+        "source_message_ids": [
+          31849
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 77,
+        "episode_id": 31910,
+        "source_message_ids": [
+          31867
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 81,
+        "episode_id": 32029,
+        "source_message_ids": [
+          31936
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 85,
+        "episode_id": 32071,
+        "source_message_ids": [
+          32056
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 89,
+        "episode_id": 32109,
+        "source_message_ids": [
+          32098
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 93,
+        "episode_id": 32150,
+        "source_message_ids": [
+          32136
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 97,
+        "episode_id": 33158,
+        "source_message_ids": [
+          32176
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 101,
+        "episode_id": 33422,
+        "source_message_ids": [
+          33202
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 105,
+        "episode_id": 33463,
+        "source_message_ids": [
+          33449
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 109,
+        "episode_id": 33486,
+        "source_message_ids": [
+          33475
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 113,
+        "episode_id": 33531,
+        "source_message_ids": [
+          33513
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 117,
+        "episode_id": 33549,
+        "source_message_ids": [
+          33538
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 121,
+        "episode_id": 33594,
+        "source_message_ids": [
+          33576
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 125,
+        "episode_id": 33612,
+        "source_message_ids": [
+          33601
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 129,
+        "episode_id": 33653,
+        "source_message_ids": [
+          33639
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 133,
+        "episode_id": 33678,
+        "source_message_ids": [
+          33667
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 137,
+        "episode_id": 33722,
+        "source_message_ids": [
+          33705
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 141,
+        "episode_id": 33759,
+        "source_message_ids": [
+          33748
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 145,
+        "episode_id": 33826,
+        "source_message_ids": [
+          33786
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 149,
+        "episode_id": 33863,
+        "source_message_ids": [
+          33852
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 153,
+        "episode_id": 33928,
+        "source_message_ids": [
+          33890
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 157,
+        "episode_id": 33966,
+        "source_message_ids": [
+          33955
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 161,
+        "episode_id": 34012,
+        "source_message_ids": [
+          33993
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 165,
+        "episode_id": 34050,
+        "source_message_ids": [
+          34039
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 169,
+        "episode_id": 34094,
+        "source_message_ids": [
+          34077
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 173,
+        "episode_id": 34336,
+        "source_message_ids": [
+          34120
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 177,
+        "episode_id": 34360,
+        "source_message_ids": [
+          34343
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 181,
+        "episode_id": 34398,
+        "source_message_ids": [
+          34387
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 185,
+        "episode_id": 34441,
+        "source_message_ids": [
+          34425
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 189,
+        "episode_id": 34598,
+        "source_message_ids": [
+          34467
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 193,
+        "episode_id": 34619,
+        "source_message_ids": [
+          34605
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 197,
+        "episode_id": 34642,
+        "source_message_ids": [
+          34631
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 201,
+        "episode_id": 34664,
+        "source_message_ids": [
+          34649
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 205,
+        "episode_id": 34682,
+        "source_message_ids": [
+          34671
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 209,
+        "episode_id": 34704,
+        "source_message_ids": [
+          34689
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 213,
+        "episode_id": 34722,
+        "source_message_ids": [
+          34711
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 217,
+        "episode_id": 34743,
+        "source_message_ids": [
+          34729
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 221,
+        "episode_id": 34768,
+        "source_message_ids": [
+          34757
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 225,
+        "episode_id": 34790,
+        "source_message_ids": [
+          34775
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 229,
+        "episode_id": 34827,
+        "source_message_ids": [
+          34816
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 233,
+        "episode_id": 34850,
+        "source_message_ids": [
+          34834
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 237,
+        "episode_id": 34887,
+        "source_message_ids": [
+          34876
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 241,
+        "episode_id": 34909,
+        "source_message_ids": [
+          34894
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 245,
+        "episode_id": 34947,
+        "source_message_ids": [
+          34936
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 249,
+        "episode_id": 34970,
+        "source_message_ids": [
+          34954
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 253,
+        "episode_id": 35008,
+        "source_message_ids": [
+          34997
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 257,
+        "episode_id": 35030,
+        "source_message_ids": [
+          35015
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 261,
+        "episode_id": 35155,
+        "source_message_ids": [
+          35056
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 265,
+        "episode_id": 35177,
+        "source_message_ids": [
+          35162
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 269,
+        "episode_id": 35215,
+        "source_message_ids": [
+          35204
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 273,
+        "episode_id": 35236,
+        "source_message_ids": [
+          35222
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 277,
+        "episode_id": 36049,
+        "source_message_ids": [
+          35307
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 281,
+        "episode_id": 36960,
+        "source_message_ids": [
+          36076
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 285,
+        "episode_id": 37483,
+        "source_message_ids": [
+          36987
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 289,
+        "episode_id": 38153,
+        "source_message_ids": [
+          37510
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 293,
+        "episode_id": 38336,
+        "source_message_ids": [
+          38165
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 297,
+        "episode_id": 38927,
+        "source_message_ids": [
+          38363
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 301,
+        "episode_id": 39449,
+        "source_message_ids": [
+          38941
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 305,
+        "episode_id": 39508,
+        "source_message_ids": [
+          39473
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 309,
+        "episode_id": 30438,
+        "source_message_ids": [],
+        "episode_architecture": "legacy_message_episode",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 313,
+        "episode_id": 30439,
+        "source_message_ids": [
+          30152
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 2.0
+      },
+      {
+        "epoch": 317,
+        "episode_id": 30620,
+        "source_message_ids": [],
+        "episode_architecture": "legacy_message_episode",
+        "replay_count": 1.0
+      }
+    ],
+    "dialogue_message_ids": [
+      35307,
+      36076,
+      36987,
+      37510,
+      38165,
+      38363,
+      38941,
+      39473
+    ],
+    "replay_of_dialogue_message_count": 8,
+    "replays_of_dialogue_messages": [
+      {
+        "epoch": 277,
+        "episode_id": 36049,
+        "source_message_ids": [
+          35307
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 281,
+        "episode_id": 36960,
+        "source_message_ids": [
+          36076
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 285,
+        "episode_id": 37483,
+        "source_message_ids": [
+          36987
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 289,
+        "episode_id": 38153,
+        "source_message_ids": [
+          37510
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 293,
+        "episode_id": 38336,
+        "source_message_ids": [
+          38165
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 297,
+        "episode_id": 38927,
+        "source_message_ids": [
+          38363
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 301,
+        "episode_id": 39449,
+        "source_message_ids": [
+          38941
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 305,
+        "episode_id": 39508,
+        "source_message_ids": [
+          39473
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      }
+    ]
+  },
+  "post_reload_transfer": {
+    "input": "Apparently, Sel believes that Orin no longer doubts that the stone arch leaned eastward at dusk.",
+    "stance": "reported_speech",
+    "frames": [
+      {
+        "kind": "learned_discourse_modifier",
+        "commitment": "none",
+        "source": "speaker",
+        "surface": "Apparently",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {
+          "family": "evidential",
+          "operator": "apparent",
+          "outer_commitment": "reported_speech"
+        }
+      },
+      {
+        "kind": "learned_commitment",
+        "construction": "BELIEF_ATTITUDE",
+        "commitment": "belief",
+        "source": "Sel",
+        "holder_role": "provisional_discourse_participant",
+        "surface": "Sel believes that Orin no longer doubts that the stone arch leaned eastward at dusk",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {}
+      },
+      {
+        "kind": "learned_commitment",
+        "construction": "DOUBT_CEASED",
+        "commitment": "cessation",
+        "source": "Orin",
+        "holder_role": "provisional_discourse_participant",
+        "surface": "Orin no longer doubts that the stone arch leaned eastward at dusk",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {
+          "family": "temporal_epistemic",
+          "operator": "past_doubt",
+          "replacement_attitude": "unspecified",
+          "temporal": "cessation"
+        }
+      },
+      {
+        "kind": "assertion",
+        "commitment": "assertion",
+        "source": "speaker",
+        "surface": "the stone arch leaned eastward at dusk"
+      }
+    ],
+    "reply": "Apparently, Sel believes that Orin's earlier doubt that the stone arch leaned eastward at dusk has ceased; Orin's replacement attitude is unspecified. This framing does not independently establish the proposition or the attributed attitude. Is that the intended layered reading?",
+    "passed": true
+  }
+}

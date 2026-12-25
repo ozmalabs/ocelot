@@ -1,0 +1,78 @@
+{
+  "schema": "qwen_live_cycle_attempt1_aborted.v1",
+  "status": "aborted_supervisor_cap_bug",
+  "generated_at": "2026-12-17T20:46:32.254115+00:00",
+  "manifest": "evaluation/reports/qwen_live_cycle_manifest_20261218.json",
+  "manifest_sha256": "ca43cb3fe34650dc7221d686cd65727e4c226cae4141f01b49dbb8a77f0fc8de",
+  "elapsed_seconds_reported_by_job": 200.64,
+  "reason": "The bounded supervisor incorrectly treated the 12-call guard as a per-model-dispatch cap, counted 14 tool-loop model calls across 3 graph-owned TeacherRequests, and initiated a hard stop while TeacherRequest 214037 was still running. The frozen plan cap is <=12 TeacherRequests (3 used, 9 remaining), not model calls. STOP was restored; the daemon stop timed out after saving the checkpoint and systemd killed the worker.",
+  "requests": [
+    {
+      "id": 213990,
+      "status": "completed",
+      "question_kind": "generalize_reply_fix_capability",
+      "question_predicate": "conversation preference update",
+      "origin": "jabberwock_selected_conversation_curriculum"
+    },
+    {
+      "id": 214020,
+      "status": "completed",
+      "question_kind": "generalize_reply_fix_capability",
+      "question_predicate": "conversation preference update",
+      "origin": "jabberwock_selected_conversation_curriculum"
+    },
+    {
+      "id": 214037,
+      "status": "running",
+      "question_kind": "generalize_reply_fix_capability",
+      "question_predicate": "conversation preference update",
+      "origin": "jabberwock_selected_conversation_curriculum"
+    }
+  ],
+  "teacher_journal_files": [
+    {
+      "file": "teacher-213990-c1cfc94b7ae4bc12.jsonl",
+      "dispatched": 4,
+      "received": 4,
+      "prompt_tokens": 29952,
+      "completion_tokens": 1424,
+      "inference_seconds": 46.663
+    },
+    {
+      "file": "teacher-214020-99d59db13b76377b.jsonl",
+      "dispatched": 5,
+      "received": 5,
+      "prompt_tokens": 42087,
+      "completion_tokens": 2363,
+      "inference_seconds": 54.062
+    },
+    {
+      "file": "teacher-214037-aa74306ec17b36ba.jsonl",
+      "dispatched": 5,
+      "received": 4,
+      "prompt_tokens": 45233,
+      "completion_tokens": 1366,
+      "inference_seconds": 45.019
+    }
+  ],
+  "teacher_calls_totals": {
+    "dispatched": 14,
+    "received": 13,
+    "prompt_tokens": 117272,
+    "completion_tokens": 5153,
+    "inference_seconds": 145.744
+  },
+  "state_at_abort": {
+    "latest_checkpoint": "/home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261217T204259_250144.save",
+    "latest_checkpoint_sha256": "486e6f4e77892e5d17ac4c73cca7775b451880f3ca42ff42d47c3f4c561b67d1",
+    "nodes": 214017,
+    "edges": 793145,
+    "rules": 1154,
+    "active_request_ids": [
+      214037
+    ],
+    "stop_marker_present": true,
+    "service_state": "failed/inactive; recovered under continuation manifest"
+  },
+  "corrective_action": "Fixed supervisor cap semantics (<=12 TeacherRequests total across cycle); continuation manifest reuses original baseline totals and resumes the graph-owned interrupted request from the latest verified checkpoint with remaining cap 9 requests and remaining wall budget."
+}

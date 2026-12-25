@@ -1,0 +1,245 @@
+{
+  "schema": "qwen_persistent_topic_clarification_eval.v2",
+  "status": "completed",
+  "scenario": "two same-topic reported attitudes; unrelated interruption; ambiguous pronoun question; unrelated response; save/reload; explicit referent answer, with no-teaching and transcript-only controls",
+  "implementation_sha256": "c8630d50d3dac49f6af2ace29e75d063e4cda936e1f236fd32a16c6c8b198cb8",
+  "wall_seconds": 9.343,
+  "qwen_calls": 0,
+  "results": [
+    {
+      "arm": "trained",
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "transcript": [
+        {
+          "turn": 1,
+          "speaker": "Narrator",
+          "input": "Leah said that Tomas doubts the ferry leaves at six.",
+          "reply": "Leah said that Tomas doubts that the ferry leaves at six. This framing does not independently establish the proposition or the attributed attitude. Is that the intended layered reading?",
+          "route": "proposition_commitment_clarification",
+          "message_id": 36019,
+          "propositions": 3
+        },
+        {
+          "turn": 2,
+          "speaker": "Narrator",
+          "input": "Mira said that Eli doubts the ferry leaves at six.",
+          "reply": "Mira said that Eli doubts that the ferry leaves at six. This framing does not independently establish the proposition or the attributed attitude. Is that the intended layered reading?",
+          "route": "proposition_commitment_clarification",
+          "message_id": 36182,
+          "propositions": 3
+        },
+        {
+          "turn": 3,
+          "speaker": "Neighbor",
+          "input": "The paintbrushes are drying in the shed.",
+          "reply": "I heard you.",
+          "route": null,
+          "message_id": 36224,
+          "propositions": 1
+        },
+        {
+          "turn": 4,
+          "speaker": "IndependentEvaluator",
+          "input": "What does he doubt about the ferry?",
+          "reply": "I found 2 matching people in the earlier conversation: Eli or Tomas. Who did you mean by that pronoun?",
+          "route": "persistent_conversation_graph",
+          "message_id": 36314,
+          "propositions": 0
+        },
+        {
+          "turn": 5,
+          "speaker": "IndependentEvaluator",
+          "input": "The bus connection is nearby.",
+          "reply": "I heard you.",
+          "route": null,
+          "message_id": 36382,
+          "propositions": 0
+        },
+        {
+          "turn": 6,
+          "speaker": "IndependentEvaluator",
+          "input": "I mean Tomas.",
+          "reply": "Tomas is represented as doubting that the ferry leaves at six as Leah reported. This is an attributed view, not independent confirmation.",
+          "route": "persistent_conversation_graph",
+          "message_id": 36564,
+          "propositions": 1
+        }
+      ],
+      "retained_proposition_count": 8,
+      "session_evidence_edge_count": 8,
+      "clarification_node_count": 1,
+      "clarification_status": "resolved",
+      "resolved_holder": "Tomas",
+      "resolution_source_message_ids": [
+        36019,
+        36019
+      ],
+      "rule_count_before_reload": 569,
+      "rule_count_after_reload": 569,
+      "reload_pass": true,
+      "passed": true
+    },
+    {
+      "arm": "no_teaching",
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "transcript": [
+        {
+          "turn": 1,
+          "speaker": "Narrator",
+          "input": "Leah said that Tomas doubts the ferry leaves at six.",
+          "reply": "I don't know 'Leah' — what does it mean?",
+          "route": "ask_back",
+          "message_id": 30120,
+          "propositions": 0
+        },
+        {
+          "turn": 2,
+          "speaker": "Narrator",
+          "input": "Mira said that Eli doubts the ferry leaves at six.",
+          "reply": "I don't know 'Mira' — what does it mean?",
+          "route": "ask_back",
+          "message_id": 30464,
+          "propositions": 0
+        },
+        {
+          "turn": 3,
+          "speaker": "Neighbor",
+          "input": "The paintbrushes are drying in the shed.",
+          "reply": "I heard you.",
+          "route": null,
+          "message_id": 30508,
+          "propositions": 0
+        },
+        {
+          "turn": 4,
+          "speaker": "IndependentEvaluator",
+          "input": "What does he doubt about the ferry?",
+          "reply": "What information should I use to answer that?",
+          "route": "ask_back",
+          "message_id": 30615,
+          "propositions": 0
+        },
+        {
+          "turn": 5,
+          "speaker": "IndependentEvaluator",
+          "input": "The bus connection is nearby.",
+          "reply": "I heard you.",
+          "route": null,
+          "message_id": 30720,
+          "propositions": 0
+        },
+        {
+          "turn": 6,
+          "speaker": "IndependentEvaluator",
+          "input": "I mean Tomas.",
+          "reply": "I heard you.",
+          "route": null,
+          "message_id": 30904,
+          "propositions": 0
+        }
+      ],
+      "retained_proposition_count": 0,
+      "session_evidence_edge_count": 0,
+      "clarification_node_count": 0,
+      "clarification_status": null,
+      "resolved_holder": null,
+      "resolution_source_message_ids": [],
+      "rule_count_before_reload": 556,
+      "rule_count_after_reload": 556,
+      "reload_pass": true,
+      "passed": true
+    },
+    {
+      "arm": "transcript_only",
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "transcript": [
+        {
+          "turn": 1,
+          "speaker": "Narrator",
+          "input": "Leah said that Tomas doubts the ferry leaves at six.",
+          "reply": "Leah said that Tomas doubts that the ferry leaves at six. This framing does not independently establish the proposition or the attributed attitude. Is that the intended layered reading?",
+          "route": "proposition_commitment_clarification",
+          "message_id": 36019,
+          "propositions": 3
+        },
+        {
+          "turn": 2,
+          "speaker": "Narrator",
+          "input": "Mira said that Eli doubts the ferry leaves at six.",
+          "reply": "Mira said that Eli doubts that the ferry leaves at six. This framing does not independently establish the proposition or the attributed attitude. Is that the intended layered reading?",
+          "route": "proposition_commitment_clarification",
+          "message_id": 36182,
+          "propositions": 3
+        },
+        {
+          "turn": 3,
+          "speaker": "Neighbor",
+          "input": "The paintbrushes are drying in the shed.",
+          "reply": "I heard you.",
+          "route": null,
+          "message_id": 36224,
+          "propositions": 1
+        },
+        {
+          "turn": 4,
+          "speaker": "IndependentEvaluator",
+          "input": "What does he doubt about the ferry?",
+          "reply": "What information should I use to answer that?",
+          "route": "ask_back",
+          "message_id": 36314,
+          "propositions": 0
+        },
+        {
+          "turn": 5,
+          "speaker": "IndependentEvaluator",
+          "input": "The bus connection is nearby.",
+          "reply": "I heard you.",
+          "route": null,
+          "message_id": 36393,
+          "propositions": 0
+        },
+        {
+          "turn": 6,
+          "speaker": "IndependentEvaluator",
+          "input": "I mean Tomas.",
+          "reply": "I heard you.",
+          "route": null,
+          "message_id": 36575,
+          "propositions": 1
+        }
+      ],
+      "retained_proposition_count": 8,
+      "session_evidence_edge_count": 1,
+      "clarification_node_count": 0,
+      "clarification_status": null,
+      "resolved_holder": null,
+      "resolution_source_message_ids": [],
+      "rule_count_before_reload": 569,
+      "rule_count_after_reload": 569,
+      "reload_pass": true,
+      "passed": false
+    }
+  ],
+  "score": {
+    "trained": {
+      "passed": 1,
+      "total": 1
+    },
+    "no_teaching": {
+      "passed": 1,
+      "total": 1
+    },
+    "transcript_only": {
+      "passed": 0,
+      "total": 1
+    }
+  },
+  "limitations": [
+    "One targeted pronoun and topic family; this is not a broad held-out reference suite.",
+    "The no-teaching control is required to withhold names; it is not expected to resolve the referent.",
+    "No local Qwen dialogue was run because the production worker currently has two active Qwen requests."
+  ]
+}

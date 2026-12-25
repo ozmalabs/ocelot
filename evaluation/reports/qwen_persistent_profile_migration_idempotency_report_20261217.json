@@ -1,0 +1,145 @@
+{
+  "schema": "qwen_persistent_profile_migration.v1",
+  "status": "completed",
+  "live_checkpoint": "evaluation/reports/qwen_persistent_profile_migrated_20261217.save",
+  "live_checkpoint_sha256": "81c4c2b29474b3be9fc5de7305efbe31dca811ce052752ba5d72bbecaf5e9252",
+  "trained_checkpoint": "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-trained.save",
+  "trained_checkpoint_sha256": "8f73e373b4eb1a8b98f916d13366e7d87180662b1c1c3d805df0959a070f994e",
+  "output_checkpoint": "/tmp/qwen-mig-20261217/idempotent.save",
+  "output_checkpoint_sha256": "81c4c2b29474b3be9fc5de7305efbe31dca811ce052752ba5d72bbecaf5e9252",
+  "dry_run": false,
+  "changed": false,
+  "backup_path": null,
+  "backup_sha256": null,
+  "live_rules_before_sha256": "cc36064e1b6a731dd4202e51e41674a67f944613b84939cb4cb16ed4cc9b58c3",
+  "live_rules_after_sha256": "cc36064e1b6a731dd4202e51e41674a67f944613b84939cb4cb16ed4cc9b58c3",
+  "live_rules_preserved": true,
+  "live_rule_count": 1145,
+  "live_profile_state_before": {
+    "has_profile_state": true,
+    "profile_sha256": "3f590348be0dd390a40b3e3a60c9f42108c1569c78bf879be2350e8f0a64490d",
+    "loaded_seed_count": 138,
+    "loaded_seed_ids_sha256": "35beb76dda02341dc3b74f87c919bc5ac82ae4ba1ea4630fc3be4d54fd232ef2",
+    "incremental_content_loading": true,
+    "seed_dir": "/home/matt/ozma/ocelot/seeds"
+  },
+  "live_profile_state_after": {
+    "has_profile_state": true,
+    "profile_sha256": "3f590348be0dd390a40b3e3a60c9f42108c1569c78bf879be2350e8f0a64490d",
+    "loaded_seed_count": 138,
+    "loaded_seed_ids_sha256": "35beb76dda02341dc3b74f87c919bc5ac82ae4ba1ea4630fc3be4d54fd232ef2",
+    "incremental_content_loading": true,
+    "seed_dir": "/home/matt/ozma/ocelot/seeds"
+  },
+  "live_profile_preserved": true,
+  "live_learned_instruction_before": {
+    "count": 7,
+    "sha256": "dca6be9d144bfc85e5099562ab46662b5d8e1298f7eab113dead5b9fde669af8"
+  },
+  "live_learned_instruction_after": {
+    "count": 7,
+    "sha256": "dca6be9d144bfc85e5099562ab46662b5d8e1298f7eab113dead5b9fde669af8"
+  },
+  "live_learned_instruction_preserved": true,
+  "live_concerns_before": {
+    "self": 915,
+    "standing": 708,
+    "sha256": "afdba6923dfa76ce555394ee6eff5d55c6ddf484370b23a13e9acf3ca40f714c"
+  },
+  "live_concerns_after": {
+    "self": 915,
+    "standing": 708,
+    "sha256": "afdba6923dfa76ce555394ee6eff5d55c6ddf484370b23a13e9acf3ca40f714c"
+  },
+  "live_concerns_preserved": true,
+  "live_existing_graph_core_before": {
+    "nodes_sha256": "0eea109a5d45b9af5c747e16e5ab9d423915ee48e76779d413acbf9f17c7a25d",
+    "node_count": 213296
+  },
+  "live_existing_graph_core_preserved": true,
+  "selected_trained_nodes": 107,
+  "nodes_added": 0,
+  "nodes_skipped_existing": 107,
+  "nodes_added_by_type": {},
+  "edges_added": 0,
+  "edges_skipped_existing": 180,
+  "edges_added_by_type": {},
+  "dropped_external_edges": {
+    "grounded_in_ordinary_dialogue_message": 74,
+    "corrected_by_teacher_message": 1,
+    "responds_to_dialogue_failure_message": 2
+  },
+  "dropped_external_edges_total": 77,
+  "conflicts": [],
+  "live_subsystem_before": {
+    "PropositionConstructionCorrection": 6,
+    "PropositionConstructionDemonstration": 60,
+    "DialogueRelationLearningPolicy": 1,
+    "QuotedRepairDemonstration": 2,
+    "PropositionConstructionPrediction": 6,
+    "LearnedQuotedRepairConstruction": 1,
+    "LearnedPropositionDiscourseModifier": 3,
+    "LearnedPropositionCommitmentConstruction": 28
+  },
+  "live_subsystem_after": {
+    "PropositionConstructionCorrection": 6,
+    "PropositionConstructionDemonstration": 60,
+    "DialogueRelationLearningPolicy": 1,
+    "QuotedRepairDemonstration": 2,
+    "PropositionConstructionPrediction": 6,
+    "LearnedQuotedRepairConstruction": 1,
+    "LearnedPropositionDiscourseModifier": 3,
+    "LearnedPropositionCommitmentConstruction": 28
+  },
+  "next_id_before": 213426,
+  "next_id_after": 213426,
+  "semantic_digest_before": {
+    "agent": 0,
+    "next_id": 213426,
+    "nodes_sha256": "6b15d2c88391fb38ac9498929486c63b1a81b1cdf9490ebe3b5ef4ee5cce6d3a",
+    "edges_sha256": "ce857717803f96a6e70d3690c0944e97a8db3b485e25ea3468bb2f3314d682ff",
+    "rules_sha256": "cc36064e1b6a731dd4202e51e41674a67f944613b84939cb4cb16ed4cc9b58c3",
+    "profile_sha256": "3f590348be0dd390a40b3e3a60c9f42108c1569c78bf879be2350e8f0a64490d",
+    "other_keys": {
+      "agent": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+      "body_types": "b0edf40f9f7b99fa66c081614d8ba41fbd585745abfa9a72bb77c0f9cc55e67a",
+      "concepts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "conversation_seed_profile_state": "3f590348be0dd390a40b3e3a60c9f42108c1569c78bf879be2350e8f0a64490d",
+      "grammar": "bb0aaabfe9836f22727790e2892710488500bcb0fbb32a484d587349d4f77eae",
+      "instances": "7d15082df9e722c3e835e5745a320e06598456df3cae5a239665f5dec5716ec9",
+      "mirrored_edge_types": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "recursive_concepts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "require_authenticated_code_examples": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+      "require_discriminating_code_example_probe": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+      "sensed_types": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "semantic_digest_after": {
+    "agent": 0,
+    "next_id": 213426,
+    "nodes_sha256": "6b15d2c88391fb38ac9498929486c63b1a81b1cdf9490ebe3b5ef4ee5cce6d3a",
+    "edges_sha256": "ce857717803f96a6e70d3690c0944e97a8db3b485e25ea3468bb2f3314d682ff",
+    "rules_sha256": "cc36064e1b6a731dd4202e51e41674a67f944613b84939cb4cb16ed4cc9b58c3",
+    "profile_sha256": "3f590348be0dd390a40b3e3a60c9f42108c1569c78bf879be2350e8f0a64490d",
+    "other_keys": {
+      "agent": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+      "body_types": "b0edf40f9f7b99fa66c081614d8ba41fbd585745abfa9a72bb77c0f9cc55e67a",
+      "concepts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "conversation_seed_profile_state": "3f590348be0dd390a40b3e3a60c9f42108c1569c78bf879be2350e8f0a64490d",
+      "grammar": "bb0aaabfe9836f22727790e2892710488500bcb0fbb32a484d587349d4f77eae",
+      "instances": "7d15082df9e722c3e835e5745a320e06598456df3cae5a239665f5dec5716ec9",
+      "mirrored_edge_types": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "recursive_concepts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "require_authenticated_code_examples": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+      "require_discriminating_code_example_probe": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+      "sensed_types": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "semantic_unchanged": true,
+  "rules_sha256_unchanged": true,
+  "trained_rules_copied": 0,
+  "notes": [
+    "Live rules, seed/profile state, concerns and learned instruction constructions are never modified.",
+    "Historical Message edges from the isolated training lineage are not imported; the matcher and correction runtime do not read them."
+  ]
+}

@@ -1,0 +1,657 @@
+{
+  "schema": "qwen_persistent_reported_scope_eval.v1",
+  "status": "completed",
+  "qwen_connected": false,
+  "manifest": "data/curricula/qwen_persistent_reported_scope_v2.json",
+  "manifest_sha256": "4419704fcef56c87421ac46abdd3d6876be0a52cecb3fb866a00aad6b954c617",
+  "evaluator_sha256": "3e70d482ed050da831595fbefe73ca036502177bea48c2334b6b821959e3263f",
+  "input_checkpoints": {
+    "trained": {
+      "path": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59"
+    },
+    "no_teaching": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+    }
+  },
+  "wall_seconds": 17.849,
+  "scores": {
+    "development:trained": {
+      "passed": 0,
+      "total": 1
+    },
+    "development:no_teaching": {
+      "passed": 0,
+      "total": 1
+    },
+    "heldout:trained": {
+      "passed": 3,
+      "total": 4
+    },
+    "heldout:no_teaching": {
+      "passed": 3,
+      "total": 4
+    }
+  },
+  "results": [
+    {
+      "case_id": "observed_jordan_dash_says_qualified",
+      "split": "development",
+      "arm": "trained",
+      "turns": [
+        "Actually, my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 4,
+      "reported_speech_nodes": [],
+      "attitude_nodes": [
+        {
+          "id": 44846,
+          "holder": "Jordan",
+          "commitment": "belief",
+          "content": "we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Jordan",
+            "content_contains": "wait until Marcus confirms the lift is actually working"
+          },
+          "matched_report_ids": [],
+          "content": "",
+          "source_message_ids": [],
+          "passed": false
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Jordan",
+            "commitment": "belief",
+            "content_contains": "we shouldn't bother with the stairs at all",
+            "content_excludes": "says we should just wait"
+          },
+          "matched_attitude_ids": [
+            44846
+          ],
+          "content": "we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": false
+        }
+      ],
+      "query": "Who reported that?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "answer_pass": false,
+      "unsupported_assertion_nodes": [],
+      "passed": false,
+      "answer_route": null,
+      "checkpoint": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59"
+    },
+    {
+      "case_id": "heldout_same_subject_new_content",
+      "split": "heldout",
+      "arm": "trained",
+      "turns": [
+        "Mira thinks the tunnel is safe, but says we should wait for the ranger."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 44941,
+          "source": "Mira",
+          "content": "we should wait for the ranger",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitude_nodes": [
+        {
+          "id": 44934,
+          "holder": "Mira",
+          "commitment": "belief",
+          "content": "the tunnel is safe"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Mira",
+            "content_contains": "wait for the ranger"
+          },
+          "matched_report_ids": [
+            44941
+          ],
+          "content": "we should wait for the ranger",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Mira",
+            "commitment": "belief",
+            "content_contains": "tunnel is safe",
+            "content_excludes": "says we should wait"
+          },
+          "matched_attitude_ids": [
+            44934
+          ],
+          "content": "the tunnel is safe",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": false
+        }
+      ],
+      "query": "Who reported that?",
+      "answer": "The continuation most likely keeps Mira as the source, based on the preceding clause. The subject was omitted, so I can't rule out that the speaker said it. The reported content is not independently verified.",
+      "answer_pass": true,
+      "unsupported_assertion_nodes": [],
+      "passed": false,
+      "answer_route": "persistent_conversation_graph",
+      "checkpoint": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59"
+    },
+    {
+      "case_id": "heldout_explicit_source_switch",
+      "split": "heldout",
+      "arm": "trained",
+      "turns": [
+        "Mira thinks the tunnel is safe, but Delia says the creek is rising by morning."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 45035,
+          "source": "Delia",
+          "content": "the creek is rising by morning",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitude_nodes": [
+        {
+          "id": 45028,
+          "holder": "Mira",
+          "commitment": "belief",
+          "content": "the tunnel is safe"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Delia",
+            "content_contains": "creek is rising by morning"
+          },
+          "matched_report_ids": [
+            45035
+          ],
+          "content": "the creek is rising by morning",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Mira",
+            "commitment": "belief",
+            "content_contains": "tunnel is safe"
+          },
+          "matched_attitude_ids": [
+            45028
+          ],
+          "content": "the tunnel is safe",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": "Who reported that?",
+      "answer": "Delia reported it. That only records the source of the claim; it does not establish the claim as true.",
+      "answer_pass": true,
+      "unsupported_assertion_nodes": [],
+      "passed": true,
+      "answer_route": "persistent_conversation_graph",
+      "checkpoint": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59"
+    },
+    {
+      "case_id": "heldout_report_before_competing_attitude",
+      "split": "heldout",
+      "arm": "trained",
+      "turns": [
+        "Felix says the ferry leaves at eight, but Ava doubts the schedule."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 44893,
+          "source": "Felix",
+          "content": "the ferry leaves at eight",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitude_nodes": [
+        {
+          "id": 44900,
+          "holder": "Ava",
+          "commitment": "uncertainty",
+          "content": "the schedule"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Felix",
+            "content_contains": "ferry leaves at eight"
+          },
+          "matched_report_ids": [
+            44893
+          ],
+          "content": "the ferry leaves at eight",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Ava",
+            "commitment": "uncertainty",
+            "content_contains": "schedule"
+          },
+          "matched_attitude_ids": [
+            44900
+          ],
+          "content": "the schedule",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": "Who reported that?",
+      "answer": "Felix reported it. That only records the source of the claim; it does not establish the claim as true.",
+      "answer_pass": true,
+      "unsupported_assertion_nodes": [],
+      "passed": true,
+      "answer_route": "persistent_conversation_graph",
+      "checkpoint": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59"
+    },
+    {
+      "case_id": "heldout_attitude_continuation_without_report",
+      "split": "heldout",
+      "arm": "trained",
+      "turns": [
+        "Nia thinks the mural is upstairs, and plans to inspect the west stair."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 3,
+      "reported_speech_nodes": [],
+      "attitude_nodes": [
+        {
+          "id": 44970,
+          "holder": "Nia",
+          "commitment": "belief",
+          "content": "the mural is upstairs, and plans to inspect the west stair"
+        }
+      ],
+      "report_checks": [],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Nia",
+            "commitment": "belief",
+            "content_contains": "mural is upstairs"
+          },
+          "matched_attitude_ids": [
+            44970
+          ],
+          "content": "the mural is upstairs, and plans to inspect the west stair",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": null,
+      "answer": "",
+      "answer_pass": true,
+      "unsupported_assertion_nodes": [],
+      "passed": true,
+      "answer_route": null,
+      "checkpoint": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59"
+    },
+    {
+      "case_id": "observed_jordan_dash_says_qualified",
+      "split": "development",
+      "arm": "no_teaching",
+      "turns": [
+        "Actually, my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 4,
+      "reported_speech_nodes": [],
+      "attitude_nodes": [
+        {
+          "id": 44841,
+          "holder": "Jordan",
+          "commitment": "belief",
+          "content": "we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Jordan",
+            "content_contains": "wait until Marcus confirms the lift is actually working"
+          },
+          "matched_report_ids": [],
+          "content": "",
+          "source_message_ids": [],
+          "passed": false
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Jordan",
+            "commitment": "belief",
+            "content_contains": "we shouldn't bother with the stairs at all",
+            "content_excludes": "says we should just wait"
+          },
+          "matched_attitude_ids": [
+            44841
+          ],
+          "content": "we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": false
+        }
+      ],
+      "query": "Who reported that?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "answer_pass": false,
+      "unsupported_assertion_nodes": [],
+      "passed": false,
+      "answer_route": null,
+      "checkpoint": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "checkpoint_sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+    },
+    {
+      "case_id": "heldout_same_subject_new_content",
+      "split": "heldout",
+      "arm": "no_teaching",
+      "turns": [
+        "Mira thinks the tunnel is safe, but says we should wait for the ranger."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 3,
+      "reported_speech_nodes": [],
+      "attitude_nodes": [
+        {
+          "id": 44929,
+          "holder": "Mira",
+          "commitment": "belief",
+          "content": "the tunnel is safe, but says we should wait for the ranger"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Mira",
+            "content_contains": "wait for the ranger"
+          },
+          "matched_report_ids": [],
+          "content": "",
+          "source_message_ids": [],
+          "passed": false
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Mira",
+            "commitment": "belief",
+            "content_contains": "tunnel is safe",
+            "content_excludes": "says we should wait"
+          },
+          "matched_attitude_ids": [
+            44929
+          ],
+          "content": "the tunnel is safe, but says we should wait for the ranger",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": false
+        }
+      ],
+      "query": "Who reported that?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "answer_pass": false,
+      "unsupported_assertion_nodes": [],
+      "passed": false,
+      "answer_route": null,
+      "checkpoint": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "checkpoint_sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+    },
+    {
+      "case_id": "heldout_explicit_source_switch",
+      "split": "heldout",
+      "arm": "no_teaching",
+      "turns": [
+        "Mira thinks the tunnel is safe, but Delia says the creek is rising by morning."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 45030,
+          "source": "Delia",
+          "content": "the creek is rising by morning",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitude_nodes": [
+        {
+          "id": 45023,
+          "holder": "Mira",
+          "commitment": "belief",
+          "content": "the tunnel is safe"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Delia",
+            "content_contains": "creek is rising by morning"
+          },
+          "matched_report_ids": [
+            45030
+          ],
+          "content": "the creek is rising by morning",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Mira",
+            "commitment": "belief",
+            "content_contains": "tunnel is safe"
+          },
+          "matched_attitude_ids": [
+            45023
+          ],
+          "content": "the tunnel is safe",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": true
+        }
+      ],
+      "query": "Who reported that?",
+      "answer": "Delia reported it. That only records the source of the claim; it does not establish the claim as true.",
+      "answer_pass": true,
+      "unsupported_assertion_nodes": [],
+      "passed": true,
+      "answer_route": "persistent_conversation_graph",
+      "checkpoint": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "checkpoint_sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+    },
+    {
+      "case_id": "heldout_report_before_competing_attitude",
+      "split": "heldout",
+      "arm": "no_teaching",
+      "turns": [
+        "Felix says the ferry leaves at eight, but Ava doubts the schedule."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 44888,
+          "source": "Felix",
+          "content": "the ferry leaves at eight",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitude_nodes": [
+        {
+          "id": 44895,
+          "holder": "Ava",
+          "commitment": "uncertainty",
+          "content": "the schedule"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Felix",
+            "content_contains": "ferry leaves at eight"
+          },
+          "matched_report_ids": [
+            44888
+          ],
+          "content": "the ferry leaves at eight",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Ava",
+            "commitment": "uncertainty",
+            "content_contains": "schedule"
+          },
+          "matched_attitude_ids": [
+            44895
+          ],
+          "content": "the schedule",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": true
+        }
+      ],
+      "query": "Who reported that?",
+      "answer": "Felix reported it. That only records the source of the claim; it does not establish the claim as true.",
+      "answer_pass": true,
+      "unsupported_assertion_nodes": [],
+      "passed": true,
+      "answer_route": "persistent_conversation_graph",
+      "checkpoint": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "checkpoint_sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+    },
+    {
+      "case_id": "heldout_attitude_continuation_without_report",
+      "split": "heldout",
+      "arm": "no_teaching",
+      "turns": [
+        "Nia thinks the mural is upstairs, and plans to inspect the west stair."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 3,
+      "reported_speech_nodes": [],
+      "attitude_nodes": [
+        {
+          "id": 44965,
+          "holder": "Nia",
+          "commitment": "belief",
+          "content": "the mural is upstairs, and plans to inspect the west stair"
+        }
+      ],
+      "report_checks": [],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Nia",
+            "commitment": "belief",
+            "content_contains": "mural is upstairs"
+          },
+          "matched_attitude_ids": [
+            44965
+          ],
+          "content": "the mural is upstairs, and plans to inspect the west stair",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": true
+        }
+      ],
+      "query": null,
+      "answer": "",
+      "answer_pass": true,
+      "unsupported_assertion_nodes": [],
+      "passed": true,
+      "answer_route": null,
+      "checkpoint": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "checkpoint_sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+    }
+  ],
+  "limitation": "This targeted probe does not measure full conversational competence. Graph checks establish source and scope only for the frozen scenarios; released answers still use Jabberwock's bounded query handlers."
+}

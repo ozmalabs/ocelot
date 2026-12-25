@@ -1,0 +1,197 @@
+{
+  "schema": "qwen_persistent_conversation_continuation.v1",
+  "status": "completed",
+  "started_at": "2026-12-16T13:14:43.605066+00:00",
+  "input_partial": "evaluation/reports/qwen_persistent_conversation_pilot_20261216.partial.json",
+  "input_partial_sha256": "515072ea058106f64e8db47e9e448557c574a76eb5dcd0ac459952ca59f1250f",
+  "input_checkpoint": "evaluation/reports/qwen_persistent_conversation_final_v2_20261217.save",
+  "input_checkpoint_sha256": "389b8dbc9da4be708c8749543d22597753dcc5420a39271a3ddb8dc4b2a268cf",
+  "episode": "station_accessibility",
+  "completed_turns_in_episode": 8,
+  "turns": [
+    {
+      "turn": 3,
+      "qwen_utterance": "Sounds good — planning for both options makes sense. And just to clarify, when you said \"we'll figure out the stairs together,\" you meant the two of us going to the station, not involving Priya directly, right?",
+      "jabberwock_reply": "Might I ask what information would ground an answer?",
+      "message_id": 42133,
+      "reply_route": "ask_back",
+      "reply_source": "agent",
+      "retained_proposition_count": 0,
+      "capture_error": null,
+      "call": {
+        "usage": {
+          "prompt_tokens": 253,
+          "completion_tokens": 47
+        },
+        "diagnostics": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 210
+        },
+        "elapsed_seconds": 7.005
+      }
+    },
+    {
+      "turn": 4,
+      "qwen_utterance": "Honestly, I'm not sure either — Marcus heard it's fixed, but Priya's observation about people on the stairs makes me cautious. I'd say we plan for the stairs as our backup and check with Marcus day-of. And yes, I meant just the two of us heading to the station.",
+      "jabberwock_reply": "I'll leave 'observation' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+      "message_id": 42553,
+      "reply_route": "relation_claim_stance_clarification",
+      "reply_source": "agent",
+      "retained_proposition_count": 0,
+      "capture_error": null,
+      "call": {
+        "usage": {
+          "prompt_tokens": 321,
+          "completion_tokens": 62
+        },
+        "diagnostics": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 261
+        },
+        "elapsed_seconds": 22.792
+      }
+    },
+    {
+      "turn": 5,
+      "qwen_utterance": "Actually, my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out.",
+      "jabberwock_reply": "ERROR: no communicative response could be generated.",
+      "message_id": 42982,
+      "reply_route": null,
+      "reply_source": "agent",
+      "retained_proposition_count": 2,
+      "capture_error": null,
+      "call": {
+        "usage": {
+          "prompt_tokens": 417,
+          "completion_tokens": 44
+        },
+        "diagnostics": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 231
+        },
+        "elapsed_seconds": 26.973
+      }
+    },
+    {
+      "turn": 6,
+      "qwen_utterance": "You're right, I should clarify — when I said \"we'll figure out the stairs together,\" I was speaking loosely, and now that Jordan's raised the steepness concern, I agree we shouldn't count on stairs as a backup. Let's just wait for Marcus to confirm the lift.",
+      "jabberwock_reply": "I'll leave 'raised' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+      "message_id": 43410,
+      "reply_route": "relation_claim_stance_clarification",
+      "reply_source": "agent",
+      "retained_proposition_count": 0,
+      "capture_error": null,
+      "call": {
+        "usage": {
+          "prompt_tokens": 486,
+          "completion_tokens": 60
+        },
+        "diagnostics": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 258
+        },
+        "elapsed_seconds": 11.046
+      }
+    },
+    {
+      "turn": 7,
+      "qwen_utterance": "Okay, so we wait for Marcus to confirm the lift — that's settled. On another note, does anyone actually know if the 14 bus still runs on weekends? I feel like its schedule changed recently.",
+      "jabberwock_reply": "I don't have a grounded meaning for 'schedule' yet. Are you asking about a confirmed use, or suggesting one?",
+      "message_id": 43731,
+      "reply_route": "relation_claim_stance_clarification",
+      "reply_source": "agent",
+      "retained_proposition_count": 0,
+      "capture_error": null,
+      "call": {
+        "usage": {
+          "prompt_tokens": 579,
+          "completion_tokens": 44
+        },
+        "diagnostics": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 189
+        },
+        "elapsed_seconds": 13.169
+      }
+    },
+    {
+      "turn": 8,
+      "qwen_utterance": "Right, let's get back to the lift — I'm not sure who actually confirmed it's fixed, so before we decide anything, we need Marcus to tell us directly whether it's working. Until then, we're just going with what we've heard from him and Priya.",
+      "jabberwock_reply": "understood",
+      "message_id": 44415,
+      "reply_route": null,
+      "reply_source": "agent",
+      "retained_proposition_count": 0,
+      "capture_error": null,
+      "call": {
+        "usage": {
+          "prompt_tokens": 661,
+          "completion_tokens": 58
+        },
+        "diagnostics": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 241
+        },
+        "elapsed_seconds": 16.69
+      }
+    }
+  ],
+  "qwen_generation_calls": 6,
+  "usage": {
+    "prompt_tokens": 2717,
+    "completion_tokens": 315,
+    "inference_seconds": 93.74
+  },
+  "elapsed_seconds": 102.05,
+  "consolidation_cycles": 1,
+  "new_commitment_constructions": [],
+  "persistent_propositions_in_episode": [
+    {
+      "polarity": "affirmed",
+      "predicate": "asserted_clause",
+      "schema": "structured_proposition.v1",
+      "commitment_status": "uncommitted",
+      "argument_roles": "[\"content\"]",
+      "evidence_id": "conversation:station_accessibility:42982:0:1",
+      "session_id": "station_accessibility",
+      "source_message_id": 42982,
+      "clause_index": 0,
+      "frame_index": 1,
+      "frame_kind": "assertion",
+      "commitment": "assertion",
+      "holder": "speaker",
+      "content_surface": "my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out.",
+      "coordination": "",
+      "stance": "assertion",
+      "epistemic_status": "attributed_not_verified",
+      "semantic_effect_json": "{}"
+    },
+    {
+      "polarity": "affirmed",
+      "predicate": "correction",
+      "schema": "structured_proposition.v1",
+      "commitment_status": "uncommitted",
+      "argument_roles": "[\"content\",\"holder\"]",
+      "evidence_id": "conversation:station_accessibility:42982:0:0",
+      "session_id": "station_accessibility",
+      "source_message_id": 42982,
+      "clause_index": 0,
+      "frame_index": 0,
+      "frame_kind": "correction",
+      "commitment": "correction",
+      "holder": "speaker",
+      "content_surface": "Actually,",
+      "coordination": "",
+      "stance": "assertion",
+      "epistemic_status": "attributed_not_verified",
+      "semantic_effect_json": "{}"
+    }
+  ],
+  "checkpoint": "evaluation/reports/qwen_persistent_conversation_station_continuation_20261217.save"
+}

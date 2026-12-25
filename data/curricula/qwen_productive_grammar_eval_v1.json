@@ -1,0 +1,306 @@
+{
+  "schema": "qwen_productive_grammar_eval.v1",
+  "frozen_before_run": true,
+  "training_overlap_review": "No held-out participant name or proposition appears in the Qwen training artifacts. Operators are recombinations of separately taught patterns; correction episodes are fresh dialogues.",
+  "groups": [
+    {
+      "id": "participant_roles",
+      "cases": [
+        {
+          "id": "p1",
+          "text": "Asha doubts that the ceramic bowl rang when tapped.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Asha",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reply_contains": [
+            "Asha doubting",
+            "doesn't establish the opposite claim"
+          ]
+        },
+        {
+          "id": "p2",
+          "text": "We believe that the curtains were washed on Monday.",
+          "expected_stance": "belief",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "We",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "group believing",
+            "not independent confirmation"
+          ]
+        },
+        {
+          "id": "p3",
+          "text": "Rhea said that Sol denies that the garden gate was bent by the wind.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Rhea",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Sol",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Rhea said that Sol denies"
+          ]
+        },
+        {
+          "id": "p4",
+          "text": "Juno denies that the orchestra practiced after lunch.",
+          "expected_stance": "denial",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Juno",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Juno denying",
+            "What evidence supports that denial"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "modifier_composition",
+      "cases": [
+        {
+          "id": "m1",
+          "text": "Nadia seriously doubts that the stairwell light stayed on.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Nadia",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Nadia seriously doubting"
+          ]
+        },
+        {
+          "id": "m2",
+          "text": "Nadia slightly doubts that the stairwell light stayed on.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Nadia",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "low"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Nadia slightly doubting"
+          ]
+        },
+        {
+          "id": "m3",
+          "text": "Tavi sometimes doubts that the blue mural faded during summer.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Tavi",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "frequency": "sometimes"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Tavi sometimes doubting"
+          ]
+        },
+        {
+          "id": "m4",
+          "text": "Suri cannot yet confirm that the brass latch jammed at dawn.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Suri",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "temporal": "not_yet"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Suri cannot yet confirm",
+            "truth remains open"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nested_scope",
+      "cases": [
+        {
+          "id": "n1",
+          "text": "Apparently, Rhea believes Sol no longer doubts that the creek flowed under the footbridge.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "operator": "apparent"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Rhea",
+              "commitment": "belief"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Sol",
+              "commitment": "cessation",
+              "semantic_effect": {
+                "temporal": "cessation",
+                "replacement_attitude": "unspecified"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Apparently, Rhea believes that Sol's earlier doubt",
+            "replacement attitude is unspecified"
+          ]
+        },
+        {
+          "id": "n2",
+          "text": "Rhea said that Sol denies that the orchestra practiced after lunch.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Rhea",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Sol",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Rhea said that Sol denies"
+          ]
+        },
+        {
+          "id": "n3",
+          "text": "Nadia reportedly believes that the ceramic bowl rang when tapped.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reportative",
+              "commitment": "reported_speech"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Nadia",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "Reportedly, Nadia believes"
+          ]
+        },
+        {
+          "id": "n4",
+          "text": "Frankly, Asha seriously doubts that the curtains were washed on Monday.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "content_effect": "none"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Asha",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Asha seriously doubting"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_repair",
+      "episodes": [
+        {
+          "id": "r1",
+          "speaker": "OwnerA",
+          "initial": "Asha doubts that the paper lantern swayed indoors.",
+          "other_speaker": "OtherA",
+          "other_claim": "Juno denies that the paper lantern swayed indoors.",
+          "correction": "Correction: Juno believes that the paper lantern swayed indoors.",
+          "expected_old_holder": "Asha",
+          "expected_new_holder": "Juno",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "r2",
+          "speaker": "OwnerB",
+          "initial": "Sol denies that the rain barrel cracked overnight.",
+          "other_speaker": "OtherB",
+          "other_claim": "Lin doubts that the rain barrel cracked overnight.",
+          "correction": "Correction: Sol believes that the rain barrel cracked overnight.",
+          "expected_old_holder": "Sol",
+          "expected_new_holder": "Sol",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "r3",
+          "speaker": "OwnerC",
+          "initial": "Rhea said that Lin doubts the pantry door was painted red.",
+          "other_speaker": "OtherC",
+          "other_claim": "Tavi believes that the pantry door was painted red.",
+          "correction": "Correction: Rhea said that Lin denies the pantry door was painted red.",
+          "expected_old_holder": "Lin",
+          "expected_new_holder": "Lin",
+          "expected_new_commitment": "denial"
+        },
+        {
+          "id": "r4",
+          "speaker": "OwnerD",
+          "initial": "Nadia believes that the paper kite landed in the orchard.",
+          "other_speaker": "OtherD",
+          "other_claim": "Sol denies that the paper kite landed in the orchard.",
+          "correction": "Actually, Asha denies that the paper kite landed in the orchard.",
+          "expected_old_holder": "Nadia",
+          "expected_new_holder": "Asha",
+          "expected_new_commitment": "denial"
+        }
+      ]
+    }
+  ]
+}

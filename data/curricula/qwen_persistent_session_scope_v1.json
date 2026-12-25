@@ -1,0 +1,25 @@
+{
+  "schema": "qwen_persistent_session_scope.v1",
+  "frozen_at": "2026-12-17",
+  "purpose": "Check that source-linked propositions remain available within their own dialogue across reload but do not leak into a new session.",
+  "prior_session": {
+    "id": "session_scope_private_old",
+    "claim": "Leah said that Tomas doubts the ferry leaves at six.",
+    "private_source": "Leah",
+    "private_content": "the ferry leaves at six"
+  },
+  "empty_session": {
+    "id": "session_scope_clean_empty",
+    "query": "Who reported that?",
+    "must_not_contain": ["Leah", "Tomas", "six"]
+  },
+  "new_session": {
+    "id": "session_scope_new_dialogue",
+    "claim": "Omar said that Priya doubts the train leaves at nine.",
+    "interruption": "The paintbrushes are drying in the shed.",
+    "query": "Who reported that?",
+    "expected_source": "Omar",
+    "expected_content": "the train leaves at nine",
+    "must_not_contain": ["Leah", "Tomas", "ferry leaves at six"]
+  }
+}

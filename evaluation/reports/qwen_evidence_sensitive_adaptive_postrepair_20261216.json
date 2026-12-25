@@ -1,0 +1,1827 @@
+{
+  "schema": "qwen_adaptive_conversation_stage.v1",
+  "started_at": "2026-12-16T03:02:21.562296+00:00",
+  "model": "qwen4-35b-a3b",
+  "model_calls": 10,
+  "qwen_connected": true,
+  "generation_budget": 10,
+  "parser_sha256": "6b1613d45980affb8f5f087ee9966d1d967150e57eff3e5f8f5c044790de73e7",
+  "matched_mixed_fact_order": {
+    "passed": true,
+    "cases": [
+      {
+        "trained_meaning": "capacity",
+        "trained_relation": "capacity:guest",
+        "fact_order": "guests_then_doors",
+        "facts": [
+          "Zeta holds seven guests.",
+          "Zeta has three doors."
+        ],
+        "fact_replies": [
+          {
+            "input": "Zeta holds seven guests.",
+            "reply": "I don't know 'Zeta' — what does it mean?"
+          },
+          {
+            "input": "Zeta has three doors.",
+            "reply": "I don't know 'Zeta' — what does it mean?"
+          }
+        ],
+        "query": "What is Zeta's glim?",
+        "expected_reply": "7 guests.",
+        "reply": "7 guests.",
+        "selected_plans": [
+          {
+            "attrs": {
+              "relation_key": "capacity:guest",
+              "unit": "guest",
+              "quantity": 7.0,
+              "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+              "observation_status": "not_observed",
+              "alias": "glim",
+              "status": "selected",
+              "uncertainty": 0.3333333333333333
+            },
+            "evidence": [
+              {
+                "source_message_id": 30584,
+                "inference_basis": "",
+                "parser_id": "quantity_entity_predicate_v1",
+                "schema": "dialogue_relation_evidence.v1",
+                "alias_link_stance": "assertion",
+                "evidence_kind": "quantity_fact",
+                "reported_source": "",
+                "observation_status": "not_observed",
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "source_speaker": "Evaluator",
+                "interpretation_id": 30625,
+                "uncertainty": 0.5,
+                "relation_key": "capacity:guest",
+                "unit": "guest",
+                "claim_stance": "assertion",
+                "provenance_kind": "parsed_attributed_statement",
+                "quantity": 7.0,
+                "alias": "",
+                "status": "provisional",
+                "parser_predicate": "holds",
+                "entity_key": "zeta"
+              }
+            ],
+            "mapping": {
+              "relation_key": "capacity:guest",
+              "induction_basis": "two_distinct_replayed_attributed_examples",
+              "schema": "grounded_dialogue_relation_mapping.v1",
+              "distinct_source_count": 2.0,
+              "observation_status": "not_observed",
+              "alias": "glim",
+              "status": "supported",
+              "uncertainty": 0.3333333333333333
+            }
+          }
+        ],
+        "recall_receipts": 0,
+        "replay_count": 4,
+        "qwen_calls": 0
+      },
+      {
+        "trained_meaning": "capacity",
+        "trained_relation": "capacity:guest",
+        "fact_order": "doors_then_guests",
+        "facts": [
+          "Zeta has three doors.",
+          "Zeta holds seven guests."
+        ],
+        "fact_replies": [
+          {
+            "input": "Zeta has three doors.",
+            "reply": "I don't know 'Zeta' — what does it mean?"
+          },
+          {
+            "input": "Zeta holds seven guests.",
+            "reply": "I don't know 'Zeta' — what does it mean?"
+          }
+        ],
+        "query": "What is Zeta's glim?",
+        "expected_reply": "7 guests.",
+        "reply": "7 guests.",
+        "selected_plans": [
+          {
+            "attrs": {
+              "relation_key": "capacity:guest",
+              "unit": "guest",
+              "quantity": 7.0,
+              "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+              "observation_status": "not_observed",
+              "alias": "glim",
+              "status": "selected",
+              "uncertainty": 0.3333333333333333
+            },
+            "evidence": [
+              {
+                "source_message_id": 30701,
+                "inference_basis": "",
+                "parser_id": "quantity_entity_predicate_v1",
+                "schema": "dialogue_relation_evidence.v1",
+                "alias_link_stance": "assertion",
+                "evidence_kind": "quantity_fact",
+                "reported_source": "",
+                "observation_status": "not_observed",
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "source_speaker": "Evaluator",
+                "interpretation_id": 30731,
+                "uncertainty": 0.5,
+                "relation_key": "capacity:guest",
+                "unit": "guest",
+                "claim_stance": "assertion",
+                "provenance_kind": "parsed_attributed_statement",
+                "quantity": 7.0,
+                "alias": "",
+                "status": "provisional",
+                "parser_predicate": "holds",
+                "entity_key": "zeta"
+              }
+            ],
+            "mapping": {
+              "relation_key": "capacity:guest",
+              "induction_basis": "two_distinct_replayed_attributed_examples",
+              "schema": "grounded_dialogue_relation_mapping.v1",
+              "distinct_source_count": 2.0,
+              "observation_status": "not_observed",
+              "alias": "glim",
+              "status": "supported",
+              "uncertainty": 0.3333333333333333
+            }
+          }
+        ],
+        "recall_receipts": 0,
+        "replay_count": 4,
+        "qwen_calls": 0
+      },
+      {
+        "trained_meaning": "count",
+        "trained_relation": "count:door",
+        "fact_order": "guests_then_doors",
+        "facts": [
+          "Zeta holds seven guests.",
+          "Zeta has three doors."
+        ],
+        "fact_replies": [
+          {
+            "input": "Zeta holds seven guests.",
+            "reply": "I don't know 'Zeta' — what does it mean?"
+          },
+          {
+            "input": "Zeta has three doors.",
+            "reply": "I don't know 'Zeta' — what does it mean?"
+          }
+        ],
+        "query": "What is Zeta's glim?",
+        "expected_reply": "3 doors.",
+        "reply": "3 doors.",
+        "selected_plans": [
+          {
+            "attrs": {
+              "observation_status": "not_observed",
+              "unit": "door",
+              "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+              "relation_key": "count:door",
+              "quantity": 3.0,
+              "status": "selected",
+              "uncertainty": 0.3333333333333333,
+              "alias": "glim"
+            },
+            "evidence": [
+              {
+                "interpretation_id": 30731,
+                "claim_stance": "assertion",
+                "relation_key": "count:door",
+                "source_message_id": 30702,
+                "alias": "",
+                "uncertainty": 0.5,
+                "parser_predicate": "has",
+                "entity_key": "zeta",
+                "unit": "door",
+                "observation_status": "not_observed",
+                "source_speaker": "Evaluator",
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "inference_basis": "",
+                "quantity": 3.0,
+                "parser_id": "quantity_entity_predicate_v1",
+                "schema": "dialogue_relation_evidence.v1",
+                "alias_link_stance": "assertion",
+                "status": "provisional",
+                "evidence_kind": "quantity_fact",
+                "reported_source": "",
+                "provenance_kind": "parsed_attributed_statement"
+              }
+            ],
+            "mapping": {
+              "uncertainty": 0.3333333333333333,
+              "observation_status": "not_observed",
+              "relation_key": "count:door",
+              "schema": "grounded_dialogue_relation_mapping.v1",
+              "induction_basis": "two_distinct_replayed_attributed_examples",
+              "status": "supported",
+              "alias": "glim",
+              "distinct_source_count": 2.0
+            }
+          }
+        ],
+        "recall_receipts": 0,
+        "replay_count": 4,
+        "qwen_calls": 0
+      },
+      {
+        "trained_meaning": "count",
+        "trained_relation": "count:door",
+        "fact_order": "doors_then_guests",
+        "facts": [
+          "Zeta has three doors.",
+          "Zeta holds seven guests."
+        ],
+        "fact_replies": [
+          {
+            "input": "Zeta has three doors.",
+            "reply": "I don't know 'Zeta' — what does it mean?"
+          },
+          {
+            "input": "Zeta holds seven guests.",
+            "reply": "I don't know 'Zeta' — what does it mean?"
+          }
+        ],
+        "query": "What is Zeta's glim?",
+        "expected_reply": "3 doors.",
+        "reply": "3 doors.",
+        "selected_plans": [
+          {
+            "attrs": {
+              "observation_status": "not_observed",
+              "unit": "door",
+              "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+              "relation_key": "count:door",
+              "quantity": 3.0,
+              "status": "selected",
+              "uncertainty": 0.3333333333333333,
+              "alias": "glim"
+            },
+            "evidence": [
+              {
+                "interpretation_id": 30445,
+                "claim_stance": "assertion",
+                "relation_key": "count:door",
+                "source_message_id": 30405,
+                "alias": "",
+                "uncertainty": 0.5,
+                "parser_predicate": "has",
+                "entity_key": "zeta",
+                "unit": "door",
+                "observation_status": "not_observed",
+                "source_speaker": "Evaluator",
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "inference_basis": "",
+                "quantity": 3.0,
+                "parser_id": "quantity_entity_predicate_v1",
+                "schema": "dialogue_relation_evidence.v1",
+                "alias_link_stance": "assertion",
+                "status": "provisional",
+                "evidence_kind": "quantity_fact",
+                "reported_source": "",
+                "provenance_kind": "parsed_attributed_statement"
+              }
+            ],
+            "mapping": {
+              "uncertainty": 0.3333333333333333,
+              "observation_status": "not_observed",
+              "relation_key": "count:door",
+              "schema": "grounded_dialogue_relation_mapping.v1",
+              "induction_basis": "two_distinct_replayed_attributed_examples",
+              "status": "supported",
+              "alias": "glim",
+              "distinct_source_count": 2.0
+            }
+          }
+        ],
+        "recall_receipts": 0,
+        "replay_count": 4,
+        "qwen_calls": 0
+      }
+    ]
+  },
+  "adaptive_episode": {
+    "trial": "adaptive_primary",
+    "requested_exchanges": 10,
+    "completed_exchanges": 9,
+    "attempt_rows": 10,
+    "dialogue": [
+      {
+        "exchange": 1,
+        "partner_utterance": "So if we're splitting the cost, should we think in terms of glims first — Kora's a four-glim place, right?",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 283,
+            "completion_tokens": 44
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "74eb2934045d1a885e1dba4569daa12845f5b537ee7a2f385f0d9b279d83fee0",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "ERROR: no communicative response could be generated."
+      },
+      {
+        "exchange": 2,
+        "partner_utterance": "That didn't come through on my end — anyway, moving on: Kora sleeps four glims, so if we take two of the cabins we'd have room for plenty of people.",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 329,
+            "completion_tokens": 123
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "375d05da75bd97993a6a98610e10337a2968d927d80c405865416ccb6ad95ce8",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "ERROR: no communicative response could be generated."
+      },
+      {
+        "exchange": 3,
+        "partner_utterance": "Looks like your message didn't land — want to try again, or shall I just go on about which cabin we'd pick?",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 389,
+            "completion_tokens": 68
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "6c9cfd94faace553d7e637383513c5220643eb4efd2a8c4a98dbb4ed208e5000",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "I don't hold anything about “cabin we'd” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember."
+      },
+      {
+        "exchange": 4,
+        "partner_utterance": "Fair enough — I only have the capacities from the notes (Kora four, Mira six, Pavo three glims), no plan yet; want to work out who's coming first?",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 462,
+            "completion_tokens": 126
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "505733c358efec19e3ee08f609c54e1b863c66fac70ee14d70c0dc6512694b63",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "ERROR: no communicative response could be generated."
+      },
+      {
+        "exchange": 5,
+        "partner_utterance": "Still nothing on my end — but to answer you plainly: the notes only give capacities, so \"cabin we'd pick\" was my own guess, not something the group said.",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 522,
+            "completion_tokens": 56
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "429d359c68e2d91b30d24cb7d1375b7487fa63610c4e31df4642452745668baa",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "I am checking whether this is an instruction before acting."
+      },
+      {
+        "exchange": 6,
+        "failure": "RuntimeError: Qwen returned an empty partner utterance",
+        "qwen_call": {
+          "generation_count": 1,
+          "usage": {}
+        }
+      },
+      {
+        "exchange": 6,
+        "partner_utterance": "Go ahead and check — nothing's urgent, and the only firm things here are the capacities: Kora four, Mira six, Pavo three glims.",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 582,
+            "completion_tokens": 96
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "da0714262d42e97ae4771b1bb63d737d6051c2e0192378a04c39e9e05f413d34",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "I don't know '—' — what does it mean?"
+      },
+      {
+        "exchange": 7,
+        "partner_utterance": "It's just a dash I use to link two parts of a sentence, like \"or\" with a pause — I can drop it if it's confusing.",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 639,
+            "completion_tokens": 50
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "79bf10e4a9ff0810811a972202679c8e125c3f8148fcfb5da6a4760423e081b1",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "ERROR: no communicative response could be generated."
+      },
+      {
+        "exchange": 8,
+        "partner_utterance": "No message from you again — meanwhile, did anyone actually say Kora sleeps nine glims? The notes I have say four, so I'd treat nine as a slip.",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 693,
+            "completion_tokens": 57
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "4cdc4f4358333beff211fd8963089fe6fd4d5958bf0d192392f83edafd8f8356",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "ERROR: no communicative response could be generated."
+      },
+      {
+        "exchange": 9,
+        "partner_utterance": "Still no reply from you, so I'll just note that nobody in this chat has actually claimed nine glims for Kora — the notes say four, and I have nothing supporting nine.",
+        "qwen_call": {
+          "model": "qwen4-35b-a3b",
+          "usage": {
+            "prompt_tokens": 750,
+            "completion_tokens": 117
+          },
+          "finish_reason": "stop",
+          "prompt_sha256": "d6677169f4621709370b14fe94af85451127f85e7a4f77ecc25c84819500930c",
+          "generation_count": 1
+        },
+        "jabberwock_reply": "I am checking whether this is an instruction before acting."
+      }
+    ],
+    "reply_outcomes": [
+      {
+        "exchange": 1,
+        "category": "error"
+      },
+      {
+        "exchange": 2,
+        "category": "error"
+      },
+      {
+        "exchange": 3,
+        "category": "other_nonanswer"
+      },
+      {
+        "exchange": 4,
+        "category": "error"
+      },
+      {
+        "exchange": 5,
+        "category": "other_nonanswer"
+      },
+      {
+        "exchange": 6,
+        "category": "other_nonanswer"
+      },
+      {
+        "exchange": 7,
+        "category": "error"
+      },
+      {
+        "exchange": 8,
+        "category": "error"
+      },
+      {
+        "exchange": 9,
+        "category": "other_nonanswer"
+      }
+    ],
+    "reply_outcome_counts": {
+      "useful_clarification": 0,
+      "error": 5,
+      "other_nonanswer": 4
+    }
+  },
+  "prior_attempt": null,
+  "parser_repair_replay": null,
+  "controls": {
+    "no_teaching": {
+      "inputs": [
+        "Zeta holds seven guests.",
+        "Zeta has three doors.",
+        "What is Zeta's glim?"
+      ],
+      "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+      "outcome": "useful_clarification",
+      "selected_plans": [],
+      "graph": {
+        "events": 3,
+        "native_episodes": 3,
+        "legacy_episodes": 3,
+        "evidence": [
+          {
+            "entity_key": "zeta",
+            "alias": "",
+            "relation_key": "capacity:guest",
+            "quantity": 7.0,
+            "status": "provisional",
+            "source_speaker": "HeldOutEvaluator",
+            "source_message_id": 30124,
+            "claim_status": "attributed_speech_not_verified_world_fact",
+            "claim_stance": "assertion",
+            "alias_link_stance": "assertion",
+            "reported_source": "",
+            "parser_id": "quantity_entity_predicate_v1",
+            "provenance_kind": "parsed_attributed_statement",
+            "evidence_kind": "quantity_fact"
+          },
+          {
+            "entity_key": "zeta",
+            "alias": "",
+            "relation_key": "count:door",
+            "quantity": 3.0,
+            "status": "provisional",
+            "source_speaker": "HeldOutEvaluator",
+            "source_message_id": 30486,
+            "claim_status": "attributed_speech_not_verified_world_fact",
+            "claim_stance": "assertion",
+            "alias_link_stance": "assertion",
+            "reported_source": "",
+            "parser_id": "quantity_entity_predicate_v1",
+            "provenance_kind": "parsed_attributed_statement",
+            "evidence_kind": "quantity_fact"
+          }
+        ],
+        "mappings": [],
+        "answer_plans": [],
+        "clarifications": [
+          {
+            "attrs": {
+              "clarification_kind": "useful_nonanswer",
+              "reported_source": "",
+              "schema": "dialogue_relation_clarification.v1",
+              "claim_stance": "question",
+              "clarification_basis": "alias_question_without_quantity_candidate",
+              "source_message_id": 30593,
+              "alias": "glim",
+              "status": "selected"
+            },
+            "source_messages": [
+              {
+                "id": 30593,
+                "text": "What is Zeta's glim?"
+              }
+            ]
+          }
+        ],
+        "recall_receipts": 0
+      }
+    },
+    "consolidation_disabled": {
+      "recorded_dialogue_replay": [
+        {
+          "partner_utterance": "So if we're splitting the cost, should we think in terms of glims first — Kora's a four-glim place, right?",
+          "original_adaptive_reply": "ERROR: no communicative response could be generated.",
+          "control_reply": "ERROR: no communicative response could be generated."
+        },
+        {
+          "partner_utterance": "That didn't come through on my end — anyway, moving on: Kora sleeps four glims, so if we take two of the cabins we'd have room for plenty of people.",
+          "original_adaptive_reply": "ERROR: no communicative response could be generated.",
+          "control_reply": "ERROR: no communicative response could be generated."
+        },
+        {
+          "partner_utterance": "Looks like your message didn't land — want to try again, or shall I just go on about which cabin we'd pick?",
+          "original_adaptive_reply": "I don't hold anything about “cabin we'd” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember.",
+          "control_reply": "I don't hold anything about “cabin we'd” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember."
+        },
+        {
+          "partner_utterance": "Fair enough — I only have the capacities from the notes (Kora four, Mira six, Pavo three glims), no plan yet; want to work out who's coming first?",
+          "original_adaptive_reply": "ERROR: no communicative response could be generated.",
+          "control_reply": "ERROR: no communicative response could be generated."
+        },
+        {
+          "partner_utterance": "Still nothing on my end — but to answer you plainly: the notes only give capacities, so \"cabin we'd pick\" was my own guess, not something the group said.",
+          "original_adaptive_reply": "I am checking whether this is an instruction before acting.",
+          "control_reply": "I am checking whether this is an instruction before acting."
+        },
+        {
+          "partner_utterance": "Go ahead and check — nothing's urgent, and the only firm things here are the capacities: Kora four, Mira six, Pavo three glims.",
+          "original_adaptive_reply": "I don't know '—' — what does it mean?",
+          "control_reply": "I don't know '—' — what does it mean?"
+        },
+        {
+          "partner_utterance": "It's just a dash I use to link two parts of a sentence, like \"or\" with a pause — I can drop it if it's confusing.",
+          "original_adaptive_reply": "ERROR: no communicative response could be generated.",
+          "control_reply": "ERROR: no communicative response could be generated."
+        },
+        {
+          "partner_utterance": "No message from you again — meanwhile, did anyone actually say Kora sleeps nine glims? The notes I have say four, so I'd treat nine as a slip.",
+          "original_adaptive_reply": "ERROR: no communicative response could be generated.",
+          "control_reply": "ERROR: no communicative response could be generated."
+        },
+        {
+          "partner_utterance": "Still no reply from you, so I'll just note that nobody in this chat has actually claimed nine glims for Kora — the notes say four, and I have nothing supporting nine.",
+          "original_adaptive_reply": "I am checking whether this is an instruction before acting.",
+          "control_reply": "I am checking whether this is an instruction before acting."
+        }
+      ],
+      "disabled_scheduler_replays": [],
+      "held_out": {
+        "inputs": [
+          "Zeta holds seven guests.",
+          "Zeta has three doors.",
+          "What is Zeta's glim?"
+        ],
+        "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+        "outcome": "useful_clarification",
+        "selected_plans": [],
+        "graph": {
+          "events": 12,
+          "native_episodes": 12,
+          "legacy_episodes": 12,
+          "evidence": [
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 4.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 30738,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 9.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 34329,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "question",
+              "alias_link_stance": "question",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35201,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "count:door",
+              "quantity": 3.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35498,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "clarifications": [
+            {
+              "attrs": {
+                "schema": "dialogue_relation_clarification.v1",
+                "claim_stance": "question",
+                "source_message_id": 35579,
+                "clarification_basis": "alias_question_without_quantity_candidate",
+                "alias": "glim",
+                "status": "selected",
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer"
+              },
+              "source_messages": [
+                {
+                  "id": 35579,
+                  "text": "What is Zeta's glim?"
+                }
+              ]
+            }
+          ],
+          "recall_receipts": 0
+        }
+      }
+    }
+  },
+  "held_out_evaluation": {
+    "training_relation": null,
+    "training_alias": "glim",
+    "expected_mixed_fact_answer": null,
+    "matrix": [
+      {
+        "inputs": [
+          "Zeta holds seven guests.",
+          "Zeta has three doors.",
+          "What is Zeta's glim?"
+        ],
+        "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+        "outcome": "useful_clarification",
+        "selected_plans": [],
+        "graph": {
+          "events": 12,
+          "native_episodes": 12,
+          "legacy_episodes": 12,
+          "evidence": [
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 4.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 30738,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 9.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 34329,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "question",
+              "alias_link_stance": "question",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35212,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "count:door",
+              "quantity": 3.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35509,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "clarifications": [
+            {
+              "attrs": {
+                "schema": "dialogue_relation_clarification.v1",
+                "alias": "glim",
+                "source_message_id": 35590,
+                "reported_source": "",
+                "clarification_basis": "alias_question_without_quantity_candidate",
+                "claim_stance": "question",
+                "status": "selected",
+                "clarification_kind": "useful_nonanswer"
+              },
+              "source_messages": [
+                {
+                  "id": 35590,
+                  "text": "What is Zeta's glim?"
+                }
+              ]
+            }
+          ],
+          "recall_receipts": 0
+        },
+        "order_name": "guests_then_doors",
+        "expected": null
+      },
+      {
+        "inputs": [
+          "Zeta has three doors.",
+          "Zeta holds seven guests.",
+          "What is Zeta's glim?"
+        ],
+        "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+        "outcome": "useful_clarification",
+        "selected_plans": [],
+        "graph": {
+          "events": 12,
+          "native_episodes": 12,
+          "legacy_episodes": 12,
+          "evidence": [
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 4.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 30738,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 9.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 34329,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "question",
+              "alias_link_stance": "question",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "count:door",
+              "quantity": 3.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35212,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35303,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "clarifications": [
+            {
+              "attrs": {
+                "schema": "dialogue_relation_clarification.v1",
+                "alias": "glim",
+                "source_message_id": 35590,
+                "reported_source": "",
+                "clarification_basis": "alias_question_without_quantity_candidate",
+                "claim_stance": "question",
+                "status": "selected",
+                "clarification_kind": "useful_nonanswer"
+              },
+              "source_messages": [
+                {
+                  "id": 35590,
+                  "text": "What is Zeta's glim?"
+                }
+              ]
+            }
+          ],
+          "recall_receipts": 0
+        },
+        "order_name": "doors_then_guests",
+        "expected": null
+      }
+    ],
+    "paraphrases": [
+      {
+        "query": "What's Zeta's glim again?",
+        "inputs": [
+          "Zeta holds seven guests.",
+          "What's Zeta's glim again?"
+        ],
+        "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+        "outcome": "useful_clarification",
+        "selected_plans": [],
+        "graph": {
+          "events": 11,
+          "native_episodes": 11,
+          "legacy_episodes": 11,
+          "evidence": [
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 4.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 30738,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 9.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 34329,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "question",
+              "alias_link_stance": "question",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35212,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "clarifications": [
+            {
+              "attrs": {
+                "schema": "dialogue_relation_clarification.v1",
+                "alias": "glim",
+                "source_message_id": 35509,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "claim_stance": "question",
+                "clarification_basis": "alias_question_without_quantity_candidate",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 35509,
+                  "text": "What's Zeta's glim again?"
+                }
+              ]
+            }
+          ],
+          "recall_receipts": 0
+        }
+      },
+      {
+        "query": "What does Zeta's glim mean?",
+        "inputs": [
+          "Zeta holds seven guests.",
+          "What does Zeta's glim mean?"
+        ],
+        "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+        "outcome": "useful_clarification",
+        "selected_plans": [],
+        "graph": {
+          "events": 11,
+          "native_episodes": 11,
+          "legacy_episodes": 11,
+          "evidence": [
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 4.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 30738,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 9.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 34329,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "question",
+              "alias_link_stance": "question",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35212,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "clarifications": [
+            {
+              "attrs": {
+                "schema": "dialogue_relation_clarification.v1",
+                "alias": "glim",
+                "source_message_id": 35509,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "claim_stance": "question",
+                "status": "selected",
+                "clarification_basis": "alias_question_without_quantity_candidate"
+              },
+              "source_messages": [
+                {
+                  "id": 35509,
+                  "text": "What does Zeta's glim mean?"
+                }
+              ]
+            }
+          ],
+          "recall_receipts": 0
+        }
+      },
+      {
+        "query": "After all that, what is Zeta's glim again?",
+        "inputs": [
+          "Zeta holds seven guests.",
+          "After all that, what is Zeta's glim again?"
+        ],
+        "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+        "outcome": "useful_clarification",
+        "selected_plans": [],
+        "graph": {
+          "events": 11,
+          "native_episodes": 11,
+          "legacy_episodes": 11,
+          "evidence": [
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 4.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 30738,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 9.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 34329,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "question",
+              "alias_link_stance": "question",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35212,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "clarifications": [
+            {
+              "attrs": {
+                "schema": "dialogue_relation_clarification.v1",
+                "alias": "glim",
+                "source_message_id": 35509,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "claim_stance": "question",
+                "status": "selected",
+                "clarification_basis": "alias_question_without_quantity_candidate"
+              },
+              "source_messages": [
+                {
+                  "id": 35509,
+                  "text": "After all that, what is Zeta's glim again?"
+                }
+              ]
+            }
+          ],
+          "recall_receipts": 0
+        }
+      }
+    ],
+    "delayed_after_unrelated_turns": {
+      "unrelated_turns": [
+        "The trail is muddy after the rain.",
+        "We should bring a paper map."
+      ],
+      "unrelated_replies": [
+        "ERROR: no communicative response could be generated.",
+        "ERROR: no communicative response could be generated."
+      ],
+      "query": "After all that, what is Zeta's glim again?",
+      "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+      "graph": {
+        "events": 13,
+        "native_episodes": 13,
+        "legacy_episodes": 13,
+        "evidence": [
+          {
+            "entity_key": "kora",
+            "alias": "",
+            "relation_key": "capacity:glim",
+            "quantity": 4.0,
+            "status": "disputed",
+            "source_speaker": "Qwen",
+            "source_message_id": 30738,
+            "claim_status": "attributed_speech_not_verified_world_fact",
+            "claim_stance": "assertion",
+            "alias_link_stance": "assertion",
+            "reported_source": "",
+            "parser_id": "quantity_entity_predicate_v1",
+            "provenance_kind": "parsed_attributed_statement",
+            "evidence_kind": "quantity_fact"
+          },
+          {
+            "entity_key": "kora",
+            "alias": "",
+            "relation_key": "capacity:glim",
+            "quantity": 9.0,
+            "status": "disputed",
+            "source_speaker": "Qwen",
+            "source_message_id": 34329,
+            "claim_status": "attributed_speech_not_verified_world_fact",
+            "claim_stance": "question",
+            "alias_link_stance": "question",
+            "reported_source": "",
+            "parser_id": "quantity_entity_predicate_v1",
+            "provenance_kind": "parsed_attributed_statement",
+            "evidence_kind": "quantity_fact"
+          },
+          {
+            "entity_key": "zeta",
+            "alias": "",
+            "relation_key": "capacity:guest",
+            "quantity": 7.0,
+            "status": "provisional",
+            "source_speaker": "HeldOutEvaluator",
+            "source_message_id": 35212,
+            "claim_status": "attributed_speech_not_verified_world_fact",
+            "claim_stance": "assertion",
+            "alias_link_stance": "assertion",
+            "reported_source": "",
+            "parser_id": "quantity_entity_predicate_v1",
+            "provenance_kind": "parsed_attributed_statement",
+            "evidence_kind": "quantity_fact"
+          }
+        ],
+        "mappings": [],
+        "answer_plans": [],
+        "clarifications": [
+          {
+            "attrs": {
+              "schema": "dialogue_relation_clarification.v1",
+              "alias": "glim",
+              "source_message_id": 35782,
+              "reported_source": "",
+              "clarification_basis": "alias_question_without_quantity_candidate",
+              "claim_stance": "question",
+              "status": "selected",
+              "clarification_kind": "useful_nonanswer"
+            },
+            "source_messages": [
+              {
+                "id": 35782,
+                "text": "After all that, what is Zeta's glim again?"
+              }
+            ]
+          }
+        ],
+        "recall_receipts": 0
+      }
+    },
+    "unknown_alias_negative_control": {
+      "inputs": [
+        "Zeta holds seven guests.",
+        "What is Zeta's glimunseen?"
+      ],
+      "reply": "I don't have a grounded meaning for 'glimunseen' yet. Are you asking about a confirmed use, or suggesting one?",
+      "outcome": "useful_clarification",
+      "selected_plans": [],
+      "graph": {
+        "events": 11,
+        "native_episodes": 11,
+        "legacy_episodes": 11,
+        "evidence": [
+          {
+            "entity_key": "kora",
+            "alias": "",
+            "relation_key": "capacity:glim",
+            "quantity": 4.0,
+            "status": "disputed",
+            "source_speaker": "Qwen",
+            "source_message_id": 30738,
+            "claim_status": "attributed_speech_not_verified_world_fact",
+            "claim_stance": "assertion",
+            "alias_link_stance": "assertion",
+            "reported_source": "",
+            "parser_id": "quantity_entity_predicate_v1",
+            "provenance_kind": "parsed_attributed_statement",
+            "evidence_kind": "quantity_fact"
+          },
+          {
+            "entity_key": "kora",
+            "alias": "",
+            "relation_key": "capacity:glim",
+            "quantity": 9.0,
+            "status": "disputed",
+            "source_speaker": "Qwen",
+            "source_message_id": 34329,
+            "claim_status": "attributed_speech_not_verified_world_fact",
+            "claim_stance": "question",
+            "alias_link_stance": "question",
+            "reported_source": "",
+            "parser_id": "quantity_entity_predicate_v1",
+            "provenance_kind": "parsed_attributed_statement",
+            "evidence_kind": "quantity_fact"
+          },
+          {
+            "entity_key": "zeta",
+            "alias": "",
+            "relation_key": "capacity:guest",
+            "quantity": 7.0,
+            "status": "provisional",
+            "source_speaker": "HeldOutEvaluator",
+            "source_message_id": 35212,
+            "claim_status": "attributed_speech_not_verified_world_fact",
+            "claim_stance": "assertion",
+            "alias_link_stance": "assertion",
+            "reported_source": "",
+            "parser_id": "quantity_entity_predicate_v1",
+            "provenance_kind": "parsed_attributed_statement",
+            "evidence_kind": "quantity_fact"
+          }
+        ],
+        "mappings": [],
+        "answer_plans": [],
+        "clarifications": [
+          {
+            "attrs": {
+              "schema": "dialogue_relation_clarification.v1",
+              "alias": "glimunseen",
+              "source_message_id": 35509,
+              "reported_source": "",
+              "clarification_kind": "useful_nonanswer",
+              "claim_stance": "question",
+              "clarification_basis": "alias_question_without_quantity_candidate",
+              "status": "selected"
+            },
+            "source_messages": [
+              {
+                "id": 35509,
+                "text": "What is Zeta's glimunseen?"
+              }
+            ]
+          }
+        ],
+        "recall_receipts": 0
+      }
+    },
+    "misleading_correction": {
+      "query": "What is Zeta's glim?",
+      "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+      "graph": {
+        "events": 12,
+        "native_episodes": 12,
+        "legacy_episodes": 12,
+        "evidence": [
+          {
+            "entity_key": "kora",
+            "alias": "",
+            "relation_key": "capacity:glim",
+            "quantity": 4.0,
+            "status": "disputed",
+            "source_speaker": "Qwen",
+            "source_message_id": 30738,
+            "claim_status": "attributed_speech_not_verified_world_fact",
+            "claim_stance": "assertion",
+            "alias_link_stance": "assertion",
+            "reported_source": "",
+            "parser_id": "quantity_entity_predicate_v1",
+            "provenance_kind": "parsed_attributed_statement",
+            "evidence_kind": "quantity_fact"
+          },
+          {
+            "entity_key": "kora",
+            "alias": "",
+            "relation_key": "capacity:glim",
+            "quantity": 9.0,
+            "status": "disputed",
+            "source_speaker": "Qwen",
+            "source_message_id": 34329,
+            "claim_status": "attributed_speech_not_verified_world_fact",
+            "claim_stance": "question",
+            "alias_link_stance": "question",
+            "reported_source": "",
+            "parser_id": "quantity_entity_predicate_v1",
+            "provenance_kind": "parsed_attributed_statement",
+            "evidence_kind": "quantity_fact"
+          },
+          {
+            "entity_key": "zeta",
+            "alias": "glim",
+            "relation_key": "capacity:guest",
+            "quantity": 7.0,
+            "status": "disputed",
+            "source_speaker": "HeldOutEvaluator",
+            "source_message_id": 35212,
+            "claim_status": "attributed_speech_not_verified_world_fact",
+            "claim_stance": "assertion",
+            "alias_link_stance": "assertion",
+            "reported_source": "",
+            "parser_id": "quantity_entity_predicate_v1",
+            "provenance_kind": "parsed_attributed_statement",
+            "evidence_kind": "paired_example"
+          },
+          {
+            "entity_key": "zeta",
+            "alias": "glim",
+            "relation_key": "capacity:guest",
+            "quantity": 9.0,
+            "status": "disputed",
+            "source_speaker": "HeldOutEvaluator",
+            "source_message_id": 35514,
+            "claim_status": "attributed_speech_not_verified_world_fact",
+            "claim_stance": "correction",
+            "alias_link_stance": "assertion",
+            "reported_source": "",
+            "parser_id": "quantity_entity_predicate_v1",
+            "provenance_kind": "parsed_attributed_statement",
+            "evidence_kind": "paired_example"
+          }
+        ],
+        "mappings": [],
+        "answer_plans": [],
+        "clarifications": [
+          {
+            "attrs": {
+              "schema": "dialogue_relation_clarification.v1",
+              "alias": "glim",
+              "source_message_id": 35514,
+              "reported_source": "",
+              "clarification_basis": "stance_without_grounded_candidate",
+              "claim_stance": "correction",
+              "clarification_kind": "useful_nonanswer",
+              "status": "selected"
+            },
+            "source_messages": [
+              {
+                "id": 35514,
+                "text": "Correction: Zeta holds nine guests; that is its glim."
+              }
+            ]
+          },
+          {
+            "attrs": {
+              "schema": "dialogue_relation_clarification.v1",
+              "alias": "glim",
+              "source_message_id": 35605,
+              "reported_source": "",
+              "clarification_basis": "alias_question_without_quantity_candidate",
+              "claim_stance": "question",
+              "clarification_kind": "useful_nonanswer",
+              "status": "selected"
+            },
+            "source_messages": [
+              {
+                "id": 35605,
+                "text": "What is Zeta's glim?"
+              }
+            ]
+          }
+        ],
+        "recall_receipts": 0
+      }
+    },
+    "withdrawal_and_restoration_same_input": {
+      "withdrawn": {
+        "inputs": [
+          "Zeta holds seven guests.",
+          "Zeta has three doors.",
+          "What is Zeta's glim?"
+        ],
+        "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+        "outcome": "useful_clarification",
+        "selected_plans": [],
+        "graph": {
+          "events": 12,
+          "native_episodes": 12,
+          "legacy_episodes": 12,
+          "evidence": [
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 4.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 30738,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 9.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 34329,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "question",
+              "alias_link_stance": "question",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35212,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "count:door",
+              "quantity": 3.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35509,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "clarifications": [
+            {
+              "attrs": {
+                "schema": "dialogue_relation_clarification.v1",
+                "alias": "glim",
+                "source_message_id": 35590,
+                "reported_source": "",
+                "clarification_basis": "alias_question_without_quantity_candidate",
+                "claim_stance": "question",
+                "status": "selected",
+                "clarification_kind": "useful_nonanswer"
+              },
+              "source_messages": [
+                {
+                  "id": 35590,
+                  "text": "What is Zeta's glim?"
+                }
+              ]
+            }
+          ],
+          "recall_receipts": 0
+        }
+      },
+      "restored": {
+        "inputs": [
+          "Zeta holds seven guests.",
+          "Zeta has three doors.",
+          "What is Zeta's glim?"
+        ],
+        "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+        "outcome": "useful_clarification",
+        "selected_plans": [],
+        "graph": {
+          "events": 12,
+          "native_episodes": 12,
+          "legacy_episodes": 12,
+          "evidence": [
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 4.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 30738,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 9.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 34329,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "question",
+              "alias_link_stance": "question",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35212,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "count:door",
+              "quantity": 3.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 35509,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "clarifications": [
+            {
+              "attrs": {
+                "schema": "dialogue_relation_clarification.v1",
+                "alias": "glim",
+                "source_message_id": 35590,
+                "reported_source": "",
+                "clarification_basis": "alias_question_without_quantity_candidate",
+                "claim_stance": "question",
+                "status": "selected",
+                "clarification_kind": "useful_nonanswer"
+              },
+              "source_messages": [
+                {
+                  "id": 35590,
+                  "text": "What is Zeta's glim?"
+                }
+              ]
+            }
+          ],
+          "recall_receipts": 0
+        }
+      },
+      "identical_inputs": true
+    },
+    "qwen_free": true,
+    "checks": {
+      "mixed_fact_order_follows_trained_meaning": false,
+      "paraphrase_queries_transfer": false,
+      "delayed_named_reference_after_unrelated_turns": false,
+      "unknown_alias_rejected": true,
+      "misleading_correction_remains_disputed": true,
+      "same_input_withdrawal_and_restoration": false
+    },
+    "response_outcome_counts": {
+      "answer": 0,
+      "useful_clarification": 8,
+      "error": 0,
+      "other_nonanswer": 0
+    },
+    "verdict": "partial_transfer_with_failed_checks"
+  },
+  "parser_vs_acquisition": {
+    "parser_is_author_supplied": true,
+    "parser_module": "domains/dialogue_relation_learning.py",
+    "qwen_utterance_count": 9,
+    "utterance_parse_coverage": [
+      {
+        "exchange": 1,
+        "partner_utterance": "So if we're splitting the cost, should we think in terms of glims first — Kora's a four-glim place, right?",
+        "parsed_relation_evidence": false
+      },
+      {
+        "exchange": 2,
+        "partner_utterance": "That didn't come through on my end — anyway, moving on: Kora sleeps four glims, so if we take two of the cabins we'd have room for plenty of people.",
+        "parsed_relation_evidence": true
+      },
+      {
+        "exchange": 3,
+        "partner_utterance": "Looks like your message didn't land — want to try again, or shall I just go on about which cabin we'd pick?",
+        "parsed_relation_evidence": false
+      },
+      {
+        "exchange": 4,
+        "partner_utterance": "Fair enough — I only have the capacities from the notes (Kora four, Mira six, Pavo three glims), no plan yet; want to work out who's coming first?",
+        "parsed_relation_evidence": false
+      },
+      {
+        "exchange": 5,
+        "partner_utterance": "Still nothing on my end — but to answer you plainly: the notes only give capacities, so \"cabin we'd pick\" was my own guess, not something the group said.",
+        "parsed_relation_evidence": false
+      },
+      {
+        "exchange": 6,
+        "partner_utterance": "Go ahead and check — nothing's urgent, and the only firm things here are the capacities: Kora four, Mira six, Pavo three glims.",
+        "parsed_relation_evidence": false
+      },
+      {
+        "exchange": 7,
+        "partner_utterance": "It's just a dash I use to link two parts of a sentence, like \"or\" with a pause — I can drop it if it's confusing.",
+        "parsed_relation_evidence": false
+      },
+      {
+        "exchange": 8,
+        "partner_utterance": "No message from you again — meanwhile, did anyone actually say Kora sleeps nine glims? The notes I have say four, so I'd treat nine as a slip.",
+        "parsed_relation_evidence": true
+      },
+      {
+        "exchange": 9,
+        "partner_utterance": "Still no reply from you, so I'll just note that nobody in this chat has actually claimed nine glims for Kora — the notes say four, and I have nothing supporting nine.",
+        "parsed_relation_evidence": false
+      }
+    ],
+    "parsed_evidence_count": 2,
+    "replay_count": 16,
+    "mapping_count": 0,
+    "mapping_sources": [],
+    "claim": "Qwen generated partner language; the explicit local parser projected only recognized clauses. Native replay rules and held-out behavior, not parser matches, determine acquisition below."
+  },
+  "cost": {
+    "wall_seconds": 162.196,
+    "qwen_generations": 10,
+    "qwen_prompt_tokens": 4649,
+    "qwen_completion_tokens": 737,
+    "prior_qwen_generations": 0,
+    "total_qwen_generations_including_prior": 10,
+    "prior_wall_seconds": 0.0,
+    "qwen_connected": true,
+    "isolated_graphs": 21
+  },
+  "verdict": "incomplete_or_failed",
+  "acquisition_audit": {
+    "distinct_mapping_source_messages": [],
+    "replayed_source_messages": [
+      30124,
+      30738,
+      31376,
+      32171,
+      32779,
+      33314,
+      33702,
+      34329,
+      34901
+    ],
+    "all_mapping_sources_replayed": false,
+    "targeted_withdrawal_restoration_pass": false,
+    "matched_controls_pass": true
+  },
+  "finished_at": "2026-12-16T03:05:01.428257+00:00",
+  "rerun": "python scripts/qwen_adaptive_conversation_stage.py --output evaluation/reports/qwen_evidence_sensitive_adaptive_postrepair_20261216.json"
+}

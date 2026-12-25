@@ -1,0 +1,307 @@
+{
+  "schema": "qwen_productive_grammar_eval.v3",
+  "frozen_before_run": true,
+  "supersedes": "qwen_productive_grammar_eval_v2.json",
+  "reason": "Fresh held-out participants and propositions after ordinary-dialogue lineage and exposure-only control were added; no v1/v2 wording, participant or proposition is reused.",
+  "groups": [
+    {
+      "id": "participant_roles",
+      "cases": [
+        {
+          "id": "v3_1_1",
+          "text": "Orin doubts that the brass latch froze after rain.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Orin",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reply_contains": [
+            "Orin doubting",
+            "doesn't establish the opposite claim"
+          ]
+        },
+        {
+          "id": "v3_1_2",
+          "text": "We believe that the pond surface shimmered before dawn.",
+          "expected_stance": "belief",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "We",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "group believing",
+            "not independent confirmation"
+          ]
+        },
+        {
+          "id": "v3_1_3",
+          "text": "Neri said that Imani denies that the wind chime rang during lunch.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Neri",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Imani",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Neri said that Imani denies"
+          ]
+        },
+        {
+          "id": "v3_1_4",
+          "text": "Sel denies that the blue envelope tore beside window.",
+          "expected_stance": "denial",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Sel",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Sel denying",
+            "What evidence supports that denial"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "modifier_composition",
+      "cases": [
+        {
+          "id": "v3_2_1",
+          "text": "Reva seriously doubts that the cellar gate creaked during snowfall.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Reva",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Reva seriously doubting"
+          ]
+        },
+        {
+          "id": "v3_2_2",
+          "text": "Reva slightly doubts that the cellar gate creaked during snowfall.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Reva",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "low"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Reva slightly doubting"
+          ]
+        },
+        {
+          "id": "v3_2_3",
+          "text": "Daro sometimes doubts that the pond surface shimmered before dawn.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Daro",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "frequency": "sometimes"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Daro sometimes doubting"
+          ]
+        },
+        {
+          "id": "v3_2_4",
+          "text": "Yori cannot yet confirm that the cellar gate creaked during snowfall.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Yori",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "temporal": "not_yet"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Yori cannot yet confirm",
+            "truth remains open"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nested_scope",
+      "cases": [
+        {
+          "id": "v3_3_1",
+          "text": "Apparently, Neri believes Imani no longer doubts that the chalk mural faded after rain.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "operator": "apparent"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Neri",
+              "commitment": "belief"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Imani",
+              "commitment": "cessation",
+              "semantic_effect": {
+                "temporal": "cessation",
+                "replacement_attitude": "unspecified"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Apparently, Neri believes that Imani's earlier doubt",
+            "replacement attitude is unspecified"
+          ]
+        },
+        {
+          "id": "v3_3_2",
+          "text": "Neri said that Sel denies that the garden arch tilted in the wind.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Neri",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Sel",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Neri said that Sel denies"
+          ]
+        },
+        {
+          "id": "v3_3_3",
+          "text": "Daro reportedly believes that the glass mobile spun in hallway.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reportative",
+              "commitment": "reported_speech"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Daro",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "Reportedly, Daro believes"
+          ]
+        },
+        {
+          "id": "v3_3_4",
+          "text": "Frankly, Orin seriously doubts that the copper shade covered the skylight.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "content_effect": "none"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Orin",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Orin seriously doubting"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_repair",
+      "episodes": [
+        {
+          "id": "v3_4_1",
+          "speaker": "AuthorA",
+          "initial": "Orin doubts that the pond surface shimmered before dawn.",
+          "other_speaker": "SideA",
+          "other_claim": "Sel denies that the pond surface shimmered before dawn.",
+          "correction": "Correction: Sel believes that the pond surface shimmered before dawn.",
+          "expected_old_holder": "Orin",
+          "expected_new_holder": "Sel",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "v3_4_2",
+          "speaker": "AuthorB",
+          "initial": "Imani denies that the brass latch froze after rain.",
+          "other_speaker": "SideB",
+          "other_claim": "Daro doubts that the brass latch froze after rain.",
+          "correction": "Correction: Imani believes that the brass latch froze after rain.",
+          "expected_old_holder": "Imani",
+          "expected_new_holder": "Imani",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "v3_4_3",
+          "speaker": "AuthorC",
+          "initial": "Neri said that Yori doubts the wind chime rang during lunch.",
+          "other_speaker": "SideC",
+          "other_claim": "Reva believes that the wind chime rang during lunch.",
+          "correction": "Correction: Neri said that Yori denies the wind chime rang during lunch.",
+          "expected_old_holder": "Yori",
+          "expected_new_holder": "Yori",
+          "expected_new_commitment": "denial"
+        },
+        {
+          "id": "v3_4_4",
+          "speaker": "AuthorD",
+          "initial": "Sel believes that the copper shade covered the skylight.",
+          "other_speaker": "SideD",
+          "other_claim": "Imani denies that the copper shade covered the skylight.",
+          "correction": "Actually, Orin denies that the copper shade covered the skylight.",
+          "expected_old_holder": "Sel",
+          "expected_new_holder": "Orin",
+          "expected_new_commitment": "denial"
+        }
+      ]
+    }
+  ]
+}

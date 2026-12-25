@@ -1,0 +1,61 @@
+{
+  "schema": "qwen_panel_ingest_live.v1",
+  "verified_at": "2026-12-18T02:46:22.209452+00:00",
+  "live_checkpoint": "evaluation/reports/qwen_persistent_panel_ingested_20261218.save",
+  "live_checkpoint_sha256": "241e24d93f121bbf438a89a4f13fc8328a3d955934c110610c2b69b29c22d7b2",
+  "panel_report": "evaluation/reports/qwen_persistent_post_cycle_panel_20261218.json",
+  "panel_sha256": "7d62730120ccd5772a4f8f5b8fc9b67b03846398afaf0bde411b9c29520544ee",
+  "live_ingest_response": {
+    "ok": true,
+    "duplicate": false,
+    "batch_id": 214044,
+    "evaluation_key": "186e43aa7769c223d1d8be6d3b5938d3e4300657f1ddf21d6b87706bc9f89094",
+    "passed_cases": 95,
+    "total_cases": 95,
+    "concern_ids": []
+  },
+  "idempotent_duplicate_response": {
+    "ok": true,
+    "duplicate": true,
+    "batch_id": 214044,
+    "concern_ids": []
+  },
+  "resolved_concerns": [
+    {
+      "id": 212647,
+      "status": "resolved",
+      "evidence_id": 214155,
+      "dimension": "conversation preference update",
+      "raw_content_preserved": true
+    },
+    {
+      "id": 154416,
+      "status": "resolved",
+      "evidence_id": 214166,
+      "dimension": "cross-family actionable request routing",
+      "raw_content_preserved": true
+    }
+  ],
+  "rules": 1154,
+  "task_rule_active": true,
+  "nodes": 214144,
+  "evidence_count": 404,
+  "selected_concern_ids": [
+    136018,
+    171063,
+    135741,
+    154946,
+    88801,
+    145397,
+    88412,
+    87165
+  ],
+  "selected_first_concern": {
+    "id": 136018,
+    "source": "self_curriculum",
+    "kind": "reply_fix",
+    "content_preview": "[self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target fr"
+  },
+  "all_selected_in_178_remaining": true,
+  "stale_selected": []
+}

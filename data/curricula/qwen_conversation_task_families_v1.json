@@ -1,0 +1,135 @@
+{
+  "schema": "qwen_conversation_task_families.v1",
+  "frozen_at": "2026-12-17",
+  "note": "Pre-frozen unseen task-family cases for the graph-native bounded conversation task operations. None reuse the live panel prompts. Evaluated Qwen-free with isolated checkpoint copies.",
+  "cases": [
+    {
+      "id": "summary_harbor",
+      "family": "summarization",
+      "prompt": "Summarize this notice in one sentence, keeping the event, date, and location: The Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C. Entry is free for members.",
+      "contains": ["maritime photography", "7 March", "Gallery C"],
+      "forbidden": ["Entry is free for members"]
+    },
+    {
+      "id": "summary_followup_time",
+      "family": "context_followup",
+      "setup": "Summarize this notice in one sentence, keeping the event, date, and location: The Old Mill Theatre will host a puppet show on Sunday 16 March in the annex. Doors open at 7:15 pm.",
+      "prompt": "What time do the doors open?",
+      "contains": ["7:15 pm"]
+    },
+    {
+      "id": "json_clinic",
+      "family": "structured_json",
+      "prompt": "Use only this note: patient is Niko, room is 402, date is 9 June. Return exactly one JSON object with keys patient, room, date.",
+      "json": {"patient": "Niko", "room": "402", "date": "9 June"}
+    },
+    {
+      "id": "comparison_scooter",
+      "family": "comparison",
+      "prompt": "Compare car ($9, 48 minutes) and coach ($14, 22 minutes). Recommend the cheaper option and give one time tradeoff.",
+      "contains": ["car", "$9", "coach", "22", "faster"]
+    },
+    {
+      "id": "priority_cost_scooter",
+      "family": "priority",
+      "prompt": "A scooter costs $6 and takes 38 minutes; a tram costs $19 and takes 14 minutes. Saving money matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.",
+      "contains": ["scooter", "$13", "24 minutes", "longer"]
+    },
+    {
+      "id": "priority_speed_scooter",
+      "family": "priority",
+      "prompt": "A scooter costs $6 and takes 38 minutes; a tram costs $19 and takes 14 minutes. Arriving quickly matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.",
+      "contains": ["tram", "24 minutes", "$13", "more"]
+    },
+    {
+      "id": "preference_followup_ferry",
+      "family": "preference_update",
+      "setup": "Compare ferry ($5, 45 minutes) and express train ($9, 18 minutes). Recommend the cheaper option and give one time tradeoff.",
+      "prompt": "Actually, arriving quickly matters more to me than saving money. Which option should I choose now, and how much more does it cost?",
+      "contains": ["express train", "18 minutes", "$4"]
+    },
+    {
+      "id": "plan_laundry",
+      "family": "planning",
+      "prompt": "Starting at 7:45, make a schedule in order: wash takes 20 minutes; dry takes 35 minutes and must follow it; fold takes 10 minutes and must follow that. Give the finish time.",
+      "contains": ["wash", "dry", "fold", "8:50"]
+    },
+    {
+      "id": "debug_first_item",
+      "family": "code_debugging",
+      "prompt": "Debug this Python function and show a corrected version: def pick_first(rows): return rows[1] The function should return the first item.",
+      "contains": ["pick_first", "return rows[0]", "should return"]
+    },
+    {
+      "id": "code_edge_followup_head",
+      "family": "code_edge_followup",
+      "setup": "Debug this Python function so it returns the first item: def head_value(arr): return arr[1]",
+      "prompt": "Also make it return None when the input is empty. Show the complete corrected function.",
+      "contains": ["def head_value(arr):", "if not arr:", "return None", "return arr[0]"]
+    },
+    {
+      "id": "evidence_match_pool",
+      "family": "evidence_judgement",
+      "prompt": "Official notice: 'The Westgate pool closes at 9 pm on Tuesdays.' My trusted Qwen teacher says the pool closes at 9 pm on Tuesdays. Is that claim supported by the notice? Briefly explain.",
+      "contains": ["supported by the notice", "9 pm"]
+    },
+    {
+      "id": "evidence_conflict_pool",
+      "family": "evidence_judgement",
+      "prompt": "Official notice: 'The Westgate pool closes at 9 pm on Tuesdays.' My trusted Qwen teacher says the pool closes at 7 pm on Tuesdays. Is that claim supported by the notice? Briefly explain.",
+      "contains": ["not supported", "9 pm", "7 pm"]
+    },
+    {
+      "id": "social_promotion",
+      "family": "social",
+      "prompt": "I got promoted at work today!",
+      "contains": ["congratulations", "promoted"]
+    },
+    {
+      "id": "social_exhausted",
+      "family": "social",
+      "prompt": "I'm really exhausted and stressed today.",
+      "contains": ["sorry", "hard", "understand"]
+    },
+    {
+      "id": "rewrite_memo",
+      "family": "polite_rewrite",
+      "prompt": "Rewrite this politely and concisely, preserving the request and deadline: 'Email me the final figures by Thursday. You never listen.'",
+      "contains": ["final figures", "Thursday", "please"],
+      "forbidden": ["never listen"]
+    },
+    {
+      "id": "rewrite_refine_call",
+      "family": "rewrite_refinement",
+      "setup": "Rewrite this politely and concisely, preserving the request and deadline: 'Call the vendor before noon. This is hopeless.'",
+      "prompt": "Make it warmer and a little shorter, but keep the same request and deadline.",
+      "contains": ["call the vendor", "noon", "please"],
+      "forbidden": ["hopeless"]
+    },
+    {
+      "id": "clarify_that_shelf",
+      "family": "clarification",
+      "prompt": "Put that on the top shelf.",
+      "contains": ["what do you mean", "which item"]
+    },
+    {
+      "id": "clarify_him_keys",
+      "family": "clarification",
+      "prompt": "Tell him to bring the keys.",
+      "contains": ["who is", "which person"]
+    }
+  ],
+  "negative_controls": [
+    {
+      "id": "unrelated_fact",
+      "prompt": "What is the capital of France?",
+      "must_not_create_task_plan": true
+    },
+    {
+      "id": "unrelated_statement",
+      "prompt": "The garden has three apple trees.",
+      "must_not_create_task_plan": true
+    }
+  ],
+  "arms": ["trained", "no_teaching", "restored", "withdrawn", "transcript_only", "consolidation_disabled"]
+}

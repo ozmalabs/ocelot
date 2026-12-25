@@ -1,0 +1,3095 @@
+{
+  "schema": "qwen_self_improvement_audit.v1",
+  "checkpoint": "evaluation/reports/qwen_persistent_profile_promoted_live_20261217.save",
+  "checkpoint_sha256": "fda473daa562d42b8bf5f521a0858e5cb038c8f366336500929210552c9c9f9e",
+  "experiments": {
+    "total": 107,
+    "outcomes": {
+      "abstained": 45,
+      "inconclusive": 44,
+      "none": 5,
+      "refuted": 13
+    },
+    "statuses": {
+      "done": 102,
+      "failed": 5
+    },
+    "non_supported_log_summary": {
+      "abstained": {
+        "count": 45,
+        "with_result_json": 0,
+        "without_run_dir_or_result": 45,
+        "zero_flagged_change_and_zero_quality_delta": 0,
+        "sample_reasons": []
+      },
+      "inconclusive": {
+        "count": 44,
+        "with_result_json": 44,
+        "without_run_dir_or_result": 0,
+        "zero_flagged_change_and_zero_quality_delta": 44,
+        "sample_reasons": [
+          "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+          "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+          "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'",
+          "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+          "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'"
+        ]
+      },
+      "refuted": {
+        "count": 13,
+        "with_result_json": 13,
+        "without_run_dir_or_result": 0,
+        "zero_flagged_change_and_zero_quality_delta": 0,
+        "sample_reasons": [
+          "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+          "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+          "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'",
+          "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+          "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'"
+        ]
+      }
+    },
+    "non_supported_rows": [
+      {
+        "experiment_id": 35311,
+        "axis_tag": "promoted_self_concern_35292",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 80009,
+        "axis_tag": "promoted_self_concern_79990",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 84567,
+        "axis_tag": "promoted_self_concern_79994",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/84567-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/84567-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 61,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 61,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "apply_after_event_pair_followup"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 84680,
+        "axis_tag": "promoted_self_concern_79996",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 84786,
+        "axis_tag": "promoted_self_concern_84752",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/84786-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/84786-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 61,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 61,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "arbitrate_supported_self_organisation_answer"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 85661,
+        "axis_tag": "promoted_self_concern_84754",
+        "status": "done",
+        "outcome": "refuted",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/85661-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/85661-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": -13,
+            "won": false,
+            "frames": 62,
+            "flagged": 14,
+            "flagged_changed": 1,
+            "regressions": 11,
+            "repaired": 0,
+            "quality_delta": -0.2903,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 62,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "iu_apply_retained_after_ordering_construction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 85767,
+        "axis_tag": "promoted_self_concern_84756",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/85767-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/85767-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 62,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 62,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_natively_selected_correction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 85871,
+        "axis_tag": "promoted_self_concern_84758",
+        "status": "done",
+        "outcome": "refuted",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/85871-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/85871-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": -13,
+            "won": false,
+            "frames": 62,
+            "flagged": 14,
+            "flagged_changed": 1,
+            "regressions": 11,
+            "repaired": 0,
+            "quality_delta": -0.2903,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 62,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "iu_apply_retained_after_ordering_construction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 85980,
+        "axis_tag": "promoted_self_concern_84760",
+        "status": "done",
+        "outcome": "refuted",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/85980-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/85980-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": -13,
+            "won": false,
+            "frames": 62,
+            "flagged": 14,
+            "flagged_changed": 1,
+            "regressions": 11,
+            "repaired": 0,
+            "quality_delta": -0.2903,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 62,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "iu_apply_retained_after_ordering_construction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 86089,
+        "axis_tag": "promoted_self_concern_84762",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/86089-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/86089-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 62,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 62,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_attachment_from_decoded_text"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 86196,
+        "axis_tag": "promoted_self_concern_84764",
+        "status": "done",
+        "outcome": "refuted",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/86196-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/86196-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": -13,
+            "won": false,
+            "frames": 62,
+            "flagged": 14,
+            "flagged_changed": 1,
+            "regressions": 11,
+            "repaired": 0,
+            "quality_delta": -0.2903,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 62,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "iu_apply_retained_after_ordering_construction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 86306,
+        "axis_tag": "promoted_self_concern_84774",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/86306-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/86306-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 62,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 62,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "clarify_missing_cause_for_anaphoric_reason_repair"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 86423,
+        "axis_tag": "promoted_self_concern_86413",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/86423-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/86423-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 62,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 62,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_deferred_response_assertion"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 88920,
+        "axis_tag": "promoted_self_concern_88901",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/88920-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/88920-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 69,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 69,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_natively_selected_attention_request"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 89712,
+        "axis_tag": "promoted_self_concern_89691",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/89712-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/89712-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 71,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 71,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "answer_from_immediately_preceding_reported_relation"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 90263,
+        "axis_tag": "promoted_self_concern_89693",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/90263-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/90263-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 72,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 72,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "clarify_missing_cause_for_anaphoric_reason_repair"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 90390,
+        "axis_tag": "promoted_self_concern_89695",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/90390-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/90390-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 72,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 72,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "arbitrate_supported_self_organisation_answer"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 90808,
+        "axis_tag": "promoted_self_concern_90769",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/90808-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/90808-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 73,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 73,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_selected_rule_firing_history"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 93324,
+        "axis_tag": "promoted_self_concern_90771",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/93324-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/93324-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 74,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 74,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_selected_rule_firing_history"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 94609,
+        "axis_tag": "promoted_self_concern_90773",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/94609-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/94609-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 74,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 74,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "apply_after_event_pair_followup"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 95969,
+        "axis_tag": "promoted_self_concern_90775",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/95969-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/95969-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 74,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 74,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "clarify_missing_cause_for_anaphoric_reason_repair"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 98954,
+        "axis_tag": "promoted_self_concern_98927",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/98954-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/98954-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 79,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 79,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "clarify_missing_cause_for_anaphoric_reason_repair"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 99863,
+        "axis_tag": "promoted_self_concern_98931",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/99863-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/99863-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 80,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 80,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "clarify_missing_cause_for_anaphoric_reason_repair"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 100001,
+        "axis_tag": "promoted_self_concern_98933",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/100001-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/100001-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 80,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 80,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "clarify_missing_cause_for_anaphoric_reason_repair"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 100099,
+        "axis_tag": "promoted_self_concern_98935",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/100099-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/100099-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 80,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 80,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "clarify_missing_cause_for_anaphoric_reason_repair"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 100203,
+        "axis_tag": "promoted_self_concern_98937",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/100203-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/100203-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 80,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 80,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "clarify_missing_cause_for_anaphoric_reason_repair"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 100382,
+        "axis_tag": "promoted_self_concern_100255",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/100382-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/100382-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 80,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 80,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_natively_selected_correction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 101427,
+        "axis_tag": "promoted_self_concern_100260",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/101427-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/101427-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 81,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 81,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_natively_selected_correction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 101568,
+        "axis_tag": "promoted_self_concern_100262",
+        "status": "done",
+        "outcome": "refuted",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/101568-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/101568-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": -15,
+            "won": false,
+            "frames": 81,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 11,
+            "repaired": 0,
+            "quality_delta": -0.2716,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 81,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "iu_apply_retained_after_ordering_construction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 101667,
+        "axis_tag": "promoted_self_concern_100264",
+        "status": "done",
+        "outcome": "refuted",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/101667-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/101667-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": -15,
+            "won": false,
+            "frames": 81,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 11,
+            "repaired": 0,
+            "quality_delta": -0.2716,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 81,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "iu_apply_retained_after_ordering_construction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 101798,
+        "axis_tag": "promoted_self_concern_100268",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/101798-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/101798-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 81,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 81,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_natively_selected_correction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 102062,
+        "axis_tag": "promoted_self_concern_100270",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/102062-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/102062-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 82,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 82,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_natively_selected_correction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 102202,
+        "axis_tag": "promoted_self_concern_100272",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/102202-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/102202-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 82,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 82,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_natively_selected_correction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 102321,
+        "axis_tag": "promoted_self_concern_100278",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/102321-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/102321-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 82,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 82,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_deferred_response_assertion"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 103479,
+        "axis_tag": "promoted_self_concern_102724",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/103479-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/103479-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 84,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 84,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_deferred_standalone_assertion"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 103656,
+        "axis_tag": "promoted_self_concern_102727",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/103656-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/103656-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 84,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 84,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "clarify_missing_cause_for_anaphoric_reason_repair"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 104090,
+        "axis_tag": "promoted_self_concern_102729",
+        "status": "done",
+        "outcome": "refuted",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/104090-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/104090-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": -15,
+            "won": false,
+            "frames": 85,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 11,
+            "repaired": 0,
+            "quality_delta": -0.2588,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 85,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "iu_apply_retained_after_ordering_construction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 104206,
+        "axis_tag": "promoted_self_concern_102731",
+        "status": "done",
+        "outcome": "refuted",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/104206-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/104206-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": -15,
+            "won": false,
+            "frames": 85,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 11,
+            "repaired": 0,
+            "quality_delta": -0.2588,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 85,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "iu_apply_retained_after_ordering_construction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 104317,
+        "axis_tag": "promoted_self_concern_102733",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/104317-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/104317-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 85,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 85,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_attachment_from_decoded_text"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 104428,
+        "axis_tag": "promoted_self_concern_102737",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/104428-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/104428-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 85,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 85,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_deferred_response_assertion"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 104537,
+        "axis_tag": "promoted_self_concern_103558",
+        "status": "done",
+        "outcome": "refuted",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/104537-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/104537-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": -15,
+            "won": false,
+            "frames": 85,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 11,
+            "repaired": 0,
+            "quality_delta": -0.2588,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 85,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "iu_apply_retained_after_ordering_construction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 104924,
+        "axis_tag": "promoted_self_concern_104725",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/104924-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/104924-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 86,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 86,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "ask_clarification_self_improvement"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 109617,
+        "axis_tag": "promoted_self_concern_108579",
+        "status": "done",
+        "outcome": "refuted",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/109617-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/109617-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": -15,
+            "won": false,
+            "frames": 97,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 11,
+            "repaired": 0,
+            "quality_delta": -0.2268,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 97,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "iu_apply_retained_after_ordering_construction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 109815,
+        "axis_tag": "promoted_self_concern_108581",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/109815-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/109815-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 97,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 97,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_attachment_from_vision"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 109938,
+        "axis_tag": "promoted_self_concern_108584",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/109938-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/109938-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 97,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 97,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_natively_selected_correction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 110061,
+        "axis_tag": "promoted_self_concern_108586",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/110061-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/110061-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 97,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 97,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_natively_selected_correction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 110184,
+        "axis_tag": "promoted_self_concern_108589",
+        "status": "done",
+        "outcome": "refuted",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/110184-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/110184-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": -15,
+            "won": false,
+            "frames": 97,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 11,
+            "repaired": 0,
+            "quality_delta": -0.2268,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 97,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "iu_apply_retained_after_ordering_construction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 110307,
+        "axis_tag": "promoted_self_concern_108591",
+        "status": "done",
+        "outcome": "refuted",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/110307-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/110307-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": -15,
+            "won": false,
+            "frames": 97,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 11,
+            "repaired": 0,
+            "quality_delta": -0.2268,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 97,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "iu_apply_retained_after_ordering_construction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 110430,
+        "axis_tag": "promoted_self_concern_108594",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 110448,
+        "axis_tag": "promoted_self_concern_108596",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/110448-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/110448-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 97,
+            "flagged": 14,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 97,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_attachment_from_decoded_text"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 116992,
+        "axis_tag": "promoted_self_concern_116015",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 117004,
+        "axis_tag": "promoted_self_concern_116017",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 117016,
+        "axis_tag": "promoted_self_concern_116019",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 117028,
+        "axis_tag": "promoted_self_concern_116021",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 117038,
+        "axis_tag": "promoted_self_concern_116023",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 144624,
+        "axis_tag": "promoted_self_concern_144608",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/144624-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/144624-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 231,
+            "flagged": 15,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 231,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_attachment_from_decoded_text"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 145751,
+        "axis_tag": "promoted_self_concern_145735",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/145751-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/145751-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 234,
+            "flagged": 15,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 234,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_natively_selected_attention_request"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 149258,
+        "axis_tag": "promoted_self_concern_149234",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/149258-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/149258-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 235,
+            "flagged": 15,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 235,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_selected_rule_firing_history"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 150468,
+        "axis_tag": "promoted_self_concern_146902",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 150509,
+        "axis_tag": "promoted_self_concern_149487",
+        "status": "done",
+        "outcome": "refuted",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/150509-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/150509-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": -15,
+            "won": false,
+            "frames": 239,
+            "flagged": 15,
+            "flagged_changed": 0,
+            "regressions": 11,
+            "repaired": 0,
+            "quality_delta": -0.0921,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 239,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "iu_apply_retained_after_ordering_construction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 150516,
+        "axis_tag": "promoted_self_concern_149645",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/150516-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/150516-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 239,
+            "flagged": 15,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 239,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_natively_selected_correction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 150519,
+        "axis_tag": "promoted_self_concern_150159",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/150519-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/150519-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 239,
+            "flagged": 15,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 239,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_natively_selected_correction"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 152645,
+        "axis_tag": "promoted_self_concern_151818",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/152645-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/152645-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 244,
+            "flagged": 15,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 244,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_selected_rule_firing_history"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 153556,
+        "axis_tag": "promoted_self_concern_146904",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153591,
+        "axis_tag": "promoted_self_concern_146906",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153603,
+        "axis_tag": "promoted_self_concern_146909",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153615,
+        "axis_tag": "promoted_self_concern_146911",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153627,
+        "axis_tag": "promoted_self_concern_146913",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153639,
+        "axis_tag": "promoted_self_concern_146919",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153651,
+        "axis_tag": "promoted_self_concern_146921",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153663,
+        "axis_tag": "promoted_self_concern_146923",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153675,
+        "axis_tag": "promoted_self_concern_146925",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153687,
+        "axis_tag": "promoted_self_concern_146928",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153699,
+        "axis_tag": "promoted_self_concern_146931",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153711,
+        "axis_tag": "promoted_self_concern_146933",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153723,
+        "axis_tag": "promoted_self_concern_146935",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153735,
+        "axis_tag": "promoted_self_concern_146937",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153747,
+        "axis_tag": "promoted_self_concern_146954",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153759,
+        "axis_tag": "promoted_self_concern_146956",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153771,
+        "axis_tag": "promoted_self_concern_146960",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153783,
+        "axis_tag": "promoted_self_concern_146962",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153795,
+        "axis_tag": "promoted_self_concern_146964",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153807,
+        "axis_tag": "promoted_self_concern_146966",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153819,
+        "axis_tag": "promoted_self_concern_146968",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153832,
+        "axis_tag": "promoted_self_concern_146970",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153844,
+        "axis_tag": "promoted_self_concern_146972",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153856,
+        "axis_tag": "promoted_self_concern_146974",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153868,
+        "axis_tag": "promoted_self_concern_146981",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153880,
+        "axis_tag": "promoted_self_concern_146983",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153892,
+        "axis_tag": "promoted_self_concern_146986",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153904,
+        "axis_tag": "promoted_self_concern_146988",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 153914,
+        "axis_tag": "promoted_self_concern_147015",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 154902,
+        "axis_tag": "promoted_self_concern_154416",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 158975,
+        "axis_tag": "promoted_self_concern_158950",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/158975-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/158975-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 260,
+            "flagged": 15,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 260,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_attachment_from_decoded_text"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 162575,
+        "axis_tag": "promoted_self_concern_162556",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/162575-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/162575-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 271,
+            "flagged": 15,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 271,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_natively_selected_attention_request"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 163439,
+        "axis_tag": "promoted_self_concern_163221",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 167784,
+        "axis_tag": "promoted_self_concern_167765",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/167784-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/167784-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 287,
+            "flagged": 15,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 287,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_attachment_from_decoded_text"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 171028,
+        "axis_tag": "promoted_self_concern_171009",
+        "status": "done",
+        "outcome": "inconclusive",
+        "error": null,
+        "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/171028-0",
+        "log": {
+          "run_dir": "/home/matt/.local/state/jabberwock-local-qwen/runs/171028-0",
+          "result_present": true,
+          "result": {
+            "status": "done",
+            "score": 0,
+            "won": false,
+            "frames": 297,
+            "flagged": 15,
+            "flagged_changed": 0,
+            "regressions": 0,
+            "repaired": 0,
+            "quality_delta": 0.0,
+            "final_graph_written": false
+          },
+          "reason_samples": [
+            "turn 30989 FLAGGED unchanged vs recorded: 'I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already kno",
+            "turn 35171 unflagged unchanged vs control: 'For a useful new capability you could learn, identify the full goal behind this request, suggest one capability that would help your future work, and give one small task to practice it.'",
+            "turn 35345 unflagged unchanged vs control: 'I would like you to identify one capability that would make your replies more useful, and give one practice task for it.'"
+          ],
+          "trace_frames": 297,
+          "delta": {
+            "add_rules": [],
+            "remove_rules": [
+              "reply_to_natively_selected_attention_request"
+            ],
+            "rule_literal_edit": 0.0,
+            "witness_kind": ""
+          }
+        }
+      },
+      {
+        "experiment_id": 171805,
+        "axis_tag": "promoted_self_concern_171460",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 179889,
+        "axis_tag": "promoted_self_concern_179596",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 196512,
+        "axis_tag": "promoted_self_concern_196220",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      },
+      {
+        "experiment_id": 212936,
+        "axis_tag": "promoted_self_concern_212647",
+        "status": "done",
+        "outcome": "abstained",
+        "error": null,
+        "run_dir": "",
+        "log": {
+          "run_dir": null,
+          "result_present": false
+        }
+      }
+    ]
+  },
+  "adopted_lessons": {
+    "total_considered": 16,
+    "all_have_passed_lesson_replay_and_adopted_artifact": true,
+    "violations": [],
+    "rows": [
+      {
+        "lesson_id": 36424,
+        "status": "adopted",
+        "lesson_key": "llm:reply-fix_capability:This_temporal-language_question_received_no_communicative_response._Exact_senten",
+        "lesson_replays": [
+          "passed"
+        ],
+        "passed_replay": true,
+        "derived_constructions": [
+          {
+            "id": 36429,
+            "status": "adopted"
+          }
+        ],
+        "programs": [],
+        "adopted_artifact": true,
+        "program_witness_passed": false,
+        "qwen_free_transfer_receipt": false
+      },
+      {
+        "lesson_id": 37695,
+        "status": "retained",
+        "lesson_key": "llm:code-write_construction:Write_a_Python_function_best_names(pairs)_that_returns_the_names_tied_for_the_hi",
+        "lesson_replays": [
+          "passed"
+        ],
+        "passed_replay": true,
+        "derived_constructions": [],
+        "programs": [
+          {
+            "id": 37693,
+            "status": "adopted"
+          }
+        ],
+        "adopted_artifact": true,
+        "program_witness_passed": true,
+        "qwen_free_transfer_receipt": false
+      },
+      {
+        "lesson_id": 45941,
+        "status": "adopted",
+        "lesson_key": "llm:bulk_conversational_capability:[reply_fix_concern_#39609]_This_reply_treated_“capability”_as_a_word-definition_",
+        "lesson_replays": [
+          "passed"
+        ],
+        "passed_replay": true,
+        "derived_constructions": [
+          {
+            "id": 46007,
+            "status": "adopted"
+          }
+        ],
+        "programs": [],
+        "adopted_artifact": true,
+        "program_witness_passed": false,
+        "qwen_free_transfer_receipt": false
+      },
+      {
+        "lesson_id": 71327,
+        "status": "retained",
+        "lesson_key": "llm:code-write_construction:identity_passthrough.v1_request:_write_a_Python_identity(value)_function_that_re",
+        "lesson_replays": [
+          "passed"
+        ],
+        "passed_replay": true,
+        "derived_constructions": [],
+        "programs": [
+          {
+            "id": 71323,
+            "status": "adopted"
+          }
+        ],
+        "adopted_artifact": true,
+        "program_witness_passed": true,
+        "qwen_free_transfer_receipt": false
+      },
+      {
+        "lesson_id": 71608,
+        "status": "retained",
+        "lesson_key": "llm:code-write_construction:identity_passthrough.v1_repair_for_promoted_self_concern_71533:_Write_a_Python_i",
+        "lesson_replays": [
+          "passed"
+        ],
+        "passed_replay": true,
+        "derived_constructions": [],
+        "programs": [
+          {
+            "id": 71604,
+            "status": "adopted"
+          }
+        ],
+        "adopted_artifact": true,
+        "program_witness_passed": true,
+        "qwen_free_transfer_receipt": false
+      },
+      {
+        "lesson_id": 75209,
+        "status": "adopted",
+        "lesson_key": "llm:reply-fix_capability:The_follow-up_lost_the_two_event_referents_from_the_preceding_turn._Resolve_the_",
+        "lesson_replays": [
+          "passed"
+        ],
+        "passed_replay": true,
+        "derived_constructions": [
+          {
+            "id": 78654,
+            "status": "adopted"
+          }
+        ],
+        "programs": [],
+        "adopted_artifact": true,
+        "program_witness_passed": false,
+        "qwen_free_transfer_receipt": false
+      },
+      {
+        "lesson_id": 104983,
+        "status": "adopted",
+        "lesson_key": "llm:multi-ask_temporal_subtask:Independent_Qwen-free_dialogue_replay_found_a_multi-ask_temporal_subtask_gap._Ea",
+        "lesson_replays": [
+          "passed"
+        ],
+        "passed_replay": true,
+        "derived_constructions": [
+          {
+            "id": 105122,
+            "status": "adopted"
+          }
+        ],
+        "programs": [],
+        "adopted_artifact": true,
+        "program_witness_passed": false,
+        "qwen_free_transfer_receipt": false
+      },
+      {
+        "lesson_id": 106257,
+        "status": "adopted",
+        "lesson_key": "llm:multi-turn_grounded_context_retention:Independent_Qwen-free_dialogue_replay_found_a_multi-turn_grounded_context_retent",
+        "lesson_replays": [
+          "passed"
+        ],
+        "passed_replay": true,
+        "derived_constructions": [
+          {
+            "id": 106296,
+            "status": "adopted"
+          }
+        ],
+        "programs": [],
+        "adopted_artifact": true,
+        "program_witness_passed": false,
+        "qwen_free_transfer_receipt": false
+      },
+      {
+        "lesson_id": 136139,
+        "status": "adopted",
+        "lesson_key": "llm:self-directed_learning_capability:[self_improvement_concern_#39107]_Improve_your_instruction_understanding_using_t",
+        "lesson_replays": [
+          "passed"
+        ],
+        "passed_replay": true,
+        "derived_constructions": [
+          {
+            "id": 136171,
+            "status": "adopted"
+          },
+          {
+            "id": 136172,
+            "status": "adopted"
+          }
+        ],
+        "programs": [],
+        "adopted_artifact": true,
+        "program_witness_passed": false,
+        "qwen_free_transfer_receipt": false
+      },
+      {
+        "lesson_id": 162616,
+        "status": "adopted",
+        "lesson_key": "llm:multi-ask_code_request:_double_value:[reply_quality_concern_#88901]_Independent_Qwen-free_trajectory_gap:_multi-ask_c",
+        "lesson_replays": [
+          "passed"
+        ],
+        "passed_replay": true,
+        "derived_constructions": [],
+        "programs": [
+          {
+            "id": 165067,
+            "status": "installation_succeeded"
+          }
+        ],
+        "adopted_artifact": true,
+        "program_witness_passed": true,
+        "qwen_free_transfer_receipt": false
+      },
+      {
+        "lesson_id": 171073,
+        "status": "adopted",
+        "lesson_key": "llm:multi-ask_code_request:_double_value:[reply_quality_concern_#88901]_Independent_Qwen-free_trajectory_gap:_multi-ask_c",
+        "lesson_replays": [
+          "passed"
+        ],
+        "passed_replay": true,
+        "derived_constructions": [],
+        "programs": [
+          {
+            "id": 171076,
+            "status": "installation_succeeded"
+          }
+        ],
+        "adopted_artifact": true,
+        "program_witness_passed": true,
+        "qwen_free_transfer_receipt": false
+      },
+      {
+        "lesson_id": 179466,
+        "status": "adopted",
+        "lesson_key": "llm:multi-ask_code_request:_double_value:[reply_quality_concern_#88901]_Independent_Qwen-free_trajectory_gap:_multi-ask_c",
+        "lesson_replays": [
+          "passed"
+        ],
+        "passed_replay": true,
+        "derived_constructions": [],
+        "programs": [
+          {
+            "id": 179469,
+            "status": "installation_succeeded"
+          }
+        ],
+        "adopted_artifact": true,
+        "program_witness_passed": true,
+        "qwen_free_transfer_receipt": false
+      },
+      {
+        "lesson_id": 188125,
+        "status": "adopted",
+        "lesson_key": "llm:multi-ask_code_request:_double_value:[reply_quality_concern_#88901]_Independent_Qwen-free_trajectory_gap:_multi-ask_c",
+        "lesson_replays": [
+          "passed"
+        ],
+        "passed_replay": true,
+        "derived_constructions": [],
+        "programs": [
+          {
+            "id": 188128,
+            "status": "installation_succeeded"
+          }
+        ],
+        "adopted_artifact": true,
+        "program_witness_passed": true,
+        "qwen_free_transfer_receipt": false
+      },
+      {
+        "lesson_id": 196112,
+        "status": "adopted",
+        "lesson_key": "llm:multi-ask_code_request:_double_value:[reply_quality_concern_#88901]_Independent_Qwen-free_trajectory_gap:_multi-ask_c",
+        "lesson_replays": [
+          "passed"
+        ],
+        "passed_replay": true,
+        "derived_constructions": [],
+        "programs": [
+          {
+            "id": 196115,
+            "status": "installation_succeeded"
+          }
+        ],
+        "adopted_artifact": true,
+        "program_witness_passed": true,
+        "qwen_free_transfer_receipt": false
+      },
+      {
+        "lesson_id": 204292,
+        "status": "adopted",
+        "lesson_key": "llm:multi-ask_code_request:_double_value:[reply_quality_concern_#88901]_Independent_Qwen-free_trajectory_gap:_multi-ask_c",
+        "lesson_replays": [
+          "passed"
+        ],
+        "passed_replay": true,
+        "derived_constructions": [],
+        "programs": [
+          {
+            "id": 204295,
+            "status": "installation_succeeded"
+          }
+        ],
+        "adopted_artifact": true,
+        "program_witness_passed": true,
+        "qwen_free_transfer_receipt": false
+      },
+      {
+        "lesson_id": 212492,
+        "status": "adopted",
+        "lesson_key": "llm:multi-ask_code_request:_double_value:[reply_quality_concern_#88901]_Independent_Qwen-free_trajectory_gap:_multi-ask_c",
+        "lesson_replays": [
+          "passed"
+        ],
+        "passed_replay": true,
+        "derived_constructions": [],
+        "programs": [
+          {
+            "id": 212495,
+            "status": "installation_succeeded"
+          }
+        ],
+        "adopted_artifact": true,
+        "program_witness_passed": true,
+        "qwen_free_transfer_receipt": false
+      }
+    ]
+  },
+  "teacher_requests": {
+    "total": 2232,
+    "statuses": {
+      "cancelled": 38,
+      "completed": 2091,
+      "unavailable": 103
+    }
+  },
+  "teacher_constraints": {
+    "contrast_contract": "domains.qwen_teacher.TEACHER_CONTRAST_CONTRACT",
+    "required_chain": [
+      "LessonCandidate",
+      "LessonReplay passed",
+      "adoption",
+      "Qwen-free post-reload transfer"
+    ],
+    "live_teacher_traffic_gated_by_STOP": true,
+    "new_qwen_calls": 0
+  }
+}

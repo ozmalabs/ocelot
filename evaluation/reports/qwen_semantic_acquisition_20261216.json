@@ -1,0 +1,1576 @@
+{
+  "schema": "qwen_semantic_acquisition_experiment.v1",
+  "model_calls": 0,
+  "qwen_connected": false,
+  "arms": {
+    "no_teaching": {
+      "dialogue": [],
+      "selected_replays": [],
+      "before_transfer": {
+        "events": 0,
+        "native_episodes": 0,
+        "legacy_episodes": 0,
+        "evidence": [],
+        "mappings": [],
+        "answer_plans": [],
+        "recall_receipts": 0
+      },
+      "after_reload_transfer": {
+        "probes": [
+          {
+            "fact": "Zeta holds seven guests.",
+            "query": "What is Zeta's glim?",
+            "reply": "ERROR: no communicative response could be generated.",
+            "selected_plans": []
+          }
+        ],
+        "graph": {
+          "events": 2,
+          "native_episodes": 2,
+          "legacy_episodes": 2,
+          "evidence": [
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "Cy",
+              "source_message_id": 30124,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "recall_receipts": 0
+        },
+        "model_calls": 0,
+        "qwen_connected": false
+      }
+    },
+    "consolidation_disabled": {
+      "dialogue": [
+        {
+          "text": "Kora holds four guests; that is its glim.",
+          "speaker": "Ada",
+          "reply": "I don't know 'Kora' — what does it mean?"
+        },
+        {
+          "text": "Mira holds six guests; that is its glim.",
+          "speaker": "Bo",
+          "reply": "I don't know 'Mira' — what does it mean?"
+        }
+      ],
+      "selected_replays": [],
+      "before_transfer": {
+        "events": 2,
+        "native_episodes": 2,
+        "legacy_episodes": 2,
+        "evidence": [
+          {
+            "entity_key": "kora",
+            "alias": "glim",
+            "relation_key": "capacity:guest",
+            "quantity": 4.0,
+            "status": "provisional",
+            "source_speaker": "Ada",
+            "source_message_id": 30124,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          },
+          {
+            "entity_key": "mira",
+            "alias": "glim",
+            "relation_key": "capacity:guest",
+            "quantity": 6.0,
+            "status": "provisional",
+            "source_speaker": "Bo",
+            "source_message_id": 30504,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          }
+        ],
+        "mappings": [],
+        "answer_plans": [],
+        "recall_receipts": 0
+      },
+      "after_reload_transfer": {
+        "probes": [
+          {
+            "fact": "Zeta holds seven guests.",
+            "query": "What is Zeta's glim?",
+            "reply": "ERROR: no communicative response could be generated.",
+            "selected_plans": []
+          }
+        ],
+        "graph": {
+          "events": 4,
+          "native_episodes": 4,
+          "legacy_episodes": 4,
+          "evidence": [
+            {
+              "entity_key": "kora",
+              "alias": "glim",
+              "relation_key": "capacity:guest",
+              "quantity": 4.0,
+              "status": "provisional",
+              "source_speaker": "Ada",
+              "source_message_id": 30124,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "mira",
+              "alias": "glim",
+              "relation_key": "capacity:guest",
+              "quantity": 6.0,
+              "status": "provisional",
+              "source_speaker": "Bo",
+              "source_message_id": 30504,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "Cy",
+              "source_message_id": 30585,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "recall_receipts": 0
+        },
+        "model_calls": 0,
+        "qwen_connected": false
+      }
+    },
+    "learned_capacity": {
+      "dialogue": [
+        {
+          "text": "Kora holds four guests; that is its glim.",
+          "speaker": "Ada",
+          "reply": "I don't know 'Kora' — what does it mean?"
+        },
+        {
+          "text": "Mira holds six guests; that is its glim.",
+          "speaker": "Bo",
+          "reply": "I don't know 'Mira' — what does it mean?"
+        }
+      ],
+      "selected_replays": [
+        {
+          "epoch": 1,
+          "episode_id": 30418,
+          "source_message_ids": [
+            30124
+          ],
+          "episode_architecture": "episodic_working_memory_v1",
+          "replay_count": 1.0
+        },
+        {
+          "epoch": 5,
+          "episode_id": 30558,
+          "source_message_ids": [
+            30504
+          ],
+          "episode_architecture": "episodic_working_memory_v1",
+          "replay_count": 1.0
+        },
+        {
+          "epoch": 9,
+          "episode_id": 30417,
+          "source_message_ids": [],
+          "episode_architecture": "legacy_message_episode",
+          "replay_count": 1.0
+        },
+        {
+          "epoch": 13,
+          "episode_id": 30418,
+          "source_message_ids": [
+            30124
+          ],
+          "episode_architecture": "episodic_working_memory_v1",
+          "replay_count": 2.0
+        }
+      ],
+      "before_transfer": {
+        "events": 2,
+        "native_episodes": 2,
+        "legacy_episodes": 2,
+        "evidence": [
+          {
+            "entity_key": "kora",
+            "alias": "glim",
+            "relation_key": "capacity:guest",
+            "quantity": 4.0,
+            "status": "provisional",
+            "source_speaker": "Ada",
+            "source_message_id": 30124,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          },
+          {
+            "entity_key": "mira",
+            "alias": "glim",
+            "relation_key": "capacity:guest",
+            "quantity": 6.0,
+            "status": "provisional",
+            "source_speaker": "Bo",
+            "source_message_id": 30504,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          }
+        ],
+        "mappings": [
+          {
+            "attrs": {
+              "uncertainty": 0.3333333333333333,
+              "schema": "grounded_dialogue_relation_mapping.v1",
+              "observation_status": "not_observed",
+              "distinct_source_count": 2.0,
+              "relation_key": "capacity:guest",
+              "induction_basis": "two_distinct_replayed_attributed_examples",
+              "status": "supported",
+              "alias": "glim"
+            },
+            "supporting_evidence": [
+              {
+                "attrs": {
+                  "schema": "dialogue_relation_evidence.v1",
+                  "quantity": 4.0,
+                  "observation_status": "not_observed",
+                  "interpretation_id": 30412,
+                  "source_message_id": 30124,
+                  "evidence_kind": "paired_example",
+                  "status": "provisional",
+                  "unit": "guest",
+                  "entity_key": "kora",
+                  "alias": "glim",
+                  "source_speaker": "Ada",
+                  "provenance_kind": "parsed_attributed_statement",
+                  "relation_key": "capacity:guest",
+                  "claim_status": "attributed_speech_not_verified_world_fact",
+                  "uncertainty": 0.5,
+                  "parser_predicate": "holds"
+                },
+                "source_messages": [
+                  {
+                    "id": 30124,
+                    "text": "Kora holds four guests; that is its glim."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "schema": "dialogue_relation_evidence.v1",
+                  "quantity": 6.0,
+                  "observation_status": "not_observed",
+                  "interpretation_id": 30554,
+                  "source_message_id": 30504,
+                  "evidence_kind": "paired_example",
+                  "status": "provisional",
+                  "unit": "guest",
+                  "entity_key": "mira",
+                  "alias": "glim",
+                  "source_speaker": "Bo",
+                  "provenance_kind": "parsed_attributed_statement",
+                  "relation_key": "capacity:guest",
+                  "claim_status": "attributed_speech_not_verified_world_fact",
+                  "uncertainty": 0.5,
+                  "parser_predicate": "holds"
+                },
+                "source_messages": [
+                  {
+                    "id": 30504,
+                    "text": "Mira holds six guests; that is its glim."
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "answer_plans": [],
+        "recall_receipts": 0
+      },
+      "after_reload_transfer": {
+        "probes": [
+          {
+            "fact": "Zeta holds seven guests.",
+            "query": "What is Zeta's glim?",
+            "reply": "7 guests.",
+            "selected_plans": [
+              {
+                "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+                "unit": "guest",
+                "relation_key": "capacity:guest",
+                "observation_status": "not_observed",
+                "alias": "glim",
+                "status": "selected",
+                "quantity": 7.0,
+                "uncertainty": 0.3333333333333333
+              }
+            ]
+          },
+          {
+            "fact": "Nova holds two guests.",
+            "query": "What is Nova's glim?",
+            "reply": "2 guests.",
+            "selected_plans": [
+              {
+                "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+                "unit": "guest",
+                "relation_key": "capacity:guest",
+                "observation_status": "not_observed",
+                "alias": "glim",
+                "status": "selected",
+                "quantity": 2.0,
+                "uncertainty": 0.3333333333333333
+              }
+            ]
+          }
+        ],
+        "graph": {
+          "events": 6,
+          "native_episodes": 6,
+          "legacy_episodes": 6,
+          "evidence": [
+            {
+              "entity_key": "kora",
+              "alias": "glim",
+              "relation_key": "capacity:guest",
+              "quantity": 4.0,
+              "status": "provisional",
+              "source_speaker": "Ada",
+              "source_message_id": 30124,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "mira",
+              "alias": "glim",
+              "relation_key": "capacity:guest",
+              "quantity": 6.0,
+              "status": "provisional",
+              "source_speaker": "Bo",
+              "source_message_id": 30504,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "Cy",
+              "source_message_id": 30596,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "nova",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 2.0,
+              "status": "provisional",
+              "source_speaker": "Cy",
+              "source_message_id": 30702,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            }
+          ],
+          "mappings": [
+            {
+              "attrs": {
+                "schema": "grounded_dialogue_relation_mapping.v1",
+                "induction_basis": "two_distinct_replayed_attributed_examples",
+                "relation_key": "capacity:guest",
+                "observation_status": "not_observed",
+                "alias": "glim",
+                "distinct_source_count": 2.0,
+                "status": "supported",
+                "uncertainty": 0.3333333333333333
+              },
+              "supporting_evidence": [
+                {
+                  "attrs": {
+                    "provenance_kind": "parsed_attributed_statement",
+                    "relation_key": "capacity:guest",
+                    "alias": "glim",
+                    "quantity": 4.0,
+                    "source_message_id": 30124,
+                    "parser_predicate": "holds",
+                    "uncertainty": 0.5,
+                    "unit": "guest",
+                    "schema": "dialogue_relation_evidence.v1",
+                    "entity_key": "kora",
+                    "interpretation_id": 30412,
+                    "observation_status": "not_observed",
+                    "claim_status": "attributed_speech_not_verified_world_fact",
+                    "source_speaker": "Ada",
+                    "status": "provisional",
+                    "evidence_kind": "paired_example"
+                  },
+                  "source_messages": [
+                    {
+                      "id": 30124,
+                      "text": "Kora holds four guests; that is its glim."
+                    }
+                  ]
+                },
+                {
+                  "attrs": {
+                    "provenance_kind": "parsed_attributed_statement",
+                    "relation_key": "capacity:guest",
+                    "alias": "glim",
+                    "quantity": 6.0,
+                    "source_message_id": 30504,
+                    "parser_predicate": "holds",
+                    "uncertainty": 0.5,
+                    "unit": "guest",
+                    "schema": "dialogue_relation_evidence.v1",
+                    "entity_key": "mira",
+                    "interpretation_id": 30554,
+                    "observation_status": "not_observed",
+                    "claim_status": "attributed_speech_not_verified_world_fact",
+                    "source_speaker": "Bo",
+                    "status": "provisional",
+                    "evidence_kind": "paired_example"
+                  },
+                  "source_messages": [
+                    {
+                      "id": 30504,
+                      "text": "Mira holds six guests; that is its glim."
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "answer_plans": [
+            {
+              "attrs": {
+                "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+                "unit": "guest",
+                "relation_key": "capacity:guest",
+                "observation_status": "not_observed",
+                "alias": "glim",
+                "status": "selected",
+                "quantity": 7.0,
+                "uncertainty": 0.3333333333333333
+              },
+              "evidence": [
+                {
+                  "attrs": {
+                    "provenance_kind": "parsed_attributed_statement",
+                    "relation_key": "capacity:guest",
+                    "alias": "",
+                    "quantity": 7.0,
+                    "source_message_id": 30596,
+                    "uncertainty": 0.5,
+                    "parser_predicate": "holds",
+                    "unit": "guest",
+                    "schema": "dialogue_relation_evidence.v1",
+                    "entity_key": "zeta",
+                    "observation_status": "not_observed",
+                    "interpretation_id": 30637,
+                    "source_speaker": "Cy",
+                    "status": "provisional",
+                    "claim_status": "attributed_speech_not_verified_world_fact",
+                    "evidence_kind": "quantity_fact"
+                  },
+                  "source_messages": [
+                    {
+                      "id": 30596,
+                      "text": "Zeta holds seven guests."
+                    }
+                  ]
+                }
+              ],
+              "mappings": [
+                {
+                  "schema": "grounded_dialogue_relation_mapping.v1",
+                  "induction_basis": "two_distinct_replayed_attributed_examples",
+                  "relation_key": "capacity:guest",
+                  "observation_status": "not_observed",
+                  "alias": "glim",
+                  "distinct_source_count": 2.0,
+                  "status": "supported",
+                  "uncertainty": 0.3333333333333333
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+                "unit": "guest",
+                "relation_key": "capacity:guest",
+                "observation_status": "not_observed",
+                "alias": "glim",
+                "status": "selected",
+                "quantity": 2.0,
+                "uncertainty": 0.3333333333333333
+              },
+              "evidence": [
+                {
+                  "attrs": {
+                    "provenance_kind": "parsed_attributed_statement",
+                    "relation_key": "capacity:guest",
+                    "alias": "",
+                    "quantity": 2.0,
+                    "source_message_id": 30702,
+                    "uncertainty": 0.5,
+                    "parser_predicate": "holds",
+                    "unit": "guest",
+                    "schema": "dialogue_relation_evidence.v1",
+                    "entity_key": "nova",
+                    "observation_status": "not_observed",
+                    "interpretation_id": 30740,
+                    "source_speaker": "Cy",
+                    "status": "provisional",
+                    "claim_status": "attributed_speech_not_verified_world_fact",
+                    "evidence_kind": "quantity_fact"
+                  },
+                  "source_messages": [
+                    {
+                      "id": 30702,
+                      "text": "Nova holds two guests."
+                    }
+                  ]
+                }
+              ],
+              "mappings": [
+                {
+                  "schema": "grounded_dialogue_relation_mapping.v1",
+                  "induction_basis": "two_distinct_replayed_attributed_examples",
+                  "relation_key": "capacity:guest",
+                  "observation_status": "not_observed",
+                  "alias": "glim",
+                  "distinct_source_count": 2.0,
+                  "status": "supported",
+                  "uncertainty": 0.3333333333333333
+                }
+              ]
+            }
+          ],
+          "recall_receipts": 0
+        },
+        "model_calls": 0,
+        "qwen_connected": false
+      },
+      "targeted_withdrawal": {
+        "mapping_status": "withdrawn",
+        "reply": "ERROR: no communicative response could be generated.",
+        "answer_plans": 0,
+        "qwen_connected": false
+      },
+      "restoration": {
+        "reply": "3 guests.",
+        "graph": {
+          "events": 4,
+          "native_episodes": 4,
+          "legacy_episodes": 4,
+          "evidence": [
+            {
+              "entity_key": "kora",
+              "alias": "glim",
+              "relation_key": "capacity:guest",
+              "quantity": 4.0,
+              "status": "provisional",
+              "source_speaker": "Ada",
+              "source_message_id": 30124,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "mira",
+              "alias": "glim",
+              "relation_key": "capacity:guest",
+              "quantity": 6.0,
+              "status": "provisional",
+              "source_speaker": "Bo",
+              "source_message_id": 30504,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "sigma",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 3.0,
+              "status": "provisional",
+              "source_speaker": "Dee",
+              "source_message_id": 30596,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            }
+          ],
+          "mappings": [
+            {
+              "attrs": {
+                "schema": "grounded_dialogue_relation_mapping.v1",
+                "induction_basis": "two_distinct_replayed_attributed_examples",
+                "relation_key": "capacity:guest",
+                "observation_status": "not_observed",
+                "alias": "glim",
+                "distinct_source_count": 2.0,
+                "status": "supported",
+                "uncertainty": 0.3333333333333333
+              },
+              "supporting_evidence": [
+                {
+                  "attrs": {
+                    "provenance_kind": "parsed_attributed_statement",
+                    "relation_key": "capacity:guest",
+                    "alias": "glim",
+                    "quantity": 4.0,
+                    "source_message_id": 30124,
+                    "parser_predicate": "holds",
+                    "uncertainty": 0.5,
+                    "unit": "guest",
+                    "schema": "dialogue_relation_evidence.v1",
+                    "entity_key": "kora",
+                    "interpretation_id": 30412,
+                    "observation_status": "not_observed",
+                    "claim_status": "attributed_speech_not_verified_world_fact",
+                    "source_speaker": "Ada",
+                    "status": "provisional",
+                    "evidence_kind": "paired_example"
+                  },
+                  "source_messages": [
+                    {
+                      "id": 30124,
+                      "text": "Kora holds four guests; that is its glim."
+                    }
+                  ]
+                },
+                {
+                  "attrs": {
+                    "provenance_kind": "parsed_attributed_statement",
+                    "relation_key": "capacity:guest",
+                    "alias": "glim",
+                    "quantity": 6.0,
+                    "source_message_id": 30504,
+                    "parser_predicate": "holds",
+                    "uncertainty": 0.5,
+                    "unit": "guest",
+                    "schema": "dialogue_relation_evidence.v1",
+                    "entity_key": "mira",
+                    "interpretation_id": 30554,
+                    "observation_status": "not_observed",
+                    "claim_status": "attributed_speech_not_verified_world_fact",
+                    "source_speaker": "Bo",
+                    "status": "provisional",
+                    "evidence_kind": "paired_example"
+                  },
+                  "source_messages": [
+                    {
+                      "id": 30504,
+                      "text": "Mira holds six guests; that is its glim."
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "answer_plans": [
+            {
+              "attrs": {
+                "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+                "unit": "guest",
+                "relation_key": "capacity:guest",
+                "observation_status": "not_observed",
+                "alias": "glim",
+                "status": "selected",
+                "quantity": 3.0,
+                "uncertainty": 0.3333333333333333
+              },
+              "evidence": [
+                {
+                  "attrs": {
+                    "provenance_kind": "parsed_attributed_statement",
+                    "relation_key": "capacity:guest",
+                    "alias": "",
+                    "quantity": 3.0,
+                    "source_message_id": 30596,
+                    "uncertainty": 0.5,
+                    "parser_predicate": "holds",
+                    "unit": "guest",
+                    "schema": "dialogue_relation_evidence.v1",
+                    "entity_key": "sigma",
+                    "observation_status": "not_observed",
+                    "interpretation_id": 30636,
+                    "source_speaker": "Dee",
+                    "status": "provisional",
+                    "claim_status": "attributed_speech_not_verified_world_fact",
+                    "evidence_kind": "quantity_fact"
+                  },
+                  "source_messages": [
+                    {
+                      "id": 30596,
+                      "text": "Sigma holds three guests."
+                    }
+                  ]
+                }
+              ],
+              "mappings": [
+                {
+                  "schema": "grounded_dialogue_relation_mapping.v1",
+                  "induction_basis": "two_distinct_replayed_attributed_examples",
+                  "relation_key": "capacity:guest",
+                  "observation_status": "not_observed",
+                  "alias": "glim",
+                  "distinct_source_count": 2.0,
+                  "status": "supported",
+                  "uncertainty": 0.3333333333333333
+                }
+              ]
+            }
+          ],
+          "recall_receipts": 0
+        },
+        "qwen_connected": false
+      },
+      "quantitative_composition": {
+        "cases": [
+          {
+            "fact": "Kilo holds five guests.",
+            "query": "Can six guests fit within Kilo's glim?",
+            "reply": "Short by 1 guest."
+          },
+          {
+            "fact": "Luma holds five guests.",
+            "query": "Can five guests fit within Luma's glim?",
+            "reply": "It fits exactly."
+          },
+          {
+            "fact": "Sora holds eight guests.",
+            "query": "Can five guests fit within Sora's glim?",
+            "reply": "There is room for 3 more guests."
+          }
+        ],
+        "missing_quantity": {
+          "query": "Can five guests fit within Missing's glim?",
+          "reply": "ERROR: no communicative response could be generated."
+        },
+        "graph": {
+          "events": 9,
+          "native_episodes": 9,
+          "legacy_episodes": 9,
+          "evidence": [
+            {
+              "entity_key": "kora",
+              "alias": "glim",
+              "relation_key": "capacity:guest",
+              "quantity": 4.0,
+              "status": "provisional",
+              "source_speaker": "Ada",
+              "source_message_id": 30124,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "mira",
+              "alias": "glim",
+              "relation_key": "capacity:guest",
+              "quantity": 6.0,
+              "status": "provisional",
+              "source_speaker": "Bo",
+              "source_message_id": 30504,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "kilo",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 5.0,
+              "status": "provisional",
+              "source_speaker": "Cy",
+              "source_message_id": 30596,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "luma",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 5.0,
+              "status": "provisional",
+              "source_speaker": "Cy",
+              "source_message_id": 30795,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "sora",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 8.0,
+              "status": "provisional",
+              "source_speaker": "Cy",
+              "source_message_id": 30864,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            }
+          ],
+          "mappings": [
+            {
+              "attrs": {
+                "schema": "grounded_dialogue_relation_mapping.v1",
+                "induction_basis": "two_distinct_replayed_attributed_examples",
+                "relation_key": "capacity:guest",
+                "observation_status": "not_observed",
+                "alias": "glim",
+                "distinct_source_count": 2.0,
+                "status": "supported",
+                "uncertainty": 0.3333333333333333
+              },
+              "supporting_evidence": [
+                {
+                  "attrs": {
+                    "provenance_kind": "parsed_attributed_statement",
+                    "relation_key": "capacity:guest",
+                    "alias": "glim",
+                    "quantity": 4.0,
+                    "source_message_id": 30124,
+                    "parser_predicate": "holds",
+                    "uncertainty": 0.5,
+                    "unit": "guest",
+                    "schema": "dialogue_relation_evidence.v1",
+                    "entity_key": "kora",
+                    "interpretation_id": 30412,
+                    "observation_status": "not_observed",
+                    "claim_status": "attributed_speech_not_verified_world_fact",
+                    "source_speaker": "Ada",
+                    "status": "provisional",
+                    "evidence_kind": "paired_example"
+                  },
+                  "source_messages": [
+                    {
+                      "id": 30124,
+                      "text": "Kora holds four guests; that is its glim."
+                    }
+                  ]
+                },
+                {
+                  "attrs": {
+                    "provenance_kind": "parsed_attributed_statement",
+                    "relation_key": "capacity:guest",
+                    "alias": "glim",
+                    "quantity": 6.0,
+                    "source_message_id": 30504,
+                    "parser_predicate": "holds",
+                    "uncertainty": 0.5,
+                    "unit": "guest",
+                    "schema": "dialogue_relation_evidence.v1",
+                    "entity_key": "mira",
+                    "interpretation_id": 30554,
+                    "observation_status": "not_observed",
+                    "claim_status": "attributed_speech_not_verified_world_fact",
+                    "source_speaker": "Bo",
+                    "status": "provisional",
+                    "evidence_kind": "paired_example"
+                  },
+                  "source_messages": [
+                    {
+                      "id": 30504,
+                      "text": "Mira holds six guests; that is its glim."
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "answer_plans": [
+            {
+              "attrs": {
+                "answer_basis": "composed_learned_capacity",
+                "demand_quantity": 6.0,
+                "unit": "guest",
+                "entity_key": "kilo",
+                "capacity_quantity": 5.0,
+                "relation_key": "capacity:guest",
+                "observation_status": "not_observed",
+                "alias": "glim",
+                "outcome": "shortage",
+                "status": "selected",
+                "difference": 1.0,
+                "uncertainty": 0.3333333333333333
+              },
+              "evidence": [
+                {
+                  "attrs": {
+                    "provenance_kind": "parsed_attributed_statement",
+                    "relation_key": "capacity:guest",
+                    "alias": "",
+                    "quantity": 5.0,
+                    "source_message_id": 30596,
+                    "uncertainty": 0.5,
+                    "parser_predicate": "holds",
+                    "unit": "guest",
+                    "schema": "dialogue_relation_evidence.v1",
+                    "entity_key": "kilo",
+                    "observation_status": "not_observed",
+                    "interpretation_id": 30665,
+                    "source_speaker": "Cy",
+                    "status": "provisional",
+                    "claim_status": "attributed_speech_not_verified_world_fact",
+                    "evidence_kind": "quantity_fact"
+                  },
+                  "source_messages": [
+                    {
+                      "id": 30596,
+                      "text": "Kilo holds five guests."
+                    }
+                  ]
+                }
+              ],
+              "mappings": [
+                {
+                  "schema": "grounded_dialogue_relation_mapping.v1",
+                  "induction_basis": "two_distinct_replayed_attributed_examples",
+                  "relation_key": "capacity:guest",
+                  "observation_status": "not_observed",
+                  "alias": "glim",
+                  "distinct_source_count": 2.0,
+                  "status": "supported",
+                  "uncertainty": 0.3333333333333333
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "answer_basis": "composed_learned_capacity",
+                "demand_quantity": 5.0,
+                "unit": "guest",
+                "entity_key": "luma",
+                "capacity_quantity": 5.0,
+                "relation_key": "capacity:guest",
+                "observation_status": "not_observed",
+                "alias": "glim",
+                "outcome": "exact_fit",
+                "status": "selected",
+                "difference": 0.0,
+                "uncertainty": 0.3333333333333333
+              },
+              "evidence": [
+                {
+                  "attrs": {
+                    "provenance_kind": "parsed_attributed_statement",
+                    "relation_key": "capacity:guest",
+                    "alias": "",
+                    "quantity": 5.0,
+                    "source_message_id": 30795,
+                    "uncertainty": 0.5,
+                    "parser_predicate": "holds",
+                    "unit": "guest",
+                    "schema": "dialogue_relation_evidence.v1",
+                    "entity_key": "luma",
+                    "observation_status": "not_observed",
+                    "interpretation_id": 30801,
+                    "source_speaker": "Cy",
+                    "status": "provisional",
+                    "claim_status": "attributed_speech_not_verified_world_fact",
+                    "evidence_kind": "quantity_fact"
+                  },
+                  "source_messages": [
+                    {
+                      "id": 30795,
+                      "text": "Luma holds five guests."
+                    }
+                  ]
+                }
+              ],
+              "mappings": [
+                {
+                  "schema": "grounded_dialogue_relation_mapping.v1",
+                  "induction_basis": "two_distinct_replayed_attributed_examples",
+                  "relation_key": "capacity:guest",
+                  "observation_status": "not_observed",
+                  "alias": "glim",
+                  "distinct_source_count": 2.0,
+                  "status": "supported",
+                  "uncertainty": 0.3333333333333333
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "answer_basis": "composed_learned_capacity",
+                "demand_quantity": 5.0,
+                "unit": "guest",
+                "entity_key": "sora",
+                "capacity_quantity": 8.0,
+                "relation_key": "capacity:guest",
+                "observation_status": "not_observed",
+                "alias": "glim",
+                "outcome": "spare_capacity",
+                "status": "selected",
+                "difference": 3.0,
+                "uncertainty": 0.3333333333333333
+              },
+              "evidence": [
+                {
+                  "attrs": {
+                    "provenance_kind": "parsed_attributed_statement",
+                    "relation_key": "capacity:guest",
+                    "alias": "",
+                    "quantity": 8.0,
+                    "source_message_id": 30864,
+                    "uncertainty": 0.5,
+                    "parser_predicate": "holds",
+                    "unit": "guest",
+                    "schema": "dialogue_relation_evidence.v1",
+                    "entity_key": "sora",
+                    "observation_status": "not_observed",
+                    "interpretation_id": 30907,
+                    "source_speaker": "Cy",
+                    "status": "provisional",
+                    "claim_status": "attributed_speech_not_verified_world_fact",
+                    "evidence_kind": "quantity_fact"
+                  },
+                  "source_messages": [
+                    {
+                      "id": 30864,
+                      "text": "Sora holds eight guests."
+                    }
+                  ]
+                }
+              ],
+              "mappings": [
+                {
+                  "schema": "grounded_dialogue_relation_mapping.v1",
+                  "induction_basis": "two_distinct_replayed_attributed_examples",
+                  "relation_key": "capacity:guest",
+                  "observation_status": "not_observed",
+                  "alias": "glim",
+                  "distinct_source_count": 2.0,
+                  "status": "supported",
+                  "uncertainty": 0.3333333333333333
+                }
+              ]
+            }
+          ],
+          "recall_receipts": 0
+        },
+        "qwen_connected": false
+      }
+    },
+    "counterbalanced_count": {
+      "dialogue": [
+        {
+          "text": "Kora has four doors; that is its glim.",
+          "speaker": "Ada",
+          "reply": "I don't know 'Kora' — what does it mean?"
+        },
+        {
+          "text": "Mira has six doors; that is its glim.",
+          "speaker": "Bo",
+          "reply": "I don't know 'Mira' — what does it mean?"
+        }
+      ],
+      "selected_replays": [
+        {
+          "epoch": 1,
+          "episode_id": 30239,
+          "source_message_ids": [
+            30124
+          ],
+          "episode_architecture": "episodic_working_memory_v1",
+          "replay_count": 1.0
+        },
+        {
+          "epoch": 5,
+          "episode_id": 30379,
+          "source_message_ids": [
+            30325
+          ],
+          "episode_architecture": "episodic_working_memory_v1",
+          "replay_count": 1.0
+        },
+        {
+          "epoch": 9,
+          "episode_id": 30238,
+          "source_message_ids": [],
+          "episode_architecture": "legacy_message_episode",
+          "replay_count": 1.0
+        },
+        {
+          "epoch": 13,
+          "episode_id": 30239,
+          "source_message_ids": [
+            30124
+          ],
+          "episode_architecture": "episodic_working_memory_v1",
+          "replay_count": 2.0
+        }
+      ],
+      "before_transfer": {
+        "events": 2,
+        "native_episodes": 2,
+        "legacy_episodes": 2,
+        "evidence": [
+          {
+            "entity_key": "kora",
+            "alias": "glim",
+            "relation_key": "count:door",
+            "quantity": 4.0,
+            "status": "provisional",
+            "source_speaker": "Ada",
+            "source_message_id": 30124,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          },
+          {
+            "entity_key": "mira",
+            "alias": "glim",
+            "relation_key": "count:door",
+            "quantity": 6.0,
+            "status": "provisional",
+            "source_speaker": "Bo",
+            "source_message_id": 30325,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          }
+        ],
+        "mappings": [
+          {
+            "attrs": {
+              "uncertainty": 0.3333333333333333,
+              "schema": "grounded_dialogue_relation_mapping.v1",
+              "observation_status": "not_observed",
+              "distinct_source_count": 2.0,
+              "relation_key": "count:door",
+              "induction_basis": "two_distinct_replayed_attributed_examples",
+              "status": "supported",
+              "alias": "glim"
+            },
+            "supporting_evidence": [
+              {
+                "attrs": {
+                  "schema": "dialogue_relation_evidence.v1",
+                  "quantity": 4.0,
+                  "observation_status": "not_observed",
+                  "parser_predicate": "has",
+                  "source_message_id": 30124,
+                  "evidence_kind": "paired_example",
+                  "status": "provisional",
+                  "unit": "door",
+                  "entity_key": "kora",
+                  "alias": "glim",
+                  "interpretation_id": 30233,
+                  "source_speaker": "Ada",
+                  "provenance_kind": "parsed_attributed_statement",
+                  "relation_key": "count:door",
+                  "claim_status": "attributed_speech_not_verified_world_fact",
+                  "uncertainty": 0.5
+                },
+                "source_messages": [
+                  {
+                    "id": 30124,
+                    "text": "Kora has four doors; that is its glim."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "schema": "dialogue_relation_evidence.v1",
+                  "quantity": 6.0,
+                  "observation_status": "not_observed",
+                  "parser_predicate": "has",
+                  "source_message_id": 30325,
+                  "evidence_kind": "paired_example",
+                  "status": "provisional",
+                  "unit": "door",
+                  "entity_key": "mira",
+                  "alias": "glim",
+                  "interpretation_id": 30375,
+                  "source_speaker": "Bo",
+                  "provenance_kind": "parsed_attributed_statement",
+                  "relation_key": "count:door",
+                  "claim_status": "attributed_speech_not_verified_world_fact",
+                  "uncertainty": 0.5
+                },
+                "source_messages": [
+                  {
+                    "id": 30325,
+                    "text": "Mira has six doors; that is its glim."
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "answer_plans": [],
+        "recall_receipts": 0
+      },
+      "after_reload_transfer": {
+        "probes": [
+          {
+            "fact": "Zeta has three doors.",
+            "query": "What is Zeta's glim?",
+            "reply": "3 doors.",
+            "selected_plans": [
+              {
+                "observation_status": "not_observed",
+                "unit": "door",
+                "relation_key": "count:door",
+                "alias": "glim",
+                "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+                "status": "selected",
+                "quantity": 3.0,
+                "uncertainty": 0.3333333333333333
+              }
+            ]
+          },
+          {
+            "fact": "Nova has eight doors.",
+            "query": "What is Nova's glim?",
+            "reply": "8 doors.",
+            "selected_plans": [
+              {
+                "observation_status": "not_observed",
+                "unit": "door",
+                "relation_key": "count:door",
+                "alias": "glim",
+                "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+                "status": "selected",
+                "quantity": 8.0,
+                "uncertainty": 0.3333333333333333
+              }
+            ]
+          }
+        ],
+        "graph": {
+          "events": 6,
+          "native_episodes": 6,
+          "legacy_episodes": 6,
+          "evidence": [
+            {
+              "entity_key": "kora",
+              "alias": "glim",
+              "relation_key": "count:door",
+              "quantity": 4.0,
+              "status": "provisional",
+              "source_speaker": "Ada",
+              "source_message_id": 30124,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "mira",
+              "alias": "glim",
+              "relation_key": "count:door",
+              "quantity": 6.0,
+              "status": "provisional",
+              "source_speaker": "Bo",
+              "source_message_id": 30325,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "count:door",
+              "quantity": 3.0,
+              "status": "provisional",
+              "source_speaker": "Cy",
+              "source_message_id": 30417,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            },
+            {
+              "entity_key": "nova",
+              "alias": "",
+              "relation_key": "count:door",
+              "quantity": 8.0,
+              "status": "provisional",
+              "source_speaker": "Cy",
+              "source_message_id": 30522,
+              "claim_status": "attributed_speech_not_verified_world_fact"
+            }
+          ],
+          "mappings": [
+            {
+              "attrs": {
+                "observation_status": "not_observed",
+                "schema": "grounded_dialogue_relation_mapping.v1",
+                "relation_key": "count:door",
+                "alias": "glim",
+                "induction_basis": "two_distinct_replayed_attributed_examples",
+                "status": "supported",
+                "distinct_source_count": 2.0,
+                "uncertainty": 0.3333333333333333
+              },
+              "supporting_evidence": [
+                {
+                  "attrs": {
+                    "observation_status": "not_observed",
+                    "claim_status": "attributed_speech_not_verified_world_fact",
+                    "source_speaker": "Ada",
+                    "relation_key": "count:door",
+                    "alias": "glim",
+                    "provenance_kind": "parsed_attributed_statement",
+                    "quantity": 4.0,
+                    "parser_predicate": "has",
+                    "uncertainty": 0.5,
+                    "unit": "door",
+                    "schema": "dialogue_relation_evidence.v1",
+                    "entity_key": "kora",
+                    "interpretation_id": 30233,
+                    "source_message_id": 30124,
+                    "status": "provisional",
+                    "evidence_kind": "paired_example"
+                  },
+                  "source_messages": [
+                    {
+                      "id": 30124,
+                      "text": "Kora has four doors; that is its glim."
+                    }
+                  ]
+                },
+                {
+                  "attrs": {
+                    "observation_status": "not_observed",
+                    "claim_status": "attributed_speech_not_verified_world_fact",
+                    "source_speaker": "Bo",
+                    "relation_key": "count:door",
+                    "alias": "glim",
+                    "provenance_kind": "parsed_attributed_statement",
+                    "quantity": 6.0,
+                    "parser_predicate": "has",
+                    "uncertainty": 0.5,
+                    "unit": "door",
+                    "schema": "dialogue_relation_evidence.v1",
+                    "entity_key": "mira",
+                    "interpretation_id": 30375,
+                    "source_message_id": 30325,
+                    "status": "provisional",
+                    "evidence_kind": "paired_example"
+                  },
+                  "source_messages": [
+                    {
+                      "id": 30325,
+                      "text": "Mira has six doors; that is its glim."
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "answer_plans": [
+            {
+              "attrs": {
+                "observation_status": "not_observed",
+                "unit": "door",
+                "relation_key": "count:door",
+                "alias": "glim",
+                "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+                "status": "selected",
+                "quantity": 3.0,
+                "uncertainty": 0.3333333333333333
+              },
+              "evidence": [
+                {
+                  "attrs": {
+                    "observation_status": "not_observed",
+                    "source_speaker": "Cy",
+                    "claim_status": "attributed_speech_not_verified_world_fact",
+                    "relation_key": "count:door",
+                    "alias": "",
+                    "provenance_kind": "parsed_attributed_statement",
+                    "quantity": 3.0,
+                    "uncertainty": 0.5,
+                    "parser_predicate": "has",
+                    "unit": "door",
+                    "schema": "dialogue_relation_evidence.v1",
+                    "entity_key": "zeta",
+                    "source_message_id": 30417,
+                    "interpretation_id": 30457,
+                    "status": "provisional",
+                    "evidence_kind": "quantity_fact"
+                  },
+                  "source_messages": [
+                    {
+                      "id": 30417,
+                      "text": "Zeta has three doors."
+                    }
+                  ]
+                }
+              ],
+              "mappings": [
+                {
+                  "observation_status": "not_observed",
+                  "schema": "grounded_dialogue_relation_mapping.v1",
+                  "relation_key": "count:door",
+                  "alias": "glim",
+                  "induction_basis": "two_distinct_replayed_attributed_examples",
+                  "status": "supported",
+                  "distinct_source_count": 2.0,
+                  "uncertainty": 0.3333333333333333
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "observation_status": "not_observed",
+                "unit": "door",
+                "relation_key": "count:door",
+                "alias": "glim",
+                "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+                "status": "selected",
+                "quantity": 8.0,
+                "uncertainty": 0.3333333333333333
+              },
+              "evidence": [
+                {
+                  "attrs": {
+                    "observation_status": "not_observed",
+                    "source_speaker": "Cy",
+                    "claim_status": "attributed_speech_not_verified_world_fact",
+                    "relation_key": "count:door",
+                    "alias": "",
+                    "provenance_kind": "parsed_attributed_statement",
+                    "quantity": 8.0,
+                    "uncertainty": 0.5,
+                    "parser_predicate": "has",
+                    "unit": "door",
+                    "schema": "dialogue_relation_evidence.v1",
+                    "entity_key": "nova",
+                    "source_message_id": 30522,
+                    "interpretation_id": 30574,
+                    "status": "provisional",
+                    "evidence_kind": "quantity_fact"
+                  },
+                  "source_messages": [
+                    {
+                      "id": 30522,
+                      "text": "Nova has eight doors."
+                    }
+                  ]
+                }
+              ],
+              "mappings": [
+                {
+                  "observation_status": "not_observed",
+                  "schema": "grounded_dialogue_relation_mapping.v1",
+                  "relation_key": "count:door",
+                  "alias": "glim",
+                  "induction_basis": "two_distinct_replayed_attributed_examples",
+                  "status": "supported",
+                  "distinct_source_count": 2.0,
+                  "uncertainty": 0.3333333333333333
+                }
+              ]
+            }
+          ],
+          "recall_receipts": 0
+        },
+        "model_calls": 0,
+        "qwen_connected": false
+      }
+    },
+    "misleading_correction": {
+      "before_transfer": {
+        "events": 4,
+        "native_episodes": 4,
+        "legacy_episodes": 4,
+        "evidence": [
+          {
+            "entity_key": "kora",
+            "alias": "glim",
+            "relation_key": "capacity:guest",
+            "quantity": 4.0,
+            "status": "disputed",
+            "source_speaker": "Ada",
+            "source_message_id": 30124,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          },
+          {
+            "entity_key": "mira",
+            "alias": "glim",
+            "relation_key": "capacity:guest",
+            "quantity": 6.0,
+            "status": "provisional",
+            "source_speaker": "Bo",
+            "source_message_id": 30504,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          },
+          {
+            "entity_key": "kora",
+            "alias": "glim",
+            "relation_key": "capacity:guest",
+            "quantity": 9.0,
+            "status": "disputed",
+            "source_speaker": "Ada",
+            "source_message_id": 30585,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          }
+        ],
+        "mappings": [],
+        "answer_plans": [],
+        "recall_receipts": 0
+      },
+      "query": "How many guests can Kora hold?",
+      "reply": "ERROR: no communicative response could be generated.",
+      "qwen_connected": false
+    },
+    "known_word_positive_control": {
+      "reply": "5 guests.",
+      "graph": {
+        "events": 2,
+        "native_episodes": 2,
+        "legacy_episodes": 2,
+        "evidence": [
+          {
+            "entity_key": "zeta",
+            "alias": "",
+            "relation_key": "capacity:guest",
+            "quantity": 5.0,
+            "status": "provisional",
+            "source_speaker": "Cy",
+            "source_message_id": 30124,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          }
+        ],
+        "mappings": [],
+        "answer_plans": [
+          {
+            "attrs": {
+              "alias": "",
+              "quantity": 5.0,
+              "uncertainty": 0.0,
+              "observation_status": "not_observed",
+              "unit": "guest",
+              "answer_basis": "known_relation_positive_control",
+              "relation_key": "capacity:guest",
+              "status": "selected"
+            },
+            "evidence": [
+              {
+                "attrs": {
+                  "entity_key": "zeta",
+                  "quantity": 5.0,
+                  "alias": "",
+                  "uncertainty": 0.5,
+                  "schema": "dialogue_relation_evidence.v1",
+                  "unit": "guest",
+                  "observation_status": "not_observed",
+                  "interpretation_id": 30420,
+                  "relation_key": "capacity:guest",
+                  "status": "provisional",
+                  "provenance_kind": "parsed_attributed_statement",
+                  "source_speaker": "Cy",
+                  "claim_status": "attributed_speech_not_verified_world_fact",
+                  "evidence_kind": "quantity_fact",
+                  "source_message_id": 30124,
+                  "parser_predicate": "holds"
+                },
+                "source_messages": [
+                  {
+                    "id": 30124,
+                    "text": "Zeta holds five guests."
+                  }
+                ]
+              }
+            ],
+            "mappings": []
+          }
+        ],
+        "recall_receipts": 0
+      },
+      "model_calls": 0,
+      "qwen_connected": false
+    }
+  },
+  "cost": {
+    "wall_seconds": 6.307,
+    "qwen_tokens": 0,
+    "isolated_agents": 9
+  },
+  "result": "Typed episodes replay and two distinct attributed examples induce one mapping. After reload, unseen entities and independently varied quantities are answered through the learned alias, while no-teaching and consolidation-disabled controls do not answer. The known-word control passes; targeted withdrawal removes the alias answer and restoring the saved mapping restores transfer. Every released plan links to the current fact and learned mapping, and no recall receipt is used. Only after transfer passed, shortage, exact-fit, spare and missing-capacity composition probes were run from a clean reload.",
+  "rerun": "python scripts/qwen_semantic_acquisition_experiment.py --output evaluation/reports/qwen_semantic_acquisition_20261216.json"
+}

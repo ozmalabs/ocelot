@@ -1,0 +1,177 @@
+{
+  "schema": "ocelot.independent_learning_local_signals_cases.v1",
+  "frozen_before_trial": true,
+  "description": "Disposable synthetic manifest for the read-only local conversation/signal bridge and graph-native local signal intake. All names/texts are synthetic test fixtures; no private conversation is included.",
+  "cutoff_epoch": 1797627239,
+  "source_contract": {
+    "evidence_schema": "ocelot.local_evidence.v1",
+    "signal_schema": "ocelot.local_signal.v1",
+    "provenance_required": ["producer", "source", "observed_at"],
+    "kinds": ["turn", "correction", "concern", "outcome", "validation_case"],
+    "freshness": "turn ts strictly greater than cutoff; signal observed_at/observed_at_epoch strictly greater than cutoff and file mtime strictly greater than cutoff; no pre-cutoff backfill",
+    "session_rule": "chat_history has no reliable session id, so each turn is isolated as chat_turn:<digest>; daemon concerns/corrections use isolated concern:<digest>; no cross-session context is invented",
+    "own_replies": "daemon replies are not ingested as evidence or ground truth; bridge never reads worker replies/outbox back as input"
+  },
+  "producer_labels": {
+    "bridge": "ocelot-chat-history-bridge",
+    "signal_producer": "synthetic-independent-local-producer",
+    "daemon_http": "jabberwock-local-qwen-daemon"
+  },
+  "turns": {
+    "pre_cutoff": {
+      "text": "synthetic pre-cutoff observation",
+      "reply": "synthetic old reply",
+      "heard": [],
+      "ts": 1797627200.0
+    },
+    "agent_update": {
+      "text": "[self-improvement update]",
+      "reply": "synthetic agent update body",
+      "heard": [],
+      "ts": 1797627241.0,
+      "reply_from": "agent"
+    },
+    "post_a": {
+      "text": "The pilot says the gate is open.",
+      "reply": "synthetic daemon reply A",
+      "heard": [],
+      "ts": 1797627242.0,
+      "turn_id": 700001,
+      "reply_from": "agent"
+    },
+    "post_b": {
+      "text": "The ranger believes the lantern is lit.",
+      "reply": "synthetic daemon reply B",
+      "heard": [],
+      "ts": 1797627243.0
+    },
+    "post_late": {
+      "text": "Another fresh synthetic turn after cutoff.",
+      "reply": "synthetic daemon reply L",
+      "heard": [],
+      "ts": 1797627244.0
+    }
+  },
+  "corrections": {
+    "linked": {
+      "correction_id": "corr:linked:1",
+      "correction_text": "synthetic explicit correction of the attribution",
+      "explicit_source": "explicit_local_flag",
+      "target_turn": "post_a",
+      "observed_at_epoch": 1797627250.0
+    },
+    "unlinked": {
+      "correction_id": "corr:unlinked:1",
+      "correction_text": "synthetic explicit correction with no explicit target link",
+      "explicit_source": "explicit_local_flag",
+      "observed_at_epoch": 1797627251.0
+    },
+    "pre_cutoff_stale": {
+      "correction_id": "corr:stale:1",
+      "correction_text": "synthetic stale correction before cutoff",
+      "explicit_source": "explicit_local_flag",
+      "observed_at_epoch": 1797627200.0
+    }
+  },
+  "concerns": {
+    "unresolved_structured": {
+      "concern_id": "concern:structured:1",
+      "concern_kind": "synthetic_knowledge_gap",
+      "content": "synthetic unresolved concern alpha",
+      "status": "noted",
+      "observed_at_epoch": 1797627260.0
+    },
+    "duplicate_structured": {
+      "concern_id": "concern:structured:2",
+      "concern_kind": "synthetic_knowledge_gap",
+      "content": "synthetic unresolved concern alpha",
+      "status": "noted",
+      "observed_at_epoch": 1797627261.0
+    },
+    "resolution_structured": {
+      "concern_id": "concern:structured:1",
+      "concern_kind": "synthetic_knowledge_gap",
+      "content": "synthetic unresolved concern alpha",
+      "status": "resolved",
+      "observed_at_epoch": 1797627262.0
+    },
+    "daemon_baseline_old": {
+      "id": 9001,
+      "status": "noted",
+      "kind": "knowledge",
+      "content": "synthetic daemon pre-existing baseline concern",
+      "from_message": "not a post-cutoff turn text"
+    },
+    "daemon_new_matched": {
+      "id": 9002,
+      "status": "noted",
+      "kind": "reply_fix",
+      "content": "synthetic daemon explicit correction note",
+      "from_message": "The pilot says the gate is open."
+    },
+    "daemon_new_resolved": {
+      "id": 9002,
+      "status": "resolved",
+      "kind": "reply_fix",
+      "content": "synthetic daemon explicit correction note",
+      "from_message": "The pilot says the gate is open."
+    },
+    "daemon_disappearing": {
+      "id": 9003,
+      "status": "noted",
+      "kind": "knowledge",
+      "content": "synthetic daemon concern that later disappears",
+      "from_message": "not a post-cutoff turn text"
+    }
+  },
+  "outcomes": {
+    "confirm_for_post_a": {
+      "event_id": "out:confirm:post_a",
+      "outcome_kind": "synthetic_observable_action_result",
+      "actor_surface": "synthetic_actor_a",
+      "claim_content": "synthetic claim a",
+      "observed_mode": "equal_to_prediction"
+    },
+    "mismatch_for_post_b": {
+      "event_id": "out:mismatch:post_b",
+      "outcome_kind": "synthetic_observable_action_result",
+      "actor_surface": "synthetic_actor_b",
+      "claim_content": "synthetic claim b",
+      "observed_mode": "mismatch_prediction"
+    },
+    "missing_value_for_post_b": {
+      "event_id": "out:missing_value:post_b",
+      "outcome_kind": "synthetic_observable_action_result",
+      "actor_surface": "synthetic_actor_b",
+      "claim_content": "synthetic claim b",
+      "observed_mode": "missing_observed_value"
+    },
+    "concern_answer": {
+      "event_id": "out:concern:1",
+      "outcome_kind": "synthetic_observable_concern_answer",
+      "actor_surface": "synthetic_actor_c",
+      "claim_content": "synthetic claim c",
+      "target_concern_key": "concern:structured:1"
+    }
+  },
+  "validation_case": {
+    "case_id": "synthetic_val_1",
+    "target_cue": "assert",
+    "session_id": "synthetic-validation-session",
+    "statements": [
+      {
+        "text": "The guards assert the synthetic harbor is calm.",
+        "session_id": "synthetic-validation-session"
+      }
+    ],
+    "query": "Who asserts the synthetic harbor is calm?",
+    "query_session_id": "synthetic-validation-session",
+    "outcome": {
+      "event_id": "synthetic_val_outcome_1",
+      "outcome_kind": "public_delivery",
+      "actor_surface": "guards",
+      "claim_content": "synthetic harbor calm",
+      "session_id": "synthetic-validation-session"
+    }
+  }
+}

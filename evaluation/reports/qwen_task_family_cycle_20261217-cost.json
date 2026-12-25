@@ -1,0 +1,72 @@
+{
+  "schema": "qwen_persistent_cycle_report.v2.task_family_improvement",
+  "status": "passed",
+  "generated_at": "2026-12-17T23:55:00+11:00",
+  "cycle": "persistent_conversation_investigation_improvement_20261217",
+  "qwen_calls": 0,
+  "remaining_isolated_qwen_budget": 1,
+  "prior_isolated_budget": "29/30 used before this goal; 1 unused",
+  "live_teacher_traffic": {
+    "stop_marker": "/home/matt/.local/state/ocelot-qwen-continuous/STOP",
+    "stop_marker_present": true,
+    "continuous_worker_state": "inactive",
+    "new_teacher_calls_this_goal": 0
+  },
+  "live_promotion": {
+    "promoted": true,
+    "promotion_basis": "all isolated gates passed: panel 95/95, 14/14 turns, 35/35 sub-asks, 4/4 mixed, 0 no-response, 0 baseline regressions, fresh 18/18 in five arms + withdrawn control, remeasure controls green",
+    "backup_path": "/home/matt/.local/state/jabberwock-local-qwen/backups/orchard-promotion-20261217/live-before-task-families-20261217T125034604737880.save",
+    "backup_sha256": "d1e6b03d105623c668a82840a2ffb05a495b2c1bbebcb18e4374a90a861d18be",
+    "installed_snapshot": "/home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261217T125034604737880_task_families.save",
+    "installed_sha256": "455ae1bfd6ea225dfbb9dfa32a0ea4420c3f0f1d9129b7aa61f7b388a0652254",
+    "pinned_live_evidence_checkpoint": "evaluation/reports/qwen_persistent_profile_task_families_live_20261217.save",
+    "pinned_live_evidence_sha256": "455ae1bfd6ea225dfbb9dfa32a0ea4420c3f0f1d9129b7aa61f7b388a0652254",
+    "live_daemon_state": "active",
+    "live_continuous_worker_state": "inactive",
+    "live_api_node_count_before": 213415,
+    "live_api_node_count_after_boot": 213416,
+    "live_api_rule_count_after_boot": 1151,
+    "live_task_rule_active": true,
+    "live_constructions": {
+      "LearnedPropositionCommitmentConstruction": 28,
+      "LearnedQuotedRepairConstruction": 1,
+      "LearnedInstructionConstruction": 7,
+      "DialogueRelationLearningPolicy": 1
+    },
+    "note": "Live daemon resumed the installed candidate snapshot exactly (sha256 455ae1bf...); boot seed reconciliation then refreshed one pre-existing instruction_understanding rule and installed two other pre-existing seed rules from the working tree, yielding 1151 active rules and 213416 nodes; the graph_native_conversation_task_outcome rule is active. Live checkpoint still carries the 1150-rule candidate and all prior state; STOP remains."
+  },
+  "budget_accounting": {
+    "this_goal_new_qwen_calls": 0,
+    "manual_or_isolated_calls": 0,
+    "live_autonomous_traffic_this_goal": 0,
+    "frozen_panel_runs": "1 completed diagnostic (57/95) + 1 interrupted diagnostic + 3 capability attempts (attempt1 49/95 and attempt2 90/95 archived; final 95/95); all Qwen-free",
+    "fresh_task_family_experiments": "Qwen-free six-arm controls (0 calls)",
+    "no_bulk_runs": true
+  },
+  "evidence": {
+    "baseline_panel_retained": "evaluation/reports/qwen_persistent_profile_migration_post_panel_20261217.json",
+    "failure_taxonomy": "evaluation/reports/qwen_panel_failure_taxonomy_20261217.json",
+    "gate_hygiene_panel": "evaluation/reports/qwen_persistent_profile_gate_hygiene_panel_20261217.json",
+    "gate_hygiene_regression": "evaluation/reports/qwen_persistent_profile_gate_hygiene_regression_20261217.json",
+    "fresh_task_family_eval": "evaluation/reports/qwen_conversation_task_families_eval_20261217.json",
+    "self_improvement_audit": "evaluation/reports/qwen_self_improvement_audit_20261217.json",
+    "final_panel": "evaluation/reports/qwen_persistent_profile_task_families_panel_20261217.json",
+    "final_panel_regression": "evaluation/reports/qwen_persistent_profile_task_families_regression_20261217.json",
+    "final_aggregate": "evaluation/reports/qwen_task_family_improvement_final_20261217.json",
+    "baseline_remeasure": "evaluation/reports/qwen_persistent_conversation_eval_20261217-post-task-families.json",
+    "orchard_remeasure": "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-post-task-families.json",
+    "generalization_remeasure": "evaluation/reports/qwen_persistent_paraphrase_generalization_20261217-post-task-families.json",
+    "dialogue_remeasure": "evaluation/reports/qwen_persistent_live_dialogue_cycle_20261217-post-task-families.json"
+  },
+  "artifact_hashes": {
+    "evaluation/reports/qwen_panel_failure_taxonomy_20261217.json": "28079bd92ee3d76660961d6341e886552e34722f37f6db1af63dbd77f4ba280a",
+    "evaluation/reports/qwen_persistent_profile_gate_hygiene_panel_20261217.json": "363a4bd0bc3d61af8dff1b0b5111348c2b388403001dcec72543f989bbc43235",
+    "evaluation/reports/qwen_persistent_profile_gate_hygiene_regression_20261217.json": "5195635a44d7c755b9ae156896526a335b0cbca83651d65154d460e128c4e196",
+    "evaluation/reports/qwen_conversation_task_families_eval_20261217.json": "6d07442283558f43ea988019671c645bfa59dc75113bab523f3f6bff57eff18c",
+    "evaluation/reports/qwen_self_improvement_audit_20261217.json": "0415fd43740c971350243471a8e980771291bde740aae6078e80159805f79469",
+    "evaluation/reports/qwen_persistent_profile_task_families_panel_20261217.json": "45059c6e8a793192c877f054fa20f00de80c47b30ddc4759c01cf424d732a146",
+    "evaluation/reports/qwen_persistent_profile_task_families_regression_20261217.json": "15bdd82a3c1801e3d2bab67b47be80bdf9192b8eaacdf7b5c9a0dc3230e53427",
+    "evaluation/reports/qwen_persistent_profile_task_families_candidate_20261217.save": "455ae1bfd6ea225dfbb9dfa32a0ea4420c3f0f1d9129b7aa61f7b388a0652254",
+    "evaluation/reports/qwen_task_family_improvement_final_20261217.json": "70d6d368678d21d9d41ed6177bec194899ebf21636097f463bfa45edeb8c4844"
+  }
+}

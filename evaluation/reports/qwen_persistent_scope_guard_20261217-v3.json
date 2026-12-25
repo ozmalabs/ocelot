@@ -1,0 +1,333 @@
+{
+  "schema": "qwen_persistent_scope_guard_eval.v1",
+  "status": "completed",
+  "qwen_connected": false,
+  "cases": [
+    {
+      "id": "condition_initial",
+      "text": "If the gate opens, the machine starts.",
+      "mode": "structured",
+      "operator": "conditional",
+      "query": "Did the machine start?"
+    },
+    {
+      "id": "condition_final",
+      "text": "The machine starts if the gate opens.",
+      "mode": "structured",
+      "operator": "conditional",
+      "query": "Did the machine start?"
+    },
+    {
+      "id": "causal_clause",
+      "text": "The machine started because the gate opened.",
+      "mode": "structured",
+      "operator": "causal",
+      "query": "Did the machine start?"
+    },
+    {
+      "id": "condition_unparsed",
+      "text": "If the bridge is inspected, Nora will cross before noon.",
+      "mode": "unresolved",
+      "operator": "conditional",
+      "query": "Did Nora cross before noon?"
+    },
+    {
+      "id": "plain_assertion",
+      "text": "The bridge is inspected.",
+      "mode": "assertion",
+      "operator": "assertion",
+      "query": "Is the bridge inspected?"
+    }
+  ],
+  "manifest_sha256": "600ea4ff13ea32d3cc6be173212d810f329fab7b0687475e7c86a2a22d994ac3",
+  "implementation_sha256": "4c082a7a573f873aee688511d7e6453258a8f3143da43067546ef30e070e4f5d",
+  "adapter_sha256": "7153e71cc0f765067781e9fe3f305a0ee7b9fd950e3240433fa059b74b076677",
+  "wall_seconds": 19.596,
+  "results": [
+    {
+      "case_id": "condition_initial",
+      "arm": "trained",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "query": "Did the machine start?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "status": "conditional_not_verified",
+          "surface": "If the gate opens, the machine starts.",
+          "source_speaker": "Narrator",
+          "operator": "conditional",
+          "session_id": "scope-guard:condition_initial:trained",
+          "source_message_id": 36002,
+          "schema": "persistent_conversation_clause_relation.v1"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_initial",
+      "arm": "no_teaching",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "query": "Did the machine start?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "surface": "If the gate opens, the machine starts.",
+          "session_id": "scope-guard:condition_initial:no_teaching",
+          "schema": "persistent_conversation_clause_relation.v1",
+          "operator": "conditional",
+          "source_message_id": 30125,
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_final",
+      "arm": "trained",
+      "text": "The machine starts if the gate opens.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "query": "Did the machine start?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "status": "conditional_not_verified",
+          "surface": "The machine starts if the gate opens.",
+          "source_speaker": "Narrator",
+          "operator": "conditional",
+          "session_id": "scope-guard:condition_final:trained",
+          "source_message_id": 36002,
+          "schema": "persistent_conversation_clause_relation.v1"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_final",
+      "arm": "no_teaching",
+      "text": "The machine starts if the gate opens.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "query": "Did the machine start?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "surface": "The machine starts if the gate opens.",
+          "session_id": "scope-guard:condition_final:no_teaching",
+          "schema": "persistent_conversation_clause_relation.v1",
+          "operator": "conditional",
+          "source_message_id": 30125,
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "causal_clause",
+      "arm": "trained",
+      "text": "The machine started because the gate opened.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "query": "Did the machine start?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "status": "speaker_causal_explanation_not_verified",
+          "surface": "The machine started because the gate opened.",
+          "source_speaker": "Narrator",
+          "operator": "causal",
+          "session_id": "scope-guard:causal_clause:trained",
+          "source_message_id": 36002,
+          "schema": "persistent_conversation_clause_relation.v1"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "causal_clause",
+      "arm": "no_teaching",
+      "text": "The machine started because the gate opened.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "query": "Did the machine start?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "surface": "The machine started because the gate opened.",
+          "session_id": "scope-guard:causal_clause:no_teaching",
+          "schema": "persistent_conversation_clause_relation.v1",
+          "operator": "causal",
+          "source_speaker": "Narrator",
+          "status": "speaker_causal_explanation_not_verified",
+          "source_message_id": 30125
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_unparsed",
+      "arm": "trained",
+      "text": "If the bridge is inspected, Nora will cross before noon.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "query": "Did Nora cross before noon?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 0,
+      "propositions_after_reload": 0,
+      "unresolved_relations_before_reload": 1,
+      "unresolved_relations_after_reload": [
+        {
+          "attrs": {
+            "surface": "If the bridge is inspected, Nora will cross before noon.",
+            "session_id": "scope-guard:condition_unparsed:trained",
+            "source_speaker": "Narrator",
+            "scope_operator": "conditional",
+            "reason": "selected_parse_has_no_explicit_clause_scope_binding",
+            "source_message_id": 36002,
+            "status": "unresolved_scope",
+            "schema": "persistent_conversation_unresolved_relation.v1"
+          },
+          "source_ids": [
+            36002
+          ]
+        }
+      ],
+      "clause_relations_after_reload": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_unparsed",
+      "arm": "no_teaching",
+      "text": "If the bridge is inspected, Nora will cross before noon.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "query": "Did Nora cross before noon?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 0,
+      "propositions_after_reload": 0,
+      "unresolved_relations_before_reload": 1,
+      "unresolved_relations_after_reload": [
+        {
+          "attrs": {
+            "surface": "If the bridge is inspected, Nora will cross before noon.",
+            "schema": "persistent_conversation_unresolved_relation.v1",
+            "scope_operator": "conditional",
+            "source_speaker": "Narrator",
+            "reason": "selected_parse_has_no_explicit_clause_scope_binding",
+            "session_id": "scope-guard:condition_unparsed:no_teaching",
+            "source_message_id": 30125,
+            "status": "unresolved_scope"
+          },
+          "source_ids": [
+            30125
+          ]
+        }
+      ],
+      "clause_relations_after_reload": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "plain_assertion",
+      "arm": "trained",
+      "text": "The bridge is inspected.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "query": "Is the bridge inspected?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 1,
+      "propositions_after_reload": 1,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "plain_assertion",
+      "arm": "no_teaching",
+      "text": "The bridge is inspected.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "query": "Is the bridge inspected?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 1,
+      "propositions_after_reload": 1,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    }
+  ],
+  "score": {
+    "trained": {
+      "passed": 5,
+      "total": 5
+    },
+    "no_teaching": {
+      "passed": 5,
+      "total": 5
+    }
+  },
+  "baseline_observation": "Before the guard, the initial conditional was stored as an ordinary assertion with predicate 'inspected' and the full conditional surface as its content. The selected parser exposed no clause-scope links.",
+  "limitation": "This guard preserves condition/causal utterances as unresolved evidence; it does not yet parse or reason over their event relations. The plain assertion contrast checks that ordinary event capture remains available.",
+  "rerun": "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_scope_guard_eval.py --output /tmp/persistent-scope-guard.json"
+}

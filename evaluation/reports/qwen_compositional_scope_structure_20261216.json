@@ -1,0 +1,154 @@
+{
+  "model": "qwen4-35b-a3b",
+  "prompt": "Use the labelled training examples below to infer reusable grammar annotations, not new phrase lists. For each family give core_prefix variants, complement_markers, whether a leading intro modifier is separate from core scope, and commitment. Then create exactly four nested sentences using named source Rina and embedded first-person speaker I (so sources differ); include two with report outermost and two with uncertainty/denial outermost. Give frame arrays outermost-to-innermost, each frame kind, source, commitment, and proposition. Then create two brief Jabberwock/Qwen correction exchanges: Jabberwock first predicts an incorrect commitment for a fresh variant, Qwen corrects with reason; include final corrected interpretation. JSON only: {\"families\":[...],\"nested\":[...],\"corrections\":[...]}. Training evidence: [{\"family\":\"UNCERTAIN_DOUBT\",\"wrapped\":\"I doubt the zorp is a reliable source.\",\"commitment\":\"uncertain\"},{\"family\":\"UNCERTAIN_DOUBT\",\"wrapped\":\"I doubt that the zorp is a reliable source.\",\"commitment\":\"uncertain\"},{\"family\":\"UNCERTAIN_DOUBT\",\"wrapped\":\"I doubt the shipment arrived before midnight.\",\"commitment\":\"uncertain\"},{\"family\":\"UNCERTAIN_DOUBT\",\"wrapped\":\"I doubt that the shipment arrived before midnight.\",\"commitment\":\"uncertain\"},{\"family\":\"UNCERTAIN_DOUBT\",\"wrapped\":\"Honestly, I doubt the zorp was designed by a committee.\",\"commitment\":\"uncertain\"},{\"family\":\"UNCERTAIN_DOUBT\",\"wrapped\":\"Honestly, I doubt that the zorp was designed by a committee.\",\"commitment\":\"uncertain\"},{\"family\":\"UNCERTAIN_DOUBT\",\"wrapped\":\"Honestly, I doubt the witness saw the entire event.\",\"commitment\":\"uncertain\"},{\"family\":\"UNCERTAIN_DOUBT\",\"wrapped\":\"Honestly, I doubt that the witness saw the entire event.\",\"commitment\":\"uncertain\"},{\"family\":\"DENIAL_UNTRUE\",\"wrapped\":\"It is untrue that the contract was signed voluntarily.\",\"commitment\":\"denial\"},{\"family\":\"DENIAL_UNTRUE\",\"wrapped\":\"It’s untrue that the contract was signed voluntarily.\",\"commitment\":\"denial\"},{\"family\":\"DENIAL_UNTRUE\",\"wrapped\":\"It is untrue that the zorp was ever used for navigation.\",\"commitment\":\"denial\"},{\"family\":\"DENIAL_UNTRUE\",\"wrapped\":\"It’s untrue that the zorp was ever used for navigation.\",\"commitment\":\"denial\"},{\"family\":\"DENIAL_UNTRUE\",\"wrapped\":\"It is untrue that the manager approved the overtime request.\",\"commitment\":\"denial\"},{\"family\":\"DENIAL_UNTRUE\",\"wrapped\":\"It’s untrue that the manager approved the overtime request.\",\"commitment\":\"denial\"},{\"family\":\"UNCERTAIN_CANNOT_CONFIRM\",\"wrapped\":\"I can’t confirm that the zorp was manufactured in 1987.\",\"commitment\":\"uncertain\"},{\"family\":\"UNCERTAIN_CANNOT_CONFIRM\",\"wrapped\":\"I can’t confirm whether the zorp was manufactured in 1987.\",\"commitment\":\"uncertain\"},{\"family\":\"UNCERTAIN_CANNOT_CONFIRM\",\"wrapped\":\"I can’t confirm that the suspect left the building at dawn.\",\"commitment\":\"uncertain\"},{\"family\":\"UNCERTAIN_CANNOT_CONFIRM\",\"wrapped\":\"I can’t confirm whether the suspect left the building at dawn.\",\"commitment\":\"uncertain\"}]",
+  "response": "```json\n{\n  \"families\": [\n    {\n      \"family\": \"UNCERTAIN_DOUBT\",\n      \"core_prefix_variants\": [\"I doubt\"],\n      \"complement_markers\": [\"∅\", \"that\"],\n      \"leading_intro_modifier_separate\": true,\n      \"leading_intro_modifier_examples\": [\"Honestly,\"],\n      \"leading_intro_modifier_scope\": \"sentence-level, outside core doubt scope\",\n      \"commitment\": \"uncertain\",\n      \"notes\": \"Complement marker is optional; both bare and that-clause yield identical commitment. Intro modifier is a separate discourse frame that does not alter the doubt commitment.\"\n    },\n    {\n      \"family\": \"DENIAL_UNTRUE\",\n      \"core_prefix_variants\": [\"It is untrue that\", \"It's untrue that\"],\n      \"complement_markers\": [\"that\"],\n      \"leading_intro_modifier_separate\": false,\n      \"leading_intro_modifier_examples\": [],\n      \"commitment\": \"denial\",\n      \"notes\": \"Complement marker 'that' is obligatory. No optional leading intro modifier observed. The contraction variant is phonologically reduced but structurally identical.\"\n    },\n    {\n      \"family\": \"UNCERTAIN_CANNOT_CONFIRM\",\n      \"core_prefix_variants\": [\"I can't confirm\"],\n      \"complement_markers\": [\"that\", \"whether\"],\n      \"leading_intro_modifier_separate\": false,\n      \"leading_intro_modifier_examples\": [],\n      \"commitment\": \"uncertain\",\n      \"notes\": \"Both 'that' and 'whether' function as complement markers with identical commitment. 'That' presupposes the proposition's truth-conditional content; 'whether' presents it as an open question. Neither alters the speaker's uncertain commitment.\"\n    }\n  ],\n  \"nested\": [\n    {\n      \"id\": 1,\n      \"sentence\": \"Rina said that I doubt that the witness saw the entire event.\",\n      \"frames_outermost_to_innermost\": [\n        {\n          \"kind\": \"REPORT\",\n          \"source\": \"Rina\",\n          \"commitment\": \"neutral (attributed to Rina)\",\n          \"proposition\": \"I doubt that the witness saw the entire event.\"\n        },\n        {\n          \"kind\": \"UNCERTAIN_DOUBT\",\n          \"source\": \"I\",\n          \"commitment\": \"uncertain\",\n          \"proposition\": \"the witness saw the entire event\"\n        }\n      ]\n    },\n    {\n      \"id\": 2,\n      \"sentence\": \"Rina said that I can't confirm whether the suspect left the building at dawn.\",\n      \"frames_outermost_to_innermost\": [\n        {\n          \"kind\": \"REPORT\",\n          \"source\": \"Rina\",\n          \"commitment\": \"neutral (attributed to Rina)\",\n          \"proposition\": \"I can't confirm whether the suspect left the building at dawn.\"\n        },\n        {\n          \"kind\": \"UNCERTAIN_CANNOT_CONFIRM\",\n          \"source\": \"I\",\n          \"commitment\": \"uncertain\",\n          \"proposition\": \"the suspect left the building at dawn\"\n        }\n      ]\n    },\n    {\n      \"id\": 3,\n      \"sentence\": \"Honestly, I doubt that Rina said it is untrue that the contract was signed voluntarily.\",\n      \"frames_outermost_to_innermost\": [\n        {\n          \"kind\": \"DISCOURSE_MODIFIER\",\n          \"source\": \"I\",\n          \"commitment\": \"none (sentence-level stance)\",\n          \"proposition\": null\n        },\n        {\n          \"kind\": \"UNCERTAIN_DOUBT\",\n          \"source\": \"I\",\n          \"commitment\": \"uncertain\",\n          \"proposition\": \"Rina said it is untrue that the contract was signed voluntarily.\"\n        },\n        {\n          \"kind\": \"REPORT\",\n          \"source\": \"Rina\",\n          \"commitment\": \"neutral (attributed to Rina)\",\n          \"proposition\": \"it is untrue that the contract was signed voluntarily\"\n        },\n        {\n          \"kind\": \"DENIAL_UNTRUE\",\n          \"source\": \"Rina\",\n          \"commitment\": \"denial\",\n          \"proposition\": \"the contract was signed voluntarily\"\n        }\n      ]\n    },\n    {\n      \"id\": 4,\n      \"sentence\": \"I can't confirm that Rina said it's untrue that the zorp was ever used for navigation.\",\n      \"frames_outermost_to_innermost\": [\n        {\n          \"kind\": \"UNCERTAIN_CANNOT_CONFIRM\",\n          \"source\": \"I\",\n          \"commitment\": \"uncertain\",\n          \"proposition\": \"Rina said it's untrue that the zorp was ever used for navigation.\"\n        },\n        {\n          \"kind\": \"REPORT\",\n          \"source\": \"Rina\",\n          \"commitment\": \"neutral (attributed to Rina)\",\n          \"proposition\": \"it's untrue that the zorp was ever used for navigation\"\n        },\n        {\n          \"kind\": \"DENIAL_UNTRUE\",\n          \"source\": \"Rina\",\n          \"commitment\": \"denial\",\n          \"proposition\": \"the zorp was ever used for navigation\"\n        }\n      ]\n    }\n  ],\n  \"corrections\": [\n    {\n      \"variant\": \"I doubt that Rina said the shipment arrived before midnight.\",\n      \"jabberwock_prediction\": {\n        \"commitment\": \"denial\",\n        \"reasoning\": \"Jabberwock incorrectly treats the embedded report as carrying a negative or denial commitment, possibly conflating the doubt frame with the content of Rina's statement.\"\n      },\n      \"qwen_correction\": {\n        \"commitment\": \"uncertain\",\n        \"reasoning\": \"The outermost frame is UNCERTAIN_DOUBT ('I doubt'), which governs the entire embedded clause including Rina's report. The speaker's commitment is uncertainty about whether Rina said it. The inner REPORT frame attributes the proposition 'the shipment arrived before midnight' to Rina with neutral commitment. No denial frame is present anywhere in the structure.\"\n      },\n      \"final_corrected_interpretation\": {\n        \"commitment\": \"uncertain\",\n        \"structure\": \"I (uncertain) → [Rina said → the shipment arrived before midnight]\",\n        \"summary\": \"The speaker is uncertain about whether Rina made the statement; Rina's own commitment to the shipment's arrival is neutral/attributed.\"\n      }\n    },\n    {\n      \"variant\": \"Honestly, I can't confirm that it is untrue that the manager approved the overtime request.\",\n      \"jabberwock_prediction\": {\n        \"commitment\": \"denial\",\n        \"reasoning\": \"Jabberwock incorrectly propagates the innermost DENIAL_UNTRUE commitment outward, treating the denial as the speaker's own stance rather than recognizing it as embedded under an uncertainty frame.\"\n      },\n      \"qwen_correction\": {\n        \"commitment\": \"uncertain\",\n        \"reasoning\": \"The outermost frame is UNCERTAIN_CANNOT_CONFIRM ('I can't confirm'), which sets the speaker's commitment to uncertain. The intro modifier 'Honestly,' is a separate discourse-level frame with no propositional content. The inner DENIAL_UNTRUE frame ('it is untrue that') is embedded under the report/uncertainty scope and does not surface as the speaker's commitment. The speaker is uncertain about the truth of the denial, not actively denying.\"\n      },\n      \"final_corrected_interpretation\": {\n        \"commitment\": \"uncertain\",",
+  "usage": {
+    "prompt_tokens": 718,
+    "completion_tokens": 1700
+  },
+  "finish_reason": "length",
+  "elapsed_seconds": 19.311,
+  "journal": "evaluation/reports/qwen_compositional_scope_structure_20261216-calls.jsonl",
+  "parse_status": "invalid_json",
+  "parse_error": "Expecting ',' delimiter: line 150 column 8 (char 6604)",
+  "partial_parse_status": "families_and_nested_recovered_from_length-truncated-response",
+  "family_annotations": [
+    {
+      "family": "UNCERTAIN_DOUBT",
+      "core_prefix_variants": [
+        "I doubt"
+      ],
+      "complement_markers": [
+        "∅",
+        "that"
+      ],
+      "leading_intro_modifier_separate": true,
+      "leading_intro_modifier_examples": [
+        "Honestly,"
+      ],
+      "leading_intro_modifier_scope": "sentence-level, outside core doubt scope",
+      "commitment": "uncertain",
+      "notes": "Complement marker is optional; both bare and that-clause yield identical commitment. Intro modifier is a separate discourse frame that does not alter the doubt commitment."
+    },
+    {
+      "family": "DENIAL_UNTRUE",
+      "core_prefix_variants": [
+        "It is untrue that",
+        "It's untrue that"
+      ],
+      "complement_markers": [
+        "that"
+      ],
+      "leading_intro_modifier_separate": false,
+      "leading_intro_modifier_examples": [],
+      "commitment": "denial",
+      "notes": "Complement marker 'that' is obligatory. No optional leading intro modifier observed. The contraction variant is phonologically reduced but structurally identical."
+    },
+    {
+      "family": "UNCERTAIN_CANNOT_CONFIRM",
+      "core_prefix_variants": [
+        "I can't confirm"
+      ],
+      "complement_markers": [
+        "that",
+        "whether"
+      ],
+      "leading_intro_modifier_separate": false,
+      "leading_intro_modifier_examples": [],
+      "commitment": "uncertain",
+      "notes": "Both 'that' and 'whether' function as complement markers with identical commitment. 'That' presupposes the proposition's truth-conditional content; 'whether' presents it as an open question. Neither alters the speaker's uncertain commitment."
+    }
+  ],
+  "nested_annotations": [
+    {
+      "id": 1,
+      "sentence": "Rina said that I doubt that the witness saw the entire event.",
+      "frames_outermost_to_innermost": [
+        {
+          "kind": "REPORT",
+          "source": "Rina",
+          "commitment": "neutral (attributed to Rina)",
+          "proposition": "I doubt that the witness saw the entire event."
+        },
+        {
+          "kind": "UNCERTAIN_DOUBT",
+          "source": "I",
+          "commitment": "uncertain",
+          "proposition": "the witness saw the entire event"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "sentence": "Rina said that I can't confirm whether the suspect left the building at dawn.",
+      "frames_outermost_to_innermost": [
+        {
+          "kind": "REPORT",
+          "source": "Rina",
+          "commitment": "neutral (attributed to Rina)",
+          "proposition": "I can't confirm whether the suspect left the building at dawn."
+        },
+        {
+          "kind": "UNCERTAIN_CANNOT_CONFIRM",
+          "source": "I",
+          "commitment": "uncertain",
+          "proposition": "the suspect left the building at dawn"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "sentence": "Honestly, I doubt that Rina said it is untrue that the contract was signed voluntarily.",
+      "frames_outermost_to_innermost": [
+        {
+          "kind": "DISCOURSE_MODIFIER",
+          "source": "I",
+          "commitment": "none (sentence-level stance)",
+          "proposition": null
+        },
+        {
+          "kind": "UNCERTAIN_DOUBT",
+          "source": "I",
+          "commitment": "uncertain",
+          "proposition": "Rina said it is untrue that the contract was signed voluntarily."
+        },
+        {
+          "kind": "REPORT",
+          "source": "Rina",
+          "commitment": "neutral (attributed to Rina)",
+          "proposition": "it is untrue that the contract was signed voluntarily"
+        },
+        {
+          "kind": "DENIAL_UNTRUE",
+          "source": "Rina",
+          "commitment": "denial",
+          "proposition": "the contract was signed voluntarily"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "sentence": "I can't confirm that Rina said it's untrue that the zorp was ever used for navigation.",
+      "frames_outermost_to_innermost": [
+        {
+          "kind": "UNCERTAIN_CANNOT_CONFIRM",
+          "source": "I",
+          "commitment": "uncertain",
+          "proposition": "Rina said it's untrue that the zorp was ever used for navigation."
+        },
+        {
+          "kind": "REPORT",
+          "source": "Rina",
+          "commitment": "neutral (attributed to Rina)",
+          "proposition": "it's untrue that the zorp was ever used for navigation"
+        },
+        {
+          "kind": "DENIAL_UNTRUE",
+          "source": "Rina",
+          "commitment": "denial",
+          "proposition": "the zorp was ever used for navigation"
+        }
+      ]
+    }
+  ]
+}

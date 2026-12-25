@@ -1,0 +1,275 @@
+{
+  "schema": "qwen_persistent_thinks_transfer_experiment.v1",
+  "status": "completed",
+  "qwen_connected_during_evaluation": false,
+  "teacher_response": {
+    "file": "evaluation/reports/qwen_persistent_thinks_teacher_20261217.json",
+    "sha256": "230b69f23d10c14e8acb6a028677d84e730b946294b8d9f85717274392119f05",
+    "finish_reason": "length",
+    "teacher_output_was_truncated": true,
+    "complete_example_objects_extracted": 2,
+    "extraction_policy": "Only independently decodable complete example objects were retained from the token-limited response; incomplete negative-control prose was not used as training data."
+  },
+  "training_input_checkpoint": "evaluation/reports/qwen_persistent_conversation_station_continuation_20261217.save",
+  "training_input_sha256": "74b511464024830a5937ce1fdaee4867692153d91914eed1d633326d4af6d43c",
+  "source_dialogue_failure": {
+    "message_id": 42982,
+    "utterance": "Actually, my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out.",
+    "reply": "ERROR: no communicative response could be generated.",
+    "linked_to_correction_node_id": 44792
+  },
+  "pre_correction_prediction": {
+    "stance": "assertion",
+    "reason": null,
+    "frames": [
+      {
+        "kind": "assertion",
+        "commitment": "assertion",
+        "source": "speaker",
+        "surface": "Mira thinks the library branch opens in spring."
+      }
+    ]
+  },
+  "teacher_examples": [
+    {
+      "construction": "PARTICIPANT_THINKS",
+      "proposition": "the restaurant on Fifth Street has gone downhill",
+      "assertion": "The restaurant on Fifth Street has gone downhill.",
+      "wrapped": "Nadia thinks the restaurant on Fifth Street has gone downhill.",
+      "commitment": "belief",
+      "source": "Nadia",
+      "explanation": "In the plain assertion, the speaker commits to the restaurant's decline as fact. In the wrapped version, the speaker only reports that Nadia holds this belief; the restaurant's actual condition is left open. The speaker might agree, disagree, or remain neutral — the grammar encodes none of these stances.",
+      "semantic_effect": {}
+    },
+    {
+      "construction": "PARTICIPANT_THINKS",
+      "proposition": "the deadline for the grant application has been extended",
+      "assertion": "The deadline for the grant application has been extended.",
+      "wrapped": "Omar thinks the deadline for the grant application has been extended.",
+      "commitment": "belief",
+      "source": "Omar",
+      "explanation": "The plain assertion presents the extension as established fact with the speaker as its source. The wrapped version attributes the belief to Omar only; the speaker does not confirm whether the extension actually happened. Omar could be mistaken, misinformed, or correct — the construction suspends verification.",
+      "semantic_effect": {}
+    }
+  ],
+  "acquisition": {
+    "demonstrations": 2,
+    "retained_forms": 1,
+    "correction_node_id": 44792,
+    "corrected_prediction_id": 44788
+  },
+  "construction": {
+    "prefix_tokens_json": "[\"nadia\", \"thinks\"]",
+    "supporting_proposition_count": 2,
+    "teacher_source": "Qwen4-35B-A3B",
+    "schema": "learned_proposition_commitment_construction.v1",
+    "commitment_source": "Nadia",
+    "family": "outer_proposition_scope",
+    "construction_key": "PARTICIPANT_THINKS",
+    "commitment": "belief",
+    "suffix_tokens_json": "[]",
+    "source_call_id": "qwen_persistent_thinks_teacher_20261217_partial_examples",
+    "status": "retained",
+    "semantic_effect_json": "{}",
+    "confidence": 0.7,
+    "commitment_source_anchor": "participant_slot"
+  },
+  "full_rule_reload": {
+    "rules_before_save": 569,
+    "rules_after_reload": 569,
+    "checkpoint": "evaluation/reports/qwen_persistent_thinks_transfer_20261217-trained.save",
+    "checkpoint_sha256": "44b6bebb8d7e0b6ea7f5235fbcd95449efd8dcc06070cbd01421ffcf035f0557"
+  },
+  "cross_dialogue_transfer": {
+    "new_holder": "Mira",
+    "new_content": "Mira thinks the library branch opens in spring.",
+    "post_reload_query": "What does Mira think?",
+    "answer": "The retained claim is: the library branch opens in spring. That is Mira's attributed view, not independent confirmation.",
+    "answer_route": "persistent_conversation_graph",
+    "proposition_count": 2,
+    "propositions": [
+      {
+        "predicate": "asserted_clause",
+        "schema": "structured_proposition.v1",
+        "commitment_status": "uncommitted",
+        "argument_roles": "[\"content\"]",
+        "evidence_id": "conversation:cross_dialogue_transfer:44794:0:1",
+        "polarity": "affirmed",
+        "session_id": "cross_dialogue_transfer",
+        "source_message_id": 44794,
+        "clause_index": 0,
+        "frame_index": 1,
+        "frame_kind": "assertion",
+        "commitment": "assertion",
+        "holder": "speaker",
+        "content_surface": "the library branch opens in spring",
+        "coordination": "",
+        "stance": "belief",
+        "epistemic_status": "attributed_not_verified",
+        "semantic_effect_json": "{}"
+      },
+      {
+        "predicate": "attitude:belief",
+        "schema": "structured_proposition.v1",
+        "commitment_status": "uncommitted",
+        "argument_roles": "[\"content\",\"holder\"]",
+        "evidence_id": "conversation:cross_dialogue_transfer:44794:0:0",
+        "polarity": "affirmed",
+        "session_id": "cross_dialogue_transfer",
+        "source_message_id": 44794,
+        "clause_index": 0,
+        "frame_index": 0,
+        "frame_kind": "learned_commitment",
+        "commitment": "belief",
+        "holder": "Mira",
+        "content_surface": "Mira thinks the library branch opens in spring.",
+        "coordination": "",
+        "stance": "belief",
+        "epistemic_status": "attributed_not_verified",
+        "semantic_effect_json": "{}"
+      }
+    ],
+    "attributed_only": true
+  },
+  "controls": [
+    {
+      "case_id": "heldout_new_holder_new_content",
+      "control": "positive_transfer",
+      "prediction": {
+        "stance": "belief",
+        "reason": null,
+        "frames": [
+          {
+            "kind": "learned_commitment",
+            "construction": "PARTICIPANT_THINKS",
+            "commitment": "belief",
+            "source": "Mira",
+            "holder_role": "provisional_discourse_participant",
+            "surface": "Mira thinks that the library branch opens in spring.",
+            "teacher_source": "Qwen4-35B-A3B",
+            "semantic_effect": {}
+          },
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "the library branch opens in spring"
+          }
+        ]
+      },
+      "reply": "I read this as Mira believing that the library branch opens in spring; that records the holder's view, not independent confirmation. Is that right?",
+      "persistent_proposition_count": 2,
+      "pass": true
+    },
+    {
+      "case_id": "negative_plain_assertion",
+      "control": "no_operator",
+      "prediction": {
+        "stance": "assertion",
+        "reason": null,
+        "frames": [
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "The library branch opens in spring."
+          }
+        ]
+      },
+      "reply": "understood",
+      "persistent_proposition_count": 1,
+      "pass": false
+    },
+    {
+      "case_id": "negative_doubt_operator",
+      "control": "different_operator",
+      "prediction": {
+        "stance": "uncertainty",
+        "reason": null,
+        "frames": [
+          {
+            "kind": "learned_commitment",
+            "construction": "UNCERTAIN_DOUBT",
+            "commitment": "uncertainty",
+            "source": "Mira",
+            "holder_role": "provisional_discourse_participant",
+            "surface": "Mira doubts that the library branch opens in spring.",
+            "teacher_source": "qwen4-35b-a3b",
+            "semantic_effect": {}
+          },
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "the library branch opens in spring"
+          }
+        ]
+      },
+      "reply": "I read this as Mira doubting that the library branch opens in spring; that doesn't establish the opposite claim. Is that the intended reading?",
+      "persistent_proposition_count": 2,
+      "pass": true
+    },
+    {
+      "case_id": "negative_denied_thought",
+      "control": "negated_operator_scope",
+      "prediction": {
+        "stance": "assertion",
+        "reason": null,
+        "frames": [
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "Mira does not think that the library branch opens in spring."
+          }
+        ]
+      },
+      "reply": "I'm not familiar with 'Mira'; might I ask what it means?",
+      "persistent_proposition_count": 0,
+      "pass": true
+    },
+    {
+      "case_id": "positive_second_transfer",
+      "control": "new_holder_new_content",
+      "prediction": {
+        "stance": "belief",
+        "reason": null,
+        "frames": [
+          {
+            "kind": "learned_commitment",
+            "construction": "PARTICIPANT_THINKS",
+            "commitment": "belief",
+            "source": "Tomas",
+            "holder_role": "provisional_discourse_participant",
+            "surface": "Tomas thinks the community workshop starts at noon.",
+            "teacher_source": "Qwen4-35B-A3B",
+            "semantic_effect": {}
+          },
+          {
+            "kind": "assertion",
+            "commitment": "assertion",
+            "source": "speaker",
+            "surface": "the community workshop starts at noon"
+          }
+        ]
+      },
+      "reply": "I read this as Tomas believing that the community workshop starts at noon; that records the holder's view, not independent confirmation. Is that right?",
+      "persistent_proposition_count": 2,
+      "pass": true
+    }
+  ],
+  "control_scores": {
+    "passed": 4,
+    "total": 5
+  },
+  "counterfactuals": {
+    "no_teaching_has_match": false,
+    "one_example_retained_forms": 0,
+    "consolidation_disabled_has_match": false,
+    "withdrawn_has_match": false,
+    "restored_has_match": true
+  },
+  "elapsed_seconds": 26.832,
+  "rerun_command": "PYTHONPATH=/home/matt/ozma/ocelot/runners/dsl/python:/home/matt/ozma/ocelot python scripts/qwen_persistent_thinks_transfer.py --teacher-response evaluation/reports/qwen_persistent_thinks_teacher_20261217.json --checkpoint-in evaluation/reports/qwen_persistent_conversation_station_continuation_20261217.save --manifest data/curricula/qwen_persistent_thinks_transfer_v1.json --report evaluation/reports/qwen_persistent_thinks_transfer_20261217-experiment-rerun.json --checkpoint-out evaluation/reports/qwen_persistent_thinks_transfer_20261217-rerun.save",
+  "interpretation_limit": "This is one Qwen-taught participant-belief operation from a partial teacher response whose two complete example objects were validated. It does not prove general conversational growth or solve the broader held-out failures."
+}

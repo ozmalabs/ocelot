@@ -1,0 +1,181 @@
+{
+  "schema": "qwen_persistent_live_promotion_report.v1",
+  "status": "rolled_back_after_validation",
+  "generated_at": "2026-12-17T14:10:00+11:00",
+  "outcome": "failed_live_panel_criterion",
+  "promoted_construction_state": {
+    "trained_checkpoint": {
+      "path": "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-trained.save",
+      "sha256": "8f73e373b4eb1a8b98f916d13366e7d87180662b1c1c3d805df0959a070f994e",
+      "rules_total": 569,
+      "rules_active": 569,
+      "proposition_constructions": 28,
+      "quoted_repair_constructions": 1,
+      "new_retained_keys": ["POSSESSIVE_CERTAINTY", "PRONOUN_INHERITED_REPORT", "QUOTED_SAME_SPEAKER_REPAIR"]
+    },
+    "strict_profile_migrated": {
+      "path": "evaluation/reports/qwen_persistent_live_promoted_20261217.save",
+      "sha256": "146615ad7db897954af9cbad45376dfed0417fcc88466cf00d0b8834881a718c",
+      "rules_total": 569,
+      "cancelled_stale_isolated_teacher_requests": 26,
+      "strict_boot_copy_sha256": "11253c64cb29efa6ad1944ec63749df13f9a1fcb20a8b0a79710f64e3afe8b5b",
+      "strict_boot_rules_total": 614,
+      "strict_boot_rules_active": 613,
+      "strict_boot_added_supervisor_rules": 45
+    },
+    "live_running_snapshot_after_promotion": {
+      "path": "evaluation/reports/qwen_persistent_live_running_20261217.save",
+      "sha256": "4adac71c5d60dad0814621eb63f72205c36b870f2c39e04704d027b33e8e8900",
+      "rules_total": 614,
+      "rules_active": 613,
+      "nodes": 46220,
+      "proposition_constructions": 28,
+      "quoted_repair_constructions": 1,
+      "quoted_repair_demonstrations": 2,
+      "teacher_requests": 26,
+      "teacher_request_statuses": {"cancelled": 26},
+      "retained_new_keys": ["POSSESSIVE_CERTAINTY", "PRONOUN_INHERITED_REPORT", "QUOTED_SAME_SPEAKER_REPAIR"]
+    }
+  },
+  "backup_and_rollback": {
+    "pre_promotion_backup": "/home/matt/.local/state/jabberwock-local-qwen/backups/orchard-promotion-20261217/live-before-final-promotion.save",
+    "pre_promotion_backup_sha256": "5d9ecf52a274b9853eeb66402af1fef2d9e18830a01116ffb939fbe7e3cf5a5c",
+    "rollback_source_snapshot": "snapshot-20261217T022232_523291.save",
+    "rollback_restored_live_snapshot": "/home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261217T030600_000000.save",
+    "rollback_restored_live_snapshot_sha256": "5d9ecf52a274b9853eeb66402af1fef2d9e18830a01116ffb939fbe7e3cf5a5c",
+    "rollback_restored_after_restart": {
+      "daemon_active": true,
+      "node_count": 213308,
+      "rule_count": 1149,
+      "proposition_constructions": 0,
+      "quoted_repair_constructions": 0,
+      "worker_stop_marker": "/home/matt/.local/state/ocelot-qwen-continuous/STOP",
+      "worker_active": false
+    },
+    "promoted_attempt_snapshots_kept": "/home/matt/.local/state/jabberwock-local-qwen/backups/orchard-promotion-20261217/promoted-attempt-checkpoints/",
+    "rollback_checkpoint_copies": "/home/matt/.local/state/jabberwock-local-qwen/backups/orchard-promotion-20261217/rollback-checkpoints/"
+  },
+  "isolated_validation": {
+    "baseline_trained_raw_569": {
+      "report": "evaluation/reports/qwen_persistent_live_promotion_baseline_trained_569_20261217.json",
+      "sha256": "7f64d95dc51080d4adb7b301be8067062a5daca5439e4b24b9cbc7d55e63af90",
+      "scores": {"development:trained": "5/5", "development:no_teaching": "5/5", "heldout:trained": "5/5", "heldout:no_teaching": "5/5"},
+      "wall_seconds": 30.86
+    },
+    "baseline_strict_booted_614": {
+      "report": "evaluation/reports/qwen_persistent_live_promotion_baseline_strict_booted_20261217.json",
+      "sha256": "616097c4d94205f0c316d7c4b19fa1aaea231bec40d14c6bbd01a3d3ab95e0a7",
+      "scores": {"development:trained": "5/5", "development:no_teaching": "5/5", "heldout:trained": "5/5", "heldout:no_teaching": "5/5"},
+      "wall_seconds": 37.122
+    },
+    "baseline_merged_live_rules_failed_null": {
+      "report": "evaluation/reports/qwen_persistent_live_promotion_baseline_merged_rules_20261217-failed.json",
+      "sha256": "e74e36e32416278243ea5118d1fc9655fb5f1549cd8b7cb0686936a21cc94792",
+      "scores": {"development:trained": "0/5", "development:no_teaching": "5/5", "heldout:trained": "0/5", "heldout:no_teaching": "5/5"},
+      "failure": "live 1145-rule graph lacks current conversation rule set; retained constructions could not parse the baseline utterances (0 propositions before save); merging trained rules plus live-only rules also failed the parse probe.",
+      "merge_attempt_report": "evaluation/reports/qwen_persistent_live_promotion_merge_attempt_20261217.json",
+      "merge_attempt_sha256": "fba7aa4f6e5b4b1edabc45ec4208c47e34dd73508a618a9eb4306b6404b8deba"
+    },
+    "orchard_live_promotion_validation": {
+      "report": "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-live-promotion-validation.json",
+      "sha256": "933d6b03814e9fc629290a467813540484ab744f4e009c734e117eedea6ce2d0",
+      "qwen_connected": false,
+      "wall_seconds": 132.929,
+      "observed_scores": {"trained": "1/1", "no_teaching": "1/1", "withdrawn": "1/1", "restored": "1/1", "transcript_only": "1/1", "withdrawn_possessive": "1/1", "withdrawn_pronoun": "1/1", "withdrawn_quoted_repair": "1/1"},
+      "fresh_scores": {"trained": "7/7", "no_teaching": "7/7", "withdrawn": "7/7", "restored": "7/7", "transcript_only": "7/7"}
+    },
+    "fresh_paraphrase_generalization": {
+      "manifest": "data/curricula/qwen_persistent_paraphrase_generalization_v1.json",
+      "manifest_sha256": "d051f00fd5b0bd1adaf1e317e31967344552071e85bcb332df968f5e5f15c923",
+      "report": "evaluation/reports/qwen_persistent_paraphrase_generalization_20261217.json",
+      "report_sha256": "560eb9ae7a98f380aa2f0fb826c8521f2743bd1813057ebea94ea731ac57ad22",
+      "qwen_connected": false,
+      "qwen_calls": 0,
+      "scores": {"trained": "9/9", "restored": "9/9", "no_teaching": "9/9", "consolidation_disabled": "9/9", "withdrawn": "9/9", "transcript_only": "9/9"}
+    },
+    "ten_exchange_dialogue_cycle": {
+      "manifest": "data/curricula/qwen_persistent_live_dialogue_cycle_20261217.json",
+      "manifest_sha256": "cfa6fac16372a01d4820483a801c11f2f6247372416f20bf579d59f4e5f9d2f9",
+      "report": "evaluation/reports/qwen_persistent_live_dialogue_cycle_20261217.json",
+      "report_sha256": "7c437bce4be2ceab2dd31c0c5912d3584548ed043591a2c32551f5567114f2a2",
+      "qwen_connected": false,
+      "qwen_calls": 0,
+      "retained_fact_retrieval": "7/7",
+      "learned_operation_transfer": "6/6",
+      "withdrawn_control": {"retrieval": "6/6", "transfer": "5/5", "passed": true},
+      "wall_seconds": 16.145
+    }
+  },
+  "live_teacher_drain": {
+    "requests": [212932, 212943, 212963, 212981, 213002, 213022, 213040, 213236, 213243, 213262, 213286, 213304],
+    "request_statuses": "completed except 213243 unavailable (TeacherTransportError)",
+    "evidence_verdicts": "ambiguous for all completed; unavailable for 213243",
+    "lesson_candidates_after_212900": 0,
+    "lesson_replays_after_212900": 0,
+    "interpretation": "honest nulls: no validated LessonCandidate -> LessonReplay -> graph adoption from the drained live requests",
+    "journal_accounting": {
+      "dispatched_calls": 62,
+      "received_calls": 59,
+      "prompt_tokens": 531102,
+      "completion_tokens": 21370,
+      "recorded_inference_seconds": 1283.32,
+      "scope": "autonomous live daemon teacher traffic for the pre-existing/queued 12 requests before the worker STOP gate; not manual experiment calls"
+    }
+  },
+  "repairs_verified": {
+    "selection_kind_preserved": "domains/conversation_action.py: opened concern preserves selected source kind (reply_quality stays reply_quality, not forced to reply_fix)",
+    "replay_context_fallback": "scripts/jabberwock_daemon.py: missing about_message falls back to source concern observed_dialogue",
+    "terminal_non_axis_stage": "scripts/jabberwock_daemon.py: direct mechanical pipelines report fixed_pipeline_processed with no blocker",
+    "old_live_backup_check": {
+      "processed_no_axis_before": 2,
+      "processed_no_axis_after": 0,
+      "fixed_pipeline_processed_after": 352,
+      "old_reply_fix_items": [213230, 212924, 212432],
+      "old_reply_fix_stage_after": "fixed_pipeline_processed"
+    },
+    "tests": {
+      "persistent_conversation": "16 passed in 92.14s",
+      "repair_focused": "3 passed in 17.23s",
+      "compile": "py_compile ok for daemon, conversation_action, evaluators and promotion scripts"
+    }
+  },
+  "live_panel_comparison": {
+    "before": {
+      "report": "/home/matt/.local/state/jabberwock-local-qwen/bulk-conversation-current.json",
+      "checkpoint_sha256": "fc962257f1874a54f2db0d1bece095d52ee1581acd62fe550a5fe1a0cf728be1",
+      "summary": {"passed": 50, "total": 95, "bulk_turns_passed": 8, "bulk_turns_total": 14, "bulk_subtasks_passed": 32, "bulk_subtasks_total": 35, "portfolio_tasks_passed": 2, "portfolio_tasks_total": 38, "mixed_conversations_passed": 0, "mixed_conversations_total": 4, "no_response_cases": 0}
+    },
+    "after_promoted": {
+      "report": "evaluation/reports/qwen_persistent_live_panel_after_promotion_20261217.json",
+      "report_sha256": "fc445d89abaa9787059072524acb5c8b91bc4290f4ab2dadff92d6213720b16b",
+      "checkpoint_sha256": "4adac71c5d60dad0814621eb63f72205c36b870f2c39e04704d027b33e8e8900",
+      "summary": {"passed": 3, "total": 95, "bulk_turns_passed": 0, "bulk_turns_total": 14, "bulk_subtasks_passed": 0, "bulk_subtasks_total": 35, "portfolio_tasks_passed": 2, "portfolio_tasks_total": 38, "mixed_conversations_passed": 0, "mixed_conversations_total": 4, "no_response_cases": 10},
+      "elapsed_seconds": 531.857
+    },
+    "verdict": "severe regression 50/95 -> 3/95; promotion criterion (v) failed; live service rolled back to pre-promotion backup"
+  },
+  "blocker": {
+    "summary": "The verified trained checkpoint is a minimal 10-seed/569-rule isolated lineage; the live graph is a 138-seed/1075-active-rule profile with learned instruction constructions and accumulated evaluation state. Wholesale replacement preserves the verified construction behavior but loses live profile breadth (panel 3/95); keeping live rules breaks the frozen baseline (0/5). A lossless profile-aware migration is required before live promotion can be accepted.",
+    "next_bounded_work": "Merge construction operations into a checkpoint that retains the live 138-seed profile and learned instruction state, then rerun baseline, orchard, generalization and the independent panel before re-promoting; keep STOP gate until then."
+  },
+  "artifacts": {
+    "scripts/jabberwock_daemon.py": "d78554b3b69374b4b190abd96098229b57e4ad487c9cc8cb281e1c52bfba08de",
+    "domains/conversation_action.py": "06eff934d897fee4a031831d72f5a83757942457243bd3b2d81a53512dca0627",
+    "scripts/qwen_persistent_conversation_eval.py": "15566aa17ffbb6ff7d032921c30628cae2a6fc8a0c4693bb7f803a4b436ead07",
+    "scripts/qwen_persistent_promote_checkpoint.py": "d67bd2c5177c825f3b28b9b3c063fe45d7dbc40c4792194de5b6a621719493c9",
+    "scripts/qwen_persistent_paraphrase_generalization_eval.py": "23cfa6f1e649a45d0961bd5000ad9f3768774d64989bb88c9c08e48450d998d6",
+    "scripts/qwen_persistent_live_dialogue_cycle.py": "22f203b77452a58b00fc7d29e6d1fb7d58213684a20e102d7d62af5f65d271b3",
+    "tests/test_qwen_persistent_conversation.py": "b521aaf7577a18604c71d0bd44586d143148765c296455ebb90f3683b8a1e472",
+    "tests/test_self_improvement_visibility_migrated.py": "be2e7df80bbeacef6c23dab7b1d7a51f89a7c7b8fa26438f04f8d2dfe10dbc59",
+    "tests/test_qwen_curriculum_task_dialogue.py": "c77dabd98438ab0c4b6c59266f49b1f6963e4095e75c959c3bcd7d95095c4570",
+    "docs/features/QWEN_PERSISTENT_CONVERSATION.md": "3ba5e083c7d24525e08f7b4af3cac7ed7d5ec0b3328bdbd6d134ea33d1cb7a3f",
+    "docs/features/QWEN_DEVELOPMENTAL_CONVERSATION.md": "73fbf7ce96c03158dc70bc71a92f4caa60010e75c5d0ac1d457222119fd7cc6d"
+  },
+  "storage": {
+    "checkpoints_after_rollback": "234M (up from ~110M for 3 promoted 11MB snapshots; rollback live snapshot is 152MB)",
+    "rollback_backups": "759M including two pre-promotion 152MB copies and rollback-checkpoints",
+    "continuous_state": "951M",
+    "live_runs": "955M",
+    "disk_available": "98G at report time"
+  }
+}
