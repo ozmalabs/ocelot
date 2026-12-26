@@ -1,0 +1,298 @@
+# Coding with Ocelot
+
+26 December 2026
+
+Ocelot can propose **supervised changes to supplied files**. It can follow a
+named declaration across a shortlist, adapt a demonstrated expression, fit
+a small arithmetic function to examples and modify a test workflow. A person
+still chooses the scope, translates the task into supported operations,
+runs the checks and decides whether to apply the patch.
+
+The closest practical comparison is a programmable refactoring tool with
+examples and a record of how it chose each edit. A repository agent has a
+harder job. Given a ticket, it must discover the relevant files, decide
+what to change, check the result and recover from failed attempts. In a
+[second sample of 25 commits](../evaluation/reports/ocelot_coding_followup_20261226.json),
+the frozen editor proposed **no patch from a commit subject alone**. Eighteen
+subjects had a supported modified file and all needed clarification. Seven
+had no eligible file. Commit subjects omit context, so this measures the
+limits of that input format. We have no direct comparison to a general
+coding agent or evidence of developer time saved.
+
+## Try a change
+
+From the Ocelot root, build the [Rust editor](../runners/coding/src/lib.rs).
+It uses the existing graph engine and syntax parsers. These commands create
+a temporary input and print a diff. The file on disk stays unchanged.
+
+```bash
+cargo build --locked --manifest-path runners/coding/Cargo.toml
+sandbox=$(mktemp -d)
+printf 'def invoice(order):\n    return price(order)\n' > "$sandbox/bill.py"
+printf 'from bill import invoice\n' > "$sandbox/client.py"
+python scripts/ocelot_code.py --root "$sandbox" --file bill.py --file client.py \
+  --instruction 'Teach charge from `price(item)` to `cost(item)` varying item.' \
+  --instruction 'In matching file' \
+  --instruction 'Apply charge in invoice.'
+```
+
+The example turns `price(order)` into `cost(order)`. Supplying both files
+tests whether the editor can find the declaration despite a reference in
+the client. The editor cannot establish that `cost` exists at runtime.
+Run a caller-level check before relying on the result.
+
+Pass one operation per line with `--instructions-file` or repeat
+`--instruction`. Use `--json` for revisions, hashes, the patch and the
+evidence graph. `proposed` and `already_satisfied` exit successfully.
+`needs_clarification` exits with status 2, a reason and no partial patch.
+The editor accepts at most 16 named UTF-8 files totalling 4 MiB and 64
+instruction lines totalling 16 KiB. It preserves uniform CRLF or LF
+endings. The [CLI](../scripts/ocelot_code.py) rejects symlinks, absolute
+paths, parent traversal and Git or Ozagia metadata.
+
+## What counts as sufficient instruction
+
+Use the controlled forms below. The [operation definitions](../runners/coding/src/operations/mod.rs)
+and [recorded requests](../evaluation/repository_coding/cases.json) give
+the exact vocabulary. Quoted text is data. No shell or workspace code runs
+during proposal.
+
+| Need | Example |
+| --- | --- |
+| Set the scope for subsequent lines | `In src/status.py` or `In matching file` |
+| Require positive success evidence | `Require explicit true for ok in read_status and read_jobs.` |
+| Expose an existing value in a report | `Expose elapsed as duration after started in snapshot.` |
+| Reuse one demonstration twice | `Apply charge in invoice to 2 matches.` |
+| Fit a Python return expression | ``Fit return of area from `[[0,0],[1,1],[2,4]]` check `[[5,25]]`.`` |
+| Change a JavaScript prompt list | `Include "regions" after "landmarks" in confirm for save.` |
+| Defer an optional test library | `Defer optional playwright.sync_api as pw.` |
+| Register an additional CI input | `Watch tools/check.py on push and pull_request.` |
+| Trigger and run the supplied pytest files | `Run supplied tests alongside tests/test_grid.py in CI.` |
+| Restrict a dependency in `requirements.txt` | `Limit capture to Linux.` |
+
+One file gives an implicit scope. With several files, `In matching file`
+selects the file for **each** following operation from the syntax of the
+supplied snapshots. Named operands narrow the choice. Two equally valid
+targets require an explicit `In <path>`. The editor repeats selection and
+all postconditions on the final files before releasing a patch. New
+bindings introduced by another edit can invalidate the first selection.
+
+Python, JavaScript, Rust, workflow YAML and `requirements.txt` have
+different capabilities. For example, the editor can trace an HTTP status
+across a direct callback or a transparent forwarding arrow and update the
+notice at the other end. It declines a wrapper that transforms arguments.
+The Rust reading example separates a measured zero from a missing value.
+The CI operation follows a peer already present in both trigger lists and
+a standalone `python -m pytest -q` command. It can require a prior export
+with `requiring executable OZMA_CHROMIUM`. `Watch supplied files on push
+and pull_request.` includes every supplied path, including the workflow.
+
+`Fit` accepts a top-level synchronous Python function with one return
+expression and one to four positional integer inputs. Rows give the
+arguments in declaration order followed by the expected return. Supply
+2–32 examples and 1–32 disjoint checks. The native search sees only the
+examples and uses addition, subtraction and multiplication with a size
+limit of 9 and at most 100,000 candidates. It checks results and intermediate
+values in the signed 64-bit range. Ambiguous examples such as zero and one
+can fit the identity as well as a square. A contradictory check blocks the
+patch. The current editor does not automatically start another search
+after a check rejects the proposal.
+
+## Review, reuse and test
+
+A proposal has structural evidence only. To write one file with Ozagia
+installed, run the same request with `--prepare`, inspect the diff, then
+repeat it with `--apply --base-sha256 <hash> --review <token>`. A reviewed
+write recomputes the edit, checks the pins and records a backup. Changes
+to the source or request require another review. Multi-file proposals
+remain previews. The Ozagia generic dispatcher routes third-party engines
+for Python. The CLI calls Ozagia's governed dispatcher directly for the
+other supported formats. Graph-owned files require their native editor.
+
+For interactive reuse, pass explicit lesson IDs in the same world or a
+checkpoint restored from that world. A successful edit can retain a
+demonstration. A failed or already satisfied request cannot teach one.
+
+```python
+from substrate.world_adapter import WorldAdapter
+
+world = WorldAdapter(seeds=())
+try:
+    change = world.propose_code_change(
+        "Teach charge from `price(item)` to `cost(item)` varying item.\n"
+        "Apply charge in invoice.",
+        {"bill.py": "def invoice(order):\n    return price(order)\n"},
+    )
+    other = world.propose_code_change(
+        "Apply charge in quote.",
+        {"web.mjs": "function quote(part) { return price(part); }\n"},
+        lessons=change["lesson_ids"],
+    )
+    print(other["patch"])
+finally:
+    world.close()
+```
+
+`world.record_code_checks(change["request_id"], parent=before, candidate=after)`
+takes host observations. Each contains `suite_sha256`, `sources` mapping
+every input path to its SHA-256, and disjoint `passed` and `failed` lists
+of named checks. Pin the same suite and check names on both revisions.
+The [comparison](../runners/coding/src/assessment.rs) reports fixes,
+preserved passes, regressions and remaining failures. The host is
+responsible for the truth of its observations. Audit evidence grants no
+permission to apply edits, adopt learned programs or roll out a worker.
+
+## What the evaluation establishes
+
+The first sample uses ten [single-file cases](../evaluation/reports/ocelot_coding_ability_20261226.json)
+and a [three-file SDK case](../evaluation/reports/ocelot_coding_office_20261226.json).
+The generator received original snapshots and recorded instructions. The
+evaluator used temporary Git archives and separate parent controls.
+
+| Repository and revision | Requested behavior | Parent failures fixed | Existing passes retained |
+| --- | --- | ---: | ---: |
+| Ozagia `565ac792` | Detect missing success and report degraded follow-up reads | 6 | 28 |
+| Ozma Studio `1339f1e` | Disclose region names before export | 1 | 0 |
+| Ozma SDK `ce9eed1` | Show a notice on explicit denial | 1 | 0 |
+| Ozma SDK `bc39478` | Include the browser check in both workflow triggers | 2 | 1 |
+| OzmaOS `8d95c10` | Opt-in execution details and private save state | 3 | 0 |
+| OzmaOS `3acc4a3` | Require one record per target | 2 | 14 |
+| Ozma `1a1d5e8b` | Keep the media selection visible and improve feedback | 5 | 7 |
+| Ozma `a191a4a9` | Retain evidence for measured device temperature | 2 | 2 |
+| Ozagia `d941ea7d` | Include reasoning cost in token reports | 1 | 7 |
+| Ozagia `8f699118` | Record coordinator model turns | 1 | 0 |
+| Ozma SDK `336f697` | Keep collection working and reveal mobile Undo | 3 | 2 |
+| **Total across 11 instructed changes** | **88 passing checks** | **27** | **61** |
+
+The operator author saw the first eight solutions. The two Ozagia report
+cases used the parent and subject to develop the operation and the
+acceptance diff to specify field names. The first three-file proposal was
+pinned at `2db86019` before reading the reference patch. It passed all five
+checks. A later request added explicit disclosure-state assertions. The
+table counts those checks once. Six single-file proposals matched the
+production source exactly, including one Rust file whose tests differed.
+
+Removing each primary instruction separately brought back a failure in
+**18 of 19** trials. Removing the Ozma format helper left a dependent
+instruction unresolved. Its independent behavior went unmeasured. Check
+counts include both broad browser scripts and individual assertions. They
+are not independent measures of the chance of solving a ticket.
+
+### How much help mattered
+
+[File selection](../evaluation/reports/ocelot_coding_localization_20261226.json)
+used the same 11 changes. The score is exact reproduction of the previously
+tested edits. All shortlists contained the correct files. The declaration
+search was refined after examining its first four failures.
+
+| Input | Reproduced |
+| --- | ---: |
+| Original subject and known files | 0/11 |
+| Explicit operations and known files | 11/11 |
+| Same operations, highest distinct word overlap among 8–16 supplied files | 7/11 |
+| Same operations, declaration and operand matching in the same files | 10/11 |
+
+Eight workflows could match one trigger request. Naming the file resolved
+the tie. This exercise leaves repository-wide retrieval untested.
+
+### What transferred to later commits
+
+At `bd93dee9` the operator set was frozen before the second fetch. The
+[subject trial](../evaluation/repository_coding/followup.py) includes every
+first-parent commit between the five starting points and the following
+tips. OzmaOS reached `79a23f6`, the SDK `36e4bd0`, Ozma `61e05374`, Studio
+`834a5de` and Ozagia `bf25ddf6`. The original `Watch` operation handled two
+partial requests before inspecting the patches. Later work added support
+for the remaining operations. These are development results, separate from
+the first 11 changes.
+
+- **[SDK workflow](../evaluation/reports/ocelot_coding_ci_20261226.json).**
+  The frozen operation added six triggers. Following a peer test into the
+  Chromium step met 9 of 12 workflow checks. The first proposal was pinned
+  at `a1e22736`. The upstream patch revealed two requirements the first
+  version missed. Watching the Office fixture on both events and checking
+  the executable brought the result to 12/12. The selected pytest command
+  passed 13 tests locally. Hosted CI was not run.
+- **[Android dependencies](../evaluation/reports/ocelot_coding_android_20261226.json).**
+  The parent met 3 of 9 checks. Four workflow triggers raised that to 7.
+  A Linux-only requirement marker added after reviewing the target reached
+  9. Checks parsed the YAML and evaluated package selection on Linux,
+  Windows and macOS. They did not build Android or run an emulator.
+
+### Function writing and synthesis
+
+The conversation path now checks the function before releasing it. A
+teaching example attaches to the preceding unanswered request by the same
+participant in the same session. An unrelated lesson cannot resolve that
+gap. Floor division retains Python rounding for negative numbers.
+
+[Paired synthesis](../evaluation/reports/ocelot_coding_synthesis_20261226.json)
+compares `31925ce4` and `bd93dee9` with an identical evaluator.
+
+| Fixed examples | Before | After | Previous passes lost |
+| --- | ---: | ---: | ---: |
+| Native programs, synthetic | 83/125 | 91/125 | 0 |
+| Executed emitted Python, synthetic | 46/125 | 91/125 | 0 |
+| MBPP sanitized test split, native | 87/257 | 89/257 | 0 |
+
+Python runs only after native validation. The other 34 outputs were
+unmeasured. The harness allows eight builtins and two named standard library
+imports. An older empty-builtins measurement used a different protocol.
+The MBPP harness reveals examples and withholds the last runnable assertion.
+The graph includes 90 training exemplars. The broader 139/420 result mixes
+splits and excludes seven unrunnable tasks. Neither figure is a blind
+benchmark score.
+
+Two initial programs passed every fixed example for the wrong reason.
+One returned a minimum when asked for the first item. Another happened
+to match the position of the maximum. Both now pass reordered probes.
+The [sequence tests](../tests/test_program_synthesis_grounding_migrated.py)
+also compare native and Python behavior on 484 cases covering permutations,
+ties and empty inputs. First encounters win ties. Empty inputs return `None`.
+
+## Reproduce the measurements
+
+Use a disposable checkout. Build the editor first. Use `bash scripts/engine_build.sh`
+if the native preflight finds stale Rust inputs. Set `PYTHONPATH` to include
+the sibling Ozagia source for reviewed-write tests.
+
+```bash
+export PYTHONPATH="$PWD:$PWD/runners/dsl/python:$PWD/../ozagia/src"
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1 OCELOT_TEST_LIVE_STATE=0
+cargo test --locked --manifest-path runners/coding/Cargo.toml
+python -m pytest --require-current-engine -q tests/test_repository_coding{,_reports}.py \
+  tests/test_program_synthesis_grounding_migrated.py tests/test_code_writing_migrated.py
+```
+
+The scripts below default to five sibling Git repositories in `..`.
+Override the parent with `--siblings`. Use only trusted snapshots.
+The editor never runs the inputs. The evaluation scripts for real changes
+do execute selected tests from the archived projects. They need the local
+project dependencies, Cargo's offline cache, PyYAML, packaging, pytest,
+wasmtime, Tk/Xvfb, TypeScript, Python and Node Playwright with their browser
+binaries. Put `tsc` on `PATH` and set `NODE_PATH` for the temporary Studio
+archive. The SDK uses Chromium and Studio uses Firefox.
+
+```bash
+out=$(mktemp -d)
+for trial in run office locate followup ci android; do
+    python "evaluation/repository_coding/$trial.py" --report "$out/$trial.json" || break
+done
+```
+
+For a paired run use the same synthesis script in two fresh processes,
+with `old` and `new` pointing at detached checkouts of the two revisions.
+The script checks the engine and fixture hashes. Run from the new checkout
+without a conflicting `PYTHONPATH`.
+
+```bash
+unset PYTHONPATH
+python evaluation/repository_coding/synthesis.py --root "$old" --report "$out/old.json"
+python evaluation/repository_coding/synthesis.py --root "$new" \
+  --before "$out/old.json" --report "$out/pair.json"
+```
+
+See [the research review](ocelot-coding-research.md) for the next comparison
+and [the validation report](ocelot-review-validation-2026-12-26.md) for the
+independent worker's rollout hold. These coding results leave the full
+conversation checkpoint limit unresolved.
