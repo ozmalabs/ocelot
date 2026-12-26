@@ -926,6 +926,10 @@ class Substrate:
     def node_count(self) -> int:
         return self._inner.node_count()
 
+    def node_count_of_type(self, node_type: str) -> int:
+        """Return the live count without materialising the node IDs."""
+        return self._inner.node_count_of_type(node_type)
+
     def next_live_node_id(self) -> int:
         """Return max live NodeID plus one for sparse experiment writeback."""
         return self._inner.next_live_node_id()

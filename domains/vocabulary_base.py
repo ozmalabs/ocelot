@@ -1,8 +1,8 @@
 """The English vocabulary base (seeds/vocabulary_base_en.json): mechanical
 lookup over VocabEntry{form, pos, klass, share, rank, expands} nodes.
 
-The graph is the source: entries are read from the agent's own VocabEntry
-nodes (so a taught entry counts), indexed once per graph and node count. A
+Entries are read from the agent's own VocabEntry nodes through the native
+form index, including teachings that change an existing entry in place. A
 caller with no graph -- or a graph that does not hold the seed -- reads the
 same seed file, so a bare parse is typed by the same vocabulary.
 OZMA_VOCABULARY_BASE=0 disables the lookup (measurement arms only).
@@ -18,7 +18,6 @@ from typing import Optional
 SEED = Path(__file__).resolve().parents[1] / "seeds/vocabulary_base_en.json"
 CLOSED_POS = frozenset({"determiner", "pronoun", "preposition", "conjunction", "auxiliary", "modal", "particle",
                         "qualifier", "interjection", "contraction", "negation", "adverb"})
-_GRAPH_INDEX: dict = {}
 
 
 def norm(form: str) -> str:
@@ -42,16 +41,11 @@ def _graph_index(substrate) -> Optional[dict]:
         return None
     if not nodes:
         return None
-    key = (id(graph), len(nodes))
-    idx = _GRAPH_INDEX.get(key)
-    if idx is None:
-        idx = {}
-        for n in nodes:
-            at = graph.node(n)["attrs"]
-            if at.get("form"):
-                idx[str(at["form"])] = dict(at)
-        _GRAPH_INDEX.clear()
-        _GRAPH_INDEX[key] = idx
+    idx = {}
+    for n in nodes:
+        at = graph.node(n)["attrs"]
+        if at.get("form"):
+            idx[str(at["form"])] = dict(at)
     return idx
 
 
@@ -62,8 +56,36 @@ def index(substrate=None) -> dict:
     return idx if idx is not None else _file_index()
 
 
+def _native_index(substrate):
+    graph = getattr(substrate, "s", substrate)
+    inner = getattr(graph, "_inner", graph)
+    if not hasattr(inner, "node_count_of_type"):
+        return None
+    if not inner.has_attr_index("VocabEntry", "form"):
+        inner.declare_attr_index("VocabEntry", "form")
+    return inner
+
+
+def warm_index(substrate) -> None:
+    """Prepare the same indexes used by graph and surface-only parsing."""
+    if os.environ.get("OZMA_VOCABULARY_BASE") != "0":
+        _native_index(substrate)
+        _file_index()
+
+
 def lookup(form: str, substrate=None) -> Optional[dict]:
-    return index(substrate).get(norm(form))
+    if os.environ.get("OZMA_VOCABULARY_BASE") == "0":
+        return None
+    key = norm(form)
+    if substrate is None:
+        return _file_index().get(key)
+    inner = _native_index(substrate)
+    if inner is None:
+        return index(substrate).get(key)
+    if not inner.node_count_of_type("VocabEntry"):
+        return _file_index().get(key)
+    matches = inner.nodes_where("VocabEntry", "form", key)
+    return inner.node(matches[-1])["attrs"] if matches else None
 
 
 def is_function_word(entry: Optional[dict]) -> bool:

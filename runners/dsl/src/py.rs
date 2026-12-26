@@ -3038,6 +3038,12 @@ impl PySubstrate {
         }
     }
 
+    /// Return the live count from the graph's type index.
+    fn node_count_of_type(&self, node_type: &str) -> usize {
+        let inner = self.inner.lock().expect("substrate mutex poisoned");
+        inner.interner.lookup(node_type).map_or(0, |t| inner.graph.node_count_of_type(t))
+    }
+
     #[pyo3(signature = (nid, edge_type=None))]
     fn neighbours(&self, nid: PyRef<'_, PyNodeID>, edge_type: Option<&str>) -> Vec<PyNodeID> {
         let mut __substrate_guard = self.inner.lock().expect("substrate mutex poisoned");

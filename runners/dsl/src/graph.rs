@@ -2166,6 +2166,11 @@ impl TypedGraph {
         self.by_type.get(&type_).map(TypeNodeIndex::nodes).unwrap_or_default()
     }
 
+    /// Count live members without allocating or visiting tombstones.
+    pub fn node_count_of_type(&self, type_: Sym) -> usize {
+        self.by_type.get(&type_).map_or(0, |index| index.live_len)
+    }
+
     pub fn all_nodes(&self) -> Vec<NodeID> {
         let mut out = Vec::with_capacity(self.node_count());
         for (i, slot) in self.nodes.iter().enumerate() {
@@ -3184,8 +3189,12 @@ mod tests {
         let alive = i.intern("Alive");
         let dead = i.intern("Dead");
         let n = g.insert_node(alive, FxHashMap::default());
+        assert_eq!(g.node_count_of_type(alive), 1);
+        assert_eq!(g.node_count_of_type(dead), 0);
         assert_eq!(g.nodes_of_type(alive), vec![n]);
         g.set_node_type(n, dead);
+        assert_eq!(g.node_count_of_type(alive), 0);
+        assert_eq!(g.node_count_of_type(dead), 1);
         assert_eq!(g.nodes_of_type(alive), vec![]);
         assert_eq!(g.nodes_of_type(dead), vec![n]);
     }
