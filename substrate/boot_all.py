@@ -1413,24 +1413,29 @@ def _seed_keywords_text(sid: str, d: dict, *, max_words: int = 120) -> str:
     return " ".join(out)
 
 
-def _mint_seed_summary(agent, sid: str, d: dict) -> None:
-    """Idempotently mint one SeedSummary{seed_id, keywords_text, skippable}
-    node for a loaded seed. Pure mechanical translation of the manifest's own
-    declared content (see module docstring above) — no agent decision."""
+def _frozen_seed_policy():
+    """Compute one protection set for both selection and installation."""
     try:
-        for n in agent.s.nodes(_SEED_SUMMARY_TYPE):
-            if agent.s.node(n)["attrs"].get("seed_id") == sid:
-                return   # already summarised (idempotent re-load)
-    except Exception:
-        pass
-    try:
-        agent.s.add_node(_SEED_SUMMARY_TYPE, {
-            "seed_id": sid,
-            "keywords_text": _seed_keywords_text(sid, d),
-            "skippable": 0.0 if sid in _FROZEN_SEED_IDS else 1.0,
-        })
-    except Exception:
-        pass
+        from domains.frozen_core import frozen_seed_ids_closed
+        return frozen_seed_ids_closed(), None
+    except Exception as exc:
+        return None, f"{type(exc).__name__}: {exc}"
+
+
+def _mint_seed_summary(agent, sid: str, d: dict, *, frozen) -> object:
+    """Create or tighten provenance, including on a pre-closure checkpoint."""
+    protected = frozen is None or sid in frozen
+    for node in agent.s.nodes(_SEED_SUMMARY_TYPE):
+        attrs = agent.s.node(node)["attrs"]
+        if attrs.get("seed_id") == sid:
+            if protected and attrs.get("skippable") != 0:
+                agent.inner.set_attr(node, "skippable", 0.0)
+            return node
+    return agent.s.add_node(_SEED_SUMMARY_TYPE, {
+        "seed_id": sid,
+        "keywords_text": _seed_keywords_text(sid, d),
+        "skippable": 0.0 if protected else 1.0,
+    })
 
 
 def _backfill_seed_capkeys(agent, sid: str, d: dict) -> int:
@@ -1495,7 +1500,7 @@ def _backfill_seed_capkeys(agent, sid: str, d: dict) -> int:
     return added
 
 
-def _enforce_skip_not_frozen(skip: set) -> tuple:
+def _enforce_skip_not_frozen(skip: set, frozen, error) -> tuple:
     """CONSUMER-SIDE enforcement (closes known_gaps['seed_skip_unvalidated_at_
     consumption']): refuse to skip any seed in ``domains.frozen_core.
     frozen_seed_ids_closed()`` (``_FROZEN_SEED_IDS`` plus the transitive
@@ -1523,17 +1528,11 @@ def _enforce_skip_not_frozen(skip: set) -> tuple:
     """
     if not skip:
         return skip, []
-    try:
-        from domains.frozen_core import frozen_seed_ids_closed
-        frozen = frozen_seed_ids_closed()
-    except Exception as e:  # noqa: BLE001 -- FAIL SAFE: refuse everything, never silently allow
-        refused = []
+    if frozen is None:
         for sid in sorted(skip):
             print(f"[seed] REFUSED skip of {sid!r}: could not compute the frozen-core set "
-                  f"({type(e).__name__}: {e}) -- failing safe, refusing ALL skip requests this "
-                  f"boot rather than risk skipping a frozen seed unchecked")
-            refused.append(sid)
-        return set(), refused
+                  f"({error}) -- failing safe, refusing ALL skip requests this boot")
+        return set(), sorted(skip)
     blocked = skip & frozen
     refused = []
     for sid in sorted(blocked):
@@ -1583,7 +1582,8 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
     only to load newly requested named content.
     """
     seed_dir = str(seed_dir or SEED_DIR)
-    skip, refused_skips = _enforce_skip_not_frozen(set(skip))
+    frozen, closure_error = _frozen_seed_policy()
+    skip, refused_skips = _enforce_skip_not_frozen(set(skip), frozen, closure_error)
     preloaded_seed_ids = set(map(str, _preloaded_seed_ids or ()))
     if preloaded_seed_ids:
         if _profile_token is not _CONVERSATION_INCREMENTAL_LOAD_TOKEN:
@@ -1706,6 +1706,8 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
         rep = {"total": len(seed_index), "loaded": 0, "concepts": 0, "microtheories": 0,
                "failed": [], "rules_skipped": [], "order": order, "refused_skips": refused_skips}
         del seed_index
+    if closure_error:
+        rep["frozen_closure_error"] = closure_error
     if track_content_node_provenance:
         rep["content_node_provenance"] = {}
     pending_seed_count = sum(
@@ -2099,7 +2101,7 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
             if isinstance(rel, dict) and rel.get("src") and rel.get("edge") and rel.get("tgt"):
                 pending_relations.append((sid, rel["src"], rel["edge"], rel["tgt"]))
 
-        _mint_seed_summary(agent, sid, d)
+        _mint_seed_summary(agent, sid, d, frozen=frozen)
         capkeys_added = _backfill_seed_capkeys(agent, sid, d)
         if capkeys_added:
             rep["capkeys"] = rep.get("capkeys", 0) + capkeys_added

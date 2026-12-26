@@ -214,19 +214,25 @@ def seed_dependency_closure(seed_ids) -> dict:
         if sid in seen:
             return
         seen.add(sid)
-        try:
-            d = manifest_for(sid)
-        except Exception:
-            d = {"depends_on": []}
+        # A missing or unreadable manifest makes the closure unknown. Propagate
+        # the error so every consumer can refuse unverified changes.
+        d = manifest_for(sid)
+        deps = d.get("depends_on", [])
+        if (d.get("id", sid) != sid or not isinstance(deps, list) or
+                not all(isinstance(dep, str) and dep for dep in deps)):
+            raise ValueError(f"invalid frozen seed declaration for {sid!r}")
         nid = s.add_node("Seed", {"id": sid})
         node_of[sid] = nid
-        for dep in (d.get("depends_on") or []):
+        for dep in deps:
+            if dep == "core":  # Built-in substrate root
+                continue
             visit(dep)
             try:
                 inner.add_edge_unchecked(node_of[sid], "depends_on", node_of[dep])
             except TypeError:
                 inner.add_edge_unchecked(node_of[sid], "depends_on", node_of[dep], {})
 
+    seed_ids = tuple(seed_ids)
     for sid in seed_ids:
         visit(sid)
 

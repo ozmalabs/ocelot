@@ -176,23 +176,65 @@ def test_frozen_seed_ids_closed_folds_in_enact_and_discourse():
         "conversation", "psychology", "relations", "faculty_lessons",
         "impasse_escalation", "investigation_loop",
         "investigation_teacher", "speech_capability",
-    }, (
-        "the closure outside the pinned set must be exactly autonomy's deps "
-        "(enact/discourse) plus intent's deps (conversation/psychology/"
-        "relations/faculty_lessons)")
+        "cognitive_pareto", "metacognitive_learning", "program_synthesis",
+    }
 
 
 def test_frozen_core_set_reports_the_closure_with_no_manifest_drift():
     core = fc.frozen_core_set()
     assert core["frozen_closure_error"] is None
     assert core["frozen_by_dependency"] == [
-        "conversation", "discourse", "enact",
+        "cognitive_pareto", "conversation", "discourse", "enact",
         "faculty_lessons", "impasse_escalation", "investigation_loop",
-        "investigation_teacher", "psychology", "relations",
-        "speech_capability",
+        "investigation_teacher", "metacognitive_learning",
+        "program_synthesis", "psychology", "relations", "speech_capability",
     ]
     assert {"enact", "discourse"} <= set(core["frozen_seed_ids_closed"])
     assert core["manifest_drift"] == [], core["manifest_drift"]
+
+
+def test_dependency_protection_reaches_producer_consumer_and_prior_summary(tmp_path):
+    from substrate.boot_all import load_all_seeds
+    from substrate.world_adapter import WorldAdapter
+    for sid in ("program_synthesis", "enact", "grid_navigation"):
+        (tmp_path / f"{sid}.json").write_text('{"id": "' + sid + '"}')
+    agent = WorldAdapter(seeds=())
+    try:
+        old = agent.s.add_node("SeedSummary", {"seed_id": "enact", "skippable": 1.0})
+        rep = load_all_seeds(agent, seed_dir=tmp_path, skip=["program_synthesis", "enact"])
+        assert rep["refused_skips"] == ["enact", "program_synthesis"]
+        attrs = [agent.s.node(n)["attrs"] for n in agent.s.nodes("SeedSummary")]
+        assert len(attrs) == 3
+        assert agent.s.node(old)["attrs"]["skippable"] == 0
+        assert {a["seed_id"] for a in attrs if a["skippable"]} == {"grid_navigation"}
+    finally:
+        agent.close()
+
+
+def test_missing_transitive_manifest_refuses_all_skips_and_choices(tmp_path, monkeypatch):
+    from substrate import seed_loader
+    from substrate.boot_all import load_all_seeds
+    from substrate.world_adapter import WorldAdapter
+    read = seed_loader.manifest_for
+
+    def unavailable(sid):
+        if sid == "enact":
+            raise FileNotFoundError(sid)
+        return read(sid)
+
+    (tmp_path / "ordinary.json").write_text('{"id": "ordinary"}')
+    monkeypatch.setattr(seed_loader, "manifest_for", unavailable)
+    with pytest.raises(FileNotFoundError, match="enact"):
+        fc.frozen_seed_ids_closed()
+    agent = WorldAdapter(seeds=())
+    try:
+        rep = load_all_seeds(agent, seed_dir=tmp_path, skip=["ordinary"])
+        assert rep["refused_skips"] == ["ordinary"]
+        assert "enact" in rep["frozen_closure_error"]
+        summary, = agent.s.nodes("SeedSummary")
+        assert agent.s.node(summary)["attrs"]["skippable"] == 0
+    finally:
+        agent.close()
 
 
 # ---------------------------------------------------------------------------

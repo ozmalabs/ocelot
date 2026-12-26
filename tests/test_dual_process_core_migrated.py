@@ -101,8 +101,30 @@ def test_unique_grounded_default_commits_without_system_two():
     assert report["needs_system_two"] is False
     assert report["system_two_steps"] == 0
     assert [row[1] for row in report["trace"]] == [
-        "system_one_settle", "system_one_commit",
+        "system_one_settle", "trajectory_quantized_feedback", "system_one_commit",
     ]
+    assert report["trace"][1][2] == 0
+    assert report["trace"][1][3] == report["trace"][0][3]
+
+
+def test_trajectory_feedback_applies_one_quantum_before_fast_commit():
+    agent = _fresh()
+    context = _context(agent)
+    winner = _candidate(agent, context, value=2.0)
+    state = agent.s.add_node("TrajectoryControlState", {
+        "enabled": 1, "deviation_count": 2, "deviation_wide_quanta": 2,
+        "deviation_converge_quanta": 0, "tangent_width": 1,
+        "min_tangent_width": 0, "max_tangent_width": 2,
+        "widen_step": 1, "narrow_step": 1,
+    })
+    report = agent.dual_process_tick(trace=True)
+    assert [row[1] for row in report["trace"]] == [
+        "system_one_settle", "trajectory_quantized_feedback", "system_one_commit",
+    ]
+    assert report["trace"][1][2] == 1
+    assert agent.s.node(state)["attrs"]["tangent_width"] == 2
+    assert _selected(agent, context) == winner
+    assert report["system_two_steps"] == 0
 
 
 def test_exact_instinct_conflict_is_explicit_system_two_escalation():
