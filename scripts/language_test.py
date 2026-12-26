@@ -20,8 +20,9 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-ROOT = Path("/home/matt/ozma/internal/research/experiments/gamma-substrate")
-sys.path.insert(0, str(ROOT))
+if not __package__:
+    root = Path(__file__).resolve().parents[1]
+    sys.path[:0] = [str(root), str(root / "runners/dsl/python")]
 
 from substrate_rs import _native
 from domains.language_world import (

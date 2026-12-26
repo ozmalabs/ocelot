@@ -11,11 +11,15 @@ The host only RECEIVES the instruction and PRINTS the report. donkey=0; nothing 
 Run: PYTHONPATH=runners/dsl/python:.:scripts python3 scripts/arc_self_report.py
 """
 from __future__ import annotations
-import os, sys, json
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-for p in (ROOT, os.path.join(ROOT, "runners", "dsl", "python"), os.path.join(ROOT, "scripts")):
-    if p not in sys.path:
-        sys.path.insert(0, p)
+import json
+
+if not __package__:
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    sys.path[:0] = [str(root), str(root / "runners/dsl/python")]
+
 from substrate.world_adapter import WorldAdapter
 from substrate.boot_all import load_all_seeds
 from domains.reflective_faculty import induce_concern, ground_concern

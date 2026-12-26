@@ -13,8 +13,8 @@ import os
 import sys
 from pathlib import Path
 
-ROOT = Path("/home/matt/ozma/internal/research/experiments/gamma-substrate")
-sys.path.insert(0, str(ROOT / "runners" / "dsl" / "python"))
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "runners/dsl/python"))
 
 import substrate_rs as srs
 

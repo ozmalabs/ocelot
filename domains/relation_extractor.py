@@ -5,9 +5,10 @@ morphological + obvious-synonym families (the job of its grounding faculty),
 kept minimal and principled (not rigged to the telos).
 """
 from __future__ import annotations
-import json, re
+import re
 
-_ROOT = "/home/matt/ozma/internal/research/experiments/gamma-substrate/seeds/"
+from substrate.seed_loader import raw_manifest_for
+
 STOP = set("the a an of to that this it its by as for in on with into onto from at "
            "and or but not no is are be been being do does did has have had will "
            "would can could may might must should so if then than even when which "
@@ -50,13 +51,13 @@ def ground(w: str) -> str:
 
 def load_lexicon():
     words = {}
-    d = json.load(open(_ROOT + "relations.json"))
+    d = raw_manifest_for("relations")
     relc = {n["attrs"]["name"] for n in d["nodes"] if n.get("type") == "Concept"}
     for n in d["nodes"]:
         a = n.get("attrs", {})
         if n.get("type") == "Lexeme" and a.get("kind") == "content" and a.get("concept") in relc:
             words[a["form"].lower()] = (a["concept"], +1)
-    s = json.load(open(_ROOT + "signed_relations.json"))
+    s = raw_manifest_for("signed_relations")
     for r in s["relations"]:
         for w in r["words"]:
             words[w.lower()] = (r["name"], r["polarity"])
