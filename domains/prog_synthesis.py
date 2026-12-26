@@ -894,9 +894,9 @@ def eval_and_record(sub, ag_node, g) -> bool:
         # comparison. The RULE is byte-unchanged; only this mechanical
         # record stopped discarding what the rule needs to decide on.
         sub.set_attr(r, "got", got)
-        # Use the same wire format in both directions. Flattening a tuple
-        # key to a list here used to crash after a successful evaluation.
-        sub.set_attr(r, "got_json", json.dumps(_wire(got)))
+        # The report uses ordinary JSON arrays. _plain tags maps with
+        # non-string keys without changing the historical list format.
+        sub.set_attr(r, "got_json", json.dumps(_plain(got)))
         sub.set_attr(r, "trap", _text(out.get("trap")) or "")
         sub.set_attr(r, "eval_attempt", attempts)
         # Arc2-Q4 row-verdict widening: a fixed-formula comparison fact
