@@ -213,11 +213,12 @@ def ensure_program_synthesis(sub, native, ag_node, *, load_bigrams=True) -> None
     exemplar store the retrieval ladder scores/adapts against
     (`prog_retrieval.ensure_exemplar_store`, its own idempotent seed)."""
     if not _has_seed(sub, _SEED_ID):
-        summary = native.load_seed_manifest(manifest_for(_SEED_ID), ag_node)
+        manifest = manifest_for(_SEED_ID)
+        summary = native.load_seed_manifest(manifest, ag_node)
         if summary.get("rules_skipped") or summary.get("reflexes_skipped"):
             raise RuntimeError(
                 "program_synthesis did not install cleanly: %r" % (summary,))
-        sub.add_node("Seed", {"id": _SEED_ID, "version": "1.5.0"})
+        sub.add_node("Seed", {"id": _SEED_ID, "version": manifest["version"]})
     # the write codebook (the 8 starter shapes) + the cue Concepts the
     # sanctioned classifier reads — both existing facilities, reused.
     cw.ensure_write_codebook(sub)

@@ -142,6 +142,25 @@ def _eval_accepted(s, r, inputs):
 # ---------------------------------------------------------------------------
 # 1) seeds load clean
 # ---------------------------------------------------------------------------
+def test_exact_fit_after_a_failed_proposal_gets_fresh_verdicts(mbpp_tasks):
+    """A prior maximum proposal wrote 45 twice. The exact fit must run
+    again on both examples even if the previous verdicts were final."""
+    s, result, spec = _run_mbpp_task(mbpp_tasks, 746, drop_own_exemplar=True)
+    assert result["status"] == "accepted"
+    assert result["exact"]["outcome"] == "ok"
+    assert "max_of_two" in result["excluded"]
+    message, = s.neighbours(result["goal"], "about_message")
+    attempts = result["attempts"]
+    rows = s.neighbours(message, "has_example")
+    assert len(rows) == len(spec["revealed"]) == 2
+    for row in rows:
+        attrs = s.node(row)["attrs"]
+        assert attrs["ce_attempt"] < attrs["eval_attempt"] == attempts
+        assert attrs["verdict_attempt"] == attempts
+        assert attrs["ps_verdict"] == "pass"
+        assert attrs["got"] == pytest.approx(attrs["expected"])
+
+
 def test_exact_families_seed_loads_clean():
     from substrate.seed_loader import manifest_for
     manifest = manifest_for("exact_families")
@@ -185,7 +204,7 @@ def test_program_synthesis_seed_bumped_with_three_new_rules():
     # unaffected either way.
     with open(SYNTH_SEED_PATH) as f:
         d = json.load(f)
-    assert d["version"] == "1.14.0"  # 2026-08-17: 1.13.0 -> 1.14.0, D4 boundary-witness trap detector (ALPHABET_SEARCH_COST_WALL_RESULTS.md)
+    assert d["version"] == "1.14.1"  # Re-evaluate exact fits after a consumed attempt.
     # (ps_move_mark stamps ps_move_w_residual; ps_move_select subtracts a
     # held refutation's weight inside its Argmax). Pin reconciled, not
     # relaxed -- see PROGRAM_SYNTHESIS_ARC6_GOAL_RESIDUALS.md GR4.
@@ -207,6 +226,9 @@ def test_program_synthesis_seed_bumped_with_three_new_rules():
 
 def test_ensure_program_synthesis_installs_exact_families():
     s, ag = boot()
+    marker, = [s.node(n)["attrs"] for n in s.nodes("Seed")
+               if s.node(n)["attrs"].get("id") == "program_synthesis"]
+    assert marker["version"] == json.loads(Path(SYNTH_SEED_PATH).read_bytes())["version"]
     assert {s.node(n)["attrs"]["name"] for n in s.nodes("ExactFamily")} == \
         {"scaled_power_product", "sum_of_two_terms"}
     # idempotent re-ensure — no duplicate installs.

@@ -204,12 +204,11 @@ def test_seed_version_and_isolation_lanes_present():
     # fallthrough) and the ps_goal/ps_goal_top budget attrs asserted below
     # are untouched by it — the property rung spends no propose-lane
     # attempt of its own; pure version/count pin update.
-    assert d["version"] == "1.12.0"  # 2026-08-03: 1.11.0 -> 1.12.0, the goal-residual weight term
-    # (ps_move_mark stamps ps_move_w_residual; ps_move_select subtracts a
-    # held refutation's weight inside its Argmax). Pin reconciled, not
-    # relaxed -- see PROGRAM_SYNTHESIS_ARC6_GOAL_RESIDUALS.md GR4.
-    assert len(d["rules"]) == 73
+    assert d["version"] == "1.14.1"  # Re-evaluate exact fits after a consumed attempt.
     names = {r["name"] for r in d["rules"]}
+    # v1.13 added the one-shot retry on a property-rejected retrieval.
+    assert "ps_property_reject_retrieval_enumerate_fallback" in names
+    assert len(d["rules"]) == 74
     assert "ps_isolate_fallthrough" in names
     rules = {r["name"]: r for r in d["rules"]}
     for goal_mint in ("ps_goal", "ps_goal_top"):
