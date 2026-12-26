@@ -97,12 +97,15 @@ def attempt(siblings, record, temp):
     checkpoint = temp / "trial.save"
     with closing(WorldAdapter(seeds=())) as agent:
         first = agent.discover_code_change(record["task"], sources)
-        result = agent.discover_code_change(record["task"], sources,
-                                            instructions=record["instructions"])
-        require(first["corpus_sha256"] == result["corpus_sha256"] == record["corpus_sha256"],
-                "search corpus changed")
         require(first["status"] == "needs_clarification" and not first["patch"]
                 and not first["revisions"], "review the subject-only outcome")
+        agent.save(checkpoint)
+    with closing(WorldAdapter.load(checkpoint)) as agent:
+        result = agent.clarify_code_change(first["request_id"], sources,
+                                          instructions=record["instructions"])
+        require(result["clarifies"] == first["request_id"], "lost the first request")
+        require(first["corpus_sha256"] == result["corpus_sha256"] == record["corpus_sha256"],
+                "search corpus changed")
         require(result["status"] == "proposed", result["reason"])
         revision, = result["revisions"]
         require(revision["path"] == path, "unexpected file")
@@ -150,7 +153,7 @@ def attempt(siblings, record, temp):
         "source_sha256": hashes, "patch_sha256": digest(result["patch"].encode()),
         "suite": suite, "suite_sha256": fingerprint(suite), "checks": outcomes,
         "fixed": assessment["fixed"], "preserved": assessment["preserved"],
-        "evidence_nodes": evidence, "restored": True, "idempotent": True,
+        "evidence_nodes": evidence, "restored": True, "answer_restored": True, "idempotent": True,
         "duplicate_target": tie["status"],
     }
 
@@ -163,7 +166,7 @@ def measure(siblings):
         with TemporaryDirectory(prefix="oc-transfer-") as directory:
             cases.append(attempt(siblings, record, Path(directory)))
     return {
-        "schema": "ocelot.later_changes.v1",
+        "schema": "ocelot.later_changes.v2",
         "scope": "Two development tasks selected after reading the historical diffs. "
                  "Guided inputs frozen before editor changes. The SDK measurement uses seven "
                  "test modules on the production file only. The Android checks compare YAML, "

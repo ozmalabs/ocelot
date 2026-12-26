@@ -29,8 +29,13 @@ BASELINE = REPORTS / "ocelot_coding_discovery_20261226.json"
 EXTRA_SCOPE = {"sdk-workflow": 'In workflow named "Live projections".'}
 
 
-def search(world, case, sources, instructions):
-    result = world.discover_code_change(case["ticket"], sources, instructions=instructions)
+def search(world, case, sources, instructions=None, previous=None, *, prepend=False):
+    if previous is None:
+        result = world.discover_code_change(case["ticket"], sources)
+    else:
+        result = world.clarify_code_change(previous["request_id"], sources,
+                                           instructions=instructions, prepend=prepend)
+        require(result["clarifies"] == previous["request_id"], "answer on the wrong request")
     for key in ("files", "bytes", "corpus_sha256"):
         require(result[key] == case[key], f"parent corpus changed for {case['case']} ({key})")
     outcome = observation(result, case["expected"], sources)
@@ -48,6 +53,9 @@ def verify_history(agent, results):
         request = NodeID(result["request_id"])
         require(agent.inner.has_edge(agent.agent, "considered_code_change", request),
                 "lost the search owner")
+        origins = [int(n.value) for n in agent.inner.neighbours(request, "clarifies")]
+        require(origins == ([result["clarifies"]] if "clarifies" in result else []),
+                "lost or misattributed an answer")
         search_node, = agent.inner.neighbours(request, "investigates")
         attrs = agent.s.node(search_node)["attrs"]
         require(attrs["corpus_sha256"] == result["corpus_sha256"], "changed the search corpus")
@@ -64,23 +72,29 @@ def trial(siblings, case, checkpoint):
     require(parent == case["parent"] and omitted == case["omitted"], "different snapshot")
     row = {k: case[k] for k in ("case", "repo", "parent", "files", "corpus_sha256")}
     with closing(WorldAdapter(seeds=())) as agent:
-        first, row["subject"] = search(agent, case, sources, None)
+        first, row["subject"] = search(agent, case, sources)
+        agent.save(checkpoint)
+    with closing(WorldAdapter.load(checkpoint)) as agent:
+        verify_history(agent, [first])
         guidance = "\n".join(case["guidance"])
-        result, row["guided"] = search(agent, case, sources, guidance)
+        result, row["guided"] = search(agent, case, sources, guidance, first)
+        history = [first, result]
         before = coding.activity(agent)
         require(before["searches"] == before["requests"] == 2, "missing search evidence")
         agent.save(checkpoint)
     with closing(WorldAdapter.load(checkpoint)) as restored:
         require(coding.activity(restored) == before, "search history changed after restart")
-        verify_history(restored, [first, result])
+        verify_history(restored, history)
         row["history_restored"] = True
         if scope := EXTRA_SCOPE.get(case["case"]):
             row["extra_instruction"] = scope
-            result, row["scoped"] = search(restored, case, sources, scope + "\n" + guidance)
+            result, row["scoped"] = search(restored, case, sources, scope, result, prepend=True)
+            history.append(result)
             require(coding.activity(restored)["searches"] == 3, "missing scope clarification")
             restored.save(checkpoint)
     with closing(WorldAdapter.load(checkpoint)) as restored:
-        verify_history(restored, [result])
+        verify_history(restored, history)
+        row["answers_restored"] = len(history) - 1
         if result["status"] == "proposed":
             # A saved plan operates on explicit inputs. Use only the files
             # the original search selected, without consulting the answer.
@@ -112,11 +126,12 @@ def run(siblings):
         for key in ("subject", "guided", "scoped")
     }
     summary.update({key: sum(row[key] for row in rows)
-                    for key in ("history_restored", "replayed_and_idempotent")})
+                    for key in ("history_restored", "answers_restored", "replayed_and_idempotent")})
     return {
-        "schema": "ocelot.agent_discovery.v1",
+        "schema": "ocelot.agent_discovery.v2",
         "scope": "Known development cases. Exact matches use the prior instructed output hashes. "
-                 "One additional scope was supplied after seeing the refusal. Replay uses the "
+                 "Answer each refusal after a restart. One additional scope was supplied after "
+                 "seeing the refusal. Replay uses the "
                  "selected files only. No behavior checks were run.",
         "revision": git(ROOT, "rev-parse", "HEAD").decode().strip(),
         "tracked_changes": bool(git(ROOT, "status", "--porcelain", "--untracked-files=no")),
