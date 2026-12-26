@@ -446,6 +446,22 @@ def test_the_staleness_check_BITES_edited_rust(tmp_path):
     shutil.rmtree(tree)
 
 
+@pytest.mark.parametrize("asset", ["codec_field_grammar_rules.json", "gpu_me.wgsl"])
+def test_embedded_data_changes_invalidate_the_native_build(tmp_path, asset):
+    source = tmp_path / "runners/dsl/src" / asset
+    binary = tmp_path / "runners/dsl/python/substrate_rs/_native.abi3.so"
+    source.parent.mkdir(parents=True)
+    binary.parent.mkdir(parents=True)
+    binary.write_bytes(b"test build")
+    source.write_text("original")
+    ep.record_build(str(tmp_path))
+    original = ep.rust_source_fingerprint(str(tmp_path))
+    assert ep.build_is_stale(str(tmp_path)) == []
+    source.write_text("changed")
+    assert ep.rust_source_fingerprint(str(tmp_path)) != original
+    assert ep.build_is_stale(str(tmp_path)) == [str(source.relative_to(tmp_path))]
+
+
 def test_the_staleness_check_IGNORES_mtime_alone(tmp_path):
     """The exact shape of the false accusation: source NEWER by mtime, identical
     by content. A checkout is nothing but this."""

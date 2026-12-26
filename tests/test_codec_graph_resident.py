@@ -16,6 +16,10 @@ chain — no Python touched, no runner extended.
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
 import pytest
 
 srs = pytest.importorskip("substrate_rs")
@@ -402,7 +406,7 @@ def seed_pps_decode_rules(s):
     idempotent wrapper.
 
     Both `seed_pps_decode_rules` and `seed_pps_encode_rules` install
-    the FULL 18-rule set in one shot — they're kept as separate names
+    the FULL 20-rule set in one shot — they're kept as separate names
     only so existing tests keep reading naturally. Calling either
     one is enough; calling both is a no-op after the first.
     """
@@ -533,10 +537,12 @@ def _impl_seed_pps_decode_rules(s):
     # The dynamic variant only fires when the FieldSpec has a
     # count_name attr (count from a previously-decoded value). The
     # literal variant below handles fixed-count loops.
+    # A skipped field must never create a loop. The skip rule can advance
+    # current in the same round, leaving that loop attached to the next field.
     has_count_name = Not(Eq(Attr(Var("loop"), "count_name"), Lit(None)))
     rules.append(_add_rule(s, "loop_init", loop_match_init,
         And([state_is_decode, is_loop, count_name_match,
-             has_count_name, no_active_loop_for_this]),
+             has_count_name, no_active_loop_for_this, _condition_met("state", "loop")]),
         [
             ["add_node", "ls", "LoopState", {
                 "i": _term_arg(Lit(0)),
@@ -562,7 +568,7 @@ def _impl_seed_pps_decode_rules(s):
     rules.append(_add_rule(s, "loop_init_literal",
                             loop_match_init_literal,
         And([state_is_decode, is_loop, has_count_literal,
-             no_active_loop_for_this]),
+             no_active_loop_for_this, _condition_met("state", "loop")]),
         [
             ["add_node", "ls", "LoopState", {
                 "i": _term_arg(Lit(0)),
@@ -668,7 +674,7 @@ def _impl_seed_pps_decode_rules(s):
 
 def seed_pps_encode_rules(s):
     """Alias for seed_pps_decode_rules — both call paths install the
-    full 18-rule field-grammar set in one shot via the Rust runner.
+    full 20-rule field-grammar set in one shot via the Rust runner.
     Kept as a separate name only for test readability."""
     return seed_pps_decode_rules(s)
 
@@ -781,7 +787,7 @@ def _impl_seed_pps_encode_rules(s):
         Eq(Attr(Var("loop"), "count_name"), Lit(None)))
     rules.append(_add_rule(s, "encode_loop_init", enc_loop_init_match,
         And([enc_is_loop, enc_count_name_match, enc_has_count_name,
-             enc_no_active]),
+             enc_no_active, _condition_met("dstate", "loop")]),
         [
             ["add_node", "ls", "LoopState", {
                 "i": _term_arg(Lit(0)),
@@ -796,6 +802,7 @@ def _impl_seed_pps_encode_rules(s):
 
     # Fixed-count encode init — mirror of decode's literal init.
     enc_loop_init_literal_match = [
+        ["estate", "source", "dstate"],
         ["estate", "current", "loop"],
         ["estate", "buffer", "buf"],
     ]
@@ -803,7 +810,8 @@ def _impl_seed_pps_encode_rules(s):
         Eq(Attr(Var("loop"), "count_literal"), Lit(None)))
     rules.append(_add_rule(s, "encode_loop_init_literal",
                             enc_loop_init_literal_match,
-        And([enc_is_loop, enc_has_count_literal, enc_no_active]),
+        And([enc_is_loop, enc_has_count_literal, enc_no_active,
+             _condition_met("dstate", "loop")]),
         [
             ["add_node", "ls", "LoopState", {
                 "i": _term_arg(Lit(0)),
@@ -2282,6 +2290,47 @@ def test_loop_round_trip_via_encode():
                   for v in s2._inner.neighbours(ns, "decoded")
                   if "index" not in s2._inner.node(v)["attrs"]}
     assert re_scalars == {"num_tile_columns_minus1": 2, "trailer": 1}
+
+
+def test_native_grammar_matches_both_rule_constructors():
+    rules = []
+    recorder = SimpleNamespace(_inner=SimpleNamespace(add_rule=rules.append))
+    _impl_seed_pps_decode_rules(recorder)
+    _impl_seed_pps_encode_rules(recorder)
+    path = Path(__file__).resolve().parents[1] / "runners/dsl/src/codec_field_grammar_rules.json"
+    assert json.loads(path.read_text()) == rules
+    assert Substrate()._inner.install_field_grammar_rules() == len(rules)
+
+
+@pytest.mark.parametrize("count", [{"count_name": "n"}, {"count_literal": 2}])
+@pytest.mark.parametrize("enabled", [0, 1])
+def test_conditional_loop_consumes_only_its_own_bits(count, enabled):
+    s = Substrate()
+    seed_codec_vocabulary(s)
+    head = seed_field_grammar(s, [
+        ("u", "n", 2),
+        ("u", "enabled", 1),
+        ("loop", "item", {**count, "body_kind": "u", "body_nbits": 1,
+                          "conditions": [("enabled", 1), ("n", 2)]}),
+        ("u", "tail", 3),
+    ])
+    seed_pps_decode_rules(s)
+    # n=2, enable bit, optional 10, then tail=101, padded with zeros.
+    data = bytes([0b10110101 if enabled else 0b10010100])
+    native = s._inner
+    decoded = native.add_node("DecodeState", {"bp": 0})
+    encoded = native.add_node("EncodeState", {"bp": 0})
+    for state, initial in ((decoded, data), (encoded, b"")):
+        buf = native.add_node("Buffer", {"bytes": initial})
+        native.add_edge(state, "current", head)
+        native.add_edge(state, "buffer", buf)
+        if state == encoded:
+            native.add_edge(state, "source", decoded)
+        native.run_rules(max_steps=100)
+        assert native.node(state)["attrs"]["bp"] == 6 + 2 * enabled
+        assert not native.neighbours(state, "loop_state")
+    assert _collect_loop_values(s, decoded, "item") == ([(0, 1), (1, 0)] if enabled else [])
+    assert bytes(native.node(buf)["attrs"]["bytes"]) == data
 
 
 def test_loop_fixed_count_literal():

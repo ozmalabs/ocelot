@@ -106,6 +106,9 @@ _NATIVE_REL = os.path.join("substrate_rs", "_native.abi3.so")
 _ENGINE_REL = os.path.join("runners", "dsl", "python", _NATIVE_REL)
 _RUST_SRC_REL = os.path.join("runners", "dsl", "src")
 _CARGO_REL = os.path.join("runners", "dsl", "Cargo.toml")
+# include_str! embeds the codec grammar and the GPU shader in Rust builds.
+# A data-only edit must invalidate an old binary just like editing a module.
+_ENGINE_SOURCE_SUFFIXES = (".rs", ".json", ".wgsl")
 # The BUILD RECORD sits beside the artifact: the content of the Rust source
 # the artifact was built from. `build_is_stale` reads it; nothing else may.
 _BUILD_RECORD_REL = os.path.join("runners", "dsl", "python", "substrate_rs",
@@ -246,9 +249,9 @@ def assert_measuring_engine(tree: str = THIS_TREE) -> dict:
     if p["stale_rust"]:
         raise EngineProvenanceError(
             "REFUSING TO MEASURE — " + provenance_line(tree) + "\n"
-            f"  {len(p['stale_rust'])} .rs file(s) are NEWER than the binary: "
+            f"  {len(p['stale_rust'])} build input(s) differ from the recorded binary sources: "
             f"{p['stale_rust'][:5]}\n"
-            "  Edited Rust, forgot to rebuild:  bash scripts/engine_build.sh")
+            "  Rebuild with bash scripts/engine_build.sh")
     return p
 
 
@@ -334,7 +337,7 @@ def tree_of_native(native_path: str) -> str | None:
 
 
 def rust_source_fingerprint(tree: str = THIS_TREE) -> str | None:
-    """Content hash of a tree's Rust source — `runners/dsl/src/**/*.rs`
+    """Content hash of Rust modules and embedded data in `runners/dsl/src`
     plus `Cargo.toml`. THE identity a binary must match to be correct for
     this tree.
 
@@ -350,7 +353,7 @@ def rust_source_fingerprint(tree: str = THIS_TREE) -> str | None:
     for dirpath, dirnames, filenames in os.walk(src):
         dirnames.sort()
         for name in sorted(filenames):
-            if name.endswith(".rs"):
+            if name.endswith(_ENGINE_SOURCE_SUFFIXES):
                 files.append(os.path.join(dirpath, name))
     for path in sorted(files):
         h.update(os.path.relpath(path, tree).encode())
@@ -363,7 +366,7 @@ def rust_source_fingerprint(tree: str = THIS_TREE) -> str | None:
 
 
 def rust_source_hashes(tree: str = THIS_TREE) -> dict:
-    """`{repo-relative path: sha256}` for every `.rs` under
+    """`{repo-relative path: sha256}` for all source inputs under
     `runners/dsl/src` plus `runners/dsl/Cargo.toml`.
 
     The per-file form of `rust_source_fingerprint` — same content, kept
@@ -374,7 +377,7 @@ def rust_source_hashes(tree: str = THIS_TREE) -> dict:
     for dirpath, dirnames, filenames in os.walk(src):
         dirnames.sort()
         for name in sorted(filenames):
-            if not name.endswith(".rs"):
+            if not name.endswith(_ENGINE_SOURCE_SUFFIXES):
                 continue
             path = os.path.join(dirpath, name)
             out[os.path.relpath(path, tree)] = sha256_of(path)
@@ -491,7 +494,7 @@ def build_is_stale(tree: str) -> list[str]:
         # Which source it came from is UNKNOWN, and unknown is not stale.
         return []
     return sorted(p for p in dirty
-                  if p.endswith(".rs") or p.endswith("Cargo.toml"))
+                  if p.endswith(_ENGINE_SOURCE_SUFFIXES) or p.endswith("Cargo.toml"))
 
 
 def sha256_of(path: str) -> str:
@@ -619,7 +622,7 @@ def provenance_line(tree: str = THIS_TREE) -> str:
     elif p["source_match"] == "unknown":
         notes.append("** UNVERIFIABLE — engine is not a tree build **")
     if p["stale_rust"]:
-        notes.append(f"** STALE — {len(p['stale_rust'])} .rs newer than the binary **")
+        notes.append(f"** STALE — {len(p['stale_rust'])} changed build input(s) **")
     suffix = ("  " + "  ".join(notes)) if notes else ""
     return f"engine {p['short']} @ {p['native_path']}{suffix}"
 

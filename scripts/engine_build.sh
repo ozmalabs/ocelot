@@ -2,7 +2,7 @@
 # BUILD THIS TREE'S ENGINE — the ONLY sanctioned way to install a
 # `substrate_rs` engine (PROTOCOL §10/§11).
 #
-# Run this in any tree that CHANGES `runners/dsl/src/*.rs` or `Cargo.toml`.
+# Run this in any tree that CHANGES Rust or embedded inputs in `runners/dsl/src` or `Cargo.toml`.
 # `tests/test_engine_provenance_migrated.py` will refuse to let you measure
 # without it: a tree whose Rust source diverges from the engine it loads is
 # attributing numbers to source that did not produce them.
