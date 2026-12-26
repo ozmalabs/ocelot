@@ -135,13 +135,18 @@ def _publish_session(world, destination: Path, root: Path):
 
 
 def _repair(args, sources, agent=None):
-    run = agent.repair_code_change if agent is not None else repair
+    def run(**kwargs):
+        if args.clarify is not None:
+            return agent.clarify_code_repair(args.clarify, sources, detail=args.detail, **kwargs)
+        request = agent.repair_code_change if agent is not None else repair
+        return request(args.ticket, sources, **kwargs)
+
     if not args.repair_test:
-        return run(args.ticket, sources)
+        return run()
     from domains.repository_checks import unittest_checks
 
     with unittest_checks(sources, args.repair_test) as checks:
-        return run(args.ticket, sources, checks=checks, budget=args.trial_budget or 32)
+        return run(checks=checks, budget=args.trial_budget or 32)
 
 
 def _session_preview(args, instructions):
@@ -261,6 +266,7 @@ def main(argv=None):
     parser.add_argument("--revision", help="HEAD or a commit ID for repository searches (default HEAD)")
     parser.add_argument("--repair", action="store_true",
                         help="preview one Python repair from the requested ticket")
+    parser.add_argument("--detail", help="add evidence to a saved unanswered ticket with --repair --clarify")
     parser.add_argument("--repair-test", action="append", metavar="MODULE.CLASS.METHOD",
                         help="run this trusted unittest on disposable snapshots (repeatable, Linux only)")
     parser.add_argument("--trial-budget", type=int, help="maximum candidate checks, including confirmation (2–256)")
@@ -280,10 +286,14 @@ def main(argv=None):
     search = args.ticket is not None or args.clarify is not None
     session = args.load_session or args.save_session
     guided = args.instruction or args.instructions_file or args.plan
-    if args.repair and (args.ticket is None or guided or args.lesson):
-        parser.error("--repair requires --ticket without instructions or lessons")
+    if args.repair and (not search or guided or args.lesson or args.prepend):
+        parser.error("--repair needs --ticket or --clarify without instructions, lessons or --prepend")
+    if args.detail is not None and (not args.repair or args.clarify is None or not args.detail.strip()):
+        parser.error("--detail needs --repair --clarify and nonempty evidence")
+    if args.repair and args.clarify is not None and not (args.detail or args.repair_test):
+        parser.error("clarifying a repair needs --detail or --repair-test")
     if args.repair_test and not args.repair:
-        parser.error("test execution needs --repair and --ticket")
+        parser.error("test execution needs --repair")
     if args.trial_budget is not None and (not args.repair_test or not 2 <= args.trial_budget <= 256):
         parser.error("--trial-budget needs --repair-test and a value from 2 to 256")
     if (args.prepare or args.apply) and (search or session):
@@ -303,7 +313,7 @@ def main(argv=None):
     elif args.replay is not None:
         if not args.files or guided or args.lesson:
             parser.error("supply --file for replay, without new instructions or lessons")
-    elif args.ticket is None and (not guided or (not args.files and not search)):
+    elif args.ticket is None and not args.repair and (not guided or (not args.files and not search)):
         parser.error("supply instructions with --file or --clarify, or use --ticket")
     if (args.prepare or args.apply) and len(args.files) != 1:
         parser.error("prepare or apply exactly one file per reviewed transaction")

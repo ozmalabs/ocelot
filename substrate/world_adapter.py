@@ -9195,6 +9195,29 @@ class WorldAdapter:
         result.update(repository_coding.attach(self, result, ticket))
         return result
 
+    def clarify_code_repair(self, request_id, sources, *, detail=None, checks=None, budget=32):
+        """Reopen an unanswered ticket with new evidence on the same sources."""
+        from domains import repository_coding
+        from domains.repository_checks import corpus_id
+
+        request, prior = repository_coding.read_clarification(self, request_id)
+        if prior["guidance"]:
+            raise ValueError("use clarify_code_change to answer an explicit plan")
+        if detail is not None and (not isinstance(detail, str) or not detail.strip()):
+            raise ValueError("supply a nonempty detail for the ticket")
+        if detail is None and checks is None:
+            raise ValueError("supply additional detail or a trusted check")
+        # Verify before the first probe. A new request may use the same
+        # ticket, but it cannot borrow an observation from the old run.
+        sources = dict(sources)
+        if corpus_id(sources) != prior["corpus_sha256"]:
+            raise ValueError("search corpus changed. Start a new ticket for this snapshot")
+        ticket = prior["ticket"] if detail is None else prior["ticket"] + "\n" + detail
+        result = self.repair_code_change(ticket, sources, checks=checks, budget=budget)
+        self.inner.add_edge_unchecked(NodeID(result["request_id"]), "clarifies", request)
+        result["clarifies"] = int(request.value)
+        return result
+
     def replay_code_change(self, request_id, sources):
         """Preview a prior complete plan on fresh, explicitly supplied sources.
 

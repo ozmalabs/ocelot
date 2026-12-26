@@ -75,12 +75,7 @@ def test_real_checks_are_exact_and_the_parent_is_immutable(monkeypatch):
                    for n in result["native_graph"]["nodes"])
 
 
-@native
-@guest
-def test_cli_uses_commit_only_and_evidence_can_be_reviewed(tmp_path, capsys):
-    from substrate.world_adapter import WorldAdapter
-
-    repo, session = tmp_path / "source", tmp_path / "answer.session"
+def committed_inputs(repo):
     repo.mkdir()
     for path, text in INPUTS.items():
         (repo / path).write_text(text)
@@ -89,6 +84,15 @@ def test_cli_uses_commit_only_and_evidence_can_be_reviewed(tmp_path, capsys):
                      "-c", "commit.gpgsign=false", "commit", "-qm", "parent"]):
         subprocess.run(["git", "-C", repo, *command], check=True)
     (repo / "checks.py").write_text("raise AssertionError('uncommitted')\n")
+
+
+@native
+@guest
+def test_cli_uses_commit_only_and_evidence_can_be_reviewed(tmp_path, capsys):
+    from substrate.world_adapter import WorldAdapter
+
+    repo, session = tmp_path / "source", tmp_path / "answer.session"
+    committed_inputs(repo)
     args = ["--root", str(repo), "--json", "--ticket", TICKET, "--repair", "--save-session", str(session),
             "--explain", "--trial-budget", "3"]
     for method in CHECKS:
@@ -117,6 +121,58 @@ def test_cli_uses_commit_only_and_evidence_can_be_reviewed(tmp_path, capsys):
                        "passed": ["old", "new"], "failed": []},
         )
         assert report["status"] == "improved" and report["fixed"] == ["new"]
+
+
+@native
+@guest
+def test_supply_tests_after_a_saved_refusal_and_keep_the_original_session(tmp_path, capsys):
+    from substrate.world_adapter import WorldAdapter
+
+    repo = tmp_path / "source"
+    committed_inputs(repo)
+    base = ["--root", str(repo), "--json", "--repair"]
+    old, new = tmp_path / "question", tmp_path / "reply"
+    assert cli.main([*base, "--ticket", TICKET, "--save-session", str(old)]) == 2
+    original = old.read_bytes()
+    first = json.loads(capsys.readouterr().out)
+    assert first["status"] == "needs_clarification" and first["trials"] == 0
+    reply = [*base, "--load-session", str(old), "--clarify", str(first["request_id"])]
+    assert cli.main([*reply, "--detail", "Replace `points < minimum` with `points > minimum`."]) == 0
+    unchecked = json.loads(capsys.readouterr().out)
+    assert unchecked["public_checks"] == "unmeasured" and unchecked["clarifies"] == first["request_id"]
+    args = [*reply, "--save-session", str(new)]
+    for method in CHECKS:
+        args.extend(["--repair-test", method])
+    assert cli.main(args) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["public_checks"] == "improved_twice" and result["patch"] == unchecked["patch"]
+    assert old.read_bytes() == original
+    with closing(WorldAdapter.load(new)) as restored:
+        from substrate_rs import NodeID
+        assert restored.inner.has_edge(NodeID(result["request_id"]), "clarifies", NodeID(first["request_id"]))
+        assert len(list(restored.s.nodes("CodeRepairObservation"))) == 4
+        with pytest.raises(ValueError, match="needs clarification"):
+            restored.clarify_code_repair(result["request_id"], INPUTS, detail="one more change")
+        with pytest.raises(ValueError, match="changed"):
+            restored.clarify_code_repair(first["request_id"], {**INPUTS, "score.py": SOURCE + "\n"}, checks=object())
+        with pytest.raises(ValueError, match="additional"):
+            restored.clarify_code_repair(first["request_id"], INPUTS)
+
+
+@native
+def test_repair_detail_can_answer_a_search_but_cannot_replace_an_explicit_plan():
+    from substrate.world_adapter import WorldAdapter
+
+    detail = "Replace `points < minimum` with `points > minimum`."
+    with closing(WorldAdapter(seeds=())) as agent:
+        search = agent.discover_code_change(TICKET, INPUTS)
+        changed = agent.clarify_code_repair(search["request_id"], INPUTS, detail=detail)
+        assert changed["clarifies"] == search["request_id"]
+        assert changed["status"] == "proposed" and changed["public_checks"] == "unmeasured"
+        guided = agent.discover_code_change(TICKET, INPUTS, instructions="In missing.py\nApply rule in permitted.")
+        assert guided["status"] == "needs_clarification"
+        with pytest.raises(ValueError, match="explicit plan"):
+            agent.clarify_code_repair(guided["request_id"], INPUTS, detail=detail)
 
 
 @native
@@ -156,6 +212,10 @@ def test_bad_check_selection_fails_before_running(tests):
     ["--ticket", TICKET, "--repair-test", CHECKS[0]],
     ["--repair", "--ticket", TICKET, "--repair-test", CHECKS[0], "--trial-budget", "257"],
     ["--repair", "--ticket", TICKET, "--prepare"],
+    ["--repair", "--ticket", TICKET, "--detail", "new"],
+    ["--clarify", "1", "--repair", "--load-session", "any"],
+    ["--clarify", "1", "--repair", "--detail", " ", "--load-session", "any"],
+    ["--clarify", "1", "--repair", "--detail", "abc", "--load-session", "any", "--prepend"],
 ])
 def test_cli_rejects_unrelated_modes(args):
     with pytest.raises(SystemExit) as e:

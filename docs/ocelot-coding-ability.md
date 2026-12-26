@@ -98,6 +98,83 @@ terms and remains in the evidence. Check the proposed change against the
 entire ticket. Ticket mode is preview only. Use the explicit file interface
 for a reviewed write against current bytes.
 
+### Repair a Python expression
+
+Use `--repair` for one Python change on committed source. A concrete
+instruction, a unique before/after pair, a small set of integer assertions
+or a recognizable failure can identify a site. The ticket limit here is
+64 KiB. Without a check the editor reads text and labels any proposed
+patch `unmeasured`. It never runs a command from the ticket.
+
+This example creates an isolated Git repository. After the build above,
+try both requests from the Ocelot root.
+
+```bash
+lab=$(mktemp -d)
+git init -q "$lab"
+printf 'def eligible(total, limit):\n    return total < limit\n' > "$lab/orders.py"
+cat > "$lab/checks.py" <<'PY'
+import unittest
+from orders import eligible
+
+
+class Limit(unittest.TestCase):
+    def test_boundary(self):
+        self.assertTrue(eligible(8, 8))
+
+    def test_below(self):
+        self.assertTrue(eligible(7, 8))
+
+    def test_above(self):
+        self.assertFalse(eligible(9, 8))
+PY
+git -C "$lab" add orders.py checks.py
+git -C "$lab" -c user.name=Example -c user.email=example@example.invalid \
+    -c commit.gpgsign=false commit -qm "Reproduce the order boundary failure"
+python scripts/ocelot_code.py --root "$lab" --repair --explain \
+  --ticket 'In eligible(), make the upper limit inclusive.'
+python scripts/ocelot_code.py --root "$lab" --repair --explain \
+  --ticket 'The order threshold rejects a permitted amount.' \
+  --repair-test checks.Limit.test_boundary \
+  --repair-test checks.Limit.test_below \
+  --repair-test checks.Limit.test_above
+```
+
+Both commands should suggest `total <= limit` and leave the source intact.
+The second uses the checks to rule out a change that breaks an existing
+case. `--explain` shows the trial order and named regressions on stderr.
+A candidate must fix at least one public failure, preserve passing checks
+and repeat its result. The search tests equally ranked candidates and
+challenges a success at another plausible site when available. A conflict,
+incomplete evidence or an exhausted budget can lead to clarification.
+`improved_twice` can still leave failures. Review the diff and use additional
+checks before adopting a change.
+
+* Use `--repair-test` only with **trusted** local Python code and tests.
+  It requires Linux with bubblewrap and unprivileged namespaces, plus
+  `/usr/bin/python3`. It runs the exact `unittest` methods in fresh processes
+  with no network, a read-only copy of the supplied Python files and at most
+  one edited file overlaid. The standard runner uses the standard library
+  without site packages or project data files. The Django study uses a
+  [separate observer](../evaluation/repository_coding/repair/README.md).
+* Select one failing method and passing boundary cases. Supply 1–128
+  distinct method IDs. `--trial-budget` defaults to 32 and accepts 2–256.
+  The baseline is extra. Challenges and confirmation cost trials. Neither
+  test files nor the selected check modules can be edited in the run.
+  A skipped method cannot establish a pass.
+* If Ocelot asks for clarification, preserve the original request with
+  `--save-session` on that first command. With the same committed files,
+  use `--load-session "$saved" --clarify "$id" --repair` and add
+  `--detail 'In eligible(), make the upper limit inclusive.'` or supply the
+  `--repair-test` options. The new request links to the old one. It starts
+  with a fresh baseline if tests are supplied. An existing explicit plan
+  uses [the instruction path](#answer-a-saved-question) instead.
+* The corresponding methods on `WorldAdapter` are `repair_code_change`
+  and `clarify_code_repair`. Pass a caller-owned observer with `checks=`.
+  Checkpoints save the decision and trial evidence. They confer no
+  permission to rerun checks, write files or replay a repair as a lesson.
+  Use `record_code_checks` for independently measured outcomes.
+
 ### Search from a running agent
 
 After building the editor, run this from the repository root with
