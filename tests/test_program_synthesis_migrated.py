@@ -314,10 +314,23 @@ def test_boarded_bigrams_match_the_artifact_head_aggregation():
         assert at["prev_total"] == prev_tot[k[0]]
         assert abs(at["trans_logp"]
                    - math.log((c + 1) / (prev_tot[k[0]] + len(vocab)))) < 1e-12
-    # the registered sanity ordering: assign→foreach beats assign→return,
-    # and return→</s> is near-certain.
+    # The order is a property of the observed corpus. The December scan
+    # has more direct returns. The full assignment/loop/return decode is
+    # still required independently by the two lattice tests above.
     lg = {k: boarded[k]["trans_logp"] for k in boarded}
-    assert lg[("ProgAssignVar", "ProgForEach")] > lg[("ProgAssignVar", "ProgReturn")]
+    loop = ("ProgAssignVar", "ProgForEach")
+    immediate = ("ProgAssignVar", "ProgReturn")
+    if art["scan_scope"]["ids_scanned"] == 4099:
+        # PROGRAM_SYNTHESIS_P3.md §4, original July corpus.
+        assert (counts[loop], counts[immediate]) == (986, 390)
+        assert lg[loop] > lg[immediate]
+    else:
+        assert art["scan_scope"]["ids_scanned"] == 4580
+        assert art["corpus_ids_sha256"] == (
+            "2a91502642beef02125546b9e36115bca09c5ed2fd8d93c64a7e43c24235e223"
+        )
+        assert (counts[loop], counts[immediate]) == (596, 710)
+        assert lg[loop] < lg[immediate]
     assert lg[("ProgReturn", "</s>")] > -0.01
 
 

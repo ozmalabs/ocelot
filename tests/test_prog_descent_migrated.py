@@ -48,6 +48,7 @@ for _p in (ROOT, os.path.join(ROOT, "runners", "dsl", "python"),
 import substrate_rs as srs  # noqa: E402
 
 from domains import prog_synthesis as psy  # noqa: E402
+from scripts.prog_synthesis_battery import postfix_controls  # noqa: E402
 
 
 def _term_live(term, env) -> bool:
@@ -73,13 +74,10 @@ if not _term_live({"type": "ShapeDecode", "goal": {"type": "Var", "name": "g"},
 
 _TASKS_PATH = os.path.join(ROOT, "tests", "fixtures",
                            "prog_synthesis_battery", "tasks.json")
-_ARTIFACT_PATH = os.path.join(ROOT, "results", "prog_synthesis_battery.json")
 
 with open(_TASKS_PATH) as _f:
     _TASKS = {t["id"]: t for t in json.load(_f)["tasks"]}
-with open(_ARTIFACT_PATH) as _f:
-    _ART = json.load(_f)
-_FROZEN = {r["task_id"]: r for r in _ART["arms"]["main_postfix"]["rows"]}
+_FROZEN = postfix_controls()
 
 
 def boot():
