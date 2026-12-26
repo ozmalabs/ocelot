@@ -216,3 +216,44 @@ def test_adoption_rechecks_the_protected_closure_on_a_stale_graph(empty):
     empty.s.add_node("SeedSummary", {"seed_id": "program_synthesis", "skippable": 1.0})
     denied, reason = rf._rule_denylisted(empty.s, "example")
     assert denied and "non-skippable" in reason
+
+
+def test_rule_lookups_match_exact_active_bodies_and_keep_slots_on_restart(empty, tmp_path):
+    from substrate.seed_installation import active_rule_slots, rule_names
+
+    for name in ("similar", "same", "same_variant", "same", "same"):
+        empty.inner.add_rule({
+            "name": name, "match": [["a", "contains", "b"]],
+            "where": {"type": "Lit", "value": True},
+            "effects": [["set_attr", "a", "out", name]]})
+    assert empty.inner.remove_rule(1)
+    path = tmp_path / "rules.json"
+    empty.save(str(path))
+    restored = WorldAdapter.load(str(path))
+    try:
+        for agent in (empty, restored):
+            native = agent.inner
+            before = native.export_rules()
+            assert rule_names(native) == [r["name"] for r in before]
+            assert active_rule_slots(native, ["missing"]) == []
+            assert active_rule_slots(native, ["same", "same"]) == [
+                [slot, before[slot]] for slot in (3, 4)]
+            assert native.export_rules() == before
+    finally:
+        restored.close()
+
+
+def test_repeated_language_install_probes_do_not_export_the_store(empty, monkeypatch):
+    from domains import actor_goals, meaning_inference, media_analysis
+
+    def forbidden():
+        pytest.fail("a name lookup exported the entire rule store")
+
+    monkeypatch.setattr(empty.inner, "export_rules", forbidden)
+    for _ in range(2):
+        media_analysis.ensure_media_analysis_seed(empty)
+        meaning_inference.ensure_meaning_inference_seed(empty)
+        actor_goals.ensure_actor_goals_seed(empty)
+    names = Counter(empty.inner.rule_names())
+    assert names["mint_actor_goal"] == names["infer_sense_mint"] == 1
+    assert names["mint_agent_deletion"] == 1

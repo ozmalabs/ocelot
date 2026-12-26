@@ -40,6 +40,7 @@ import os
 import re
 from typing import Any, Optional
 
+from substrate.seed_installation import active_rule_slots, rule_names
 from domains import elevator as _elev
 from domains import epistemic_access as _ea
 
@@ -2689,10 +2690,10 @@ def _rule_seed_map(sub) -> dict:
     from substrate.seed_installation import rule_slot_owners
     from substrate.seed_loader import manifest_for
 
-    rules = getattr(sub, "_inner", sub).rule_costs()
-    counts = Counter(row[0] for row in rules)
-    out = {rules[i][0]: sid for i, sid in rule_slot_owners(sub, rules).items()
-           if counts[rules[i][0]] == 1}
+    rules = rule_names(getattr(sub, "_inner", sub))
+    counts = Counter(rules)
+    out = {rules[i]: sid for i, sid in rule_slot_owners(sub, rules).items()
+           if counts[rules[i]] == 1}
     legacy = {}
     for node in sub.nodes("SeedSummary"):
         attrs = sub.node(node)["attrs"]
@@ -7538,7 +7539,7 @@ def _ensure_graph_composer_seed(sub, native, ag_node, seed_id: str) -> None:
     names = [str(row["id"]) for row in rule_rows]
     if not rule_rows or len(names) != len(set(names)):
         raise ValueError(f"{seed_id}: expected uniquely named graph-authored composer Rules")
-    exported = [row for row in native.export_rules() if isinstance(row, dict)]
+    exported = [row for _, row in active_rule_slots(native, names)]
     for rule_attrs in rule_rows:
         rule_name = str(rule_attrs["id"])
         effects = rule_attrs.get("effect", rule_attrs.get("effects"))
@@ -7618,18 +7619,18 @@ def _ground_via_graph_meta(agent, seed_id: str, trigger_edge: str, tag: str,
     except Exception:
         return None
     try:
-        exported = [r for r in native.export_rules() if isinstance(r, dict)]
+        slots = active_rule_slots(native, expected_names)
     except Exception:
         return None
-    by_name = {r.get("name"): r for r in exported}
-    if not all(n in by_name for n in expected_names):
+    by_name = {r.get("name"): r for _, r in slots}
+    if len(by_name) != len(slots) or not all(n in by_name for n in expected_names):
         return None
     try:
         sub.set_attr(cr, "served_by", "graph")
     except Exception:
         pass
     ordered = [_decode_surface_wire(by_name[n]) for n in expected_names]
-    idxs = [i for i, r in enumerate(exported) if r.get("name") in expected_names]
+    idxs = [slot for slot, _ in slots]
     return {"rules": ordered, "rule_idx": idxs, "compose_request": cr}
 
 

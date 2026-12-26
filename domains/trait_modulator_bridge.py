@@ -191,6 +191,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from substrate.seed_installation import rule_names
 import domains.disposition as disp
 
 # --------------------------------------------------------------------------- #
@@ -328,7 +329,7 @@ def _ensure_modulator_seeds(native, agent_node=None) -> bool:
         return False
     try:
         from substrate.seed_loader import manifest_for
-        names = {row.get("name") for row in native.export_rules()}
+        names = set(rule_names(native))
         if "drive_urge" not in names:
             native.load_seed_manifest(manifest_for("drives"), None)
         if "mod_valence" not in names:
@@ -338,7 +339,7 @@ def _ensure_modulator_seeds(native, agent_node=None) -> bool:
     # affective_state_core (leading-drive selector + affect projection): OPTIONAL,
     # agent-scoped. Load it only with an Agent root; never fatal.
     try:
-        names = {row.get("name") for row in native.export_rules()}
+        names = set(rule_names(native))
         if agent_node is not None and \
                 "psi_select_initial_leading_drive" not in names:
             from substrate.seed_loader import manifest_for

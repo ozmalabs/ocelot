@@ -146,7 +146,7 @@ def _install(s, agent, requested):
             if s.node(node)["attrs"]["install_mode"] == "slice":
                 raise ValueError(f"partial content for {sid!r} requires profile loading")
             if rules is None:
-                rules = [row[0] for row in s._inner.rule_costs()]
+                rules = s._inner.rule_names()
             # Encyclopedic loads materialize concepts outside the native loader.
             if s.node(node)["attrs"]["install_mode"] == "full":
                 native = dict(native, nodes=data.get("nodes", []))

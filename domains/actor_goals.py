@@ -160,6 +160,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from substrate.seed_installation import rule_names
 from domains import reading_collapse as rc
 
 _SEED_ID = "actor_goals"
@@ -201,7 +202,7 @@ def ensure_actor_goals_seed(agent) -> None:
     the agent root. Mechanical seed I/O, not a decision."""
     sub, native, ag_node = _resolve(agent)
     try:
-        names = {r.get("name") for r in native.export_rules()}
+        names = set(rule_names(native))
     except Exception:
         names = set()
     if ("mint_actor_goal" not in names or "mint_actor_goal_recipient" not in names
@@ -481,7 +482,7 @@ def _author_layer_rule(agent, *, method_name: str, rule_name: str,
     if ag_node is None:
         return False
     try:
-        names = {r.get("name") for r in native.export_rules()}
+        names = set(rule_names(native))
     except Exception:
         names = set()
     if rule_name in names:
@@ -1416,7 +1417,7 @@ def ensure_structural_forcing_rules(agent) -> dict:
     Returns a small report naming the capability rung."""
     sub, native, ag_node = _resolve(agent)
     try:
-        names = {r.get("name") for r in native.export_rules()}
+        names = set(rule_names(native))
     except Exception:
         names = set()
     installed = []
@@ -1594,7 +1595,7 @@ def ensure_epistemic_combine_rule(agent) -> dict:
         anchor = sub.add_node("EpistemicAssessmentAnchor", {"present": 1.0})
         native.add_edge_unchecked(ag_node, "has_epistemic_anchor", anchor)
     try:
-        names = {r.get("name") for r in native.export_rules()}
+        names = set(rule_names(native))
     except Exception:
         names = set()
     installed = False
@@ -1837,7 +1838,7 @@ def ensure_class_baseline_apply_rule(agent) -> dict:
     sub, native, ag_node = _resolve(agent)
     ensure_class_baseline_codebook(agent)
     try:
-        names = {r.get("name") for r in native.export_rules()}
+        names = set(rule_names(native))
     except Exception:
         names = set()
     installed = False

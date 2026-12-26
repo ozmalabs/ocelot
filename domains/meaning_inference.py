@@ -72,6 +72,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from substrate.seed_installation import rule_names
 from domains import reading_review as rr
 from domains import reflective_faculty as rf
 
@@ -129,7 +130,7 @@ def ensure_meaning_inference_seed(agent) -> None:
     reconcile-wire every held `SelectionalClassPair` (seeded or taught since)
     to the agent root. The rule-install is guarded on the 'infer_sense_mint'
     rule name already being present in the live rule set — the same
-    `export_rules()`-by-name probe `world_adapter._ensure_comprehension_seeds`
+    rule-name probe `world_adapter._ensure_comprehension_seeds`
     uses (this seed is rules-only, no Program node to probe) — but the
     reconcile-wire runs every call (cheap, idempotent) so a `teach()`-minted
     SelectionalClassPair becomes visible to the join without a fresh boot.
@@ -137,7 +138,7 @@ def ensure_meaning_inference_seed(agent) -> None:
     sub, native, ag_node = _resolve(agent)
     rr.ensure_review_seed(agent)          # the codebook read_clause needs
     try:
-        names = {r.get("name") for r in native.export_rules()}
+        names = set(rule_names(native))
     except Exception:
         names = set()
     if "infer_sense_mint" not in names:

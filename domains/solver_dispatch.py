@@ -66,6 +66,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from substrate.seed_installation import rule_names
 
 # --------------------------------------------------------------------------- #
 #  Mechanical adapter I/O -- the same idiom every domains/*.py module in this
@@ -282,7 +283,7 @@ def ensure_can_native_engine_loaded(adapter) -> bool:
     they were already present (a pure informational read, not a decision
     anything downstream branches on)."""
     sub, native, ag = _resolve(adapter)
-    already = any(r.get("name") == "can_native_hebbian_mint" for r in native.export_rules())
+    already = "can_native_hebbian_mint" in rule_names(native)
     if already:
         return False
     import json

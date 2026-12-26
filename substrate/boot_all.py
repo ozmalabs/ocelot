@@ -1974,7 +1974,7 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                 attrs = agent.s.node(prior)["attrs"]
                 previous_mode = attrs["install_mode"]
                 if current_rules is None:
-                    current_rules = [row[0] for row in agent.inner.rule_costs()]
+                    current_rules = agent.inner.rule_names()
                 check = d_engine
                 if previous_mode == "slice":
                     previous_ids = json.loads(attrs["installed_nodes"])

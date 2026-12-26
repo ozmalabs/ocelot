@@ -7718,6 +7718,45 @@ impl PySubstrate {
         json_to_pyobj(py, &J::Array(arr))
     }
 
+    /// Names in stable slot order, including inactive slots. Installation
+    /// probes must not resurrect an intentionally removed rule.
+    fn rule_names(&self) -> Vec<String> {
+        let inner = self.inner.lock().expect("substrate mutex poisoned");
+        inner
+            .rules
+            .iter()
+            .map(|rule| inner.interner.resolve(rule.name).to_owned())
+            .collect()
+    }
+
+    /// Read matching active slots and bodies in one snapshot. Preserve
+    /// duplicate names so a caller can refuse ambiguous provenance.
+    fn export_rules_named<'py>(
+        &self,
+        py: Python<'py>,
+        names: Vec<String>,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let inner = self.inner.lock().expect("substrate mutex poisoned");
+        let wanted: std::collections::HashSet<_> = names
+            .iter()
+            .filter_map(|name| inner.interner.lookup(name))
+            .collect();
+        let rows = inner
+            .rules
+            .iter()
+            .enumerate()
+            .filter(|(_, rule)| rule.active && wanted.contains(&rule.name))
+            .map(|(slot, rule)| {
+                J::Array(vec![
+                    J::from(slot),
+                    rule_to_json(rule, &inner.terms, &inner.interner),
+                ])
+            })
+            .collect();
+        drop(inner);
+        json_to_pyobj(py, &J::Array(rows))
+    }
+
     /// Serialise only active rules whose name starts with `prefix`.
     ///
     /// This is the selective counterpart to `export_rules`: callers that need

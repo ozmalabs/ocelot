@@ -60,6 +60,27 @@ def agent_installs(s, agent) -> dict:
     return records
 
 
+def rule_names(native) -> list[str]:
+    """Read installation identity in slot order without serializing rule bodies.
+
+    Tombstones retain their original slots. A disabled rule should not cause
+    a provider to reinstall its whole manifest on the next sentence.
+    """
+    names = getattr(native, "rule_names", None)
+    if callable(names):
+        return names()
+    return [rule.get("name", "") for rule in native.export_rules()]
+
+
+def active_rule_slots(native, names):
+    """Read the live named slots without losing duplicate providers."""
+    export_named = getattr(native, "export_rules_named", None)
+    if callable(export_named):
+        return export_named(list(names))
+    return [(slot, rule) for slot, rule in enumerate(native.export_rules())
+            if rule.get("active", True) and rule.get("name") in names]
+
+
 def rule_slot_owners(s, rules) -> dict:
     """Map dense native slots to their actual provider, even for shared names.
 

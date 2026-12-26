@@ -7652,8 +7652,7 @@ class WorldAdapter:
                      for node in self.s.nodes("Seed")}
         installed.update(self.s.node(node)["attrs"].get("seed_id")
                          for node in self.s.nodes("SeedSummary"))
-        installed_rule_names = {rule.get("name", "")
-                                for rule in self.inner.export_rules()}
+        installed_rule_names = set(self.inner.rule_names())
         evidence = {
             "default_mode_core": bool(self.s.nodes("NetworkModeState")),
             "thinking_budget": bool(self.s.nodes("ThinkingBudget"))
@@ -7934,7 +7933,7 @@ class WorldAdapter:
                 names = {r.get("name") for r in
                          selective_export("cm4a_")}
             else:
-                names = {r.get("name") for r in self.inner.export_rules()}
+                names = set(self.inner.rule_names())
             if "cm4a_no_candidate" not in names:
                 from substrate.seed_loader import manifest_for
                 self.inner.load_seed_manifest(

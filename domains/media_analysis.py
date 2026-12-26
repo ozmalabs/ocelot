@@ -60,6 +60,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from substrate.seed_installation import rule_names
 from domains import reading_collapse as rc
 from domains import reflective_faculty as rf
 
@@ -165,7 +166,7 @@ def ensure_media_analysis_seed(agent) -> None:
     agent root. Mechanical seed I/O, not a decision."""
     sub, native, ag_node = _resolve(agent)
     try:
-        names = {r.get("name") for r in native.export_rules()}
+        names = set(rule_names(native))
     except Exception:
         names = set()
     if ("mint_agent_deletion" not in names or "mint_unsaid_role" not in names
