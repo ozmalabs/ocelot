@@ -1,0 +1,209 @@
+"""Public entry points for the Rust coding engine, including reviewed writes."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+
+import pytest
+
+from domains import repository_coding as coding
+from scripts import ocelot_code as cli
+
+ROOT = Path(__file__).resolve().parents[1]
+TEACH = "Teach charge from `price(item)` to `cost(item)` varying item."
+APPLY = "Apply charge in invoice."
+REQUEST = TEACH + "\n" + APPLY
+SOURCE = "def invoice(order):\n    return price(order)\n"
+EXPECTED = SOURCE.replace("price(", "cost(")
+
+
+@pytest.fixture()
+def native():
+    if not coding._ENGINE.is_file():
+        pytest.skip("build with cargo build --locked --manifest-path runners/coding/Cargo.toml")
+
+
+@pytest.fixture()
+def world(native):
+    from substrate.world_adapter import WorldAdapter
+
+    agent = WorldAdapter(seeds=())
+    try:
+        yield agent
+    finally:
+        agent.close()
+
+
+def test_world_teaches_then_transfers_after_reload(world, tmp_path):
+    sources = {"bill.py": SOURCE + "# private surrounding code\n"}
+    result = world.propose_code_change(REQUEST, sources)
+    assert result["status"] == "proposed"
+    assert result["revisions"][0]["updated"] == EXPECTED + "# private surrounding code\n"
+    assert sources["bill.py"].startswith(SOURCE)
+    lesson, = result["lesson_ids"]
+    assert "private surrounding code" not in json.dumps(result["native_graph"])
+    checkpoint = tmp_path / "coding.save"
+    world.save(checkpoint)
+    restored = type(world).load(checkpoint)
+    try:
+        cmd = "Apply charge in quote."
+        other = {"sales.mjs": "function quote(product) { return price(product); }\n"}
+        assert restored.propose_code_change(cmd, other)["status"] == "needs_clarification"
+        transfer = restored.propose_code_change(cmd, other, lessons=[lesson])
+        assert transfer["status"] == "proposed"
+        assert transfer["revisions"][0]["updated"] == other["sales.mjs"].replace("price", "cost")
+        request = next(n for n in restored.s.nodes("CodeChangeRequest")
+                       if int(n.value) == transfer["request_id"])
+        used, = restored.inner.neighbours(request, "uses_demonstration")
+        assert int(used.value) == lesson
+        assert transfer["lesson_ids"] == [lesson]
+        assert list(restored.s.nodes("CodeDemonstration")) == [used]
+        assert restored.s.node(request)["attrs"]["instructions"] == cmd
+        assert coding.read_lessons(restored, [lesson]) == [(used, TEACH)]
+        assert "price(product)" in other["sales.mjs"]
+        for ids in ([lesson, lesson], [result["request_id"]], ["unknown"], [True]):
+            with pytest.raises(ValueError):
+                restored.propose_code_change(cmd, other, lessons=ids)
+        restored.inner.set_attr(used, "example", TEACH + "\n" + APPLY)
+        with pytest.raises(ValueError, match="unverified"):
+            restored.propose_code_change(cmd, other, lessons=[lesson])
+    finally:
+        restored.close()
+
+
+@pytest.mark.parametrize("text,status", [
+    (EXPECTED, "already_satisfied"),
+    (SOURCE + "\n" + SOURCE, "needs_clarification"),
+    ("def invoice(:", "needs_clarification"),
+])
+def test_only_a_demonstrated_edit_can_be_reused(world, text, status):
+    result = world.propose_code_change(REQUEST, {"test.py": text})
+    assert result["status"] == status
+    assert not result["patch"] and not result["lesson_ids"]
+    seen, = world.s.nodes("CodeDemonstration")
+    with pytest.raises(ValueError, match="unverified"):
+        world.propose_code_change(APPLY, {"test.py": SOURCE}, lessons=[int(seen.value)])
+
+
+def test_multi_file_failure_has_no_partial_release_or_lesson(world):
+    plan = f"{TEACH}\nIn a.py\n{APPLY}\nIn b.rs\nApply charge in missing."
+    inputs = {"a.py": SOURCE, "b.rs": "fn tax(value: u64) -> u64 { price(value) }\n"}
+    result = world.propose_code_change(plan, inputs)
+    assert result["status"] == "needs_clarification"
+    assert "b.rs" in result["reason"]
+    assert not (result["patch"] or result["revisions"] or result["lesson_ids"])
+    assert not list(world.s.nodes("CodeProposal"))
+    assert list(world.s.nodes("CodeClarification"))
+    complete = world.propose_code_change(plan.replace("missing", "tax"), inputs)
+    assert complete["status"] == "proposed"
+    assert [r["updated"] for r in complete["revisions"]] == [
+        EXPECTED, inputs["b.rs"].replace("price", "cost"),
+    ]
+
+
+def test_preview_cli_preserves_bytes_and_never_runs_source(native, tmp_path, capsys):
+    src = "\ufeffraise RuntimeError('do not run')\n" + SOURCE
+    raw = src.replace("\n", "\r\n").encode()
+    path = tmp_path / "bill.py"
+    path.write_bytes(raw)
+    orders = tmp_path / "request.txt"
+    orders.write_text(REQUEST)
+    args = ["--root", str(tmp_path), "--file", "bill.py", "--json"]
+    assert cli.main(args + ["--instructions-file", str(orders)]) == 0
+    result = json.loads(capsys.readouterr().out)
+    revision, = result["revisions"]
+    assert revision["before"] == hashlib.sha256(raw).hexdigest()
+    assert revision["updated"].encode() == raw.replace(b"price(", b"cost(")
+    assert path.read_bytes() == raw
+    assert cli.main(args + ["--instruction", APPLY]) == 2
+    failure = json.loads(capsys.readouterr().out)
+    assert failure["status"] == "needs_clarification" and not failure["patch"]
+    assert path.read_bytes() == raw
+
+
+def test_path_and_input_boundaries(tmp_path):
+    local = tmp_path / "file.py"
+    local.write_text(SOURCE)
+    (tmp_path / "link.py").symlink_to(local)
+    for bad in ("link.py", "./file.py", "../file.py", str(local), ".git/file.py",
+                ".ozagia/file.py", "file.txt", ""):
+        with pytest.raises(ValueError):
+            cli.preview(tmp_path, [bad], REQUEST)
+    with pytest.raises(ValueError):
+        cli.preview(tmp_path, ["file.py", "file.py"], REQUEST)
+    local.write_bytes(b"x" * (cli.MAX_BYTES + 1))
+    with pytest.raises(ValueError):
+        cli.preview(tmp_path, ["file.py"], REQUEST)
+    for invalid in (["x"], {1: ""}, {"a.py": b"wrong type"}):
+        with pytest.raises(TypeError):
+            coding.propose(REQUEST, invalid)
+
+
+def test_engine_failures_are_explicit(tmp_path, monkeypatch):
+    monkeypatch.setattr(coding, "_ENGINE", tmp_path / "absent")
+    with pytest.raises(FileNotFoundError, match="cargo build"):
+        coding.propose(REQUEST, {"bill.py": SOURCE})
+    coding._ENGINE.touch()
+
+    def expired(*args, **kwargs):
+        raise subprocess.TimeoutExpired("test", 60)
+
+    monkeypatch.setattr(subprocess, "run", expired)
+    with pytest.raises(TimeoutError, match="60 seconds"):
+        coding.propose(REQUEST, {"bill.py": SOURCE})
+
+
+@pytest.fixture()
+def ozagia(native, monkeypatch):
+    pytest.importorskip("ozagia")
+    monkeypatch.setenv("OZAGIA_CONFIG", str(ROOT / ".ozagia.toml"))
+    from ozagia.edit.dispatch import apply_edit_script
+
+    return apply_edit_script
+
+
+def test_ozagia_adapter_needs_fresh_preview_and_records_effect(ozagia, tmp_path):
+    path = tmp_path / "bill.py"
+    path.write_text(SOURCE)
+    op = {"op": "instruct_change", "instructions": REQUEST}
+    request = {"file": path.name, "engine": "ocelot_code", "ops": [op]}
+    prepared = ozagia(tmp_path, request)
+    assert not prepared["applied"] and path.read_text() == SOURCE
+    assert prepared["engine"] == "ocelot_code"
+    reviewed = dict(request, base_sha256=prepared["base_sha256"], review=prepared["review"])
+    changed = dict(op, instructions=REQUEST.replace("cost(", "due("))
+    for invalid in (request, dict(reviewed, review="old"), dict(reviewed, ops=[changed])):
+        with pytest.raises(ValueError):
+            ozagia(tmp_path, invalid, write=True)
+        assert path.read_text() == SOURCE
+    with pytest.raises(ValueError, match="reviewed"):
+        cli.edit(tmp_path, reviewed, write=True)
+    applied = ozagia(tmp_path, reviewed, write=True)
+    assert applied["verified"] and applied["applied"] and applied["backup"]
+    assert path.read_text() == EXPECTED
+    assert (tmp_path / applied["backup"]).read_text() == SOURCE
+    assert applied["after"]["sha256"] == applied["observed_sha256"] == prepared["new_sha256"]
+    assert applied["before"]["lines"] == applied["after"]["lines"] == 2
+    with pytest.raises(ValueError):
+        ozagia(tmp_path, reviewed, write=True)
+    assert path.read_text() == EXPECTED
+
+
+def test_cli_review_and_apply(ozagia, tmp_path, capsys):
+    path = tmp_path / "bill.py"
+    path.write_text(SOURCE)
+    args = ["--root", str(tmp_path), "--file", path.name, "--json",
+            "--instruction", TEACH, "--instruction", APPLY]
+    with pytest.raises(SystemExit):
+        cli.main(args + ["--apply"])
+    assert cli.main(args + ["--prepare"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert path.read_text() == SOURCE
+    apply = args + ["--apply", "--base-sha256", result["base_sha256"],
+                    "--review", result["review"]]
+    assert cli.main(apply) == 0
+    assert json.loads(capsys.readouterr().out)["verified"]
+    assert path.read_text() == EXPECTED

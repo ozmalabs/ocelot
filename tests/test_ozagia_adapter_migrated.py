@@ -46,6 +46,7 @@ def test_adapter_loads_and_registers_its_extensions():
     assert len(reg.indexers) == 1
     assert "dev_graph_query" in reg.mcp_tools
     assert "ir" in reg.edit_engines
+    assert "instruct_change" in reg.edit_engines["ocelot_code"][0]
 
 
 def test_seed_manifests_become_seed_and_rule_nodes(tmp_path, monkeypatch):
@@ -100,9 +101,8 @@ def add(a: int, b: int) -> int:
     build_index(tmp_path, out, include_docs="none",
                 include_git=False, include_scripts=False)
     mem = DevMemory(out, tmp_path / "var" / "journal.jsonl")
-    r = mem.edit({
+    script = {
         "file": "domains/foo.py",
-        "apply": True,
         "ops": [{
             "op": "replace_expression_ir",
             "target": "body[3].body[1].value",
@@ -110,8 +110,13 @@ def add(a: int, b: int) -> int:
                      "items": [{"type": "Var", "name": "a"},
                                {"type": "Lit", "value": 1}]},
         }],
-    }, task="ir add one")
+    }
+    preview = mem.edit(script)
+    assert preview["ok"] and not preview["applied"]
+    r = mem.edit({**script, "apply": True, "base_sha256": preview["base_sha256"],
+                  "review": preview["review"]}, task="ir add one")
     assert r["ok"] is True and r["applied"] is True
+    assert r["verified"] and r["observed_sha256"] == preview["new_sha256"]
     assert r["engine"] == "hub_ir"
     assert "return (a + 1)" in (tmp_path / "domains" / "foo.py").read_text()
     entry = mem.journal_recent(1)[0]
@@ -145,7 +150,7 @@ def test_shipped_agent_task_file_is_well_formed():
 
 
 def test_shipped_retrieval_tasks_v2_meet_leakage_and_design_counts() -> None:
-    from ozagia.core.repo_map import SOURCE_DIRS
+    source_dirs = load_project_config(ROOT).map_dirs
     from ozagia.eval.retrieval import (AREAS, STYLES, leakage, load_tasks,
                                        task_set_summary)
     tasks = load_tasks(ROOT / "evaluation" / "repo_map" / "tasks_v2.json", root=ROOT)
@@ -169,7 +174,7 @@ def test_shipped_retrieval_tasks_v2_meet_leakage_and_design_counts() -> None:
         expected = task["expected_files"]
         assert 1 <= len(expected) <= 4, task["id"]
         for rel in expected:
-            assert any(rel.startswith(d + "/") for d in SOURCE_DIRS), rel
+            assert any(rel.startswith(d + "/") for d in source_dirs), rel
             assert (ROOT / rel).is_file(), rel
         evidence = task["evidence"]
         assert evidence, task["id"]

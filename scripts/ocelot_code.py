@@ -1,0 +1,156 @@
+"""Preview a native Ocelot code change. Single-file writes use Ozagia's reviewed dispatcher."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from domains.repository_coding import propose
+
+MAX_BYTES = 4 * 1024**2
+SUFFIXES = (".py", ".rs", ".js", ".mjs", ".cjs", ".yml", ".yaml")
+
+
+def source_path(root: Path, name: str) -> Path:
+    """Only ordinary files named relative to the requested workspace."""
+    if (not name or Path(name).is_absolute() or name != Path(name).as_posix()
+            or any(part.lower() in ("..", ".", ".git", ".ozagia") for part in name.split("/"))
+            or Path(name).suffix not in SUFFIXES):
+        raise ValueError(f"expected a relative source path, got {name!r}")
+    path = root / name
+    if (path.resolve(strict=True) != path or not path.is_file()
+            or path.stat().st_size > MAX_BYTES):
+        raise ValueError(f"expected a regular, unlinked source of at most 4 MiB at {name!r}")
+    return path
+
+
+def preview(root: Path, files: list[str], instructions: str) -> dict:
+    """Read only the named files. Preserve byte-order marks and line endings."""
+    if not 1 <= len(files) <= 16 or len(set(files)) != len(files):
+        raise ValueError("provide between 1 and 16 distinct files")
+    sources = {}
+    remaining = MAX_BYTES
+    for name in files:
+        with source_path(root.resolve(), name).open("rb") as stream:
+            raw = stream.read(remaining + 1)
+        remaining -= len(raw)
+        if remaining < 0:
+            raise ValueError("source snapshots exceed 4 MiB")
+        sources[name] = raw.decode("utf-8")
+    return propose(instructions, sources)
+
+
+def edit(root, script, *, write=False):
+    """Ozagia adapter callback. Only the dispatcher may authorize a write."""
+    from ozagia.edit import txn
+    from ozagia.edit.code_edit import CodeEditError
+    from ozagia.edit.native_graph import owned
+
+    root = Path(root).resolve()
+    file = script["file"]
+    allowed = {"file", "engine", "ops", "base_sha256", "review", "apply", "approvals"}
+    ops = script.get("ops")
+    if (set(script) - allowed or script.get("engine", "ocelot_code") != "ocelot_code"
+            or not isinstance(ops, list) or len(ops) != 1 or not isinstance(ops[0], dict)
+            or set(ops[0]) != {"op", "instructions"} or ops[0]["op"] != "instruct_change"
+            or not isinstance(ops[0]["instructions"], str)):
+        raise CodeEditError("expected one instruct_change operation with instructions")
+    source_path(root, file)
+    if owned(root, file):
+        raise CodeEditError("graph-owned files require Ozagia's native graph editor")
+    src = txn.read_source(root, file, suffixes=SUFFIXES, max_bytes=MAX_BYTES, error_cls=CodeEditError)
+    txn.check_base(src, script.get("base_sha256"), CodeEditError)
+    proposal = propose(ops[0]["instructions"], {file: src.raw.decode("utf-8")})
+    if proposal["status"] == "needs_clarification":
+        raise CodeEditError(proposal["reason"])
+    revision, = proposal["revisions"]
+    text = revision.get("updated", src.raw.decode("utf-8"))
+    body = text.removeprefix("\ufeff") if src.bom else text
+    after = txn.sha256_bytes(txn.encode_text(src, body))
+    if (revision["path"], revision["before"], revision["after"]) != (file, src.sha256, after):
+        raise CodeEditError("coding proposal does not match source bytes")
+    if src.path.suffix == ".py":
+        try:
+            compile(body, file, "exec", dont_inherit=True)
+        except (ValueError, SyntaxError) as exc:
+            raise CodeEditError(f"invalid Python proposal: {exc}") from exc
+    backup = None
+    if write:
+        if txn.reviewed.get() != (file, src.sha256, after, None):
+            raise CodeEditError("apply with a reviewed Ozagia transaction")
+        if after == src.sha256:
+            raise CodeEditError("already satisfied, nothing to write")
+        backup = txn.write_source(root, src, body, error_cls=CodeEditError)
+    return {
+        "ok": True, "status": proposal["status"], "engine": "ocelot_code", "file": file,
+        "base_sha256": src.sha256, "new_sha256": after, "ops": ops,
+        "before": {"lines": len(src.text.splitlines()), "sha256": src.sha256},
+        "after": {"lines": len(body.splitlines()), "sha256": after},
+        "applied": write, "backup": backup, "graph_stale": write,
+        "diff_view": proposal["patch"], "native_graph": proposal["native_graph"],
+    }
+
+
+def reviewed_edit(root, file, instructions, *, base_sha256=None, review=None, apply=False):
+    """Recompute the proposal inside Ozagia, which checks review pins and host policy."""
+    from ozagia.edit.governed import dispatch
+    script = {
+        "engine": "ocelot_code", "file": file,
+        "ops": [{"op": "instruct_change", "instructions": instructions}],
+        "base_sha256": base_sha256, "review": review,
+    }
+    return dispatch(root, script, apply, edit)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument("--file", dest="files", action="append", required=True)
+    instruction = parser.add_mutually_exclusive_group(required=True)
+    instruction.add_argument("--instruction", action="append")
+    instruction.add_argument("--instructions-file", type=Path)
+    parser.add_argument("--json", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--prepare", action="store_true", help="get Ozagia review pins")
+    mode.add_argument("--apply", action="store_true", help="apply one reviewed file")
+    parser.add_argument("--base-sha256")
+    parser.add_argument("--review")
+    args = parser.parse_args(argv)
+    if (args.prepare or args.apply) and len(args.files) != 1:
+        parser.error("prepare or apply exactly one file per reviewed transaction")
+    if args.apply and not (args.base_sha256 and args.review):
+        parser.error("--apply needs --base-sha256 and --review from --prepare")
+    if not args.apply and (args.base_sha256 or args.review):
+        parser.error("review pins only apply to --apply")
+    try:
+        instructions = ("\n".join(args.instruction) if args.instruction
+                        else args.instructions_file.read_text(encoding="utf-8"))
+        if args.prepare or args.apply:
+            result = reviewed_edit(args.root.resolve(), args.files[0], instructions,
+                                   base_sha256=args.base_sha256, review=args.review,
+                                   apply=args.apply)
+        else:
+            result = preview(args.root, args.files, instructions)
+    except ImportError as exc:
+        parser.error(f"install Ozagia for --prepare and --apply ({exc})")
+    except (OSError, ValueError, TimeoutError) as exc:
+        parser.error(str(exc))
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False))
+    elif result["status"] == "needs_clarification":
+        print(result["reason"], file=sys.stderr)
+    else:
+        print(result.get("patch") or result.get("diff_view") or "Already satisfied.", end="\n")
+        if args.prepare:
+            print(f"--base-sha256 {result['base_sha256']} --review {result['review']}")
+        if args.apply:
+            print(f"Backup saved at {result['backup']}")
+    return 2 if result["status"] == "needs_clarification" else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

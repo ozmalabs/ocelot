@@ -9069,6 +9069,21 @@ class WorldAdapter:
         state = _rf.reflect("interlocutor_model", None, self.s)
         return self._surface_self_state(state)
 
+    def propose_code_change(self, instructions, sources, *, lessons=()):
+        """Propose an edit to explicit path-to-text snapshots and retain its graph.
+
+        This is a read-only source interface. The caller owns file access,
+        review, application and any execution of the proposed code. Pass
+        earlier lesson_ids explicitly to reuse their examples in this world.
+        """
+        from domains import repository_coding
+
+        selected = repository_coding.read_lessons(self, lessons)
+        declarations = [text for _, text in selected]
+        result = repository_coding.propose("\n".join([*declarations, instructions]), sources)
+        result.update(repository_coding.attach(self, result, instructions, selected))
+        return result
+
     def _write_function_reply(self, mid, *, request_text=None):
         """CODE-3 (writing is reading reversed) — the "sanctioned surface"
         an NL code-write request flows through. `code_writing.
