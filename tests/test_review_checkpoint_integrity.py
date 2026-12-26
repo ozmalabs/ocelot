@@ -91,6 +91,56 @@ def test_legacy_episode_priority_rule_is_refreshed_once(tmp_path, monkeypatch):
         adapter.close()
 
 
+@pytest.mark.parametrize("preserve", [True, False])
+def test_old_independent_validation_is_inert_before_daemon_reconciliation(tmp_path, preserve):
+    from substrate.seed_loader import manifest_for
+
+    seed = "instruction_understanding"
+    current = next(r for r in manifest_for(seed)["rules"]
+                   if r["name"] == "iu_adopt_lesson_only_after_replay")
+    # Pre-contract adoption checked only the two statuses. The serialized
+    # lesson has a "passed" record but no contract or verified witness link.
+    old = deepcopy(current)
+    old["where"]["items"] = [term for term in current["where"]["items"]
+                              if term.get("a", {}).get("key") in {"status", "outcome"}]
+    assert len(old["where"]["items"]) == 2
+    adapter = WorldAdapter(seeds=())
+    path = tmp_path / "staged.save"
+    try:
+        adapter.inner.add_rule(old)
+        add = adapter.s.add_node
+        link = adapter.inner.add_edge_unchecked
+        lesson = add("LessonCandidate", {"status": "staged"})
+        check = add("UnderstandingCheck", {"status": "pending"})
+        interpretation = add("InstructionInterpretation", {"status": "pending"})
+        replay = add("LessonReplay", {"validation_kind": "independent_teacher_construction",
+                                      "outcome": "passed"})
+        link(lesson, "teaches_interpretation", interpretation)
+        link(lesson, "validated_by", replay)
+        link(interpretation, "has_understanding_check", check)
+        link(adapter.agent, "has_teacher_weaning_metrics",
+             add("TeacherWeaningMetrics", {"independent_replays": 0}))
+        adapter.save(path)
+    finally:
+        adapter.close()
+    saved = path.read_bytes()
+    restored = WorldAdapter.load(path, preserve_rule_match_order=preserve)
+    try:
+        restored.inner.run_rules(100)
+        assert restored.s.node(lesson)["attrs"]["status"] == "staged"
+        assert restored.s.node(check)["attrs"]["status"] == "pending"
+        assert restored.s.node(replay)["attrs"]["outcome"] == "passed"
+        dormant, = restored.inner.export_rules()
+        assert not dormant["active"] and dormant["name"] == old["name"]
+        assert daemon._reconcile_seed_rules(restored, seed_ids={seed}) > 0
+        assert daemon._reconcile_seed_rules(restored, seed_ids={seed}) == 0
+        restored.inner.run_rules(100)
+        assert restored.s.node(lesson)["attrs"]["status"] == "staged"
+        assert path.read_bytes() == saved
+    finally:
+        restored.close()
+
+
 @pytest.mark.parametrize('corrupt', ['missing', 'wrong_type', 'bad_production'])
 def test_boot_selects_complete_older_grammar_and_preserves_admissible_moves(
         tmp_path, monkeypatch, corrupt):

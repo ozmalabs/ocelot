@@ -17208,6 +17208,13 @@ class WorldAdapter:
         wa._preserve_rule_match_order = (blob.get("preserve_rule_match_order") is True
                                          if preserve_rule_match_order is None
                                          else preserve_rule_match_order)
+        if "rules" in blob:
+            from substrate.seed_loader import quiesce_stale_construction_rules
+            disabled = quiesce_stale_construction_rules(s, blob["rules"])
+            if disabled:
+                logging.getLogger(__name__).warning(
+                    "Checkpoint replay rules disabled pending seed reconciliation: %s",
+                    ", ".join(disabled))
         if "rules" in blob and wa._preserve_rule_match_order:
             wa.inner.import_rules_preserving_match_order(blob["rules"])
         elif "rules" in blob:

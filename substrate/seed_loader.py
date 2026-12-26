@@ -241,6 +241,46 @@ def manifest_for(seed_id: str) -> dict:
     return load_manifest_file(SEED_DIR / f"{seed_id}.json")
 
 
+def quiesce_stale_construction_rules(substrate, rules: list[dict]) -> list[str]:
+    """Disable obsolete replay consumers before a restored graph can tick.
+
+    A worker or replay fork can run without daemon seed reconciliation. Keep
+    every rule slot and the original evidence, but never let an archived
+    executable body certify an independent witness under a different contract.
+    Reconciliation can install the current bodies in the usual way.
+    """
+    names = {
+        "iu_adopt_lesson_only_after_replay",
+        "iu_replay_independent_teacher_construction",
+        "iu_retain_replayed_teacher_construction",
+    }
+    consumers = [rule for rule in rules if isinstance(rule, dict)
+                 and rule.get("active", True) and rule.get("name") in names]
+    if not consumers:
+        return []
+    if (not substrate.nodes("IndependentConstructionReplayWitness")
+            and not any(substrate.node(n)["attrs"].get("validation_kind")
+                        == "independent_teacher_construction"
+                        for n in substrate.nodes("LessonReplay"))):
+        return []
+
+    from .rule_ir import rules_semantically_equal
+
+    try:
+        current = {r["name"]: r for r in manifest_for("instruction_understanding")["rules"]
+                   if r.get("name") in names}
+    except (OSError, ValueError, KeyError):
+        # A missing seed cannot vouch for a saved verifier. Leave it dormant.
+        current = {}
+    disabled = []
+    for rule in consumers:
+        name = rule["name"]
+        if name not in current or not rules_semantically_equal(rule, current[name]):
+            rule["active"] = False
+            disabled.append(name)
+    return disabled
+
+
 __all__ = [
     "apply_manifest",
     "declarative_principles",
@@ -248,5 +288,6 @@ __all__ = [
     "load_manifest_file",
     "manifest_for",
     "normalize_declarative",
+    "quiesce_stale_construction_rules",
     "SEED_DIR",
 ]
