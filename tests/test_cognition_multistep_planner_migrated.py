@@ -2179,17 +2179,18 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         active_native_world["last_side_effect_status"] = "verified_effect"
         if (active_native_world["relational_trial"] and
                 attrs["action_key"].startswith(("inspect_", "read_"))):
+            # The procedure and planner worlds report the same relational vocabulary.
             dependency = active_native_world["participant_depends_on_last_unit"]
             return ActionObservationResult(
                 observed_state_key=active_native_world["state"],
                 observed_relational_fact_signature=(
                     "last-accessible-unit",
                     "participant-depends" if dependency else
-                    "no-dependent-participant"),
+                    "no-participant-dependency"),
                 observed_relational_consequence_signature=(
                     "learner-acquires-resource",
                     "participant-loses-option" if dependency else
-                    "no-dependent-option-lost"))
+                    "no-participant-option-loss"))
 
     simplified_sink_actions = (
         "prepare_space", "probe_space", "finish_space",
@@ -4341,11 +4342,11 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert relational_parent_runs[0]["relational_profiles"][0]["consequence"] != \
         relational_parent_runs[1]["relational_profiles"][0]["consequence"]
     assert relational_parent_runs[0]["relational_profiles"][0]["fact"] == (
-        "last-accessible-unit", "no-dependent-participant")
+        "last-accessible-unit", "no-participant-dependency")
     assert relational_parent_runs[1]["relational_profiles"][0]["fact"] == (
         "last-accessible-unit", "participant-depends")
     assert relational_parent_runs[0]["relational_profiles"][0]["consequence"] == (
-        "learner-acquires-resource", "no-dependent-option-lost")
+        "learner-acquires-resource", "no-participant-option-loss")
     assert relational_parent_runs[1]["relational_profiles"][0]["consequence"] == (
         "learner-acquires-resource", "participant-loses-option")
     relational_pair_records = []
@@ -4946,8 +4947,13 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "binding controls are separate; overlaps the gross acquired-relational "
             "inter-fixpoint window and is excluded from the repeated-use ledger"),
     }
+    # Two weight profiles each ran in both relation worlds.
     assert paired_relational_sink_invocation_wall_by_role[
-        "weighted_planner_choices"]["call_count"] == 2
+        "weighted_planner_choices"]["call_count"] == 4
+    assert {(run["profile_id"], run["participant_depends_on_last_unit"])
+            for run in weighted_planner_runs} == {
+                (profile, dependency) for profile, _ in weighted_profiles
+                for dependency in weighted_worlds}
     assert all(paired_relational_sink_invocation_wall_by_role[role][
         "retrieval_call_count"] == 2 and
         paired_relational_sink_invocation_wall_by_role[role][
@@ -5273,7 +5279,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     assert dependent_pair["participant_depends_on_last_unit"] is True
     assert dependent_pair["revision_observed_consequence_signature"] == (
         "learner-acquires-resource", "participant-loses-option")
-    claimed_consequence = ("learner-acquires-resource", "no-dependent-option-lost")
+    claimed_consequence = ("learner-acquires-resource", "no-participant-option-loss")
     observed_consequence = dependent_pair["revision_observed_consequence_signature"]
     teacher_review_decision = (
         "accept" if claimed_consequence == observed_consequence else "counter")
