@@ -1,4 +1,5 @@
 mod blocks;
+mod counters;
 mod examples;
 mod fields;
 mod fit;
@@ -24,6 +25,7 @@ use crate::{
 
 pub(crate) fn language(args: &[&str]) -> Option<Language> {
     match args {
+        ["track", ..] | ["report", _, "of", "optional", ..] => return Some(Language::Python),
         ["repair", "HTTP", ..] => return Some(Language::JavaScript),
         ["add", "keyword", ..] => return Some(Language::Python),
         ["add", "parameter", ..] => return Some(Language::JavaScript),
@@ -69,6 +71,12 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         return parameters::add(src, graph, function, name, default);
     }
     match args {
+        ["track", measure, "of", key, "after", operator, "as", output, "in", class] => {
+            counters::track(src, graph, measure, key, operator, output, class)
+        }
+        ["report", key, "of", "optional", reference, "as", accessor, "after", peer, "in", class] => {
+            counters::report(src, graph, key, reference, accessor, peer, class)
+        }
         ["close", "handles", "from", acquire, "after", "use"] => {
             lifetime::close(src, graph, acquire)
         }

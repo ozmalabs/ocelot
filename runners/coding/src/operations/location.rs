@@ -60,6 +60,11 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
             }
             names.into_iter().all(function)
         }
+        ["track", _, "of", key, "after", _, "as", _, "in", owner]
+        | ["report", _, "of", "optional", key, "as", _, "after", _, "in", owner] => {
+            nodes(s.root(),"class_definition").any(|c| s.is(c,"name",owner) &&
+                nodes(c,"attribute").any(|n| s.is(n,"object","self") && s.is(n,"attribute",key)))
+        }
         ["close", "handles", "from", acquire, "after", "use"] => {
             lifetime::acquisitions(s, acquire).next().is_some()
         }

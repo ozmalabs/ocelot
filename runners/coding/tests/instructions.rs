@@ -1677,3 +1677,176 @@ fn decline_broad_or_conflicting_patterns_without_partial_workflow_edits() {
         refuse(PATTERN_GROUP, &[("ci.yaml", &changed)]);
     }
 }
+
+const METER: &str = r#"class Meter:
+    def __init__(self):
+        self.level = 0
+
+    def clear(self):
+        self.level = 0
+
+    def step(self, delta):
+        if delta:
+            self.level += delta
+        self.level -= 2
+        self.level += 1
+
+
+class Gauge:
+    current = None
+
+    def start(self):
+        self.current = Meter()
+
+    def reading(self):
+        return self.current.level if self.current is not None else None
+
+    def stop(self):
+        self.current = None
+"#;
+const TRACK: &str = "Track maximum of level after += as highest in Meter.";
+const OPTIONAL_FIELD: &str = "Report highest of optional current as peak after reading in Gauge.";
+
+#[test]
+fn sample_each_matching_update_and_follow_the_optional_owner() {
+    let command = format!("{TRACK}\n{OPTIONAL_FIELD}");
+    let input = format!("class Log:\n    def reset(self):\n        self.level = 0\n\n{METER}");
+    for eol in ["\n", "\r\n"] {
+        let revised = change("gauge.py", &input.replace('\n', eol), &command).replace("\r\n", "\n");
+        assert!(revised.starts_with("class Log:\n    def reset(self):\n        self.level = 0\n"));
+        assert_eq!(revised.matches("self.highest = 0").count(), 1);
+        assert_eq!(revised.matches("if self.level > self.highest:").count(), 2);
+        assert!(revised.contains("self.level += delta\n            if self.level > self.highest:\n                self.highest = self.level\n        self.level -= 2"));
+        assert!(revised.contains("def peak(self):\n        source = self.current\n        return source.highest if source is not None else None\n\n    def stop"));
+    }
+    let other = "Track minimum of level after -= as floor in Meter.";
+    let low = change("gauge.py", METER, other);
+    assert_eq!(low.matches("if self.level < self.floor:").count(), 1);
+    assert!(low.contains("self.level -= 2\n        if self.level < self.floor:"));
+    let measured = change("gauge.py", METER, TRACK);
+    let added = change("gauge.py", &measured, &command);
+    let planned = change("gauge.py", METER, &command);
+    assert_eq!(added, planned);
+    assert_eq!(
+        links(&run(&command, &[("gauge.py", METER)]), "agrees_with"),
+        2
+    );
+}
+
+#[test]
+fn counters_with_conflicting_writes_or_unsupported_scopes_are_refused() {
+    let ok = change("gauge.py", METER, TRACK);
+    for broken in [
+        METER.replace("class Meter:", "class Meter(Base):"),
+        METER.replace(
+            "    def clear",
+            "    @property\n    def level(self):\n        return 2\n\n    def clear",
+        ),
+        METER.replacen(
+            "self.level = 0",
+            "if disabled:\n            return\n        self.level = 0",
+            1,
+        ),
+        METER.replace(
+            "    def step",
+            "    def skip(self):\n        alias = self\n        alias.level += 2\n\n    def step",
+        ),
+        format!("{METER}\ndef reset(meter):\n    meter.highest = 0\n"),
+        METER.replace("self.current = None", "self.current.highest = 0"),
+        METER.replace("class Meter:", "class Meter:\n    __slots__ = ('level',)"),
+        METER.replace("class Meter:", "class Meter:\n    highest = 0"),
+        METER.replace(
+            "def clear(self):",
+            "def clear(self):\n        self.highest = 0",
+        ),
+        METER.replace("self.level = 0", "self.level = seed"),
+        METER.replace("self.level = 0", "if enabled:\n            self.level = 0"),
+        METER.replace("self.level += delta", "self.level = delta"),
+        METER.replace("self.level += delta", "self.level, other = values"),
+        METER.replace("self.level += delta", "del self.level"),
+        METER.replace("self.level += delta", "setattr(self, 'level', 1)"),
+        METER.replace("self.level += delta", "self.level *= 2"),
+        METER.replace(
+            "self.level += delta",
+            "self = other\n            self.level += delta",
+        ),
+        METER.replace(
+            "self.level += delta",
+            "def other(self):\n                self.level += delta",
+        ),
+        METER.replace(
+            "self.level += delta",
+            "return\n            self.level += delta",
+        ),
+        METER.replace("self.level += delta", "self.level += delta; log()"),
+        METER.replace("self.level += delta", "self.level += delta # existing note"),
+        METER.replace("self.level +=", "self.level -="),
+        ok.replace("self.highest = self.level", "self.highest = 1"),
+        ok.replace("if self.level >", "if self.level <"),
+        ok.replacen("self.highest = 0", "pass", 1),
+        ok.replace(
+            "def clear(self):",
+            "def clear(self):\n        self.highest = 0",
+        ),
+        format!("{METER}\nclass Meter:\n    pass\n"),
+    ] {
+        refuse(TRACK, &[("gauge.py", &broken)]);
+    }
+    for task in [
+        TRACK.replace("highest", "level"),
+        TRACK.replace("highest", "__private"),
+        TRACK.replace("highest", "false name"),
+        TRACK.replace("maximum", "average"),
+        TRACK.replace("+=", "*="),
+    ] {
+        refuse(&task, &[("gauge.py", METER)]);
+    }
+}
+
+#[test]
+fn optional_report_requires_a_unique_initialized_field_and_compatible_peer() {
+    let command = format!("{TRACK}\n{OPTIONAL_FIELD}");
+    let complete = change("gauge.py", METER, &command);
+    refuse(OPTIONAL_FIELD, &[("gauge.py", METER)]);
+    refuse(
+        &format!("{OPTIONAL_FIELD}\n{TRACK}"),
+        &[("gauge.py", METER)],
+    );
+    for broken in [
+        METER.replace(
+            "current = None\n\n    def start",
+            "other = None\n\n    def start",
+        ),
+        METER.replace("self.current = Meter()", "self.current = Other()"),
+        METER.replace("def start(self)", "def start(self, Meter)"),
+        METER.replace("self.current = Meter()", "self.current = load.Meter()"),
+        METER.replace(
+            "self.current = Meter()",
+            "self.current = Meter()\n        self.current = Meter()",
+        ),
+        METER.replace("def stop(self)", "def peak(self)"),
+        METER.replace("def stop(self)", "def reading(self)"),
+        METER.replace(
+            "return self.current.level if self.current is not None else None",
+            "return None",
+        ),
+        METER.replace("self.current = None", "self.current = fallback"),
+        METER.replace(
+            "self.current = None",
+            "other = self\n        other.current = fallback",
+        ),
+        METER.replace(
+            "    def reading",
+            "    @property\n    def current(self):\n        return None\n\n    def reading",
+        ),
+        format!("{METER}\ngauge = Gauge()\ngauge.peak = fallback\n"),
+        complete.replace(
+            "return source.highest if source is not None else None",
+            "return source.highest",
+        ),
+        complete.replace("source = self.current", "source = other"),
+        complete.replace("def stop(self):", "def stop(self):\n        self.peak = 0"),
+    ] {
+        refuse(&command, &[("gauge.py", &broken)]);
+    }
+}

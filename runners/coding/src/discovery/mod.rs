@@ -113,6 +113,8 @@ fn anchor<'a>(args: &[&'a str]) -> Option<&'a str> {
         | ["expand", _, "before", "first", "click", "on", _, "in", function, ..]
         | ["apply", _, "in", function, ..]
         | ["achieve", .., "in", function]
+        | ["track", .., "in", function]
+        | ["report", _, "of", "optional", .., "in", function]
         | ["fit", "return", "of", function, ..]
         | ["extend", function, ..]
         | ["show", _, "on", _, "in", function, ..]
