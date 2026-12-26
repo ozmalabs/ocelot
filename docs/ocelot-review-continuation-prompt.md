@@ -34,8 +34,9 @@ a change did useful work.
 - The [file selection comparison](../evaluation/reports/ocelot_coding_localization_20261226.json)
   reproduced ten of eleven instructed edits from shortlists containing
   the right files. Word overlap reproduced seven. The next 25 commit
-  subjects produced no proposals. The [later CI](../evaluation/repository_coding/ci.py)
-  and [Android](../evaluation/repository_coding/android.py) exercises record
+  subjects produced no proposals. The [later CI](../evaluation/repository_coding/ci.py),
+  [Android](../evaluation/repository_coding/android.py) and
+  [database](../evaluation/repository_coding/lifetime.py) exercises record
   where the editor needed more instructions or another operation. Keep
   these results separate from the first 88 passing checks.
 

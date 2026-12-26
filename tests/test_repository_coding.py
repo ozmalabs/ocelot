@@ -376,7 +376,8 @@ def test_requirements_review_preserves_source_bytes_and_marker_meaning(ozagia, t
     assert cli.preview(tmp_path, [path.name], task)["status"] == "already_satisfied"
 
 
-def test_handle_lifetime_preserves_transaction_and_releases_on_every_exit(world):
+@pytest.mark.parametrize("direct", [False, True])
+def test_handle_lifetime_preserves_transaction_and_releases_on_every_exit(world, direct):
     source = (
         "class Channel:\n"
         "    def _stream(self, key):\n"
@@ -388,6 +389,12 @@ def test_handle_lifetime_preserves_transaction_and_releases_on_every_exit(world)
         "            return consume(view)\n"
     )
     command = "Close handles from service.acquire after use."
+    if direct:
+        source = ("class Channel:\n"
+                  "    def fetch(self, key):\n"
+                  "        with service.acquire(key) as view:\n"
+                  "            return consume(view)\n")
+        command = "Close direct handles from service.acquire after use."
     result = world.propose_code_change(command, {"channel.py": source})
     assert result["status"] == "proposed", result
     events = []
@@ -435,11 +442,16 @@ def test_handle_lifetime_preserves_transaction_and_releases_on_every_exit(world)
         ("close", "acquire prepare enter body commit close"),
     ):
         events.clear()
+        if direct:
+            if fail == "prepare":
+                continue
+            expected = expected.replace(" prepare", "")
         if fail is None:
             assert client.fetch(3) == 42
         else:
             with pytest.raises(RuntimeError, match=f"^{fail}$"):
                 client.fetch(3)
         assert events == expected.split()
-    evidence = [world.s.node(n)["attrs"] for n in world.s.nodes("CodeHandleLifetime")]
+    kind = "CodeDirectHandle" if direct else "CodeHandleLifetime"
+    evidence = [world.s.node(n)["attrs"] for n in world.s.nodes(kind)]
     assert {v["phase"] for v in evidence} == {"unprotected", "guarded"}

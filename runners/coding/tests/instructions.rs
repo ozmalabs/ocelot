@@ -1248,3 +1248,42 @@ fn close_handles_refuses_escaping_or_ambiguous_ownership() {
         refuse(CLOSE, &[("read.py", &bad)]);
     }
 }
+
+#[test]
+fn direct_lifetimes_preserve_enter_values_and_refuse_shadowing() {
+    let instruction = "Close direct handles from pool.borrow after use.";
+    let simple = "def save(k):\n    with pool.borrow(k) as stream:\n        stream.write(k)\n";
+    let example = format!("{simple}\n{}", simple.replace("save", "put"));
+    let managed = change("context.py", &example, instruction);
+    assert_eq!(managed.matches("from contextlib import closing").count(), 1);
+    assert_eq!(
+        managed
+            .matches("with closing(pool.borrow(k)) as _managed_stream, _managed_stream as stream:")
+            .count(),
+        2
+    );
+    assert_eq!(
+        change(
+            "context.py",
+            &managed.replacen(
+                "closing(pool.borrow(k)) as _managed_stream, _managed_stream",
+                "pool.borrow(k)",
+                1
+            ),
+            instruction
+        ),
+        managed
+    );
+    for bad in [
+        format!("{example}\nprint(_managed_stream)\n"),
+        format!("{example}\nclosing = handler\n"),
+        simple.replace(" as stream", ""),
+        simple.replace(" as stream", " as stream, log()"),
+        simple.replace("with ", "async with "),
+        simple.replace("pool.borrow(k)", "other(pool.borrow(k))"),
+        managed.replace("_managed_stream as", "strange as"),
+        managed.replace("from contextlib", "from other"),
+    ] {
+        refuse(instruction, &[("context.py", &bad)]);
+    }
+}

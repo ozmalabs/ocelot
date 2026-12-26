@@ -66,6 +66,8 @@ during proposal.
 | Fit a Python return expression | ``Fit return of area from `[[0,0],[1,1],[2,4]]` check `[[5,25]]`.`` |
 | Change a JavaScript prompt list | `Include "regions" after "landmarks" in confirm for save.` |
 | Defer an optional test library | `Defer optional playwright.sync_api as pw.` |
+| Close a resource acquired in a private factory | `Close handles from sqlite3.connect after use.` |
+| Close resources opened directly in named contexts | `Close direct handles from sqlite3.connect after use.` |
 | Register an additional CI input | `Watch tools/check.py on push and pull_request.` |
 | Trigger and run the supplied pytest files | `Run supplied tests alongside tests/test_grid.py in CI.` |
 | Restrict a dependency in `requirements.txt` | `Limit capture to Linux.` |
@@ -97,6 +99,17 @@ values in the signed 64-bit range. Ambiguous examples such as zero and one
 can fit the identity as well as a square. A contradictory check blocks the
 patch. The current editor does not automatically start another search
 after a check rejects the proposal.
+
+The [Python resource operation](../runners/coding/src/operations/lifetime.rs)
+takes a named acquisition call. It can turn one private factory into a
+context manager if the visible references in the file are direct `with`
+uses. It protects setup with `try` and `finally` and keeps the original
+context manager inside that boundary. A separate instruction wraps direct
+`with` acquisitions with `contextlib.closing`. In both forms the caller
+still receives the result of `__enter__`. Use these only when the acquired
+object needs a separate `close()`. Check the resource contract and look
+for callers outside the file. An external caller expecting the old
+factory's raw return value would break.
 
 ## Review, reuse and test
 
@@ -218,6 +231,32 @@ the first 11 changes.
   A Linux-only requirement marker added after reviewing the target reached
   9. Checks parsed the YAML and evaluated package selection on Linux,
   Windows and macOS. They did not build Android or run an emulator.
+- **[Ozma database lifetime](../evaluation/reports/ocelot_coding_lifetime_20261226.json).**
+  The editor at `763ac0f2` needed clarification even with the named API.
+  I added a resource operation using the title and two parent files.
+  The [first proposal](../evaluation/repository_coding/lifetime.json) was
+  pinned at `06466da3` before opening the reference patch at `a959d555`.
+  Ocelot identified the private factory and left 20 existing `with`
+  statements intact. It passed four new upstream tests and three independent
+  checks. The parent failed all seven. I added the direct form after
+  reviewing the upstream changes to the original test fixture. Ocelot did
+  not write the new upstream test module.
+
+The same five existing tests passed in every database trial. The observer
+counted explicit closes separately for production calls and direct calls in
+the fixture. The seven additional tests checked setup errors, successful
+transactions and rollback, including a failed commit.
+
+| Database trial | Production handles closed once | Fixture handles closed once | Additional checks passed |
+| --- | ---: | ---: | ---: |
+| Parent | 0/611 | 0/5 | 0/7 |
+| First proposal, factory only | 611/611 | 0/5 | 7/7 |
+| Direct contexts only | 0/611 | 5/5 | 0/7 |
+| Both instructions | 611/611 | 5/5 | 7/7 |
+| Upstream solution | 611/611 | 5/5 | 7/7 |
+
+The 616 calls belong to a single exercise. The observer was necessary
+to distinguish the fixture change even after all seven checks passed.
 
 ### Function writing and synthesis
 
@@ -301,10 +340,12 @@ project dependencies, Cargo's offline cache, PyYAML, packaging, pytest,
 wasmtime, Tk/Xvfb, TypeScript, Python and Node Playwright with their browser
 binaries. Put `tsc` on `PATH` and set `NODE_PATH` for the temporary Studio
 archive. The SDK uses Chromium and Studio uses Firefox.
+The lifetime replay runs the Ozma controller unit tests and needs the
+controller's Python dependencies.
 
 ```bash
 out=$(mktemp -d)
-for trial in run office locate followup ci android; do
+for trial in run office locate followup ci android lifetime; do
     python "evaluation/repository_coding/$trial.py" --report "$out/$trial.json" || break
 done
 ```

@@ -1,7 +1,8 @@
-//! Give a private Python factory responsibility for a handle's lifetime.
-//! Prove that all local uses already enter a synchronous context before
-//! changing what the factory returns. Keep setup outside the transaction.
+//! Account for Python acquisitions in a private factory or in a with clause.
+//! Require each visible factory use to enter a synchronous context before
+//! changing what it returns. Keep setup outside the transaction.
 use crate::{evidence::Evidence, source::*};
+use std::collections::BTreeMap;
 use tree_sitter::Node;
 
 pub(super) fn acquisitions<'a>(
@@ -42,6 +43,9 @@ fn consumers(s: &Source<'_>, graph: &mut Evidence, factory: Node<'_>) -> Result<
         };
         let call = enclosing(reference, "call").ok_or_else(fail)?;
         if !s.is(call, "function", &callee)
+            || !field(call, "function")?
+                .byte_range()
+                .contains(&reference.start_byte())
             || enclosing(call, "class_definition") != class
             || enclosing(call, "function_definition") == Some(factory)
         {
@@ -88,10 +92,15 @@ fn import(
         if existing.is_some() && binding == existing {
             continue;
         }
-        if managed
-            && owner.byte_range().contains(&n.start_byte())
-            && (enclosing(n, "decorator").is_some() || enclosing(n, "type").is_some())
-        {
+        let allowed = if symbol == "closing" {
+            n.parent()
+                .is_some_and(|p| p.kind() == "call" && s.is(p, "function", symbol))
+                && enclosing(n, "with_item").is_some()
+        } else {
+            owner.byte_range().contains(&n.start_byte())
+                && (enclosing(n, "decorator").is_some() || enclosing(n, "type").is_some())
+        };
+        if managed && allowed {
             continue;
         }
         return Err(format!("cannot establish a unique binding for {symbol}"));
@@ -176,6 +185,13 @@ pub(super) fn close(s: &Source<'_>, graph: &mut Evidence, acquire: &str) -> Resu
         .filter(|p| p.kind() == "decorated_definition");
     let managed = owner.is_some();
     let definition = owner.unwrap_or(factory);
+    let top_level = enclosing(factory, "class_definition")
+        .map(|class| field(class, "body"))
+        .transpose()?
+        .unwrap_or_else(|| s.root());
+    if definition.parent() != Some(top_level) {
+        return Err("expected a direct module or class declaration".into());
+    }
     s.check_reachable(definition)?;
     consumers(s, graph, factory)?;
     let mut edits = vec![];
@@ -282,5 +298,73 @@ pub(super) fn close(s: &Source<'_>, graph: &mut Evidence, acquire: &str) -> Resu
             ("phase", if managed { "guarded" } else { "unprotected" }),
         ],
     )?;
+    Ok(edits)
+}
+
+pub(super) fn direct_calls<'a>(
+    s: &'a Source<'_>,
+    acquire: &'a str,
+) -> impl Iterator<Item = Node<'a>> {
+    nodes(s.root(), "call")
+        .filter(move |n| s.is(*n, "function", acquire) && enclosing(*n, "with_item").is_some())
+}
+
+// Enter the original object inside closing(). Its __enter__ is free to
+// return another object. The body must still receive that exact value.
+pub(super) fn direct(s: &Source<'_>, graph: &mut Evidence, acquire: &str) -> Result<Vec<Edit>> {
+    for part in acquire.split('.') {
+        identifier(part)?;
+    }
+    let mut edits = Vec::new();
+    let mut temporaries = BTreeMap::new();
+    let mut first = None;
+    let mut guarded = false;
+    for (i, call) in direct_calls(s, acquire).enumerate() {
+        if i >= 64 {
+            return Err("expected at most 64 direct contexts".into());
+        }
+        first.get_or_insert(call);
+        s.check_reachable(call)?;
+        let clause = enclosing(call, "with_clause").ok_or("missing with clause")?;
+        let statement = enclosing(clause, "with_statement").ok_or("missing with statement")?;
+        if !s.get(statement).starts_with("with ") {
+            return Err("expected synchronous context management".into());
+        }
+        let items = children(clause);
+        let last = *items.last().ok_or("missing with item")?;
+        let binding = field(field(last, "value")?, "alias")?;
+        let name = identifier(s.get(binding))?;
+        let temp = format!("_managed_{name}");
+        let raw = s.get(call);
+        let managed = format!("closing({raw}) as {temp}, {temp} as {name}");
+        let prior = s.get(clause);
+        let already = items.len() == 2 && prior == managed;
+        if already {
+            guarded = true;
+        } else if items.len() == 1 && prior == format!("{raw} as {name}") {
+            edits.push(Edit::replace(clause, managed));
+        } else {
+            return Err("expected a single named context with no wrappers".into());
+        }
+        *temporaries.entry(temp).or_insert(0usize) += if already { 2 } else { 0 };
+        graph.observe(
+            "CodeDirectHandle",
+            &[
+                ("acquire", acquire),
+                ("binding", name),
+                ("line", &(call.start_position().row + 1).to_string()),
+                ("phase", if already { "guarded" } else { "unprotected" }),
+            ],
+        )?;
+    }
+    let first = first.ok_or("no matching direct acquisition")?;
+    for id in nodes(s.root(), "identifier") {
+        if let Some(expected) = temporaries.get_mut(s.get(id)) {
+            *expected = expected
+                .checked_sub(1)
+                .ok_or("handle temporary would shadow an existing name")?;
+        }
+    }
+    import(s, "closing", "contextlib", first, guarded, &mut edits)?;
     Ok(edits)
 }

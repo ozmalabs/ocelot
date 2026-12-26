@@ -40,6 +40,9 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         ["close", "handles", "from", acquire, "after", "use"] => {
             lifetime::close(src, graph, acquire)
         }
+        ["close", "direct", "handles", "from", acquire, "after", "use"] => {
+            lifetime::direct(src, graph, acquire)
+        }
         ["defer", "optional", module, "as", name] => {
             optional::defer(src, graph, module, name, None)
         }
