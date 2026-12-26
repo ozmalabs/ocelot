@@ -124,7 +124,7 @@ fn hits(index: &AhoCorasick, src: &Snapshot) -> Vec<Hit> {
 
 /// A term counts at most once per file in each of path and body. Use
 /// integer inverse document frequency so ties are portable across targets.
-pub(super) fn rank(sources: &[Snapshot], query: &str) -> Result<Vec<Lead>> {
+pub(crate) fn rank(sources: &[Snapshot], query: &str) -> Result<Vec<Lead>> {
     let terms = vocabulary(query);
     if terms.is_empty() {
         return Ok(Vec::new());

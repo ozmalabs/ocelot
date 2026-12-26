@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
+import tempfile
+import threading
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -54,6 +56,52 @@ def discover(ticket: str, sources: Mapping[str, str], *, instructions: str | Non
         "ticket": ticket, "instructions": instructions,
         "sources": _snapshots(sources),
     }, "--discover")
+
+
+def repair(ticket: str, sources: Mapping[str, str], *, checks=None, budget=32, timeout=600) -> dict:
+    """Transport native repair probes to a caller-owned, trusted observer.
+
+    With no observer the editor only reads text. A probe carries the parent
+    corpus identity and at most one replacement file, always relative to the
+    original. An observer must measure that snapshot and enforce its own
+    execution limits. The native process selects each experiment.
+    """
+    if not isinstance(ticket, str):
+        raise TypeError("expected a ticket as text")
+    request = {"ticket": ticket, "sources": _snapshots(sources)}
+    if checks is not None:
+        request["checks"] = {"suite_sha256": checks.suite_sha256, "budget": budget,
+                             "protected": list(checks.protected)}
+    if not _ENGINE.is_file():
+        raise FileNotFoundError("build runners/coding before requesting a repair")
+    with tempfile.TemporaryFile() as errors, subprocess.Popen(
+        [str(_ENGINE), "--repair"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
+    ) as proc:
+        timer = threading.Timer(timeout, proc.kill)
+        timer.start()
+        try:
+            message = request
+            while True:
+                proc.stdin.write(json.dumps(message, ensure_ascii=False, allow_nan=False).encode() + b"\n")
+                proc.stdin.flush()
+                line = proc.stdout.readline()
+                if not line:
+                    if proc.wait() < 0:
+                        raise TimeoutError("native repair process stopped before returning a result")
+                    errors.seek(0)
+                    raise ValueError(errors.read(512).decode(errors="replace").strip() or "no repair result")
+                reply = json.loads(line)
+                if reply.get("engine") == "ocelot:code/1":
+                    if proc.wait() != 0:
+                        raise ValueError("native repair process failed")
+                    return reply
+                if checks is None or "token" not in reply:
+                    raise ValueError("unexpected repair request")
+                message = checks(reply)
+        finally:
+            timer.cancel()
+            if proc.poll() is None:
+                proc.kill()
 
 
 def _run(request, *args):

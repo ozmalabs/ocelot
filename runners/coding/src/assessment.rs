@@ -41,13 +41,13 @@ pub struct Assessment {
     pub native_graph: serde_json::Value,
 }
 
-fn digest_ok(s: &str) -> bool {
+pub(crate) fn digest_ok(s: &str) -> bool {
     s.len() == 64
         && s.bytes()
             .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
 }
 
-fn outcomes(obs: &Observation) -> Result<BTreeMap<&str, bool>> {
+pub(crate) fn outcomes(obs: &Observation) -> Result<BTreeMap<&str, bool>> {
     let n = obs.passed.len() + obs.failed.len();
     if !(1..=4096).contains(&n) {
         return Err("report between 1 and 4096 named checks".into());

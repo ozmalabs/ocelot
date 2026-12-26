@@ -1,0 +1,388 @@
+//! A bounded repair experiment. Rust owns the hypotheses and all decisions.
+//! The caller may observe a specified snapshot but cannot choose a replacement.
+mod edits;
+mod ticket;
+mod trace;
+
+use crate::{
+    assessment::{self, File, Observation, Trial},
+    discovery::{self, Lead},
+    evidence::Evidence,
+    sha,
+    source::{Edit, Result, Source},
+    Proposal, Revision, Snapshot,
+};
+use serde::{Deserialize, Serialize};
+use similar::TextDiff;
+use std::collections::{BTreeMap, BTreeSet};
+use substrate_rs::graph::NodeID;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Repair {
+    pub ticket: String,
+    pub sources: Vec<Snapshot>,
+    pub checks: Option<Checks>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Checks {
+    pub suite_sha256: String,
+    pub budget: usize,
+    #[serde(default)]
+    pub protected: Vec<String>,
+}
+
+/// Every request describes either the original corpus or one overlay on it.
+/// The token also distinguishes repeated executions of the same revision.
+#[derive(Serialize)]
+pub struct Probe<'a> {
+    pub token: String,
+    pub phase: &'static str,
+    pub suite_sha256: &'a str,
+    pub corpus_sha256: &'a str,
+    pub revision: Option<&'a Revision>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Reading {
+    pub token: String,
+    pub suite_sha256: String,
+    pub snapshot_sha256: String,
+    pub passed: Vec<String>,
+    pub failed: Vec<String>,
+    #[serde(default)]
+    pub traces: Vec<Trace>,
+    #[serde(default)]
+    pub diagnostics: BTreeMap<String, String>,
+    // A checked program may fail to import, time out or lose a required test.
+    // Such a trial can never supply evidence of improved behaviour.
+    pub invalid: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Trace {
+    pub check: String,
+    pub path: String,
+    pub lines: Vec<usize>,
+    #[serde(default)]
+    pub frames: Vec<usize>,
+}
+
+#[derive(Serialize)]
+pub struct Outcome {
+    #[serde(flatten)]
+    pub proposal: Proposal,
+    pub corpus_sha256: String,
+    pub leads: Vec<Lead>,
+    pub files: usize,
+    pub bytes: usize,
+    pub trials: usize,
+    pub public_checks: &'static str,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct Change {
+    pub path: String,
+    pub line: usize,
+    pub start: usize,
+    pub end: usize,
+    pub replacement: String,
+    pub operation: &'static str,
+    pub priority: i32,
+}
+
+pub(crate) enum Action {
+    Try(NodeID, usize),
+    Confirm(NodeID, usize),
+    Release(NodeID, usize),
+}
+
+struct Context<'a> {
+    ticket: &'a str,
+    files: BTreeMap<&'a str, &'a str>,
+    corpus: &'a str,
+    protected: BTreeSet<&'a str>,
+}
+
+impl Context<'_> {
+    fn editable(&self, path: &str) -> bool {
+        let name = path.rsplit('/').next().unwrap_or_default();
+        path.ends_with(".py")
+            && !self.protected.contains(path)
+            && !name.starts_with("test_")
+            && !name.ends_with("_test.py")
+            && !matches!(name, "tests.py" | "test.py" | "conftest.py")
+            && !path
+                .split('/')
+                .any(|p| matches!(p, "tests" | "test" | "fixtures" | "vendor"))
+    }
+
+    fn materialize(&self, change: &Change) -> Result<(String, Revision)> {
+        let path = &change.path;
+        let original = self.files[path.as_str()];
+        let source = Source::snapshot(path, original)?;
+        let updated = source.rewrite(vec![Edit {
+            range: change.start..change.end,
+            value: change.replacement.clone(),
+        }])?;
+        let revised = Source::snapshot(path, &updated)?;
+        edits::check_shape(&source, &revised, change)?;
+        let patch = TextDiff::from_lines(original, &updated)
+            .unified_diff()
+            .header(&format!("a/{path}"), &format!("b/{path}"))
+            .to_string();
+        if patch.is_empty() || patch.len() > 131072 {
+            return Err("empty or oversized repair".into());
+        }
+        Ok((
+            patch,
+            Revision {
+                path: path.clone(),
+                before: sha(original),
+                after: sha(&updated),
+                updated: Some(updated),
+            },
+        ))
+    }
+}
+
+impl Reading {
+    fn named(&self, file: &str, digest: &str) -> Observation {
+        Observation {
+            sources: BTreeMap::from([(file.to_owned(), digest.to_owned())]),
+            suite_sha256: self.suite_sha256.clone(),
+            passed: self.passed.clone(),
+            failed: self.failed.clone(),
+        }
+    }
+
+    fn validate(&self, probe: &Probe<'_>) -> Result<()> {
+        let expected = probe
+            .revision
+            .map_or(probe.corpus_sha256, |r| r.after.as_str());
+        if self.token != probe.token
+            || self.snapshot_sha256 != expected
+            || self.suite_sha256 != probe.suite_sha256
+        {
+            return Err("observation does not match the requested trial, suite and source".into());
+        }
+        if let Some(error) = &self.invalid {
+            if error.is_empty()
+                || error.len() > 512
+                || !self.passed.is_empty()
+                || !self.failed.is_empty()
+                || !self.traces.is_empty()
+                || !self.diagnostics.is_empty()
+            {
+                return Err("an invalid check run cannot report outcomes".into());
+            }
+            return Ok(());
+        }
+        assessment::outcomes(&self.named("", ""))?;
+        Ok(())
+    }
+}
+
+struct Experiment<'a, F> {
+    ctx: &'a Context<'a>,
+    checks: &'a Checks,
+    observe: F,
+    trial: usize,
+}
+
+impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
+    fn measure(&mut self, phase: &'static str, revision: Option<&Revision>) -> Result<Reading> {
+        if revision.is_some() {
+            self.trial += 1;
+        }
+        let token = sha(&format!(
+            "{}:{}:{}:{}:{}:{}",
+            self.ctx.corpus,
+            sha(self.ctx.ticket),
+            self.checks.suite_sha256,
+            phase,
+            self.trial,
+            revision.map_or("", |r| r.after.as_str())
+        ));
+        let probe = Probe {
+            token,
+            phase,
+            suite_sha256: &self.checks.suite_sha256,
+            corpus_sha256: self.ctx.corpus,
+            revision,
+        };
+        let reading = (self.observe)(&probe)?;
+        reading.validate(&probe)?;
+        Ok(reading)
+    }
+
+    fn run(
+        &mut self,
+        graph: &mut Evidence,
+        goal: NodeID,
+        leads: &[Lead],
+    ) -> Result<(String, Revision)> {
+        let parent = self.measure("parent", None)?;
+        if let Some(error) = &parent.invalid {
+            return Err(format!("could not establish the parent outcome: {error}"));
+        }
+        graph.repair_observation(goal, "parent", &parent, None)?;
+        if parent.failed.is_empty() {
+            return Err("no failing public check on this snapshot".into());
+        }
+        let changes = trace::derive(self.ctx, &parent, leads)?;
+        graph.repair_candidates(goal, &changes, Some(&parent))?;
+        loop {
+            let action = graph.next_repair(goal)?;
+            let (candidate, index, phase) = match action {
+                Action::Try(n, i) => (n, i, "candidate"),
+                Action::Confirm(n, i) => (n, i, "confirmation"),
+                Action::Release(n, i) => {
+                    return release(self.ctx, graph, n, &changes[i]);
+                }
+            };
+            let Ok((patch, revision)) = self.ctx.materialize(&changes[index]) else {
+                graph.repair_reject(candidate, "invalid_syntax_or_scope")?;
+                continue;
+            };
+            let reading = self.measure(phase, Some(&revision))?;
+            let comparison = if reading.invalid.is_some() {
+                None
+            } else {
+                let file = &revision.path;
+                Some(assessment::compare(Trial {
+                    revisions: vec![File {
+                        path: file.clone(),
+                        before: revision.before.clone(),
+                        after: revision.after.clone(),
+                    }],
+                    parent: parent.named(file, &revision.before),
+                    candidate: reading.named(file, &revision.after),
+                    patch_sha256: sha(&patch),
+                })?)
+            };
+            graph.repair_observation(candidate, phase, &reading, comparison.as_ref())?;
+        }
+    }
+}
+
+fn release(
+    ctx: &Context<'_>,
+    graph: &mut Evidence,
+    candidate: NodeID,
+    change: &Change,
+) -> Result<(String, Revision)> {
+    let (patch, revision) = ctx.materialize(change)?;
+    let file = graph.source(&revision.path, &revision.before)?;
+    let step = graph.obligation(file, change.operation)?;
+    graph.repair_binding(step, candidate, &revision.after)?;
+    graph.focus(step, &revision.before, false)?;
+    graph.edited(file)?;
+    graph.focus(step, &revision.after, true)?;
+    graph.satisfy(step)?;
+    graph.release(ctx.ticket, &patch, std::slice::from_ref(&revision))?;
+    Ok((patch, revision))
+}
+
+pub fn repair<F>(mut request: Repair, observe: F) -> Result<Outcome>
+where
+    F: FnMut(&Probe<'_>) -> Result<Reading>,
+{
+    let ticket = request.ticket.as_str();
+    if ticket.trim().is_empty()
+        || ticket.len() > 65536
+        || ticket
+            .chars()
+            .any(|c| c.is_control() && !"\r\t\n".contains(c))
+    {
+        return Err("supply a nonempty ticket up to 64 KiB".into());
+    }
+    let (bytes, corpus) = discovery::index(&mut request.sources)?;
+    let leads = discovery::rank::rank(&request.sources, ticket)?;
+    let mut ctx = Context {
+        ticket,
+        corpus: &corpus,
+        files: request
+            .sources
+            .iter()
+            .map(|s| (s.path.as_str(), s.text.as_str()))
+            .collect(),
+        protected: BTreeSet::new(),
+    };
+    if let Some(checks) = &request.checks {
+        if !(2..=256).contains(&checks.budget)
+            || !assessment::digest_ok(&checks.suite_sha256)
+            || !checks
+                .protected
+                .iter()
+                .all(|p| ctx.files.contains_key(p.as_str()) && ctx.protected.insert(p))
+        {
+            return Err("specify 2–256 trials, a suite digest and distinct protected files from this corpus".into());
+        }
+    }
+    let mut graph = Evidence::new(ticket);
+    graph.record(
+        "investigates",
+        "CodeRepositorySearch",
+        &[
+            ("ticket", ticket),
+            ("corpus_sha256", &corpus),
+            ("guidance", ""),
+        ],
+    )?;
+    let goal = graph.repair_goal(request.checks.as_ref())?;
+    let mut trials = 0;
+    let result = if let Some(checks) = &request.checks {
+        let mut run = Experiment {
+            ctx: &ctx,
+            checks,
+            observe,
+            trial: 0,
+        };
+        let result = run.run(&mut graph, goal, &leads);
+        trials = run.trial;
+        result
+    } else {
+        ticket::preview(&ctx, &mut graph, goal)
+    };
+    let mut proposal = Proposal {
+        engine: "ocelot:code/1",
+        status: "needs_clarification",
+        reason: None,
+        patch: String::new(),
+        revisions: Vec::new(),
+        native_graph: serde_json::Value::Null,
+    };
+    let mut public_checks = "unmeasured";
+    match result {
+        Ok((patch, revision)) => {
+            proposal.patch = patch;
+            proposal.revisions.push(revision);
+            proposal.status = "proposed";
+            if request.checks.is_some() {
+                public_checks = "improved_twice";
+            }
+        }
+        Err(reason) => {
+            graph.clarify(&reason)?;
+            proposal.reason = Some(reason);
+            if request.checks.is_some() {
+                public_checks = "unresolved";
+            }
+        }
+    }
+    proposal.native_graph = graph.export();
+    Ok(Outcome {
+        proposal,
+        corpus_sha256: corpus,
+        leads,
+        files: request.sources.len(),
+        bytes,
+        trials,
+        public_checks,
+    })
+}

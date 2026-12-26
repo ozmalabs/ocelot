@@ -1,0 +1,180 @@
+"""Checks of the opt-in JSONL repair boundary and its read-only observer."""
+from contextlib import closing
+import json
+from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
+
+from domains import repository_coding as coding
+from domains.repository_checks import Observer, corpus_id, sha, unittest_checks
+from scripts import ocelot_code as cli
+
+SOURCE = "def permitted(points, minimum):\n    return points < minimum\n"
+TESTS = """import unittest, os
+from score import permitted
+
+class Scores(unittest.TestCase):
+    def test_above(self):
+        self.assertTrue(permitted(4, 3))
+
+    def test_equal(self):
+        self.assertFalse(permitted(3, 3))
+
+    def test_guest(self):
+        with self.assertRaises(OSError):
+            open('/src/score.py', 'wb')
+        self.assertEqual(os.getcwd(), '/src')
+        self.assertEqual(os.environ['HOME'], '/tmp')
+        self.assertNotIn('OCELOT_SECRET_TEST_ENV', os.environ)
+
+    @unittest.skip("no result")
+    def test_skipped(self):
+        pass
+
+    def test_below(self):
+        self.assertFalse(permitted(2, 3))
+"""
+INPUTS = {"score.py": SOURCE, "checks.py": TESTS}
+CHECKS = ["checks.Scores.test_" + key for key in ("above", "equal", "below", "guest")]
+TICKET = "Allow scores above the minimum."
+native = pytest.mark.skipif(not coding._ENGINE.is_file(), reason="build runners/coding")
+guest = pytest.mark.skipif(not shutil.which("bwrap") or not Path("/usr/bin/python3").exists(),
+                           reason="requires bubblewrap and system python3")
+
+
+@native
+@guest
+def test_real_checks_are_exact_and_the_parent_is_immutable(monkeypatch):
+    monkeypatch.setenv("OCELOT_SECRET_TEST_ENV", "hidden")
+    with unittest_checks(INPUTS, CHECKS) as tests:
+        result = coding.repair(TICKET, INPUTS, checks=tests)
+        assert (tests.root / "score.py").read_text() == SOURCE
+        assert (tests.root / "checks.py").read_text() == TESTS
+    assert not tests.root.exists()
+    assert result["status"] == "proposed", result.get("reason")
+    assert result["corpus_sha256"] == corpus_id(INPUTS)
+    assert result["public_checks"] == "improved_twice"
+    assert result["trials"] == 3
+    assert result["revisions"][0]["updated"] == SOURCE.replace("<", ">")
+    trials = [n["attrs"] for n in result["native_graph"]["nodes"] if n["type"] == "CodeRepairObservation"]
+    assert [t["status"] for t in trials] == ["baseline", "regressed", "improved", "improved"]
+    assert len({t["trial"] for t in trials}) == 4
+    assert {t["suite_sha256"] for t in trials} == {tests.suite_sha256}
+    graph = result["native_graph"]
+    links = [edge["type"] for edge in graph["edges"]]
+    assert links.count("public_observation") == 2 and links.count("at_site") >= 2
+    assert links.count("regresses") == 1 and links.count("fixes") == 4
+    proposal, = [n["attrs"] for n in graph["nodes"] if n["type"] == "CodeProposal"]
+    assert proposal["public_checks"] == "improved_twice"
+    assert proposal["behavioral_checks"] == "unmeasured"  # independent assessment still outstanding
+    site, = [n["attrs"] for n in graph["nodes"] if n["type"] == "CodeRepairSite"]
+    assert site["failing_checks"] == "2" and site["passing_checks"] == "1"
+    assert not any(n["type"] == "CodeRepairCandidate" and n["attrs"]["path"] != "score.py"
+                   for n in result["native_graph"]["nodes"])
+
+
+@native
+@guest
+def test_cli_uses_commit_only_and_evidence_can_be_reviewed(tmp_path, capsys):
+    from substrate.world_adapter import WorldAdapter
+
+    repo, session = tmp_path / "source", tmp_path / "answer.session"
+    repo.mkdir()
+    for path, text in INPUTS.items():
+        (repo / path).write_text(text)
+    for command in (["init", "-q"], ["add", "."],
+                    ["-c", "user.name=fixture", "-c", "user.email=test@example.org",
+                     "-c", "commit.gpgsign=false", "commit", "-qm", "parent"]):
+        subprocess.run(["git", "-C", repo, *command], check=True)
+    (repo / "checks.py").write_text("raise AssertionError('uncommitted')\n")
+    args = ["--root", str(repo), "--json", "--ticket", TICKET, "--repair", "--save-session", str(session),
+            "--explain", "--trial-budget", "3"]
+    for method in CHECKS:
+        args.extend(["--repair-test", method])
+    assert cli.main(args) == 0
+    captured = capsys.readouterr()
+    result = json.loads(captured.out)
+    assert result["status"] == "proposed" and result["lesson_ids"] == []
+    assert "score.py" in captured.err and "operator" in captured.err
+    assert (repo / "score.py").read_text() == SOURCE
+    assert "uncommitted" in (repo / "checks.py").read_text()
+    assert result["corpus_sha256"] == corpus_id(INPUTS)
+    revision, = result["revisions"]
+    with closing(WorldAdapter.load(session)) as restored:
+        assert len(list(restored.s.nodes("CodeRepairObservation"))) == 4
+        with pytest.raises(ValueError, match="no reusable"):
+            restored.replay_code_change(result["request_id"], INPUTS)
+        common = {"suite_sha256": sha(b"separate"), "passed": ["old"], "failed": ["new"]}
+        report = restored.record_code_checks(
+            result["request_id"], parent={**common, "sources": {"score.py": revision["before"]}},
+            candidate={**common, "sources": {"score.py": revision["after"]},
+                       "passed": ["old", "new"], "failed": []},
+        )
+        assert report["status"] == "improved" and report["fixed"] == ["new"]
+
+
+@native
+def test_no_execution_on_ticket_and_no_implicit_retry(monkeypatch):
+    def unexpected(*args):
+        raise AssertionError("unexpected guest operation")
+
+    monkeypatch.setattr("domains.repository_checks.isolated", unexpected)
+    sources = {**INPUTS, "no.py": "raise ImportError('do not execute')"}
+    assert coding.repair(TICKET, sources)["status"] == "needs_clarification"
+    result = coding.repair("Replace `points < minimum` with `points > minimum`.", sources)
+    assert result["status"] == "proposed"
+    assert result["public_checks"] == "unmeasured" and result["trials"] == 0
+    assert coding.repair("Fix this\npython3 -m unittest checks.Scores", INPUTS)["trials"] == 0
+
+
+@native
+@guest
+@pytest.mark.parametrize("test", ["test_skipped", "test_missing"])
+def test_skipped_and_unknown_methods_are_not_a_pass(test):
+    with unittest_checks(INPUTS, [f"checks.Scores.{test}"]) as tests:
+        with pytest.raises(ValueError, match="parent check failed"):
+            coding.repair(TICKET, INPUTS, checks=tests)
+
+
+@pytest.mark.parametrize("tests", [[], CHECKS * 2, ["unknown.C.t"], ["../../x.C.t"], ["checks.Scores"]])
+def test_bad_check_selection_fails_before_running(tests):
+    with pytest.raises(ValueError):
+        with unittest_checks(INPUTS, tests):
+            pytest.fail("invalid request")
+
+
+@pytest.mark.parametrize("args", [
+    ["--ticket", TICKET, "--repair", "--instruction", "x"],
+    ["--repair", "--instruction", "x"],
+    ["--repair", "--ticket", TICKET, "--trial-budget", "2"],
+    ["--ticket", TICKET, "--repair-test", CHECKS[0]],
+    ["--repair", "--ticket", TICKET, "--repair-test", CHECKS[0], "--trial-budget", "257"],
+    ["--repair", "--ticket", TICKET, "--prepare"],
+])
+def test_cli_rejects_unrelated_modes(args):
+    with pytest.raises(SystemExit) as e:
+        cli.main(args)
+    assert e.value.code == 2
+
+
+def test_observer_verifies_suite_scope_and_bytes_before_execution():
+    observer = Observer(INPUTS, b"proof", ["checks.py"])
+    probe = dict(corpus_sha256=observer.corpus, suite_sha256=observer.suite_sha256, token="p")
+    with pytest.raises(ValueError, match="different source"):
+        observer({**probe, "suite_sha256": "no", "revision": None})
+    for path in ("checks.py", "other.py", "score.py"):
+        with pytest.raises(ValueError, match="outside|incorrect"):
+            observer({**probe, "revision": dict(path=path, updated=SOURCE, before=sha(SOURCE.encode()), after="bad")})
+
+
+@native
+def test_callback_exception_does_not_leave_a_hung_native_process():
+    with unittest_checks(INPUTS, CHECKS) as tests:
+        def abort(revision):
+            raise RuntimeError("observer stopped")
+
+        tests.run = abort
+        with pytest.raises(RuntimeError, match="observer stopped"):
+            coding.repair(TICKET, INPUTS, checks=tests)

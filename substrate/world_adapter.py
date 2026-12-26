@@ -9187,6 +9187,14 @@ class WorldAdapter:
             result["clarifies"] = int(previous[0].value)
         return result
 
+    def repair_code_change(self, ticket, sources, *, checks=None, budget=32):
+        """Preview one repair and retain its trials. Observers are never saved."""
+        from domains import repository_coding
+
+        result = repository_coding.repair(ticket, sources, checks=checks, budget=budget)
+        result.update(repository_coding.attach(self, result, ticket))
+        return result
+
     def replay_code_change(self, request_id, sources):
         """Preview a prior complete plan on fresh, explicitly supplied sources.
 

@@ -1,0 +1,391 @@
+//! Local Python expression edits. Replacement data comes from the source
+//! or the grammar, never from an exception message or an expected answer.
+use super::{
+    trace::{Site, Vocabulary},
+    Change, Result,
+};
+use crate::source::{children, enclosing, Source};
+use std::collections::{BTreeMap, BTreeSet};
+use tree_sitter::Node;
+
+fn walk(root: Node<'_>, mut visit: impl FnMut(Node<'_>)) {
+    let mut cursor = root.walk();
+    loop {
+        visit(cursor.node());
+        if cursor.goto_first_child() {
+            continue;
+        }
+        while !cursor.goto_next_sibling() {
+            if !cursor.goto_parent() {
+                return;
+            }
+        }
+    }
+}
+
+fn layout<'a>(src: &Source<'a>) -> Vec<(&'static str, &'a str)> {
+    let mut structure = vec![];
+    walk(src.root(), |node| {
+        let kind = node.kind();
+        let anchor = match kind {
+            "function_definition" | "class_definition" => node.child_by_field_name("name"),
+            "assignment" | "augmented_assignment" | "for_statement" | "for_in_clause" => {
+                node.child_by_field_name("left")
+            }
+            "comment"
+            | "import_statement"
+            | "import_from_statement"
+            | "assert_statement"
+            | "raise_statement"
+            | "decorator"
+            | "parameters" => Some(node),
+            "block" => None,
+            k if k.ends_with("_statement") || k.ends_with("_clause") => None,
+            _ => return,
+        };
+        structure.push((kind, anchor.map_or("", |n| src.get(n))));
+    });
+    structure
+}
+
+pub(super) fn check_shape(before: &Source<'_>, after: &Source<'_>, edit: &Change) -> Result<()> {
+    if before.text.contains('\r') && before.text.replace("\r\n", "").contains(['\r', '\n']) {
+        return Err("mixed line endings".into());
+    }
+    if edit.replacement.contains(['\n', '\r', '\0'])
+        || before.text[edit.start..edit.end].contains(['\n', '\r'])
+        || layout(before) != layout(after)
+    {
+        return Err("a repair must preserve statement structure, bindings and declarations".into());
+    }
+    for (src, end) in [
+        (before, edit.end),
+        (after, edit.start + edit.replacement.len()),
+    ] {
+        let mut node = src
+            .root()
+            .named_descendant_for_byte_range(edit.start, end)
+            .ok_or("missing expression")?;
+        loop {
+            match node.kind() {
+                "comment" | "string_content" | "string"
+                    if node.start_byte() < edit.start || node.end_byte() > end =>
+                {
+                    return Err("partial text in a literal".into())
+                }
+                "expression_statement"
+                    if node.named_child(0).is_some_and(|n| n.kind() == "string") =>
+                {
+                    return Err("standalone string".into())
+                }
+                "expression_statement"
+                | "return_statement"
+                | "if_statement"
+                | "elif_clause"
+                | "while_statement"
+                | "for_statement"
+                | "with_statement" => break,
+                _ => {
+                    node = node
+                        .parent()
+                        .ok_or("edit outside an executable statement")?
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn operators(op: &str) -> &'static [&'static str] {
+    match op {
+        "<" => &["<=", ">", "=="],
+        ">" => &[">=", "<", "=="],
+        "<=" => &["<", ">=", "=="],
+        ">=" => &[">", "<=", "=="],
+        "==" => &["!=", "<=", ">=", "<", ">"],
+        "!=" => &["==", ">", "<"],
+        "is" => &["is not"],
+        "is not" => &["is"],
+        "in" => &["not in"],
+        "not in" => &["in"],
+        "and" => &["or"],
+        "or" => &["and"],
+        "+" => &["-", "*"],
+        "-" => &["+", "*"],
+        "*" => &["+", "//", "/", "**"],
+        "/" => &["//", "*"],
+        "//" => &["/", "%", "*"],
+        "%" => &["//"],
+        "+=" => &["-=", "*="],
+        "-=" => &["+="],
+        "*=" => &["+="],
+        "<<" => &[">>"],
+        ">>" => &["<<"],
+        "&" => &["|"],
+        "|" => &["&"],
+        _ => &[],
+    }
+}
+
+fn local(n: Node<'_>) -> bool {
+    if n.kind() != "identifier" {
+        return false;
+    }
+    let Some(p) = n.parent() else { return false };
+    !matches!(p.kind(), "attribute" | "keyword_argument")
+        || p.child_by_field_name("object") == Some(n)
+        || p.child_by_field_name("value") == Some(n)
+}
+
+#[derive(Default)]
+struct Scope<'a> {
+    names: BTreeMap<&'a str, usize>,
+    properties: BTreeMap<&'a str, BTreeSet<&'a str>>,
+}
+
+fn bindings<'a>(src: &Source<'a>, scope: Node<'_>) -> Scope<'a> {
+    let mut result = Scope::default();
+    walk(scope, |node| {
+        if node.kind() == "identifier" {
+            if enclosing(node, "function_definition") != Some(scope)
+                || enclosing(node, "lambda")
+                    .is_some_and(|lambda| scope.start_byte() < lambda.start_byte())
+            {
+                return;
+            }
+            let Some(parent) = node.parent() else { return };
+            if parent.kind() == "attribute" && parent.child_by_field_name("attribute") == Some(node)
+            {
+                if let Some(owner) = parent
+                    .child_by_field_name("object")
+                    .filter(|n| n.kind() == "identifier")
+                {
+                    result
+                        .properties
+                        .entry(src.get(owner))
+                        .or_default()
+                        .insert(src.get(node));
+                }
+            }
+            if matches!(
+                parent.kind(),
+                "parameters"
+                    | "typed_parameter"
+                    | "list_splat_pattern"
+                    | "dictionary_splat_pattern"
+            ) || matches!(parent.kind(), "assignment" | "for_statement")
+                && parent.child_by_field_name("left") == Some(node)
+                || matches!(
+                    parent.kind(),
+                    "default_parameter" | "typed_default_parameter"
+                ) && parent.child_by_field_name("name") == Some(node)
+            {
+                result.names.entry(src.get(node)).or_insert(node.end_byte());
+            }
+        }
+    });
+    result
+}
+
+fn replaceable(n: Node<'_>) -> bool {
+    let mut node = n;
+    while let Some(parent) = node.parent() {
+        match parent.kind() {
+            "comment"
+            | "parameters"
+            | "assert_statement"
+            | "raise_statement"
+            | "string"
+            | "decorator"
+            | "import_statement"
+            | "import_from_statement" => return false,
+            "assignment" | "augmented_assignment" | "for_statement" | "for_in_clause"
+                if parent.child_by_field_name("left") == Some(node) =>
+            {
+                return false
+            }
+            "block" | "module" => return true,
+            _ => {}
+        }
+        node = parent;
+    }
+    false
+}
+
+pub(super) fn enumerate(
+    path: &str,
+    src: &Source<'_>,
+    sites: &[Site],
+    words: &Vocabulary,
+    out: &mut Vec<Change>,
+) {
+    let active = sites
+        .iter()
+        .map(|s| (s.line, s.priority))
+        .collect::<BTreeMap<_, _>>();
+    let mut scopes = BTreeMap::new();
+    let mut local_edits = Vec::new();
+    walk(src.root(), |n| {
+        let line = n.start_position().row + 1;
+        let Some(&priority) = active.get(&line) else {
+            return;
+        };
+        if n.end_position().row + 1 != line
+            || n.end_byte() - n.start_byte() > 384
+            || n.child_count() > 96
+            || local_edits.len() >= 16384
+            || !replaceable(n)
+        {
+            return;
+        }
+        let old = src.get(n);
+        let parent = n.parent();
+        let mut add = |operation, replacement: &str, rank| {
+            if replacement == old || replacement.is_empty() || replacement.len() > 512 {
+                return;
+            }
+            local_edits.push(Change {
+                path: path.to_owned(),
+                line,
+                start: n.start_byte(),
+                end: n.end_byte(),
+                replacement: replacement.to_owned(),
+                operation,
+                priority: priority + rank + words.relevance(replacement),
+            });
+        };
+        if !n.is_named()
+            && parent.is_some_and(|p| {
+                matches!(
+                    p.kind(),
+                    "binary_operator"
+                        | "comparison_operator"
+                        | "boolean_operator"
+                        | "augmented_assignment"
+                )
+            })
+        {
+            for (index, op) in operators(old).iter().enumerate() {
+                add("operator", op.trim(), 40 - 8 * index as i32);
+            }
+            return;
+        }
+        match n.kind() {
+            "integer" => {
+                if let Ok(v) = old.parse::<i32>() {
+                    if v.abs_diff(0) <= 4096 {
+                        add("integer_boundary", &(v + 1).to_string(), 23);
+                        add("integer_boundary", &(v - 1).to_string(), 23);
+                    }
+                }
+            }
+            "true" => add("boolean_literal", "False", 38),
+            "false" => add("boolean_literal", "True", 38),
+            "not_operator" => {
+                if let Some(arg) = n.child_by_field_name("argument") {
+                    add("remove_negation", src.get(arg), 44);
+                }
+            }
+            "identifier" => {
+                let Some(function) = enclosing(n, "function_definition") else {
+                    return;
+                };
+                let scope = scopes
+                    .entry(function.start_byte())
+                    .or_insert_with(|| bindings(src, function));
+                let Some(p) = parent else { return };
+                if p.kind() == "call" && p.child_by_field_name("function") == Some(n) {
+                    let other = match old {
+                        "min" => "max",
+                        "max" => "min",
+                        "all" => "any",
+                        "any" => "all",
+                        "list" => "set",
+                        "set" => "list",
+                        _ => "",
+                    };
+                    if !scope.names.contains_key(other) {
+                        add("paired_builtin", other, 42);
+                    }
+                } else if local(n) && scope.names.get(old).is_some_and(|at| *at < n.start_byte()) {
+                    for (&name, &at) in scope.names.iter().take(64) {
+                        if at < n.start_byte()
+                            && !matches!(name, "self" | "cls" | "_")
+                            && !matches!(old, "self" | "cls")
+                        {
+                            add("local_operand", name, 11 + 2 * words.relevance(name));
+                        }
+                    }
+                } else if p.kind() == "attribute" && p.child_by_field_name("attribute") == Some(n) {
+                    if let Some(attrs) = p
+                        .child_by_field_name("object")
+                        .and_then(|o| scope.properties.get(src.get(o)))
+                    {
+                        for &attr in attrs.iter().take(32) {
+                            add("sibling_attribute", attr, 18 + 2 * words.relevance(attr));
+                        }
+                    }
+                }
+                if p.child_by_field_name("condition") == Some(n)
+                    && matches!(p.kind(), "if_statement" | "elif_clause" | "while_statement")
+                {
+                    add("negate_condition", &format!("not {old}"), 36);
+                }
+                if p.kind() == "subscript" && p.child_by_field_name("subscript") == Some(n)
+                    || p.kind() == "argument_list"
+                        && p.parent()
+                            .and_then(|c| c.child_by_field_name("function"))
+                            .is_some_and(|f| src.get(f) == "range")
+                {
+                    add("index_boundary", &format!("{old} + 1"), 29);
+                    add("index_boundary", &format!("{old} - 1"), 29);
+                }
+            }
+            "binary_operator" => {
+                if let (Some(a), Some(op), Some(b)) = (
+                    n.child_by_field_name("left"),
+                    n.child_by_field_name("operator"),
+                    n.child_by_field_name("right"),
+                ) {
+                    if matches!(src.get(op), "+" | "-") && src.get(b) == "1" {
+                        add("remove_offset", src.get(a), 31);
+                    }
+                    if matches!(src.get(op), "-" | "/" | "//" | "%")
+                        && matches!(a.kind(), "identifier" | "integer")
+                        && matches!(b.kind(), "identifier" | "integer")
+                    {
+                        add(
+                            "swap_operands",
+                            &format!("{} {} {}", src.get(b), src.get(op), src.get(a)),
+                            22,
+                        );
+                    }
+                }
+            }
+            "argument_list" => {
+                let args = children(n);
+                if let [a, b] = args.as_slice() {
+                    if args
+                        .iter()
+                        .all(|n| matches!(n.kind(), "identifier" | "integer" | "attribute"))
+                    {
+                        add(
+                            "argument_order",
+                            &format!("({}, {})", src.get(*b), src.get(*a)),
+                            26,
+                        );
+                    }
+                }
+            }
+            "call" | "attribute" | "subscript"
+                if parent.is_some_and(|p| p.child_by_field_name("condition") == Some(n)) =>
+            {
+                add("negate_condition", &format!("not {old}"), 36);
+            }
+            _ => {}
+        }
+    });
+    local_edits.sort_by_key(|e| std::cmp::Reverse(e.priority));
+    local_edits.truncate(1024);
+    out.extend(local_edits);
+}

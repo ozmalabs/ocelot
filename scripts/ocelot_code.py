@@ -14,7 +14,7 @@ if __name__ == "__main__" and not __package__:
     root = Path(__file__).resolve().parents[1]
     sys.path[:0] = [str(root), str(root / "runners/dsl/python")]
 
-from domains.repository_coding import discover, plan_text, propose
+from domains.repository_coding import discover, plan_text, propose, repair
 from domains.repository_snapshot import MAX_BYTES, SUFFIXES, read_commit
 
 
@@ -134,6 +134,16 @@ def _publish_session(world, destination: Path, root: Path):
         os.link(saved, parent / destination.name)
 
 
+def _repair(args, sources, agent=None):
+    run = agent.repair_code_change if agent is not None else repair
+    if not args.repair_test:
+        return run(args.ticket, sources)
+    from domains.repository_checks import unittest_checks
+
+    with unittest_checks(sources, args.repair_test) as checks:
+        return run(args.ticket, sources, checks=checks, budget=args.trial_budget or 32)
+
+
 def _session_preview(args, instructions):
     from substrate.world_adapter import WorldAdapter
 
@@ -160,7 +170,9 @@ def _session_preview(args, instructions):
             result = agent.replay_code_change(args.replay, _read_sources(args.root, args.files))
         elif args.ticket is not None or args.clarify is not None:
             commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files)
-            if args.clarify is not None:
+            if args.repair:
+                result = _repair(args, sources, agent)
+            elif args.clarify is not None:
                 result = agent.clarify_code_change(args.clarify, sources, instructions=instructions,
                                                    lessons=args.lesson, prepend=args.prepend)
             else:
@@ -182,6 +194,17 @@ def explain(graph):
     for edge in graph.get("edges", []):
         edges[edge["src"], edge["type"]].append(edge["tgt"])
     current = next((key for key, n in nodes.items() if n["type"] == "CodeChangeRequest"), None)
+    for goal in edges[current, "diagnoses"]:
+        tested = edges[goal, "considers"]
+        trials = [(candidate, receipt) for candidate in tested
+                  for receipt in edges[candidate, "measured_by"]]
+        print(f"  {len(tested)} repair candidates, {len(trials)} checks after baseline", file=sys.stderr)
+        for candidate, receipt in trials:
+            change = nodes[candidate]["attrs"]
+            evidence = nodes[receipt]["attrs"]
+            print(f"    {change['path']}:{change['line']}  {change['operation']}  "
+                  f"{evidence['phase']} {evidence['status']}  "
+                  f"({evidence['passed']} passed, {evidence['failed']} failed)", file=sys.stderr)
     positions = {}
     while edges[current, "next_obligation"]:
         current, = edges[current, "next_obligation"]
@@ -198,6 +221,12 @@ def explain(graph):
                     print(f"     Inferred {rule['name']} in the example  {rule['expression']}  "
                           f"[checks passed {rule['checks']}]", file=sys.stderr)
     for node in nodes.values():
+        if node["type"] == "CodeRepairCandidate":
+            trials = edges[node["id"], "measured_by"]
+            if trials:
+                facts = node["attrs"]
+                readings = ", ".join(nodes[i]["attrs"]["status"] for i in trials)
+                print(f"  {facts['path']}:{facts['line']}  {facts['operation']}  {readings}", file=sys.stderr)
         if node["type"] == "CodeReschedule":
             attrs = node["attrs"]
             print(f"  Retried step {attrs['from']} at position {attrs['to']} "
@@ -219,6 +248,11 @@ def main(argv=None):
     parser.add_argument("--prepend", action="store_true", help="place the answer before previous explicit guidance")
     parser.add_argument("--lesson", type=int, action="append", default=[], help="reuse a saved lesson by ID")
     parser.add_argument("--revision", help="HEAD or a commit ID for repository searches (default HEAD)")
+    parser.add_argument("--repair", action="store_true",
+                        help="preview one Python repair from the requested ticket")
+    parser.add_argument("--repair-test", action="append", metavar="MODULE.CLASS.METHOD",
+                        help="run this trusted unittest on disposable snapshots (repeatable, Linux only)")
+    parser.add_argument("--trial-budget", type=int, help="maximum candidate checks, including confirmation (2–256)")
     instruction = parser.add_mutually_exclusive_group()
     instruction.add_argument("--instruction", action="append")
     instruction.add_argument("--instructions-file", type=Path)
@@ -235,6 +269,12 @@ def main(argv=None):
     search = args.ticket is not None or args.clarify is not None
     session = args.load_session or args.save_session
     guided = args.instruction or args.instructions_file or args.plan
+    if args.repair and (args.ticket is None or guided or args.lesson):
+        parser.error("--repair requires --ticket without instructions or lessons")
+    if args.repair_test and not args.repair:
+        parser.error("test execution needs --repair and --ticket")
+    if args.trial_budget is not None and (not args.repair_test or not 2 <= args.trial_budget <= 256):
+        parser.error("--trial-budget needs --repair-test and a value from 2 to 256")
     if (args.prepare or args.apply) and (search or session):
         parser.error("repository searches and sessions cannot prepare or apply writes")
     if (args.clarify is not None or args.replay is not None or args.lesson
@@ -274,7 +314,7 @@ def main(argv=None):
             result = _session_preview(args, instructions)
         elif args.ticket is not None:
             commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files)
-            result = discover(args.ticket, sources, instructions=instructions)
+            result = _repair(args, sources) if args.repair else discover(args.ticket, sources, instructions=instructions)
             result.update(commit=commit, omitted=omitted)
         elif args.prepare or args.apply:
             result = reviewed_edit(args.root.resolve(), args.files[0], instructions,
@@ -296,6 +336,8 @@ def main(argv=None):
     if search and not args.json:
         print(f"Commit {result['commit']} · {result['files']} sources · {sum(result['omitted'].values())} omitted",
               file=sys.stderr)
+        if args.repair:
+            print(f"Public checks  {result['public_checks']}  ({result['trials']} candidate runs)", file=sys.stderr)
         for lead in result["leads"][:5]:
             line = f":{lead['line']}" if lead["line"] else ""
             print(f"  {lead['path']}{line}  {', '.join(lead['terms'])}", file=sys.stderr)

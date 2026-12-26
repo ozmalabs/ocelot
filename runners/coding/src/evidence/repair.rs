@@ -1,0 +1,304 @@
+//! A repair goal owns a finite set of alternatives. A successful public
+//! reading buys a recheck, never permission to publish, teach or write.
+use super::{Evidence, NodeID, Result, Value};
+use crate::{
+    assessment::Assessment,
+    repair::{Action, Change, Checks, Reading},
+    sha,
+};
+use std::collections::{BTreeMap, BTreeSet};
+
+impl Evidence {
+    fn repair_attr(&mut self, id: NodeID, name: &str) -> Result<&str> {
+        let key = self.symbols.intern(name);
+        let Some(Value::Str(value)) = self.graph.node(id).attrs.get(&key) else {
+            return Err(format!("missing {name} in the repair graph"));
+        };
+        Ok(self.symbols.resolve(*value))
+    }
+
+    pub(crate) fn repair_goal(&mut self, checks: Option<&Checks>) -> Result<NodeID> {
+        let goal = self.node(
+            "CodeRepairGoal",
+            &[
+                ("budget", &checks.map_or(0, |s| s.budget).to_string()),
+                (
+                    "suite_sha256",
+                    checks.map_or("", |s| s.suite_sha256.as_str()),
+                ),
+            ],
+        );
+        self.link(self.request, "diagnoses", goal)?;
+        Ok(goal)
+    }
+
+    pub(crate) fn repair_candidates(
+        &mut self,
+        goal: NodeID,
+        changes: &[Change],
+        parent: Option<&Reading>,
+    ) -> Result<()> {
+        let mut sites = BTreeMap::new();
+        if let Some(parent) = parent {
+            let [baseline] = self.related(goal, "measured_by")[..] else {
+                return Err("missing baseline for repair".into());
+            };
+            let failed: BTreeSet<_> = parent.failed.iter().collect();
+            let mut coverage = BTreeMap::new();
+            for c in changes {
+                coverage
+                    .entry((c.path.as_str(), c.line))
+                    .or_insert((0, 0, 0));
+            }
+            for t in &parent.traces {
+                let bad = failed.contains(&t.check);
+                for &line in t.lines.iter().collect::<BTreeSet<_>>() {
+                    if let Some(counts) = coverage.get_mut(&(t.path.as_str(), line)) {
+                        if bad {
+                            counts.0 += 1;
+                        } else {
+                            counts.1 += 1;
+                        }
+                    }
+                }
+                if bad {
+                    for &line in &t.frames {
+                        if let Some(counts) = coverage.get_mut(&(t.path.as_str(), line)) {
+                            counts.2 += 1;
+                        }
+                    }
+                }
+            }
+            for ((path, line), (fail, pass, frames)) in coverage {
+                if fail + frames == 0 {
+                    return Err("repair site is outside failing execution".into());
+                }
+                let site = self.node(
+                    "CodeRepairSite",
+                    &[
+                        ("path", path),
+                        ("line", &line.to_string()),
+                        ("failing_checks", &fail.to_string()),
+                        ("passing_checks", &pass.to_string()),
+                        ("failure_frames", &frames.to_string()),
+                    ],
+                );
+                self.link(baseline, "reaches", site)?;
+                sites.insert((path, line), site);
+            }
+        }
+        for (i, change) in changes.iter().enumerate() {
+            let alternative = self.node(
+                "CodeRepairCandidate",
+                &[
+                    ("path", &change.path),
+                    ("line", &change.line.to_string()),
+                    ("start_byte", &change.start.to_string()),
+                    ("end_byte", &change.end.to_string()),
+                    ("replacement", &change.replacement),
+                    ("operation", change.operation),
+                    ("index", &i.to_string()),
+                    ("priority", &change.priority.to_string()),
+                ],
+            );
+            self.link(goal, "considers", alternative)?;
+            if let Some(&site) = sites.get(&(change.path.as_str(), change.line)) {
+                self.link(alternative, "at_site", site)?;
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn repair_reject(&mut self, alternative: NodeID, reason: &str) -> Result<()> {
+        let refusal = self.node("CodeRepairRejection", &[("reason", reason)]);
+        self.link(alternative, "rejected_by", refusal)
+    }
+
+    pub(crate) fn repair_observation(
+        &mut self,
+        owner: NodeID,
+        phase: &str,
+        reading: &Reading,
+        result: Option<&Assessment>,
+    ) -> Result<()> {
+        let status = result.map_or(
+            if phase == "parent" {
+                "baseline"
+            } else {
+                "invalid"
+            },
+            |a| a.status,
+        );
+        let outcome = serde_json::to_string(&(&reading.passed, &reading.failed))
+            .map_err(|e| e.to_string())?;
+        let receipt = self.node(
+            "CodeRepairObservation",
+            &[
+                ("trial", &reading.token),
+                ("phase", phase),
+                ("status", status),
+                ("sha256", &reading.snapshot_sha256),
+                ("suite_sha256", &reading.suite_sha256),
+                ("outcome_sha256", &sha(&outcome)),
+                ("failed", &reading.failed.len().to_string()),
+                ("passed", &reading.passed.len().to_string()),
+            ],
+        );
+        self.link(owner, "measured_by", receipt)?;
+        if phase == "parent" {
+            for (rel, checks) in [("reproduces", &reading.failed), ("passes", &reading.passed)] {
+                for id in checks {
+                    let check = self.node("CodeCheck", &[("name", id)]);
+                    self.link(receipt, rel, check)?;
+                }
+            }
+        } else {
+            if let Some(a) = result {
+                // Link to the original named checks. Bound edge growth on
+                // long trials, retaining a digest of all outcomes above.
+                let [goal] = self.related(self.request, "diagnoses")[..] else {
+                    return Err("missing repair goal".into());
+                };
+                let [baseline] = self.related(goal, "measured_by")[..] else {
+                    return Err("missing parent receipt".into());
+                };
+                for (rel, names, prior) in [
+                    ("fixes", &a.fixed, "reproduces"),
+                    ("regresses", &a.regressed, "passes"),
+                    ("still_fails", &a.still_failing, "reproduces"),
+                ] {
+                    if names.is_empty() {
+                        continue;
+                    }
+                    let examples: BTreeSet<_> = names.iter().map(String::as_str).take(32).collect();
+                    for id in self.related(baseline, prior) {
+                        if examples.contains(self.repair_attr(id, "name")?) {
+                            self.link(receipt, rel, id)?;
+                        }
+                    }
+                }
+            }
+            if status != "improved" {
+                self.link(owner, "rejected_by", receipt)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn improved_at(&mut self, alternative: NodeID, suite: &str) -> Result<String> {
+        let trials = self.related(alternative, "measured_by");
+        if trials.len() != 2 {
+            return Err("a public success still needs independent repetition".into());
+        }
+        let mut digest = String::new();
+        let mut phases = BTreeSet::new();
+        for (i, id) in trials.into_iter().enumerate() {
+            let phase = self.repair_attr(id, "phase")?.to_owned();
+            if self.repair_attr(id, "status")? != "improved"
+                || self.repair_attr(id, "suite_sha256")? != suite
+                || !matches!(phase.as_str(), "candidate" | "confirmation")
+                || !phases.insert(phase)
+            {
+                return Err("the proposed repair did not repeat".into());
+            }
+            let revision = self.repair_attr(id, "sha256")?;
+            if i == 1 && digest != revision {
+                return Err("the recheck observed a different revision".into());
+            }
+            digest = revision.to_owned();
+        }
+        Ok(digest)
+    }
+
+    /// Search the highest remaining priority group. Do not let order of
+    /// files, alternatives or results break a tie between viable repairs.
+    pub(crate) fn next_repair(&mut self, goal: NodeID) -> Result<Action> {
+        let budget: usize = self
+            .repair_attr(goal, "budget")?
+            .parse()
+            .map_err(|_| "invalid repair budget")?;
+        let mut remaining = budget;
+        let mut group = Vec::new();
+        let mut best = i32::MIN;
+        for node in self.related(goal, "considers") {
+            let trials = self.related(node, "measured_by");
+            remaining = remaining
+                .checked_sub(trials.len())
+                .ok_or("trial budget exceeded")?;
+            if !self.related(node, "rejected_by").is_empty() {
+                if trials.len() == 2 {
+                    return Err(
+                        "public result changed on confirmation. Check for an unstable test".into(),
+                    );
+                }
+                continue;
+            }
+            let priority = self
+                .repair_attr(node, "priority")?
+                .parse::<i32>()
+                .map_err(|_| "invalid repair priority")?;
+            if priority < best {
+                continue;
+            }
+            if priority > best {
+                group.clear();
+                best = priority;
+            }
+            let index = self
+                .repair_attr(node, "index")?
+                .parse::<usize>()
+                .map_err(|_| "invalid repair index")?;
+            group.push((node, index, trials.len()));
+        }
+        if group.is_empty() {
+            return Err("no supported edit resolved the failure. Supply a smaller reproduction or an example".into());
+        }
+        if budget == 0 {
+            return match group[..] {
+                [(id, index, 0)] => Ok(Action::Release(id, index)),
+                _ => Err(
+                    "multiple possible edits. Specify the file or the surrounding declaration"
+                        .into(),
+                ),
+            };
+        }
+        if group.iter().filter(|(_, _, n)| *n > 0).count() > 1 {
+            return Err(
+                "two equally supported repairs pass. Add a check that distinguishes them".into(),
+            );
+        }
+        if let Some(&(id, index, _)) = group.iter().find(|(_, _, n)| *n == 0) {
+            if remaining < 2 {
+                return Err(
+                    "repair budget exhausted before identifying a repeatable change".into(),
+                );
+            }
+            return Ok(Action::Try(id, index));
+        }
+        match group[..] {
+            [(id, index, 1)] if remaining > 0 => Ok(Action::Confirm(id, index)),
+            [(id, index, 2)] => Ok(Action::Release(id, index)),
+            _ => Err("no single confirmed repair within budget".into()),
+        }
+    }
+
+    pub(crate) fn repair_binding(
+        &mut self,
+        step: NodeID,
+        candidate: NodeID,
+        after: &str,
+    ) -> Result<()> {
+        let [goal] = self.related(self.request, "diagnoses")[..] else {
+            return Err("expected one repair goal".into());
+        };
+        let Action::Release(chosen, _) = self.next_repair(goal)? else {
+            return Err("repair still has open checks".into());
+        };
+        let suite = self.repair_attr(goal, "suite_sha256")?.to_owned();
+        if chosen != candidate || !suite.is_empty() && self.improved_at(candidate, &suite)? != after
+        {
+            return Err("wrong repair or revision".into());
+        }
+        self.link(step, "implements_repair", candidate)
+    }
+}
