@@ -20,6 +20,10 @@ class DjangoChecks(Observer):
     def __init__(self, sources, tree, python, deps, names, apps, test_sha256, *, timeout=600, grading=False):
         self.tree = tree
         self.python = python.resolve()
+        versions = [v for v in ("python3.10", "python3.9", "python3.7") if (self.python / "bin" / v).is_file()]
+        if len(versions) != 1:
+            raise ValueError("supply a single standalone Python 3.10, 3.9 or 3.7 installation")
+        self.version, = versions
         self.deps = deps.resolve()
         self.names = names
         self.deadline = time.monotonic() + timeout
@@ -27,6 +31,10 @@ class DjangoChecks(Observer):
         payload = json.dumps(dict(apps=apps, names=names, all_descriptions=grading), sort_keys=True).encode()
         self.spec.write_bytes(payload)
         proof = payload + GUEST.read_bytes() + RUNNER.read_bytes() + test_sha256.encode()
+        # Keep the original 3.10 receipts verifiable. A supplementary
+        # compatibility run has a different suite identity.
+        if self.version != "python3.10":
+            proof += self.version.encode()
         super().__init__(sources, proof, [])
         self.check_source()
 
@@ -47,10 +55,10 @@ class DjangoChecks(Observer):
             overlay = file, path
         cmd = [*isolated(self.tree, overlay),
                "--ro-bind", self.python, "/python", "--ro-bind", self.deps, "/deps",
-               "--ro-bind", self.deps, "/python/lib/python3.10/site-packages",
+               "--ro-bind", self.deps, f"/python/lib/{self.version}/site-packages",
                "--ro-bind", self.spec, "/checks.json", "--ro-bind", GUEST, "/guest.py",
                "--ro-bind", RUNNER, "/observe.py", "--setenv", "TZ", "UTC",
-               "/python/bin/python3.10", "-IBS", "/guest.py", "trace" if trace else "run"]
+               f"/python/bin/{self.version}", "-IBS", "/guest.py", "trace" if trace else "run"]
         with tempfile.TemporaryFile(dir=self.tree.parent) as out, tempfile.TemporaryFile(dir=self.tree.parent) as err:
             remaining = self.deadline - time.monotonic()
             if remaining <= 0:

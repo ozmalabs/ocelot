@@ -1,0 +1,168 @@
+{
+  "assisted_seal_sha256": "15df1366dcfa071e499c073be4036488fe7c722e21140e1970bdebcba8c94a84",
+  "cases": {
+    "django__django-11133": {
+      "interpreter": "python3.9",
+      "original_labels": {
+        "controls_valid": true,
+        "fail_to_pass": 1,
+        "id": "django__django-11133",
+        "parent": {
+          "fixed": 0,
+          "methods": 65,
+          "methods_sha256": "49df5fb1729a1feaa68affc7d020622e777fd2dcf951ba466e52c7856795cc8d",
+          "outcome_sha256": "b5a79c16ef85ca91f2904670909c81a8b72b4f1ebf4e18f05acd9f32697028b2",
+          "preserved": 64,
+          "regressed": 0,
+          "reproduced": 1,
+          "skipped": 0,
+          "status": "measured"
+        },
+        "pass_to_pass": 64,
+        "reference": {
+          "fixed": 1,
+          "methods": 65,
+          "methods_sha256": "49df5fb1729a1feaa68affc7d020622e777fd2dcf951ba466e52c7856795cc8d",
+          "outcome_sha256": "a19940433989dbf881cc10f74deb0256eab52edc4e14f1872aa84f6bad96b50a",
+          "preserved": 64,
+          "regressed": 0,
+          "reproduced": 0,
+          "skipped": 0,
+          "status": "measured"
+        },
+        "runs": {
+          "assisted": {
+            "agreement": "different_syntax",
+            "all_checks": false,
+            "outcome": {
+              "fixed": 1,
+              "methods": 65,
+              "methods_sha256": "49df5fb1729a1feaa68affc7d020622e777fd2dcf951ba466e52c7856795cc8d",
+              "outcome_sha256": "c05ee204fbe91d874f09b4deda778485a90b51729f8df0a933b52885d46a2ed2",
+              "preserved": 50,
+              "regressed": 14,
+              "reproduced": 0,
+              "skipped": 0,
+              "status": "measured"
+            },
+            "relevant_file_rank": 2,
+            "status": "proposed"
+          },
+          "original": {
+            "relevant_file_rank": 2,
+            "status": "needs_clarification"
+          },
+          "previous": {
+            "relevant_file_rank": 2,
+            "status": "needs_clarification"
+          },
+          "ticket": {
+            "relevant_file_rank": 2,
+            "status": "needs_clarification"
+          }
+        },
+        "suite_sha256": "2c204e702e28a6567522139f5b0c75dd7914e5e81a7263ed902e695d5e786aa7"
+      }
+    },
+    "django__django-7530": {
+      "changed_test_sha256": "f88cfd709a08ca78df7e07a344521e695528753a5a456d8a2468e841ec6634b0",
+      "interpreter": "python3.7",
+      "original_labels": {
+        "controls_valid": false,
+        "fail_to_pass": 1,
+        "id": "django__django-7530",
+        "parent": {
+          "fixed": 1,
+          "methods": 60,
+          "methods_sha256": "6917a59965fc06bf330f23425584b3a60226844ccba63b53e5e1f466a8720a85",
+          "outcome_sha256": "e0dd90b360c3adf439dfdc2f57d0c7d8ee5d3fa63302c1790df7126bd395dd54",
+          "preserved": 59,
+          "regressed": 0,
+          "reproduced": 0,
+          "skipped": 0,
+          "status": "measured"
+        },
+        "pass_to_pass": 59,
+        "reference": {
+          "fixed": 1,
+          "methods": 60,
+          "methods_sha256": "6917a59965fc06bf330f23425584b3a60226844ccba63b53e5e1f466a8720a85",
+          "outcome_sha256": "e0dd90b360c3adf439dfdc2f57d0c7d8ee5d3fa63302c1790df7126bd395dd54",
+          "preserved": 59,
+          "regressed": 0,
+          "reproduced": 0,
+          "skipped": 0,
+          "status": "measured"
+        },
+        "runs": {
+          "assisted": {
+            "relevant_file_rank": null,
+            "status": "unavailable_check"
+          },
+          "original": {
+            "relevant_file_rank": 2,
+            "status": "needs_clarification"
+          },
+          "previous": {
+            "relevant_file_rank": 2,
+            "status": "needs_clarification"
+          },
+          "ticket": {
+            "relevant_file_rank": 2,
+            "status": "needs_clarification"
+          }
+        },
+        "suite_sha256": "085aea14569c57fbc30e163ad559b6f960adc99513716f4312b272673a1d8a1f"
+      },
+      "supplementary_only": {
+        "controls_valid": true,
+        "fail_to_pass": 1,
+        "id": "django__django-7530",
+        "parent": {
+          "fixed": 0,
+          "methods": 60,
+          "methods_sha256": "3fb6947fa14e722edb61279d17eba685b5748018d802126fe3f884536cc4608c",
+          "outcome_sha256": "75fbe470bd14b937fc96290cda4ff64ab1c46878e4a982c614c2978f0347523e",
+          "preserved": 59,
+          "regressed": 0,
+          "reproduced": 1,
+          "skipped": 0,
+          "status": "measured"
+        },
+        "pass_to_pass": 59,
+        "reference": {
+          "fixed": 1,
+          "methods": 60,
+          "methods_sha256": "3fb6947fa14e722edb61279d17eba685b5748018d802126fe3f884536cc4608c",
+          "outcome_sha256": "844a46768ee9fda122ad3096914c5afdc725189caf3317e2b1daa1f87fbe5b4b",
+          "preserved": 59,
+          "regressed": 0,
+          "reproduced": 0,
+          "skipped": 0,
+          "status": "measured"
+        },
+        "runs": {
+          "assisted": {
+            "relevant_file_rank": null,
+            "status": "unavailable_check"
+          },
+          "original": {
+            "relevant_file_rank": 2,
+            "status": "needs_clarification"
+          },
+          "previous": {
+            "relevant_file_rank": 2,
+            "status": "needs_clarification"
+          },
+          "ticket": {
+            "relevant_file_rank": 2,
+            "status": "needs_clarification"
+          }
+        },
+        "suite_sha256": "7defb90fec942f18300868f4d222892726883c10b99e1c761d027cf848406d7d"
+      }
+    }
+  },
+  "first_seal_sha256": "f37c3818831ec2dc4c17548fd89b26904f48cb6cadc2827f931138965cad78b5",
+  "mode": "post_review_compatibility"
+}

@@ -227,3 +227,19 @@ def test_timing_rejects_lost_reordered_parallel_and_unaccounted_work():
             plan["assignments"][0]["condition"] = "unknown"
         with pytest.raises(ValueError):
             timing.score(plan, digest, sheet)
+
+
+def test_supplementary_label_needs_a_unique_changed_test(tmp_path):
+    from evaluation.repository_coding.repair.compatibility import changed_test
+
+    path = tmp_path / "tests/demo/test_basic.py"
+    path.parent.mkdir(parents=True)
+    path.write_text("class Cases:\n    def test_alpha(self):\n        assert True\n"
+                    "    def test_beta(self):\n        assert False\n")
+    patch = ("+++ b/tests/demo/test_basic.py\n@@ -2,3 +2,3 @@\n     def test_alpha(self):\n"
+             "-        pass\n+        assert True\n     def test_beta(self):\n")
+    assert changed_test(tmp_path, patch) == "demo.test_basic.Cases.test_alpha"
+    with pytest.raises(ValueError, match="unique owner"):
+        changed_test(tmp_path, patch + "+        assert False\n")
+    with pytest.raises(ValueError, match="single patched"):
+        changed_test(tmp_path, patch + patch)
