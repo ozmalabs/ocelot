@@ -1,0 +1,119 @@
+[
+  {
+    "case": "ozagia-status",
+    "repo": "ozagia",
+    "commit": "565ac792d64429b9d354397b40c74664a2edf68d",
+    "path": "src/ozagia/core/status.py",
+    "tests": "tests/test_status.py",
+    "instructions": [
+      "Require explicit true for ok in _daemon_status and _jobs_status and _providers_status.",
+      "Let DaemonError handle DaemonUnavailable after DaemonTimeout in _jobs_status and _providers_status."
+    ],
+    "alternative": [
+      "Teach positive from `message.get(\"ok\") is False` to `message.get(\"ok\") is not True` varying message.",
+      "Apply positive in _daemon_status to 2 matches.",
+      "Apply positive in _jobs_status.",
+      "Apply positive in _providers_status.",
+      "Let DaemonError handle DaemonUnavailable after DaemonTimeout in _jobs_status and _providers_status."
+    ]
+  },
+  {
+    "case": "studio-export",
+    "repo": "ozmastudio",
+    "commit": "1339f1ea9933f5c8008a1cb6a7825788f81ac38c",
+    "path": "graph/studio/studio.mjs",
+    "tests": "graph/tests/browser.mjs",
+    "instructions": [
+      "Include \"region names\" after \"landmark names\" in confirm for exportWorkspace."
+    ]
+  },
+  {
+    "case": "sdk-denial",
+    "repo": "ozma-sdk",
+    "commit": "ce9eed1aea5e63f32aa0b11e97949c0d1aed7953",
+    "path": "python/ozma_sdk/delivery_assets/suite.js",
+    "tests": "conformance/suites/python/test_linked_reading_denial.py",
+    "instructions": [
+      "Forward flag denied from clearReadings to draw on HTTP 403 in refresh.",
+      "Announce \"Access to linked values was denied.\" with class \"oz-notice error\" as access beside strip when denied in draw."
+    ],
+    "alternative": [
+      "On HTTP 403 in refresh announce \"Access to linked values was denied.\" with class \"oz-notice error\" as access beside strip using denied."
+    ]
+  },
+  {
+    "case": "sdk-workflow",
+    "repo": "ozma-sdk",
+    "commit": "bc39478df5ab88ac99458073ecf6f9a29428a6db",
+    "path": ".github/workflows/live-projections.yml",
+    "instructions": [
+      "Watch \"tools/check_office_browser.py\" on push and pull_request."
+    ]
+  },
+  {
+    "case": "os-details",
+    "repo": "ozmaos",
+    "commit": "8d95c10e57d820b09014aa811e99421cb0cb479f",
+    "path": "scripts/appimage_catalog.py",
+    "tests": "scripts/test_appimage_execution_details.py",
+    "instructions": [
+      "Extend executions with --details for \"include held reservation and private document save state\" reporting reservation as held and viewer_visibility as unknown and private_documents.guest_path as \"$HOME/Documents\" and private_documents.selected_revision via document_revision by id and private_documents.pending_save if pending_save.token matches running.token."
+    ]
+  },
+  {
+    "case": "os-report",
+    "repo": "ozmaos",
+    "commit": "3acc4a34236658fdf6356315e3bcd5d35a26cd29",
+    "path": "scripts/validate-windows-native-report.py",
+    "tests": "scripts/test_validate_windows_native_report.py",
+    "instructions": [
+      "Require one platform_id per expected_targets in validate for contracts and target_hashes."
+    ]
+  },
+  {
+    "case": "ozma-picker",
+    "repo": "ozma",
+    "commit": "1a1d5e8b3b079071ab357f191fdfa26a7fd72b11",
+    "path": "ozma-media-desktop/ozma_media_desktop/app.py",
+    "tests": "ozma-media-desktop/tests/test_picker_xvfb.py",
+    "instructions": [
+      "Keep self.results_list selection visible on resize using _reveal_selected_result in MediaDesktopApp.",
+      "Share grid row of self.playback_state_label with self.position_var using status_row in MediaDesktopApp.",
+      "Extract short_id as static _edition_summary of edition_id in _item_label.",
+      "Show \"Exact edition selected. Loading tracks. Press Play when ready.\" on self.activity_var in _on_catalog_result replacing \"Exact edition selected via \" dropping control.",
+      "Show \"Result {index+1}: {title} · edition {edition?}\" on self.offer_var in _apply_result_index using edition via self._edition_summary by edition_id and title from item.title within 32 default \"(untitled)\"."
+    ]
+  },
+  {
+    "case": "ozma-reading",
+    "repo": "ozma",
+    "commit": "a191a4a97384210081f8bcc2ea6650bb6425fd44",
+    "path": "ozma-hardware/src/windows.rs",
+    "instructions": [
+      "Derive smart.temperature_c from crate::SmartTemperatureReading::from_smartctl of data as temperature via value_c and retain temperature_reading in parse_smart_json."
+    ]
+  },
+  {
+    "case": "ozagia-budget",
+    "repo": "ozagia",
+    "commit": "d941ea7da7d74578ca351666ba6ecf122fd65dbe",
+    "path": "src/ozagia/core/memory.py",
+    "tests": "tests/test_project_invariants.py",
+    "instructions": [
+      "Expose reasoning_cost as reasoning_tokens after estimated_tokens in context."
+    ],
+    "design": "Parent and commit subject informed the operation. The acceptance diff supplied the requested field name after 977d7df3. The production target was withheld until generation."
+  },
+  {
+    "case": "ozagia-turns",
+    "repo": "ozagia",
+    "commit": "8f699118a724c128086296ef23b08e5316121d2f",
+    "path": "src/ozagia/harness/coordinator.py",
+    "tests": "tests/test_agent_terminal.py",
+    "test_name": "test_worker_persists_bounded_model_tool_and_failure_telemetry",
+    "instructions": [
+      "Expose steps as model_turns after failed_calls in persist."
+    ],
+    "design": "Parent and commit subject informed the operation. The acceptance diff supplied the requested field name after 977d7df3. The production target was withheld until generation."
+  }
+]
