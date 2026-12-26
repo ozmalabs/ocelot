@@ -4115,6 +4115,66 @@ def _ensure_where_literal_rule_provenance(sub, native) -> None:
             continue
 
 
+def _literal_identifier_words(field, value):
+    """Match whole identifier components in rule data, excluding operators and binders."""
+    if (field in ("key", "node_type", "edge_type", "value")
+            and isinstance(value, str) and value.isidentifier()):
+        yield from value.lower().split("_")
+
+
+def _literal_clause_identifiers(node):
+    """Cheap upper bound on the words a held structural signature can attest."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if isinstance(value, (dict, list)):
+                yield from _literal_clause_identifiers(value)
+            else:
+                yield from _literal_identifier_words(key, value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _literal_clause_identifiers(item)
+
+
+def _literal_signature_identifiers(signature):
+    from domains.rule_signature import _rows_from_jsonable
+
+    return {word for row in _rows_from_jsonable(signature)
+            if len(row) == 4 and row[0] == "ra"
+            for word in _literal_identifier_words(row[2], row[3])}
+
+
+def _best_literal_rules(sub, candidates, cues):
+    """Use clause words as an upper bound, then let the held signatures decide.
+
+    A lower bound on the winning score is available after each batch. Even
+    a very large clause can be skipped if it cannot reach that score. Include
+    all possible ties, including when the leading signature missed or trapped.
+    """
+    from domains.rule_signature import ensure_where_signature
+
+    batches = {}
+    for node, name, rule in candidates:
+        possible = cues.intersection(_literal_clause_identifiers(rule.get("where")))
+        if len(possible) >= 2:
+            batches.setdefault(len(possible), []).append((node, name, rule, possible))
+    floor = 2
+    winners = []
+    for bound in sorted(batches, reverse=True):
+        if bound < floor:
+            break
+        batch = batches[bound]
+        ensure_where_signature(sub, summaries=(row[0] for row in batch))
+        for node, name, rule, possible in batch:
+            signature = sub.node(node)["attrs"].get("where_signature_json")
+            score = len(possible & _literal_signature_identifiers(signature))
+            if score > floor:
+                floor = score
+                winners = []
+            if score == floor:
+                winners.append((score, name, rule))
+    return winners
+
+
 def _compose_rule_literal_variant(agent, keys, tag: str) -> dict[str, Any]:
     """WHICH rule + WHICH literal: Argmax over EVERY (RuleSummary, where-
     literal-candidate) pair — restricted to `writes_where_literal==1.0` AND
@@ -4139,21 +4199,11 @@ def _compose_rule_literal_variant(agent, keys, tag: str) -> dict[str, Any]:
     routinely carries non-numeric-literal `Eq`/`Not`/`Exists` guard
     conditions alongside its numeric threshold(s) — e.g.
     `escalate_narrative_shape`'s `spine_stage`/`reading_report` guards,
-    reachable from NEITHER of its two where-lit candidates). `RuleSummary.
-    where_signature_json` (`domains.rule_signature`, minted for this SAME
-    `writes_where_literal` pool — `ensure_where_signature` keys only on
-    `rule_json` being present, not on `writes_chosen_action`/`writes_reply`,
-    so no new signature machinery is needed) covers the WHOLE `where` clause,
-    siblings included. The primary is UNCHANGED and tried first; only when it
-    genuinely abstains SYSTEM-WIDE (no (rule, candidate) pair anywhere scores
-    >= 2) does a two-tier fallback run: (1) score each CANDIDATE RULE by
-    substring overlap between the content words and its own
-    `where_signature_json` blob (the SAME >=2-word floor, the SAME substring
-    semantics A1/A2's own `where_signature_json` fallback uses); (2) within
-    the structurally-picked rule, choose WHICH `_find_where_lits` candidate
-    via the SAME local vocab scorer, WITHOUT the 2-word floor (already
-    discharged at the rule level) — ties broken by first discovery order,
-    matching the primary's own tie convention."""
+    reachable from NEITHER of its two where-lit candidates). On a system-wide
+    miss, require two distinct identifiers or identifier parts attested by
+    the held full-clause signature. Generic syntax like And and DictGet can
+    otherwise satisfy the whole threshold. Use local overlap to identify a
+    literal within the winning rule. Abstain on tied structural targets."""
     sub0, native0, ag0 = _resolve_agent(agent)
     key = str(keys[0]) if keys else ""
     standing = None
@@ -4178,6 +4228,7 @@ def _compose_rule_literal_variant(agent, keys, tag: str) -> dict[str, Any]:
     words = [w for w in words if len(w) > 2]
     if not words:
         return {"built": False, "wall": "the promoting SelfConcern carries no content to steer a literal pick"}
+    cues = set(words)
 
     op_at = None
     for n in sub0.nodes("VariationOp"):
@@ -4229,7 +4280,7 @@ def _compose_rule_literal_variant(agent, keys, tag: str) -> dict[str, Any]:
         cands = _find_where_lits(rule_json.get("where"))
         for i, cand in enumerate(cands):
             vocab = _collect_vocab_tokens(cand)
-            overlap = sum(1 for w in words if w in vocab)
+            overlap = len(cues & vocab)
             if overlap < 2:
                 continue
             if best is None or overlap > best[0]:
@@ -4239,31 +4290,27 @@ def _compose_rule_literal_variant(agent, keys, tag: str) -> dict[str, Any]:
         # STRUCTURAL FALLBACK (see docstring): only reached when the LOCAL
         # per-candidate vocab scorer genuinely abstains system-wide. Tier 1:
         # pick the RULE whose FULL where-clause signature is genuinely named.
-        from domains import rule_signature as _rsig
-        _rsig.ensure_where_signature(sub0, summaries=(row[0] for row in candidate_rows))
-        # where_signature_json may have just been minted -- re-read fresh.
-        struct_best = None   # (overlap, rule_name, rule_json)
-        for n, rule_name0, rule_json0 in candidate_rows:
-            sig_json = (sub0.node(n)["attrs"].get("where_signature_json") or "").lower()
-            if not sig_json:
-                continue
-            overlap = sum(1 for w in words if w in sig_json)
-            if overlap < 2:
-                continue
-            if struct_best is None or overlap > struct_best[0]:
-                struct_best = (overlap, rule_name0, rule_json0)
-        if struct_best is not None:
-            _s_overlap, s_rule_name, s_rule_json = struct_best
+        winners = _best_literal_rules(sub0, candidate_rows, cues)
+        if len(winners) > 1:
+            return {"built": False, "wall": "ambiguous structural rule target — honest abstain"}
+        if winners:
+            _s_overlap, s_rule_name, s_rule_json = winners[0]
             # Tier 2: within the structurally-picked rule, choose WHICH
             # where-lit candidate by the SAME local vocab scorer, no floor
             # (the floor's job was already discharged at the rule level).
             cands = _find_where_lits(s_rule_json.get("where"))
             local_best = None   # (overlap, cand_index, cand_node)
+            tied = False
             for i, cand in enumerate(cands):
                 vocab = _collect_vocab_tokens(cand)
-                overlap = sum(1 for w in words if w in vocab)
+                overlap = len(cues & vocab)
                 if local_best is None or overlap > local_best[0]:
                     local_best = (overlap, i, cand)
+                    tied = False
+                elif overlap == local_best[0]:
+                    tied = True
+            if tied:
+                return {"built": False, "wall": "ambiguous literal in the matched rule — honest abstain"}
             if local_best is not None:
                 _l_overlap, l_idx, l_cand = local_best
                 best = (_s_overlap, s_rule_name, s_rule_json, l_idx, l_cand)

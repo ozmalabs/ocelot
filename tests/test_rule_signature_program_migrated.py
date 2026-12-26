@@ -321,3 +321,37 @@ def test_mirror_refresh_discards_only_stale_rule_indexes(resident):
             assert current.get(key) is None
         assert rsig.ensure_where_signature(agent.s, summaries=[summary]) == 1
         assert agent.s.node(summary)["attrs"]["where_signature_json"] != previous
+
+
+@pytest.mark.parametrize("leader,expected", [
+    ("full", ["leading"]),
+    ("partial", ["leading", "other"]),
+    ("trap", ["other"]),
+])
+def test_literal_ranking_can_skip_only_strictly_weaker_candidates(monkeypatch, leader, expected):
+    from domains import reflective_faculty as rf
+
+    sub = srs.Substrate()
+    rows = []
+    for name, value in (("other", "reading_report"), ("leading", "reading_report_pending"),
+                        ("unrelated", "reading")):
+        rule = {"where": {"type": "Lit", "value": value}}
+        node = sub.add_node("RuleSummary", {"name": name, "rule_json": json.dumps(rule)})
+        rows.append((node, name, rule))
+    calls = []
+    run = rsig.where_signature
+
+    def evaluate(world, where):
+        calls.append(where["value"])
+        if where["value"] == "reading_report_pending":
+            if leader == "trap":
+                raise rsig.SignatureProgramTrap("test fuel limit")
+            if leader == "partial":
+                return frozenset({("ra", "", "value", "reading_pending")})
+        return run(world, where)
+
+    monkeypatch.setattr(rsig, "where_signature", evaluate)
+    winners = rf._best_literal_rules(sub, rows, {"reading", "pending", "report"})
+    assert [name for _, name, _ in winners] == expected
+    assert calls == (["reading_report_pending"] if leader == "full"
+                     else ["reading_report_pending", "reading_report"])

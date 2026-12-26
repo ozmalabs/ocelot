@@ -14,7 +14,7 @@ N=1) — see `MAC_FAC_A5_A6_RESULTS.md` for the honest scope statement this
 mirrors.
 
 A6 (`domains/reflective_faculty.py::_compose_rule_literal_variant`): the
-primary per-(rule,literal)-pair local-vocabulary Argmax is UNCHANGED and
+primary per-(rule,literal)-pair local-vocabulary score uses distinct words and is
 tried first; only on system-wide abstain does a two-tier fallback pick the
 RULE by its own `where_signature_json` (the FULL where-clause structural
 signature, covering sibling guard conditions the local per-literal vocab
@@ -112,15 +112,10 @@ def test_a5_still_abstains_when_neither_signal_names_it(agent):
 #  A6 -- _compose_rule_literal_variant
 # --------------------------------------------------------------------------- #
 
-# Probes mechanically discovered by scripts/a6_discover_probes.py over the
-# REAL, full-boot writes_where_literal==1.0 & skippable==1.0 RuleSummary
-# population (642 rules, 13016 (rule,literal) pairs, 746 distinct local-
-# vocab words). "adopt"/"denied" are confirmed ABSENT from the GLOBAL
-# local-vocab union (no (rule,candidate) pair anywhere can ever locally
-# score on them) but present in adopt_denied_on_regression's own
-# where_signature_json (its sibling `Not(Eq(adopt_denied, true))` guard,
-# invisible to the local per-candidate scorer, which only ever sees the
-# `regressions > 0` candidate's own narrow subtree).
+# The original adoption_safety probe named a guard retired by that seed.
+# Its archived discovery result stays intact. Current discovery over the
+# eligible full-boot pool found reading/spine outside the local vocabulary
+# and a pending guard that discriminates between sibling reading rules.
 
 def test_a6_class_b_primary_unchanged_fallback_never_used(agent):
     """The existing, already-passing probe
@@ -137,15 +132,10 @@ def test_a6_class_b_primary_unchanged_fallback_never_used(agent):
 
 
 def test_a6_class_a_recovered_by_full_where_signature_fallback(agent):
-    """A concern that names adopt_denied_on_regression's SIBLING guard
-    condition (adopt/denied -- reachable only from the rule's FULL
-    where-signature, not from the regressions>0 candidate's own local
-    subtree) must be recovered by the fallback -- the primary alone
-    genuinely abstains system-wide on these exact words (mechanically
-    confirmed by the discovery script, not assumed)."""
+    """The threshold counts sources. Reading, spine and pending describe
+    the sibling guards, and no individual local candidate has two hits."""
     a = agent
-    content = ("it keeps getting denied and I never actually get to adopt anything, "
-               "this happens too rarely")
+    content = "the pending reading spine fires too rarely"
     words = [w.lower().strip(".,;:!?'\"") for w in content.split()]
     words = [w for w in words if len(w) > 2]
     # confirm, mechanically, that NO (rule, candidate) pair anywhere in the
@@ -173,7 +163,9 @@ def test_a6_class_a_recovered_by_full_where_signature_fallback(agent):
     rep = rf._compose_rule_literal_variant(a, ["a6_classa"], "a6a")
     assert rep["built"] is True, rep
     assert rep["fallback_used"] is True
-    assert rep["removed_rule"] == "adopt_denied_on_regression"
+    assert rep["removed_rule"] == "la_dispatch_spine"
+    assert rep["old_value"] == 0 and rep["new_value"] == -1
+    assert rf._rule_denylisted(a.s, rep["removed_rule"])[0] is False
     assert rep["direction"] == "increase_fires"
 
 
@@ -186,3 +178,26 @@ def test_a6_still_abstains_when_neither_signal_names_it(agent):
     rep = rf._compose_rule_literal_variant(a, ["a6_none"], "a6n")
     assert rep["built"] is False
     assert "abstain" in rep["wall"]
+
+
+@pytest.mark.parametrize("tag,content", [
+    ("retired", "it keeps getting denied and I never actually get to adopt anything, this happens too rarely"),
+    ("tied", "reading spine too rarely"),
+    ("repeated", "spine spine too rarely"),
+])
+def test_a6_rejects_operator_substrings_ties_and_repeated_evidence(agent, tag, content):
+    _promote(agent, content, tag=tag)
+    rep = rf._compose_rule_literal_variant(agent, [tag], tag)
+    assert rep["built"] is False and "abstain" in rep["wall"]
+    if tag == "tied":
+        assert "ambiguous structural rule" in rep["wall"]
+
+
+def test_a6_content_is_attested_by_held_atoms_not_paths_or_operator_names():
+    import json
+
+    rows = [["rt", "reading", "And"], ["rt", "pending", "DictGet"],
+            ["ra", "spine", "var_name", "binding"], ["ra", "a", "key", "reading_report"],
+            ["ra", "b", "value", "pending"], ["ra", "c", "value", "some prose here"]]
+    assert rf._literal_signature_identifiers(json.dumps(rows)) == {"reading", "report", "pending"}
+    assert not rf._literal_signature_identifiers(None)
