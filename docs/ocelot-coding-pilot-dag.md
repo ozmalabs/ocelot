@@ -211,3 +211,30 @@ statements**, a deliberately narrower question than ticket completion.
 The [handoff](ocelot-review-continuation-prompt.md) records integration
 checks and the remaining questions. Keep the first response, the assisted
 result and the historical control as separate observations.
+
+## Follow-up · Can Ocelot derive prerequisites?
+
+The checkpoint comparison left 797 bytes of step instructions and the
+lesson handles for a repeat run. Starting at `45ede053`, keep the 18
+lessons exactly as written. Give the editor the [terminal goals](../evaluation/repository_coding/pilot/goals.json),
+declaration selectors and parameter extensions. Supply no ordered list
+of intermediate edits. Freeze these requests before adding the planner.
+
+```mermaid
+flowchart LR
+  M[Keep the examples and remove prerequisite steps] --> N[Derive obligations from declared inputs]
+  N --> O[Check cycles, shared inputs and ambiguous scope]
+  N --> P[Compare original and renamed files with explicit plans]
+  O --> Q[Check omissions, reruns and costs]
+  P --> Q
+  Q --> R[Verify the integrated editor]
+```
+
+Count exact patch matches and stable second applications on the same
+ten positive inputs. Reverse the lesson declarations to test sensitivity
+to order. Keep the ten missing-statement and collision cases. Omit each
+required producer in turn, including explicit parameter additions. A
+partial proposal is an error. Measure bytes with and without the supplied
+lessons. The historical checks apply only to identical candidate bytes
+and pinned source versions. These are development cases. An instructor
+has already specified the intended effects and dependencies.
