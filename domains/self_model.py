@@ -211,6 +211,10 @@ def invalidate_rule_annotations(previous, updates):
     Keep freshly measured fields and all provenance and protection flags.
     Each selector rebuilds its own missing structural evidence on demand.
     """
+    # Lazy selectors can index the exported body before the full mirror
+    # stamps its content hash. Adding provenance alone preserves that work.
+    if previous.get("rule_json") and previous["rule_json"] == updates.get("rule_json"):
+        return
     for key in ("where_signature_json", "writes_reply", "writes_where_literal",
                 "where_shift_count", "where_shiftable", "applicable_flip_comparison",
                 "applicable_swap_term_leaf", "applicable_drop_match_edge", "applicable_add_match_guard"):
