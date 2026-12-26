@@ -616,7 +616,7 @@ def test_seed_version_bumped_and_two_new_rules(seed_manifest):
     # D1/D2/D3 trap and false-positive id lists byte-identically with the
     # property rung installed — so every S6-detector assertion below is
     # unaffected; pure version/count pin update.
-    assert seed_manifest["version"] == "1.14.1"  # Re-evaluate exact fits after a consumed attempt.
+    assert seed_manifest["version"] == "1.14.2"  # Verify output-derived bounds before accepting.
     names = {r["name"] for r in seed_manifest["rules"]}
     assert "ps_structural_reject" not in names, (
         "v1.7.0's single rule was REPLACED, not kept alongside the new ones")

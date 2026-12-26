@@ -1508,9 +1508,10 @@ def run_enumerate(sub, ag_node, g) -> bool:
     active_grounded_quantities = grounded_quantities if graph_ops else []
     base = _plain(sub.node(msg)["attrs"].get("ps_enum_base_constants")) \
         if msg is not None else None
+    # Match SynthEnumerate's default pool before it adds observed outputs.
+    defaults = (0, 1, 2, -1) if base is None else base
     if base is not None or drops or active_grounded_quantities:
         constants: List[int] = []
-        defaults = (0, 1, 2, -1) if base is None else base
         for value in (*defaults, *active_grounded_quantities):
             if value not in constants and not any(
                     value == dropped for dropped in (drops or [])):
@@ -1561,9 +1562,20 @@ def run_enumerate(sub, ag_node, g) -> bool:
                      else "no result")
         sub.set_attr(g, "ps_enum_outcome_round", round_)
         return True
+    # Transcribe the enumerator's result and the constants it was supplied.
+    # The ps_enumerated rule decides whether a bound has enough support.
+    expr = json.loads(term_json)
+    sub.set_attr(g, "ps_enum_root_operator", expr["type"])
+    sub.set_attr(g, "ps_enum_literal_operands", [
+        item["value"] for item in expr.get("items", ())
+        if isinstance(item, dict) and item.get("type") == "Lit"
+        and isinstance(item.get("value"), int) and not isinstance(item["value"], bool)
+    ])
+    sub.set_attr(g, "ps_enum_supplied_constants",
+                 spec["consts"]["value"] if "consts" in spec else list(defaults))
     stmts = [{"type": "ProgDefFnParam", "name": a, "default": None}
              for a in sorted(args)]
-    stmts.append({"type": "ProgReturn", "value": json.loads(term_json)})
+    stmts.append({"type": "ProgReturn", "value": expr})
     attempts = float(at.get("ps_attempts") or 0.0)
     sub.set_attr(g, "ps_ir", json.dumps({"type": "ProgSeq", "stmts": stmts}))
     sub.set_attr(g, "ps_ir_built", attempts)
@@ -3012,6 +3024,9 @@ def read_goal(sub, g) -> Dict[str, Any]:
         "gap_reason": _text(at.get("ps_gap_reason")),
         "enumerate_outcome": _text(at.get("ps_enumerate_outcome")),
         "enumerate": {
+            "root_operator": _text(at.get("ps_enum_root_operator")),
+            "literal_operands": _plain(at.get("ps_enum_literal_operands")) or [],
+            "supplied_constants": _plain(at.get("ps_enum_supplied_constants")) or [],
             "operator_shape": _text(at.get("ps_enum_operator_shape")),
             "ops": _plain(at.get("ps_enum_ops")) or [],
             "grounded_constants": (

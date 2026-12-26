@@ -718,7 +718,7 @@ def test_live_population_property_catches_are_genuine_defects_not_regressions(
 #  10. seed version / rule-count / atom-count pin (owned by THIS phase).
 # --------------------------------------------------------------------------- #
 def test_seed_version_bumped_and_three_new_rules(seed_manifest):
-    assert seed_manifest["version"] == "1.14.1"  # Re-evaluate exact fits after a consumed attempt.
+    assert seed_manifest["version"] == "1.14.2"  # Verify output-derived bounds before accepting.
     # (ps_move_mark stamps ps_move_w_residual; ps_move_select subtracts a
     # held refutation's weight inside its Argmax). Pin reconciled, not
     # relaxed -- see PROGRAM_SYNTHESIS_ARC6_GOAL_RESIDUALS.md GR4.
