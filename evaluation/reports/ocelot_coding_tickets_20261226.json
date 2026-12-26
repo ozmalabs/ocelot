@@ -1,0 +1,942 @@
+{
+  "schema": "ocelot.ticket_proposals.v1",
+  "editor": "9da74ba9e7551941a6b39ee778629acd24cb50a3",
+  "engine_sha256": "d2d020316e3d44f826287c7328806c8106afbdb3d9adb57b84382ad3265ff894",
+  "driver_sha256": "6015dcf26daef316910f11d6443b072aec4d0f9723e0bcbda87d4c765378ac3b",
+  "contract_sha256": "caa95190f4b7b73ca06b4bf511c90afcf39eaf9b477c0ff6e69b067c8bdaed21",
+  "scope": "Unassisted output, then same ticket on a supplied shortlist. Elapsed generation includes the local subprocess. No project execution, persistent state, solution feedback or interventions. Script uses the unique maximum word overlap and the same underlying editor.",
+  "cases": [
+    {
+      "id": "guest-budget",
+      "parent": "6f355e10b06a99faa74ee6491b54301fc62a0def",
+      "files": 304,
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "corpus_sha256": "8df34877d3102caff9f663138941bee366ceeeb6904d94c1edc85dc04d7431f3",
+      "ticket_sha256": "6ad8db8f4b3b90b1df8c6d145a2a849d2b93329f239d029d5b7177269958054c",
+      "ocelot": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "platform/windows-host/src/workload_process.rs",
+          "scripts/appimage_catalog.py",
+          "platform/windows-host/src/lib.rs",
+          "scripts/test_appimage_catalog.py",
+          "platform/windows-host/tests/windows_service_scm_lifecycle.rs",
+          "core/ozmad/src/native_process.rs",
+          "scripts/test_qemu_appimage_dev.py",
+          "core/ozmad/src/admission.rs",
+          "core/ozmad/examples/appimage-guest.rs",
+          "core/ozmad/src/mesh_local_admission.rs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 292.27
+      },
+      "script": {
+        "status": "needs_clarification",
+        "reason": "platform/windows-host/src/workload_process.rs: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "platform/windows-host/src/workload_process.rs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 192.33
+      },
+      "outside_input": [],
+      "shortlist": [
+        "scripts/appimage_catalog.py",
+        "scripts/check_dashboard_manifest_source.py",
+        "scripts/core_appliance_image_report.py",
+        "scripts/core_edge_image_report.py",
+        "scripts/dashboard_portable_manifest.py",
+        "scripts/httpboot-historical-snapshots/validator-24dba46391a3737c9739ab507e096360dc5f225eac07711a1bd4d2a9e68a24f0.py",
+        "scripts/httpboot-historical-snapshots/validator-3657daea257348b69a9362929528f6251abe613f0dbd6acb9e30e880455e8edd.py",
+        "scripts/httpboot-historical-snapshots/validator-801e6025f1187856bb1b2ed2a1b6c2c5bee717f78c4116133ca689526239c8ef.py",
+        "scripts/httpboot-historical-snapshots/validator-b779668b874b6225c42d8200eb22ac1ccc4b47746f35c16ac98d9053c1de1024.py",
+        "scripts/httpboot-historical-snapshots/validator-b85b87376b01c1d7c468ba109d1cdb90e61bd13ed605fece72c04a2c7b962953.py",
+        "scripts/import-appimage.py",
+        "scripts/import-flatpak.py",
+        "scripts/kernel_image_module_link_report.py",
+        "scripts/kernel_input_bundle.py",
+        "scripts/kernel_module_probe_report.py",
+        "scripts/kernel_payload_manifest.py"
+      ],
+      "ocelot_shortlist": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "scripts/appimage_catalog.py",
+          "scripts/dashboard_portable_manifest.py",
+          "scripts/core_edge_image_report.py",
+          "scripts/import-appimage.py",
+          "scripts/kernel_image_module_link_report.py",
+          "scripts/core_appliance_image_report.py",
+          "scripts/httpboot-historical-snapshots/validator-3657daea257348b69a9362929528f6251abe613f0dbd6acb9e30e880455e8edd.py",
+          "scripts/httpboot-historical-snapshots/validator-b779668b874b6225c42d8200eb22ac1ccc4b47746f35c16ac98d9053c1de1024.py",
+          "scripts/kernel_module_probe_report.py",
+          "scripts/kernel_input_bundle.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 11.89
+      },
+      "script_shortlist": {
+        "status": "needs_clarification",
+        "reason": "scripts/appimage_catalog.py: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "scripts/appimage_catalog.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 21.67
+      }
+    },
+    {
+      "id": "document-deltas",
+      "parent": "cef406dde3ae4d8006c3db878a8b5ad4d05ff4da",
+      "files": 304,
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "corpus_sha256": "20966a76afe17f72506c48c7bb5a19d3e0deb2c08b3ad351c2172b11fc35a1d4",
+      "ticket_sha256": "2aedde4112c452a4b922d56133075d0c469ea0febe6d4df854a0a31bb5c4fe8b",
+      "ocelot": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "platform/windows-host/tests/windows_service_scm_lifecycle.rs",
+          "platform/windows-host/src/workload_process.rs",
+          "core/ozmad/src/ozmafs.rs",
+          "scripts/appimage_catalog.py",
+          "platform/windows-host/src/lib.rs",
+          "scripts/validate-windows-service-scm-report.py",
+          "core/ozmad/src/o1_control_grants.rs",
+          "core/ozmad/src/git_pack.rs",
+          "core/ozmad/examples/appimage-guest.rs",
+          "core/ozmad/src/native_process.rs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 275.71
+      },
+      "script": {
+        "status": "needs_clarification",
+        "reason": "platform/windows-host/src/workload_process.rs: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "platform/windows-host/src/workload_process.rs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 186.54
+      },
+      "outside_input": [],
+      "shortlist": [
+        "core/ozmad/examples/appimage-guest.rs",
+        "core/ozmad/examples/ozmapack-dashboard-admit.rs",
+        "core/ozmad/src/admission.rs",
+        "core/ozmad/src/admitted_workload.rs",
+        "core/ozmad/src/admitted_workload_service.rs",
+        "core/ozmad/src/app_session.rs",
+        "core/ozmad/src/bin/cgroup-v2-qemu-smoke.rs",
+        "core/ozmad/src/bin/o1-p2-dev-endpoint.rs",
+        "core/ozmad/src/bin/private-settings-qemu-smoke.rs",
+        "core/ozmad/src/bin/qemu-0d-0e-2b-guest-e2e.rs",
+        "core/ozmad/src/bin/qemu-2b-runtime-status-e2e.rs",
+        "core/ozmad/src/bin/qemu-3b-joined-settings-e2e.rs",
+        "core/ozmad/src/bin/qemu-generation-management-e2e.rs",
+        "core/ozmad/src/bin/qemu-guest-manager-smoke.rs",
+        "core/ozmad/src/bin/qemu-runtime-admitted-workload-e2e.rs",
+        "core/ozmad/src/bin/qemu-runtime-app-broker-e2e.rs"
+      ],
+      "ocelot_shortlist": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "core/ozmad/examples/appimage-guest.rs",
+          "core/ozmad/src/admission.rs",
+          "core/ozmad/src/app_session.rs",
+          "core/ozmad/src/bin/qemu-3b-joined-settings-e2e.rs",
+          "core/ozmad/src/admitted_workload.rs",
+          "core/ozmad/src/bin/qemu-runtime-app-broker-e2e.rs",
+          "core/ozmad/src/bin/cgroup-v2-qemu-smoke.rs",
+          "core/ozmad/src/admitted_workload_service.rs",
+          "core/ozmad/src/bin/qemu-generation-management-e2e.rs",
+          "core/ozmad/src/bin/qemu-0d-0e-2b-guest-e2e.rs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 17.75
+      },
+      "script_shortlist": {
+        "status": "needs_clarification",
+        "reason": "core/ozmad/src/admission.rs: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "core/ozmad/src/admission.rs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 21.92
+      }
+    },
+    {
+      "id": "mixed-layouts",
+      "parent": "36e4bd0e80e4b9245e958d45482196eac08a3f0d",
+      "files": 870,
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "corpus_sha256": "05a96f41541965c4a79c7d73440cd6bbe42170c18e4fdfb0eb4bffa13ec561d5",
+      "ticket_sha256": "e43df997dcad69e2b0078cab6359cd2afb0f78e31af5dc89937e16e97e199988",
+      "ocelot": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "python/ozma_sdk/ozmapack.py",
+          "tools/controller_capability.py",
+          "python/ozma_sdk/delivery_assets/suite.js",
+          "python/ozma_sdk/delivery.py",
+          "python/ozma_sdk/delivery_assets/office.js",
+          "python/ozma_sdk/delivery_assets/command_bar.js",
+          "python/ozma_sdk/ozmapack_disk.py",
+          "conformance/suites/core/test_controller_capability.py",
+          "python/ozma_sdk/ozmapack_backup.py",
+          "python/ozma_sdk/ozmapack_git.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 180.93
+      },
+      "script": {
+        "status": "needs_clarification",
+        "reason": "tools/controller_capability.py: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "tools/controller_capability.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 92.99
+      },
+      "outside_input": [],
+      "shortlist": [
+        "python/ozma_sdk/ozmapack.py",
+        "python/ozma_sdk/__init__.py",
+        "python/ozma_sdk/assurance_actions.py",
+        "python/ozma_sdk/assurance_review.py",
+        "python/ozma_sdk/authored_world.py",
+        "python/ozma_sdk/capability_catalog.py",
+        "python/ozma_sdk/change_ir.py",
+        "python/ozma_sdk/change_ir_git.py",
+        "python/ozma_sdk/change_ir_storage.py",
+        "python/ozma_sdk/change_ir_wal.py",
+        "python/ozma_sdk/change_ir_zfs.py",
+        "python/ozma_sdk/coauthor.py",
+        "python/ozma_sdk/code_languages.py",
+        "python/ozma_sdk/command_bar.py",
+        "python/ozma_sdk/cooked_view.py",
+        "python/ozma_sdk/delivery.py"
+      ],
+      "ocelot_shortlist": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "python/ozma_sdk/ozmapack.py",
+          "python/ozma_sdk/delivery.py",
+          "python/ozma_sdk/capability_catalog.py",
+          "python/ozma_sdk/assurance_review.py",
+          "python/ozma_sdk/authored_world.py",
+          "python/ozma_sdk/coauthor.py",
+          "python/ozma_sdk/assurance_actions.py",
+          "python/ozma_sdk/change_ir_zfs.py",
+          "python/ozma_sdk/change_ir_git.py",
+          "python/ozma_sdk/change_ir_wal.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 10.5
+      },
+      "script_shortlist": {
+        "status": "needs_clarification",
+        "reason": "python/ozma_sdk/ozmapack.py: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "python/ozma_sdk/ozmapack.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 15.26
+      }
+    },
+    {
+      "id": "layout-fallback",
+      "parent": "63b11cc1868fd93121d37c090339a16f3fbde5b2",
+      "files": 867,
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "corpus_sha256": "25cd09fecea2f91c2be2992d4cccbaa271d289c6445852ee2f76bd8f7486dc9f",
+      "ticket_sha256": "1cb5c7c3377d248d3697f863c102dc1495a88aa3c090a571dbe1fd3f9585ad72",
+      "ocelot": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "python/ozma_sdk/delivery_assets/office.js",
+          "python/ozma_sdk/delivery_assets/suite.js",
+          "python/ozma_sdk/delivery_assets/command_bar.js",
+          "tools/controller_capability.py",
+          "python/ozma_sdk/delivery_assets/offline.js",
+          "tools/check_program_layout.py",
+          "tools/check_office_browser.py",
+          "tools/check_scene_browser.py",
+          "tools/terminal_graph.py",
+          "python/ozma_sdk/delivery_intent.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 178.96
+      },
+      "script": {
+        "status": "needs_clarification",
+        "reason": "python/ozma_sdk/delivery_assets/office.js: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "python/ozma_sdk/delivery_assets/office.js"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 71.77
+      },
+      "outside_input": [],
+      "shortlist": [
+        "python/ozma_sdk/delivery_assets/command_bar.js",
+        "python/ozma_sdk/delivery_assets/admin.js",
+        "python/ozma_sdk/delivery_assets/boards.js",
+        "python/ozma_sdk/delivery_assets/design.js",
+        "python/ozma_sdk/delivery_assets/draw.js",
+        "python/ozma_sdk/delivery_assets/drawio.js",
+        "python/ozma_sdk/delivery_assets/forms.js",
+        "python/ozma_sdk/delivery_assets/graphio.js",
+        "python/ozma_sdk/delivery_assets/grid_ops.js",
+        "python/ozma_sdk/delivery_assets/lenses.js",
+        "python/ozma_sdk/delivery_assets/live.js",
+        "python/ozma_sdk/delivery_assets/office.js",
+        "python/ozma_sdk/delivery_assets/office_exchange.js",
+        "python/ozma_sdk/delivery_assets/office_parts.js",
+        "python/ozma_sdk/delivery_assets/offline.js",
+        "python/ozma_sdk/delivery_assets/ozagia.js"
+      ],
+      "ocelot_shortlist": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "python/ozma_sdk/delivery_assets/office.js",
+          "python/ozma_sdk/delivery_assets/command_bar.js",
+          "python/ozma_sdk/delivery_assets/offline.js",
+          "python/ozma_sdk/delivery_assets/boards.js",
+          "python/ozma_sdk/delivery_assets/design.js",
+          "python/ozma_sdk/delivery_assets/forms.js",
+          "python/ozma_sdk/delivery_assets/live.js",
+          "python/ozma_sdk/delivery_assets/admin.js",
+          "python/ozma_sdk/delivery_assets/ozagia.js",
+          "python/ozma_sdk/delivery_assets/draw.js"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 11.32
+      },
+      "script_shortlist": {
+        "status": "needs_clarification",
+        "reason": "python/ozma_sdk/delivery_assets/office.js: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "python/ozma_sdk/delivery_assets/office.js"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 15.48
+      }
+    },
+    {
+      "id": "edition-picker",
+      "parent": "359271de8a3fcf1196f90b75c693d468e5616ac2",
+      "files": 2455,
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "corpus_sha256": "f4f3cf96cc37037f7e90cc72d9392a7682ad30c97f00c8854c3f3f65224e4e75",
+      "ticket_sha256": "de49b36bffb7e5450443d8eace1e908c564e73d1d788855813c737db017f28ca",
+      "ocelot": {
+        "status": "needs_clarification",
+        "reason": "no named source context. Specify an operation or In <path>",
+        "leads": [
+          "controller/api.py",
+          "ozma-node/src/controller_compat.rs",
+          "scripts/qualify_media_intent.py",
+          "docs/media-migration/m0/capture.py",
+          "ozma-node/src/vnc_server.rs",
+          "ozma-node/src/desktop_compat.rs",
+          "web/display/editor/editor.js",
+          "controller/media_index.py",
+          "scripts/qualify_media_handoff.py",
+          "web/display/widgets/chart.js"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 1372.19
+      },
+      "script": {
+        "status": "needs_clarification",
+        "reason": "controller/api.py: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "controller/api.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 654.0
+      },
+      "outside_input": [],
+      "shortlist": [
+        "ozma-media-desktop/ozma_media_desktop/app.py",
+        "ozma-media-desktop/ozma_media_desktop/__init__.py",
+        "ozma-media-desktop/ozma_media_desktop/__main__.py",
+        "ozma-media-desktop/ozma_media_desktop/cli.py",
+        "ozma-media-desktop/ozma_media_desktop/declarations.py",
+        "ozma-media-desktop/ozma_media_desktop/login.py",
+        "ozma-media-desktop/ozma_media_desktop/native_process.py",
+        "ozma-media-desktop/ozma_media_desktop/widget_ir.py",
+        "ozma-media-desktop/tests/__init__.py",
+        "ozma-media-desktop/tests/fake_controller.py",
+        "ozma-media-desktop/tests/fake_native.py",
+        "ozma-media-desktop/tests/support.py",
+        "ozma-media-desktop/tests/test_actual_cli.py",
+        "ozma-media-desktop/tests/test_declarations.py",
+        "ozma-media-desktop/tests/test_gui_xvfb.py",
+        "ozma-media-desktop/tests/test_login.py"
+      ],
+      "ocelot_shortlist": {
+        "status": "needs_clarification",
+        "reason": "no named source context. Specify an operation or In <path>",
+        "leads": [
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/native_process.py",
+          "ozma-media-desktop/tests/test_gui_xvfb.py",
+          "ozma-media-desktop/ozma_media_desktop/declarations.py",
+          "ozma-media-desktop/ozma_media_desktop/widget_ir.py",
+          "ozma-media-desktop/tests/test_declarations.py",
+          "ozma-media-desktop/ozma_media_desktop/login.py",
+          "ozma-media-desktop/tests/test_actual_cli.py",
+          "ozma-media-desktop/tests/fake_native.py",
+          "ozma-media-desktop/tests/fake_controller.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 16.66
+      },
+      "script_shortlist": {
+        "status": "needs_clarification",
+        "reason": "ozma-media-desktop/ozma_media_desktop/native_process.py: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "ozma-media-desktop/ozma_media_desktop/native_process.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 18.4
+      }
+    },
+    {
+      "id": "discovery-pages",
+      "parent": "e3e2c68f5f87234f075be61bc07a9073be16ca5d",
+      "files": 2342,
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "corpus_sha256": "d08b55b1a644756fbac653b66f7511e6a65aaa747e4767c63c1d6b13a68c8bf0",
+      "ticket_sha256": "5d29b5bd561f60eec6a1e70444794535acc3513274270feb0cd370f5b0a65e8a",
+      "ocelot": {
+        "status": "needs_clarification",
+        "reason": "too many possible declarations. Narrow the file scope",
+        "leads": [
+          "ozma-node/src/controller_compat.rs",
+          "controller/api.py",
+          "ozma-media-parity/scripts/shadow_controller_capture.py",
+          "controller/media_index.py",
+          "docs/media-migration/m0/capture.py",
+          "ozma-node/src/vnc_server.rs",
+          "ozma-media-parity/scripts/provider_sync_fixture.py",
+          "controller/jellyfin_compat.py",
+          "tools/controller_migration/manifest_gen.py",
+          "ozma-capability/src/host.rs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 3881.65
+      },
+      "script": {
+        "status": "needs_clarification",
+        "reason": "controller/api.py: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "controller/api.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 641.0
+      },
+      "outside_input": [],
+      "shortlist": [
+        "ozma-media-parity/scripts/provider_sync_fixture.py",
+        "ozma-media-parity/scripts/check_browser_captions.py",
+        "ozma-media-parity/scripts/hls_delivery_fixture.py",
+        "ozma-media-parity/scripts/hls_subtitles_fixture.py",
+        "ozma-media-parity/scripts/jellyfin_fixture.py",
+        "ozma-media-parity/scripts/owner_reference_trace.py",
+        "ozma-media-parity/scripts/playback_reference_trace.py",
+        "ozma-media-parity/scripts/playback_worker_readback.py",
+        "ozma-media-parity/scripts/playback_write_fixture.py",
+        "ozma-media-parity/scripts/progress_write_fixture.py",
+        "ozma-media-parity/scripts/shadow_controller_capture.py",
+        "ozma-media-parity/src/shadow/sqlite/progress_write_test/dispatch/unix/schedule.py",
+        "ozma-media-parity/src/shadow/sqlite/progress_write_test/dispatch/unix/stores.py",
+        "agent/app_monitor.py",
+        "agent/backup.py",
+        "agent/chassis_db.py"
+      ],
+      "ocelot_shortlist": {
+        "status": "needs_clarification",
+        "reason": "no source declares that context. Check the declaration or supply In <path>",
+        "leads": [
+          "ozma-media-parity/scripts/shadow_controller_capture.py",
+          "ozma-media-parity/scripts/jellyfin_fixture.py",
+          "ozma-media-parity/scripts/provider_sync_fixture.py",
+          "ozma-media-parity/scripts/progress_write_fixture.py",
+          "ozma-media-parity/scripts/playback_write_fixture.py",
+          "agent/app_monitor.py",
+          "agent/chassis_db.py",
+          "agent/backup.py",
+          "ozma-media-parity/scripts/check_browser_captions.py",
+          "ozma-media-parity/scripts/owner_reference_trace.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 98.58
+      },
+      "script_shortlist": {
+        "status": "needs_clarification",
+        "reason": "ozma-media-parity/scripts/shadow_controller_capture.py: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "ozma-media-parity/scripts/shadow_controller_capture.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 25.84
+      }
+    },
+    {
+      "id": "restore-landmarks",
+      "parent": "dc59bee4e279eb02f6d964acd756289da63ee88b",
+      "files": 136,
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "corpus_sha256": "b65269b266ad92548e9acb1d30c74d8a6424b7effc08e429dd8ca42e83488563",
+      "ticket_sha256": "c031a12c2bb214559a87be729551a7a13aaa8e193fa8ed6f723fdd11c854bfb6",
+      "ocelot": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "graph/studio/studio.mjs",
+          "graph/tests/browser.mjs",
+          "native/src/app.rs",
+          "graph/tests/duplicate-import.test.mjs",
+          "graph/multi-live.mjs",
+          "graph/tests/workspace-format.test.mjs",
+          "graph/tests/workspace.test.mjs",
+          "graph/studio/display.mjs",
+          "graph/desktop.py",
+          "graph/live.mjs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 26.1
+      },
+      "script": {
+        "status": "needs_clarification",
+        "reason": "graph/studio/studio.mjs: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "graph/studio/studio.mjs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 24.44
+      },
+      "outside_input": [],
+      "shortlist": [
+        "graph/studio/studio.mjs",
+        "graph/studio/display.mjs",
+        "graph/studio/receiver.mjs",
+        "graph/studio/share.mjs",
+        "graph/bench.mjs",
+        "graph/live.mjs",
+        "graph/multi-live.mjs",
+        "graph/relay.mjs",
+        "graph/render.mjs",
+        "graph/replay.mjs",
+        "graph/serve.mjs",
+        "graph/soak.mjs",
+        "graph/tests/adaptive.test.mjs",
+        "graph/tests/aggregate.test.mjs",
+        "graph/tests/aperture.test.mjs",
+        "graph/tests/audio.test.mjs"
+      ],
+      "ocelot_shortlist": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "graph/studio/studio.mjs",
+          "graph/multi-live.mjs",
+          "graph/studio/display.mjs",
+          "graph/serve.mjs",
+          "graph/live.mjs",
+          "graph/soak.mjs",
+          "graph/tests/aggregate.test.mjs",
+          "graph/bench.mjs",
+          "graph/studio/share.mjs",
+          "graph/relay.mjs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 5.62
+      },
+      "script_shortlist": {
+        "status": "needs_clarification",
+        "reason": "graph/studio/studio.mjs: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "graph/studio/studio.mjs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 17.46
+      }
+    },
+    {
+      "id": "traversal-summary",
+      "parent": "8652db26bd9452c1a1e45843fb1191deb78508d1",
+      "files": 136,
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "corpus_sha256": "871a0a481e3780574ca622d700cd0b3accafb1ecaf407dd1b8a69a0a726b8e13",
+      "ticket_sha256": "7954da35e1e0687ab46eed9df8747290b253d827fb647e7222016e5f05e4aad1",
+      "ocelot": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "graph/studio/studio.mjs",
+          "graph/tests/traversal.test.mjs",
+          "graph/tests/browser.mjs",
+          "native/src/app.rs",
+          "graph/tests/traversal_browser.py",
+          "native/examples/record_route_traces.rs",
+          "native/src/game.rs",
+          "native/src/editor.rs",
+          "graph/rift.py",
+          "native/src/bsp.rs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 26.34
+      },
+      "script": {
+        "status": "needs_clarification",
+        "reason": "graph/studio/studio.mjs: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "graph/studio/studio.mjs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 25.11
+      },
+      "outside_input": [
+        "graph/studio/index.html"
+      ],
+      "shortlist": [
+        "graph/studio/studio.mjs",
+        "graph/studio/display.mjs",
+        "graph/studio/receiver.mjs",
+        "graph/studio/share.mjs",
+        "graph/bench.mjs",
+        "graph/live.mjs",
+        "graph/multi-live.mjs",
+        "graph/relay.mjs",
+        "graph/render.mjs",
+        "graph/replay.mjs",
+        "graph/serve.mjs",
+        "graph/soak.mjs",
+        "graph/tests/adaptive.test.mjs",
+        "graph/tests/aggregate.test.mjs",
+        "graph/tests/aperture.test.mjs",
+        "graph/tests/audio.test.mjs"
+      ],
+      "ocelot_shortlist": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "graph/studio/studio.mjs",
+          "graph/live.mjs",
+          "graph/relay.mjs",
+          "graph/studio/display.mjs",
+          "graph/serve.mjs",
+          "graph/studio/share.mjs",
+          "graph/multi-live.mjs",
+          "graph/soak.mjs",
+          "graph/studio/receiver.mjs",
+          "graph/tests/aggregate.test.mjs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 5.48
+      },
+      "script_shortlist": {
+        "status": "needs_clarification",
+        "reason": "graph/studio/studio.mjs: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "graph/studio/studio.mjs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 17.25
+      }
+    },
+    {
+      "id": "interrupted-verification",
+      "parent": "2c58ec0d8f49e7a6d35fb04ffd1c82f98f2352b1",
+      "files": 1988,
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "corpus_sha256": "1ebf7c2fe6f37f390fe7032444a78425bfd097afcfdbcc4c00b697de4ad53898",
+      "ticket_sha256": "caf1b73e6b1f35b8d8d1bcce5e6e49fcf46ff0fda78efa04a87293e4f2d5fc1e",
+      "ocelot": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "tests/test_split_project_runner.py",
+          "src/ozagia/harness/runner_activity.py",
+          "src/ozagia/harness/project_runner.py",
+          "src/ozagia/core/outcomes/store.py",
+          "src/ozagia/harness/terminal_screen.py",
+          "src/ozagia/console_web/assets/index-Bu1hFL07.js",
+          "src/ozagia/harness/split_project_runner.py",
+          "src/ozagia/integrations/opencode/plugin.js",
+          "rust/crates/ozagia-report/src/outcome_detail.rs",
+          "src/ozagia/eval/resumption.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 975.87
+      },
+      "script": {
+        "status": "needs_clarification",
+        "reason": "src/ozagia/console_web/assets/index-Bu1hFL07.js: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "src/ozagia/console_web/assets/index-Bu1hFL07.js"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 478.34
+      },
+      "outside_input": [],
+      "shortlist": [
+        "src/ozagia/harness/runner_activity.py",
+        "src/ozagia/harness/__init__.py",
+        "src/ozagia/harness/agent_service.py",
+        "src/ozagia/harness/agent_service_client.py",
+        "src/ozagia/harness/agent_workflow.py",
+        "src/ozagia/harness/assurance_wake.py",
+        "src/ozagia/harness/context_cost.py",
+        "src/ozagia/harness/context_handover.py",
+        "src/ozagia/harness/coordinator.py",
+        "src/ozagia/harness/coordinator_admission.py",
+        "src/ozagia/harness/launch_status.py",
+        "src/ozagia/harness/native.py",
+        "src/ozagia/harness/opencode.py",
+        "src/ozagia/harness/paper_review.py",
+        "src/ozagia/harness/parked_verifier.py",
+        "src/ozagia/harness/progress.py"
+      ],
+      "ocelot_shortlist": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "src/ozagia/harness/runner_activity.py",
+          "src/ozagia/harness/coordinator.py",
+          "src/ozagia/harness/native.py",
+          "src/ozagia/harness/agent_service.py",
+          "src/ozagia/harness/parked_verifier.py",
+          "src/ozagia/harness/opencode.py",
+          "src/ozagia/harness/agent_workflow.py",
+          "src/ozagia/harness/paper_review.py",
+          "src/ozagia/harness/coordinator_admission.py",
+          "src/ozagia/harness/assurance_wake.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 14.47
+      },
+      "script_shortlist": {
+        "status": "needs_clarification",
+        "reason": "src/ozagia/harness/coordinator.py: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "src/ozagia/harness/coordinator.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 18.54
+      }
+    },
+    {
+      "id": "projection-metrics",
+      "parent": "15d0c7eaab11fffeef7fc52cc3f9aaa920d9cef6",
+      "files": 1731,
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "corpus_sha256": "5241c198c73b6bcb8558d8e9781c9b40cbd6baf181967131f87c4151e14f2d02",
+      "ticket_sha256": "ec62ea5b360212b73fa82fd08604fd8e9e017cc4689e21839c2828db6d4e72c8",
+      "ocelot": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "scripts/qualify_studio_fleet.py",
+          "src/ozagia/studio_feed.py",
+          "src/ozagia/integrations/opencode/plugin.js",
+          "src/ozagia/console_web/assets/index-Cd1KOCv7.js",
+          "src/ozagia/daemon/server.py",
+          "src/ozagia/eval/agent.py",
+          "src/ozagia/daemon/jobs.py",
+          "src/ozagia/harness/split_project_runner.py",
+          "rust/noncore/project-task-journal/src/lib.rs",
+          "web/vendor/studio-graph/particles.js"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 908.76
+      },
+      "script": {
+        "status": "needs_clarification",
+        "reason": "src/ozagia/console_web/assets/index-Cd1KOCv7.js: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "src/ozagia/console_web/assets/index-Cd1KOCv7.js"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 453.77
+      },
+      "outside_input": [],
+      "shortlist": [
+        "scripts/qualify_studio_fleet.py",
+        "scripts/_host_fullapp_runner.py",
+        "scripts/benchmark_ocelot_live.py",
+        "scripts/build_ocelot_native.py",
+        "scripts/docs/generate_docs.py",
+        "scripts/eval_graph_engine_live.py",
+        "scripts/intent_dag.py",
+        "scripts/intent_eval.py",
+        "scripts/kiro_probe_hook.py",
+        "scripts/measure_graph_engine.py",
+        "scripts/measure_graph_engine_corpus.py",
+        "scripts/package_ocelot.py",
+        "scripts/program_graph_bench.py",
+        "scripts/qualify_governed_edits.py",
+        "scripts/qualify_ocelot.py",
+        "scripts/release/build_bundle.py"
+      ],
+      "ocelot_shortlist": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "scripts/qualify_studio_fleet.py",
+          "scripts/measure_graph_engine_corpus.py",
+          "scripts/measure_graph_engine.py",
+          "scripts/eval_graph_engine_live.py",
+          "scripts/_host_fullapp_runner.py",
+          "scripts/program_graph_bench.py",
+          "scripts/docs/generate_docs.py",
+          "scripts/kiro_probe_hook.py",
+          "scripts/benchmark_ocelot_live.py",
+          "scripts/qualify_governed_edits.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 11.32
+      },
+      "script_shortlist": {
+        "status": "needs_clarification",
+        "reason": "scripts/eval_graph_engine_live.py: unsupported instruction. Specify an operation, named context and operands",
+        "leads": [
+          "scripts/eval_graph_engine_live.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 28.66
+      }
+    }
+  ]
+}
