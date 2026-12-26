@@ -375,3 +375,42 @@ The [report](ocelot-coding-pilot.md#what-happened-on-the-next-19-commits)
 separates supervised instruction before and after seeing the reference.
 The historical window was replayed from `fdb551cd` and the repair from
 `66dbc189`. Only the local build hashes were excluded from the comparison.
+
+## Development · The remaining five tickets
+
+Start with the editor merged at `66dbc189`. The [direct control](../evaluation/repository_coding/pilot/direct.json)
+and historical changes are already known. The purpose is to measure which
+changes the editor can carry out with sufficient instruction and where
+that instruction still has to contain the implementation. No result in
+this section can alter the original zero of ten.
+
+```mermaid
+flowchart TD
+  AA[Keep the other five original contracts] --> AB[Write plans and record existing editor attempts]
+  AA --> AC[Set renamed inputs and negative cases]
+  AB --> AD[Implement shared operations for demonstrated gaps]
+  AC --> AE[Check original and perturbed inputs]
+  AD --> AE
+  AE --> AF[Compare before and after on the pinned checks]
+  AF --> AG[Recheck earlier outputs and publish costs and failures]
+```
+
+Use the AppImage guest budget and document history, desktop edition
+picker, disposable provider pagination fixture and Studio traversal
+display. Work only on local archives. Prefer a single eligible source
+per ticket when possible. Studio can create a status element at runtime
+if that satisfies the existing contract. Explicitly record any change
+of source scope. Keep all behavioral checks, including the original
+failure and preservation counts. Run the existing editor on the first
+plans before changing its operators. Retain those results.
+
+Use ordinary lessons and goals, selecting by declarations on the eligible
+parent repository. No path hardcoding in the editor, no general file
+replacement, and no test edits. Report plan bytes and which logic came
+from the instructor. Run each final plan on an input with a changed local
+name or equivalent surrounding code. Verify that the variant starts with
+the same observed behavior and that the changed source preserves the
+variation. Test a duplicate file and a missing anchor separately, requiring
+a refusal with no partial patch. Check a second application. Rerun the
+earlier cases and keep all development numbers separate from the unaided
+and pre-reference results.
