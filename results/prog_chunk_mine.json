@@ -1,0 +1,5651 @@
+{
+ "chunks": [
+  {
+   "args": [
+    "v0"
+   ],
+   "chunk_key": "[{\"cond\":{\"a\":{\"name\":\"v0\",\"type\":\"Var\"},\"b\":{\"type\":\"Lit\",\"value\":{\"__slot__\":0}},\"negated\":false,\"type\":\"ProgIsOp\"},\"orelse\":null,\"then\":{\"type\":\"ProgReturn\",\"value\":{\"type\":\"Lit\",\"value\":{\"__slot__\":1}}},\"type\":\"ProgIfStmt\"}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "cond.b.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "cond.b.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.negated",
+     [
+      "\u00b7?\u00b7"
+     ]
+    ],
+    [
+     "ck",
+     0,
+     "cond.type",
+     "ProgIsOp"
+    ],
+    [
+     "ck",
+     0,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "then.type",
+     "ProgReturn"
+    ],
+    [
+     "ck",
+     0,
+     [
+      "\u00b7?\u00b7"
+     ],
+     [
+      "\u00b7?\u00b7"
+     ]
+    ],
+    [
+     "ck",
+     0,
+     [
+      "\u00b7?\u00b7"
+     ],
+     [
+      "\u00b7?\u00b7"
+     ]
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgIfStmt"
+    ]
+   ],
+   "cue_excluded": null,
+   "cueable": true,
+   "derived_tokens": [
+    "IF",
+    "STMT"
+   ],
+   "ground_template": {
+    "args": [
+     "v0"
+    ],
+    "desc": "mined idiom: ProgIfStmt",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "cond": {
+       "a": {
+        "name": "v0",
+        "type": "Var"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       },
+       "negated": false,
+       "type": "ProgIsOp"
+      },
+      "orelse": null,
+      "then": {
+       "type": "ProgReturn",
+       "value": {
+        "type": "Lit",
+        "value": null
+       }
+      },
+      "type": "ProgIfStmt"
+     }
+    ]
+   },
+   "labels": [
+    "ProgIfStmt"
+   ],
+   "merged_keys": [
+    "[{\"cond\":{\"a\":{\"name\":\"v0\",\"type\":\"Var\"},\"b\":{\"type\":\"Lit\",\"value\":{\"__slot__\":0}},\"negated\":true,\"type\":\"ProgIsOp\"},\"orelse\":null,\"then\":{\"type\":\"ProgReturn\",\"value\":{\"name\":\"v0\",\"type\":\"Var\"}},\"type\":\"ProgIfStmt\"}]"
+   ],
+   "n_stmts": 1,
+   "name": "ck_prog_if_stmt_n1_q0",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    null,
+    null
+   ],
+   "support": 225,
+   "trigger_tokens": [
+    "IF",
+    "STMT"
+   ]
+  },
+  {
+   "args": [
+    "v0"
+   ],
+   "chunk_key": "[{\"cond\":{\"arg\":{\"name\":\"v0\",\"type\":\"Var\"},\"type\":\"Not\"},\"orelse\":null,\"then\":{\"type\":\"ProgReturn\",\"value\":{\"type\":\"Lit\",\"value\":{\"__slot__\":0}}},\"type\":\"ProgIfStmt\"}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "cond.type",
+     "Not"
+    ],
+    [
+     "ck",
+     0,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "then.type",
+     "ProgReturn"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgIfStmt"
+    ]
+   ],
+   "cue_excluded": null,
+   "cueable": true,
+   "derived_tokens": [
+    "IF",
+    "STMT"
+   ],
+   "ground_template": {
+    "args": [
+     "v0"
+    ],
+    "desc": "mined idiom: ProgIfStmt",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "cond": {
+       "arg": {
+        "name": "v0",
+        "type": "Var"
+       },
+       "type": "Not"
+      },
+      "orelse": null,
+      "then": {
+       "type": "ProgReturn",
+       "value": {
+        "type": "Lit",
+        "value": null
+       }
+      },
+      "type": "ProgIfStmt"
+     }
+    ]
+   },
+   "labels": [
+    "ProgIfStmt"
+   ],
+   "merged_keys": [],
+   "n_stmts": 1,
+   "name": "ck_prog_if_stmt_n1_q1",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    null
+   ],
+   "support": 160,
+   "trigger_tokens": [
+    "IF",
+    "STMT"
+   ]
+  },
+  {
+   "args": [
+    "v1"
+   ],
+   "chunk_key": "[{\"name\":\"v0\",\"type\":\"ProgAssignVar\",\"value\":{\"name\":\"v1\",\"type\":\"Var\"}},{\"kind\":\"break\",\"type\":\"ProgLoopCtl\"}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "value.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "value.type",
+     "Var"
+    ],
+    [
+     "ckstmt",
+     1,
+     "ProgLoopCtl"
+    ],
+    [
+     "ck",
+     1,
+     "kind",
+     "break"
+    ],
+    [
+     "ck",
+     1,
+     "type",
+     "ProgLoopCtl"
+    ]
+   ],
+   "cue_excluded": "bare_loop_control",
+   "cueable": false,
+   "derived_tokens": [
+    "ASSIGN",
+    "VAR",
+    "LOOP",
+    "CTL"
+   ],
+   "ground_template": {
+    "args": [
+     "v1"
+    ],
+    "desc": "mined idiom: ProgAssignVar + ProgLoopCtl",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "name": "v0",
+      "type": "ProgAssignVar",
+      "value": {
+       "name": "v1",
+       "type": "Var"
+      }
+     },
+     {
+      "kind": "break",
+      "type": "ProgLoopCtl"
+     }
+    ]
+   },
+   "labels": [
+    "ProgAssignVar",
+    "ProgLoopCtl"
+   ],
+   "merged_keys": [],
+   "n_stmts": 2,
+   "name": "ck_prog_assign_var_n2_q2",
+   "provenance": "chunk_mined",
+   "slot_fills": [],
+   "support": 73,
+   "trigger_tokens": []
+  },
+  {
+   "args": [
+    "v1"
+   ],
+   "chunk_key": "[{\"name\":\"v0\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":0}},{\"name\":\"v1\",\"type\":\"Var\"}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},{\"name\":\"v2\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":1}},{\"type\":\"Lit\",\"value\":{\"__slot__\":2}}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.1.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.2.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.2.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     0,
+     "value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ckstmt",
+     1,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     1,
+     "name",
+     "v2"
+    ],
+    [
+     "ck",
+     1,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.1.value",
+     "slot1"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.2.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.2.value",
+     "slot2"
+    ],
+    [
+     "ck",
+     1,
+     "value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     1,
+     "value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     1,
+     "value.type",
+     "ProgCallExtern"
+    ]
+   ],
+   "cue_excluded": "duplicate_labels_lattice_contract",
+   "cueable": false,
+   "derived_tokens": [
+    "ASSIGN",
+    "VAR",
+    "GETATTR"
+   ],
+   "ground_template": {
+    "args": [
+     "v1"
+    ],
+    "desc": "mined idiom: ProgAssignVar + ProgAssignVar",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "name": "v0",
+      "type": "ProgAssignVar",
+      "value": {
+       "args": [
+        {
+         "name": "v1",
+         "type": "Var"
+        },
+        {
+         "type": "Lit",
+         "value": "s"
+        },
+        {
+         "name": "v1",
+         "type": "Var"
+        }
+       ],
+       "name": "getattr",
+       "recv": null,
+       "type": "ProgCallExtern"
+      }
+     },
+     {
+      "name": "v2",
+      "type": "ProgAssignVar",
+      "value": {
+       "args": [
+        {
+         "name": "v1",
+         "type": "Var"
+        },
+        {
+         "type": "Lit",
+         "value": "inner"
+        },
+        {
+         "type": "Lit",
+         "value": null
+        }
+       ],
+       "name": "getattr",
+       "recv": null,
+       "type": "ProgCallExtern"
+      }
+     }
+    ]
+   },
+   "labels": [
+    "ProgAssignVar",
+    "ProgAssignVar"
+   ],
+   "merged_keys": [],
+   "n_stmts": 2,
+   "name": "ck_prog_assign_var_n2_q3",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    "s",
+    "inner",
+    null
+   ],
+   "support": 67,
+   "trigger_tokens": []
+  },
+  {
+   "args": [
+    "v0",
+    "v1"
+   ],
+   "chunk_key": "[{\"cond\":{\"a\":{\"name\":\"v0\",\"type\":\"Var\"},\"b\":{\"type\":\"Lit\",\"value\":{\"__slot__\":0}},\"negated\":false,\"type\":\"ProgIsOp\"},\"orelse\":null,\"then\":{\"name\":\"v0\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":1}},{\"name\":\"v1\",\"type\":\"Var\"}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},\"type\":\"ProgIfStmt\"}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "cond.b.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "cond.b.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.negated",
+     "false"
+    ],
+    [
+     "ck",
+     0,
+     "cond.type",
+     "ProgIsOp"
+    ],
+    [
+     "ck",
+     0,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "then.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "then.type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.1.value",
+     "slot1"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.2.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.2.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgIfStmt"
+    ]
+   ],
+   "cue_excluded": "extern_outside_native_oracles",
+   "cueable": false,
+   "derived_tokens": [
+    "IF",
+    "STMT",
+    "GETATTR"
+   ],
+   "ground_template": {
+    "args": [
+     "v0",
+     "v1"
+    ],
+    "desc": "mined idiom: ProgIfStmt",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "cond": {
+       "a": {
+        "name": "v0",
+        "type": "Var"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       },
+       "negated": false,
+       "type": "ProgIsOp"
+      },
+      "orelse": null,
+      "then": {
+       "name": "v0",
+       "type": "ProgAssignVar",
+       "value": {
+        "args": [
+         {
+          "name": "v1",
+          "type": "Var"
+         },
+         {
+          "type": "Lit",
+          "value": "_inner"
+         },
+         {
+          "name": "v1",
+          "type": "Var"
+         }
+        ],
+        "name": "getattr",
+        "recv": null,
+        "type": "ProgCallExtern"
+       }
+      },
+      "type": "ProgIfStmt"
+     }
+    ]
+   },
+   "labels": [
+    "ProgIfStmt"
+   ],
+   "merged_keys": [],
+   "n_stmts": 1,
+   "name": "ck_prog_if_stmt_n1_q4",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    null,
+    "_inner"
+   ],
+   "support": 63,
+   "trigger_tokens": []
+  },
+  {
+   "args": [
+    "v1",
+    "v2"
+   ],
+   "chunk_key": "[{\"name\":\"v0\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":0}},{\"type\":\"Lit\",\"value\":{\"__slot__\":1}}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},{\"cond\":{\"a\":{\"name\":\"v0\",\"type\":\"Var\"},\"b\":{\"type\":\"Lit\",\"value\":{\"__slot__\":2}},\"negated\":false,\"type\":\"ProgIsOp\"},\"orelse\":null,\"then\":{\"name\":\"v0\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v2\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":3}},{\"name\":\"v2\",\"type\":\"Var\"}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},\"type\":\"ProgIfStmt\"}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.1.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.2.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.2.value",
+     "slot1"
+    ],
+    [
+     "ck",
+     0,
+     "value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     0,
+     "value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ckstmt",
+     1,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     1,
+     "cond.a.name",
+     "v0"
+    ],
+    [
+     "ck",
+     1,
+     "cond.a.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "cond.b.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "cond.b.value",
+     "slot2"
+    ],
+    [
+     "ck",
+     1,
+     "cond.negated",
+     "false"
+    ],
+    [
+     "ck",
+     1,
+     "cond.type",
+     "ProgIsOp"
+    ],
+    [
+     "ck",
+     1,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     1,
+     "then.name",
+     "v0"
+    ],
+    [
+     "ck",
+     1,
+     "then.type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.0.name",
+     "v2"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.1.value",
+     "slot3"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.2.name",
+     "v2"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.2.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     1,
+     "type",
+     "ProgIfStmt"
+    ]
+   ],
+   "cue_excluded": "extern_outside_native_oracles",
+   "cueable": false,
+   "derived_tokens": [
+    "ASSIGN",
+    "VAR",
+    "IF",
+    "STMT",
+    "GETATTR"
+   ],
+   "ground_template": {
+    "args": [
+     "v1",
+     "v2"
+    ],
+    "desc": "mined idiom: ProgAssignVar + ProgIfStmt",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "name": "v0",
+      "type": "ProgAssignVar",
+      "value": {
+       "args": [
+        {
+         "name": "v1",
+         "type": "Var"
+        },
+        {
+         "type": "Lit",
+         "value": "inner"
+        },
+        {
+         "type": "Lit",
+         "value": null
+        }
+       ],
+       "name": "getattr",
+       "recv": null,
+       "type": "ProgCallExtern"
+      }
+     },
+     {
+      "cond": {
+       "a": {
+        "name": "v0",
+        "type": "Var"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       },
+       "negated": false,
+       "type": "ProgIsOp"
+      },
+      "orelse": null,
+      "then": {
+       "name": "v0",
+       "type": "ProgAssignVar",
+       "value": {
+        "args": [
+         {
+          "name": "v2",
+          "type": "Var"
+         },
+         {
+          "type": "Lit",
+          "value": "_inner"
+         },
+         {
+          "name": "v2",
+          "type": "Var"
+         }
+        ],
+        "name": "getattr",
+        "recv": null,
+        "type": "ProgCallExtern"
+       }
+      },
+      "type": "ProgIfStmt"
+     }
+    ]
+   },
+   "labels": [
+    "ProgAssignVar",
+    "ProgIfStmt"
+   ],
+   "merged_keys": [],
+   "n_stmts": 2,
+   "name": "ck_prog_assign_var_n2_q5",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    "inner",
+    null,
+    null,
+    "_inner"
+   ],
+   "support": 62,
+   "trigger_tokens": []
+  },
+  {
+   "args": [
+    "v1"
+   ],
+   "chunk_key": "[{\"name\":\"v0\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":0}},{\"name\":\"v1\",\"type\":\"Var\"}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},{\"name\":\"v2\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":1}},{\"type\":\"Lit\",\"value\":{\"__slot__\":2}}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},{\"cond\":{\"a\":{\"name\":\"v2\",\"type\":\"Var\"},\"b\":{\"type\":\"Lit\",\"value\":{\"__slot__\":3}},\"negated\":false,\"type\":\"ProgIsOp\"},\"orelse\":null,\"then\":{\"name\":\"v2\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v0\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":4}},{\"name\":\"v0\",\"type\":\"Var\"}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},\"type\":\"ProgIfStmt\"}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.1.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.2.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.2.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     0,
+     "value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ckstmt",
+     1,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     1,
+     "name",
+     "v2"
+    ],
+    [
+     "ck",
+     1,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.1.value",
+     "slot1"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.2.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.2.value",
+     "slot2"
+    ],
+    [
+     "ck",
+     1,
+     "value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     1,
+     "value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     1,
+     "value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ckstmt",
+     2,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     2,
+     "cond.a.name",
+     "v2"
+    ],
+    [
+     "ck",
+     2,
+     "cond.a.type",
+     "Var"
+    ],
+    [
+     "ck",
+     2,
+     "cond.b.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     2,
+     "cond.b.value",
+     "slot3"
+    ],
+    [
+     "ck",
+     2,
+     "cond.negated",
+     "false"
+    ],
+    [
+     "ck",
+     2,
+     "cond.type",
+     "ProgIsOp"
+    ],
+    [
+     "ck",
+     2,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     2,
+     "then.name",
+     "v2"
+    ],
+    [
+     "ck",
+     2,
+     "then.type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.0.name",
+     "v0"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.1.value",
+     "slot4"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.2.name",
+     "v0"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.2.type",
+     "Var"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     2,
+     "type",
+     "ProgIfStmt"
+    ]
+   ],
+   "cue_excluded": "duplicate_labels_lattice_contract",
+   "cueable": false,
+   "derived_tokens": [
+    "ASSIGN",
+    "VAR",
+    "IF",
+    "STMT",
+    "GETATTR"
+   ],
+   "ground_template": {
+    "args": [
+     "v1"
+    ],
+    "desc": "mined idiom: ProgAssignVar + ProgAssignVar + ProgIfStmt",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "name": "v0",
+      "type": "ProgAssignVar",
+      "value": {
+       "args": [
+        {
+         "name": "v1",
+         "type": "Var"
+        },
+        {
+         "type": "Lit",
+         "value": "s"
+        },
+        {
+         "name": "v1",
+         "type": "Var"
+        }
+       ],
+       "name": "getattr",
+       "recv": null,
+       "type": "ProgCallExtern"
+      }
+     },
+     {
+      "name": "v2",
+      "type": "ProgAssignVar",
+      "value": {
+       "args": [
+        {
+         "name": "v1",
+         "type": "Var"
+        },
+        {
+         "type": "Lit",
+         "value": "inner"
+        },
+        {
+         "type": "Lit",
+         "value": null
+        }
+       ],
+       "name": "getattr",
+       "recv": null,
+       "type": "ProgCallExtern"
+      }
+     },
+     {
+      "cond": {
+       "a": {
+        "name": "v2",
+        "type": "Var"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       },
+       "negated": false,
+       "type": "ProgIsOp"
+      },
+      "orelse": null,
+      "then": {
+       "name": "v2",
+       "type": "ProgAssignVar",
+       "value": {
+        "args": [
+         {
+          "name": "v0",
+          "type": "Var"
+         },
+         {
+          "type": "Lit",
+          "value": "_inner"
+         },
+         {
+          "name": "v0",
+          "type": "Var"
+         }
+        ],
+        "name": "getattr",
+        "recv": null,
+        "type": "ProgCallExtern"
+       }
+      },
+      "type": "ProgIfStmt"
+     }
+    ]
+   },
+   "labels": [
+    "ProgAssignVar",
+    "ProgAssignVar",
+    "ProgIfStmt"
+   ],
+   "merged_keys": [],
+   "n_stmts": 3,
+   "name": "ck_prog_assign_var_n3_q6",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    "s",
+    "inner",
+    null,
+    null,
+    "_inner"
+   ],
+   "support": 61,
+   "trigger_tokens": []
+  },
+  {
+   "args": [],
+   "chunk_key": "[{\"name\":\"v0\",\"type\":\"ProgAssignVar\",\"value\":{\"type\":\"Lit\",\"value\":{\"__slot__\":0}}},{\"name\":\"v1\",\"type\":\"ProgAssignVar\",\"value\":{\"type\":\"Lit\",\"value\":{\"__slot__\":1}}}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "value.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "value.value",
+     "slot0"
+    ],
+    [
+     "ckstmt",
+     1,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     1,
+     "name",
+     "v1"
+    ],
+    [
+     "ck",
+     1,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     1,
+     "value.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "value.value",
+     "slot1"
+    ]
+   ],
+   "cue_excluded": "duplicate_labels_lattice_contract",
+   "cueable": false,
+   "derived_tokens": [
+    "ASSIGN",
+    "VAR"
+   ],
+   "ground_template": {
+    "args": [],
+    "desc": "mined idiom: ProgAssignVar + ProgAssignVar",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "name": "v0",
+      "type": "ProgAssignVar",
+      "value": {
+       "type": "Lit",
+       "value": null
+      }
+     },
+     {
+      "name": "v1",
+      "type": "ProgAssignVar",
+      "value": {
+       "type": "Lit",
+       "value": null
+      }
+     }
+    ]
+   },
+   "labels": [
+    "ProgAssignVar",
+    "ProgAssignVar"
+   ],
+   "merged_keys": [],
+   "n_stmts": 2,
+   "name": "ck_prog_assign_var_n2_q7",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    null,
+    null
+   ],
+   "support": 56,
+   "trigger_tokens": []
+  },
+  {
+   "args": [
+    "v0"
+   ],
+   "chunk_key": "[{\"cond\":{\"arg\":{\"name\":\"v0\",\"type\":\"Var\"},\"type\":\"Not\"},\"orelse\":null,\"then\":{\"exc\":{\"args\":[{\"type\":\"Lit\",\"value\":{\"__slot__\":0}}],\"name\":\"ValueError\",\"recv\":null,\"type\":\"ProgCallExtern\"},\"type\":\"ProgRaise\"},\"type\":\"ProgIfStmt\"}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "cond.type",
+     "Not"
+    ],
+    [
+     "ck",
+     0,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "then.exc.args.0.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "then.exc.args.0.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "then.exc.name",
+     "ValueError"
+    ],
+    [
+     "ck",
+     0,
+     "then.exc.recv",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "then.exc.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     0,
+     "then.type",
+     "ProgRaise"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgIfStmt"
+    ]
+   ],
+   "cue_excluded": "extern_outside_native_oracles",
+   "cueable": false,
+   "derived_tokens": [
+    "IF",
+    "STMT",
+    "ERROR"
+   ],
+   "ground_template": {
+    "args": [
+     "v0"
+    ],
+    "desc": "mined idiom: ProgIfStmt",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "cond": {
+       "arg": {
+        "name": "v0",
+        "type": "Var"
+       },
+       "type": "Not"
+      },
+      "orelse": null,
+      "then": {
+       "exc": {
+        "args": [
+         {
+          "type": "Lit",
+          "value": "run_key required"
+         }
+        ],
+        "name": "ValueError",
+        "recv": null,
+        "type": "ProgCallExtern"
+       },
+       "type": "ProgRaise"
+      },
+      "type": "ProgIfStmt"
+     }
+    ]
+   },
+   "labels": [
+    "ProgIfStmt"
+   ],
+   "merged_keys": [],
+   "n_stmts": 1,
+   "name": "ck_prog_if_stmt_n1_q8",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    "run_key required"
+   ],
+   "support": 32,
+   "trigger_tokens": []
+  },
+  {
+   "args": [
+    "v0",
+    "v1",
+    "v3"
+   ],
+   "chunk_key": "[{\"cond\":{\"a\":{\"name\":\"v0\",\"type\":\"Var\"},\"b\":{\"type\":\"Lit\",\"value\":{\"__slot__\":0}},\"negated\":false,\"type\":\"ProgIsOp\"},\"orelse\":null,\"then\":{\"name\":\"v0\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":1}},{\"name\":\"v1\",\"type\":\"Var\"}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},\"type\":\"ProgIfStmt\"},{\"name\":\"v2\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v3\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":2}},{\"type\":\"Lit\",\"value\":{\"__slot__\":3}}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "cond.b.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "cond.b.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.negated",
+     "false"
+    ],
+    [
+     "ck",
+     0,
+     "cond.type",
+     "ProgIsOp"
+    ],
+    [
+     "ck",
+     0,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "then.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "then.type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.1.value",
+     "slot1"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.2.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.2.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgIfStmt"
+    ],
+    [
+     "ckstmt",
+     1,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     1,
+     "name",
+     "v2"
+    ],
+    [
+     "ck",
+     1,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.0.name",
+     "v3"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.1.value",
+     "slot2"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.2.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.2.value",
+     "slot3"
+    ],
+    [
+     "ck",
+     1,
+     "value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     1,
+     "value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     1,
+     "value.type",
+     "ProgCallExtern"
+    ]
+   ],
+   "cue_excluded": "extern_outside_native_oracles",
+   "cueable": false,
+   "derived_tokens": [
+    "IF",
+    "STMT",
+    "ASSIGN",
+    "VAR",
+    "GETATTR"
+   ],
+   "ground_template": {
+    "args": [
+     "v0",
+     "v1",
+     "v3"
+    ],
+    "desc": "mined idiom: ProgIfStmt + ProgAssignVar",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "cond": {
+       "a": {
+        "name": "v0",
+        "type": "Var"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       },
+       "negated": false,
+       "type": "ProgIsOp"
+      },
+      "orelse": null,
+      "then": {
+       "name": "v0",
+       "type": "ProgAssignVar",
+       "value": {
+        "args": [
+         {
+          "name": "v1",
+          "type": "Var"
+         },
+         {
+          "type": "Lit",
+          "value": "_inner"
+         },
+         {
+          "name": "v1",
+          "type": "Var"
+         }
+        ],
+        "name": "getattr",
+        "recv": null,
+        "type": "ProgCallExtern"
+       }
+      },
+      "type": "ProgIfStmt"
+     },
+     {
+      "name": "v2",
+      "type": "ProgAssignVar",
+      "value": {
+       "args": [
+        {
+         "name": "v3",
+         "type": "Var"
+        },
+        {
+         "type": "Lit",
+         "value": "agent"
+        },
+        {
+         "type": "Lit",
+         "value": null
+        }
+       ],
+       "name": "getattr",
+       "recv": null,
+       "type": "ProgCallExtern"
+      }
+     }
+    ]
+   },
+   "labels": [
+    "ProgIfStmt",
+    "ProgAssignVar"
+   ],
+   "merged_keys": [],
+   "n_stmts": 2,
+   "name": "ck_prog_if_stmt_n2_q9",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    null,
+    "_inner",
+    "agent",
+    null
+   ],
+   "support": 31,
+   "trigger_tokens": []
+  },
+  {
+   "args": [
+    "v1"
+   ],
+   "chunk_key": "[{\"name\":\"v0\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"cond\":{\"args\":[{\"type\":\"Lit\",\"value\":{\"__slot__\":0}}],\"name\":\"get\",\"recv\":{\"name\":\"v1\",\"type\":\"Var\"},\"type\":\"ProgCallExtern\"},\"other\":{\"type\":\"Lit\",\"value\":{\"__slot__\":1}},\"then\":{\"args\":[{\"type\":\"Lit\",\"value\":{\"__slot__\":2}}],\"name\":\"get\",\"recv\":{\"name\":\"v1\",\"type\":\"Var\"},\"type\":\"ProgCallExtern\"},\"type\":\"IfThenElse\"}],\"name\":\"str\",\"recv\":null,\"type\":\"ProgCallExtern\"}},{\"cond\":{\"arg\":{\"name\":\"v0\",\"type\":\"Var\"},\"type\":\"Not\"},\"orelse\":null,\"then\":{\"exc\":{\"args\":[{\"type\":\"Lit\",\"value\":{\"__slot__\":3}}],\"name\":\"ValueError\",\"recv\":null,\"type\":\"ProgCallExtern\"},\"type\":\"ProgRaise\"},\"type\":\"ProgIfStmt\"}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.cond.args.0.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.cond.args.0.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.cond.name",
+     "get"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.cond.recv.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.cond.recv.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.cond.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.other.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.other.value",
+     "slot1"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.then.args.0.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.then.args.0.value",
+     "slot2"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.then.name",
+     "get"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.then.recv.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.then.recv.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.then.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.type",
+     "IfThenElse"
+    ],
+    [
+     "ck",
+     0,
+     "value.name",
+     "str"
+    ],
+    [
+     "ck",
+     0,
+     "value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ckstmt",
+     1,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     1,
+     "cond.arg.name",
+     "v0"
+    ],
+    [
+     "ck",
+     1,
+     "cond.arg.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "cond.type",
+     "Not"
+    ],
+    [
+     "ck",
+     1,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     1,
+     "then.exc.args.0.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "then.exc.args.0.value",
+     "slot3"
+    ],
+    [
+     "ck",
+     1,
+     "then.exc.name",
+     "ValueError"
+    ],
+    [
+     "ck",
+     1,
+     "then.exc.recv",
+     "null"
+    ],
+    [
+     "ck",
+     1,
+     "then.exc.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     1,
+     "then.type",
+     "ProgRaise"
+    ],
+    [
+     "ck",
+     1,
+     "type",
+     "ProgIfStmt"
+    ]
+   ],
+   "cue_excluded": "extern_outside_native_oracles",
+   "cueable": false,
+   "derived_tokens": [
+    "ASSIGN",
+    "VAR",
+    "IF",
+    "STMT",
+    "STR",
+    "GET",
+    "ERROR"
+   ],
+   "ground_template": {
+    "args": [
+     "v1"
+    ],
+    "desc": "mined idiom: ProgAssignVar + ProgIfStmt",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "name": "v0",
+      "type": "ProgAssignVar",
+      "value": {
+       "args": [
+        {
+         "cond": {
+          "args": [
+           {
+            "type": "Lit",
+            "value": "run_key"
+           }
+          ],
+          "name": "get",
+          "recv": {
+           "name": "v1",
+           "type": "Var"
+          },
+          "type": "ProgCallExtern"
+         },
+         "other": {
+          "type": "Lit",
+          "value": ""
+         },
+         "then": {
+          "args": [
+           {
+            "type": "Lit",
+            "value": "run_key"
+           }
+          ],
+          "name": "get",
+          "recv": {
+           "name": "v1",
+           "type": "Var"
+          },
+          "type": "ProgCallExtern"
+         },
+         "type": "IfThenElse"
+        }
+       ],
+       "name": "str",
+       "recv": null,
+       "type": "ProgCallExtern"
+      }
+     },
+     {
+      "cond": {
+       "arg": {
+        "name": "v0",
+        "type": "Var"
+       },
+       "type": "Not"
+      },
+      "orelse": null,
+      "then": {
+       "exc": {
+        "args": [
+         {
+          "type": "Lit",
+          "value": "run_key required"
+         }
+        ],
+        "name": "ValueError",
+        "recv": null,
+        "type": "ProgCallExtern"
+       },
+       "type": "ProgRaise"
+      },
+      "type": "ProgIfStmt"
+     }
+    ]
+   },
+   "labels": [
+    "ProgAssignVar",
+    "ProgIfStmt"
+   ],
+   "merged_keys": [],
+   "n_stmts": 2,
+   "name": "ck_prog_assign_var_n2_q10",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    "run_key",
+    "",
+    "run_key",
+    "run_key required"
+   ],
+   "support": 31,
+   "trigger_tokens": []
+  },
+  {
+   "args": [
+    "v1"
+   ],
+   "chunk_key": "[{\"name\":\"v0\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":0}},{\"name\":\"v1\",\"type\":\"Var\"}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},{\"name\":\"v2\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":1}},{\"type\":\"Lit\",\"value\":{\"__slot__\":2}}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},{\"cond\":{\"a\":{\"name\":\"v2\",\"type\":\"Var\"},\"b\":{\"type\":\"Lit\",\"value\":{\"__slot__\":3}},\"negated\":false,\"type\":\"ProgIsOp\"},\"orelse\":null,\"then\":{\"name\":\"v2\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v0\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":4}},{\"name\":\"v0\",\"type\":\"Var\"}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},\"type\":\"ProgIfStmt\"},{\"name\":\"v3\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":5}},{\"type\":\"Lit\",\"value\":{\"__slot__\":6}}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.1.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.2.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.2.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     0,
+     "value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ckstmt",
+     1,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     1,
+     "name",
+     "v2"
+    ],
+    [
+     "ck",
+     1,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.1.value",
+     "slot1"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.2.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.2.value",
+     "slot2"
+    ],
+    [
+     "ck",
+     1,
+     "value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     1,
+     "value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     1,
+     "value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ckstmt",
+     2,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     2,
+     "cond.a.name",
+     "v2"
+    ],
+    [
+     "ck",
+     2,
+     "cond.a.type",
+     "Var"
+    ],
+    [
+     "ck",
+     2,
+     "cond.b.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     2,
+     "cond.b.value",
+     "slot3"
+    ],
+    [
+     "ck",
+     2,
+     "cond.negated",
+     "false"
+    ],
+    [
+     "ck",
+     2,
+     "cond.type",
+     "ProgIsOp"
+    ],
+    [
+     "ck",
+     2,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     2,
+     "then.name",
+     "v2"
+    ],
+    [
+     "ck",
+     2,
+     "then.type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.0.name",
+     "v0"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.1.value",
+     "slot4"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.2.name",
+     "v0"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.2.type",
+     "Var"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     2,
+     "type",
+     "ProgIfStmt"
+    ],
+    [
+     "ckstmt",
+     3,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     3,
+     "name",
+     "v3"
+    ],
+    [
+     "ck",
+     3,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     3,
+     "value.args.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     3,
+     "value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     3,
+     "value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     3,
+     "value.args.1.value",
+     "slot5"
+    ],
+    [
+     "ck",
+     3,
+     "value.args.2.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     3,
+     "value.args.2.value",
+     "slot6"
+    ],
+    [
+     "ck",
+     3,
+     "value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     3,
+     "value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     3,
+     "value.type",
+     "ProgCallExtern"
+    ]
+   ],
+   "cue_excluded": "duplicate_labels_lattice_contract",
+   "cueable": false,
+   "derived_tokens": [
+    "ASSIGN",
+    "VAR",
+    "IF",
+    "STMT",
+    "GETATTR"
+   ],
+   "ground_template": {
+    "args": [
+     "v1"
+    ],
+    "desc": "mined idiom: ProgAssignVar + ProgAssignVar + ProgIfStmt + ProgAssignVar",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "name": "v0",
+      "type": "ProgAssignVar",
+      "value": {
+       "args": [
+        {
+         "name": "v1",
+         "type": "Var"
+        },
+        {
+         "type": "Lit",
+         "value": "s"
+        },
+        {
+         "name": "v1",
+         "type": "Var"
+        }
+       ],
+       "name": "getattr",
+       "recv": null,
+       "type": "ProgCallExtern"
+      }
+     },
+     {
+      "name": "v2",
+      "type": "ProgAssignVar",
+      "value": {
+       "args": [
+        {
+         "name": "v1",
+         "type": "Var"
+        },
+        {
+         "type": "Lit",
+         "value": "inner"
+        },
+        {
+         "type": "Lit",
+         "value": null
+        }
+       ],
+       "name": "getattr",
+       "recv": null,
+       "type": "ProgCallExtern"
+      }
+     },
+     {
+      "cond": {
+       "a": {
+        "name": "v2",
+        "type": "Var"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       },
+       "negated": false,
+       "type": "ProgIsOp"
+      },
+      "orelse": null,
+      "then": {
+       "name": "v2",
+       "type": "ProgAssignVar",
+       "value": {
+        "args": [
+         {
+          "name": "v0",
+          "type": "Var"
+         },
+         {
+          "type": "Lit",
+          "value": "_inner"
+         },
+         {
+          "name": "v0",
+          "type": "Var"
+         }
+        ],
+        "name": "getattr",
+        "recv": null,
+        "type": "ProgCallExtern"
+       }
+      },
+      "type": "ProgIfStmt"
+     },
+     {
+      "name": "v3",
+      "type": "ProgAssignVar",
+      "value": {
+       "args": [
+        {
+         "name": "v1",
+         "type": "Var"
+        },
+        {
+         "type": "Lit",
+         "value": "agent"
+        },
+        {
+         "type": "Lit",
+         "value": null
+        }
+       ],
+       "name": "getattr",
+       "recv": null,
+       "type": "ProgCallExtern"
+      }
+     }
+    ]
+   },
+   "labels": [
+    "ProgAssignVar",
+    "ProgAssignVar",
+    "ProgIfStmt",
+    "ProgAssignVar"
+   ],
+   "merged_keys": [],
+   "n_stmts": 4,
+   "name": "ck_prog_assign_var_n4_q11",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    "s",
+    "inner",
+    null,
+    null,
+    "_inner",
+    "agent",
+    null
+   ],
+   "support": 31,
+   "trigger_tokens": []
+  },
+  {
+   "args": [
+    "v1",
+    "v2"
+   ],
+   "chunk_key": "[{\"name\":\"v0\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":0}},{\"type\":\"Lit\",\"value\":{\"__slot__\":1}}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},{\"cond\":{\"a\":{\"name\":\"v0\",\"type\":\"Var\"},\"b\":{\"type\":\"Lit\",\"value\":{\"__slot__\":2}},\"negated\":false,\"type\":\"ProgIsOp\"},\"orelse\":null,\"then\":{\"name\":\"v0\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v2\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":3}},{\"name\":\"v2\",\"type\":\"Var\"}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},\"type\":\"ProgIfStmt\"},{\"name\":\"v3\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":4}},{\"type\":\"Lit\",\"value\":{\"__slot__\":5}}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.1.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.2.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.2.value",
+     "slot1"
+    ],
+    [
+     "ck",
+     0,
+     "value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     0,
+     "value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ckstmt",
+     1,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     1,
+     "cond.a.name",
+     "v0"
+    ],
+    [
+     "ck",
+     1,
+     "cond.a.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "cond.b.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "cond.b.value",
+     "slot2"
+    ],
+    [
+     "ck",
+     1,
+     "cond.negated",
+     "false"
+    ],
+    [
+     "ck",
+     1,
+     "cond.type",
+     "ProgIsOp"
+    ],
+    [
+     "ck",
+     1,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     1,
+     "then.name",
+     "v0"
+    ],
+    [
+     "ck",
+     1,
+     "then.type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.0.name",
+     "v2"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.1.value",
+     "slot3"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.2.name",
+     "v2"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.2.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     1,
+     "type",
+     "ProgIfStmt"
+    ],
+    [
+     "ckstmt",
+     2,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     2,
+     "name",
+     "v3"
+    ],
+    [
+     "ck",
+     2,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     2,
+     "value.args.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     2,
+     "value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     2,
+     "value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     2,
+     "value.args.1.value",
+     "slot4"
+    ],
+    [
+     "ck",
+     2,
+     "value.args.2.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     2,
+     "value.args.2.value",
+     "slot5"
+    ],
+    [
+     "ck",
+     2,
+     "value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     2,
+     "value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     2,
+     "value.type",
+     "ProgCallExtern"
+    ]
+   ],
+   "cue_excluded": "duplicate_labels_lattice_contract",
+   "cueable": false,
+   "derived_tokens": [
+    "ASSIGN",
+    "VAR",
+    "IF",
+    "STMT",
+    "GETATTR"
+   ],
+   "ground_template": {
+    "args": [
+     "v1",
+     "v2"
+    ],
+    "desc": "mined idiom: ProgAssignVar + ProgIfStmt + ProgAssignVar",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "name": "v0",
+      "type": "ProgAssignVar",
+      "value": {
+       "args": [
+        {
+         "name": "v1",
+         "type": "Var"
+        },
+        {
+         "type": "Lit",
+         "value": "inner"
+        },
+        {
+         "type": "Lit",
+         "value": null
+        }
+       ],
+       "name": "getattr",
+       "recv": null,
+       "type": "ProgCallExtern"
+      }
+     },
+     {
+      "cond": {
+       "a": {
+        "name": "v0",
+        "type": "Var"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       },
+       "negated": false,
+       "type": "ProgIsOp"
+      },
+      "orelse": null,
+      "then": {
+       "name": "v0",
+       "type": "ProgAssignVar",
+       "value": {
+        "args": [
+         {
+          "name": "v2",
+          "type": "Var"
+         },
+         {
+          "type": "Lit",
+          "value": "_inner"
+         },
+         {
+          "name": "v2",
+          "type": "Var"
+         }
+        ],
+        "name": "getattr",
+        "recv": null,
+        "type": "ProgCallExtern"
+       }
+      },
+      "type": "ProgIfStmt"
+     },
+     {
+      "name": "v3",
+      "type": "ProgAssignVar",
+      "value": {
+       "args": [
+        {
+         "name": "v1",
+         "type": "Var"
+        },
+        {
+         "type": "Lit",
+         "value": "agent"
+        },
+        {
+         "type": "Lit",
+         "value": null
+        }
+       ],
+       "name": "getattr",
+       "recv": null,
+       "type": "ProgCallExtern"
+      }
+     }
+    ]
+   },
+   "labels": [
+    "ProgAssignVar",
+    "ProgIfStmt",
+    "ProgAssignVar"
+   ],
+   "merged_keys": [],
+   "n_stmts": 3,
+   "name": "ck_prog_assign_var_n3_q12",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    "inner",
+    null,
+    null,
+    "_inner",
+    "agent",
+    null
+   ],
+   "support": 31,
+   "trigger_tokens": []
+  },
+  {
+   "args": [
+    "v0",
+    "v1"
+   ],
+   "chunk_key": "[{\"cond\":{\"a\":{\"name\":\"v0\",\"type\":\"Var\"},\"b\":{\"type\":\"Lit\",\"value\":{\"__slot__\":0}},\"negated\":true,\"type\":\"ProgIsOp\"},\"orelse\":null,\"then\":{\"index\":{\"type\":\"Lit\",\"value\":{\"__slot__\":1}},\"obj\":{\"name\":\"v1\",\"type\":\"Var\"},\"type\":\"ProgSubscriptSet\",\"value\":{\"name\":\"v0\",\"type\":\"Var\"}},\"type\":\"ProgIfStmt\"}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "cond.b.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "cond.b.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.negated",
+     "true"
+    ],
+    [
+     "ck",
+     0,
+     "cond.type",
+     "ProgIsOp"
+    ],
+    [
+     "ck",
+     0,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "then.index.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "then.index.value",
+     "slot1"
+    ],
+    [
+     "ck",
+     0,
+     "then.obj.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "then.obj.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "then.type",
+     "ProgSubscriptSet"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgIfStmt"
+    ]
+   ],
+   "cue_excluded": null,
+   "cueable": true,
+   "derived_tokens": [
+    "IF",
+    "STMT"
+   ],
+   "ground_template": {
+    "args": [
+     "v0",
+     "v1"
+    ],
+    "desc": "mined idiom: ProgIfStmt",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "cond": {
+       "a": {
+        "name": "v0",
+        "type": "Var"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       },
+       "negated": true,
+       "type": "ProgIsOp"
+      },
+      "orelse": null,
+      "then": {
+       "index": {
+        "type": "Lit",
+        "value": "flow"
+       },
+       "obj": {
+        "name": "v1",
+        "type": "Var"
+       },
+       "type": "ProgSubscriptSet",
+       "value": {
+        "name": "v0",
+        "type": "Var"
+       }
+      },
+      "type": "ProgIfStmt"
+     }
+    ]
+   },
+   "labels": [
+    "ProgIfStmt"
+   ],
+   "merged_keys": [],
+   "n_stmts": 1,
+   "name": "ck_prog_if_stmt_n1_q13",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    null,
+    "flow"
+   ],
+   "support": 29,
+   "trigger_tokens": [
+    "IF",
+    "STMT"
+   ]
+  },
+  {
+   "args": [
+    "v0"
+   ],
+   "chunk_key": "[{\"cond\":{\"a\":{\"name\":\"v0\",\"type\":\"Var\"},\"b\":{\"type\":\"Lit\",\"value\":{\"__slot__\":0}},\"negated\":false,\"type\":\"ProgIsOp\"},\"orelse\":null,\"then\":{\"type\":\"ProgReturn\",\"value\":null},\"type\":\"ProgIfStmt\"}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "cond.b.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "cond.b.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     [
+      "\u00b7?\u00b7"
+     ],
+     [
+      "\u00b7?\u00b7"
+     ]
+    ],
+    [
+     "ck",
+     0,
+     [
+      "\u00b7?\u00b7"
+     ],
+     [
+      "\u00b7?\u00b7"
+     ]
+    ],
+    [
+     "ck",
+     0,
+     [
+      "\u00b7?\u00b7"
+     ],
+     [
+      "\u00b7?\u00b7"
+     ]
+    ],
+    [
+     "ck",
+     0,
+     [
+      "\u00b7?\u00b7"
+     ],
+     [
+      "\u00b7?\u00b7"
+     ]
+    ],
+    [
+     "ck",
+     0,
+     [
+      "\u00b7?\u00b7"
+     ],
+     [
+      "\u00b7?\u00b7"
+     ]
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgIfStmt"
+    ]
+   ],
+   "cue_excluded": null,
+   "cueable": true,
+   "derived_tokens": [
+    "IF",
+    "STMT"
+   ],
+   "ground_template": {
+    "args": [
+     "v0"
+    ],
+    "desc": "mined idiom: ProgIfStmt",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "cond": {
+       "a": {
+        "name": "v0",
+        "type": "Var"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       },
+       "negated": false,
+       "type": "ProgIsOp"
+      },
+      "orelse": null,
+      "then": {
+       "type": "ProgReturn",
+       "value": null
+      },
+      "type": "ProgIfStmt"
+     }
+    ]
+   },
+   "labels": [
+    "ProgIfStmt"
+   ],
+   "merged_keys": [
+    "[{\"cond\":{\"a\":{\"name\":\"v0\",\"type\":\"Var\"},\"b\":{\"type\":\"Lit\",\"value\":{\"__slot__\":0}},\"type\":\"Eq\"},\"orelse\":null,\"then\":{\"type\":\"ProgReturn\",\"value\":{\"type\":\"Lit\",\"value\":{\"__slot__\":1}}},\"type\":\"ProgIfStmt\"}]"
+   ],
+   "n_stmts": 1,
+   "name": "ck_prog_if_stmt_n1_q14",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    null
+   ],
+   "support": 52,
+   "trigger_tokens": [
+    "IF",
+    "STMT"
+   ]
+  },
+  {
+   "args": [
+    "v0"
+   ],
+   "chunk_key": "[{\"cond\":{\"arg\":{\"name\":\"v0\",\"type\":\"Var\"},\"type\":\"Not\"},\"orelse\":null,\"then\":{\"kind\":\"continue\",\"type\":\"ProgLoopCtl\"},\"type\":\"ProgIfStmt\"}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "cond.type",
+     "Not"
+    ],
+    [
+     "ck",
+     0,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "then.kind",
+     "continue"
+    ],
+    [
+     "ck",
+     0,
+     "then.type",
+     "ProgLoopCtl"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgIfStmt"
+    ]
+   ],
+   "cue_excluded": "bare_loop_control",
+   "cueable": false,
+   "derived_tokens": [
+    "IF",
+    "STMT"
+   ],
+   "ground_template": {
+    "args": [
+     "v0"
+    ],
+    "desc": "mined idiom: ProgIfStmt",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "cond": {
+       "arg": {
+        "name": "v0",
+        "type": "Var"
+       },
+       "type": "Not"
+      },
+      "orelse": null,
+      "then": {
+       "kind": "continue",
+       "type": "ProgLoopCtl"
+      },
+      "type": "ProgIfStmt"
+     }
+    ]
+   },
+   "labels": [
+    "ProgIfStmt"
+   ],
+   "merged_keys": [],
+   "n_stmts": 1,
+   "name": "ck_prog_if_stmt_n1_q15",
+   "provenance": "chunk_mined",
+   "slot_fills": [],
+   "support": 26,
+   "trigger_tokens": []
+  },
+  {
+   "args": [
+    "v0",
+    "v1"
+   ],
+   "chunk_key": "[{\"cond\":{\"a\":{\"args\":[{\"type\":\"Lit\",\"value\":{\"__slot__\":0}}],\"name\":\"get\",\"recv\":{\"index\":{\"type\":\"Lit\",\"value\":{\"__slot__\":1}},\"obj\":{\"args\":[{\"name\":\"v0\",\"type\":\"Var\"}],\"name\":\"sub.node\",\"recv\":null,\"type\":\"ProgCallExtern\"},\"type\":\"ProgSubscript\"},\"type\":\"ProgCallExtern\"},\"b\":{\"name\":\"v1\",\"type\":\"Var\"},\"type\":\"Eq\"},\"orelse\":null,\"then\":{\"type\":\"ProgReturn\",\"value\":{\"name\":\"v0\",\"type\":\"Var\"}},\"type\":\"ProgIfStmt\"}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.args.0.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.args.0.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.name",
+     "get"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.recv.index.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.recv.index.value",
+     "slot1"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.recv.obj.args.0.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.recv.obj.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.recv.obj.name",
+     "sub.node"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.recv.obj.recv",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.recv.obj.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.recv.type",
+     "ProgSubscript"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     0,
+     "cond.b.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "cond.b.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "cond.type",
+     "Eq"
+    ],
+    [
+     "ck",
+     0,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "then.type",
+     "ProgReturn"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgIfStmt"
+    ]
+   ],
+   "cue_excluded": "extern_outside_native_oracles",
+   "cueable": false,
+   "derived_tokens": [
+    "IF",
+    "STMT",
+    "GET",
+    "SUB",
+    "NODE"
+   ],
+   "ground_template": {
+    "args": [
+     "v0",
+     "v1"
+    ],
+    "desc": "mined idiom: ProgIfStmt",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "cond": {
+       "a": {
+        "args": [
+         {
+          "type": "Lit",
+          "value": "name"
+         }
+        ],
+        "name": "get",
+        "recv": {
+         "index": {
+          "type": "Lit",
+          "value": "attrs"
+         },
+         "obj": {
+          "args": [
+           {
+            "name": "v0",
+            "type": "Var"
+           }
+          ],
+          "name": "sub.node",
+          "recv": null,
+          "type": "ProgCallExtern"
+         },
+         "type": "ProgSubscript"
+        },
+        "type": "ProgCallExtern"
+       },
+       "b": {
+        "name": "v1",
+        "type": "Var"
+       },
+       "type": "Eq"
+      },
+      "orelse": null,
+      "then": {
+       "type": "ProgReturn",
+       "value": {
+        "name": "v0",
+        "type": "Var"
+       }
+      },
+      "type": "ProgIfStmt"
+     }
+    ]
+   },
+   "labels": [
+    "ProgIfStmt"
+   ],
+   "merged_keys": [],
+   "n_stmts": 1,
+   "name": "ck_prog_if_stmt_n1_q16",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    "name",
+    "attrs"
+   ],
+   "support": 25,
+   "trigger_tokens": []
+  },
+  {
+   "args": [
+    "v0",
+    "v1"
+   ],
+   "chunk_key": "[{\"cond\":{\"a\":{\"name\":\"v0\",\"type\":\"Var\"},\"b\":{\"type\":\"Lit\",\"value\":{\"__slot__\":0}},\"negated\":false,\"type\":\"ProgIsOp\"},\"orelse\":null,\"then\":{\"name\":\"v0\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":1}},{\"name\":\"v1\",\"type\":\"Var\"}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},\"type\":\"ProgIfStmt\"},{\"type\":\"ProgReturn\",\"value\":{\"items\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"name\":\"v0\",\"type\":\"Var\"}],\"kind\":\"tuple\",\"type\":\"ProgContainerLit\"}}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.a.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "cond.b.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "cond.b.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.negated",
+     "false"
+    ],
+    [
+     "ck",
+     0,
+     "cond.type",
+     "ProgIsOp"
+    ],
+    [
+     "ck",
+     0,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "then.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "then.type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.1.value",
+     "slot1"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.2.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.args.2.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "then.value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgIfStmt"
+    ],
+    [
+     "ckstmt",
+     1,
+     "ProgReturn"
+    ],
+    [
+     "ck",
+     1,
+     "type",
+     "ProgReturn"
+    ],
+    [
+     "ck",
+     1,
+     "value.items.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     1,
+     "value.items.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "value.items.1.name",
+     "v0"
+    ],
+    [
+     "ck",
+     1,
+     "value.items.1.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "value.kind",
+     "tuple"
+    ],
+    [
+     "ck",
+     1,
+     "value.type",
+     "ProgContainerLit"
+    ]
+   ],
+   "cue_excluded": "extern_outside_native_oracles",
+   "cueable": false,
+   "derived_tokens": [
+    "IF",
+    "STMT",
+    "GETATTR"
+   ],
+   "ground_template": {
+    "args": [
+     "v0",
+     "v1"
+    ],
+    "desc": "mined idiom: ProgIfStmt + ProgReturn",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "cond": {
+       "a": {
+        "name": "v0",
+        "type": "Var"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       },
+       "negated": false,
+       "type": "ProgIsOp"
+      },
+      "orelse": null,
+      "then": {
+       "name": "v0",
+       "type": "ProgAssignVar",
+       "value": {
+        "args": [
+         {
+          "name": "v1",
+          "type": "Var"
+         },
+         {
+          "type": "Lit",
+          "value": "_inner"
+         },
+         {
+          "name": "v1",
+          "type": "Var"
+         }
+        ],
+        "name": "getattr",
+        "recv": null,
+        "type": "ProgCallExtern"
+       }
+      },
+      "type": "ProgIfStmt"
+     },
+     {
+      "type": "ProgReturn",
+      "value": {
+       "items": [
+        {
+         "name": "v1",
+         "type": "Var"
+        },
+        {
+         "name": "v0",
+         "type": "Var"
+        }
+       ],
+       "kind": "tuple",
+       "type": "ProgContainerLit"
+      }
+     }
+    ]
+   },
+   "labels": [
+    "ProgIfStmt",
+    "ProgReturn"
+   ],
+   "merged_keys": [],
+   "n_stmts": 2,
+   "name": "ck_prog_if_stmt_n2_q17",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    null,
+    "_inner"
+   ],
+   "support": 23,
+   "trigger_tokens": []
+  },
+  {
+   "args": [
+    "v1"
+   ],
+   "chunk_key": "[{\"name\":\"v0\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":0}},{\"name\":\"v1\",\"type\":\"Var\"}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},{\"name\":\"v2\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":1}},{\"type\":\"Lit\",\"value\":{\"__slot__\":2}}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},{\"cond\":{\"a\":{\"name\":\"v2\",\"type\":\"Var\"},\"b\":{\"type\":\"Lit\",\"value\":{\"__slot__\":3}},\"negated\":false,\"type\":\"ProgIsOp\"},\"orelse\":null,\"then\":{\"name\":\"v2\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v0\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":4}},{\"name\":\"v0\",\"type\":\"Var\"}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},\"type\":\"ProgIfStmt\"},{\"type\":\"ProgReturn\",\"value\":{\"items\":[{\"name\":\"v0\",\"type\":\"Var\"},{\"name\":\"v2\",\"type\":\"Var\"}],\"kind\":\"tuple\",\"type\":\"ProgContainerLit\"}}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.1.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.2.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.2.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     0,
+     "value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ckstmt",
+     1,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     1,
+     "name",
+     "v2"
+    ],
+    [
+     "ck",
+     1,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.1.value",
+     "slot1"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.2.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "value.args.2.value",
+     "slot2"
+    ],
+    [
+     "ck",
+     1,
+     "value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     1,
+     "value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     1,
+     "value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ckstmt",
+     2,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     2,
+     "cond.a.name",
+     "v2"
+    ],
+    [
+     "ck",
+     2,
+     "cond.a.type",
+     "Var"
+    ],
+    [
+     "ck",
+     2,
+     "cond.b.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     2,
+     "cond.b.value",
+     "slot3"
+    ],
+    [
+     "ck",
+     2,
+     "cond.negated",
+     "false"
+    ],
+    [
+     "ck",
+     2,
+     "cond.type",
+     "ProgIsOp"
+    ],
+    [
+     "ck",
+     2,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     2,
+     "then.name",
+     "v2"
+    ],
+    [
+     "ck",
+     2,
+     "then.type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.0.name",
+     "v0"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.1.value",
+     "slot4"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.2.name",
+     "v0"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.args.2.type",
+     "Var"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     2,
+     "then.value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     2,
+     "type",
+     "ProgIfStmt"
+    ],
+    [
+     "ckstmt",
+     3,
+     "ProgReturn"
+    ],
+    [
+     "ck",
+     3,
+     "type",
+     "ProgReturn"
+    ],
+    [
+     "ck",
+     3,
+     "value.items.0.name",
+     "v0"
+    ],
+    [
+     "ck",
+     3,
+     "value.items.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     3,
+     "value.items.1.name",
+     "v2"
+    ],
+    [
+     "ck",
+     3,
+     "value.items.1.type",
+     "Var"
+    ],
+    [
+     "ck",
+     3,
+     "value.kind",
+     "tuple"
+    ],
+    [
+     "ck",
+     3,
+     "value.type",
+     "ProgContainerLit"
+    ]
+   ],
+   "cue_excluded": "duplicate_labels_lattice_contract",
+   "cueable": false,
+   "derived_tokens": [
+    "ASSIGN",
+    "VAR",
+    "IF",
+    "STMT",
+    "GETATTR"
+   ],
+   "ground_template": {
+    "args": [
+     "v1"
+    ],
+    "desc": "mined idiom: ProgAssignVar + ProgAssignVar + ProgIfStmt + ProgReturn",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "name": "v0",
+      "type": "ProgAssignVar",
+      "value": {
+       "args": [
+        {
+         "name": "v1",
+         "type": "Var"
+        },
+        {
+         "type": "Lit",
+         "value": "s"
+        },
+        {
+         "name": "v1",
+         "type": "Var"
+        }
+       ],
+       "name": "getattr",
+       "recv": null,
+       "type": "ProgCallExtern"
+      }
+     },
+     {
+      "name": "v2",
+      "type": "ProgAssignVar",
+      "value": {
+       "args": [
+        {
+         "name": "v1",
+         "type": "Var"
+        },
+        {
+         "type": "Lit",
+         "value": "inner"
+        },
+        {
+         "type": "Lit",
+         "value": null
+        }
+       ],
+       "name": "getattr",
+       "recv": null,
+       "type": "ProgCallExtern"
+      }
+     },
+     {
+      "cond": {
+       "a": {
+        "name": "v2",
+        "type": "Var"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       },
+       "negated": false,
+       "type": "ProgIsOp"
+      },
+      "orelse": null,
+      "then": {
+       "name": "v2",
+       "type": "ProgAssignVar",
+       "value": {
+        "args": [
+         {
+          "name": "v0",
+          "type": "Var"
+         },
+         {
+          "type": "Lit",
+          "value": "_inner"
+         },
+         {
+          "name": "v0",
+          "type": "Var"
+         }
+        ],
+        "name": "getattr",
+        "recv": null,
+        "type": "ProgCallExtern"
+       }
+      },
+      "type": "ProgIfStmt"
+     },
+     {
+      "type": "ProgReturn",
+      "value": {
+       "items": [
+        {
+         "name": "v0",
+         "type": "Var"
+        },
+        {
+         "name": "v2",
+         "type": "Var"
+        }
+       ],
+       "kind": "tuple",
+       "type": "ProgContainerLit"
+      }
+     }
+    ]
+   },
+   "labels": [
+    "ProgAssignVar",
+    "ProgAssignVar",
+    "ProgIfStmt",
+    "ProgReturn"
+   ],
+   "merged_keys": [],
+   "n_stmts": 4,
+   "name": "ck_prog_assign_var_n4_q18",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    "s",
+    "inner",
+    null,
+    null,
+    "_inner"
+   ],
+   "support": 23,
+   "trigger_tokens": []
+  },
+  {
+   "args": [
+    "v1",
+    "v2"
+   ],
+   "chunk_key": "[{\"name\":\"v0\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v1\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":0}},{\"type\":\"Lit\",\"value\":{\"__slot__\":1}}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},{\"cond\":{\"a\":{\"name\":\"v0\",\"type\":\"Var\"},\"b\":{\"type\":\"Lit\",\"value\":{\"__slot__\":2}},\"negated\":false,\"type\":\"ProgIsOp\"},\"orelse\":null,\"then\":{\"name\":\"v0\",\"type\":\"ProgAssignVar\",\"value\":{\"args\":[{\"name\":\"v2\",\"type\":\"Var\"},{\"type\":\"Lit\",\"value\":{\"__slot__\":3}},{\"name\":\"v2\",\"type\":\"Var\"}],\"name\":\"getattr\",\"recv\":null,\"type\":\"ProgCallExtern\"}},\"type\":\"ProgIfStmt\"},{\"type\":\"ProgReturn\",\"value\":{\"items\":[{\"name\":\"v2\",\"type\":\"Var\"},{\"name\":\"v0\",\"type\":\"Var\"}],\"kind\":\"tuple\",\"type\":\"ProgContainerLit\"}}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.1.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.2.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "value.args.2.value",
+     "slot1"
+    ],
+    [
+     "ck",
+     0,
+     "value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     0,
+     "value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ckstmt",
+     1,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     1,
+     "cond.a.name",
+     "v0"
+    ],
+    [
+     "ck",
+     1,
+     "cond.a.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "cond.b.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "cond.b.value",
+     "slot2"
+    ],
+    [
+     "ck",
+     1,
+     "cond.negated",
+     "false"
+    ],
+    [
+     "ck",
+     1,
+     "cond.type",
+     "ProgIsOp"
+    ],
+    [
+     "ck",
+     1,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     1,
+     "then.name",
+     "v0"
+    ],
+    [
+     "ck",
+     1,
+     "then.type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.0.name",
+     "v2"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.1.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.1.value",
+     "slot3"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.2.name",
+     "v2"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.args.2.type",
+     "Var"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.name",
+     "getattr"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.recv",
+     "null"
+    ],
+    [
+     "ck",
+     1,
+     "then.value.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     1,
+     "type",
+     "ProgIfStmt"
+    ],
+    [
+     "ckstmt",
+     2,
+     "ProgReturn"
+    ],
+    [
+     "ck",
+     2,
+     "type",
+     "ProgReturn"
+    ],
+    [
+     "ck",
+     2,
+     "value.items.0.name",
+     "v2"
+    ],
+    [
+     "ck",
+     2,
+     "value.items.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     2,
+     "value.items.1.name",
+     "v0"
+    ],
+    [
+     "ck",
+     2,
+     "value.items.1.type",
+     "Var"
+    ],
+    [
+     "ck",
+     2,
+     "value.kind",
+     "tuple"
+    ],
+    [
+     "ck",
+     2,
+     "value.type",
+     "ProgContainerLit"
+    ]
+   ],
+   "cue_excluded": "extern_outside_native_oracles",
+   "cueable": false,
+   "derived_tokens": [
+    "ASSIGN",
+    "VAR",
+    "IF",
+    "STMT",
+    "GETATTR"
+   ],
+   "ground_template": {
+    "args": [
+     "v1",
+     "v2"
+    ],
+    "desc": "mined idiom: ProgAssignVar + ProgIfStmt + ProgReturn",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "name": "v0",
+      "type": "ProgAssignVar",
+      "value": {
+       "args": [
+        {
+         "name": "v1",
+         "type": "Var"
+        },
+        {
+         "type": "Lit",
+         "value": "inner"
+        },
+        {
+         "type": "Lit",
+         "value": null
+        }
+       ],
+       "name": "getattr",
+       "recv": null,
+       "type": "ProgCallExtern"
+      }
+     },
+     {
+      "cond": {
+       "a": {
+        "name": "v0",
+        "type": "Var"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       },
+       "negated": false,
+       "type": "ProgIsOp"
+      },
+      "orelse": null,
+      "then": {
+       "name": "v0",
+       "type": "ProgAssignVar",
+       "value": {
+        "args": [
+         {
+          "name": "v2",
+          "type": "Var"
+         },
+         {
+          "type": "Lit",
+          "value": "_inner"
+         },
+         {
+          "name": "v2",
+          "type": "Var"
+         }
+        ],
+        "name": "getattr",
+        "recv": null,
+        "type": "ProgCallExtern"
+       }
+      },
+      "type": "ProgIfStmt"
+     },
+     {
+      "type": "ProgReturn",
+      "value": {
+       "items": [
+        {
+         "name": "v2",
+         "type": "Var"
+        },
+        {
+         "name": "v0",
+         "type": "Var"
+        }
+       ],
+       "kind": "tuple",
+       "type": "ProgContainerLit"
+      }
+     }
+    ]
+   },
+   "labels": [
+    "ProgAssignVar",
+    "ProgIfStmt",
+    "ProgReturn"
+   ],
+   "merged_keys": [],
+   "n_stmts": 3,
+   "name": "ck_prog_assign_var_n3_q19",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    "inner",
+    null,
+    null,
+    "_inner"
+   ],
+   "support": 23,
+   "trigger_tokens": []
+  },
+  {
+   "args": [],
+   "chunk_key": "[{\"body\":{\"cond\":{\"arg\":{\"args\":[{\"type\":\"Lit\",\"value\":{\"__slot__\":0}}],\"name\":\"get\",\"recv\":{\"index\":{\"type\":\"Lit\",\"value\":{\"__slot__\":1}},\"obj\":{\"args\":[{\"name\":\"v0\",\"type\":\"Var\"}],\"name\":\"sub.node\",\"recv\":null,\"type\":\"ProgCallExtern\"},\"type\":\"ProgSubscript\"},\"type\":\"ProgCallExtern\"},\"type\":\"Not\"},\"orelse\":null,\"then\":{\"stmts\":[{\"name\":\"v1\",\"type\":\"ProgAssignVar\",\"value\":{\"name\":\"v0\",\"type\":\"Var\"}},{\"kind\":\"break\",\"type\":\"ProgLoopCtl\"}],\"type\":\"ProgSeq\"},\"type\":\"ProgIfStmt\"},\"iter\":{\"args\":[{\"type\":\"Lit\",\"value\":{\"__slot__\":2}}],\"name\":\"sub.nodes\",\"recv\":null,\"type\":\"ProgCallExtern\"},\"orelse\":null,\"type\":\"ProgForEach\",\"var\":\"v0\"}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgForEach"
+    ],
+    [
+     "ck",
+     0,
+     "body.cond.arg.args.0.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "body.cond.arg.args.0.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "body.cond.arg.name",
+     "get"
+    ],
+    [
+     "ck",
+     0,
+     "body.cond.arg.recv.index.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "body.cond.arg.recv.index.value",
+     "slot1"
+    ],
+    [
+     "ck",
+     0,
+     "body.cond.arg.recv.obj.args.0.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "body.cond.arg.recv.obj.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "body.cond.arg.recv.obj.name",
+     "sub.node"
+    ],
+    [
+     "ck",
+     0,
+     "body.cond.arg.recv.obj.recv",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "body.cond.arg.recv.obj.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     0,
+     "body.cond.arg.recv.type",
+     "ProgSubscript"
+    ],
+    [
+     "ck",
+     0,
+     "body.cond.arg.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     0,
+     "body.cond.type",
+     "Not"
+    ],
+    [
+     "ck",
+     0,
+     "body.orelse",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "body.then.stmts.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "body.then.stmts.0.type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "body.then.stmts.0.value.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "body.then.stmts.0.value.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "body.then.stmts.1.kind",
+     "break"
+    ],
+    [
+     "ck",
+     0,
+     "body.then.stmts.1.type",
+     "ProgLoopCtl"
+    ],
+    [
+     "ck",
+     0,
+     "body.then.type",
+     "ProgSeq"
+    ],
+    [
+     "ck",
+     0,
+     "body.type",
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     0,
+     "iter.args.0.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "iter.args.0.value",
+     "slot2"
+    ],
+    [
+     "ck",
+     0,
+     "iter.name",
+     "sub.nodes"
+    ],
+    [
+     "ck",
+     0,
+     "iter.recv",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "iter.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     0,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgForEach"
+    ],
+    [
+     "ck",
+     0,
+     "var",
+     "v0"
+    ]
+   ],
+   "cue_excluded": "extern_outside_native_oracles",
+   "cueable": false,
+   "derived_tokens": [
+    "EACH",
+    "GET",
+    "SUB",
+    "NODE",
+    "NODES"
+   ],
+   "ground_template": {
+    "args": [],
+    "desc": "mined idiom: ProgForEach",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "body": {
+       "cond": {
+        "arg": {
+         "args": [
+          {
+           "type": "Lit",
+           "value": "is_class"
+          }
+         ],
+         "name": "get",
+         "recv": {
+          "index": {
+           "type": "Lit",
+           "value": "attrs"
+          },
+          "obj": {
+           "args": [
+            {
+             "name": "v0",
+             "type": "Var"
+            }
+           ],
+           "name": "sub.node",
+           "recv": null,
+           "type": "ProgCallExtern"
+          },
+          "type": "ProgSubscript"
+         },
+         "type": "ProgCallExtern"
+        },
+        "type": "Not"
+       },
+       "orelse": null,
+       "then": {
+        "stmts": [
+         {
+          "name": "v1",
+          "type": "ProgAssignVar",
+          "value": {
+           "name": "v0",
+           "type": "Var"
+          }
+         },
+         {
+          "kind": "break",
+          "type": "ProgLoopCtl"
+         }
+        ],
+        "type": "ProgSeq"
+       },
+       "type": "ProgIfStmt"
+      },
+      "iter": {
+       "args": [
+        {
+         "type": "Lit",
+         "value": "Agent"
+        }
+       ],
+       "name": "sub.nodes",
+       "recv": null,
+       "type": "ProgCallExtern"
+      },
+      "orelse": null,
+      "type": "ProgForEach",
+      "var": "v0"
+     }
+    ]
+   },
+   "labels": [
+    "ProgForEach"
+   ],
+   "merged_keys": [],
+   "n_stmts": 1,
+   "name": "ck_prog_for_each_n1_q20",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    "is_class",
+    "attrs",
+    "Agent"
+   ],
+   "support": 22,
+   "trigger_tokens": []
+  },
+  {
+   "args": [
+    "v0"
+   ],
+   "chunk_key": "[{\"cond\":{\"arg\":{\"args\":[{\"type\":\"Lit\",\"value\":{\"__slot__\":0}}],\"name\":\"get\",\"recv\":{\"index\":{\"type\":\"Lit\",\"value\":{\"__slot__\":1}},\"obj\":{\"args\":[{\"name\":\"v0\",\"type\":\"Var\"}],\"name\":\"sub.node\",\"recv\":null,\"type\":\"ProgCallExtern\"},\"type\":\"ProgSubscript\"},\"type\":\"ProgCallExtern\"},\"type\":\"Not\"},\"orelse\":null,\"then\":{\"stmts\":[{\"name\":\"v1\",\"type\":\"ProgAssignVar\",\"value\":{\"name\":\"v0\",\"type\":\"Var\"}},{\"kind\":\"break\",\"type\":\"ProgLoopCtl\"}],\"type\":\"ProgSeq\"},\"type\":\"ProgIfStmt\"}]",
+   "chunk_rels": [
+    [
+     "ckstmt",
+     0,
+     "ProgIfStmt"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.args.0.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.args.0.value",
+     "slot0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.name",
+     "get"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.recv.index.type",
+     "Lit"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.recv.index.value",
+     "slot1"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.recv.obj.args.0.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.recv.obj.args.0.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.recv.obj.name",
+     "sub.node"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.recv.obj.recv",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.recv.obj.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.recv.type",
+     "ProgSubscript"
+    ],
+    [
+     "ck",
+     0,
+     "cond.arg.type",
+     "ProgCallExtern"
+    ],
+    [
+     "ck",
+     0,
+     "cond.type",
+     "Not"
+    ],
+    [
+     "ck",
+     0,
+     "orelse",
+     "null"
+    ],
+    [
+     "ck",
+     0,
+     "then.stmts.0.name",
+     "v1"
+    ],
+    [
+     "ck",
+     0,
+     "then.stmts.0.type",
+     "ProgAssignVar"
+    ],
+    [
+     "ck",
+     0,
+     "then.stmts.0.value.name",
+     "v0"
+    ],
+    [
+     "ck",
+     0,
+     "then.stmts.0.value.type",
+     "Var"
+    ],
+    [
+     "ck",
+     0,
+     "then.stmts.1.kind",
+     "break"
+    ],
+    [
+     "ck",
+     0,
+     "then.stmts.1.type",
+     "ProgLoopCtl"
+    ],
+    [
+     "ck",
+     0,
+     "then.type",
+     "ProgSeq"
+    ],
+    [
+     "ck",
+     0,
+     "type",
+     "ProgIfStmt"
+    ]
+   ],
+   "cue_excluded": "extern_outside_native_oracles",
+   "cueable": false,
+   "derived_tokens": [
+    "IF",
+    "STMT",
+    "GET",
+    "SUB",
+    "NODE"
+   ],
+   "ground_template": {
+    "args": [
+     "v0"
+    ],
+    "desc": "mined idiom: ProgIfStmt",
+    "mode": "code_write_stmts",
+    "stmts": [
+     {
+      "cond": {
+       "arg": {
+        "args": [
+         {
+          "type": "Lit",
+          "value": "is_class"
+         }
+        ],
+        "name": "get",
+        "recv": {
+         "index": {
+          "type": "Lit",
+          "value": "attrs"
+         },
+         "obj": {
+          "args": [
+           {
+            "name": "v0",
+            "type": "Var"
+           }
+          ],
+          "name": "sub.node",
+          "recv": null,
+          "type": "ProgCallExtern"
+         },
+         "type": "ProgSubscript"
+        },
+        "type": "ProgCallExtern"
+       },
+       "type": "Not"
+      },
+      "orelse": null,
+      "then": {
+       "stmts": [
+        {
+         "name": "v1",
+         "type": "ProgAssignVar",
+         "value": {
+          "name": "v0",
+          "type": "Var"
+         }
+        },
+        {
+         "kind": "break",
+         "type": "ProgLoopCtl"
+        }
+       ],
+       "type": "ProgSeq"
+      },
+      "type": "ProgIfStmt"
+     }
+    ]
+   },
+   "labels": [
+    "ProgIfStmt"
+   ],
+   "merged_keys": [],
+   "n_stmts": 1,
+   "name": "ck_prog_if_stmt_n1_q21",
+   "provenance": "chunk_mined",
+   "slot_fills": [
+    "is_class",
+    "attrs"
+   ],
+   "support": 22,
+   "trigger_tokens": []
+  }
+ ],
+ "corpus_ids_sha256": "2a91502642beef02125546b9e36115bca09c5ed2fd8d93c64a7e43c24235e223",
+ "date": "2026-12-26",
+ "dedup": {
+  "adopted": "2/3",
+  "criterion_23": {
+   "families_post": {
+    "ProgAssignVar + ProgAssignVar": 2,
+    "ProgAssignVar + ProgAssignVar + ProgIfStmt": 1,
+    "ProgAssignVar + ProgAssignVar + ProgIfStmt + ProgAssignVar": 1,
+    "ProgAssignVar + ProgAssignVar + ProgIfStmt + ProgReturn": 1,
+    "ProgAssignVar + ProgIfStmt": 2,
+    "ProgAssignVar + ProgIfStmt + ProgAssignVar": 1,
+    "ProgAssignVar + ProgIfStmt + ProgReturn": 1,
+    "ProgAssignVar + ProgLoopCtl": 1,
+    "ProgForEach": 1,
+    "ProgIfStmt": 9,
+    "ProgIfStmt + ProgAssignVar": 1,
+    "ProgIfStmt + ProgReturn": 1
+   },
+   "join_events": 2,
+   "survivors": 22
+  },
+  "criterion_56": {
+   "families_post": {
+    "ProgAssignVar + ProgAssignVar": 2,
+    "ProgAssignVar + ProgAssignVar + ProgIfStmt": 1,
+    "ProgAssignVar + ProgAssignVar + ProgIfStmt + ProgAssignVar": 1,
+    "ProgAssignVar + ProgAssignVar + ProgIfStmt + ProgReturn": 1,
+    "ProgAssignVar + ProgIfStmt": 2,
+    "ProgAssignVar + ProgIfStmt + ProgAssignVar": 1,
+    "ProgAssignVar + ProgIfStmt + ProgReturn": 1,
+    "ProgAssignVar + ProgLoopCtl": 1,
+    "ProgForEach": 1,
+    "ProgIfStmt": 10,
+    "ProgIfStmt + ProgAssignVar": 1,
+    "ProgIfStmt + ProgReturn": 1
+   },
+   "join_events": 1,
+   "survivors": 23
+  },
+  "families_pre": {
+   "ProgAssignVar + ProgAssignVar": 2,
+   "ProgAssignVar + ProgAssignVar + ProgIfStmt": 1,
+   "ProgAssignVar + ProgAssignVar + ProgIfStmt + ProgAssignVar": 1,
+   "ProgAssignVar + ProgAssignVar + ProgIfStmt + ProgReturn": 1,
+   "ProgAssignVar + ProgIfStmt": 2,
+   "ProgAssignVar + ProgIfStmt + ProgAssignVar": 1,
+   "ProgAssignVar + ProgIfStmt + ProgReturn": 1,
+   "ProgAssignVar + ProgLoopCtl": 1,
+   "ProgForEach": 1,
+   "ProgIfStmt": 11,
+   "ProgIfStmt + ProgAssignVar": 1,
+   "ProgIfStmt + ProgReturn": 1
+  },
+  "median_post_23_multi": 9,
+  "multi_member_families": 1
+ },
+ "determinism": {
+  "byte_identical": true,
+  "runs": 2,
+  "sha256_run1": "71d150ab0c1fb9887486fd6af3ad2d4ffd623faf12b9736e35ae3d73ae85dd9c",
+  "sha256_run2": "71d150ab0c1fb9887486fd6af3ad2d4ffd623faf12b9736e35ae3d73ae85dd9c"
+ },
+ "grain": "contiguous 2-4 statement windows + single compound statements with bodies; roles/slots abstracted; extern/attr/op names concrete (par.1.2)",
+ "registered": "PROGRAM_SYNTHESIS_P7C.md par.1 (written before this ran)",
+ "scan_scope": {
+  "candidate_instances": 33448,
+  "distinct_chunk_types": 27612,
+  "functions_emitted": 4580,
+  "ids_scanned": 4580,
+  "lineno_drift_n": 62,
+  "no_longer_emittable": [],
+  "unresolved": []
+ },
+ "support_curve": [
+  {
+   "n_types": 25278,
+   "support": 1
+  },
+  {
+   "n_types": 1554,
+   "support": 2
+  },
+  {
+   "n_types": 312,
+   "support": 3
+  },
+  {
+   "n_types": 130,
+   "support": 4
+  },
+  {
+   "n_types": 98,
+   "support": 5
+  },
+  {
+   "n_types": 60,
+   "support": 6
+  },
+  {
+   "n_types": 42,
+   "support": 7
+  },
+  {
+   "n_types": 39,
+   "support": 8
+  },
+  {
+   "n_types": 14,
+   "support": 9
+  },
+  {
+   "n_types": 14,
+   "support": 10
+  },
+  {
+   "n_types": 7,
+   "support": 11
+  },
+  {
+   "n_types": 5,
+   "support": 12
+  },
+  {
+   "n_types": 2,
+   "support": 13
+  },
+  {
+   "n_types": 2,
+   "support": 14
+  },
+  {
+   "n_types": 6,
+   "support": 15
+  },
+  {
+   "n_types": 8,
+   "support": 16
+  },
+  {
+   "n_types": 8,
+   "support": 17
+  },
+  {
+   "n_types": 2,
+   "support": 18
+  },
+  {
+   "n_types": 5,
+   "support": 19
+  },
+  {
+   "n_types": 2,
+   "support": 20
+  },
+  {
+   "n_types": 2,
+   "support": 22
+  },
+  {
+   "n_types": 3,
+   "support": 23
+  },
+  {
+   "n_types": 2,
+   "support": 25
+  },
+  {
+   "n_types": 1,
+   "support": 26
+  },
+  {
+   "n_types": 1,
+   "support": 27
+  },
+  {
+   "n_types": 1,
+   "support": 29
+  },
+  {
+   "n_types": 4,
+   "support": 31
+  },
+  {
+   "n_types": 2,
+   "support": 32
+  },
+  {
+   "n_types": 1,
+   "support": 56
+  },
+  {
+   "n_types": 1,
+   "support": 61
+  },
+  {
+   "n_types": 1,
+   "support": 62
+  },
+  {
+   "n_types": 1,
+   "support": 63
+  },
+  {
+   "n_types": 1,
+   "support": 67
+  },
+  {
+   "n_types": 1,
+   "support": 73
+  },
+  {
+   "n_types": 1,
+   "support": 160
+  },
+  {
+   "n_types": 1,
+   "support": 193
+  }
+ ],
+ "task": "PROGRAM_SYNTHESIS P7-C idiom-grain chunk mine",
+ "threshold": {
+  "floor_engaged": false,
+  "kept_at_s_star": 24,
+  "quantile_target": 24,
+  "recurring_types": 2334,
+  "s_star": 22
+ },
+ "totals": {
+  "candidate_instances": 33448,
+  "chunks_per_first_variant": {
+   "ProgAssignVar": 10,
+   "ProgForEach": 1,
+   "ProgIfStmt": 11
+  },
+  "cueable": 4,
+  "distinct_chunk_types": 27612,
+  "grain_distribution": {
+   "compound_1": 10,
+   "window_2": 7,
+   "window_3": 3,
+   "window_4": 2
+  },
+  "kept_final": 22,
+  "kept_pre_dedup": 24
+ },
+ "version": "1.0.0"
+}

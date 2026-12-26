@@ -3,7 +3,7 @@
 P2/P3 corpus (PROGRAM_SYNTHESIS_P7C.md §1 — the registered rules; written
 before this script first ran).
 
-Over the 4099-identity emittable corpus (sorted ids — scan order is part of
+Over the measured emittable corpus (sorted ids — scan order is part of
 the claim; resolution/emission via the P3 scan's OWN plumbing, imported),
 extract candidate chunks (2-4-statement windows + single compound
 statements, role/slot-abstracted — domains/prog_chunk_growth.chunk_record,
@@ -386,7 +386,9 @@ def main():
         log("determinism:", determinism)
 
     art1["determinism"] = determinism
-    art1["date"] = "2026-07-31"     # fixed label, excluded from twin compare
+    art1["date"] = time.strftime("%Y-%m-%d", time.gmtime())
+    art1["corpus_ids_sha256"] = hashlib.sha256(
+        json.dumps(ids, separators=(",", ":")).encode()).hexdigest()
     with open(OUT_JSON, "w") as f:
         json.dump(art1, f, indent=1, sort_keys=True)
         f.write("\n")
