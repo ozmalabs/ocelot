@@ -52,7 +52,31 @@ def _no_real_seed_writes(monkeypatch):
 def agent():
     a = WorldAdapter(seeds=())
     load_all_seeds(a)
-    return a
+    try:
+        yield a
+    finally:
+        a.close()
+
+
+@pytest.fixture()
+def standing_experiments(agent):
+    """Account for the two pending boot concerns before promoting a new one."""
+    assert not agent.s.nodes("Experiment")
+    jd._concern_tick(agent)
+    experiments = set(agent.s.nodes("Experiment"))
+    exp, = experiments
+    attrs = agent.s.node(exp)["attrs"]
+    assert attrs["axis_tag"] == "standing_self_improvement"
+    assert attrs["epistemic_scope"] == "external"
+    assert attrs["status"] != "cancelled"
+    owners = [agent.s.node(n)["attrs"] for n in agent.s.nodes("CapabilityAxis")
+              if exp in agent.inner.neighbours(n, "tested_by")]
+    owner, = owners
+    assert list(owner["capability_keys"]) == ["standing_self_improvement"]
+    assert {"test", "send"} <= set(owner["residual_predicates"])
+    assert any(r.get("active") and r["name"] == "author_experiment_from_residual_standing_self_improvement"
+               for r in agent.inner.export_rules())
+    return experiments
 
 
 def _mint_and_promote(agent, kind: str, content: str):
@@ -83,7 +107,7 @@ def _no_dead_comprehension_rule(agent) -> bool:
 #  answer_about), not a new mechanism. Both branches: honest re-attempt
 #  failure, and genuine re-grounding success.
 # =========================================================================== #
-def test_knowledge_gap_no_longer_installs_dead_comprehension_rule(agent):
+def test_knowledge_gap_no_longer_installs_dead_comprehension_rule(agent, standing_experiments):
     sc, standing_id, res = _mint_and_promote(agent, "knowledge", "photosynthesis")
     assert res["pipeline"] == "comprehend_first"
     jd._concern_tick(agent)
@@ -92,10 +116,10 @@ def test_knowledge_gap_no_longer_installs_dead_comprehension_rule(agent):
     assert at.get("knowledge_compose_ok") == 0.0
     assert "ground_unknowns" in at.get("knowledge_compose_reason", "")
     assert _no_dead_comprehension_rule(agent)
-    assert agent.s.nodes("Experiment") == []
+    assert set(agent.s.nodes("Experiment")) == standing_experiments
 
 
-def test_knowledge_gap_resolves_when_self_teacher_now_grounds_it(agent, monkeypatch):
+def test_knowledge_gap_resolves_when_self_teacher_now_grounds_it(agent):
     # The real self-teacher contract (WorldAdapter.learn_from_teacher):
     # {"answer": ..., "learn": [{"phrase": ..., ...}]}. A bare {"concept": ...}
     # payload (no "learn" entries) is exactly the "teacher answered but
@@ -103,7 +127,7 @@ def test_knowledge_gap_resolves_when_self_teacher_now_grounds_it(agent, monkeypa
     # non-grounding — this fixture uses the real shape so the SUCCESS branch
     # is exercised, not just the failure branch already covered above.
     agent._self_teacher = lambda w: {
-        "answer": "a sun-powered process",
+        "answer": f"{w} is a sun-powered process",
         "learn": [{"phrase": w, "binding_pattern": "function_of_subject"}],
     }
     sc, standing_id, res = _mint_and_promote(agent, "knowledge", "photosynthesis")
@@ -112,6 +136,36 @@ def test_knowledge_gap_resolves_when_self_teacher_now_grounds_it(agent, monkeypa
     assert at.get("knowledge_compose_ok") == 1.0
     agent.s._inner.run_rules(400000)
     assert agent.s.node(sc)["attrs"].get("status") == "resolved"
+
+
+@pytest.mark.parametrize("answer, recoverable", [
+    ("a sun-powered process", False),
+    ("photosynthesis is a sun-powered process", True),
+])
+def test_background_teacher_never_releases_and_requires_the_topic(answer, recoverable):
+    a = WorldAdapter(seeds=())
+    try:
+        a._self_teacher = lambda w: {
+            "answer": answer,
+            "learn": [{"phrase": w, "binding_pattern": "function_of_subject"}],
+        }
+        topic = "photosynthesis"
+        for _ in range(2):  # new teaching, then look up the existing sign
+            result = kng.work_on_knowledge_gap(a, topic)
+            assert result["ok"] is recoverable
+            assert any(row["form"] == topic for row in a.taught_signs())
+            if recoverable:
+                assert result["answer"] == answer
+            else:
+                assert "answer" not in result
+            assert not a.s.nodes("Committed")
+            assert not a.s.nodes("ProductionGateReceipt")
+        if recoverable:
+            assert a.answer_about(topic) == answer
+            assert len(a.s.nodes("Committed")) == 1
+            assert len(a.s.nodes("ProductionGateReceipt")) == 1
+    finally:
+        a.close()
 
 
 def test_knowledge_gap_experiment_subcase_untouched(agent):
@@ -140,7 +194,7 @@ def test_work_on_knowledge_gap_reader_unit():
 #  value for this kind). Both branches: no held account (honest exhaustion,
 #  never fabricates), and a held account (real progress).
 # =========================================================================== #
-def test_self_account_gap_no_longer_installs_dead_comprehension_rule(agent):
+def test_self_account_gap_no_longer_installs_dead_comprehension_rule(agent, standing_experiments):
     sc, standing_id, res = _mint_and_promote(agent, "self_account", "reasoning")
     assert res["pipeline"] == "comprehend_first"
     jd._concern_tick(agent)
@@ -151,7 +205,7 @@ def test_self_account_gap_no_longer_installs_dead_comprehension_rule(agent):
     assert "no held SelfProcess account" in reason
     assert "reasoning" in reason
     assert _no_dead_comprehension_rule(agent)
-    assert agent.s.nodes("Experiment") == []
+    assert set(agent.s.nodes("Experiment")) == standing_experiments
     agent.s._inner.run_rules(400000)
     assert agent.s.node(sc)["attrs"].get("status") == "promoted"  # never fabricated -> stays open
 

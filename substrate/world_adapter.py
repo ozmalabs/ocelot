@@ -16407,11 +16407,10 @@ class WorldAdapter:
         the graph engine. (Full answer_within — Frame recognition + capability
         dispatch + math kernels — stays the heavier reason.py faculty.)
 
-        ``release=False`` is used by the conversation topic fulfiller when
-        the higher-level conversation-information bridge publishes the
-        semantic release. It still requires the legacy parse-back gate, but
-        does not author a legacy receipt or HeldAnswer as a side effect.
-        Direct legacy callers retain the default release behavior.
+        ``release=False`` lets a background check or the conversation bridge
+        index a recoverable HeldAnswer after parse-back. It emits neither
+        a Committed utterance nor a legacy production receipt. The bridge
+        owns its own release. Direct callers retain the default behavior.
         """
         for fact in self.inner.neighbours(self.agent, "knows_fact"):
             left = self.inner.neighbours(fact, "child.left")
