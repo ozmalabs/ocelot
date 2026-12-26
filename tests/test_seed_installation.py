@@ -451,6 +451,30 @@ def test_on_demand_lookup_is_agent_scoped_and_ignores_catalogue_entries(empty):
     assert agent_installs(empty.s, empty.agent)[sid] != agent_installs(empty.s, other)[sid]
 
 
+@pytest.mark.parametrize("catalogue_first", [True, False])
+def test_daemon_capability_catalogue_and_native_install_share_one_provider(empty, catalogue_first):
+    from scripts.jabberwock_daemon import _reconcile_seed_capkeys
+    from substrate.boot_core import ensure_native_seeds
+
+    sid = "comprehend_instruction"
+    if catalogue_first:
+        assert _reconcile_seed_capkeys(empty, seed_ids={sid}) > 0
+        assert sid not in agent_installs(empty.s, empty.agent)
+    ensure_native_seeds(empty.s, empty.agent, [sid])
+    receipt = agent_installs(empty.s, empty.agent)[sid]
+    added = _reconcile_seed_capkeys(empty, seed_ids={sid})
+    assert (added == 0) == catalogue_first
+    keys = empty.s.neighbours(receipt, "provides_key")
+    assert keys
+    assert _reconcile_seed_capkeys(empty, seed_ids={sid}) == 0
+    report = load_all_seeds(empty, seed_ids=[sid])
+    assert not report["failed"] and sid in report["reused_seed_ids"]
+    assert [node for node in empty.s.nodes("SeedSummary")
+            if empty.s.node(node)["attrs"].get("seed_id") == sid] == [receipt]
+    assert agent_installs(empty.s, empty.agent)[sid] == receipt
+    assert empty.s.neighbours(receipt, "provides_key") == keys
+
+
 def test_late_conversation_profile_reuses_minimal_language_and_reading_providers(empty):
     from domains.reflective_faculty import _ensure_shape_decode_loop
     from substrate.boot_profiles import load_conversation_seed_profile

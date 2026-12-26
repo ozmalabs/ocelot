@@ -18,7 +18,8 @@ import json
 import substrate_rs as srs
 from substrate.seed_loader import normalize_declarative, raw_manifest_for
 from substrate.seed_installation import (
-    agent_installs, check_native_install, fingerprint, record_install, verify_install,
+    agent_installs, available_summaries, check_native_install, fingerprint,
+    record_install, verify_install,
 )
 
 # The migrated genuine-cognition seeds — the curiosity agent's decision core.
@@ -163,6 +164,7 @@ def _install(s, agent, requested, *, include_dependencies=True):
     # receipts to preserve allocation order, even on the first cold boot.
     # If a later manifest fails, successfully installed dependencies still
     # need receipts so the next attempt can reuse them.
+    summaries = available_summaries(s, present) if pending else {}
     loaded = []
     try:
         for sid, data, native, digest in pending:
@@ -172,7 +174,11 @@ def _install(s, agent, requested, *, include_dependencies=True):
             loaded.append((sid, data, result, digest))
     finally:
         for sid, data, result, digest in loaded:
-            node = s.add_node("Seed", {"id": sid})
+            node = summaries.get(sid)
+            if node is None:
+                node = s.add_node("Seed", {"id": sid})
+            else:
+                inner.set_attr(node, "id", sid)
             record_install(s, agent, node, version=data.get("version"),
                            digest=digest, result=result, mode="native")
             present[sid] = node

@@ -60,6 +60,24 @@ def agent_installs(s, agent) -> dict:
     return records
 
 
+def available_summaries(s, installed) -> dict:
+    """This agent's summaries and unclaimed catalogue entries, in that order.
+
+    A catalogue entry may hold capability edges before native installation.
+    Reuse its identity only after a successful load. A receipt owned by a
+    different agent is never an available catalogue entry.
+    """
+    summaries = {}
+    for node in s.nodes("SeedSummary"):
+        attrs = s.node(node)["attrs"]
+        sid = attrs.get("seed_id")
+        if installed.get(sid) == node:
+            summaries[sid] = node
+        elif sid and not attrs.get("manifest_digest"):
+            summaries.setdefault(sid, node)
+    return summaries
+
+
 def rule_names(native) -> list[str]:
     """Read installation identity in slot order without serializing rule bodies.
 

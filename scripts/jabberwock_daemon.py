@@ -1107,7 +1107,10 @@ def _reconcile_seed_capkeys(adapter: WorldAdapter, *,
     import os as _os
     from substrate.seed_loader import SEED_DIR
     from substrate.boot_all import _backfill_seed_capkeys, _mint_seed_summary, _frozen_seed_policy
+    from substrate.seed_installation import agent_installs, available_summaries
     frozen, _ = _frozen_seed_policy()
+    installed = agent_installs(adapter.s, adapter.agent)
+    summaries = available_summaries(adapter.s, installed)
     added = 0
     allowed = None if seed_ids is None else {str(seed_id) for seed_id in seed_ids}
     for f in sorted(_glob.glob(_os.path.join(str(SEED_DIR), "*.json"))):
@@ -1121,7 +1124,9 @@ def _reconcile_seed_capkeys(adapter: WorldAdapter, *,
         if allowed is not None and str(sid) not in allowed:
             continue
         try:
-            summary = _mint_seed_summary(adapter, sid, d, frozen=frozen)
+            summary = _mint_seed_summary(adapter, sid, d, frozen=frozen,
+                                         summaries=summaries, prior=installed.get(sid))
+            summaries[sid] = summary
             added += _backfill_seed_capkeys(adapter, summary, d)
         except Exception:  # noqa: BLE001 -- one bad seed shouldn't block the rest
             continue

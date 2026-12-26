@@ -24,7 +24,7 @@ import tempfile
 
 from substrate.seed_loader import SEED_DIR, engine_rules_only
 from substrate.seed_installation import (
-    agent_installs, check_native_install, fingerprint, incremental_native_manifest,
+    agent_installs, available_summaries, check_native_install, fingerprint, incremental_native_manifest,
     record_install, verify_install,
 )
 
@@ -1449,8 +1449,9 @@ def _mint_seed_summary(agent, sid: str, d: dict, *, frozen, summaries=None, prio
     """Create or tighten provenance, including on a pre-closure checkpoint."""
     protected = frozen is None or sid in frozen
     if summaries is None:
-        summaries = {agent.s.node(n)["attrs"].get("seed_id"): n
-                     for n in agent.s.nodes(_SEED_SUMMARY_TYPE)}
+        installed = agent_installs(agent.s, agent.agent)
+        summaries = available_summaries(agent.s, installed)
+        prior = installed.get(sid, prior)
     if prior is not None and agent.s.node(prior)["type"] == "Seed":
         # Upgrade the existing receipt in place. Dependency edges and
         # external node references must continue to identify this install.
@@ -1786,12 +1787,7 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
             pass
 
     installed = agent_installs(agent.s, agent.agent)
-    summaries = {}
-    for node in agent.s.nodes(_SEED_SUMMARY_TYPE):
-        attrs = agent.s.node(node)["attrs"]
-        sid = attrs.get("seed_id")
-        if not attrs.get("manifest_digest") or installed.get(sid) == node:
-            summaries[sid] = node
+    summaries = available_summaries(agent.s, installed)
     declared_dependencies = {}
     current_rules = None
     rep["reused_seed_ids"] = []
