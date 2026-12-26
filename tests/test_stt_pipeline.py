@@ -62,8 +62,56 @@ def test_attach_is_idempotent():
     sub = srs.Substrate()
     p = STTPipeline()
     p.attach(sub)
-    p.attach(sub)  # no exception
+    original = sub.graph_to_dict()
+    ids = [sub.node(n)["attrs"]["id"] for n in sub.nodes("Seed")]
+    assert len(ids) == len(set(ids)) == 12
+    grammar = sub._inner.grammar_to_json()
     p.attach(sub)
+    STTPipeline().attach(sub)
+    assert sub.graph_to_dict() == original
+    assert sub._inner.grammar_to_json() == grammar
+
+
+def test_pipeline_restores_only_its_attached_filters():
+    sub = srs.Substrate()
+    pipe = STTPipeline()
+    pipe.attach(sub)
+    first = pipe._build_stream(sub)
+    attached = list(sub.neighbours(first, "has_pipeline_entry"))
+    assert len(attached) == len(pipe.params.band_centres_hz)
+    other = sub.add_node("Operation", {"kind": "gammatone", "fc": 123.0})
+    state = sub.graph_to_dict()
+    restored = srs.Substrate()
+    restored.graph_from_dict(state)
+    resumed = STTPipeline()
+    resumed.attach(restored)
+    assert restored._inner.grammar_to_json() == sub._inner.grammar_to_json()
+    assert len(restored.nodes()) == len(sub.nodes())
+    stream = resumed._build_stream(restored)
+    assert list(restored.neighbours(stream, "has_pipeline_entry")) == attached
+    assert other not in attached
+    assert len(restored.nodes("Operation")) == len(sub.nodes("Operation"))
+    restored.add_node("AudioStream", {"_pipeline_template": True})
+    with pytest.raises(ValueError, match="ambiguous"):
+        resumed._build_stream(restored)
+
+
+def test_agent_owns_speech_installs_and_attachment_does_not_guess_an_owner():
+    from substrate.boot_core import boot_core, native_seed_record
+
+    sub, agent = boot_core()
+    pipe = STTPipeline()
+    pipe.attach(sub)
+    n = native_seed_record(sub, agent, "auditory_cortex")
+    assert n in sub.neighbours(agent, "has_seed_install")
+    count = len(sub.nodes())
+    pipe.attach(sub)
+    assert len(sub.nodes()) == count
+    sub.add_node("Agent", {})
+    with pytest.raises(ValueError, match="specify"):
+        pipe.attach(sub)
+    pipe.attach(sub, agent=agent)
+    assert len(sub.nodes()) == count + 1
 
 
 def test_ingest_returns_heard_signs():
