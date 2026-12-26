@@ -1,0 +1,1990 @@
+{
+  "schema": "ocelot.repository_rewrite.v1",
+  "editor_revision": "5ac8206f",
+  "tips": {
+    "ozmaos": "79a23f6cc4f7800079b5ab4be22eba131f2309a5",
+    "ozma-sdk": "36e4bd0e80e4b9245e958d45482196eac08a3f0d",
+    "ozma": "61e05374f1446e22dd6a8429615dcc81fbae7972",
+    "ozmastudio": "834a5dec65bb94c05a197bf9c1f703c9d37eac40",
+    "ozagia": "bf25ddf64aea08094f6cefee16b8e56e2c7d5b53"
+  },
+  "scope": "One syntax operation on every grep hit, with the closing import supplied. Only parse, compile and exact source comparisons. No sibling execution. The five separate controls require no change. Guards were added to the second ast-grep rule after observing the first run.",
+  "ast_grep": {
+    "version": "ast-grep 0.51.4",
+    "pattern": "with sqlite3.connect($$$ARGS) as $DB:\n    $$$BODY",
+    "selector": "with_clause",
+    "rewrite": "closing(sqlite3.connect($$$ARGS)) as _managed_$DB, _managed_$DB as $DB",
+    "guarded": {
+      "id": "sqlite-close",
+      "language": "Python",
+      "rule": {
+        "all": [
+          {
+            "pattern": {
+              "context": "with sqlite3.connect($$$ARGS) as $DB:\n    $$$BODY",
+              "selector": "with_clause"
+            }
+          },
+          {
+            "not": {
+              "has": {
+                "kind": "with_item",
+                "follows": {
+                  "kind": "with_item",
+                  "stopBy": "end"
+                }
+              }
+            }
+          },
+          {
+            "not": {
+              "inside": {
+                "stopBy": "end",
+                "kind": "function_definition",
+                "has": {
+                  "kind": "parameters",
+                  "has": {
+                    "stopBy": "end",
+                    "kind": "identifier",
+                    "regex": "^(closing$|_managed_)"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "fix": "closing(sqlite3.connect($$$ARGS)) as _managed_$DB, _managed_$DB as $DB"
+    }
+  },
+  "instruction": "Close direct handles from sqlite3.connect after use.",
+  "grep": "with[[:space:]]+sqlite3\\.connect\\(",
+  "inputs": {
+    "evaluation/repository_coding/rewrite.py": "98d6910f3b45c1527780738726c6d63a432cf09b9565f41ccec02f4c8e2fc8d8",
+    "evaluation/reports/ocelot_coding_followup_20261226.json": "9abe440ea90fcd8754237c44da8f7a611be7f3f52bc605e99bc687e8b71adebb",
+    "evaluation/repository_coding/run.py": "7bfd7ad5f55129927fef8d89d8396db68ab0bd6a4c8bf6f2bdc1053f65ff4c18",
+    "domains/repository_coding.py": "0e637d2f5b91d62115d59df076b47d9df0edde36a591870aa6fecd471400d8a3",
+    "runners/coding/Cargo.lock": "b806f73d043f533e981be0d3f068ed7caa3c671919f226cb89c757de3bc45843",
+    "runners/coding/Cargo.toml": "c30ed7f572bb810e43b25f3d973fe4dbe2cf660fc19fd93564914dbb26b3cea9",
+    "runners/coding/src/assessment.rs": "2217ebf541fa2b9c3abf9e7b2273d95ab7fcf0f499ef86302f7b9fb1a2b9af27",
+    "runners/coding/src/evidence.rs": "5206fe491ef3e626078c8f9a8846ff9e9e4a624efc9f0879ebfa9f49634ff625",
+    "runners/coding/src/lib.rs": "b2108eca77513c4d5ec9924eaa56d755577377f0ac368372e6c37f56ce4b7eed",
+    "runners/coding/src/main.rs": "4d84f9eaba04bf4f5a4453d9eb3b124c9dc593cab1a85b9f32f84f75d0fb3fd9",
+    "runners/coding/src/operations/examples.rs": "5163ba7f87c3a574b72c402d7036c4103372ea98fd5a3cbf3b2e34fc1c169f65",
+    "runners/coding/src/operations/fields.rs": "8dbdf7504f8d0d9c06c7b0c1e2a1aac13b8b3c82e1a92f75bcebfcbe64b49aad",
+    "runners/coding/src/operations/fit.rs": "60776a64cd14b0f84d54c77a08c6bb12e8698959bfdd32e07056eb9374a1c4ec",
+    "runners/coding/src/operations/javascript.rs": "319ed8f5d045bbb756aca332df9ded7a1d025a90555b9f6679d12266b4865ad2",
+    "runners/coding/src/operations/lifetime.rs": "1ed19eb1ce78e69811004289c9c4f0775735493934005763a946242765f501bc",
+    "runners/coding/src/operations/lists.rs": "ad1dcdae3ff82e768d3662238bc1fcc8854279fe71390ab8ec7c8d805cbff0d3",
+    "runners/coding/src/operations/location.rs": "6b76209c26a4edcb90cece09679754d2596b55bbde78f64f46a47bd446419160",
+    "runners/coding/src/operations/methods.rs": "7f2e2fb67566a566a7d5d4f425bd92a07f279205ff99c10cf16e4d1f2fd90a7f",
+    "runners/coding/src/operations/mod.rs": "9ef7293a33548105ee70f89ce6a6d9ef3ce5fc1bfea45cc3cab1f62644634fb6",
+    "runners/coding/src/operations/optional.rs": "ea173387760da4de0f26e6a957443920cda209bfff49cbb65ddedbe579874d4b",
+    "runners/coding/src/operations/python.rs": "fb7c838f426707ee92695cc10f5ddfa4189f6a07d0b957571b3969b92f0e21c5",
+    "runners/coding/src/operations/report.rs": "b1387428127df4cbb5e8f1e17a845e87ad5df44f04535eb97c47a53b204eb233",
+    "runners/coding/src/operations/requirements.rs": "df2fd0076c7017a62f534075f6f63c76d85426ec6745597cf2e54354a0c1579c",
+    "runners/coding/src/operations/rust.rs": "95f15e3d9705c8dc08c113db951497ec7da9fa8d11632bf23d2ece40ca9911d2",
+    "runners/coding/src/operations/view.rs": "94cdc5d7844a98c72d7d9f5d1f84cdcc7ee8e8804312257790d4233a3e0e70df",
+    "runners/coding/src/source.rs": "a35cc7679ed8f71b5219bf8f9e9872fa5e93afe9f0697f54078110fb57255109"
+  },
+  "summary": {
+    "files": 61,
+    "sites": 158,
+    "ast_grep": {
+      "exact": 58,
+      "syntax_match": 59,
+      "statuses": {
+        "changed": 61
+      }
+    },
+    "ast_grep_guarded": {
+      "exact": 60,
+      "syntax_match": 61,
+      "statuses": {
+        "changed": 60,
+        "unchanged": 1
+      }
+    },
+    "ocelot": {
+      "exact": 58,
+      "syntax_match": 58,
+      "statuses": {
+        "changed": 57,
+        "unchanged": 4
+      }
+    }
+  },
+  "controls_summary": {
+    "files": 5,
+    "sites": 0,
+    "ast_grep": {
+      "exact": 3,
+      "syntax_match": 3,
+      "statuses": {
+        "unchanged": 3,
+        "changed": 2
+      }
+    },
+    "ast_grep_guarded": {
+      "exact": 5,
+      "syntax_match": 5,
+      "statuses": {
+        "unchanged": 5
+      }
+    },
+    "ocelot": {
+      "exact": 5,
+      "syntax_match": 5,
+      "statuses": {
+        "unchanged": 5
+      }
+    }
+  },
+  "cases": [
+    {
+      "repo": "ozagia",
+      "path": "src/ozagia/eval/shell_corpus.py",
+      "original_sha256": "40e67dc8566f2d8cb27ed8fd9503f8fcee5f8055d08707cef571b98ed448bc3e",
+      "input_sha256": "88ae3e372ffa9eab758f7fd5ccc379d570f2da385979d0b7a871f70d050abbdb",
+      "target_sha256": "476965f8c111f1be580c30abb3b55dfd1ca0f62005f88a3c8935275fb808fa3b",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "476965f8c111f1be580c30abb3b55dfd1ca0f62005f88a3c8935275fb808fa3b",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "476965f8c111f1be580c30abb3b55dfd1ca0f62005f88a3c8935275fb808fa3b",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "476965f8c111f1be580c30abb3b55dfd1ca0f62005f88a3c8935275fb808fa3b",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozagia",
+      "path": "tests/test_dev_manager_host_effect_integration.py",
+      "original_sha256": "191080ae9ddadf85183e898fc24c87da91d5a0d16f60b44a1d55ff360f5a734e",
+      "input_sha256": "f2757f0a49b3897072dc7585b64523cf3e839d977bbb994e37ee5b4d616a1ab8",
+      "target_sha256": "b766427201b68c9752cd23e091c5f49f8fcae6fa60965d4b3493e06090891fce",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "b766427201b68c9752cd23e091c5f49f8fcae6fa60965d4b3493e06090891fce",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "b766427201b68c9752cd23e091c5f49f8fcae6fa60965d4b3493e06090891fce",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "b766427201b68c9752cd23e091c5f49f8fcae6fa60965d4b3493e06090891fce",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozagia",
+      "path": "tests/test_native_delivery_check.py",
+      "original_sha256": "8d7dd8ad22cc8be99e2cc296533f3081ccb439e20ca0cde97ede4eee55269524",
+      "input_sha256": "8fe2b79086b71937516adbeac0cacc1a076195beadc1809a2eb0358373b63950",
+      "target_sha256": "a2558d4d233c3f6446eaee64a6c691750100dcad3ada2107e20e2c02af6ec1b9",
+      "sites": 2,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "a2558d4d233c3f6446eaee64a6c691750100dcad3ada2107e20e2c02af6ec1b9",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "a2558d4d233c3f6446eaee64a6c691750100dcad3ada2107e20e2c02af6ec1b9",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "a2558d4d233c3f6446eaee64a6c691750100dcad3ada2107e20e2c02af6ec1b9",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozagia",
+      "path": "tests/test_studio_cursor.py",
+      "original_sha256": "0fc531b81146d256a49f61cbcb3b1fee367711249c77fc307f3a1ddf33ed969a",
+      "input_sha256": "10943f723f7c3514b1f4ca1932575de8812e44c92c2abf4b2b7d7c023af71a58",
+      "target_sha256": "c3ba7d56226a4cbc85f869ce5a777df199f1f63d1a9c45cded80df014ea84f81",
+      "sites": 4,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "c3ba7d56226a4cbc85f869ce5a777df199f1f63d1a9c45cded80df014ea84f81",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "c3ba7d56226a4cbc85f869ce5a777df199f1f63d1a9c45cded80df014ea84f81",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "c3ba7d56226a4cbc85f869ce5a777df199f1f63d1a9c45cded80df014ea84f81",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "controller/gaming/moonlight_pairing.py",
+      "original_sha256": "138fe1706f74a66ceb3eab8936a5bce8ece975c407e9fccc804d54eab5744d9e",
+      "input_sha256": "c54e89e64a0de29275cbfb29d7a5186c1028f758ef77268d720ce739b78b8660",
+      "target_sha256": "d457a87b73c78406b68f793cfcc4c9998985432b2a7235df6d1e8ef9c1833e74",
+      "sites": 5,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "d457a87b73c78406b68f793cfcc4c9998985432b2a7235df6d1e8ef9c1833e74",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "d457a87b73c78406b68f793cfcc4c9998985432b2a7235df6d1e8ef9c1833e74",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "d457a87b73c78406b68f793cfcc4c9998985432b2a7235df6d1e8ef9c1833e74",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "controller/media_placement_worker.py",
+      "original_sha256": "3132cbf84886fc9f1e0e861e853873cc9724ff74e88ce4042788a693c4e27252",
+      "input_sha256": "96abfcab32f3fcc503a815734b80a395dc9c09c579dd997a234560408310a5c7",
+      "target_sha256": "dca85aadc1b9eff2d2a606f8f9cf461af2a8a29559d15d7f1a8a7a6ea34a674c",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "dca85aadc1b9eff2d2a606f8f9cf461af2a8a29559d15d7f1a8a7a6ea34a674c",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "dca85aadc1b9eff2d2a606f8f9cf461af2a8a29559d15d7f1a8a7a6ea34a674c",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "dca85aadc1b9eff2d2a606f8f9cf461af2a8a29559d15d7f1a8a7a6ea34a674c",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "controller/tests/test_voice_pending.py",
+      "original_sha256": "07d28e49d9315ecd343f72e470109e7a31d8f99b47c7ba4cf628c23b57268fcd",
+      "input_sha256": "58fd97d1c5dec72c85a7262436a83450c692ab76de7710a2d77bc00bcf87130f",
+      "target_sha256": "33837724841e27746c1441ed5ee68bb8c1d8af37e16d330ab31ca10aa21cbd95",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "33837724841e27746c1441ed5ee68bb8c1d8af37e16d330ab31ca10aa21cbd95",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "33837724841e27746c1441ed5ee68bb8c1d8af37e16d330ab31ca10aa21cbd95",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "33837724841e27746c1441ed5ee68bb8c1d8af37e16d330ab31ca10aa21cbd95",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "controller/tests/test_voice_seerr.py",
+      "original_sha256": "1b18378540e4aa5ff32375d3b5b52bd55c7818ed81c45b0174f665d2fae633a4",
+      "input_sha256": "441e20f2890e8e0bec73ffac9bef43602c653d088bcf84c30516ef8467c3e6be",
+      "target_sha256": "793220c8da8de5d1ede40b93b5a3174a85ab75c73f920c98181a2706169af861",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "793220c8da8de5d1ede40b93b5a3174a85ab75c73f920c98181a2706169af861",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "793220c8da8de5d1ede40b93b5a3174a85ab75c73f920c98181a2706169af861",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "793220c8da8de5d1ede40b93b5a3174a85ab75c73f920c98181a2706169af861",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "controller/tests/test_workflow_effects.py",
+      "original_sha256": "818eb4c2a94909086a617dba74cb79c7eb72072bb0623c48eb0412213bd33f46",
+      "input_sha256": "987e7ecbc2601c3c82d301b0a5352528d9c0a3d5abf9a4a32708a11218ca4182",
+      "target_sha256": "572219c97ba2a73f6aaa04a173f78a6faca915e5f119727883a45658eaae2205",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "572219c97ba2a73f6aaa04a173f78a6faca915e5f119727883a45658eaae2205",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "572219c97ba2a73f6aaa04a173f78a6faca915e5f119727883a45658eaae2205",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "572219c97ba2a73f6aaa04a173f78a6faca915e5f119727883a45658eaae2205",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "controller/workflow_effects.py",
+      "original_sha256": "9f39f749e88accf650ec545250873c464c8954931a6c574980f952642d0feefe",
+      "input_sha256": "07aadf17d51b07155e77c9e66183f6de9fe6762327d341758bbe7ddfe7d130de",
+      "target_sha256": "9438a2068a91d06d7df43583e3f5cd226c2aea93a6f9cc8ec93b7f8d1b33550d",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "9438a2068a91d06d7df43583e3f5cd226c2aea93a6f9cc8ec93b7f8d1b33550d",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "9438a2068a91d06d7df43583e3f5cd226c2aea93a6f9cc8ec93b7f8d1b33550d",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "9438a2068a91d06d7df43583e3f5cd226c2aea93a6f9cc8ec93b7f8d1b33550d",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "ozma-controller/tests/fixtures/media_credential_edge.py",
+      "original_sha256": "7b63b2d11c4634b8908a58e974425593513982c6e71a883947029b33075e1c74",
+      "input_sha256": "bbf9e4f41fb85a30413cfb2abaf6b74550dcf66f9fdf21bd7cb719508adaa84b",
+      "target_sha256": "1cb796b6e300edc1193cabe6b588668cf20f15295fcad4718a4f921e98d3eb89",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "1cb796b6e300edc1193cabe6b588668cf20f15295fcad4718a4f921e98d3eb89",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "1cb796b6e300edc1193cabe6b588668cf20f15295fcad4718a4f921e98d3eb89",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "1cb796b6e300edc1193cabe6b588668cf20f15295fcad4718a4f921e98d3eb89",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "ozma-media-parity/scripts/jellyfin_fixture.py",
+      "original_sha256": "cf0256b86b173de393b8e6545896f102aaebee3a2330c437f9c216e8d619e403",
+      "input_sha256": "dd1a4ce66c41c08f74e37a6f67037545307e25782fe37c97f44af1d1db85c433",
+      "target_sha256": "8a7243a543caabea104c5849cc0d72d5894e95eeb94ef68f143a6dff46859cfc",
+      "sites": 10,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "f84a9f1ba81ca6e1ca1da53465c8a5c6240399ecbf577b6bdcb4c289f792da39",
+        "exact": false,
+        "syntax_match": false
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "8a7243a543caabea104c5849cc0d72d5894e95eeb94ef68f143a6dff46859cfc",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "unchanged",
+        "sha256": "dd1a4ce66c41c08f74e37a6f67037545307e25782fe37c97f44af1d1db85c433",
+        "exact": false,
+        "syntax_match": false,
+        "response": "needs_clarification",
+        "reason": "ozma-media-parity/scripts/jellyfin_fixture.py: expected a single named context with no wrappers"
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "ozma-media-parity/scripts/shadow_controller_capture.py",
+      "original_sha256": "0bee7303dbd3093fc109331d7bab66f0399137bc1bc1a7b02a01457b46f38b85",
+      "input_sha256": "e123eed6847cf0d8ad701d8813d397166a84f585041c594ad8b3090a479156ba",
+      "target_sha256": "68d6606663f58a0dce95cecbbe12737ea6654ea7256f333e5c2c5a09f7f16efb",
+      "sites": 2,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "68d6606663f58a0dce95cecbbe12737ea6654ea7256f333e5c2c5a09f7f16efb",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "68d6606663f58a0dce95cecbbe12737ea6654ea7256f333e5c2c5a09f7f16efb",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "unchanged",
+        "sha256": "e123eed6847cf0d8ad701d8813d397166a84f585041c594ad8b3090a479156ba",
+        "exact": false,
+        "syntax_match": false,
+        "response": "needs_clarification",
+        "reason": "ozma-media-parity/scripts/shadow_controller_capture.py: expected a single named context with no wrappers"
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "ozma-media-parity/src/shadow/sqlite/progress_write_test/dispatch/unix/direct/connection/assets_oracle.py",
+      "original_sha256": "72976ee28dc095461b1acff970968787efdadeb4c0dc3d9e1175b711bbc06d19",
+      "input_sha256": "800625a0b6cb44c59314922b5abafbd507ed678a126ebcc1bf771f0b228cf25b",
+      "target_sha256": "1771836e4d4afe9a712b1490ef41aa252b88622e8b85d9dbd708c25ce8189249",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "1771836e4d4afe9a712b1490ef41aa252b88622e8b85d9dbd708c25ce8189249",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "1771836e4d4afe9a712b1490ef41aa252b88622e8b85d9dbd708c25ce8189249",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "1771836e4d4afe9a712b1490ef41aa252b88622e8b85d9dbd708c25ce8189249",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "ozma-media-parity/src/shadow/sqlite/progress_write_test/dispatch/unix/direct/connection/library_oracle.py",
+      "original_sha256": "8f8c34d6adcb54d4b94409769b695cf247bbb84e899217871db674f8061c273d",
+      "input_sha256": "963818b10cb1239f5b5fcec01c2a4b29b309815ef7cc84149b07432a5c431d46",
+      "target_sha256": "9f3ce2de174c954c0b322fcd4106aaf7032992595b4e4981cb825a2c9d6b5692",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "9f3ce2de174c954c0b322fcd4106aaf7032992595b4e4981cb825a2c9d6b5692",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "9f3ce2de174c954c0b322fcd4106aaf7032992595b4e4981cb825a2c9d6b5692",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "9f3ce2de174c954c0b322fcd4106aaf7032992595b4e4981cb825a2c9d6b5692",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "ozma-media-parity/src/shadow/sqlite/progress_write_test/dispatch/unix/direct/connection/transcode_oracle.py",
+      "original_sha256": "def43c538b501f7cb13ff099d60967957785a53b2a9c813fe2e33e33a80becda",
+      "input_sha256": "f2ff93e02b938cb1e74f43159e58cd2b8785b347ee07b52f0f5e7a73b662c60c",
+      "target_sha256": "df3763ced55d835e7ef519dd67eefe043c6a5cae70b8a72c150b19db0ab3b90e",
+      "sites": 2,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "df3763ced55d835e7ef519dd67eefe043c6a5cae70b8a72c150b19db0ab3b90e",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "df3763ced55d835e7ef519dd67eefe043c6a5cae70b8a72c150b19db0ab3b90e",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "df3763ced55d835e7ef519dd67eefe043c6a5cae70b8a72c150b19db0ab3b90e",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "ozma-media-parity/src/shadow/sqlite/progress_write_test/dispatch/unix/hls/source.py",
+      "original_sha256": "63d5d54f798d448e87da4dbdcfe47fad35d847dc2e9089ea848d3acc39f8c7e8",
+      "input_sha256": "f52be78780b5d5fadd2d3cafa261f89bce6216f9b49be000ad26a34950f841ef",
+      "target_sha256": "0b00e9a4bed4778b7207f1909569ce31afb91303ee1be35d9b2e0483f59bef3c",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "0b00e9a4bed4778b7207f1909569ce31afb91303ee1be35d9b2e0483f59bef3c",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "0b00e9a4bed4778b7207f1909569ce31afb91303ee1be35d9b2e0483f59bef3c",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "0b00e9a4bed4778b7207f1909569ce31afb91303ee1be35d9b2e0483f59bef3c",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "ozma-media-parity/src/shadow/sqlite/progress_write_test/dispatch/unix/provider_sync/discovery/catalog/oracle.py",
+      "original_sha256": "c150b328123fbb6b983556822ed1d55b4add40d688b0969b71e29cdd32b81eb3",
+      "input_sha256": "302a93473ec4dffe4c8ff19b3b9a1e8e285606b100d594be16d32f7b256c15c1",
+      "target_sha256": "6539df488ddba38baf904fad37c595c1e6cf27df77455ec21be2eeed1ca42d24",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "6539df488ddba38baf904fad37c595c1e6cf27df77455ec21be2eeed1ca42d24",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "6539df488ddba38baf904fad37c595c1e6cf27df77455ec21be2eeed1ca42d24",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "6539df488ddba38baf904fad37c595c1e6cf27df77455ec21be2eeed1ca42d24",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "ozma-media-parity/src/shadow/sqlite/progress_write_test/dispatch/unix/schedule.py",
+      "original_sha256": "fffb218b6645db6a998b455fb6a6857d60ddc172661664618bbfa9e4fbc9dcdb",
+      "input_sha256": "6dff7f112c54aa0d5b2996a6a1b9d94590574124189ffd2c52b3eb42410fed13",
+      "target_sha256": "6dff7f112c54aa0d5b2996a6a1b9d94590574124189ffd2c52b3eb42410fed13",
+      "sites": 0,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "e56febac96daa1025e20059e86f50b93868d3302d363d21dff58b20e6012aa4e",
+        "exact": false,
+        "syntax_match": false
+      },
+      "ast_grep_guarded": {
+        "status": "unchanged",
+        "sha256": "6dff7f112c54aa0d5b2996a6a1b9d94590574124189ffd2c52b3eb42410fed13",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "unchanged",
+        "sha256": "6dff7f112c54aa0d5b2996a6a1b9d94590574124189ffd2c52b3eb42410fed13",
+        "exact": true,
+        "syntax_match": true,
+        "response": "needs_clarification",
+        "reason": "ozma-media-parity/src/shadow/sqlite/progress_write_test/dispatch/unix/schedule.py: expected a single named context with no wrappers"
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "ozma-media-parity/src/shadow/sqlite/progress_write_test/dispatch/unix/stores.py",
+      "original_sha256": "6056206e672e6883c7cbb4903c97e12b2b2e476627f287b6609186a33d14e78b",
+      "input_sha256": "2709f66d3295f0702ab68c939b26876084a9a097b51bb58eba2c9b6ebc54cb08",
+      "target_sha256": "45caff15c508ba013a6cd7304350331ad67e78998769ea8a2fa43dac30a9580d",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "45caff15c508ba013a6cd7304350331ad67e78998769ea8a2fa43dac30a9580d",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "45caff15c508ba013a6cd7304350331ad67e78998769ea8a2fa43dac30a9580d",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "45caff15c508ba013a6cd7304350331ad67e78998769ea8a2fa43dac30a9580d",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "scripts/qualify_media_intent.py",
+      "original_sha256": "f57e2e8b27170eea57a1818545bbb8771699dc2b2856c387b1fe9ee5a646fcfa",
+      "input_sha256": "773cefc0ac679b201a31e1b9d636ed251e6a175b214762a0de68da8dac480963",
+      "target_sha256": "ac02d35c7a560f0fa872b3425ea70644c91457f65d3bcf3546d9e093b5a82cad",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "ac02d35c7a560f0fa872b3425ea70644c91457f65d3bcf3546d9e093b5a82cad",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "ac02d35c7a560f0fa872b3425ea70644c91457f65d3bcf3546d9e093b5a82cad",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "ac02d35c7a560f0fa872b3425ea70644c91457f65d3bcf3546d9e093b5a82cad",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "scripts/qualify_media_sustained.py",
+      "original_sha256": "6ca0e6eb9d9d99d88c13cfd091a7fe1735a8cfc1038c0f1975e099cb3ae27b26",
+      "input_sha256": "4370d403be70392ed3847e3f0b582a8eaeb37f4e8185d0e3898075fb842f05ea",
+      "target_sha256": "5a5895c9d9b49a574e92e45d652676005b6f1030561ee263b02a99a4deaec2bc",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "5a5895c9d9b49a574e92e45d652676005b6f1030561ee263b02a99a4deaec2bc",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "5a5895c9d9b49a574e92e45d652676005b6f1030561ee263b02a99a4deaec2bc",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "5a5895c9d9b49a574e92e45d652676005b6f1030561ee263b02a99a4deaec2bc",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "tests/unit/controller/test_media_compat_reopen.py",
+      "original_sha256": "b2e23ed825d3f0f8b34712ac1f5bc6219a972e3d0cf7220cfd7305328cb4be7a",
+      "input_sha256": "19ed200123825b49afe5bd7541a2b822334e2f569603840772dfe1e6e1f8c948",
+      "target_sha256": "43e3628891b22a736a28a791e48529c8ed7640415f33fc6cbbba44aecf5747a4",
+      "sites": 4,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "43e3628891b22a736a28a791e48529c8ed7640415f33fc6cbbba44aecf5747a4",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "43e3628891b22a736a28a791e48529c8ed7640415f33fc6cbbba44aecf5747a4",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "43e3628891b22a736a28a791e48529c8ed7640415f33fc6cbbba44aecf5747a4",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "tests/unit/controller/test_media_index.py",
+      "original_sha256": "43edbbe7ae7d8e063800cd91e678ad91534ac0ddad19bf446624bf75ee9d6c1c",
+      "input_sha256": "8b1227cc4a5f683808c641153caf798a9bd4ede19f38b7af3f5d48ec1e313f07",
+      "target_sha256": "e104bbb6fd78a25eefc4fa9cca73f7a9eb8fb6867d0047db9d87cc3527ab1a37",
+      "sites": 4,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "e104bbb6fd78a25eefc4fa9cca73f7a9eb8fb6867d0047db9d87cc3527ab1a37",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "e104bbb6fd78a25eefc4fa9cca73f7a9eb8fb6867d0047db9d87cc3527ab1a37",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "e104bbb6fd78a25eefc4fa9cca73f7a9eb8fb6867d0047db9d87cc3527ab1a37",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "tests/unit/controller/test_media_placement.py",
+      "original_sha256": "e7cd09ecf34e820991a20fdf9d97e0a53f0faba43ac2a1212e203773f3dbd4fd",
+      "input_sha256": "98114350231476e62ad0906f04bfaa7ca3a6f6c0439c5944b65d463d2bbb93e6",
+      "target_sha256": "a7b8312de654a7d0c66ded28968d3558e718ea10b22e757387d1d6bf58ffb6b5",
+      "sites": 3,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "a7b8312de654a7d0c66ded28968d3558e718ea10b22e757387d1d6bf58ffb6b5",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "a7b8312de654a7d0c66ded28968d3558e718ea10b22e757387d1d6bf58ffb6b5",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "a7b8312de654a7d0c66ded28968d3558e718ea10b22e757387d1d6bf58ffb6b5",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "tests/unit/controller/test_shared_playback_api.py",
+      "original_sha256": "61077a430ba25f1ed6683b1aaa73df03facd35c2d036c7b48ab230e1bd6ce3a1",
+      "input_sha256": "3246b34ed3d748cacb57e65617ba7aad225f2afe789e9ea88eb684fda90dfa30",
+      "target_sha256": "4cb91d1b538442bb715356d04686789220374fd776538a4b6b24a86f6917c098",
+      "sites": 6,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "4cb91d1b538442bb715356d04686789220374fd776538a4b6b24a86f6917c098",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "4cb91d1b538442bb715356d04686789220374fd776538a4b6b24a86f6917c098",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "4cb91d1b538442bb715356d04686789220374fd776538a4b6b24a86f6917c098",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma",
+      "path": "tests/unit/test_media_process_handoff.py",
+      "original_sha256": "e3779a7dea410508dd7e28205eb20d48ff773db9656c9fdacfed9cdea7d93829",
+      "input_sha256": "333692e3a85d2fc771ea85fc918805958dd4204e174f76c1d7c487a961e5be67",
+      "target_sha256": "6e151b6646053962e017df1ecce8dc4c5d3852a472c2b8e52f74f39b71db1453",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "9c0c214de238aef10640ee5971efb3672a62c53ac6259240cc726a50547f3d81",
+        "exact": false,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "9c0c214de238aef10640ee5971efb3672a62c53ac6259240cc726a50547f3d81",
+        "exact": false,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "6e151b6646053962e017df1ecce8dc4c5d3852a472c2b8e52f74f39b71db1453",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_document_composition.py",
+      "original_sha256": "cdf6baa4a72eb36e707ba3889d16fb4b80282da12f59864b09ad93c672f6a4fd",
+      "input_sha256": "b1eefb69ce700c4e339b80b7f0986d21c440223edffd5f9d291d84b5969d2d4f",
+      "target_sha256": "8290493fe9ee51c7872957c2228a02a4c9cb56340985d0801f4aa2f5ab808536",
+      "sites": 22,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "8290493fe9ee51c7872957c2228a02a4c9cb56340985d0801f4aa2f5ab808536",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "8290493fe9ee51c7872957c2228a02a4c9cb56340985d0801f4aa2f5ab808536",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "8290493fe9ee51c7872957c2228a02a4c9cb56340985d0801f4aa2f5ab808536",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_edit_analysis.py",
+      "original_sha256": "6db78a1dba5b2b525ad9fdc597ceb42a1e238559ea5868be3e7252bc397ddc61",
+      "input_sha256": "adbe5cc066e09094066bb442f8a4add40bcd8b245b4f1b0ab83653074bec1af4",
+      "target_sha256": "d97eca3bf6f7257cdf94795e39ffa2a1ec83f5380a38c5c5157bf6a44482c0aa",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "d97eca3bf6f7257cdf94795e39ffa2a1ec83f5380a38c5c5157bf6a44482c0aa",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "d97eca3bf6f7257cdf94795e39ffa2a1ec83f5380a38c5c5157bf6a44482c0aa",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "d97eca3bf6f7257cdf94795e39ffa2a1ec83f5380a38c5c5157bf6a44482c0aa",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_incidents.py",
+      "original_sha256": "91f3aa59473d11ad5f07fce01054ffce455aa5dc99ecb9b1608d5869407ec468",
+      "input_sha256": "f349f2851efaa55593efb568ca719fa582d6069d7865e1610786a4eb3d4e921d",
+      "target_sha256": "522891cab96135c96c2444a33b0de05d7e2d258c4f23727e01f9c53dd2d1beb5",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "522891cab96135c96c2444a33b0de05d7e2d258c4f23727e01f9c53dd2d1beb5",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "522891cab96135c96c2444a33b0de05d7e2d258c4f23727e01f9c53dd2d1beb5",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "unchanged",
+        "sha256": "f349f2851efaa55593efb568ca719fa582d6069d7865e1610786a4eb3d4e921d",
+        "exact": false,
+        "syntax_match": false,
+        "response": "needs_clarification",
+        "reason": "conformance/suites/python/test_incidents.py: cannot establish a unique binding for closing"
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_inventory_sqlite.py",
+      "original_sha256": "e2f649386bdef89eae5213bdb52f9f02b6a0c0457e404d9bc09e43c57cede806",
+      "input_sha256": "40deea485f0fd2155f781a4f264ec3bb78bc978dc9111b6495d3479db1486e6f",
+      "target_sha256": "72e9a1198435f7211b69eb5cccb22da9dbc1e08395e3187233a6aafe90b2acc6",
+      "sites": 3,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "72e9a1198435f7211b69eb5cccb22da9dbc1e08395e3187233a6aafe90b2acc6",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "72e9a1198435f7211b69eb5cccb22da9dbc1e08395e3187233a6aafe90b2acc6",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "72e9a1198435f7211b69eb5cccb22da9dbc1e08395e3187233a6aafe90b2acc6",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_maintenance_dispatch.py",
+      "original_sha256": "0a9216a02f16ee27325b03b9fcac8efacce011c629669ca99911cf37a5f93f1f",
+      "input_sha256": "d84cc6bb1adbd470766c11973ffd7c70e28de6680e83d8f926a44ef9c0a65ca7",
+      "target_sha256": "bb65478b6742cf4e73858e6cf3d38a4e92118a77866c22910345bf552062a7e0",
+      "sites": 5,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "bb65478b6742cf4e73858e6cf3d38a4e92118a77866c22910345bf552062a7e0",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "bb65478b6742cf4e73858e6cf3d38a4e92118a77866c22910345bf552062a7e0",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "bb65478b6742cf4e73858e6cf3d38a4e92118a77866c22910345bf552062a7e0",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_native_actions.py",
+      "original_sha256": "7a59d47ab26a26915cd7f21746022fa63d421849e4b690e3a6f6f6e0a35dbe7d",
+      "input_sha256": "7ce24df98310ddd6860cff948d5a49f5160312e90a2921ef3092e12bbd51b618",
+      "target_sha256": "a7aad4dc249168ff2219742a513570fc00f7ba7f21bf8580fbdcc124a2318aca",
+      "sites": 2,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "a7aad4dc249168ff2219742a513570fc00f7ba7f21bf8580fbdcc124a2318aca",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "a7aad4dc249168ff2219742a513570fc00f7ba7f21bf8580fbdcc124a2318aca",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "a7aad4dc249168ff2219742a513570fc00f7ba7f21bf8580fbdcc124a2318aca",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_native_admin.py",
+      "original_sha256": "bc4c5c6f53d10abcbf9a159e2474774f29cd26c34ee093932586728bb53d6840",
+      "input_sha256": "979147cb30c7530b7eddeb4ffbaa55838256ffacfd5127d4f450169c15cb8491",
+      "target_sha256": "33793d64802a8dab46e93ae937c9e48a82c066e0bba14ba20c3a5e23440ddeeb",
+      "sites": 2,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "33793d64802a8dab46e93ae937c9e48a82c066e0bba14ba20c3a5e23440ddeeb",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "33793d64802a8dab46e93ae937c9e48a82c066e0bba14ba20c3a5e23440ddeeb",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "33793d64802a8dab46e93ae937c9e48a82c066e0bba14ba20c3a5e23440ddeeb",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_native_continuity.py",
+      "original_sha256": "8cb9bde3aa8735e3b0ef0a7d9e3e3d2619220615ad821c7186fac00d48ee4557",
+      "input_sha256": "afd3f9557039d8c4a0a5fc3ceba8b7d90a85f0889ceaa64910cb9c9fa8cf2343",
+      "target_sha256": "67f8582425d5cbc8cec45623b866d8c553795c06e44d838a3765d18c5c7ef4d9",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "67f8582425d5cbc8cec45623b866d8c553795c06e44d838a3765d18c5c7ef4d9",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "67f8582425d5cbc8cec45623b866d8c553795c06e44d838a3765d18c5c7ef4d9",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "67f8582425d5cbc8cec45623b866d8c553795c06e44d838a3765d18c5c7ef4d9",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_native_delivery.py",
+      "original_sha256": "840cd0e7072fce0f46459c1b9238ba9a6af45470d02dcbb0a1a9fb8a067d30cb",
+      "input_sha256": "07d84554bbe8f18608e7fd27368d3f0aa567637d0199110a7994dd475d690b94",
+      "target_sha256": "9f2700555e90e3e8f9cb9fd85d95c44984cd45d033492bbe740c1b057319d81f",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "9f2700555e90e3e8f9cb9fd85d95c44984cd45d033492bbe740c1b057319d81f",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "9f2700555e90e3e8f9cb9fd85d95c44984cd45d033492bbe740c1b057319d81f",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "9f2700555e90e3e8f9cb9fd85d95c44984cd45d033492bbe740c1b057319d81f",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_native_dispatch.py",
+      "original_sha256": "c198c21b8e4ac26ac945597b967f0c5d5844ca9020443e275858edf6e991a6f4",
+      "input_sha256": "8fbb74f0e062101ee7d91b5c8e4456246b9716a23b5bda29d2c44a22e147423b",
+      "target_sha256": "6017aaf795434183e9a7f499e7dc61a8c8965e7a5258d74840f87b3facb67370",
+      "sites": 10,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "6017aaf795434183e9a7f499e7dc61a8c8965e7a5258d74840f87b3facb67370",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "6017aaf795434183e9a7f499e7dc61a8c8965e7a5258d74840f87b3facb67370",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "6017aaf795434183e9a7f499e7dc61a8c8965e7a5258d74840f87b3facb67370",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_native_maintenance.py",
+      "original_sha256": "41dd7023d90b4b312d2256e9f507eeae5080e00af74f6a33d4c212c720c200ab",
+      "input_sha256": "d01dc83573b9f0c20d8566324aeb23ccc5146e14be6af55582c398d4716eb99b",
+      "target_sha256": "2e2bc62cf9b353a3602f91164ef5e1d4241442f53e84f5f80cb4a19be8462f8d",
+      "sites": 4,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "2e2bc62cf9b353a3602f91164ef5e1d4241442f53e84f5f80cb4a19be8462f8d",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "2e2bc62cf9b353a3602f91164ef5e1d4241442f53e84f5f80cb4a19be8462f8d",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "2e2bc62cf9b353a3602f91164ef5e1d4241442f53e84f5f80cb4a19be8462f8d",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_native_metrics.py",
+      "original_sha256": "133ddcfe776504796329386306f5175709881578183798d85d9c0a74b85d77fe",
+      "input_sha256": "db2bb44ee8fb7b2fd7284df26f32a9c9ea34d4e56694fd021343f620995a0235",
+      "target_sha256": "edd83fa523c3b980016e8e3f7b264f9dff0646510e7fe4ef15f7e09ec1d2723b",
+      "sites": 2,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "edd83fa523c3b980016e8e3f7b264f9dff0646510e7fe4ef15f7e09ec1d2723b",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "edd83fa523c3b980016e8e3f7b264f9dff0646510e7fe4ef15f7e09ec1d2723b",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "edd83fa523c3b980016e8e3f7b264f9dff0646510e7fe4ef15f7e09ec1d2723b",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_native_provider.py",
+      "original_sha256": "8d86fa79bc35c04cbf372415d7452b24724f6bb55c4a2de0941e13ba7053bad4",
+      "input_sha256": "258686ef27c9eaff31414cd24c503ecadf2f42f85ec857df20910ed469b68158",
+      "target_sha256": "a44edf9538e9d094777623b4ae23c38b725526c70c3cc948745db72b3746e723",
+      "sites": 2,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "a44edf9538e9d094777623b4ae23c38b725526c70c3cc948745db72b3746e723",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "a44edf9538e9d094777623b4ae23c38b725526c70c3cc948745db72b3746e723",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "a44edf9538e9d094777623b4ae23c38b725526c70c3cc948745db72b3746e723",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_native_provision.py",
+      "original_sha256": "db3e4d92b1f687f9db5c074d654bb8f07ff2df855e2c3c2057d330ba8ba8d5e9",
+      "input_sha256": "4a9c8f031f87dcff418a64f36ed89f108e570c1fa2c2c0b52cecd5bcfbdaed66",
+      "target_sha256": "9971060ee71f371f5442e8b2d840a351c97f01899305664c6bd6653f67ca0281",
+      "sites": 2,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "9971060ee71f371f5442e8b2d840a351c97f01899305664c6bd6653f67ca0281",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "9971060ee71f371f5442e8b2d840a351c97f01899305664c6bd6653f67ca0281",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "9971060ee71f371f5442e8b2d840a351c97f01899305664c6bd6653f67ca0281",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_native_queue.py",
+      "original_sha256": "de08d3808a668041195bb828f68ed69c6ffb855c50d8a0b3a8235fd311de1c57",
+      "input_sha256": "224be4830599b48807f2b25827d73a73f7236b02e9debef62f5ce46882a6fffc",
+      "target_sha256": "686012bb24e244bb2f6d47eb43b52d6c23f0eec69a7059114b9d07f23b53f56d",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "686012bb24e244bb2f6d47eb43b52d6c23f0eec69a7059114b9d07f23b53f56d",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "686012bb24e244bb2f6d47eb43b52d6c23f0eec69a7059114b9d07f23b53f56d",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "686012bb24e244bb2f6d47eb43b52d6c23f0eec69a7059114b9d07f23b53f56d",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_office_readback.py",
+      "original_sha256": "cd7afaf7bf28ccb745ff23d00aad2a98e1a236e2e1e356bdd5dc0486ec95e54d",
+      "input_sha256": "e2e711f66067891f5e0efc1e91fb0cc40ed3f4219cc0b80a5c8541b18f344ce5",
+      "target_sha256": "85157f4d1b4eed82f9d2cfcf74a65b78e08248aa438fd08d4fbec89b093fc915",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "85157f4d1b4eed82f9d2cfcf74a65b78e08248aa438fd08d4fbec89b093fc915",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "85157f4d1b4eed82f9d2cfcf74a65b78e08248aa438fd08d4fbec89b093fc915",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "85157f4d1b4eed82f9d2cfcf74a65b78e08248aa438fd08d4fbec89b093fc915",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_provider_pack.py",
+      "original_sha256": "6f30310de0ba23313edfdb6bd2b6ef45cb0c8140fa0590b62594781a694bbf99",
+      "input_sha256": "bff33479086548d3d162a87dd51afb2ac199b50e79ada26f7ec72446a915e47f",
+      "target_sha256": "255272e90e8f5ca6952f7d3f7b3e1c7ae12e32d8a147c1d7c7838c62aefdb828",
+      "sites": 3,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "255272e90e8f5ca6952f7d3f7b3e1c7ae12e32d8a147c1d7c7838c62aefdb828",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "255272e90e8f5ca6952f7d3f7b3e1c7ae12e32d8a147c1d7c7838c62aefdb828",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "255272e90e8f5ca6952f7d3f7b3e1c7ae12e32d8a147c1d7c7838c62aefdb828",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_provider_telemetry.py",
+      "original_sha256": "c0d2798faf234be75ad32dbb754594525c5a2c5779b269c4b32ada476a0124f0",
+      "input_sha256": "564dc6a216cb1cd6ea35c90ecc0ffd6050e69fd4d25bc501eec0a9680dbbf31a",
+      "target_sha256": "93350f9721cc1b6532c8b1642414af5cc31b4b43f3b5f3255ccb9de5d4166e92",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "93350f9721cc1b6532c8b1642414af5cc31b4b43f3b5f3255ccb9de5d4166e92",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "93350f9721cc1b6532c8b1642414af5cc31b4b43f3b5f3255ccb9de5d4166e92",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "93350f9721cc1b6532c8b1642414af5cc31b4b43f3b5f3255ccb9de5d4166e92",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_provider_transfer.py",
+      "original_sha256": "2cc9e0b894358adb19cca219b865b0ba746018c6c961cb2e2d83940a96cab98d",
+      "input_sha256": "1dc974e8de29bf31bb28f0c52aee5a612f7f3b7020382376c8a8f4f310c1b64f",
+      "target_sha256": "bf7b8cfa9116e3f479644583de5f66d6f7e07f3f71f3ec194a00c491074eb789",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "bf7b8cfa9116e3f479644583de5f66d6f7e07f3f71f3ec194a00c491074eb789",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "bf7b8cfa9116e3f479644583de5f66d6f7e07f3f71f3ec194a00c491074eb789",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "bf7b8cfa9116e3f479644583de5f66d6f7e07f3f71f3ec194a00c491074eb789",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_remote_dispatch.py",
+      "original_sha256": "d82cc25fd9f643eedff52552feaf2c739906936edd15acd852e59b16a5fdc75f",
+      "input_sha256": "42323754e0e4a8a233bb3b7f677926075f2338858dfd9de5c9ec40dc9d286d5b",
+      "target_sha256": "9cffbf824c44e9db5d12b60c1657031b456de636135de909dabb1f5e84e4b323",
+      "sites": 10,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "9cffbf824c44e9db5d12b60c1657031b456de636135de909dabb1f5e84e4b323",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "9cffbf824c44e9db5d12b60c1657031b456de636135de909dabb1f5e84e4b323",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "9cffbf824c44e9db5d12b60c1657031b456de636135de909dabb1f5e84e4b323",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_worker_access.py",
+      "original_sha256": "f3da38cad1781f045a00eb66cda15fd19477a6d18663e20a271d2b8dd0cd3da3",
+      "input_sha256": "779e9034701c481b8729cde585b6802bb8e47de98a7e068d6d045301465608e8",
+      "target_sha256": "b6e2015cfea0a2275478cf66b420ef81e5ae0e36bf5dc3a98acec406ac9bdeee",
+      "sites": 2,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "b6e2015cfea0a2275478cf66b420ef81e5ae0e36bf5dc3a98acec406ac9bdeee",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "b6e2015cfea0a2275478cf66b420ef81e5ae0e36bf5dc3a98acec406ac9bdeee",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "b6e2015cfea0a2275478cf66b420ef81e5ae0e36bf5dc3a98acec406ac9bdeee",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_worker_recovery.py",
+      "original_sha256": "571c9afaf342f71f7cfbbed8bc6c1f36f99455fdc8c7a61fc01b80beb8f327dc",
+      "input_sha256": "136a0160886c29472dc95fd4653b108484c0ca968be3b8f1d4346b678711ab1f",
+      "target_sha256": "946dcfc5bcd056255089ced3ec3e0a6dc7722dfe5405cc1f4d0327d557312f56",
+      "sites": 3,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "946dcfc5bcd056255089ced3ec3e0a6dc7722dfe5405cc1f4d0327d557312f56",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "946dcfc5bcd056255089ced3ec3e0a6dc7722dfe5405cc1f4d0327d557312f56",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "946dcfc5bcd056255089ced3ec3e0a6dc7722dfe5405cc1f4d0327d557312f56",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_workspace_data.py",
+      "original_sha256": "11b25e28fe521a5179231141e1e6402fd3e030a205b2b18dc1a016090d52a9e3",
+      "input_sha256": "062639cdc53f16924265de0dcd2b7f5d9586a5ed21cda21c16d975a89fc9c9ac",
+      "target_sha256": "205fa87e1333032ad659faf9ca3a100e364f3735c76ba81d5a1e29626a73e280",
+      "sites": 2,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "205fa87e1333032ad659faf9ca3a100e364f3735c76ba81d5a1e29626a73e280",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "205fa87e1333032ad659faf9ca3a100e364f3735c76ba81d5a1e29626a73e280",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "205fa87e1333032ad659faf9ca3a100e364f3735c76ba81d5a1e29626a73e280",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "conformance/suites/python/test_workspace_install.py",
+      "original_sha256": "dc51362e9947ede29348d44ac32ab4d685d10cc3b8a4354dbee37e15a05bf7ee",
+      "input_sha256": "12442bf54ae424bd15c263b8a4212e7f243d8aa2cdf7118e64200de6f45fb210",
+      "target_sha256": "3553bb291f3806d053401cd597950c65d58cf8f3f36e54c90a2c48bd9e0f97ac",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "3553bb291f3806d053401cd597950c65d58cf8f3f36e54c90a2c48bd9e0f97ac",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "3553bb291f3806d053401cd597950c65d58cf8f3f36e54c90a2c48bd9e0f97ac",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "3553bb291f3806d053401cd597950c65d58cf8f3f36e54c90a2c48bd9e0f97ac",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "python/ozma_sdk/ozmaqueue_brokers.py",
+      "original_sha256": "a395d8c75676f08f690861ec68ba745c96b3f48d095585c920f5dc4ef55398d0",
+      "input_sha256": "6987e48dd03314a5791dc39355b45be0c271b2ce603a84c5b6b12ffb9d93d8b1",
+      "target_sha256": "899435abd1bf47620b4eee63359ba936054d06da1dda910bba2ddcef04a47747",
+      "sites": 2,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "899435abd1bf47620b4eee63359ba936054d06da1dda910bba2ddcef04a47747",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "899435abd1bf47620b4eee63359ba936054d06da1dda910bba2ddcef04a47747",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "899435abd1bf47620b4eee63359ba936054d06da1dda910bba2ddcef04a47747",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "tools/build_workspace_profiles.py",
+      "original_sha256": "d888ec1362d15832542810a6d426a7eebddb1ed5298246610b16fe9e003ab0ac",
+      "input_sha256": "48724c7a344ef81afb941a8972282fcbfaada4e928b6254fb0f9003216789fd9",
+      "target_sha256": "c0339a1dfa34b03d757100f428dd0c09902bf6aeb6bfdee3dee8b5d8fd1c3715",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "c0339a1dfa34b03d757100f428dd0c09902bf6aeb6bfdee3dee8b5d8fd1c3715",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "c0339a1dfa34b03d757100f428dd0c09902bf6aeb6bfdee3dee8b5d8fd1c3715",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "c0339a1dfa34b03d757100f428dd0c09902bf6aeb6bfdee3dee8b5d8fd1c3715",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "tools/check_delivery_browser.py",
+      "original_sha256": "ddb378d935af375058befd893e54bc4d7dc4f891a9c8ecbece00ef38d0f4b5bf",
+      "input_sha256": "a207da5af0ba698458da10eb2cd772be6ccee1b3a243cbebceb794a81eea91fd",
+      "target_sha256": "a7ed8909221e0ae0536242386f5c0da3470b5f375286bb7acc0d7d212fc670be",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "a7ed8909221e0ae0536242386f5c0da3470b5f375286bb7acc0d7d212fc670be",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "a7ed8909221e0ae0536242386f5c0da3470b5f375286bb7acc0d7d212fc670be",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "a7ed8909221e0ae0536242386f5c0da3470b5f375286bb7acc0d7d212fc670be",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "tools/check_delivery_intent.py",
+      "original_sha256": "b612895b1ef52bb1c65c37591c8cf2313816cc29072f9b28e0bf2c467e0298ff",
+      "input_sha256": "c3172665cb4c4c4e3ea1edcd28ad220dc6fb688ad9634f958d4b1ff9f0804270",
+      "target_sha256": "80285130664158c855d7f6213bf2bc62437e9a88f935f1a41d7f9de226ac0b53",
+      "sites": 3,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "80285130664158c855d7f6213bf2bc62437e9a88f935f1a41d7f9de226ac0b53",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "80285130664158c855d7f6213bf2bc62437e9a88f935f1a41d7f9de226ac0b53",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "80285130664158c855d7f6213bf2bc62437e9a88f935f1a41d7f9de226ac0b53",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "tools/check_live_provider.py",
+      "original_sha256": "3b4fea6764e70b4e8d0ee0facb8500e8771a9078c6c18b9a04624472e45c6fd2",
+      "input_sha256": "fb4a2411e81ca0735a3e24c2589a6a03f7a91143500be64b7d2c7a6ae8c96588",
+      "target_sha256": "3cf2e8c771d6bae62ea21db35060ec976f10f1c12c5cf22571015c00ccf0a22c",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "3cf2e8c771d6bae62ea21db35060ec976f10f1c12c5cf22571015c00ccf0a22c",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "3cf2e8c771d6bae62ea21db35060ec976f10f1c12c5cf22571015c00ccf0a22c",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "3cf2e8c771d6bae62ea21db35060ec976f10f1c12c5cf22571015c00ccf0a22c",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "tools/check_office_recovery.py",
+      "original_sha256": "74765f407a9760fc0411fd11558e7b32aa94a8acdc4b3f812a62d9c0acefcb4a",
+      "input_sha256": "60faeeb7057390261b29fef4c36744974b78ebb71e945492cdd1d13f90ea5df4",
+      "target_sha256": "e1682669b6546613580dc2edd79168f97e806443a77454576d8f5f7db9051d13",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "e1682669b6546613580dc2edd79168f97e806443a77454576d8f5f7db9051d13",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "e1682669b6546613580dc2edd79168f97e806443a77454576d8f5f7db9051d13",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "e1682669b6546613580dc2edd79168f97e806443a77454576d8f5f7db9051d13",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "path": "tools/check_program_parity.py",
+      "original_sha256": "0a2efafc43ac81bce074717b6fd0b72c3c261f0827a675e5105428ad0c1ac644",
+      "input_sha256": "f36fed331f982cda2fac25d8f2565f7fa0cc5c966716b6966f16e182e60c933f",
+      "target_sha256": "1ccfe4656a63cd81e9ef49f5c300cfbdd45e1851ec19344d8545caf767bf62d5",
+      "sites": 2,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "1ccfe4656a63cd81e9ef49f5c300cfbdd45e1851ec19344d8545caf767bf62d5",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "1ccfe4656a63cd81e9ef49f5c300cfbdd45e1851ec19344d8545caf767bf62d5",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "1ccfe4656a63cd81e9ef49f5c300cfbdd45e1851ec19344d8545caf767bf62d5",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozmaos",
+      "path": "scripts/appimage_catalog.py",
+      "original_sha256": "76cd2b0f376dbbac3c81373a8d587ccc9912212e6b73748c9b146ac927d950d8",
+      "input_sha256": "6841abfb52acf0020a75c11e5c50a3543d686c20f3be91d60121e28139b1a003",
+      "target_sha256": "b1c943838e93a35a20e38d823da5d86199c1c4349ecb5e69bc943873d25f4875",
+      "sites": 3,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "b1c943838e93a35a20e38d823da5d86199c1c4349ecb5e69bc943873d25f4875",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "b1c943838e93a35a20e38d823da5d86199c1c4349ecb5e69bc943873d25f4875",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "b1c943838e93a35a20e38d823da5d86199c1c4349ecb5e69bc943873d25f4875",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozmaos",
+      "path": "scripts/test_appimage_catalog.py",
+      "original_sha256": "476ac0ee3d88e032ba4e690e3a46dfdec86804949da4b45ce93ad82deed0dd6c",
+      "input_sha256": "bc8c63e2182e9021749d420c827714451c8fc6ea5d5b12573fd4909df78d299f",
+      "target_sha256": "f6c8c5bc791233f945ea03a459d762c4c49bf9fcbf46f8b172a26247d39aee06",
+      "sites": 1,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "f6c8c5bc791233f945ea03a459d762c4c49bf9fcbf46f8b172a26247d39aee06",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "f6c8c5bc791233f945ea03a459d762c4c49bf9fcbf46f8b172a26247d39aee06",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "f6c8c5bc791233f945ea03a459d762c4c49bf9fcbf46f8b172a26247d39aee06",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    },
+    {
+      "repo": "ozmaos",
+      "path": "scripts/test_qemu_appimage_dev.py",
+      "original_sha256": "716044f5fff4e36199e433a97101d6c64bfab703dd322e4a9cdc2447e57068db",
+      "input_sha256": "d042a62673cf542144ef29c18d71037e288b3c84086dbfa5ea830c49db3659df",
+      "target_sha256": "aeb22f01abe0ed8d1ce79dd14984b31f5467e6f09c58c37067a3b442032084fc",
+      "sites": 2,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "aeb22f01abe0ed8d1ce79dd14984b31f5467e6f09c58c37067a3b442032084fc",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "changed",
+        "sha256": "aeb22f01abe0ed8d1ce79dd14984b31f5467e6f09c58c37067a3b442032084fc",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "changed",
+        "sha256": "aeb22f01abe0ed8d1ce79dd14984b31f5467e6f09c58c37067a3b442032084fc",
+        "exact": true,
+        "syntax_match": true,
+        "response": "proposed",
+        "reason": null
+      }
+    }
+  ],
+  "controls": [
+    {
+      "path": "other_owner.py",
+      "original_sha256": "f445e946f3077aaa4bb173b4aaf97df307bced95e1e5347289f6d1779084c5cd",
+      "input_sha256": "5b039180ab48a6f5f51a9191d1bb301b684df584e57d02ec3614589628dacad5",
+      "target_sha256": "5b039180ab48a6f5f51a9191d1bb301b684df584e57d02ec3614589628dacad5",
+      "sites": 0,
+      "ast_grep": {
+        "status": "unchanged",
+        "sha256": "5b039180ab48a6f5f51a9191d1bb301b684df584e57d02ec3614589628dacad5",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "unchanged",
+        "sha256": "5b039180ab48a6f5f51a9191d1bb301b684df584e57d02ec3614589628dacad5",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "unchanged",
+        "sha256": "5b039180ab48a6f5f51a9191d1bb301b684df584e57d02ec3614589628dacad5",
+        "exact": true,
+        "syntax_match": true,
+        "response": "needs_clarification",
+        "reason": "other_owner.py: no matching direct acquisition"
+      }
+    },
+    {
+      "path": "already_closed.py",
+      "original_sha256": "aff397fafdca63a4d2def8cbc9e3f838f399ddc29f7e90882a2ca0762489d3a8",
+      "input_sha256": "a2b4a3cf111c072d19560276c87724a006e2cf4470be51adfc50629760f2a7c0",
+      "target_sha256": "a2b4a3cf111c072d19560276c87724a006e2cf4470be51adfc50629760f2a7c0",
+      "sites": 0,
+      "ast_grep": {
+        "status": "unchanged",
+        "sha256": "a2b4a3cf111c072d19560276c87724a006e2cf4470be51adfc50629760f2a7c0",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "unchanged",
+        "sha256": "a2b4a3cf111c072d19560276c87724a006e2cf4470be51adfc50629760f2a7c0",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "unchanged",
+        "sha256": "a2b4a3cf111c072d19560276c87724a006e2cf4470be51adfc50629760f2a7c0",
+        "exact": true,
+        "syntax_match": true,
+        "response": "needs_clarification",
+        "reason": "already_closed.py: expected identifier to have alias"
+      }
+    },
+    {
+      "path": "text_only.py",
+      "original_sha256": "42a01b523dc07f7e9b2df08a5ac0abbae4d01cca9186ef6f5d87a02f9d5b1981",
+      "input_sha256": "2a5d4d807b6e2dc43d3448a8c9adfa4fb3c92e9d4f81e2514fa6ee666852d668",
+      "target_sha256": "2a5d4d807b6e2dc43d3448a8c9adfa4fb3c92e9d4f81e2514fa6ee666852d668",
+      "sites": 0,
+      "ast_grep": {
+        "status": "unchanged",
+        "sha256": "2a5d4d807b6e2dc43d3448a8c9adfa4fb3c92e9d4f81e2514fa6ee666852d668",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ast_grep_guarded": {
+        "status": "unchanged",
+        "sha256": "2a5d4d807b6e2dc43d3448a8c9adfa4fb3c92e9d4f81e2514fa6ee666852d668",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "unchanged",
+        "sha256": "2a5d4d807b6e2dc43d3448a8c9adfa4fb3c92e9d4f81e2514fa6ee666852d668",
+        "exact": true,
+        "syntax_match": true,
+        "response": "needs_clarification",
+        "reason": "text_only.py: no matching direct acquisition"
+      }
+    },
+    {
+      "path": "shadowed_import.py",
+      "original_sha256": "606a016a4ae1ff6f0e0bd5d7a3326cff0be1874a1aa8a0af125171407fa69fd2",
+      "input_sha256": "c5db45a9ec4be852baadfdf39ec21175cdd4a608707f3067c6cc84187e9170c8",
+      "target_sha256": "c5db45a9ec4be852baadfdf39ec21175cdd4a608707f3067c6cc84187e9170c8",
+      "sites": 0,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "5e29e714db236c628241ee451925a8e163cbd82bbe9717c44fb393922d64c4cb",
+        "exact": false,
+        "syntax_match": false
+      },
+      "ast_grep_guarded": {
+        "status": "unchanged",
+        "sha256": "c5db45a9ec4be852baadfdf39ec21175cdd4a608707f3067c6cc84187e9170c8",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "unchanged",
+        "sha256": "c5db45a9ec4be852baadfdf39ec21175cdd4a608707f3067c6cc84187e9170c8",
+        "exact": true,
+        "syntax_match": true,
+        "response": "needs_clarification",
+        "reason": "shadowed_import.py: cannot establish a unique binding for closing"
+      }
+    },
+    {
+      "path": "occupied_temporary.py",
+      "original_sha256": "9c0fd95468ebb5433e946ed1d139e92bb0aae78a185202bc94e0382e09c9e25c",
+      "input_sha256": "f421334bfb01f6613a4ec34713da239b25b472617178a4aedf024134856c1664",
+      "target_sha256": "f421334bfb01f6613a4ec34713da239b25b472617178a4aedf024134856c1664",
+      "sites": 0,
+      "ast_grep": {
+        "status": "changed",
+        "sha256": "fdbf36036427c3736751065142c81d264566917c8c4c1a77d75e513811af8268",
+        "exact": false,
+        "syntax_match": false
+      },
+      "ast_grep_guarded": {
+        "status": "unchanged",
+        "sha256": "f421334bfb01f6613a4ec34713da239b25b472617178a4aedf024134856c1664",
+        "exact": true,
+        "syntax_match": true
+      },
+      "ocelot": {
+        "status": "unchanged",
+        "sha256": "f421334bfb01f6613a4ec34713da239b25b472617178a4aedf024134856c1664",
+        "exact": true,
+        "syntax_match": true,
+        "response": "needs_clarification",
+        "reason": "occupied_temporary.py: handle temporary would shadow an existing name"
+      }
+    }
+  ]
+}
