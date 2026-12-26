@@ -47,13 +47,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # named reason on the tests that need it, never a red. See tests/optional_deps.py.
 from optional_deps import requires as _requires_optional  # noqa: E402
 
-@pytest.fixture(autouse=True)
-def conclusions_seed(tmp_path, monkeypatch):
-    """Observe persistence in a private directory, including in guarded runs."""
-    from functools import partial
-    import domains.teach as teaching
-    monkeypatch.setattr(teaching, "teach", partial(teaching.teach, seeds_dir=tmp_path))
-    return tmp_path / "experiment_conclusions.json"
+pytestmark = pytest.mark.usefixtures("conclusions_seed")
 
 
 class _Agent:
@@ -396,16 +390,15 @@ def test_revert_adoption_on_unknown_node_is_honest():
 # ---------------------------------------------------------------------------
 @_requires_optional('cv2')
 @pytest.mark.slow
-def test_full_adoption_loop_offline(tmp_path):
+def test_full_adoption_loop_offline(tmp_path, offline_experiments):
     from substrate.world_adapter import WorldAdapter
     from substrate.boot_all import load_all_seeds
-    from domains.experiment_dispatch import scan_and_dispatch, _INFLIGHT
+    from domains.experiment_dispatch import scan_and_dispatch
     from worlds.arc import ArcWorld
     from arc3_env import NavigateEnv
     import arc_run
 
     # --- PART A: the full self-authored loop, real dispatch, honest outcome ---
-    _INFLIGHT.clear()
     a = WorldAdapter(seeds=())
     load_all_seeds(a)
     S, I = a.s, a.inner
@@ -454,6 +447,8 @@ def test_full_adoption_loop_offline(tmp_path):
         assert S.node(exp_a)["attrs"].get("adopted") is not True
 
     # --- PART B: a DRIVEN supported case (never left to chance) + behavioral divergence ---
+    a.close()
+    del S, I, a
     b = WorldAdapter(seeds=())
     load_all_seeds(b)
     ind_b = rf.induce_concern(b, [["test", "H", "about", "S"], ["send", "V", "to", "W"],

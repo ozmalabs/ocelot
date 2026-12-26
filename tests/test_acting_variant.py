@@ -38,21 +38,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # named reason on the tests that need it, never a red. See tests/optional_deps.py.
 from optional_deps import requires as _requires_optional  # noqa: E402
 
-_CONCLUSIONS_SEED = os.path.join(ROOT, "seeds", "experiment_conclusions.json")
-
-
-@pytest.fixture(autouse=True)
-def _experiment_conclusions_seed_guard():
-    existed = os.path.exists(_CONCLUSIONS_SEED)
-    before = open(_CONCLUSIONS_SEED).read() if existed else None
-    try:
-        yield
-    finally:
-        if existed:
-            with open(_CONCLUSIONS_SEED, "w") as f:
-                f.write(before)
-        elif os.path.exists(_CONCLUSIONS_SEED):
-            os.unlink(_CONCLUSIONS_SEED)
+pytestmark = pytest.mark.usefixtures("conclusions_seed")
 
 
 class _Agent:
@@ -286,7 +272,7 @@ def test_embed_and_gradient_together_carry_both_variants():
 #     tests/test_self_delta.py's own assertion on that exact string still
 #     holds because it never sets act_rule_varied).
 # ---------------------------------------------------------------------------
-def test_close_experiment_loop_names_the_varied_acting_rule():
+def test_close_experiment_loop_names_the_varied_acting_rule(conclusions_seed):
     ag = _fresh_agent_with_lexicon()
     exp = ag.s.add_node("Experiment", {
         "status": "done", "hypothesis": "h", "game": "navigate", "run_dir": "",
@@ -301,7 +287,7 @@ def test_close_experiment_loop_names_the_varied_acting_rule():
 
     recs = rf.close_experiment_loop(ag)
     assert len(recs) == 1 and recs[0].get("saved") is True
-    with open(_CONCLUSIONS_SEED) as f:
+    with conclusions_seed.open() as f:
         saved = json.load(f)
     hints = [n for n in saved.get("nodes", []) if n.get("type") == "TaughtHint"]
     topics = [h["attrs"].get("topic") for h in hints]
@@ -320,15 +306,14 @@ def test_close_experiment_loop_names_the_varied_acting_rule():
 # ---------------------------------------------------------------------------
 @_requires_optional('cv2')
 @pytest.mark.slow
-def test_full_acting_variant_loop_offline(tmp_path):
+def test_full_acting_variant_loop_offline(tmp_path, offline_experiments):
     from substrate.world_adapter import WorldAdapter
     from substrate.boot_all import load_all_seeds
-    from domains.experiment_dispatch import mint_experiment, scan_and_dispatch, _INFLIGHT
+    from domains.experiment_dispatch import mint_experiment, scan_and_dispatch
     from worlds.arc import ArcWorld
     from arc3_env import NavigateEnv
 
     # --- PART A: the full self-authored loop ---
-    _INFLIGHT.clear()
     a = WorldAdapter(seeds=())
     load_all_seeds(a)
     S, I = a.s, a.inner
@@ -374,7 +359,8 @@ def test_full_acting_variant_loop_offline(tmp_path):
     assert any(r.get("saved") for r in recs)
 
     # --- PART B: clean control/variant behavioural comparison ---
-    _INFLIGHT.clear()
+    a.close()
+    del S, I, a
     b = WorldAdapter(seeds=())
     load_all_seeds(b)
     Sb, Ib = b.s, b.inner

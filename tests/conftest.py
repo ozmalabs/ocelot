@@ -34,3 +34,35 @@ def _disable_real_seed_persistence():
             os.environ.pop("OZMA_SEED_PERSIST_DISABLED", None)
         else:
             os.environ["OZMA_SEED_PERSIST_DISABLED"] = prev
+
+
+@pytest.fixture
+def conclusions_seed(tmp_path, monkeypatch):
+    """Observe persistence in a private directory, including in guarded runs."""
+    from functools import partial
+    import domains.teach as teaching
+    monkeypatch.setattr(teaching, "teach", partial(teaching.teach, seeds_dir=tmp_path))
+    return tmp_path / "experiment_conclusions.json"
+
+
+@pytest.fixture
+def offline_experiments(monkeypatch):
+    """Reap only the child simulations launched by this test, even on timeout."""
+    from subprocess import TimeoutExpired
+    from domains import experiment_dispatch
+
+    running = {}
+    monkeypatch.setattr(experiment_dispatch, "_INFLIGHT", running)
+    try:
+        yield
+    finally:
+        for record in running.values():
+            proc = record["proc"]
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=5)
+                except TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+            record["logf"].close()
