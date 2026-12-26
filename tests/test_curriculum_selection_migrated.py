@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from domains.conversation_action import select_curriculum_concerns, satisfiable_reply
+from substrate.boot_all import load_all_seeds
 from substrate.world_adapter import WorldAdapter
 
 
@@ -84,7 +85,13 @@ def test_single_component_refinement_and_composition_veto(agent):
 
 
 def test_replay_gate_precedes_priority_and_reasons_survive_dispatch(agent):
-    concern(agent, "calendar", 1000)
+    assert not load_all_seeds(agent, seed_ids=["self_curriculum_teacher_dispatch"])["failed"]
+    ineligible = concern(agent, "calendar", 1000)
+    task = SimpleNamespace(dispatch={"target": "self_curriculum"})
+    assert "selection" not in satisfiable_reply(agent, task)
+    agent.tick()
+    assert not list(agent.s.nodes("SelfCurriculumSelection"))
+    assert not list(agent.s.nodes("TeacherRequest"))
     interpretation = agent.s.add_node("CommunicationInterpretation", {
         "schema": "communication_interpretation.v1", "dispatch_path": "wordplay",
         "native_kind": "instruction", "intent": "wordplay:recognize",
@@ -97,10 +104,17 @@ def test_replay_gate_precedes_priority_and_reasons_survive_dispatch(agent):
     concern(agent, "calendar", 1, evaluation_case_key="case")
     winner = concern(agent, "calendar", 10, evaluation_case_key="case")
     assert [n for n, _ in select_curriculum_concerns(agent)] == [winner]
-    result = satisfiable_reply(agent, SimpleNamespace(dispatch={"target": "self_curriculum"}))
+    result = satisfiable_reply(agent, task)
     assert result["selected_concerns"] == [int(winner.value)]
     selection, = agent.s.nodes("SelfCurriculumSelection")
     reason, = agent.s.node(selection)["attrs"]["selected_relevance"]
     assert reason["equivalent_count"] == 2
     assert reason["priority"] == 10
     assert reason["evaluation_only"] is False
+    agent.tick()
+    request, = agent.s.nodes("TeacherRequest")
+    assert list(agent.inner.neighbours(selection, "seeks_teacher")) == [request]
+    assert not list(agent.inner.neighbours(ineligible, "seeks_teacher"))
+    question = agent.s.node(request)["attrs"]["question_content"]
+    assert f"concern #{winner.value}" in question
+    assert f"concern #{ineligible.value}" not in question

@@ -140,6 +140,54 @@ def test_explanation_and_code_share_a_divisor(connected, divisor):
     assert all(o["evidence"] in subtask["reply"] for o in (explanation, code))
 
 
+@pytest.mark.parametrize("text,referent,wh", [
+    ("Tell him we agree before the meeting.", "him", "Who"),
+    ("Tell him that we agree.", "him", "Who"),
+    ("Give her the report.", "her", "Who"),
+    ("Tell them about the deadline.", "them", "Who"),
+    ("Read her report.", "report", "What"),
+    ("Move it there.", "it", "What"),
+    ("Close it.", "it", "What"),
+])
+def test_reference_repair_keeps_one_typed_receipt(connected, text, referent, wh):
+    agent, mode = connected
+    begin_session(agent, "repair-" + mode + "-" + text.split()[0] + "-" + referent)
+    mid, reply = _turn(connected, text)
+    msg = agent.s.node(mid)["attrs"]
+    interpretation = agent.s.node(msg["communication_interpretation_id"])["attrs"]
+    assert msg["communication_route"] == "ask_back"
+    assert interpretation["cognitive_disposition"] == "repair"
+    assert interpretation["arbitration_basis"] == "typed_unresolved_action_dependency"
+    assert reply == f"{wh} do you mean by '{referent}'?"
+    assert agent._last_reply_intent["intent"]["force"] == "directive"
+    for node in agent.s.nodes("ProductionGateReceipt"):
+        if agent.s.node(node)["attrs"].get("turn_message_id") != int(mid.value):
+            assert mid not in agent.inner.neighbours(node, "for_message")
+    receipt, = (agent.s.node(node)["attrs"] for node in agent.s.nodes("ProductionGateReceipt")
+                if agent.s.node(node)["attrs"].get("turn_message_id") == int(mid.value))
+    assert receipt["parse_back_mode"] == "conversation_action_graph"
+    assert receipt["status"] == "released" and receipt["surface"] == reply
+    assert receipt["semantic_event"] == "repair"
+    assert receipt["semantic_intent"] == "request"
+    assert receipt["semantic_content"] == ["agent", referent]
+
+
+def test_explicit_recipient_does_not_request_a_pronoun_antecedent(connected):
+    agent, mode = connected
+    begin_session(agent, "named-recipient-" + mode)
+    mid, reply = _turn(connected, "Tell Sam that we agree.")
+    msg = agent.s.node(mid)["attrs"]
+    assert msg["comp_content"] == "Sam"
+    assert msg["communication_route"] == "instruction_gap_report_graph"
+    assert "tell 'Sam'" in reply and "filed it as a gap" in reply
+    assert msg["instruction_outcome"] == "unhandled"
+    receipt, = (agent.s.node(node)["attrs"] for node in agent.s.nodes("ProductionGateReceipt")
+                if agent.s.node(node)["attrs"].get("turn_message_id") == int(mid.value))
+    assert receipt["semantic_event"] == "gap" and receipt["semantic_intent"] == "inform"
+    assert receipt["status"] == "released" and receipt["surface"] == reply
+    assert not list(agent.inner.neighbours(mid, "has_conversation_task_plan"))
+
+
 def test_full_profile_history_uses_matching_report_and_revision(connected):
     agent, mode = connected
     begin_session(agent, "history-" + mode)

@@ -97,3 +97,31 @@ def test_unbound_correction_stays_pending(learner, case):
     assert not list(a.s.nodes('ResolvedDialogueRelationRevision'))
     assert a.s.node(old)['attrs']['status'] == 'provisional'
     assert {a.s.node(n)['attrs']['status'] for n in rows(a, msg)} == {'pending_revision'}
+
+
+def test_unmatched_revision_cannot_confirm_an_alias_after_replay_and_reload(tmp_path):
+    from scripts.qwen_semantic_acquisition_experiment import _boot, _idle
+    from substrate.world_adapter import WorldAdapter
+
+    agent = _boot(scheduler=True, learner=True)
+    path = tmp_path / 'pending.save'
+    try:
+        agent.converse('Kora holds six guests.', speaker='Ada')
+        reply = agent.converse(CORRECTION.replace('six', 'seven'), speaker='Ada')
+        assert 'which earlier claim' in reply and 'recorded the correction' not in reply
+        _idle(agent, epochs=64)
+        agent.save(path)
+    finally:
+        agent.close()
+    restored = WorldAdapter.load(path)
+    try:
+        reply = restored.converse("What is Kora's wug?", speaker='Ada', speech_act='question')
+        assert "don't have a grounded meaning for 'wug'" in reply
+        assert not list(restored.s.nodes('ResolvedDialogueRelationRevision'))
+        assert not list(restored.s.nodes('GroundedDialogueRelationMapping'))
+        assert not list(restored.s.nodes('DialogueRelationAnswerPlan'))
+        evidence = [restored.s.node(n)['attrs'] for n in restored.s.nodes('DialogueRelationEvidence')]
+        assert sorted((e['quantity'], e['status']) for e in evidence) == [
+            (4, 'pending_revision'), (4, 'pending_revision'), (6, 'provisional')]
+    finally:
+        restored.close()

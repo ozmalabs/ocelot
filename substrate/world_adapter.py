@@ -4470,6 +4470,8 @@ class WorldAdapter:
             if int(receipt.value) in baseline:
                 continue
             attrs = self.s.node(receipt)["attrs"]
+            if attrs.get("turn_message_id") not in (None, int(inbound.value)):
+                continue
             if attrs.get("turn_message_id") is None:
                 self.inner.set_attr(receipt, "turn_message_id", int(inbound.value))
             linked = self.inner.neighbours(receipt, "for_message")
@@ -11131,7 +11133,14 @@ class WorldAdapter:
     @_trim_after_graph_terminal
     def release_graph_selected_response(self, mid):
         """Only successful releases return prose to the daemon's tick loop."""
-        reply = _checked_reply_surface(self._release_graph_selected_response(mid))
+        previous = getattr(self, "_turn_production_receipt_baseline", None)
+        self._turn_production_receipt_baseline = {
+            int(node.value) for node in self.s.nodes("ProductionGateReceipt")
+        }
+        try:
+            reply = _checked_reply_surface(self._release_graph_selected_response(mid))
+        finally:
+            self._turn_production_receipt_baseline = previous
         if reply == _CONVERSATION_ERROR_SURFACE:
             return None
         return reply
@@ -11156,9 +11165,6 @@ class WorldAdapter:
         task_reply = self.release_graph_selected_conversation_task_reply(mid)
         if task_reply is not None:
             return task_reply
-        relation_reply = self._release_local_relation_graph_reply(mid)
-        if relation_reply is not None:
-            return relation_reply
         bulk_route = None
         try:
             from domains.teacher_construction_replay import (
@@ -11354,6 +11360,9 @@ class WorldAdapter:
             relation_reply = None
         if relation_reply is not None:
             return relation_reply
+        relation_reply = self._release_local_relation_graph_reply(mid)
+        if relation_reply is not None:
+            return relation_reply
         if self._terminalize_native_no_response(mid):
             return None
         if self._graph_selected_explicit_error(mid):
@@ -11420,7 +11429,12 @@ class WorldAdapter:
             return text
         text = self.release_graph_selected_repair_reply(mid)
         if text is not None:
-            return text
+            route = ("causal_evidence_repair_graph"
+                     if inbound_attrs.get("communication_repair_route") == "causal_evidence"
+                     else "ask_back")
+            self.inner.set_attr(mid, "communication_route", route)
+            self._form_reply_intent_for_text("request", text)
+            return self._finish_turn_reply(mid, text, source="agent")
         text = self.release_graph_selected_context_repair_reply(mid)
         if text is not None:
             return text
@@ -11436,6 +11450,17 @@ class WorldAdapter:
         text = self._release_conversation_memory_recall(mid)
         if text is not None:
             return text
+        # Match converse's final instruction pass. Only the graph can file
+        # the concern and author the same-event report that the gate checks.
+        if (self._record_instruction_outcome(mid)
+                and self.s.node(mid)["attrs"].get("instruction_outcome") == "unhandled"):
+            self.comprehend()
+            if self.s.node(mid)["attrs"].get("self_improvement_route") == "filed_concern":
+                text = self.release_graph_selected_instruction_reply(mid)
+                if text is not None:
+                    self.inner.set_attr(mid, "communication_route", "instruction_gap_report_graph")
+                    self._form_reply_intent_for_text("inform", text)
+                    return text
         self.terminalize_graph_selected_unresolved_topic(mid)
         native_social = self._native_social_answer_selected(mid)
         incoming_social = False
@@ -11830,6 +11855,17 @@ class WorldAdapter:
             from domains import conversation_action as _ca
             kind = self._graph_kind_for(mid, inbound_text, speech_act=speech_act)
             comp = _ct.comprehend_text(self, inbound_text, kind=kind)
+            # Ingress adds discourse evidence after the lexical parse. The
+            # daemon's fresh parse alone loses that annotation, for instance
+            # on a possessive with a nominal head ("her report").
+            if (interpretation.get("arbitration_basis") == "typed_unresolved_action_dependency"
+                    and interpretation.get("anaphor")
+                    and interpretation.get("language_referent_status") == "unresolved"
+                    and attrs.get("comp_action_target")):
+                evidence = dict((comp.dispatch or {}).get("language_evidence") or {})
+                evidence.update(anaphoric_reference=True, referent_status="unresolved",
+                                action_target=attrs["comp_action_target"])
+                comp.dispatch = {**(comp.dispatch or {}), "language_evidence": evidence}
             focus_override = None
             if (interpretation.get("arbitration_basis")
                     == "failed_standalone_topic_retrieval"):
@@ -12748,12 +12784,6 @@ class WorldAdapter:
         if task_reply is not None:
             self._bind_live_goals_and_deliberation(mid)
             return task_reply
-        # The situation rules already bound this reply to the exact turn.
-        # Use the daemon's readback before a generic floor overwrites it.
-        if self.s.node(mid)["attrs"].get("situation_reply_plan") == "graph_situation_model":
-            situation_reply = self._release_local_relation_graph_reply(mid)
-            if situation_reply is not None:
-                return situation_reply
         # The graph-selected dialogue relation faculty can author its answer
         # plan during the ordinary comprehension pass. Release that plan at
         # the turn boundary before generic topic handling consumes the slot.
@@ -12793,6 +12823,12 @@ class WorldAdapter:
             relation_learning_reply = None
         if relation_learning_reply is not None:
             return relation_learning_reply
+        # The situation rules already bound this reply to the exact turn.
+        # Use the daemon's readback before a generic floor overwrites it.
+        if self.s.node(mid)["attrs"].get("situation_reply_plan") == "graph_situation_model":
+            situation_reply = self._release_local_relation_graph_reply(mid)
+            if situation_reply is not None:
+                return situation_reply
         self._record_relation_concept_links(mid)
         self._refresh_communication_authority(mid, comp)
         # Native communication arbitration may author an explicit error from
