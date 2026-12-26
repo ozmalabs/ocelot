@@ -1256,6 +1256,14 @@ def _norm(span: str) -> str:
     return span.lower().replace(" ", "_")
 
 
+_UNBOUND_ROLE = "_"
+
+
+def is_bound_participant(value) -> bool:
+    """A passive can describe a real event while leaving a role unspecified."""
+    return value is not None and value != "" and value != _UNBOUND_ROLE
+
+
 def _one_word(span: str) -> bool:
     # a single recognized token (no interior whitespace) -- a clean atom, not a
     # multi-word span needing head extraction. No whitespace .split().
@@ -1362,7 +1370,7 @@ def _ground(agent, construction: str, template: dict, roles: list, marker_seq: l
         role_ids = [_norm(r) for r in roles if r.strip()]
         preds = []
         if mode == "passive_event" and role_ids:
-            preds.append([pred, "_", role_ids[0]])
+            preds.append([pred, _UNBOUND_ROLE, role_ids[0]])
         elif mode in ("pair", "pair_swap") and len(role_ids) >= 2:
             a, b = role_ids[0], role_ids[1]
             preds.append([pred, b, a] if mode == "pair_swap" else [pred, a, b])

@@ -241,7 +241,7 @@ def _mint_event_sequence_enabling_chain(agent, sub, native, slices: list, unit=N
     for i, recs in enumerate(slices):
         for rec in recs:
             pred = rec.get("predication") or []
-            if len(pred) < 2:
+            if len(pred) < 2 or not rc.is_bound_participant(pred[1]):
                 continue
             rel, subj = str(pred[0]), str(pred[1])
             if rel in _PROPERTY_RELS:
