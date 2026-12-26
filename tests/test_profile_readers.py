@@ -172,3 +172,49 @@ def test_self_process_question_uses_the_held_account_before_the_construction_tab
             assert (comprehend_text(world, other).dispatch or {}).get("meta_target") != "self_process"
     finally:
         world.close()
+
+
+@pytest.mark.parametrize("gloss, outcome", [
+    (None, None), ("undetermined", None), ("a village and a liquid", None),
+    ("a liquid compound", "substantive"), ("a hamlet in a parish", "silence"),
+])
+def test_understanding_requires_evidence_for_both_clean_and_defective_readings(
+        gloss, outcome, monkeypatch):
+    from domains.understanding_self_improvement import perceive_understanding_gaps
+
+    calls = []
+    monkeypatch.setattr(wikt, "wiktionary_pos", lambda word, lang: [])
+    monkeypatch.setattr(wikt, "wiktionary_gloss",
+                        lambda word, lang: calls.append((word, lang)) or gloss)
+    world = WorldAdapter(seeds=())
+    try:
+        result = perceive_understanding_gaps(world)
+        assert calls == [("water", "en")]
+        report = result["report"]
+        assert "nominal_extraction" in report["unavailable"]
+        assert ("context_sense" in report["unavailable"]) == (outcome is None)
+        expected = {} if outcome is None else {"context_sense": outcome}
+        assert report["observations"] == expected
+        assert report["competence"].keys() == expected.keys()
+        assert len(result["gaps"]) == int(outcome == "silence")
+        if result["gaps"]:
+            assert result["features"][result["gaps"][0]]["sense_fits_context"] == 0.0
+    finally:
+        world.close()
+
+
+def test_nominal_filter_verification_uses_the_same_lexicon_as_perception(monkeypatch):
+    from domains import understanding_self_improvement as learner
+
+    monkeypatch.setattr(wikt.slab, "open_slab", lambda name: None)
+    world = WorldAdapter(seeds=())
+    try:
+        if not dict_teacher._wordnet():
+            pytest.skip("offline WordNet fallback is unavailable")
+        shape = "non-nominal-extraction"
+        assert learner.fix_cleans_shape(world, "nominal_filter", shape)
+        assert not learner.fix_cleans_shape(world, "sense_select", shape)
+        assert not learner.fix_cleans_shape(world, "none", shape)
+        assert wikt.wiktionary_pos("producing", "en") == []
+    finally:
+        world.close()

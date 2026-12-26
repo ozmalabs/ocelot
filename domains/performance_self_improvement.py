@@ -96,11 +96,11 @@ def _ensure_seed(agent) -> None:
     are held (seeds/performance_optimization.json). Guarded on perf_diagnose being
     present, so a boot that already auto-loaded the seed never double-loads.
     Loading vocabulary is admissible adapter work, not a decision."""
-    sub, native, ag_node = _resolve(agent)
+    sub, _, ag_node = _resolve(agent)
     if rf._load_program(sub, "perf_diagnose") is not None:
         return
-    from substrate.seed_loader import manifest_for
-    native.load_seed_manifest(manifest_for("performance_optimization"), ag_node)
+    from substrate.boot_core import ensure_native_seeds
+    ensure_native_seeds(sub, ag_node, ("performance_optimization",))
 
 
 def diagnose(agent, cold_ms: float, warm_per_item: float) -> Optional[str]:

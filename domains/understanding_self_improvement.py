@@ -120,11 +120,11 @@ def _ensure_seed(agent) -> None:
     nodes are held (seeds/understanding_optimization.json). Guarded on
     understand_diagnose being present. Loading vocabulary is admissible adapter work,
     not a decision."""
-    sub, native, ag_node = _resolve(agent)
+    sub, _, ag_node = _resolve(agent)
     if rf._load_program(sub, "understand_diagnose") is not None:
         return
-    from substrate.seed_loader import manifest_for
-    native.load_seed_manifest(manifest_for("understanding_optimization"), ag_node)
+    from substrate.boot_core import ensure_native_seeds
+    ensure_native_seeds(sub, ag_node, ("understanding_optimization",))
 
 
 def diagnose(agent, head_is_nominal: float, sense_fits_context: float) -> Optional[str]:
@@ -183,7 +183,7 @@ UNDERSTANDING_BATTERY = [
 ]
 
 
-def _understanding_runner(agent):
+def _understanding_runner(gloss: str):
     """The #1 runner: exercise the UNFIXED understanding faculty per challenge and
     read its defect into the failure surface (silence '' == defect present).
     Instrument only — no gap decision here."""
@@ -196,15 +196,13 @@ def _understanding_runner(agent):
             return "" if dropped else "clean nominal extraction"
         if probe == "missense":
             # the UNFIXED context-blind grounding: Wiktionary first-gloss for water.
-            from domains import wiktionary_reference as wr
-            gloss = (wr.wiktionary_gloss("water", "en") or "").lower()
             bad = any(k in gloss for k in PLACE_KEYS)
             return "" if bad else "context-fitting sense"
         return "ok"
     return run
 
 
-def _measure_error_features(agent, faculty: str) -> dict:
+def _measure_error_features(faculty: str, gloss: str) -> dict:
     """MEASURE a defect's error-features at the boundary, from the ACTUAL defect
     (a held-faculty reading, not a decision):
 
@@ -220,8 +218,6 @@ def _measure_error_features(agent, faculty: str) -> dict:
         head_is_nominal = 1.0 if cq.is_nominal(FRAGMENT_SURFACE) else 0.0   # -> 0.0
         return {"head_is_nominal": head_is_nominal, "sense_fits_context": 1.0}
     if faculty == "context_sense":
-        from domains import wiktionary_reference as wr
-        gloss = (wr.wiktionary_gloss("water", "en") or "").lower()
         fits = 1.0 if any(k in gloss for k in SUBSTANCE_KEYS) else 0.0       # -> 0.0
         return {"head_is_nominal": 1.0, "sense_fits_context": fits}
     return {"head_is_nominal": 1.0, "sense_fits_context": 1.0}
@@ -233,17 +229,30 @@ def perceive_understanding_gaps(agent, mint: bool = True) -> dict:
     (instrument), mint each residual as a CapabilityGap, and enrich each (mechanical
     boundary read-back) with kind='understanding' and its measured error-features.
 
-    Returns {report, gaps, features} — `gaps` is the list of minted CapabilityGap node
-    ids (empty when both faculties are clean — the discriminative null)."""
+    report["unavailable"] lists probes without enough lexical evidence.
+    These probes contribute neither a clean observation nor a defect.
+    """
+    from domains import wiktionary_reference as wr
+
     sub, _native, _ag = _resolve(agent)
+    unavailable = {}
+    if not wr.wiktionary_pos(FRAGMENT_SURFACE.split()[0], "en"):
+        unavailable["nominal_extraction"] = "no POS reading for the fragment opener"
+    # Use the same first sense for the challenge and the feature measurement.
+    gloss = (wr.wiktionary_gloss("water", "en") or "").lower()
+    if not gloss.strip():
+        unavailable["context_sense"] = "missing English first gloss for water"
+    elif any(k in gloss for k in PLACE_KEYS) == any(k in gloss for k in SUBSTANCE_KEYS):
+        unavailable["context_sense"] = "first gloss does not distinguish place from substance"
+    measured = [case for case in UNDERSTANDING_BATTERY if case["faculty"] not in unavailable]
     report = scc.perceive_capability_gaps(
-        agent, battery=UNDERSTANDING_BATTERY, runner=_understanding_runner(agent),
-        mint=mint)
+        agent, battery=measured, runner=_understanding_runner(gloss), mint=mint)
+    report["unavailable"] = unavailable
     gaps = report.get("gaps") or []
     features: dict = {}
     for g in gaps:
         faculty = sub.node(g)["attrs"].get("faculty")
-        feats = _measure_error_features(agent, faculty)
+        feats = _measure_error_features(faculty, gloss)
         features[g] = feats
         for k, v in (("kind", UNDERSTANDING),
                      ("head_is_nominal", feats["head_is_nominal"]),
@@ -296,6 +305,7 @@ _SHAPE_CASES = {
 }
 
 
+@english_pos_fallback_scope(missing_slab_only=True)
 def _apply_fix_mechanism(agent, fix: str, scenario: dict) -> dict:
     """Enact a fix's mechanism over one scenario via the composer-authored Program,
     returning WHATEVER that fix produces (its own representation). A NAME-KEYED
