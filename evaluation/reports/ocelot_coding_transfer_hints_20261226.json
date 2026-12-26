@@ -1,0 +1,302 @@
+{
+  "schema": "ocelot.coding_transfer_hints.v1",
+  "editor": "cf41eed61ccd0254a3e9242450ddecf34bb5b024",
+  "sealed_sha256": "a55b0d5948ef0d4b20ee67be9feaa3e01d66e23252e73f95f897c9ea4e1bb0b7",
+  "engine_sha256": "333040e96bca03d03d92403abbefcffef0124ad6f2e9c225b8e9c4cdfeeb7b26",
+  "driver_sha256": "9ef515eace2e73f5550f0a0e7fadc1561f24d3c7c9d4ff25cc676d60e8a405fe",
+  "scope": "Post-score repair. Supply a function, or select a suggested binding by the known original line. Give one incomplete condition as an expression. Success requires exact bytes outside and inside the target hunk.",
+  "trials": [
+    {
+      "repo": "ozmaos",
+      "commit": "05d83dcc089694908f9a4e431c7954599a67ff61",
+      "target": {
+        "path": "platform/windows-host/src/workload_process.rs",
+        "line": 425,
+        "length": 1,
+        "before_sha256": "5e704aaaefb49bfb9a3547ed351f4372ea87dc2d7f62085a7a8936429ed2feb1"
+      },
+      "input_sha256": "53bfbe909d0dc1f45f1a581243c547dacb899197a8fed0f2dea9574425162fbb",
+      "expected_sha256": "cc70c56c4622165df363161eac9dcd6db4b6df4ba8f255d101328f3a754ed59a",
+      "unscoped": {
+        "status": "needs_clarification",
+        "reason": "platform/windows-host/src/workload_process.rs: ambiguous statement sequence for edit at lines 363 and 379. Choose a binding such as Adapt edit where TokenGroups is TokenUser.",
+        "last_step": "Adapt edit.",
+        "instruction_bytes": 360,
+        "exact": false
+      },
+      "named": {
+        "status": "needs_clarification",
+        "reason": "platform/windows-host/src/workload_process.rs: ambiguous statement sequence for edit at lines 363 and 379",
+        "last_step": "Apply edit in reject_privileged_inherited_token_with_observer.",
+        "instruction_bytes": 411,
+        "exact": false
+      },
+      "number_of_choices": 4,
+      "selected": {
+        "status": "proposed",
+        "reason": null,
+        "last_step": "Adapt edit where TokenGroups is TokenPrivileges.",
+        "instruction_bytes": 397,
+        "exact": true,
+        "output_sha256": "cc70c56c4622165df363161eac9dcd6db4b6df4ba8f255d101328f3a754ed59a",
+        "repeated": "already_satisfied"
+      }
+    },
+    {
+      "repo": "ozmaos",
+      "commit": "34e79b0610be0c573ff6b3ad942c81da221a7537",
+      "target": {
+        "path": "platform/windows-host/src/workload_process.rs",
+        "line": 362,
+        "length": 1,
+        "before_sha256": "a35070dde40111e586e51571640c6d35f0e4d0ef3a7f036446106a5ff0efcc4f"
+      },
+      "input_sha256": "885710fa0ba46a05cba59fbfae859c5725545b3fc425a93933d4d6efa85caefa",
+      "expected_sha256": "1d208c41a36ec2cec31a11b508462e40c80573757c7e1291ac5e5929198abb35",
+      "unscoped": {
+        "status": "needs_clarification",
+        "reason": "platform/windows-host/src/workload_process.rs: ambiguous statement sequence for edit at lines 306 and 320. Choose a binding such as Adapt edit where TokenGroups is TokenUser.",
+        "last_step": "Adapt edit.",
+        "instruction_bytes": 350,
+        "exact": false
+      },
+      "named": {
+        "status": "needs_clarification",
+        "reason": "platform/windows-host/src/workload_process.rs: ambiguous statement sequence for edit at lines 306 and 320",
+        "last_step": "Apply edit in reject_privileged_inherited_token.",
+        "instruction_bytes": 387,
+        "exact": false
+      },
+      "number_of_choices": 4,
+      "selected": {
+        "status": "proposed",
+        "reason": null,
+        "last_step": "Adapt edit where TokenGroups is TokenPrivileges.",
+        "instruction_bytes": 387,
+        "exact": true,
+        "output_sha256": "1d208c41a36ec2cec31a11b508462e40c80573757c7e1291ac5e5929198abb35",
+        "repeated": "already_satisfied"
+      }
+    },
+    {
+      "repo": "ozma",
+      "commit": "380ff7d2c01617bb49f0382be4667317a3e20b38",
+      "target": {
+        "path": "ozma-media-parity/tests/receiver.rs",
+        "line": 610,
+        "length": 1,
+        "before_sha256": "6f963d3a408c5bc61cf068877802d65d30bdd16ef04445c7b40a094b7a750dbc"
+      },
+      "input_sha256": "fcef989b49590d1961303c511082119d01ab3c184f2932146ce7bf02b73b8732",
+      "expected_sha256": "0f210b36920749b152ce1638400dad3ca67260480ab3ec1e2d528cceb21258ae",
+      "unscoped": {
+        "status": "needs_clarification",
+        "reason": "ozma-media-parity/tests/receiver.rs: ambiguous statement sequence for edit at lines 277 and 594. Choose a binding such as Adapt edit where Unavailable is Unavailable.",
+        "last_step": "Adapt edit.",
+        "instruction_bytes": 370,
+        "exact": false
+      },
+      "named": {
+        "status": "proposed",
+        "reason": null,
+        "last_step": "Apply edit in rejection_is_secret_free_and_unconfirmed_control_is_unknown.",
+        "instruction_bytes": 433,
+        "exact": true,
+        "output_sha256": "0f210b36920749b152ce1638400dad3ca67260480ab3ec1e2d528cceb21258ae",
+        "repeated": "already_satisfied"
+      },
+      "number_of_choices": 2,
+      "selected": {
+        "status": "proposed",
+        "reason": null,
+        "last_step": "Adapt edit where Unavailable is Rejected.",
+        "instruction_bytes": 400,
+        "exact": true,
+        "output_sha256": "0f210b36920749b152ce1638400dad3ca67260480ab3ec1e2d528cceb21258ae",
+        "repeated": "already_satisfied"
+      }
+    },
+    {
+      "repo": "ozma",
+      "commit": "cf96ff30f375e26bd1277aa12b3908c0bc551c98",
+      "target": {
+        "path": "tests/unit/controller/test_jellyfin_catalog.py",
+        "line": 871,
+        "length": 1,
+        "before_sha256": "190abf40eb3f03c64b9c0db853f7cc763d8b6fa553d75a27e423ace03bebc682"
+      },
+      "input_sha256": "3ddc6d9951fdda945e4c53415ac6cd98a749d27aba82ce597023441aed387dba",
+      "expected_sha256": "3c46b63db5f554fc8cfb389b1c3e0904eaf9eb49b5881464c7efc975ad203bef",
+      "unscoped": {
+        "status": "needs_clarification",
+        "reason": "tests/unit/controller/test_jellyfin_catalog.py: inconsistent indentation on line 758",
+        "last_step": "Adapt edit.",
+        "instruction_bytes": 320,
+        "exact": false
+      },
+      "named": {
+        "status": "needs_clarification",
+        "reason": "tests/unit/controller/test_jellyfin_catalog.py: inconsistent indentation on line 758",
+        "last_step": "Apply edit in test_incremental_sync_uses_overlap_watermark_and_never_stales_absent_items.",
+        "instruction_bytes": 398,
+        "exact": false
+      },
+      "number_of_choices": 0,
+      "python_parent_error": {
+        "kind": "IndentationError",
+        "line": 758
+      }
+    },
+    {
+      "repo": "ozma",
+      "commit": "9b26b362ae29165c6153c22545ff0541391c1c0f",
+      "target": {
+        "path": "ozma-audio/src/mix_bus.rs",
+        "line": 253,
+        "length": 1,
+        "before_sha256": "6ad53eaf415e72a476e215be12e6ca784e0265f4ed88445fcf9e04a47369cf02"
+      },
+      "input_sha256": "fea7c31e4ff8bdeb96c45adae2bd495f39abc8f70498e4a2afd43c43d48ff66d",
+      "expected_sha256": "fa3352d3b75f1e77f4545e49b209bc443f0c52e03e6aba6063f2e893087244fd",
+      "unscoped": {
+        "status": "needs_clarification",
+        "reason": "ozma-audio/src/mix_bus.rs: no matching statement sequence for edit",
+        "last_step": "Adapt edit.",
+        "instruction_bytes": 262,
+        "exact": false
+      },
+      "named": {
+        "status": "needs_clarification",
+        "reason": "ozma-audio/src/mix_bus.rs: no matching statement sequence for edit",
+        "last_step": "Apply edit in queue_source_pcm.",
+        "instruction_bytes": 282,
+        "exact": false
+      },
+      "number_of_choices": 0,
+      "reframed": {
+        "status": "proposed",
+        "reason": null,
+        "last_step": "Apply edit in queue_source_pcm.",
+        "instruction_bytes": 157,
+        "exact": true,
+        "output_sha256": "fa3352d3b75f1e77f4545e49b209bc443f0c52e03e6aba6063f2e893087244fd",
+        "repeated": "already_satisfied",
+        "instruction": "Teach edit from `input.len() % input_align != 0` to `!input.len().is_multiple_of(input_align)` varying input and input_align.\nApply edit in queue_source_pcm."
+      }
+    },
+    {
+      "repo": "ozma",
+      "commit": "1cf455043e35608bb447b89e4837e55f5783c577",
+      "target": {
+        "path": "tests/unit/controller/test_graphql.py",
+        "line": 43,
+        "length": 1,
+        "before_sha256": "33db7cbf51e2950665bf9b5302878cfb84c56cc1e3c2627968855109e78f391b"
+      },
+      "input_sha256": "995a8a47d4f574b968ce93efc74e6ce898f52b8c88a61fe14bd8bfdf231f0cea",
+      "expected_sha256": "efbf9dfad42dfa4f326ca56e5ac8b981e401e2009f4e0535924c5d91f888274e",
+      "unscoped": {
+        "status": "needs_clarification",
+        "reason": "tests/unit/controller/test_graphql.py: ambiguous statement sequence for edit at lines 17 and 24. Choose a binding such as Adapt edit where create_schema is create_schema.",
+        "last_step": "Adapt edit.",
+        "instruction_bytes": 244,
+        "exact": false
+      },
+      "named": {
+        "status": "proposed",
+        "reason": null,
+        "last_step": "Apply edit in test_query_type.",
+        "instruction_bytes": 263,
+        "exact": true,
+        "output_sha256": "efbf9dfad42dfa4f326ca56e5ac8b981e401e2009f4e0535924c5d91f888274e",
+        "repeated": "already_satisfied"
+      },
+      "number_of_choices": 4,
+      "selected": {
+        "status": "proposed",
+        "reason": null,
+        "last_step": "Adapt edit where create_schema is Query.",
+        "instruction_bytes": 273,
+        "exact": true,
+        "output_sha256": "efbf9dfad42dfa4f326ca56e5ac8b981e401e2009f4e0535924c5d91f888274e",
+        "repeated": "already_satisfied"
+      }
+    },
+    {
+      "repo": "ozma",
+      "commit": "faf172125399b0299a011644b0c5de048da22d36",
+      "target": {
+        "path": "ozma-thermal/src/hwmon.rs",
+        "line": 323,
+        "length": 5,
+        "before_sha256": "091ff30d525400df0e41633fdea723631f5f5a72907ba47686ea2f1c29bf23f4"
+      },
+      "input_sha256": "ecb891c68dc3fb2477f62bee18502a52f573ee2d035709eb73721d2185d9e9bc",
+      "expected_sha256": "19515d04e979cda7553d5b34a82c8a9a813ae1d828b8f599d6a6cf6871496a1c",
+      "unscoped": {
+        "status": "needs_clarification",
+        "reason": "ozma-thermal/src/hwmon.rs: ambiguous statement sequence for edit at lines 296 and 310. Choose a binding such as Adapt edit where millidegrees is millidegrees.",
+        "last_step": "Adapt edit.",
+        "instruction_bytes": 430,
+        "exact": false
+      },
+      "named": {
+        "status": "proposed",
+        "reason": null,
+        "last_step": "Apply edit in read_duty_percent.",
+        "instruction_bytes": 451,
+        "exact": true,
+        "output_sha256": "19515d04e979cda7553d5b34a82c8a9a813ae1d828b8f599d6a6cf6871496a1c",
+        "repeated": "already_satisfied"
+      },
+      "number_of_choices": 3,
+      "selected": {
+        "status": "proposed",
+        "reason": null,
+        "last_step": "Adapt edit where millidegrees is pwm.",
+        "instruction_bytes": 456,
+        "exact": true,
+        "output_sha256": "19515d04e979cda7553d5b34a82c8a9a813ae1d828b8f599d6a6cf6871496a1c",
+        "repeated": "already_satisfied"
+      }
+    },
+    {
+      "repo": "ozagia",
+      "commit": "e7cdf6ae9d2b21344a7cb647ad447e5fc24a0db8",
+      "target": {
+        "path": "src/ozagia/core/repo_shape.py",
+        "line": 1045,
+        "length": 1,
+        "before_sha256": "521c699dd868bdafd4217b59b91ea1c16e1562f1c4d9004bd371ff045e48e93a"
+      },
+      "input_sha256": "74bddd730973b24694718c6b505bd7eb55da4a45effaa93ee53ad448a41c55c6",
+      "expected_sha256": "1452347e8c109b6b3f7f35ead599179947b16668347f31714f9942bc35faeff4",
+      "unscoped": {
+        "status": "needs_clarification",
+        "reason": "src/ozagia/core/repo_shape.py: ambiguous statement sequence for edit at lines 397 and 539. Choose a binding such as Adapt edit where MAX_FILE_BYTES is MAX_DOC_BYTES.",
+        "last_step": "Adapt edit.",
+        "instruction_bytes": 278,
+        "exact": false
+      },
+      "named": {
+        "status": "proposed",
+        "reason": null,
+        "last_step": "Apply edit in _commands.",
+        "instruction_bytes": 291,
+        "exact": true,
+        "output_sha256": "1452347e8c109b6b3f7f35ead599179947b16668347f31714f9942bc35faeff4",
+        "repeated": "already_satisfied"
+      },
+      "number_of_choices": 2,
+      "selected": {
+        "status": "proposed",
+        "reason": null,
+        "last_step": "Adapt edit where MAX_FILE_BYTES is MAX_README_BYTES.",
+        "instruction_bytes": 319,
+        "exact": true,
+        "output_sha256": "1452347e8c109b6b3f7f35ead599179947b16668347f31714f9942bc35faeff4",
+        "repeated": "already_satisfied"
+      }
+    }
+  ]
+}
