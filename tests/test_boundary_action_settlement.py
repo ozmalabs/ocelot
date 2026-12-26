@@ -236,3 +236,42 @@ def test_feature_distance_and_commitment_converge_after_visit_or_abandonment(rev
         agent.inner.remove_edge_unchecked(game_node, "reached", cells[2])
         settle(agent, game_node)
         assert agent.s.node(target)["attrs"]["reach_dist"] == 1_000_000
+
+
+def test_repeated_navigation_episode_keeps_the_map_but_releases_the_old_avatar(tmp_path):
+    from contextlib import closing
+    from scripts import arc_run
+    from worlds.arc import ArcWorld
+    from arc3_env import NavigateEnv
+
+    pytest.importorskip("numpy")
+    path = tmp_path / "prior-trial.json"
+    with closing(WorldAdapter(seeds=())) as agent:
+        board = ArcWorld(NavigateEnv())
+        assert arc_run.run_episode(agent, board, 0, "quanta")["frames"] == 0
+        game_node = arc_run._game_node(agent)
+        corner = agent.grid_cell_index()[0, 6]
+        for key in ("is_avatar_cell", "near_mover", "_blk_l", "visited"):
+            agent.inner.set_attr(corner, key, 1.0)
+        controls = set(agent.inner.neighbours(game_node, "ms_aff"))
+        assert len(controls) == 4
+        config = agent.s.add_node("Config", {"r": 0.0, "c": 6.0})
+        agent.inner.add_edge_unchecked(game_node, "ms_config", config)
+        agent.inner.add_edge_unchecked(game_node, "at_config", config)
+        agent.inner.add_edge_unchecked(config, "tried", next(iter(controls)))
+        agent.save(path)
+
+    with closing(WorldAdapter.load(path)) as restored:
+        arc_run.run_episode(restored, ArcWorld(NavigateEnv()), 0, "cells")
+        assert restored.s.node(game_node)["attrs"]["nav_repr"] == "cells"
+        attrs = restored.s.node(corner)["attrs"]
+        assert attrs["visited"] == 1.0
+        assert all(attrs[key] == 0.0 for key in ("is_avatar_cell", "near_mover", "_blk_l"))
+        assert not restored.inner.neighbours(game_node, "at_config")
+        assert not restored.inner.neighbours(config, "tried")
+        assert set(restored.s.nodes("MSAff")) == controls
+        assert list(restored.inner.neighbours(game_node, "ms_config")) == [config]
+        current = restored.grid_cell_index()[5, 1]
+        restored.inner.set_attr(current, "is_avatar_cell", 1.0)
+        assert [n for n in restored.grid_cell_index().values()
+                if restored.s.node(n)["attrs"].get("is_avatar_cell")] == [current]

@@ -445,6 +445,43 @@ def setup_describe(agent, prod) -> dict:
     return describe_ctx
 
 
+def _prepare_navigation(agent, game, nav_repr):
+    """Begin an episode with one set of controls and no previous frame.
+
+    The adapter may already hold a board from another episode or a saved
+    trial. Keep its map and learned observations. Discard the transient
+    markers whose expiry was tracked by the previous frame loop.
+    """
+    S, I = agent.s, agent.inner
+    transient = ("is_avatar_cell", "near_mover", *_BLK.values())
+    for cell in _cell_index(agent).values():
+        attrs = S.node(cell)["attrs"]
+        for key in transient:
+            if attrs.get(key):
+                I.set_attr(cell, key, 0.0)
+    I.set_attr(game, "nav_repr", nav_repr)
+    for old in list(I.neighbours(game, "at_config")):
+        I.remove_edge_unchecked(game, "at_config", old)
+    controls = {}
+    for node in list(I.neighbours(game, "ms_aff")):
+        name = S.node(node)["attrs"].get("name")
+        if name in controls:
+            I.remove_edge_unchecked(game, "ms_aff", node)
+        else:
+            controls[name] = node
+    for order, name in enumerate(("Up", "Down", "Left", "Right")):
+        if name not in controls:
+            controls[name] = S.add_node("MSAff", {"name": name, "order": float(order)})
+            I.add_edge_unchecked(game, "ms_aff", controls[name])
+    configs = {}
+    for config in I.neighbours(game, "ms_config"):
+        attrs = S.node(config)["attrs"]
+        configs[attrs["r"], attrs["c"]] = config
+        for tried in list(I.neighbours(config, "tried")):
+            I.remove_edge_unchecked(config, "tried", tried)
+    return controls, configs
+
+
 def run_episode(agent, world, n_actions: int, nav_repr: str = "cells",
                  prod=None, describe_ctx=None, on_frame=None) -> dict:
     """Play `world` for up to `n_actions` turns with the seed-booted `agent` driving every
@@ -471,15 +508,8 @@ def run_episode(agent, world, n_actions: int, nav_repr: str = "cells",
     # move-space scaffold the host WRITES (mechanical adapt): affordance nodes + a config-node cache. The
     # tick-fired ms_choose_expand rule reads these during the agent's run_rules; the host never decides.
     _msg = _game_node(agent)
-    if nav_repr == "quanta" and _msg is not None:
-        # QUANTA MODE (FLOOD_DESIGN Part C): the mode is DATA on the game node; the qf_* rules
-        # guard on it and the legacy hop starves naturally (no `_dist` is ever written).
-        agent.inner.set_attr(_msg, "nav_repr", "quanta")
-    ms_aff = {}
-    for _k, _nm in enumerate(("Up", "Down", "Left", "Right")):
-        _an = agent.s.add_node("MSAff", {"name": _nm, "order": float(_k)})
-        agent.inner.add_edge_unchecked(_msg, "ms_aff", _an); ms_aff[_nm] = _an
-    cfg_by_pos = {}; tried_set = set()
+    ms_aff, cfg_by_pos = _prepare_navigation(agent, _msg, nav_repr)
+    tried_set = set()
     steps = 0
     prev_grid = None
     last_disp = (0, 0)
@@ -521,16 +551,14 @@ def run_episode(agent, world, n_actions: int, nav_repr: str = "cells",
             cur_cfg = cfg_by_pos.get(cur_pos)
             if cur_cfg is None:
                 cur_cfg = S.add_node("Config", {"r": float(cur_pos[0]), "c": float(cur_pos[1])})
+                I.add_edge_unchecked(game, "ms_config", cur_cfg)
                 cfg_by_pos[cur_pos] = cur_cfg
             for _old in list(I.neighbours(game, "at_config")):
                 I.remove_edge_unchecked(game, "at_config", _old)
             I.add_edge_unchecked(game, "at_config", cur_cfg)
             if prev_av_pos is not None and last_action is not None and (prev_av_pos, last_action) not in tried_set:
                 tried_set.add((prev_av_pos, last_action))
-                _pcfg = cfg_by_pos.get(prev_av_pos)
-                if _pcfg is None:
-                    _pcfg = S.add_node("Config", {"r": float(prev_av_pos[0]), "c": float(prev_av_pos[1])})
-                    cfg_by_pos[prev_av_pos] = _pcfg
+                _pcfg = cfg_by_pos[prev_av_pos]
                 if last_action in ms_aff:
                     I.add_edge_unchecked(_pcfg, "tried", ms_aff[last_action])
             stuck_now = prev_av_pos is not None and cur_pos == prev_av_pos and last_disp != (0, 0)
@@ -685,7 +713,7 @@ def run_episode(agent, world, n_actions: int, nav_repr: str = "cells",
             print("\n  [ASKED THE ENTITY: what are you doing, and why?]")
             for ln in final_goal:
                 print(f"    🗣  {ln}")
-    return {"frames": i + 1, "score": ctx.get("score", 0),
+    return {"frames": steps, "score": ctx.get("score", 0),
             "won": bool(ctx.get("won")), "over": bool(ctx.get("over"))}
 
 
