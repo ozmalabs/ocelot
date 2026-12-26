@@ -84,6 +84,7 @@ pub(super) fn add(
             ("default", default.unwrap_or("")),
         ],
     )?;
+    g.publish(function, name, name)?;
     if present {
         return Ok(vec![]);
     }

@@ -255,6 +255,62 @@ impl Evidence {
         Ok(())
     }
 
+    /// An identifier is a reusable operand. A captured source subtree
+    /// never becomes input to a different instruction.
+    pub fn publish(&mut self, producer: &str, key: &str, value: &str) -> Result<()> {
+        let operand = self.node(
+            "CodeIdentifier",
+            &[
+                ("reference", &format!("{producer}.{key}")),
+                ("value", value),
+            ],
+        );
+        self.link(self.step, "exports_identifier", operand)
+    }
+
+    /// Resolve a reference from earlier obligations on this file in the
+    /// current pass. Never take an initial binding as evidence in a recheck.
+    pub fn identifier_from(&mut self, reference: &str) -> Result<String> {
+        let relation = if self.initial_read.is_some() {
+            "rechecks"
+        } else {
+            "reads"
+        };
+        let key = self.symbols.intern("reference");
+        let wanted = Value::Str(self.symbols.intern(reference));
+        let mut previous = Vec::new();
+        let mut matches = Vec::new();
+        for (step, source, _) in self.program()? {
+            let [revision] = self.related(step, relation)[..] else {
+                return Err("missing earlier obligation".into());
+            };
+            if revision == self.step {
+                for (file, earlier) in previous {
+                    if file == source {
+                        for id in self.related(earlier, "exports_identifier") {
+                            if self.graph.node(id).attrs.get(&key) == Some(&wanted) {
+                                matches.push(id);
+                            }
+                        }
+                    }
+                }
+                break;
+            }
+            previous.push((source, revision));
+        }
+        let [id] = matches[..] else {
+            return Err(format!(
+                "need one earlier binding for {reference} in this file"
+            ));
+        };
+        self.link(self.step, "uses_identifier", id)?;
+        let value = self.symbols.intern("value");
+        let Some(Value::Str(name)) = self.graph.node(id).attrs.get(&value) else {
+            return Err("missing identifier".into());
+        };
+        Ok(self.symbols.resolve(*name).to_owned())
+    }
+
     /// A match on the text of an identifier alone never breaks ties. Keep
     /// both conflicting locations on the graph for a clarification request.
     pub fn one<'a>(

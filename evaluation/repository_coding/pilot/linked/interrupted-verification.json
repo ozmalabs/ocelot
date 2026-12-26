@@ -1,0 +1,49 @@
+{
+  "lessons": {
+    "index": {
+      "language": "python",
+      "before": "a, b, c, d, pending = {}, {}, {}, {}, set()",
+      "after": "a, b, c, d, pending = {}, {}, {}, {}, {}",
+      "vary": ["a", "b", "c", "d", "pending"]
+    },
+    "associate": {
+      "inputs": {"pending": "index.pending"},
+      "language": "python",
+      "before": "pending.add((owner, event.get('attempt_id')))",
+      "after": "pending[owner, event.get('attempt_id')] = event.get('candidate')",
+      "vary": ["owner", "event"]
+    },
+    "classify": {
+      "inputs": {"dispatched": "associate.pending"},
+      "language": "python",
+      "before": "job = inspect_job\nlabel = states[job['status'] if job else None]",
+      "after": "if dispatched[marker] != pin.get('candidate'):\n    label = 'verifier candidate mismatch; needs review'\nelse:\n    job = inspect_job\n    if job and job['status'] == 'running':\n        label = ('verifier claimed; start unconfirmed' if job.get('started_ms') is None\n                 else 'verifier started; result pending')\n    else:\n        label = states[job['status'] if job else None]",
+      "vary": ["job", "label"],
+      "carry": {"inspect_job": "call", "states": "dictionary"}
+    },
+    "prior": {
+      "inputs": {"phase": "classify.label"},
+      "language": "python",
+      "before": "rows.append(fields)",
+      "after": "rows.append(fields)\nif a.state == 'running' and pin is not None and state.work[a.work_id].revision_hash != intent.revision_hash:\n    rows[-1]['phase'] = 'prior revision: ' + phase",
+      "carry": {"fields": "dictionary"}
+    },
+    "retain": {
+      "inputs": {"parked": "index.d"},
+      "language": "python",
+      "before": "for item in history[:bound]:\n    render_row",
+      "after": "visible = history[:bound]\nif len(history) > bound and sum(row.state != 'running' for row in visible) > 1:\n    interrupted = next((row for row in history if row.outcome == 'failed'\n                        and (key, row.attempt_id) in parked), None)\n    if interrupted is not None and interrupted not in visible:\n        visible[-1] = interrupted\nfor item in visible:\n    render_row",
+      "vary": ["history", "bound", "item"],
+      "carry": {"render_row": "block"},
+      "exclude": ["for item in history:\n    show(item)"]
+    }
+  },
+  "steps": [
+    "In file declaring runner_activity and _admission_window.",
+    "Apply index in runner_activity.",
+    "Apply associate in runner_activity.",
+    "Apply classify in runner_activity.",
+    "Apply prior in runner_activity.",
+    "Apply retain in runner_activity."
+  ]
+}

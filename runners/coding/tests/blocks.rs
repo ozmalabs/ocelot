@@ -310,3 +310,107 @@ fn braced_body_is_transferred_verbatim_in_javascript_and_rust() {
         );
     }
 }
+
+fn record_then_emit() -> (String, String) {
+    let producer = teach(
+        "measure",
+        json!({
+            "language":"python",
+            "before":"row = fetch(key)",
+            "after":"row = fetch(key)\nsize = len(row)",
+            "vary":["row", "key"]
+        }),
+    );
+    let consumer = teach(
+        "emit",
+        json!({
+            "language":"python",
+            "before":"report()",
+            "after":"report(value, length)",
+            "inputs":{"value":"measure.row","length":"measure.size"}
+        }),
+    );
+    (producer, consumer)
+}
+
+#[test]
+fn follows_identifiers_across_steps_and_rechecks_the_producer() {
+    let (a, b) = record_then_emit();
+    let instructions = format!("{a}\n{b}\nApply measure in flush.\nApply emit in flush.");
+    for name in ["details", "snapshot", "live_data"] {
+        let before = format!("def flush(request):\n    {name} = fetch(request)\n    report()\n");
+        let after=format!("def flush(request):\n    {name} = fetch(request)\n    size = len({name})\n    report({name}, size)\n");
+        change("io.py", &before, &instructions, &after);
+        let graph = run("io.py", &before, &instructions).native_graph;
+        let edges = graph["edges"].as_array().unwrap();
+        let links: std::collections::BTreeSet<_> = edges
+            .iter()
+            .filter(|e| e["type"] == "uses_identifier")
+            .map(|e| e["tgt"].as_u64().unwrap())
+            .collect();
+        assert_eq!(links.len(), 4); // independent reads and rechecks for each name
+    }
+}
+
+#[test]
+fn input_must_exist_earlier_on_the_same_source_and_match_if_already_present() {
+    let (a, b) = record_then_emit();
+    let source = "def flush():\n    card = fetch(order)\n    report()\n";
+    let steps = format!("{a}\n{b}\nApply measure in flush.\nApply emit in flush.");
+    reject(
+        "a.py",
+        source,
+        &format!("{a}\n{b}\nApply emit in flush.\nApply measure in flush."),
+        "earlier binding",
+    );
+    reject(
+        "a.py",
+        source,
+        &steps.replace("measure.size", "measure.missing"),
+        "earlier binding",
+    );
+    reject(
+        "a.py",
+        source,
+        &steps.replace("Apply emit", "Apply measure in flush.\nApply emit"),
+        "earlier binding",
+    );
+    reject(
+        "a.py",
+        &source.replace("report()", "report(wrong, size)"),
+        &steps,
+        "conflicts",
+    );
+    let scoped =
+        format!("{a}\n{b}\nIn a.py\nApply measure in flush.\nIn b.py\nApply emit in flush.");
+    let result = propose(&Request {
+        instructions: scoped,
+        sources: ["a.py", "b.py"]
+            .into_iter()
+            .map(|p| Snapshot {
+                path: p.into(),
+                text: source.into(),
+            })
+            .collect(),
+    });
+    assert!(result.reason.unwrap().contains("earlier binding"));
+    assert!(result.patch.is_empty());
+}
+
+#[test]
+fn a_parameter_can_be_a_required_input_but_an_unrelated_signature_cannot() {
+    let invoke = teach(
+        "notify",
+        json!({"language":"javascript","before":"draw();",
+        "after":"draw(chosen);","inputs":{"chosen":"render.theme"}}),
+    );
+    let source = "function render() {\n  draw();\n}\n";
+    let use_lesson = format!("{invoke}\nApply notify in render.");
+    reject("ui.js", source, &use_lesson, "earlier binding");
+    change(
+        "ui.js",
+        source,
+        &format!("Add parameter theme to render.\n{use_lesson}"),
+        "function render(theme) {\n  draw(theme);\n}\n",
+    );
+}

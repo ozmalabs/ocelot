@@ -1,0 +1,20 @@
+{
+  "lessons": {
+    "warn": {
+      "language": "javascript",
+      "before": "stop(); drag = undefined; el('compare').value = workspace.comparison ?? '';",
+      "after": "const savedCount = (workspace.landmarks ?? []).length;\nconst skipped = (workspace.landmarks ?? []).filter(mark => mark.binding !== binding()).length;\nif (skipped) {\n  if (!confirm(skipped + ' of ' + savedCount + ' landmarks do not match this graph. Continuing will omit them from the next export. Continue?')) {\n    restoreNotice('Workspace unchanged. Load the original graph and retry the import.');\n    return;\n  }\n  restoreNotice('Keep the original file. Skipped landmarks will be missing from the next export.');\n}\nstop(); drag = undefined; el('compare').value = workspace.comparison ?? '';",
+      "vary": ["stop", "workspace"],
+      "exclude": ["stop(); drag = undefined; reset();"]
+    },
+    "status": {
+      "inputs": {"skipped": "warn.skipped"},
+      "language": "javascript",
+      "before": "draw(); message('Workspace restored.');",
+      "after": "draw(); message(skipped ? 'Workspace partially restored.' : 'Workspace restored.');",
+      "vary": ["draw", "message"],
+      "exclude": ["draw(); message('Preset restored.');"]
+    }
+  },
+  "steps": ["In file declaring restoreFile and binding.", "Adapt warn.", "Adapt status."]
+}

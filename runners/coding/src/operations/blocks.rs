@@ -25,6 +25,8 @@ struct Lesson {
     #[serde(default)]
     carry: BTreeMap<String, String>,
     #[serde(default)]
+    inputs: BTreeMap<String, String>,
+    #[serde(default)]
     also: Option<Pair>,
     #[serde(default)]
     exclude: Vec<String>,
@@ -170,6 +172,19 @@ fn validate(lesson: &mut Lesson, a: &Source<'_>, b: &Source<'_>) -> Result<()> {
             return Err(format!("use distinct slots, present on both sides: {key}"));
         }
     }
+    for (key, reference) in &lesson.inputs {
+        identifier(key)?;
+        let (producer, exported) = reference
+            .split_once('.')
+            .ok_or("expected a lesson.slot or function.parameter reference")?;
+        identifier(producer)?;
+        identifier(exported)?;
+        if !seen.insert(key) || !right.contains(key.as_str()) {
+            return Err(format!(
+                "use the input {key} in the output and keep it distinct from local slots"
+            ));
+        }
+    }
     if seen.len() > 16 || lesson.exclude.len() > 8 {
         return Err("at most 16 slots and 8 excluded examples".into());
     }
@@ -236,7 +251,9 @@ impl<'a> Pattern<'a> {
                     .filter(|p| p.kind() == kind && p.named_child_count() == 1)
                     .ok_or("a carried block needs a single identifier statement as its body")?,
                 Some(_) => n,
-                None if lesson.vary.iter().any(|v| v == key) => n,
+                None if lesson.vary.iter().any(|v| v == key) || lesson.inputs.contains_key(key) => {
+                    n
+                }
                 None => continue,
             };
             markers.insert(marker.start_byte(), (marker, key));
@@ -249,6 +266,15 @@ impl<'a> Pattern<'a> {
         })
     }
 
+    fn declarations(&self) -> BTreeSet<String> {
+        self.items
+            .iter()
+            .flat_map(|n| nodes(*n, "identifier"))
+            .filter(|n| binds(*n))
+            .map(|n| self.source.get(n).to_owned())
+            .collect()
+    }
+
     fn captures(
         &self,
         src: &Source<'_>,
@@ -258,7 +284,12 @@ impl<'a> Pattern<'a> {
         if candidates.len() != self.items.len() {
             return None;
         }
-        let mut bindings = Bindings::new();
+        let mut bindings: Bindings = self
+            .lesson
+            .inputs
+            .iter()
+            .map(|(key, name)| (key.to_owned(), if example { key } else { name }.to_owned()))
+            .collect();
         let mut pending: Vec<_> = self
             .items
             .iter()
@@ -393,16 +424,8 @@ impl Site<'_> {
         src.check_reachable(self.first)?;
         src.check_reachable(self.last)?;
         let owner = scope(self.first);
-        let names = |p: &Pattern<'_>| {
-            p.items
-                .iter()
-                .flat_map(|n| nodes(*n, "identifier"))
-                .filter(|n| binds(*n))
-                .map(|n| p.source.get(n).to_owned())
-                .collect::<BTreeSet<_>>()
-        };
-        let old = names(input);
-        for introduced in names(output).difference(&old) {
+        let old = input.declarations();
+        for introduced in output.declarations().difference(&old) {
             let name = self.values.get(introduced).unwrap_or(introduced);
             if nodes(owner, "identifier").any(|n| {
                 src.get(n) == name
@@ -506,6 +529,9 @@ pub(super) fn apply(
     let a = Source::parse(path, &old)?;
     let b = Source::parse(path, &new)?;
     validate(&mut lesson, &a, &b)?;
+    for reference in lesson.inputs.values_mut() {
+        *reference = graph.identifier_from(reference)?;
+    }
     let input = Pattern::new(&a, &lesson)?;
     let output = Pattern::new(&b, &lesson)?;
     if lang == Language::Python {
@@ -573,6 +599,21 @@ pub(super) fn apply(
     let operands = sites.iter().map(|site| &site.values).collect::<Vec<_>>();
     let serialized = serde_json::to_string(&operands).map_err(|e| e.to_string())?;
     graph.operands(&crate::sha(&serialized))?;
+    if let [site] = sites.as_slice() {
+        // A reference to a lesson with multiple sites has no unique producer.
+        // Export renamed operands and declarations, never a carried subtree.
+        let mut exported = output.declarations();
+        exported.extend(lesson.vary.iter().cloned());
+        exported.extend(lesson.inputs.keys().cloned());
+        for key in exported {
+            if !lesson.carry.contains_key(&key) {
+                let resolved = site.values.get(&key).unwrap_or(&key);
+                if identifier(resolved).is_ok() {
+                    graph.publish(name, &key, resolved)?;
+                }
+            }
+        }
+    }
     let mut edits = Vec::new();
     for site in sites {
         site.check(src, &input, &output)?;
