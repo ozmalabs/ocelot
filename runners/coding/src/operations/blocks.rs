@@ -14,12 +14,22 @@ struct Pair {
     after: String,
 }
 
+#[derive(Clone, Copy, Default, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "snake_case")]
+enum Scope {
+    #[default]
+    Any,
+    TopLevel,
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Lesson {
     language: String,
     before: String,
     after: String,
+    #[serde(default)]
+    scope: Scope,
     #[serde(default)]
     vary: Vec<String>,
     #[serde(default)]
@@ -444,6 +454,18 @@ impl<'a> Pattern<'a> {
 
 fn binds(n: Node<'_>) -> bool {
     n.parent().is_some_and(|p| match p.kind() {
+        // Python imports bind the alias, the first component of an
+        // unaliased import, or the imported member of a from statement.
+        // The package in 'from package import member' is not bound.
+        "aliased_import" => p.child_by_field_name("alias") == Some(n),
+        "dotted_name" => {
+            p.named_child(0) == Some(n)
+                && p.parent().is_some_and(|stmt| match stmt.kind() {
+                    "import_statement" => true,
+                    "import_from_statement" => stmt.child_by_field_name("module_name") != Some(p),
+                    _ => false,
+                })
+        }
         "assignment" | "named_expression" | "for_statement" => {
             p.child_by_field_name("left") == Some(n)
         }
@@ -457,6 +479,13 @@ fn binds(n: Node<'_>) -> bool {
         "parameters" | "formal_parameters" | "typed_parameter" | "default_parameter"
         | "parameter" => true,
         _ => false,
+    })
+}
+
+fn python_label(n: Node<'_>) -> bool {
+    n.parent().is_some_and(|p| {
+        (p.kind() == "keyword_argument" && p.child_by_field_name("name") == Some(n))
+            || (p.kind() == "attribute" && p.child_by_field_name("attribute") == Some(n))
     })
 }
 
@@ -478,7 +507,23 @@ impl Site<'_> {
         src.check_reachable(self.last)?;
         let owner = enclosing(self.first).unwrap_or_else(|| src.root());
         let old = input.declarations(Some(&self.values));
-        for introduced in output.declarations(Some(&self.values)).difference(&old) {
+        let new = output.declarations(Some(&self.values));
+        let outside = |n: Node<'_>| {
+            n.start_byte() < self.first.start_byte() || n.end_byte() > self.last.end_byte()
+        };
+        if src.language == Language::Python && input.lesson.scope == Scope::TopLevel {
+            for removed in old.difference(&new) {
+                let name = self.values.get(removed).unwrap_or(removed);
+                if nodes(owner, "identifier")
+                    .any(|n| outside(n) && src.get(n) == name && !python_label(n))
+                {
+                    return Err(format!(
+                        "removed binding {name} occurs outside the selected statements"
+                    ));
+                }
+            }
+        }
+        for introduced in new.difference(&old) {
             let name = self.values.get(introduced).unwrap_or(introduced);
             // A reference supplied by a producer outside this function
             // need not occur in its original source yet.
@@ -489,17 +534,8 @@ impl Site<'_> {
             if aliases_input
                 || nodes(owner, "identifier").any(|n| {
                     src.get(n) == name
-                        && !(src.language == Language::Python
-                            && n.parent().is_some_and(|p| {
-                                (p.kind() == "keyword_argument"
-                                    && p.child_by_field_name("name") == Some(n))
-                                    || (p.kind() == "attribute"
-                                        && p.child_by_field_name("attribute") == Some(n))
-                            }))
-                        && (!self.complete
-                            || binds(n)
-                                && (n.start_byte() < self.first.start_byte()
-                                    || n.end_byte() > self.last.end_byte()))
+                        && !(src.language == Language::Python && python_label(n))
+                        && (!self.complete || binds(n) && outside(n))
                 })
             {
                 return Err(format!(
@@ -514,9 +550,13 @@ impl Site<'_> {
 fn find<'s>(
     src: &'s Source<'_>,
     owner: Option<Node<'s>>,
+    scope: Scope,
     before: &Pattern<'_>,
     after: &Pattern<'_>,
 ) -> Result<Vec<Site<'s>>> {
+    if scope == Scope::TopLevel && owner.is_some() {
+        return Err("a top-level lesson cannot target a function".into());
+    }
     let body = if let Some(n) = owner {
         field(n, "body")?
     } else {
@@ -530,7 +570,14 @@ fn find<'s>(
     let mut sites = Vec::new();
     let mut budget = 100_000usize;
     let mut bytes = 4_194_304usize;
-    for parent in std::iter::once(body).chain(nodes(body, block).filter(|n| *n != body)) {
+    // Restrict the search before counting sites. A completed nested
+    // example is no evidence that the module itself has been updated.
+    let nested = (scope == Scope::Any)
+        .then(|| nodes(body, block))
+        .into_iter()
+        .flatten()
+        .filter(|n| *n != body);
+    for parent in std::iter::once(body).chain(nested) {
         let siblings = children(parent);
         for (pattern, complete) in [(after, true), (before, false)] {
             for group in siblings.windows(pattern.items.len()) {
@@ -691,7 +738,7 @@ pub(super) fn apply(
     for negative in &lesson.exclude {
         let text = snippet(negative, lang)?;
         let sample = Source::parse(path, &text)?;
-        if find(&sample, None, &input, &output)?
+        if find(&sample, None, lesson.scope, &input, &output)?
             .iter()
             .any(|s| !s.complete)
         {
@@ -702,6 +749,13 @@ pub(super) fn apply(
         "BlockRule",
         &[
             ("name", name),
+            (
+                "scope",
+                match lesson.scope {
+                    Scope::Any => "any",
+                    Scope::TopLevel => "top_level",
+                },
+            ),
             ("vary", &lesson.vary.join(",")),
             (
                 "carry",
@@ -725,7 +779,7 @@ pub(super) fn apply(
         )?),
         _ => None,
     };
-    let mut sites = find(src, owner, &input, &output)?;
+    let mut sites = find(src, owner, lesson.scope, &input, &output)?;
     if let Selection::Where(key, value) = selection {
         identifier(value)?;
         if !lesson.vary.iter().any(|v| v == key) {

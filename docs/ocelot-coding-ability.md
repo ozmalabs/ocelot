@@ -238,6 +238,15 @@ the captured name, including after a line moves.
   its exact content and indentation. Keep multiline strings out of
   `after` and paired demonstrations. The JSON file can be up to 64 KiB. Its compact
   instructions still need to fit in 16 KiB and 64 lines.
+* Use `"scope": "top_level"` for a file setup lesson. With `Adapt setup.`
+  or `Achieve setup.` the editor checks only direct children of the
+  source file, including when it checks the result and any exclusions.
+  The default `"any"` allows nested matches. A function-specific request
+  conflicts with a top-level lesson. For Python, the editor also checks
+  simple import bindings and refuses to drop a top-level binding whose
+  name still occurs outside the match. This check is conservative. A
+  local variable of the same name can cause a refusal. Dynamic lookups
+  and references in other files still need review.
 * Use `also` for consistent identifier renaming across two examples.
   Operators, literals and field names stay fixed. Alternatively, use
   `vary` to specify variable names and `carry` for a subtree that occurs
