@@ -8,10 +8,13 @@ a small arithmetic function to examples and modify a test workflow. A person
 still chooses the scope, translates the task into supported operations,
 runs the checks and decides whether to apply the patch.
 
-The closest practical comparison is a programmable refactoring tool with
-examples and a record of how it chose each edit. A repository agent has a
-harder job. Given a ticket, it must discover the relevant files, decide
-what to change, check the result and recover from failed attempts. In a
+The closest practical comparison is a programmable refactoring tool such
+as [ast-grep](https://ast-grep.github.io/guide/rewrite-code.html). Our
+[comparison on 61 files](#comparison-with-ast-grep) shows how much the
+precise rule matters. A repository agent such as
+[SWE-agent](https://swe-agent.com/latest/) tackles a different question.
+Given a ticket, can it discover the relevant files, decide what to
+change, check the result and recover from failed attempts? In a
 [second sample of 25 commits](../evaluation/reports/ocelot_coding_followup_20261226.json),
 the frozen editor proposed **no patch from a commit subject alone**. Eighteen
 subjects had a supported modified file and all needed clarification. Seven
@@ -68,6 +71,7 @@ during proposal.
 | Defer an optional test library | `Defer optional playwright.sync_api as pw.` |
 | Close a resource acquired in a private factory | `Close handles from sqlite3.connect after use.` |
 | Close resources opened directly in named contexts | `Close direct handles from sqlite3.connect after use.` |
+| Limit the change to single-resource statements | `Close standalone handles from sqlite3.connect after use.` |
 | Register an additional CI input | `Watch tools/check.py on push and pull_request.` |
 | Trigger and run the supplied pytest files | `Run supplied tests alongside tests/test_grid.py in CI.` |
 | Restrict a dependency in `requirements.txt` | `Limit capture to Linux.` |
@@ -110,6 +114,12 @@ still receives the result of `__enter__`. Use these only when the acquired
 object needs a separate `close()`. Check the resource contract and look
 for callers outside the file. An external caller expecting the old
 factory's raw return value would break.
+
+Use `standalone` when a file also contains compound `with` statements or
+calls wrapped in other context managers. It leaves these alone. The
+broader `direct` form asks for clarification when it encounters an
+unsupported combination. Both require a named binding and decline to
+overwrite an existing temporary or a shadowed `closing` import.
 
 ## Review, reuse and test
 
@@ -258,6 +268,44 @@ transactions and rollback, including a failed commit.
 The 616 calls belong to a single exercise. The observer was necessary
 to distinguish the fixture change even after all seven checks passed.
 
+### Comparison with ast-grep
+
+We asked each tool to wrap one specific kind of Python `with` statement
+and preserve every other statement. The [harness](../evaluation/repository_coding/rewrite.py)
+selected every tracked Python file matching the same text search at the
+five pinned tips. There were 31 SDK files, 23 Ozma files, four Ozagia
+files and three OzmaOS files. Studio had no hits. Sixty files contained
+158 eligible statements. One file had only a compound statement and had
+to stay unchanged. Five additional controls required no edit.
+
+Both tools received the same files with `closing` imported. The reference
+used CPython source offsets. The harness compared full files, compiled
+the outputs and compared syntax trees. It did not execute sibling code.
+
+| Tool and instruction | Exact files | Matching syntax | Controls unchanged |
+| --- | ---: | ---: | ---: |
+| ast-grep 0.51.4, one rewrite | 58/61 | 59/61 | 3/5 |
+| Ocelot at `5ac8206f`, direct | 58/61 | 58/61 | 5/5 |
+| ast-grep with guards added after inspection | 60/61 | 61/61 | 5/5 |
+| Ocelot after import handling improved, direct | 59/61 | 59/61 | 5/5 |
+| Ocelot after inspection, standalone | 61/61 | 61/61 | 5/5 |
+
+The [first comparison](../evaluation/reports/ocelot_coding_rewrite_20261226.json)
+exposed different risks. The plain rule dropped the second resource in
+two compound statements. Ocelot declined four files, including the one
+that should remain unchanged. It left 13 eligible statements untouched.
+The revised ast-grep rule excludes compound contexts and conflicting
+parameters. One multiline call changed layout. The
+[follow-up](../evaluation/reports/ocelot_coding_standalone_20261226.json)
+also gave Ocelot the original files without preparing the import. All
+61 syntax trees matched. Twenty-four files matched exactly and the
+remaining 37 differed only in the position of the import.
+
+Both approaches needed work on the observed cases. For one repeatable
+transformation a guarded rule is a strong baseline. This comparison
+measures one operation on preselected files. It gives no estimate of
+how often either tool could diagnose an unfamiliar issue.
+
 ### Function writing and synthesis
 
 The conversation path now checks the function before releasing it. A
@@ -348,6 +396,14 @@ out=$(mktemp -d)
 for trial in run office locate followup ci android lifetime; do
     python "evaluation/repository_coding/$trial.py" --report "$out/$trial.json" || break
 done
+```
+
+For the rewrite comparison, install ast-grep 0.51.4 on `PATH` or pass
+`--ast-grep /path/to/ast-grep`. Use `08ce17d7` for the first comparison
+and `d5e39e9e` for the refined one.
+
+```bash
+python evaluation/repository_coding/rewrite.py --report "$out/rewrite.json"
 ```
 
 For a paired run use the same synthesis script in two fresh processes,

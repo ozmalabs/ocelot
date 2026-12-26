@@ -39,6 +39,11 @@ a change did useful work.
   [database](../evaluation/repository_coding/lifetime.py) exercises record
   where the editor needed more instructions or another operation. Keep
   these results separate from the first 88 passing checks.
+- In the [comparison with ast-grep](ocelot-coding-ability.md#comparison-with-ast-grep)
+  the first editor matched 58 of 61 files exactly. The scoped instruction
+  and guarded ast-grep rule each matched all 61 expected syntax trees
+  after refinement. These are variants of one transformation. Freeze
+  the next comparison before choosing another task family.
 
 ## Continue from a clean checkout
 

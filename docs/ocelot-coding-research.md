@@ -128,6 +128,13 @@ exercises before discarding an edit.
 
 ## The next useful comparison
 
+Use [the ast-grep comparison](ocelot-coding-ability.md#comparison-with-ast-grep)
+as a baseline for repeated syntax changes. Ocelot first
+declined three files with eligible edits. A single ast-grep pattern
+discarded two bindings in compound contexts. After the scope and guards
+were made precise, both matched all 61 expected syntax trees. That result
+leaves the cost of devising the transformation open.
+
 Freeze the editor and write the task packet before reading a new solution.
 Use the same parent, public ticket, resource limit, allowed actions and
 private acceptance checks for a scripted baseline, Ocelot and a general

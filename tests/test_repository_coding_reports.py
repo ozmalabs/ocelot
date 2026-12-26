@@ -242,3 +242,45 @@ def test_factory_and_direct_closes_are_distinguished_by_their_callers():
             "production": {"opened": 611, "closed_once": 611 if has_factory else 0},
             "direct": {"opened": 5, "closed_once": 5 if has_direct else 0},
         }
+
+
+def test_frozen_and_refined_rewrites_use_identical_targets_and_keep_abstentions():
+    from evaluation.repository_coding import rewrite
+
+    first, later = report("rewrite"), report("standalone")
+    assert first["tips"] == later["tips"] == {
+        name: end for name, (_, end) in report("followup")["windows"].items()
+    }
+    assert first["ast_grep"] == later["ast_grep"]
+    assert first["instruction"] == later["instruction"] == rewrite.INSTRUCTION
+    assert later["standalone_instruction"] == rewrite.STANDALONE
+    for run in (first, later):
+        assert run["summary"] == rewrite.summary(run["cases"])
+        assert run["controls_summary"] == rewrite.summary(run["controls"])
+        assert run["summary"]["files"] == 61 and run["summary"]["sites"] == 158
+        assert len({(row["repo"], row["path"]) for row in run["cases"]}) == 61
+        assert sum(row["sites"] > 0 for row in run["cases"]) == 60
+        assert run["controls_summary"]["files"] == 5
+        for group in ("cases", "controls"):
+            for row in run[group]:
+                for method, outcome in row.items():
+                    if not isinstance(outcome, dict):
+                        continue
+                    key = "raw_target_sha256" if method == "raw_standalone" else "target_sha256"
+                    assert outcome["exact"] == (outcome["sha256"] == row[key])
+                    if outcome.get("response") == "needs_clarification":
+                        assert outcome["status"] == "unchanged" and outcome["reason"]
+    for group in ("cases", "controls"):
+        for old, new in zip(first[group], later[group], strict=True):
+            for key in ("path", "original_sha256", "input_sha256", "target_sha256", "sites",
+                        "ast_grep", "ast_grep_guarded"):
+                assert old[key] == new[key]
+            assert new["standalone"]["exact"] and new["raw_standalone"]["syntax_match"]
+            assert new["raw_standalone"]["exact"] or new["raw_standalone"]["import_position_only"]
+    assert first["summary"]["ocelot"]["exact"] == 58
+    assert later["summary"]["ocelot"]["exact"] == 59
+    assert later["summary"]["ast_grep_guarded"]["syntax_match"] == 61
+    assert later["summary"]["ast_grep_guarded"]["exact"] == 60
+    assert later["summary"]["raw_standalone"]["exact"] == 24
+    assert first["controls_summary"]["ast_grep"]["exact"] == 3
+    assert later["controls_summary"]["ast_grep_guarded"]["exact"] == 5
