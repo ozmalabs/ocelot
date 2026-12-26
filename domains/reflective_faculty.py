@@ -10127,6 +10127,11 @@ def reflect(meta_target: str, meta_arg: Optional[str], substrate) -> dict[str, A
     rides the elevator for a world question. SEQUENCES the held faculty; adds no
     reflective reasoning. An unknown meta-target returns an honest unwired dict."""
     fn = _DISPATCH.get(meta_target)
+    if fn is None and meta_target == "code_capabilities":
+        # A conversation may handle code requests without preloading the
+        # curriculum. Resolve its read-only self-account on explicit inquiry.
+        from domains.code_curriculum import run_code_capabilities
+        fn = run_code_capabilities
     if fn is None:
         return {"unwired": (f"meta_target {meta_target!r} has no reflective faculty "
                             f"wired (the routing target exists, the faculty is "

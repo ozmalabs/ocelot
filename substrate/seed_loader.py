@@ -230,15 +230,20 @@ def load_manifest_file(path: pathlib.Path | str) -> dict:
     return normalize_declarative(json.loads(pathlib.Path(path).read_text()))
 
 
-def manifest_for(seed_id: str) -> dict:
-    """Read the captured manifest for `seed_id` from the default
-    seeds/ directory (normalised to the loadable form)."""
+def raw_manifest_for(seed_id: str) -> dict:
+    """Read original declarations, preserving concepts and their definitions."""
     try:
         from evaluation.p0a.legacy_io_guard import deny_direct_io
         deny_direct_io("seed.arbitrary_load")
     except ImportError:
         pass
-    return load_manifest_file(SEED_DIR / f"{seed_id}.json")
+    return json.loads((SEED_DIR / f"{seed_id}.json").read_bytes())
+
+
+def manifest_for(seed_id: str) -> dict:
+    """Read the captured manifest for `seed_id` from the default
+    seeds/ directory (normalised to the loadable form)."""
+    return normalize_declarative(raw_manifest_for(seed_id))
 
 
 def quiesce_stale_construction_rules(substrate, rules: list[dict]) -> list[str]:

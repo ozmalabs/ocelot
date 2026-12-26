@@ -1,0 +1,124 @@
+"""Shared installation bookkeeping for the native and encyclopedic loaders.
+
+The source fingerprint identifies the requested data. A graph edge ties the
+receipt to its agent. Neither a catalogue entry nor a bare SeedSummary proves
+that the native loader accepted any content.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+
+from substrate_rs import NodeID
+
+
+def fingerprint(manifest: dict, *, local_subset=None) -> str:
+    """Bind the installed data while allowing a lexical source to grow."""
+    if local_subset is not None:
+        keys = {str(key) for key in local_subset}
+        manifest = dict(manifest, nodes=[
+            n for n in manifest.get("nodes", ()) if str(n["local_id"]) in keys])
+    encoded = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def check_native_install(manifest: dict, summary: dict) -> None:
+    """The native loader returns partial success for malformed declarations."""
+    issues = []
+    for kind in ("nodes", "edges", "productions", "rules", "reflexes"):
+        items = manifest.get(kind, [])
+        if not isinstance(items, list):
+            issues.append(f"{kind} must be an array")
+            continue
+        count = len(items)
+        if kind == "productions":
+            count = sum(len(item["productions"]) if isinstance(item, dict)
+                        and isinstance(item.get("productions"), list) else 1
+                        for item in items)
+        actual = summary.get(kind, 0)
+        if actual != count:
+            issues.append(f"{kind} accepted {actual}/{count}")
+        for error in summary.get(f"{kind}_skipped", ()):
+            issues.append(str(error))
+    if len(summary.get("local_node_ids", {})) != summary.get("nodes", 0):
+        issues.append("duplicate local node IDs")
+    if issues:
+        raise ValueError(", ".join(issues))
+
+
+def agent_installs(s, agent) -> dict:
+    """Return the most complete record per ID, scoped to one agent."""
+    records = {}
+    for node in s._inner.neighbours(agent, "has_seed_install"):
+        data = s.node(node)
+        attrs = data["attrs"]
+        if data["type"] not in ("Seed", "SeedSummary") or not attrs.get("manifest_digest"):
+            continue
+        sid = attrs.get("seed_id") or attrs.get("id")
+        if sid and (sid not in records or data["type"] == "SeedSummary"):
+            records[sid] = node
+    return records
+
+
+def record_install(s, agent, node, *, version, digest, result, mode):
+    """Bind successful native installation to the persisted graph."""
+    inner = s._inner
+    inner.set_attr(node, "version", str(version or ""))
+    inner.set_attr(node, "manifest_digest", digest)
+    inner.set_attr(node, "install_mode", mode)
+    inner.set_attr(node, "installed_nodes", json.dumps(
+        result.get("local_node_ids", {}), separators=(",", ":")))
+    if node not in inner.neighbours(agent, "has_seed_install"):
+        inner.add_edge_unchecked(agent, "has_seed_install", node)
+
+
+def verify_install(s, node, sid, digest, native, rule_names):
+    """Refuse stale data or missing native content instead of overlaying it."""
+    attrs = s.node(node)["attrs"]
+    if attrs.get("manifest_digest") != digest:
+        raise ValueError(f"seed conflict for {sid!r}: installed manifest differs")
+    ids = json.loads(attrs["installed_nodes"])
+    for declaration in native.get("nodes", ()):
+        global_id = ids.get(str(declaration.get("local_id")))
+        if global_id is None or not s.has_node(NodeID(global_id)) or (
+                s.node(NodeID(global_id))["type"] != declaration.get("type")):
+            raise ValueError(f"incomplete installed nodes for {sid!r}")
+    for rule in native.get("rules", ()):
+        if rule.get("name") and rule["name"] not in rule_names:
+            raise ValueError(f"missing installed rule for {sid!r}: {rule['name']}")
+    return {"local_node_ids": ids}
+
+
+def incremental_native_manifest(s, native, previous_ids):
+    """Add only new content from a reopened selective provider.
+
+    Retained scaffold endpoints already have a local-to-native mapping. Turn
+    these into the loader's typed references only if the match is unique.
+    """
+    incoming = {str(n["local_id"]): n for n in native.get("nodes", ())}
+    fresh = {k: n for k, n in incoming.items() if k not in previous_ids}
+    edges = []
+    for edge in native.get("edges", ()):
+        if not any(str(edge[end].get("local")) in fresh for end in ("src", "tgt")):
+            continue
+        edge = dict(edge)
+        for end in ("src", "tgt"):
+            local = str(edge[end].get("local"))
+            if local not in previous_ids:
+                continue
+            existing = NodeID(previous_ids[local])
+            data = s.node(existing)
+            for attr in ("name", "id"):
+                value = data["attrs"].get(attr)
+                if not isinstance(value, str):
+                    continue
+                matches = [n for n in s.nodes(data["type"])
+                           if s.node(n)["attrs"].get(attr) == value]
+                if matches == [existing]:
+                    edge[end] = {"type": data["type"], attr: value}
+                    break
+            else:
+                raise ValueError(f"cannot uniquely reopen local endpoint {local}")
+        edges.append(edge)
+    return dict(native, nodes=list(fresh.values()), edges=edges,
+                rules=[], reflexes=[], productions=[])

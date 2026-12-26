@@ -23,6 +23,10 @@ import sys
 import tempfile
 
 from substrate.seed_loader import SEED_DIR, engine_rules_only
+from substrate.seed_installation import (
+    agent_installs, check_native_install, fingerprint, incremental_native_manifest,
+    record_install, verify_install,
+)
 
 _CONVERSATION_INCREMENTAL_LOAD_TOKEN = object()
 
@@ -37,7 +41,7 @@ _INCREMENTAL_SEED_INDEX_FIELDS = (
     "depends_on", "group_keys", "content_keys", "named_content_refs",
     "content_connections", "content_dependencies",
     "content_load_dependencies", "missing_content_references",
-    "missing_dependencies", "selective_content_keys",
+    "missing_dependencies", "selective_content_keys", "manifest_error",
 )
 
 
@@ -184,14 +188,27 @@ def _build_seed_index(seed_dir: str) -> tuple[dict, dict[str, str]]:
             else:
                 providers_by_attr[key[1:]].discard(sid)
     for path in _seed_manifest_paths(seed_dir):
+        issue = None
         try:
             with open(path, encoding="utf-8") as stream:
                 manifest = json.load(stream)
-        except Exception:
-            continue
-        if not isinstance(manifest, dict):
-            continue
-        sid = manifest.get("id") or os.path.basename(path)[:-5]
+            if not isinstance(manifest, dict):
+                raise ValueError("seed manifest must be an object")
+            sid = manifest.get("id") or os.path.basename(path)[:-5]
+            if not isinstance(sid, str):
+                raise ValueError("seed id must be a string")
+            deps = manifest.get("depends_on", [])
+            if not isinstance(deps, list) or not all(isinstance(d, str) for d in deps):
+                raise ValueError("depends_on must be an array of seed ids")
+            for field in ("nodes", "edges", "productions", "rules", "reflexes"):
+                if not isinstance(manifest.get(field, []), list):
+                    raise ValueError(f"{field} must be an array")
+        except (OSError, ValueError) as exc:
+            # Keep invalid files visible to the boot report. Selected closures
+            # containing one are rejected before any graph mutation.
+            issue = f"{type(exc).__name__}: {exc}"
+            sid = os.path.basename(path)[:-5]
+            manifest = {"id": sid}
         rule_names = {
             str(rule["name"])
             for rule in manifest.get("rules", ())
@@ -414,6 +431,8 @@ def _build_seed_index(seed_dir: str) -> tuple[dict, dict[str, str]]:
             "inventory_name_relations": inventory_name_relations,
             "rule_names": sorted(rule_names),
         }
+        if issue:
+            index[sid]["manifest_error"] = issue
         paths[sid] = os.path.realpath(path)
         references_by_seed[sid] = references
         name_references_by_seed[sid] = name_references
@@ -467,7 +486,7 @@ def _build_seed_index(seed_dir: str) -> tuple[dict, dict[str, str]]:
     for meta in index.values():
         meta["missing_dependencies"] = sorted({
             dependency for dependency in meta["depends_on"]
-            if dependency not in index
+            if dependency != "core" and dependency not in index
         })
     inventory_areas = {
         area for meta in index.values()
@@ -515,7 +534,7 @@ def _build_seed_index(seed_dir: str) -> tuple[dict, dict[str, str]]:
 
 # Bump this when _build_seed_index's output semantics change; source bytes and
 # this schema jointly define the persistent derived-cache validity boundary.
-_SEED_INDEX_CACHE_SCHEMA = "ocelot-seed-connectivity-index.v11"
+_SEED_INDEX_CACHE_SCHEMA = "ocelot-seed-connectivity-index.v12"
 
 
 def _seed_index_cache_path(seed_dir: str) -> str:
@@ -759,7 +778,7 @@ def _select_seed_ids(
     only inside the explicitly named seed; it does not expand same-name global
     providers.
     """
-    requested = set(seed_ids)
+    requested = set(seed_ids) - {"core"}
     full_requested = set(requested)
     scoped_refs_by_seed: dict[str, set[tuple[str, str]]] = {}
     missing_scoped_content_refs = []
@@ -931,6 +950,10 @@ def _select_seed_ids(
             missing_scoped_content_refs,
             key=lambda row: json.dumps(row, sort_keys=True, default=str),
         )
+    invalid = [(sid, seeds[sid]["manifest_error"]) for sid in order
+               if seeds[sid].get("manifest_error")]
+    if invalid:
+        unresolved["invalid_manifests"] = invalid
     return order, unresolved
 
 
@@ -1422,15 +1445,17 @@ def _frozen_seed_policy():
         return None, f"{type(exc).__name__}: {exc}"
 
 
-def _mint_seed_summary(agent, sid: str, d: dict, *, frozen) -> object:
+def _mint_seed_summary(agent, sid: str, d: dict, *, frozen, summaries=None):
     """Create or tighten provenance, including on a pre-closure checkpoint."""
     protected = frozen is None or sid in frozen
-    for node in agent.s.nodes(_SEED_SUMMARY_TYPE):
-        attrs = agent.s.node(node)["attrs"]
-        if attrs.get("seed_id") == sid:
-            if protected and attrs.get("skippable") != 0:
-                agent.inner.set_attr(node, "skippable", 0.0)
-            return node
+    if summaries is None:
+        summaries = {agent.s.node(n)["attrs"].get("seed_id"): n
+                     for n in agent.s.nodes(_SEED_SUMMARY_TYPE)}
+    if sid in summaries:
+        node = summaries[sid]
+        if protected and agent.s.node(node)["attrs"].get("skippable") != 0:
+            agent.inner.set_attr(node, "skippable", 0.0)
+        return node
     return agent.s.add_node(_SEED_SUMMARY_TYPE, {
         "seed_id": sid,
         "keywords_text": _seed_keywords_text(sid, d),
@@ -1642,6 +1667,8 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
         or content_candidates is not None or scoped_content_refs is not None
     )
     selection = None
+    invalid = {sid: meta["manifest_error"] for sid, meta in seed_index.items()
+               if meta.get("manifest_error")}
     if selection_requested:
         order, unresolved = _select_seed_ids(
             seed_index,
@@ -1705,6 +1732,12 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
         provider_content_keys = {}
         rep = {"total": len(seed_index), "loaded": 0, "concepts": 0, "microtheories": 0,
                "failed": [], "rules_skipped": [], "order": order, "refused_skips": refused_skips}
+        rep["unresolved_dependencies"] = [
+            (sid, dep) for sid, meta in seed_index.items()
+            for dep in meta.get("missing_dependencies", ())]
+        rep["unresolved_content_references"] = [
+            (sid, ref) for sid, meta in seed_index.items()
+            for ref in meta.get("missing_content_references", ())]
         del seed_index
     if closure_error:
         rep["frozen_closure_error"] = closure_error
@@ -1752,14 +1785,24 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
         except Exception:
             pass
 
+    installed = agent_installs(agent.s, agent.agent)
+    summaries = {agent.s.node(n)["attrs"].get("seed_id"): n
+                 for n in agent.s.nodes(_SEED_SUMMARY_TYPE)}
+    current_rules = None
+    rep["reused_seed_ids"] = []
     for sid in order:
         if sid in skip or sid in preloaded_seed_ids:
+            continue
+        if sid in invalid:
+            rep["failed"].append(f"{sid}:{invalid[sid]}")
+            _record_boot_anomaly(agent, boot_cycle, sid, "failed", invalid[sid])
             continue
         try:
             with open(seed_paths[sid], encoding="utf-8") as stream:
                 d = json.load(stream)
             if not isinstance(d, dict) or d.get("self_load_only"):
-                continue
+                raise ValueError("seed declaration changed after indexing")
+            source_manifest = dict(d)
             scoped_refs = requested_scoped_content_refs.get(sid)
             if (d.pop("selective_content_keys", False)
                     and (requested_content_keys or scoped_refs)):
@@ -1920,25 +1963,48 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
             )
             continue
         d_engine = engine_rules_only(d)
-        primary_error = None
+        prior = installed.get(sid)
+        previous_mode = None
+        previous_ids = {}
+        mode = "slice" if sid in rep.get("content_slices", {}) else "full"
         load_summary = {}
         try:
-            load_summary = agent.inner.load_seed_manifest(d_engine, agent.agent)
-        except Exception as e1:
-            primary_error = f"{type(e1).__name__}: {e1}"
-            # Fall back without rules if the manifest still has incompatible schema.
-            d2 = {k: v for k, v in d_engine.items() if k != "rules"}
-            try:
-                load_summary = agent.inner.load_seed_manifest(d2, agent.agent)
-                rep["rules_skipped"].append(sid)
-                _record_boot_anomaly(agent, boot_cycle, sid, "rules_skipped", primary_error)
-            except Exception as e2:  # record, never abort the boot
-                rep["failed"].append(f"{sid}:{type(e2).__name__}:{e2}")
-                _record_boot_anomaly(
-                    agent, boot_cycle, sid, "failed",
-                    f"{type(e2).__name__}: {e2}",
-                )
-                continue
+            digest = fingerprint(source_manifest)
+            if prior is not None:
+                attrs = agent.s.node(prior)["attrs"]
+                previous_mode = attrs["install_mode"]
+                if current_rules is None:
+                    current_rules = {row[0] for row in agent.inner.rule_costs()}
+                check = d_engine
+                if previous_mode == "slice":
+                    previous_ids = json.loads(attrs["installed_nodes"])
+                    digest = fingerprint(source_manifest, local_subset=previous_ids)
+                    check = dict(d_engine, nodes=[
+                        n for n in d_engine.get("nodes", ())
+                        if str(n.get("local_id")) in previous_ids])
+                load_summary = verify_install(
+                    agent.s, prior, sid, digest, check, current_rules)
+            if previous_mode == "slice":
+                d_engine = incremental_native_manifest(agent.s, d_engine, previous_ids)
+            if previous_mode not in ("native", "full"):
+                # The native loader can accept only part of a manifest. A
+                # retry without rules would insert the same nodes a second time.
+                load_summary = agent.inner.load_seed_manifest(d_engine, agent.agent)
+                check_native_install(d_engine, load_summary)
+                if previous_ids:
+                    load_summary["local_node_ids"] = {
+                        **previous_ids, **load_summary["local_node_ids"]}
+            else:
+                rep["reused_seed_ids"].append(sid)
+        except Exception as exc:
+            detail = f"{type(exc).__name__}: {exc}"
+            rep["failed"].append(f"{sid}:{detail}")
+            for kind in ("rules_skipped", "reflexes_skipped"):
+                if load_summary.get(kind):
+                    rep.setdefault(kind, []).append(sid)
+            _record_boot_anomaly(agent, boot_cycle, sid, "failed", detail)
+            continue
+        failures_before = len(rep["failed"])
         if (int(load_summary.get("rules", 0) or 0) > 0
                 or any(isinstance(node, dict)
                        and node.get("type") in {"Rule", "Program"}
@@ -1966,6 +2032,13 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                         "type": str(node["type"]),
                         "name": str(attrs["name"]),
                     }
+        if previous_mode == "full":
+            _mint_seed_summary(agent, sid, d, frozen=frozen, summaries=summaries)
+            rep["loaded"] += 1
+            rep.setdefault("loaded_seed_ids", []).append(sid)
+            rep.setdefault("loaded_content_keys_by_seed", {})[sid] = sorted(
+                provider_content_keys.get(sid, ()))
+            continue
         # Materialise a singular {microtheory: {...}} header as a Microtheory
         # node carrying ALL its scalar attrs. The native load_seed_manifest only
         # handles nodes/edges, so without this the Mt header is silently dropped
@@ -2101,7 +2174,14 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
             if isinstance(rel, dict) and rel.get("src") and rel.get("edge") and rel.get("tgt"):
                 pending_relations.append((sid, rel["src"], rel["edge"], rel["tgt"]))
 
-        _mint_seed_summary(agent, sid, d, frozen=frozen)
+        if len(rep["failed"]) != failures_before:
+            continue
+        summary = _mint_seed_summary(agent, sid, d, frozen=frozen, summaries=summaries)
+        if previous_mode == "slice" or mode == "slice":
+            digest = fingerprint(source_manifest, local_subset=(
+                load_summary["local_node_ids"] if mode == "slice" else None))
+        record_install(agent.s, agent.agent, summary, version=d.get("version"),
+                       digest=digest, result=load_summary, mode=mode)
         capkeys_added = _backfill_seed_capkeys(agent, sid, d)
         if capkeys_added:
             rep["capkeys"] = rep.get("capkeys", 0) + capkeys_added
@@ -2204,20 +2284,19 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
     # the dependency pre-pass and can pull large corpus stacks (e.g. Parquet
     # readers) into a conversation-only process. Register each reader only when
     # its supporting seeds are present in the resolved closure.
-    selected_ids = set(order)
+    selected_ids = set(rep.get("loaded_seed_ids", ()))
     code_capability_seeds = {
-        "code_authoring_targets", "code_write_constructions",
-        "code_write_gap", "code_write_request_cues", "program_synthesis",
-        "programming_languages", "programs", "program_properties",
+        "code_authoring_targets", "program_synthesis", "programming_languages",
+        "programs", "program_properties",
     }
-    if not selection_requested or selected_ids.intersection(code_capability_seeds):
+    if selected_ids.intersection(code_capability_seeds):
         try:
             from domains import code_curriculum as _cc
             _cc.ensure_code_capabilities_dispatch()
         except Exception as e:
             rep["code_curriculum_dispatch_failed"] = f"{type(e).__name__}: {e}"
 
-    if not selection_requested or "curriculum_study" in selected_ids:
+    if "curriculum_study" in selected_ids:
         try:
             from domains import curriculum_study as _csw
             _csw.ensure_roadmap_dispatch()

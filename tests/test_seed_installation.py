@@ -1,0 +1,180 @@
+"""Conformance between native installs, profile selections and saved graphs."""
+from collections import Counter
+import json
+
+import pytest
+
+from domains import seed_registry as _registrations  # noqa: F401
+from substrate import seed_loader
+from substrate.boot_all import load_all_seeds
+from substrate.boot_core import (
+    CORE_SEEDS, installed_seeds, load_seeds_into, register_seed_concepts,
+)
+from substrate.seed_installation import agent_installs
+from substrate.seeds import REGISTRY
+from substrate.world_adapter import WorldAdapter
+
+
+@pytest.fixture
+def empty():
+    world = WorldAdapter(seeds=())
+    yield world
+    world.close()
+
+
+def write_seed(root, sid, **fields):
+    (root / f"{sid}.json").write_text(json.dumps({"id": sid, **fields}))
+
+
+def rules(world):
+    return Counter(r["name"] for r in world.inner.export_rules())
+
+
+def test_every_registered_manifest_has_current_version_and_reachable_dependencies():
+    for sid in REGISTRY.known():
+        registration = REGISTRY.get(sid)
+        closure = [item.id for item in REGISTRY.resolve([sid])]
+        assert closure[-1] == sid and len(closure) == len(set(closure))
+        if sid == "curiosity_agent":
+            assert registration.installer is None
+            continue
+        data = seed_loader.raw_manifest_for(sid)
+        assert registration.version == data["version"], sid
+        assert set(registration.depends_on) == set(data.get("depends_on", ())) - {"core"}, sid
+
+
+def test_cold_boot_and_restore_reuse_core_and_dependency_records(tmp_path):
+    world = WorldAdapter()
+    path = tmp_path / "world.json"
+    try:
+        installed = installed_seeds(world.s)
+        assert set(installed) == set(CORE_SEEDS)
+        assert "dual_process_core" not in installed
+        assert world.s.node(installed["memory_core"])["attrs"]["version"] == "1.2.0"
+        before = (world.s.node_count(), world.s.edge_count(), rules(world))
+        assert load_seeds_into(world.s, world.agent, CORE_SEEDS) == installed
+        assert (world.s.node_count(), world.s.edge_count(), rules(world)) == before
+        world.save(path)
+    finally:
+        world.close()
+    restored = WorldAdapter.load(path)
+    try:
+        state = (restored.s.node_count(), restored.s.edge_count(), rules(restored))
+        assert load_seeds_into(restored.s, restored.agent, ["decision_core"]) == installed
+        assert (restored.s.node_count(), restored.s.edge_count(), rules(restored)) == state
+        assert state[2]["create_goal_from_request"] == 1
+    finally:
+        restored.close()
+
+
+def test_registry_bundle_and_builtin_dependency_resolve_once(empty):
+    result = load_seeds_into(empty.s, empty.agent, ["curiosity_agent", "core"])
+    assert "core" not in result
+    assert set(REGISTRY.get("curiosity_agent").depends_on) <= set(result)
+    assert len(empty.inner.neighbours(result["curiosity_agent"], "depends_on")) == len(
+        REGISTRY.get("curiosity_agent").depends_on)
+    assert load_seeds_into(empty.s, empty.agent, ["curiosity_agent"]) == result
+
+
+def test_bare_summary_cannot_replace_a_frozen_native_install(empty):
+    empty.s.add_node("SeedSummary", {"seed_id": "decision_core", "skippable": 1.0})
+    assert installed_seeds(empty.s) == {}
+    first = load_all_seeds(empty, seed_ids=["decision_core"], skip=["decision_core"])
+    assert first["refused_skips"] == ["decision_core"]
+    assert first["reused_seed_ids"] == []
+    assert first["failed"] == []
+    assert rules(empty)["create_goal_from_request"] == 1
+    receipt, = empty.s.nodes("SeedSummary")
+    assert empty.s.node(receipt)["attrs"]["skippable"] == 0
+    assert agent_installs(empty.s, empty.agent)["decision_core"] == receipt
+    second = load_all_seeds(empty, seed_ids=["decision_core"])
+    assert second["reused_seed_ids"] == ["decision_core"]
+    load_seeds_into(empty.s, empty.agent, ["decision_core"])
+    assert rules(empty)["create_goal_from_request"] == 1
+
+
+def test_native_then_bulk_retains_local_identity_and_refuses_changed_source(empty, tmp_path, monkeypatch):
+    monkeypatch.setattr(seed_loader, "SEED_DIR", tmp_path)
+    node = {"local_id": 1, "type": "Item", "attrs": {"name": "first"}}
+    write_seed(tmp_path, "m", depends_on=["core"], version="1", nodes=[node])
+    load_seeds_into(empty.s, empty.agent, ["m"])
+    original, = empty.s.nodes("Item")
+    for _ in range(2):
+        result = load_all_seeds(empty, tmp_path, seed_ids=["m"], track_content_node_provenance=True)
+        assert result["failed"] == []
+        assert result["reused_seed_ids"] == ["m"]
+        assert result["content_node_provenance"][original.value]["name"] == "first"
+        assert empty.s.nodes("Item") == [original]
+    node["attrs"]["name"] = "changed-without-version-bump"
+    write_seed(tmp_path, "m", depends_on=["core"], version="1", nodes=[node])
+    with pytest.raises(ValueError, match="seed conflict"):
+        load_seeds_into(empty.s, empty.agent, ["m"])
+    result = load_all_seeds(empty, tmp_path)
+    assert result["loaded"] == 0 and "seed conflict" in result["failed"][0]
+    assert empty.s.nodes("Item") == [original]
+
+
+@pytest.mark.parametrize("field,item", [
+    ("rules", {"name": "broken", "match": "invalid"}),
+    ("productions", {"subject_type": "A", "edge_type": "x", "object_type": "B"}),
+    ("reflexes", {"name": "has-no-stimulus"}),
+])
+def test_partial_native_install_is_an_anomaly_not_an_installed_seed(
+        empty, tmp_path, monkeypatch, field, item):
+    monkeypatch.setattr(seed_loader, "SEED_DIR", tmp_path)
+    write_seed(tmp_path, "incomplete", **{field: [item]})
+    result = load_all_seeds(empty, tmp_path)
+    assert result["loaded"] == 0
+    assert f"{field} accepted 0/1" in result["failed"][0]
+    assert not installed_seeds(empty.s) and not empty.s.nodes("SeedSummary")
+    anomaly, = empty.s.nodes("BootSeedAnomaly")
+    assert empty.s.node(anomaly)["attrs"]["seed_id"] == "incomplete"
+    with pytest.raises(ValueError, match=field):
+        load_seeds_into(empty.s, empty.agent, ["incomplete"])
+
+
+def test_invalid_file_is_visible_and_selected_rejection_precedes_mutation(empty, tmp_path):
+    (tmp_path / "broken.json").write_text("{")
+    write_seed(tmp_path, "good", depends_on=["core"])
+    before = (empty.s.node_count(), empty.s.edge_count())
+    selected = load_all_seeds(empty, tmp_path, seed_ids=["broken", "good"])
+    assert selected["status"] == "selection_incomplete"
+    assert selected["selection"]["unresolved"]["invalid_manifests"][0][0] == "broken"
+    assert (empty.s.node_count(), empty.s.edge_count()) == before
+    report = load_all_seeds(empty, tmp_path)
+    assert report["loaded_seed_ids"] == ["good"]
+    assert report["failed"][0].startswith("broken:JSONDecodeError")
+
+
+def test_selective_loading_preserves_scaffold_and_cannot_mask_a_changed_entry(empty, tmp_path):
+    nodes = [
+        {"local_id": 0, "type": "Microtheory", "attrs": {"name": "vocabulary"}},
+        {"local_id": 1, "type": "Concept", "attrs": {"name": "a"}},
+        {"local_id": 2, "type": "Concept", "attrs": {"name": "b"}},
+    ]
+    edges = [{"src": {"local": 0}, "type": "has_concept", "tgt": {"local": i}}
+             for i in (1, 2)]
+    write_seed(tmp_path, "words", selective_content_keys=True, nodes=nodes, edges=edges)
+    for name in ("a", "b", "a"):
+        result = load_all_seeds(empty, tmp_path, content_keys=[name])
+        assert result["failed"] == []
+        assert "words" not in installed_seeds(empty.s)
+    scaffold, = empty.s.nodes("Microtheory")
+    assert len(empty.s.nodes("Concept")) == 2
+    assert set(empty.inner.neighbours(scaffold, "has_concept")) == set(empty.s.nodes("Concept"))
+    nodes[1]["attrs"]["name"] = "different"
+    write_seed(tmp_path, "words", selective_content_keys=True, nodes=nodes, edges=edges)
+    report = load_all_seeds(empty, tmp_path, content_keys=["different"])
+    assert "seed conflict" in report["failed"][0]
+
+
+def test_grounded_concept_uses_the_original_term_and_holds(empty, tmp_path, monkeypatch):
+    monkeypatch.setattr(seed_loader, "SEED_DIR", tmp_path)
+    write_seed(tmp_path, "definitions", concepts=[
+        {"name": "truth", "definition": {"type": "Lit", "value": True}},
+        {"name": "description", "definition": "prose only"},
+    ])
+    assert register_seed_concepts(empty, "definitions") == ["truth"]
+    assert empty.inner.evaluate(
+        {"type": "Holds", "concept": "truth", "node": {"type": "Var", "name": "x"}},
+        {"x": empty.agent}) is True

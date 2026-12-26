@@ -1,6 +1,7 @@
 {
   "id": "conversation_deliberation_phase4a",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "depends_on": ["conversation_discourse_state"],
   "description": "Phase 4A bounded deliberation audit: native scoring and Argmax collapse over an explicit grounded candidate ledger. Unsupported candidates and outcompeted candidates are traced as rejected; an empty eligible set becomes no_candidate. The adapter only materializes evidence-bearing candidates.",
   "productions": [],
   "rules": [
