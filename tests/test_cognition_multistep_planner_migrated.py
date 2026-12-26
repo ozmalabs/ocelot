@@ -945,6 +945,8 @@ def _weighted_planner_sink_case(profile_id, weights, *,
         assert emitted["status"] == "emitted"
         assert adapter.s.node(authorization)["attrs"]["status"] == "consumed"
         receipt_id = emitted["sink_receipt_id"]
+        assert receipt_id == (f"reflex-sink:{attrs['action_key']}:"
+                              f"{attrs['request_id']}:{attrs['source_epoch']:g}")
         profiles = adapter.inner.neighbours(action, "has_action_profile_observation")
         assert len(profiles) == 1
         profile_attrs = adapter.s.node(profiles[0])["attrs"]

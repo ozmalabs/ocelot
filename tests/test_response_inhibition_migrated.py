@@ -4,6 +4,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 
+import pytest
+
 from substrate_rs import _native
 from scripts.gen_response_inhibition_seed import OUT, build_seed
 from substrate.dsl import Lit
@@ -327,6 +329,69 @@ def test_world_action_sink_consumes_once_and_records_receipt():
     assert adapter.s.node(authorization)["attrs"]["status"] == "consumed"
     adapter._apply_world_action_at_sink(world, object(), {}, "move")
     assert calls == ["move"]
+
+
+@pytest.mark.parametrize("route", ["world", "reflex"])
+@pytest.mark.parametrize("succeeded", [True, False])
+def test_rendered_request_identity_survives_native_sink_completion(route, succeeded):
+    # Planner IDs come from StringConcat, which produces Surface(Text).
+    # Round-tripping through Python would silently turn them into interned Str.
+    if route == "world":
+        adapter, request, auth, _, _ = _world_action_case()
+        action_key = "move"
+    else:
+        adapter, request, auth, _, reflex, _ = _world_case()
+        action_key = "advance"
+    try:
+        inner = adapter.inner
+        def render(*parts):
+            return {"__term__": {"type": "StringConcat", "parts": [
+                {"type": "Lit", "value": part} for part in parts]}}
+        summary = inner.load_seed_manifest({"rules": [{
+            "name": "render_request", "area": "test", "order": 0,
+            "match": [["req", "has_action_authorization", "auth"]],
+            "where": {"type": "Lit", "value": True},
+            "effects": [["set_attr", "req", "request_id", render("move-", "native")],
+                        ["set_attr", "req", "action_key", render(action_key, "")]],
+        }]}, adapter.agent)
+        assert summary["rules"] == 1
+        assert inner.run_rules(1) == 1
+        if route == "world":
+            assert inner.authorize_action_emission(
+                adapter.agent.value, action_key, "world.apply_action") == (True, "move-native")
+            def finish(ok):
+                inner.complete_action_emission(adapter.agent.value, "move-native", ok)
+        else:
+            assert inner.authorize_reflex_emission(adapter.agent.value, reflex.value)
+            def finish(ok):
+                inner.complete_reflex_emission(adapter.agent.value, reflex.value, ok)
+        finish(succeeded)
+        finish(not succeeded)
+        attrs = adapter.s.node(request)["attrs"]
+        assert adapter.s.node(auth)["attrs"]["status"] == "consumed"
+        assert attrs["status"] == ("emitted" if succeeded else "emission_failed")
+        if succeeded:
+            assert attrs["sink_receipt_id"] == f"{route}-sink:{action_key}:move-native:4"
+        else:
+            assert "sink_receipt_id" not in attrs
+    finally:
+        adapter.close()
+
+
+def test_ambiguous_completion_cannot_credit_either_request():
+    adapter, request, _, _, _ = _world_action_case()
+    try:
+        inner = adapter.inner
+        agent = adapter.agent.value
+        assert inner.authorize_action_emission(
+            agent, "move", "world.apply_action") == (True, "move-native")
+        duplicate = adapter.s.add_node("ActionRequest", adapter.s.node(request)["attrs"])
+        inner.add_edge_unchecked(adapter.agent, "has_action_request", duplicate)
+        inner.complete_action_emission(agent, "move-native", True)
+        for node in (request, duplicate):
+            assert "sink_receipt_id" not in adapter.s.node(node)["attrs"]
+    finally:
+        adapter.close()
 
 
 def test_world_action_sink_failure_is_terminal():

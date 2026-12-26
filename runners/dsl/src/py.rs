@@ -1812,6 +1812,105 @@ impl PySubstrateSnapshot {
     }
 }
 
+// Authorization and completion must agree on the native representation of
+// request IDs. StringConcat emits Surface(Text), while literals are interned.
+mod emission {
+    use super::{NodeID, SurfaceKind, Value};
+    use crate::substrate::Substrate;
+
+    pub(super) fn text_attr(
+        guard: &crate::substrate::Substrate,
+        node: NodeID,
+        key: &str,
+    ) -> Option<String> {
+        let key = guard.interner.lookup(key)?;
+        match guard.graph.node(node).attrs.get(&key)? {
+            Value::Str(value) => Some(guard.interner.resolve(*value).to_owned()),
+            Value::Surface(SurfaceKind::Text, value) => {
+                Some(std::str::from_utf8(value).ok()?.to_owned())
+            }
+            _ => None,
+        }
+    }
+    pub(super) fn number_attr(
+        guard: &crate::substrate::Substrate,
+        node: NodeID,
+        key: &str,
+    ) -> Option<f64> {
+        let key = guard.interner.lookup(key)?;
+        match guard.graph.node(node).attrs.get(&key)? {
+            Value::Float(value) => Some(*value),
+            Value::Int(value) => Some(*value as f64),
+            _ => None,
+        }
+    }
+    pub(super) fn write_text(
+        guard: &mut crate::substrate::Substrate,
+        node: NodeID,
+        key: &str,
+        value: &str,
+    ) {
+        let key = guard.interner.intern(key);
+        let value = guard.interner.intern(value);
+        guard.set_attr(node, key, Value::Str(value));
+    }
+
+    pub(super) enum Sink<'a> {
+        World { request_id: &'a str },
+        Reflex { action: &'a str },
+    }
+
+    pub(super) fn complete(
+        guard: &mut Substrate,
+        agent: NodeID,
+        sink: Sink<'_>,
+        succeeded: bool,
+    ) {
+        if !guard.graph.has_node(agent) {
+            return;
+        }
+        let Some(edge) = guard.interner.lookup("has_action_request") else {
+            return;
+        };
+        let (field, identity, prefix, reason) = match sink {
+            Sink::World { request_id } => (
+                "request_id", request_id, "world-sink",
+                if succeeded { "sink_action_returned" } else { "sink_action_failed" },
+            ),
+            Sink::Reflex { action } => (
+                "action_key", action, "reflex-sink",
+                if succeeded { "sink_callback_returned" } else { "sink_callback_failed" },
+            ),
+        };
+        let requests = guard.graph.neighbours(agent, Some(edge));
+        let mut matching = requests.into_iter().filter(|&request| {
+            text_attr(guard, request, "status").as_deref() == Some("dispatching")
+                && text_attr(guard, request, field).as_deref() == Some(identity)
+        });
+        let Some(request) = matching.next() else {
+            return;
+        };
+        // Never attribute an effect to an arbitrary request.
+        if matching.next().is_some() {
+            return;
+        }
+        if succeeded {
+            let (Some(action), Some(request_id), Some(epoch)) = (
+                text_attr(guard, request, "action_key"),
+                text_attr(guard, request, "request_id"),
+                number_attr(guard, request, "source_epoch"),
+            ) else {
+                return;
+            };
+            let receipt = format!("{prefix}:{action}:{request_id}:{epoch}");
+            write_text(guard, request, "sink_receipt_id", &receipt);
+        }
+        let status = if succeeded { "emitted" } else { "emission_failed" };
+        write_text(guard, request, "status", status);
+        write_text(guard, request, "terminal_reason", reason);
+    }
+}
+
 #[pymethods]
 impl PySubstrate {
     #[new]
@@ -7032,42 +7131,7 @@ impl PySubstrate {
             return true;
         }
 
-        fn text_attr(
-            guard: &crate::substrate::Substrate,
-            node: NodeID,
-            key: &str,
-        ) -> Option<String> {
-            let key = guard.interner.lookup(key)?;
-            match guard.graph.node(node).attrs.get(&key)? {
-                Value::Str(value) => Some(guard.interner.resolve(*value).to_owned()),
-                Value::Surface(SurfaceKind::Text, value) => {
-                    Some(std::str::from_utf8(value).ok()?.to_owned())
-                }
-                _ => None,
-            }
-        }
-        fn number_attr(
-            guard: &crate::substrate::Substrate,
-            node: NodeID,
-            key: &str,
-        ) -> Option<f64> {
-            let key = guard.interner.lookup(key)?;
-            match guard.graph.node(node).attrs.get(&key)? {
-                Value::Float(value) => Some(*value),
-                Value::Int(value) => Some(*value as f64),
-                _ => None,
-            }
-        }
-        fn write_text(
-            guard: &mut crate::substrate::Substrate,
-            node: NodeID,
-            key: &str,
-            value: &str,
-        ) {
-            let key = guard.interner.intern(key);
-            let value = guard.interner.intern(value);
-            guard.set_attr(node, key, Value::Str(value));
-        }
+        use emission::{number_attr, text_attr, write_text};
 
         let Some(action_key) = text_attr(&guard, reflex, "name") else {
             return false;
@@ -7280,42 +7344,7 @@ impl PySubstrate {
             return (false, None);
         }
 
-        fn text_attr(
-            guard: &crate::substrate::Substrate,
-            node: NodeID,
-            key: &str,
-        ) -> Option<String> {
-            let key = guard.interner.lookup(key)?;
-            match guard.graph.node(node).attrs.get(&key)? {
-                Value::Str(value) => Some(guard.interner.resolve(*value).to_owned()),
-                Value::Surface(SurfaceKind::Text, value) => {
-                    Some(std::str::from_utf8(value).ok()?.to_owned())
-                }
-                _ => None,
-            }
-        }
-        fn number_attr(
-            guard: &crate::substrate::Substrate,
-            node: NodeID,
-            key: &str,
-        ) -> Option<f64> {
-            let key = guard.interner.lookup(key)?;
-            match guard.graph.node(node).attrs.get(&key)? {
-                Value::Float(value) => Some(*value),
-                Value::Int(value) => Some(*value as f64),
-                _ => None,
-            }
-        }
-        fn write_text(
-            guard: &mut crate::substrate::Substrate,
-            node: NodeID,
-            key: &str,
-            value: &str,
-        ) {
-            let key = guard.interner.intern(key);
-            let value = guard.interner.intern(value);
-            guard.set_attr(node, key, Value::Str(value));
-        }
+        use emission::{number_attr, text_attr, write_text};
 
         let action_key = action_key.to_owned();
         let sink_route = sink_route.to_owned();
@@ -7400,92 +7429,26 @@ impl PySubstrate {
 
     /// Record completion of a native-gated world action. A failed sink is terminal.
     fn complete_action_emission(&mut self, agent: u32, request_id: &str, succeeded: bool) {
-        use crate::value::Value;
         let mut guard = self.inner.lock().expect("substrate mutex poisoned");
-        let agent = NodeID(agent);
-        let Some(edge) = guard.interner.lookup("has_action_request") else { return; };
-        let Some(request_id_key) = guard.interner.lookup("request_id") else { return; };
-        let Some(status_key) = guard.interner.lookup("status") else { return; };
-        let requests = guard.graph.neighbours(agent, Some(edge));
-        for request in requests {
-            let matches_id = matches!(guard.graph.node(request).attrs.get(&request_id_key),
-                Some(Value::Str(value)) if guard.interner.resolve(*value) == request_id);
-            let dispatching = matches!(guard.graph.node(request).attrs.get(&status_key),
-                Some(Value::Str(value)) if guard.interner.resolve(*value) == "dispatching");
-            if !matches_id || !dispatching { continue; }
-            let status = guard.interner.intern(if succeeded { "emitted" } else { "emission_failed" });
-            guard.set_attr(request, status_key, Value::Str(status));
-            let reason_key = guard.interner.intern("terminal_reason");
-            let reason = guard.interner.intern(if succeeded { "sink_action_returned" } else { "sink_action_failed" });
-            guard.set_attr(request, reason_key, Value::Str(reason));
-            if succeeded {
-                let action = guard.interner.lookup("action_key").and_then(|key|
-                    guard.graph.node(request).attrs.get(&key)).and_then(|value| match value {
-                        Value::Str(value) => Some(guard.interner.resolve(*value).to_owned()), _ => None,
-                    }).unwrap_or_default();
-                let epoch = guard.interner.lookup("source_epoch").and_then(|key|
-                    guard.graph.node(request).attrs.get(&key)).and_then(|value| match value {
-                        Value::Float(value) => Some(*value), Value::Int(value) => Some(*value as f64), _ => None,
-                    }).unwrap_or_default();
-                let receipt = guard.interner.intern(&format!("world-sink:{action}:{request_id}:{epoch}"));
-                let receipt_key = guard.interner.intern("sink_receipt_id");
-                guard.set_attr(request, receipt_key, Value::Str(receipt));
-            }
-            return;
-        }
+        emission::complete(
+            &mut guard, NodeID(agent), emission::Sink::World { request_id }, succeeded,
+        );
     }
 
     /// Complete the sink callback after the native gate consumed its token.
-    /// Failure is terminal: authorization is never restored for a retry.
+    /// Failure is terminal. Authorization is never restored for a retry.
     fn complete_reflex_emission(&mut self, agent: u32, reflex: u32, succeeded: bool) {
-        use crate::value::Value;
-
         let mut guard = self.inner.lock().expect("substrate mutex poisoned");
-        let agent = NodeID(agent);
         let reflex = NodeID(reflex);
-        let Some(name_key) = guard.interner.lookup("name") else { return; };
-        let Some(Value::Str(name)) = guard.graph.node(reflex).attrs.get(&name_key).cloned() else { return; };
-        let action_key = guard.interner.resolve(name).to_owned();
-        let Some(request_edge) = guard.interner.lookup("has_action_request") else { return; };
-        let requests = guard.graph.neighbours(agent, Some(request_edge));
-        for request in requests {
-            let Some(action_key_key) = guard.interner.lookup("action_key") else { return; };
-            let matches_action = matches!(guard.graph.node(request).attrs.get(&action_key_key),
-                Some(Value::Str(value)) if guard.interner.resolve(*value) == action_key);
-            let Some(status_key) = guard.interner.lookup("status") else { return; };
-            let dispatching = matches!(guard.graph.node(request).attrs.get(&status_key),
-                Some(Value::Str(value)) if guard.interner.resolve(*value) == "dispatching");
-            if matches_action && dispatching {
-                let status_value = if succeeded { "emitted" } else { "emission_failed" };
-                let status_key = guard.interner.intern("status");
-                let status_value = guard.interner.intern(status_value);
-                guard.set_attr(request, status_key, Value::Str(status_value));
-                let outcome_key = guard.interner.intern("terminal_reason");
-                let outcome_value = guard.interner.intern(if succeeded { "sink_callback_returned" } else { "sink_callback_failed" });
-                guard.set_attr(request, outcome_key, Value::Str(outcome_value));
-                if succeeded {
-                    let request_id = guard.interner.lookup("request_id")
-                        .and_then(|key| guard.graph.node(request).attrs.get(&key))
-                        .and_then(|value| match value {
-                            Value::Str(value) => Some(guard.interner.resolve(*value).to_owned()),
-                            _ => None,
-                        }).unwrap_or_default();
-                    let epoch = guard.interner.lookup("source_epoch")
-                        .and_then(|key| guard.graph.node(request).attrs.get(&key))
-                        .and_then(|value| match value {
-                            Value::Float(value) => Some(*value),
-                            Value::Int(value) => Some(*value as f64),
-                            _ => None,
-                        }).unwrap_or_default();
-                    let receipt_id = guard.interner.intern(&format!(
-                        "reflex-sink:{action_key}:{request_id}:{epoch}"
-                    ));
-                    let receipt_key = guard.interner.intern("sink_receipt_id");
-                    guard.set_attr(request, receipt_key, Value::Str(receipt_id));
-                }
-                return;
-            }
+        if !guard.graph.has_node(reflex) {
+            return;
         }
+        let Some(action) = emission::text_attr(&guard, reflex, "name") else {
+            return;
+        };
+        emission::complete(
+            &mut guard, NodeID(agent), emission::Sink::Reflex { action: &action }, succeeded,
+        );
     }
 
     /// ADMISSIBLE VECTORIZED STENCIL FAST PATH (block 134000,
