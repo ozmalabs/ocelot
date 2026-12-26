@@ -1,7 +1,7 @@
 {
-  "schema": "ocelot.agent_discovery.v1",
-  "scope": "Known development cases. Exact matches use the prior instructed output hashes. One additional scope was supplied after seeing the refusal. Replay uses the selected files only. No behavior checks were run.",
-  "revision": "6ffbfac4c4e4b9fbbfff4932a6c1ae3d8e1605d2",
+  "schema": "ocelot.agent_discovery.v2",
+  "scope": "Known development cases. Exact matches use the prior instructed output hashes. Answer each refusal after a restart. One additional scope was supplied after seeing the refusal. Replay uses the selected files only. No behavior checks were run.",
+  "revision": "bd43a0bc961548daafdd2c57a903b36bf9d38bb1",
   "tracked_changes": false,
   "engine": {
     "binary_sha256": "32bf0cb127ad30b3bce913b41bcc3264a3c0257e7d6c3ede7db19b23b22fa9e1",
@@ -22,6 +22,7 @@
       "exact": 1
     },
     "history_restored": 11,
+    "answers_restored": 12,
     "replayed_and_idempotent": 11
   },
   "cases": [
@@ -50,6 +51,7 @@
         "target_in_leads": false
       },
       "history_restored": true,
+      "answers_restored": 1,
       "replayed_and_idempotent": true
     },
     {
@@ -76,6 +78,7 @@
         "target_in_leads": true
       },
       "history_restored": true,
+      "answers_restored": 1,
       "replayed_and_idempotent": true
     },
     {
@@ -103,6 +106,7 @@
         "target_in_leads": true
       },
       "history_restored": true,
+      "answers_restored": 1,
       "replayed_and_idempotent": true
     },
     {
@@ -136,6 +140,7 @@
         },
         "target_in_leads": true
       },
+      "answers_restored": 2,
       "replayed_and_idempotent": true
     },
     {
@@ -162,6 +167,7 @@
         "target_in_leads": true
       },
       "history_restored": true,
+      "answers_restored": 1,
       "replayed_and_idempotent": true
     },
     {
@@ -188,6 +194,7 @@
         "target_in_leads": true
       },
       "history_restored": true,
+      "answers_restored": 1,
       "replayed_and_idempotent": true
     },
     {
@@ -218,6 +225,7 @@
         "target_in_leads": true
       },
       "history_restored": true,
+      "answers_restored": 1,
       "replayed_and_idempotent": true
     },
     {
@@ -244,6 +252,7 @@
         "target_in_leads": true
       },
       "history_restored": true,
+      "answers_restored": 1,
       "replayed_and_idempotent": true
     },
     {
@@ -270,6 +279,7 @@
         "target_in_leads": false
       },
       "history_restored": true,
+      "answers_restored": 1,
       "replayed_and_idempotent": true
     },
     {
@@ -296,6 +306,7 @@
         "target_in_leads": true
       },
       "history_restored": true,
+      "answers_restored": 1,
       "replayed_and_idempotent": true
     },
     {
@@ -326,6 +337,7 @@
         "target_in_leads": true
       },
       "history_restored": true,
+      "answers_restored": 1,
       "replayed_and_idempotent": true
     }
   ]

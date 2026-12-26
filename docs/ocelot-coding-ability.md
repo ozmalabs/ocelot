@@ -114,9 +114,9 @@ steps = 'Watch "tools/check_office_browser.py" on push and pull_request.'
 with closing(WorldAdapter(seeds=())) as agent:
     first = agent.discover_code_change(ticket, sources, instructions=steps)
     print(parent, first["status"], first["reason"])
-    scoped = agent.discover_code_change(
-        ticket, sources,
-        instructions='In workflow named "Live projections".\n' + steps,
+    scoped = agent.clarify_code_change(
+        first["request_id"], sources,
+        instructions='In workflow named "Live projections".', prepend=True,
     )
     print(scoped["patch"])
 ```
@@ -132,6 +132,42 @@ Use `replay_code_change` on selected snapshots to repeat the resolved
 plan after restart. Run discovery again to search a larger corpus.
 The agent rechecks declarations on every proposal. Search results,
 demonstrations and reported tests grant no write permission.
+
+### Answer a saved question
+
+Each command starts a new process. Run from Ocelot with the sibling
+SDK checkout available. The first command exits with status 2 because
+more than one workflow could fit. It still saves a request ID and its
+search evidence. The second process uses that ID and the one missing
+piece of information.
+
+```bash
+session=$(mktemp -d)
+snapshot=(--root ../ozma-sdk --revision 336f697f6ed4da615a789aac1112a0226d85ab91)
+python scripts/ocelot_code.py "${snapshot[@]}" --json \
+  --ticket 'Run Live projections when the Office browser check itself changes' \
+  --instruction 'Watch "tools/check_office_browser.py" on push and pull_request.' \
+  --save-session "$session/question.save" >"$session/question.json" || test "$?" = 2
+request=$(python -c 'import json,sys; print(json.load(sys.stdin)["request_id"])' <"$session/question.json")
+python scripts/ocelot_code.py "${snapshot[@]}" \
+  --load-session "$session/question.save" --clarify "$request" \
+  --prepend --instruction 'In workflow named "Live projections".' \
+  --save-session "$session/proposal.save"
+```
+
+`--prepend` inserts the answer before the earlier explicit steps and
+keeps their lesson selection. Omit it to replace the steps, including
+when the first search had only a ticket. The agent checks every path
+and source digest in the original search. Start a fresh ticket if that
+corpus changes. The new request links to the earlier question through
+`clarifies`. In Python, use
+`agent.clarify_code_change(request_id, sources, instructions=answer, prepend=True)`.
+
+Session files contain private instructions, examples and evidence.
+Load only trusted local files. Save to a **new** file outside the source
+tree. Without `--save-session` the in-memory changes last for one command.
+Session operations only preview changes or record reported checks. A
+write requires the separate review described [below](#review-reuse-and-test).
 
 ## What counts as sufficient instruction
 
@@ -535,6 +571,17 @@ preserved passes, regressions and remaining failures. The host is
 responsible for the truth of its observations. Audit evidence grants no
 permission to apply edits, adopt learned programs or roll out a worker.
 
+For CLI replay, combine `--load-session FILE` and `--replay ID` with
+one `--file` per current source. To use part of an earlier plan, combine
+`--load-session FILE` with `--lesson ID` for each demonstration and supply
+new instructions. To store results, supply `--load-session FILE`,
+`--record-checks ID`, `--observations checks.json` and
+`--save-session NEW_FILE`. The JSON object must have exactly two fields,
+`parent` and `candidate`, each in the observation format above. The
+command saves the comparison even on regression or incomplete results
+and exits with status 2 in those cases. Check the reported status to
+distinguish improvement from preservation alone.
+
 ## What the evaluation establishes
 
 The first sample uses ten [single-file cases](../evaluation/reports/ocelot_coding_ability_20261226.json)
@@ -582,8 +629,10 @@ The SDK workflow request was ambiguous. After seeing that failure we
 supplied the workflow name as shown above. That extra instruction
 reproduced the eleventh edit.
 
-After restart, all eleven searches retained their source digests and
-ranked leads. Replaying the ten guided plans and the additional scoped
+At `bd43a0bc`, the evaluator restarted the agent before each answer.
+All eleven searches retained their source digests and ranked leads. All
+twelve answers remained linked to the original questions after another
+restart. Replaying the ten guided plans and the additional scoped
 plan on the files they selected reproduced each patch. Repeating each
 plan on its own output made no further change. This trial measures
 search, persistence and repeatability on known examples. It did not
@@ -621,7 +670,10 @@ We selected [two more requests](../evaluation/ocelot_utilisation/transfer_baseli
 after inspecting new sibling commits. Both guided requests initially
 stopped without a patch. We added the counter and workflow operations
 above and [repeated the original inputs](../evaluation/ocelot_utilisation/later_changes.json)
-at `6ffbfac4`. Both commit subjects still needed clarification.
+at `6ffbfac4`. Both commit subjects still needed clarification. A further
+run at `bd43a0bc` saved the questions and loaded each before supplying
+the instructions. Both proposals and all outcomes stayed the same. The
+workflow suite digest changed because it includes the evaluator itself.
 
 | Parent search | Result with instructions |
 | --- | --- |
