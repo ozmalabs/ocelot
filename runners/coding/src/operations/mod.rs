@@ -1,3 +1,4 @@
+mod blocks;
 mod examples;
 mod fields;
 mod fit;
@@ -64,6 +65,15 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         }
         ["fit", "return", "of", owner, "from", examples, "check", checks] => {
             fit::plan(src, graph, owner, examples, checks)
+        }
+        ["adapt", name] => {
+            let line = graph.example(name)?;
+            let words = crate::words(&line)?;
+            let items = words.iter().map(String::as_str).collect::<Vec<_>>();
+            let ["teach", _, "block", data] = items.as_slice() else {
+                return Err("Adapt requires a block demonstration".into());
+            };
+            blocks::apply(src, graph, name, None, 1, data)
         }
         ["apply", lesson, "in", owner] => examples::apply(src, graph, lesson, owner, 1),
         ["apply", lesson, "in", owner, "to", count, "matches"] => {

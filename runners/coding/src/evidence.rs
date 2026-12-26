@@ -14,6 +14,7 @@ pub(crate) struct Evidence {
     symbols: Interner,
     request: NodeID,
     step: NodeID,
+    initial_read: Option<NodeID>,
 }
 
 impl Evidence {
@@ -34,6 +35,7 @@ impl Evidence {
             symbols,
             request,
             step: request,
+            initial_read: None,
         }
     }
 
@@ -220,9 +222,36 @@ impl Evidence {
         Ok(rows)
     }
     pub fn focus(&mut self, step: NodeID, revision: &str, verifying: bool) -> Result<()> {
+        self.initial_read = if verifying {
+            let [original] = self.related(step, "reads")[..] else {
+                return Err("need a single original revision for recheck".into());
+            };
+            Some(original)
+        } else {
+            None
+        };
         let binding = self.node("SourceRevision", &[("sha256", revision)]);
         self.link(step, if verifying { "rechecks" } else { "reads" }, binding)?;
         self.step = binding;
+        Ok(())
+    }
+
+    /// A later instruction could leave the same number of matches while
+    /// silently changing a captured argument. Compare the ordered operands
+    /// with those on the original read of this particular obligation.
+    pub fn operands(&mut self, digest: &str) -> Result<()> {
+        let node = self.node("BoundOperands", &[("sha256", digest)]);
+        self.link(self.step, "binds_operands", node)?;
+        if let Some(initial) = self.initial_read {
+            let [original] = self.related(initial, "binds_operands")[..] else {
+                return Err("missing original operands".into());
+            };
+            let key = self.symbols.intern("sha256");
+            if self.graph.node(original).attrs.get(&key) != self.graph.node(node).attrs.get(&key) {
+                return Err("a later edit changed the captured operands".into());
+            }
+            self.link(node, "agrees_with", original)?;
+        }
         Ok(())
     }
 

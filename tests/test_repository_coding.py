@@ -531,3 +531,80 @@ def test_scoped_effects_lower_to_existing_edit_operations(native, ticket, name, 
     assert result["revisions"][0]["updated"] == after
     assert coding.propose(result["instructions"], {name: before})["patch"] == result["patch"]
     assert coding.discover(ticket, {name: after})["status"] == "already_satisfied"
+
+
+def test_block_lessons_transfer_by_reference_and_retain_no_unseen_source(world, tmp_path):
+    lesson = {
+        "language": "python",
+        "before": "queue.push(value)",
+        "after": "if ready(value):\n    queue.push(value)",
+        "also": {"before": "sink.push(record)", "after": "if ready(record):\n    sink.push(record)"},
+        "exclude": ["sink.push(None)"],
+    }
+    instructions = coding.plan_text({"lessons": {"guard": lesson}, "steps": ["Apply guard in send."]})
+    source = "def send(event):\n    bus.push(event)\n"
+    result = world.propose_code_change(instructions, {"events.py": source})
+    assert result["status"] == "proposed"
+    origin, = result["lesson_ids"]
+    checkpoint = tmp_path / "demo.save"
+    world.save(checkpoint)
+    restored = type(world).load(checkpoint)
+    try:
+        other = {"cache.py": "def cache():\n    channel.push(blob)\n"}
+        second = restored.propose_code_change("Apply guard in cache.", other, lessons=[origin])
+        assert second["lesson_ids"] == [origin]
+        assert second["revisions"][0]["updated"] == (
+            "def cache():\n    if ready(blob):\n        channel.push(blob)\n")
+        assert "channel.push(blob)" not in json.dumps(second["native_graph"])
+        assert len(list(restored.s.nodes("BlockRule"))) == 4
+    finally:
+        restored.close()
+
+
+def test_json_plan_preview_review_and_pinned_write(ozagia, tmp_path, capsys):
+    path = tmp_path / "prices.py"
+    path.write_text(SOURCE)
+    plan = tmp_path / "plan.json"
+    body = {
+        "lessons": {"check": {
+            "language": "python", "vary": ["product"],
+            "before": "return price(product)",
+            "after": "validate(product)\nreturn price(product)",
+        }},
+        "steps": ["Apply check in invoice."],
+    }
+    plan.write_text(json.dumps(body, indent=2))
+    args = ["--root", str(tmp_path), "--file", path.name, "--json", "--plan", str(plan)]
+    assert cli.main(args) == 0
+    proposal = json.loads(capsys.readouterr().out)
+    assert "validate(order)" in proposal["patch"] and path.read_text() == SOURCE
+    assert cli.main(args + ["--prepare"]) == 0
+    pins = json.loads(capsys.readouterr().out)
+    apply = args + ["--apply", "--base-sha256", pins["base_sha256"], "--review", pins["review"]]
+    plan.write_text(json.dumps(body).replace("validate", "count"))
+    with pytest.raises(SystemExit):
+        cli.main(apply)
+    assert path.read_text() == SOURCE
+    plan.write_text(json.dumps(body))
+    assert cli.main(apply) == 0
+    assert path.read_text() == proposal["revisions"][0]["updated"]
+
+
+def test_json_plan_is_unambiguous_and_can_quote_template_literals(native, tmp_path):
+    mark = chr(96)
+    body = {"language": "javascript", "before": "send(item);",
+            "after": f"log({mark}queued ${{item}}{mark});\nsend(item);", "vary": ["item"]}
+    plan = {"lessons": {"notify": body}, "steps": ["Apply notify in enqueue."]}
+    result = coding.discover("log every enqueue", {"a.js": "function enqueue(event) {\n  send(event);\n}\n"},
+                             instructions=coding.plan_text(plan))
+    assert result["status"] == "proposed"
+    assert f"{mark}queued ${{event}}{mark}" in result["patch"]
+    for bad in [{}, {**plan, "unknown": "silent"}, {**plan, "steps": []},
+                {**plan, "steps": ["Adapt a.\nAdapt b."]}, {**plan, "lessons": {"a b": {}}}]:
+        with pytest.raises(ValueError):
+            coding.plan_text(bad)
+    for text in ('{"steps":[],"steps":["Adapt b."],"lessons":{}}', " " * 65537):
+        path = tmp_path / "lesson.json"
+        path.write_text(text)
+        with pytest.raises(SystemExit):
+            cli.main(["--plan", str(path), "--ticket", "something"])

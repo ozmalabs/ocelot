@@ -9,7 +9,7 @@ from pathlib import Path
 if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from domains.repository_coding import discover, propose
+from domains.repository_coding import discover, plan_text, propose
 from domains.repository_snapshot import MAX_BYTES, SUFFIXES, read_commit
 
 
@@ -105,6 +105,13 @@ def reviewed_edit(root, file, instructions, *, base_sha256=None, review=None, ap
     return dispatch(root, script, apply, edit)
 
 
+def _unique_object(pairs):
+    values = dict(pairs)
+    if len(values) != len(pairs):
+        raise ValueError("duplicate key in JSON plan")
+    return values
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
@@ -114,6 +121,7 @@ def main(argv=None):
     instruction = parser.add_mutually_exclusive_group()
     instruction.add_argument("--instruction", action="append")
     instruction.add_argument("--instructions-file", type=Path)
+    instruction.add_argument("--plan", type=Path, help="JSON file of block lessons and ordered steps")
     parser.add_argument("--json", action="store_true")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--prepare", action="store_true", help="get Ozagia review pins")
@@ -124,7 +132,7 @@ def main(argv=None):
     if args.ticket is not None:
         if args.prepare or args.apply:
             parser.error("--ticket only previews committed sources")
-    elif not args.files or not (args.instruction or args.instructions_file) or args.revision:
+    elif not args.files or not (args.instruction or args.instructions_file or args.plan) or args.revision:
         parser.error("supply --file and instructions, or use --ticket with an optional --revision")
     if (args.prepare or args.apply) and len(args.files) != 1:
         parser.error("prepare or apply exactly one file per reviewed transaction")
@@ -136,6 +144,12 @@ def main(argv=None):
         instructions = "\n".join(args.instruction) if args.instruction else None
         if args.instructions_file:
             instructions = args.instructions_file.read_text(encoding="utf-8")
+        if args.plan:
+            with args.plan.open("rb") as stream:
+                raw = stream.read(65537)
+            if len(raw) > 65536:
+                raise ValueError("JSON plan exceeds 64 KiB")
+            instructions = plan_text(json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object))
         if args.ticket is not None:
             commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files)
             result = discover(args.ticket, sources, instructions=instructions)

@@ -12,6 +12,26 @@ _CRATE = Path(__file__).resolve().parents[1] / "runners" / "coding"
 _ENGINE = _CRATE / "target" / "debug" / "ocelot-code"
 
 
+def plan_text(plan: dict) -> str:
+    """Serialize a readable JSON plan for the same preview and reviewed adapters."""
+    if not isinstance(plan, dict) or set(plan) != {"lessons", "steps"}:
+        raise ValueError("provide a plan with lessons and steps")
+    lessons, steps = plan["lessons"], plan["steps"]
+    if (not isinstance(lessons, dict) or not isinstance(steps, list) or not steps
+            or any(not isinstance(s, str) or not s.strip() or len(s.splitlines()) != 1
+                   or s != s.strip() for s in steps)):
+        raise ValueError("provide named lessons and a list of single-line steps")
+    lines = []
+    for name, lesson in lessons.items():
+        if not isinstance(name, str) or not name.isidentifier() or not isinstance(lesson, dict):
+            raise ValueError("use an identifier and an object for each lesson")
+        body = json.dumps(lesson, allow_nan=False, separators=(",", ":"), sort_keys=True)
+        # Backticks delimit a single quoted argument in the native language.
+        body = body.replace("`", r"\u0060")
+        lines.append(f"Teach {name} block `{body}`.")
+    return "\n".join([*lines, *steps])
+
+
 def propose(instructions: str, sources: Mapping[str, str]) -> dict:
     """Hand explicit UTF-8 snapshots to the local runner. Never execute the source."""
     if not isinstance(instructions, str) or not isinstance(sources, Mapping) or not all(

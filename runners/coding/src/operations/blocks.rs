@@ -1,0 +1,551 @@
+//! Transfer a change between corresponding statement sequences. Both
+//! sides of the example are syntax trees. A repeated input has to resolve
+//! to the same identifier throughout, including the postcondition.
+use super::examples::{self, local};
+use crate::{evidence::Evidence, source::*};
+use serde::Deserialize;
+use std::collections::{BTreeMap, BTreeSet};
+use tree_sitter::Node;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Pair {
+    before: String,
+    after: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Lesson {
+    language: String,
+    before: String,
+    after: String,
+    #[serde(default)]
+    vary: Vec<String>,
+    #[serde(default)]
+    carry: BTreeMap<String, String>,
+    #[serde(default)]
+    also: Option<Pair>,
+    #[serde(default)]
+    exclude: Vec<String>,
+}
+
+type Bindings = BTreeMap<String, String>;
+
+fn snippet(text: &str, lang: Language) -> Result<String> {
+    if text.is_empty()
+        || text.trim() != text
+        || text.contains(['\0', '\r'])
+        || text.lines().count() > 48
+    {
+        return Err(
+            "supply up to 48 lines of unindented code without surrounding whitespace".into(),
+        );
+    }
+    Ok(match lang {
+        Language::Rust => format!("fn sample() {{\n{text}\n}}"),
+        _ => text.to_owned(),
+    })
+}
+
+fn language(name: &str) -> Result<(&'static str, Language, &'static str)> {
+    match name {
+        "python" => Ok(("sample.py", Language::Python, "function_definition")),
+        "javascript" => Ok(("sample.js", Language::JavaScript, "function_declaration")),
+        "rust" => Ok(("sample.rs", Language::Rust, "function_item")),
+        _ => Err("block examples support python, javascript or rust".into()),
+    }
+}
+
+fn statements<'s>(source: &'s Source<'_>) -> Result<Vec<Node<'s>>> {
+    let root = if source.language == Language::Rust {
+        let nodes = children(source.root());
+        let [function] = nodes.as_slice() else {
+            return Err("expected a single Rust block".into());
+        };
+        field(*function, "body")?
+    } else {
+        source.root()
+    };
+    let items = children(root);
+    if !(1..=16).contains(&items.len())
+        || ["comment", "line_comment", "block_comment"]
+            .iter()
+            .any(|k| nodes(root, k).next().is_some())
+        || [
+            "string",
+            "template_string",
+            "string_literal",
+            "raw_string_literal",
+        ]
+        .iter()
+        .any(|k| nodes(root, k).any(|n| source.get(n).contains('\n')))
+    {
+        return Err("use 1–16 statements without comments or multiline string literals".into());
+    }
+    Ok(items)
+}
+
+fn slot(node: Node<'_>) -> bool {
+    examples::slot(node)
+        || (node.kind() == "identifier"
+            && node.parent().is_some_and(|p| {
+                p.kind() == "variable_declarator" && p.child_by_field_name("name") == Some(node)
+            }))
+}
+
+fn symbols<'a>(s: &'a Source<'a>, items: &[Node<'a>]) -> BTreeSet<&'a str> {
+    items
+        .iter()
+        .flat_map(|n| nodes(*n, "identifier"))
+        .filter(|n| slot(*n))
+        .map(|n| s.get(n))
+        .collect()
+}
+
+/// Infer *only* consistently renamed identifiers, never a literal,
+/// property, operator or statement shape. Check both halves of both pairs.
+fn infer(
+    source: &Source<'_>,
+    items: &[Node<'_>],
+    example: &Source<'_>,
+    aliases: &mut Bindings,
+) -> Result<()> {
+    let other = statements(example)?;
+    let error =
+        "the second example must demonstrate the same change with consistent renamed operands";
+    if items.len() != other.len() {
+        return Err(error.into());
+    }
+    let mut pending: Vec<_> = items.iter().copied().zip(other).collect();
+    while let Some((a, b)) = pending.pop() {
+        if a.kind_id() != b.kind_id() || a.child_count() != b.child_count() {
+            return Err(error.into());
+        }
+        if a.child_count() == 0 {
+            let (x, y) = (source.get(a), example.get(b));
+            if slot(a) && slot(b) {
+                if aliases.iter().any(|(k, v)| (k == x) != (v == y)) {
+                    return Err(error.into());
+                }
+                aliases.insert(x.into(), y.into());
+            } else if x != y {
+                return Err(error.into());
+            }
+        } else {
+            pending.extend(a.children(&mut a.walk()).zip(b.children(&mut b.walk())));
+        }
+    }
+    Ok(())
+}
+
+fn validate(lesson: &mut Lesson, a: &Source<'_>, b: &Source<'_>) -> Result<()> {
+    let input = statements(a)?;
+    let output = statements(b)?;
+    let (path, lang, _) = language(&lesson.language)?;
+    if let Some(other) = &lesson.also {
+        if !lesson.vary.is_empty() || !lesson.carry.is_empty() {
+            return Err("use two examples or explicit slots, not both".into());
+        }
+        let mut aliases = Bindings::new();
+        for (s, items, text) in [(a, &input, &other.before), (b, &output, &other.after)] {
+            let text = snippet(text, lang)?;
+            let source = Source::parse(path, &text)?;
+            infer(s, items, &source, &mut aliases)?;
+        }
+        lesson.vary = aliases
+            .into_iter()
+            .filter_map(|(x, y)| (x != y).then_some(x))
+            .collect();
+        if lesson.vary.is_empty() {
+            return Err("the second example does not vary any operand".into());
+        }
+    }
+    let left = symbols(a, &input);
+    let right = symbols(b, &output);
+    let mut seen = BTreeSet::new();
+    for key in lesson.vary.iter().chain(lesson.carry.keys()) {
+        identifier(key)?;
+        if !seen.insert(key) || !left.contains(key.as_str()) || !right.contains(key.as_str()) {
+            return Err(format!("use distinct slots, present on both sides: {key}"));
+        }
+    }
+    if seen.len() > 16 || lesson.exclude.len() > 8 {
+        return Err("at most 16 slots and 8 excluded examples".into());
+    }
+    for (key, kind) in &lesson.carry {
+        if !matches!(
+            kind.as_str(),
+            "dictionary"
+                | "object"
+                | "call"
+                | "call_expression"
+                | "list"
+                | "array"
+                | "array_expression"
+                | "tuple"
+                | "attribute"
+                | "member_expression"
+        ) {
+            return Err("carry a named dictionary, list, tuple, call or field access".into());
+        }
+        for (s, items) in [(a, &input), (b, &output)] {
+            if items
+                .iter()
+                .flat_map(|n| nodes(*n, "identifier"))
+                .filter(|n| slot(*n) && s.get(*n) == key)
+                .count()
+                != 1
+            {
+                return Err("carry a subtree exactly once on each side".into());
+            }
+        }
+    }
+    Ok(())
+}
+
+struct Pattern<'a> {
+    source: &'a Source<'a>,
+    items: Vec<Node<'a>>,
+    lesson: &'a Lesson,
+}
+
+impl<'a> Pattern<'a> {
+    fn new(source: &'a Source<'a>, lesson: &'a Lesson) -> Result<Self> {
+        Ok(Self {
+            source,
+            items: statements(source)?,
+            lesson,
+        })
+    }
+
+    fn captures(
+        &self,
+        src: &Source<'_>,
+        candidates: &[Node<'_>],
+        example: bool,
+    ) -> Option<Bindings> {
+        if candidates.len() != self.items.len() {
+            return None;
+        }
+        let mut bindings = Bindings::new();
+        let mut pending: Vec<_> = self
+            .items
+            .iter()
+            .copied()
+            .zip(candidates.iter().copied())
+            .collect();
+        while let Some((a, b)) = pending.pop() {
+            if slot(a) {
+                let key = self.source.get(a);
+                if let Some(kind) = self.lesson.carry.get(key) {
+                    if (example && !(slot(b) && src.get(b) == key))
+                        || (!example && b.kind() != kind)
+                    {
+                        return None;
+                    }
+                    bindings.insert(key.into(), src.get(b).into());
+                    continue;
+                }
+                if self.lesson.vary.iter().any(|v| v == key) {
+                    if !slot(b) {
+                        return None;
+                    }
+                    let value = src.get(b);
+                    if identifier(value).is_err()
+                        || bindings.iter().any(|(k, v)| (k == key) != (v == value))
+                    {
+                        return None;
+                    }
+                    bindings.insert(key.into(), value.into());
+                    continue;
+                }
+            }
+            if a.kind_id() != b.kind_id() || a.child_count() != b.child_count() {
+                return None;
+            }
+            if a.child_count() == 0 {
+                if self.source.get(a) != src.get(b) {
+                    return None;
+                }
+            } else {
+                pending.extend(a.children(&mut a.walk()).zip(b.children(&mut b.walk())));
+            }
+        }
+        Some(bindings)
+    }
+
+    /// Reindent only demonstrated text. Captured source retains its own
+    /// spacing, comments, line continuation and literal contents verbatim.
+    fn render(&self, values: &Bindings, indent: &str) -> String {
+        let start = self.items[0].start_byte();
+        let end = self.items.last().unwrap().end_byte();
+        let mut output = String::new();
+        let mut pos = start;
+        let newline = format!("\n{indent}");
+        for n in self
+            .items
+            .iter()
+            .flat_map(|n| nodes(*n, "identifier"))
+            .filter(|n| slot(*n))
+        {
+            let Some(value) = values.get(self.source.get(n)) else {
+                continue;
+            };
+            output.push_str(&self.source.text[pos..n.start_byte()].replace('\n', &newline));
+            output.push_str(value);
+            pos = n.end_byte();
+        }
+        output.push_str(&self.source.text[pos..end].replace('\n', &newline));
+        output
+    }
+}
+
+fn scope(n: Node<'_>) -> Node<'_> {
+    let mut ancestor = n;
+    while let Some(parent) = ancestor.parent() {
+        if matches!(
+            parent.kind(),
+            "function_definition"
+                | "function_declaration"
+                | "function_item"
+                | "function_expression"
+                | "arrow_function"
+                | "lambda"
+                | "method_definition"
+                | "class_definition"
+                | "closure_expression"
+        ) {
+            return parent;
+        }
+        ancestor = parent;
+    }
+    ancestor
+}
+
+fn binds(n: Node<'_>) -> bool {
+    n.parent().is_some_and(|p| match p.kind() {
+        "assignment" | "named_expression" | "for_statement" => {
+            p.child_by_field_name("left") == Some(n)
+        }
+        "variable_declarator"
+        | "function_definition"
+        | "function_declaration"
+        | "function_item"
+        | "class_definition"
+        | "class_declaration" => p.child_by_field_name("name") == Some(n),
+        "let_declaration" => p.child_by_field_name("pattern") == Some(n),
+        "parameters" | "formal_parameters" | "typed_parameter" | "default_parameter"
+        | "parameter" => true,
+        _ => false,
+    })
+}
+
+struct Site<'a> {
+    first: Node<'a>,
+    last: Node<'a>,
+    values: Bindings,
+    complete: bool,
+}
+
+impl Site<'_> {
+    fn contains(&self, other: &Self) -> bool {
+        self.first.start_byte() <= other.first.start_byte()
+            && self.last.end_byte() >= other.last.end_byte()
+    }
+
+    fn check(&self, src: &Source<'_>, input: &Pattern<'_>, output: &Pattern<'_>) -> Result<()> {
+        src.check_reachable(self.first)?;
+        src.check_reachable(self.last)?;
+        let owner = scope(self.first);
+        let names = |p: &Pattern<'_>| {
+            p.items
+                .iter()
+                .flat_map(|n| nodes(*n, "identifier"))
+                .filter(|n| binds(*n))
+                .map(|n| p.source.get(n).to_owned())
+                .collect::<BTreeSet<_>>()
+        };
+        let old = names(input);
+        for introduced in names(output).difference(&old) {
+            let name = self.values.get(introduced).unwrap_or(introduced);
+            if nodes(owner, "identifier").any(|n| {
+                src.get(n) == name
+                    && (!self.complete
+                        || binds(n)
+                            && (n.start_byte() < self.first.start_byte()
+                                || n.end_byte() > self.last.end_byte()))
+            }) {
+                return Err(format!(
+                    "new binding {name} conflicts with the surrounding scope"
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+fn find<'s>(
+    src: &'s Source<'_>,
+    owner: Option<Node<'s>>,
+    before: &Pattern<'_>,
+    after: &Pattern<'_>,
+) -> Result<Vec<Site<'s>>> {
+    let body = if let Some(n) = owner {
+        field(n, "body")?
+    } else {
+        src.root()
+    };
+    let block = if src.language == Language::JavaScript {
+        "statement_block"
+    } else {
+        "block"
+    };
+    let mut sites = Vec::new();
+    let mut budget = 100_000usize;
+    let mut bytes = 4_194_304usize;
+    for parent in std::iter::once(body).chain(nodes(body, block).filter(|n| *n != body)) {
+        let siblings = children(parent);
+        for (pattern, complete) in [(after, true), (before, false)] {
+            for group in siblings.windows(pattern.items.len()) {
+                let first = group[0];
+                if first.kind_id() != pattern.items[0].kind_id()
+                    || owner.is_some_and(|o| !local(first, o))
+                {
+                    continue;
+                }
+                budget = budget
+                    .checked_sub(1)
+                    .ok_or("too many statement candidates. Narrow the scope")?;
+                if let Some(values) = pattern.captures(src, group, false) {
+                    bytes = bytes
+                        .checked_sub(values.values().map(String::len).sum())
+                        .ok_or("block captures exceed 4 MiB")?;
+                    sites.push(Site {
+                        first,
+                        last: *group.last().unwrap(),
+                        values,
+                        complete,
+                    });
+                    if sites.len() > 256 {
+                        return Err("too many block matches. Narrow the scope".into());
+                    }
+                }
+            }
+        }
+    }
+    // An insertion often retains the original statement. Prefer the
+    // enclosing postcondition for that same site, never an unrelated one.
+    sites.sort_by_key(|s| s.first.start_byte());
+    let mut keep = Vec::new();
+    for (i, candidate) in sites.iter().enumerate() {
+        if !candidate.complete && sites.iter().any(|s| s.complete && s.contains(candidate)) {
+            continue;
+        }
+        keep.push(i);
+    }
+    Ok(sites
+        .into_iter()
+        .enumerate()
+        .filter_map(|(i, s)| keep.contains(&i).then_some(s))
+        .collect())
+}
+
+pub(super) fn apply(
+    src: &Source<'_>,
+    graph: &mut Evidence,
+    name: &str,
+    scope: Option<&str>,
+    count: usize,
+    data: &str,
+) -> Result<Vec<Edit>> {
+    identifier(name)?;
+    let mut lesson: Lesson =
+        serde_json::from_str(data).map_err(|err| format!("invalid block example: {err}"))?;
+    let (path, lang, kind) = language(&lesson.language)?;
+    if lang != src.language {
+        return Err("block example language does not match the source".into());
+    }
+    let old = snippet(&lesson.before, lang)?;
+    let new = snippet(&lesson.after, lang)?;
+    let a = Source::parse(path, &old)?;
+    let b = Source::parse(path, &new)?;
+    validate(&mut lesson, &a, &b)?;
+    let input = Pattern::new(&a, &lesson)?;
+    let output = Pattern::new(&b, &lesson)?;
+    if input.captures(&b, &output.items, true).is_some()
+        || output.captures(&a, &input.items, true).is_some()
+    {
+        return Err("the examples cannot distinguish before from after".into());
+    }
+
+    for negative in &lesson.exclude {
+        let text = snippet(negative, lang)?;
+        let sample = Source::parse(path, &text)?;
+        if find(&sample, None, &input, &output)?
+            .iter()
+            .any(|s| !s.complete)
+        {
+            return Err("block rule would change an excluded example".into());
+        }
+    }
+    graph.observe(
+        "BlockRule",
+        &[
+            ("name", name),
+            ("vary", &lesson.vary.join(",")),
+            (
+                "carry",
+                &lesson.carry.keys().cloned().collect::<Vec<_>>().join(","),
+            ),
+            (
+                "inferred",
+                if lesson.also.is_some() {
+                    "true"
+                } else {
+                    "false"
+                },
+            ),
+            ("exclusions", &lesson.exclude.len().to_string()),
+        ],
+    )?;
+    let owner = scope
+        .map(|function| {
+            graph.one(
+                &format!("function {function}"),
+                nodes(src.root(), kind).filter(|n| src.is(*n, "name", function)),
+            )
+        })
+        .transpose()?;
+    let sites = find(src, owner, &input, &output)?;
+    graph.exact(
+        &format!("statement sequence for {name}"),
+        sites.iter().map(|site| site.first),
+        count,
+    )?;
+    let operands = sites.iter().map(|site| &site.values).collect::<Vec<_>>();
+    let serialized = serde_json::to_string(&operands).map_err(|e| e.to_string())?;
+    graph.operands(&crate::sha(&serialized))?;
+    let mut edits = Vec::new();
+    for site in sites {
+        site.check(src, &input, &output)?;
+        if !site.complete {
+            let indent = src.indent(site.first)?;
+            let end = site.last.end_byte();
+            if !src.text[end..]
+                .split('\n')
+                .next()
+                .unwrap_or("")
+                .trim()
+                .is_empty()
+            {
+                return Err("the block ends in a line containing other code or a comment".into());
+            }
+            edits.push(Edit {
+                range: site.first.start_byte()..end,
+                value: output.render(&site.values, indent),
+            });
+        }
+    }
+    Ok(edits)
+}
