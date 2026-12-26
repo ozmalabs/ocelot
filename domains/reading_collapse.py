@@ -1822,7 +1822,15 @@ def _clean_head(surface: str, language: str = "en") -> str:
 
     def _primary(t: str) -> str:
         p = cq._pos(t, language)
-        return p[0] if p else ""
+        if p or language != "en" or reference_slab.open_slab("wikt_pos_en") is not None:
+            return p[0] if p else ""
+        if t in _DETERMINERS:
+            return "det"
+        # Keep possible noun heads, including senses less frequent than
+        # the corresponding verb. A trailing participle can be discarded
+        # when there is no attested noun reading.
+        readings = _wordnet_readings(t.lower())
+        return readings[0] if readings and "noun" not in readings else ""
 
     # (1) strip trailing participle / adverb / relativizer tokens ('formed' is a
     #     differentia predicate, a trailing 'that'/'which' a relativizer — neither is
