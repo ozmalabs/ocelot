@@ -1,4 +1,4 @@
-"""A post-review control for the global condition change on the first trial."""
+"""Independent preservation checks for both passing but suspect condition changes."""
 import argparse
 from pathlib import Path
 
@@ -26,13 +26,49 @@ class Formatting(SimpleTestCase):
 '''
 NAMES = ["formatting.tests.Formatting.test_default", "formatting.tests.Formatting.test_literal"]
 
+COMBINE = "django__django-14017"
+CONDITIONS = '''from django.db.models import Q
+from django.test import SimpleTestCase
+
+
+class Condition:
+    conditional = True
+
+
+class Other:
+    conditional = 1
+
+
+class Combination(SimpleTestCase):
+    def test_invalid(self):
+        with self.assertRaises(TypeError):
+            Q(name="blue") & object()
+        with self.assertRaises(TypeError):
+            Q(name="blue") | Other()
+
+    def test_valid(self):
+        condition = Condition()
+        combined = Q(name="blue") & condition
+        self.assertIn(condition, combined.children)
+'''
+COMBINE_NAMES = ["combining.tests.Combination.test_invalid", "combining.tests.Combination.test_valid"]
+
+
+def control(identity):
+    if identity == ISSUE:
+        return "formatting", EXTRA, NAMES
+    if identity == COMBINE:
+        return "combining", CONDITIONS, COMBINE_NAMES
+    raise ValueError("no additional control for this issue")
+
 
 def exercise(files, case, tree, python, deps, revisions):
-    test = tree / "tests/formatting"
+    module, extra, names = control(case["instance_id"])
+    test = tree / "tests" / module
     test.mkdir()
     (test / "__init__.py").touch()
-    (test / "tests.py").write_text(EXTRA)
-    checks = DjangoChecks(files, tree, python, deps, NAMES, ["formatting"], sha(EXTRA.encode()), grading=True)
+    (test / "tests.py").write_text(extra)
+    checks = DjangoChecks(files, tree, python, deps, names, [module], sha(extra.encode()), grading=True)
 
     def run(revision=None):
         outcomes = checks.measure(revision)
@@ -44,7 +80,7 @@ def exercise(files, case, tree, python, deps, revisions):
     checks.check_source()
     apply(tree, case["patch"], "django")
     data["reference"] = run()
-    if data["parent"]["failed"] != NAMES[1:] or data["reference"]["failed"]:
+    if data["parent"]["failed"] != names[1:] or data["reference"]["failed"]:
         raise ValueError("counterexample no longer distinguishes the original defect")
     return data
 
@@ -56,13 +92,14 @@ def main():
     args = parser.parse_args()
     cases = [row for row, _ in public(args.public)]
     _, answers = sealed(args.assisted, "assisted", cases)
-    case = pinned(args.parquet, cases)[ISSUE]
+    identity, = {ISSUE, COMBINE}.intersection(answers)
+    case = pinned(args.parquet, cases)[identity]
     files = sources(args.repo, case["base_commit"])
-    answer = answers[ISSUE]["runs"]["assisted"]["answer"]
+    answer = answers[identity]["runs"]["assisted"]["answer"]
     proposal, = answer["revisions"]
     with checkout(args.repo, case["base_commit"], args.output.parent) as tree:
         results = exercise(files, case, tree, args.python, args.deps, {"first_assisted": proposal})
-    write(args.output, {"case": ISSUE, "checks": results, "extra_sha256": sha(EXTRA.encode()),
+    write(args.output, {"case": identity, "checks": results, "extra_sha256": sha(control(identity)[1].encode()),
                         "patch_sha256": sha(answer["patch"].encode())})
 
 
