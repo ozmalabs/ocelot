@@ -117,3 +117,38 @@ def test_localization_compares_the_same_frozen_changes_without_target_paths():
         if not row["declarations"]["reproduced"]:
             assert row["case"] == "sdk-workflow"
             assert "ambiguous source" in row["declarations"]["reason"]
+
+
+def test_posthoc_order_checks_are_labeled_separately_from_the_125():
+    paired = report("synthesis")
+    for key, expected in [("la_13_first_item", 5), ("la_25_index_of_max", 0)]:
+        old, new = (paired[phase]["synthetic_diagnostics"][key] for phase in ("before", "after"))
+        assert old["probe"] == new["probe"]
+        assert not old["probe_result"]["ok"]
+        assert new["probe_result"]["ok"] and new["probe_result"]["got"] == expected
+        assert paired["before"]["program"][key] == paired["after"]["program"][key] == "passed"
+
+
+def test_followup_has_contiguous_windows_and_separate_partial_probes():
+    followup = report("followup")
+    rows = followup["subjects"]
+    assert len({r["commit"] for r in rows}) == len(rows) == 25
+    assert Counter(r["status"] for r in rows) == followup["summary"] == {
+        "needs_clarification": 18, "no_supported_modified_source": 7,
+    }
+    for repo, (start, end) in followup["windows"].items():
+        head = start
+        for row in rows:
+            if row["repo"] == repo:
+                assert row["parent"] == head
+                head = row["commit"]
+                assert bool(row["inputs"]) == (row["status"] == "needs_clarification")
+                assert not row["patch_sha256"]
+        assert head == end
+    assert len(followup["partial_probes"]) == 2
+    for probe in followup["partial_probes"]:
+        row, = (r for r in rows if r["commit"] == probe["commit"])
+        assert probe["path"] in row["inputs"]
+        assert probe["preserved_other_settings"] and probe["idempotent"]
+        assert probe["output_sha256"] != row["inputs"][probe["path"]]
+        assert len(probe["introduced"]) == 2 * len(probe["instructions"])
