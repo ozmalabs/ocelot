@@ -68,10 +68,12 @@ def test_batch_call_budget_counts_dispatched_calls_before_transport(monkeypatch,
     monkeypatch.delenv("OZMA_NO_LLM", raising=False)
     path = tmp_path / "model-calls.jsonl"
     monkeypatch.setenv(CALL_JOURNAL_ENV, str(path))
+    dispatched = []
 
     def transport(_path, _payload):
         event = json.loads(path.read_text().splitlines()[-1])
         assert event["status"] == "dispatched"
+        dispatched.append(event["call"])
         raise TeacherTransportError("unavailable")
 
     teacher = QwenTeacher()
@@ -82,4 +84,12 @@ def test_batch_call_budget_counts_dispatched_calls_before_transport(monkeypatch,
     with pytest.raises(TeacherTransportError, match="budget exhausted"):
         teacher._complete({"max_tokens": 1024})
     assert "do not log" not in path.read_text()
-    assert len(path.read_text().splitlines()) == MAX_CALLS_PER_SLOT * 2
+    events = [json.loads(line) for line in path.read_text().splitlines()]
+    assert dispatched == list(range(1, MAX_CALLS_PER_SLOT + 1))
+    assert [(row["status"], row["call"]) for row in events[:-1]] == [
+        (status, call)
+        for call in dispatched
+        for status in ("dispatched", "transport_error")
+    ]
+    assert events[-1] == {"status": "budget_exhausted",
+                          "used": MAX_CALLS_PER_SLOT, "limit": MAX_CALLS_PER_SLOT}
