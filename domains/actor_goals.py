@@ -160,6 +160,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from substrate.boot_core import ensure_rule_providers
 from substrate.seed_installation import rule_names
 from domains import reading_collapse as rc
 
@@ -200,15 +201,8 @@ def ensure_actor_goals_seed(agent) -> None:
     `RecipientVerb`/`ActorProfile` codebook rows (seeds/actor_goals.json),
     and reconcile-wire every held codebook row (seeded or taught since) to
     the agent root. Mechanical seed I/O, not a decision."""
-    sub, native, ag_node = _resolve(agent)
-    try:
-        names = set(rule_names(native))
-    except Exception:
-        names = set()
-    if ("mint_actor_goal" not in names or "mint_actor_goal_recipient" not in names
-            or "flag_conflicting_meta_goal" not in names):
-        from substrate.seed_loader import manifest_for
-        native.load_seed_manifest(manifest_for(_SEED_ID), ag_node)
+    sub, _, ag_node = _resolve(agent)
+    ensure_rule_providers(sub, ag_node, (_SEED_ID,))
     _wire_by_type(sub, ag_node, "ActionGoal", "has_action_goal")
     _wire_by_type(sub, ag_node, "RecipientVerb", "has_recipient_verb")
     _wire_by_type(sub, ag_node, "ActorProfile", "has_actor_profile")

@@ -76,11 +76,11 @@ def _ensure_seed(agent) -> None:
     """Idempotently ensure the stopping-policy Program + SufficiencyPolicy node are
     held (seeds/stopping_policy.json). Guarded on should_continue being present, so a
     boot that already auto-loaded the seed never double-loads."""
-    sub, native, ag_node = _resolve(agent)
+    sub, _, ag_node = _resolve(agent)
     if rf._load_program(sub, "should_continue") is not None:
         return
-    from substrate.seed_loader import manifest_for
-    native.load_seed_manifest(manifest_for("stopping_policy"), ag_node)
+    from substrate.boot_core import ensure_native_seeds
+    ensure_native_seeds(sub, ag_node, ("stopping_policy",), include_dependencies=False)
 
 
 # ===========================================================================

@@ -114,9 +114,8 @@ def _cue_table(agent) -> dict[str, set[str]]:
         nodes = list(agent.s.nodes("SituationCue"))
         if not nodes:
             try:
-                from substrate.seed_loader import manifest_for
-                agent.inner.load_seed_manifest(
-                    manifest_for("situation_conversation_cues"), agent.agent)
+                from substrate.boot_core import ensure_native_seeds
+                ensure_native_seeds(agent.s, agent.agent, ("situation_conversation_cues",))
                 nodes = list(agent.s.nodes("SituationCue"))
             except Exception:
                 nodes = []

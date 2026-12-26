@@ -731,3 +731,54 @@ def test_modulator_bridge_refuses_a_single_rule_and_reuses_a_complete_direct_ins
         assert with_direct.inner.rule_names().count("mod_valence") == 1
     finally:
         with_direct.close()
+
+
+@pytest.mark.parametrize("profile_first", [True, False])
+def test_on_demand_readers_keep_their_programs_and_lexicons_on_extension(
+        empty, profile_first, tmp_path):
+    from domains import actor_goals, gap_prioritization, meaning_inference, media_analysis
+    from domains import reading_review, situation_conversation, stopping_policy
+
+    providers = ["actor_goals", "media_analysis", "meaning_inference", "reading_review",
+                 "gap_prioritization", "stopping_policy", "escalation_rungs",
+                 "situation_conversation_cues"]
+
+    def open_readers(agent):
+        gap_prioritization._ensure_seed(agent)
+        stopping_policy._ensure_seed(agent)
+        reading_review.ensure_review_seed(agent)
+        actor_goals.ensure_actor_goals_seed(agent)
+        media_analysis.ensure_media_analysis_seed(agent)
+        meaning_inference.ensure_meaning_inference_seed(agent)
+        assert situation_conversation._cue_table(agent)
+
+    def content(agent):
+        return {kind: list(agent.s.nodes(kind)) for kind in
+                ("ActionGoal", "AgentiveVerb", "SelectionalClassPair", "SituationCue")}
+
+    if profile_first:
+        load_seeds_into(empty.s, empty.agent, providers)
+    open_readers(empty)
+    before = agent_installs(empty.s, empty.agent)
+    assert set(providers) <= before.keys()
+    existing = content(empty)
+    assert all(existing.values())
+    report = load_all_seeds(empty, seed_ids=providers)
+    assert report["selection_complete"] and not report["failed"]
+    assert set(providers) <= set(report["reused_seed_ids"])
+    checkpoint = tmp_path / "readers.save"
+    empty.save(checkpoint)
+    restored = WorldAdapter.load(checkpoint)
+    try:
+        open_readers(restored)
+        assert content(restored) == existing
+        current = agent_installs(restored.s, restored.agent)
+        assert all(before[key] == current[key] for key in providers)
+        rules = restored.inner.rule_names()
+        assert len(rules) == len(set(rules))
+        programs = Counter(restored.s.node(n)["attrs"].get("name")
+                           for n in restored.s.nodes("Program"))
+        for name in ("gap_priority", "should_continue", "cascade_pick", "review_escalate"):
+            assert programs[name] == 1
+    finally:
+        restored.close()
