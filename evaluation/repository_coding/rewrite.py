@@ -1,4 +1,4 @@
-"""Compare one frozen resource operation with two scoped ast-grep rules.
+"""Compare two resource instructions with two scoped ast-grep rules.
 
 The two tools get identical Python files, including the closing import. Only
 the parser and compiler read sibling code. The comparison never executes it.
@@ -39,6 +39,7 @@ GUARDED = {
     "fix": REPLACEMENT,
 }
 INSTRUCTION = "Close direct handles from sqlite3.connect after use."
+STANDALONE = "Close standalone handles from sqlite3.connect after use."
 IMPORT = "from contextlib import closing\n"
 # Separate controls exercise the limits of this single pattern. The rule
 # has no extra constraints to check an enclosing function's parameters.
@@ -121,6 +122,20 @@ def judge(before, wanted, actual):
             "syntax_match": matches}
 
 
+def editor(command, path, source, target):
+    result = propose(command, {path: source})
+    candidate = source
+    if result["status"] == "proposed":
+        revision, = result["revisions"]
+        candidate = revision["updated"]
+        repeat = propose(command, {path: candidate})
+        require(repeat["status"] == "already_satisfied", f"unstable edit in {path}")
+    else:
+        require(not result["patch"], "unexpected partial patch")
+    return {**judge(source, target, candidate), "response": result["status"],
+            "reason": result.get("reason")}
+
+
 def trial(binary, path, original, *, control=False):
     source = prepare(original)
     compile(source, path, "exec", dont_inherit=True)
@@ -128,19 +143,17 @@ def trial(binary, path, original, *, control=False):
     compile(target, path, "exec", dont_inherit=True)
     baseline = rewrite(binary, source)
     guarded = rewrite(binary, source, guarded=True)
-    result = propose(INSTRUCTION, {path: source})
-    candidate = source
-    if result["status"] == "proposed":
-        revision, = result["revisions"]
-        candidate = revision["updated"]
-    else:
-        require(not result["patch"], "unexpected partial patch")
+    # Also check a raw input, including import insertion. When there are
+    # no eligible changes the source must stay completely unchanged.
+    raw_target = target if count else original
     return {"path": path, "original_sha256": digest(original.encode()),
             "input_sha256": digest(source.encode()), "target_sha256": digest(target.encode()),
             "sites": count, "ast_grep": judge(source, target, baseline),
             "ast_grep_guarded": judge(source, target, guarded),
-            "ocelot": {**judge(source, target, candidate), "response": result["status"],
-                       "reason": result.get("reason")}}
+            "ocelot": editor(INSTRUCTION, path, source, target),
+            "standalone": editor(STANDALONE, path, source, target),
+            "raw_target_sha256": digest(raw_target.encode()),
+            "raw_standalone": editor(STANDALONE, path, original, raw_target)}
 
 
 def summary(rows):
@@ -148,7 +161,8 @@ def summary(rows):
         key: {"exact": sum(row[key]["exact"] for row in rows),
               "syntax_match": sum(row[key]["syntax_match"] for row in rows),
               "statuses": dict(Counter(row[key]["status"] for row in rows))}
-        for key in ("ast_grep", "ast_grep_guarded", "ocelot")}}
+        for key in ("ast_grep", "ast_grep_guarded", "ocelot", "standalone", "raw_standalone")
+        if rows and key in rows[0]}}
 
 
 def compare(siblings, binary):
@@ -169,14 +183,17 @@ def compare(siblings, binary):
     controls = [trial(binary, name + ".py", text, control=True) for name, text in CONTROLS.items()]
     files = [Path(__file__), WINDOW, Path(__file__).with_name("run.py"), ROOT / "domains/repository_coding.py",
              CRATE / "Cargo.lock", CRATE / "Cargo.toml", *sorted((CRATE / "src").rglob("*.rs"))]
-    return {"schema": "ocelot.repository_rewrite.v1", "editor_revision": "5ac8206f", "tips": tips,
+    revision = git(ROOT, "rev-parse", "HEAD").decode().strip()
+    return {"schema": "ocelot.repository_rewrite.v2", "editor_revision": revision, "tips": tips,
             "scope": "One syntax operation on every grep hit, with the closing import supplied. "
                      "Only parse, compile and exact source comparisons. No sibling execution. "
                      "The five separate controls require no change. Guards were added to the "
-                     "second ast-grep rule after observing the first run.",
+                     "second ast-grep rule after observing the first run. The standalone instruction "
+                     "and import refinement followed inspection of the misses. The raw condition "
+                     "also asks the editor to supply the import on the original source.",
             "ast_grep": {"version": version, "pattern": PATTERN, "selector": "with_clause",
                          "rewrite": REPLACEMENT, "guarded": GUARDED},
-            "instruction": INSTRUCTION, "grep": SEARCH, "inputs": {
+            "instruction": INSTRUCTION, "standalone_instruction": STANDALONE, "grep": SEARCH, "inputs": {
                 str(path.relative_to(ROOT)): digest(path.read_bytes()) for path in files},
             "summary": summary(rows), "controls_summary": summary(controls),
             "cases": rows, "controls": controls}
