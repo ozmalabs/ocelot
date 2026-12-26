@@ -374,13 +374,15 @@ def harvest_meronymy_patterns(max_patterns: int = 400) -> tuple:
     out = []
     seen = set()
     for s in wn.all_synsets(pos="n"):
-        mers = list(s.part_meronyms()) + list(s.substance_meronyms())
+        # WordNet exposes these relations in hash-dependent order. Preserve
+        # part-before-substance priority and choose a stable representative.
+        mers = s.part_meronyms() or s.substance_meronyms()
         if not mers:
             continue
         whole_cat = _LEXFILE_CAT.get(s.lexname())
         if not whole_cat:
             continue
-        part = mers[0]
+        part = min(mers, key=lambda synset: synset.name())
         part_cat = _LEXFILE_CAT.get(part.lexname(), "object")
         key = (whole_cat, part_cat)
         if key in seen or whole_cat == part_cat:
