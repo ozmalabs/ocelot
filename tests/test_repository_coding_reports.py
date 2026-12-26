@@ -186,3 +186,34 @@ def test_android_frozen_triggers_and_later_requirement_are_independent():
     assert trials["explicit"]["passed"] == trials["reference"]["passed"]
     probe, = (p for p in report("followup")["partial_probes"] if p["commit"] == row["commit"])
     assert probe["output_sha256"] == frozen["sources"][probe["path"]]
+
+
+def test_wider_regression_counts_keep_missing_inputs_and_changed_cases_separate():
+    comparison = report("regressions")
+    assert len(set(comparison["modules"])) == 19
+    assert len(comparison["archive_inputs"]) == 11
+    missing = comparison["clean"]["after"]["missing"]
+    assert len(missing) == 7 and sum(missing.values()) == 62 + 22
+    assert {Path(path).name for path in missing} <= comparison["archive_inputs"].keys()
+    for condition in ("clean", "archived"):
+        run = comparison[condition]
+        transitions = Counter()
+        for row in run["transitions"]:
+            transitions[row["before"], row["after"]] += row["count"]
+        assert Counter((r["before"] or "absent", r["after"] or "absent")
+                       for r in run["changed"]) == {
+            (a, b): n for (a, b), n in transitions.items() if a != b
+        }
+        for index, side in enumerate(("before", "after")):
+            totals = Counter()
+            for pair, count in transitions.items():
+                if pair[index] != "absent":
+                    totals[pair[index]] += count
+            assert totals == run[side]["counts"]
+            if condition == "archived":
+                assert not run[side]["missing"] and not totals["error"]
+        assert transitions["pass", "absent"] == 1
+        assert transitions["absent", "pass"] == 6
+        assert not any(a == "pass" and b not in ("pass", "absent") for a, b in transitions)
+        assert len(set(run["failures"])) == run["after"]["counts"]["failure"]
+        assert len(set(run["setup_errors"])) == run["after"]["counts"].get("error", 0)

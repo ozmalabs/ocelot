@@ -250,6 +250,35 @@ The [sequence tests](../tests/test_program_synthesis_grounding_migrated.py)
 also compare native and Python behavior on 484 cases covering permutations,
 ties and empty inputs. First encounters win ties. Empty inputs return `None`.
 
+### Wider regression checks
+
+The [19-module comparison](../evaluation/reports/ocelot_coding_regressions_20261226.json)
+records the separate synthesis regression sweep at `d920dbe3` and
+`bd93dee9`. The same tests were run in each condition. The test count
+grew by five, including a former passing check split into two passing
+parameter cases. No matching pass became a failure or error.
+
+| Condition | Revision | Passed | Failed | Setup errors | Skipped |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Clean checkout | Earlier | 333 | 31 | 68 | 2 |
+| Clean checkout | Later | 349 | 26 | 62 | 2 |
+| Same historical inputs | Earlier | 417 | 16 | 0 | 1 |
+| Same historical inputs | Later | 427 | 11 | 0 | 1 |
+
+Seven missing historical reports account for 62 setup errors and 22
+failures in the later clean run. A diagnostic run supplied the same 11
+historical files in both disposable checkouts. Their hashes are in the
+report. They were not copied into the project. Eleven checks still failed,
+including five search-result comparisons, four rejection and repair checks,
+one construction choice and one nested sweep. Some accepted programs still
+fail unseen examples. Preserve these failures when comparing a new version.
+
+The tracked corpus inputs support a different set of live checks. The
+coverage, baseline and construction artifacts were generated against
+`6f7478bc`. The 4,580 function identifiers are the corpus for mining 22
+reusable idioms. These are historical inputs. The starter baseline and the
+paired synthesis experiment have different prompts, examples and scoring.
+
 ## Reproduce the measurements
 
 Use a disposable checkout. Build the editor first. Use `bash scripts/engine_build.sh`

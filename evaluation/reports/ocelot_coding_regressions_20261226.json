@@ -1,0 +1,453 @@
+{
+  "after": "bd93dee90b753589404881f1801440ddfa0b00d6",
+  "archive_inputs": {
+    "arc4_backward_probe.json": "b6827526105ef82d20bb47f61d2257c09420a536a451d8f4e304cb4b6314e4e4",
+    "arc4_endgame.json": "fd7ee1aab2388f3e9adcd7adfa167dd2b3d6070d642ec7153c777a4d789bb80b",
+    "arc4_failure_anatomy.json": "eac9f75a419704b2e6370d4c0ffa8d35441a3d08dc8a67cdffc2767cbf549811",
+    "arc4_structural_verdicts.json": "d8aa355900151aa0073b1c9ff2eb6d855f6bd5bac82dccbc7efdb7f64623896c",
+    "mbpp_arc3_endgame.json": "94e4392f6d986e7d275f66247d1ed576c2f75b66585e8717a7b64d9f67370dc5",
+    "mbpp_blocker_histogram.json": "14d23d3356e75f46d3dc4d19cbe61343a90f4a968a4c09e68e4f8a6513330d32",
+    "mbpp_endgame.json": "2632c7496ea5f78f73a13019c8dc41a77b65c8701e5c75a0e22cfa2bc6cea10a",
+    "mbpp_zero_shot_baseline.json": "ee327950e3ad88f1d7b9d86ceee9a44dfbd1fa94aae223cea332c2f6fa63a6ee",
+    "prog_chunk_mine.json": "d98a65f391abf2def4a5b1fba506321cecf193daea0c5f69e940f5ed1ee46516",
+    "prog_synthesis_battery.json": "da85d16df244c7d17f1dae41b186db036768441cd592163754c46e4fd1325831",
+    "retrieval_oracle_ceiling.json": "cd47e08d35390a6a56a1dc6ea68f415cd9b47c13296fc7f89fa2b9a25438f487"
+  },
+  "archived": {
+    "after": {
+      "counts": {
+        "failure": 11,
+        "pass": 427,
+        "skipped": 1
+      },
+      "missing": {},
+      "results_sha256": "9e1b393a8098e3e7d88d44b304a6c53fa8b02d7cf7c83a856a88794567883c8d"
+    },
+    "before": {
+      "counts": {
+        "failure": 16,
+        "pass": 417,
+        "skipped": 1
+      },
+      "missing": {},
+      "results_sha256": "67b57605b5281c5a6bc0f06e21fc15528ef7d30d6b501dacd2cbd128b6646d64"
+    },
+    "changed": [
+      {
+        "after": "pass",
+        "before": "failure",
+        "test": "test_budget_isolation_migrated::test_seed_version_and_isolation_lanes_present"
+      },
+      {
+        "after": "pass",
+        "before": "failure",
+        "test": "test_descent_widening_migrated::test_sum_to_n_class_scalar_loop_descends_and_holds_out_correct"
+      },
+      {
+        "after": "pass",
+        "before": null,
+        "test": "test_exact_first_migrated::test_exact_fit_after_a_failed_proposal_gets_fresh_verdicts"
+      },
+      {
+        "after": null,
+        "before": "pass",
+        "test": "test_prog_descent_migrated::test_failed_descent_falls_to_enumerate_then_gap"
+      },
+      {
+        "after": "pass",
+        "before": null,
+        "test": "test_prog_descent_migrated::test_failed_descent_falls_to_enumerate_then_gap[contradictory]"
+      },
+      {
+        "after": "pass",
+        "before": null,
+        "test": "test_prog_descent_migrated::test_failed_descent_falls_to_enumerate_then_gap[unbound]"
+      },
+      {
+        "after": "pass",
+        "before": "failure",
+        "test": "test_prog_descent_migrated::test_paired_identity_currently_passing_row_reproduces[ms_03_sum_then_square]"
+      },
+      {
+        "after": "pass",
+        "before": "failure",
+        "test": "test_prog_ir_migrated::test_snake_case_surface_is_usable_in_set_attr_and_templates"
+      },
+      {
+        "after": "pass",
+        "before": null,
+        "test": "test_program_synthesis_migrated::test_descent_can_report_an_unresolved_map_with_tuple_keys"
+      },
+      {
+        "after": "pass",
+        "before": null,
+        "test": "test_program_synthesis_migrated::test_observation_json_preserves_tuple_keys_and_nested_container_types"
+      },
+      {
+        "after": "pass",
+        "before": null,
+        "test": "test_program_synthesis_migrated::test_structural_input_keys_handle_heterogeneous_maps_and_nested_sets"
+      },
+      {
+        "after": "pass",
+        "before": "failure",
+        "test": "test_verdict_discrimination_migrated::test_seed_version_bumped_and_two_new_rules"
+      }
+    ],
+    "failures": [
+      "test_exact_first_migrated::test_named_regression_sweep_only_known_pins_drift",
+      "test_mbpp_baseline_migrated::test_three_runnable_tasks_reverify_live",
+      "test_reject_informs_repair_migrated::test_disposition_a_repaired_to_pass_is_empty",
+      "test_reject_informs_repair_migrated::test_no_wrong_accept_regression_vs_v1_7_0_baseline",
+      "test_reject_informs_repair_migrated::test_reopened_ids_genuinely_tried_and_still_gapped_honestly",
+      "test_reject_informs_repair_migrated::test_retrieval_sourced_ids_gap_directly_never_reopen",
+      "test_search_reach_migrated::test_after_accepted_holdout_fail_ids_match",
+      "test_search_reach_migrated::test_after_moved_to_other_gap_reason_ids_match",
+      "test_search_reach_migrated::test_after_pass_ids_match",
+      "test_search_reach_migrated::test_movement_never_touches_a_deliberately_untargeted_class",
+      "test_search_reach_migrated::test_still_gapped_residual_is_named_not_hidden"
+    ],
+    "setup_errors": [],
+    "transitions": [
+      {
+        "after": "pass",
+        "before": "absent",
+        "count": 6
+      },
+      {
+        "after": "failure",
+        "before": "failure",
+        "count": 11
+      },
+      {
+        "after": "pass",
+        "before": "failure",
+        "count": 5
+      },
+      {
+        "after": "absent",
+        "before": "pass",
+        "count": 1
+      },
+      {
+        "after": "pass",
+        "before": "pass",
+        "count": 416
+      },
+      {
+        "after": "skipped",
+        "before": "skipped",
+        "count": 1
+      }
+    ]
+  },
+  "before": "d920dbe3cc9b2c98d82346b05f940fc2273230d7",
+  "clean": {
+    "after": {
+      "counts": {
+        "error": 62,
+        "failure": 26,
+        "pass": 349,
+        "skipped": 2
+      },
+      "missing": {
+        "results/arc4_backward_probe.json": 10,
+        "results/arc4_endgame.json": 3,
+        "results/arc4_structural_verdicts.json": 13,
+        "results/mbpp_arc3_endgame.json": 18,
+        "results/mbpp_zero_shot_baseline.json": 9,
+        "results/prog_synthesis_battery.json": 20,
+        "results/retrieval_oracle_ceiling.json": 11
+      },
+      "results_sha256": "e61977a507ca43e99346a14735e38d7c3cbfa243ba0cd34290b48a83289ec6ed"
+    },
+    "before": {
+      "counts": {
+        "error": 68,
+        "failure": 31,
+        "pass": 333,
+        "skipped": 2
+      },
+      "missing": {
+        "results/arc4_backward_probe.json": 10,
+        "results/arc4_endgame.json": 3,
+        "results/arc4_structural_verdicts.json": 13,
+        "results/mbpp_arc3_endgame.json": 18,
+        "results/mbpp_zero_shot_baseline.json": 9,
+        "results/prog_chunk_mine.json": 8,
+        "results/prog_synthesis_battery.json": 20,
+        "results/retrieval_oracle_ceiling.json": 11
+      },
+      "results_sha256": "1ab4a3bb290c3714206910e3c9ac30f3b37a119058661229a42ac2a7c42d6ba1"
+    },
+    "changed": [
+      {
+        "after": "pass",
+        "before": "failure",
+        "test": "test_budget_isolation_migrated::test_17_target_ids_headline"
+      },
+      {
+        "after": "pass",
+        "before": "failure",
+        "test": "test_budget_isolation_migrated::test_seed_version_and_isolation_lanes_present"
+      },
+      {
+        "after": "pass",
+        "before": "failure",
+        "test": "test_descent_widening_migrated::test_sum_to_n_class_scalar_loop_descends_and_holds_out_correct"
+      },
+      {
+        "after": "pass",
+        "before": null,
+        "test": "test_exact_first_migrated::test_exact_fit_after_a_failed_proposal_gets_fresh_verdicts"
+      },
+      {
+        "after": null,
+        "before": "pass",
+        "test": "test_prog_descent_migrated::test_failed_descent_falls_to_enumerate_then_gap"
+      },
+      {
+        "after": "pass",
+        "before": null,
+        "test": "test_prog_descent_migrated::test_failed_descent_falls_to_enumerate_then_gap[contradictory]"
+      },
+      {
+        "after": "pass",
+        "before": null,
+        "test": "test_prog_descent_migrated::test_failed_descent_falls_to_enumerate_then_gap[unbound]"
+      },
+      {
+        "after": "pass",
+        "before": "failure",
+        "test": "test_prog_descent_migrated::test_paired_identity_currently_passing_row_reproduces[ms_03_sum_then_square]"
+      },
+      {
+        "after": "pass",
+        "before": "failure",
+        "test": "test_prog_ir_migrated::test_snake_case_surface_is_usable_in_set_attr_and_templates"
+      },
+      {
+        "after": "pass",
+        "before": null,
+        "test": "test_program_synthesis_migrated::test_descent_can_report_an_unresolved_map_with_tuple_keys"
+      },
+      {
+        "after": "pass",
+        "before": null,
+        "test": "test_program_synthesis_migrated::test_observation_json_preserves_tuple_keys_and_nested_container_types"
+      },
+      {
+        "after": "pass",
+        "before": null,
+        "test": "test_program_synthesis_migrated::test_structural_input_keys_handle_heterogeneous_maps_and_nested_sets"
+      },
+      {
+        "after": "pass",
+        "before": "failure",
+        "test": "test_reject_informs_repair_migrated::test_br_10_no_longer_reaches_the_reject_reopen_path_at_all"
+      },
+      {
+        "after": "pass",
+        "before": "failure",
+        "test": "test_reject_informs_repair_migrated::test_br_10_root_caused_non_convergence"
+      },
+      {
+        "after": "failure",
+        "before": "error",
+        "test": "test_reject_informs_repair_migrated::test_disposition_a_repaired_to_pass_is_empty"
+      },
+      {
+        "after": "pass",
+        "before": "error",
+        "test": "test_reject_informs_repair_migrated::test_exclusion_never_mints_the_same_name_twice"
+      },
+      {
+        "after": "pass",
+        "before": "error",
+        "test": "test_reject_informs_repair_migrated::test_genuine_defects_397_never_accepts_via_repair"
+      },
+      {
+        "after": "failure",
+        "before": "error",
+        "test": "test_reject_informs_repair_migrated::test_reopened_ids_genuinely_tried_and_still_gapped_honestly"
+      },
+      {
+        "after": "failure",
+        "before": "error",
+        "test": "test_reject_informs_repair_migrated::test_retrieval_sourced_ids_gap_directly_never_reopen"
+      },
+      {
+        "after": "pass",
+        "before": "error",
+        "test": "test_reject_informs_repair_migrated::test_task_404_now_accepts_via_a_different_genuinely_correct_program"
+      },
+      {
+        "after": "pass",
+        "before": "failure",
+        "test": "test_verdict_discrimination_migrated::test_seed_version_bumped_and_two_new_rules"
+      }
+    ],
+    "failures": [
+      "test_exact_first_migrated::test_named_regression_sweep_only_known_pins_drift",
+      "test_prog_synthesis_battery_migrated::test_c_battery_continuity_no_ok_to_fail_regression",
+      "test_prog_synthesis_battery_migrated::test_delta_has_ci_and_rederives",
+      "test_prog_synthesis_battery_migrated::test_every_render_validity_proportion_carries_a_ci",
+      "test_prog_synthesis_battery_migrated::test_live_reverify_frozen_arm_strips_the_learned_layer",
+      "test_prog_synthesis_battery_migrated::test_live_reverify_pinned_task_matches_frozen_row[ex_01_pick_larger]",
+      "test_prog_synthesis_battery_migrated::test_live_reverify_pinned_task_matches_frozen_row[la_03_running_sum]",
+      "test_prog_synthesis_battery_migrated::test_live_reverify_pinned_task_matches_frozen_row[ms_10_collatz_next]",
+      "test_prog_synthesis_battery_migrated::test_p7_arms_rows_are_baseline_and_aggregates_derive",
+      "test_prog_synthesis_battery_migrated::test_p7_frozen_arms_untouched_by_the_append",
+      "test_prog_synthesis_battery_migrated::test_p7_live_reverify_pinned_task_matches_stored_row[frozen_p7-la_03_running_sum]",
+      "test_prog_synthesis_battery_migrated::test_p7_live_reverify_pinned_task_matches_stored_row[frozen_p7-la_20_double_each_total]",
+      "test_prog_synthesis_battery_migrated::test_p7_live_reverify_pinned_task_matches_stored_row[main_p7-br_19_pick_or_boost]",
+      "test_prog_synthesis_battery_migrated::test_p7_live_reverify_pinned_task_matches_stored_row[main_p7-la_20_double_each_total]",
+      "test_prog_synthesis_battery_migrated::test_p7_live_reverify_pinned_task_matches_stored_row[repair_oracle-br_10_top_of_three]",
+      "test_prog_synthesis_battery_migrated::test_p7_live_reverify_pinned_task_matches_stored_row[repair_oracle-la_10_count_positives]",
+      "test_prog_synthesis_battery_migrated::test_p7_protocol_separation",
+      "test_prog_synthesis_battery_migrated::test_p7_verdicts_rederive_from_the_rows",
+      "test_prog_synthesis_battery_migrated::test_rows_are_the_baseline_and_every_aggregate_derives_from_them",
+      "test_prog_synthesis_battery_migrated::test_task_set_size_strata_and_unique_ids",
+      "test_prog_synthesis_battery_migrated::test_two_main_runs_were_identical_and_the_hash_rederives",
+      "test_reject_informs_repair_migrated::test_disposition_a_repaired_to_pass_is_empty",
+      "test_reject_informs_repair_migrated::test_no_wrong_accept_regression_vs_v1_7_0_baseline",
+      "test_reject_informs_repair_migrated::test_reopened_ids_genuinely_tried_and_still_gapped_honestly",
+      "test_reject_informs_repair_migrated::test_retrieval_sourced_ids_gap_directly_never_reopen",
+      "test_reject_informs_repair_migrated::test_task_92_and_464_frozen_passes_were_already_coincidental_fits"
+    ],
+    "setup_errors": [
+      "test_mbpp_baseline_migrated::test_artifact_exists_and_has_required_top_level_keys",
+      "test_mbpp_baseline_migrated::test_both_denominators_present_with_ci_fields",
+      "test_mbpp_baseline_migrated::test_contamination_enforcement_no_test_task_row_carries_a_code_field",
+      "test_mbpp_baseline_migrated::test_determinism_hash_matches_recomputation_from_stored_rows",
+      "test_mbpp_baseline_migrated::test_outcome_taxonomy_is_a_partition_of_all_scored_rows",
+      "test_mbpp_baseline_migrated::test_pass_counts_are_rederived_from_rows_not_stored_separately",
+      "test_mbpp_baseline_migrated::test_runnable_plus_excluded_equals_scored_tasks",
+      "test_mbpp_baseline_migrated::test_split_counts_sum_to_the_vendored_subset",
+      "test_mbpp_baseline_migrated::test_three_runnable_tasks_reverify_live",
+      "test_reject_informs_repair_migrated::test_the_26_ids_split_matches_the_measured_retrieval_reopen_partition",
+      "test_retrieval_ceiling_migrated::test_bounds_block_matches_script_constant",
+      "test_retrieval_ceiling_migrated::test_ceiling_cumulative_counts_are_monotone_nondecreasing",
+      "test_retrieval_ceiling_migrated::test_determinism_twin_run_identical",
+      "test_retrieval_ceiling_migrated::test_elapsed_within_20_minute_box",
+      "test_retrieval_ceiling_migrated::test_every_runnable_row_carries_a_best_rung_in_the_closed_ladder",
+      "test_retrieval_ceiling_migrated::test_heldout_ceiling_never_exceeds_revealed_ceiling_same_rung",
+      "test_retrieval_ceiling_migrated::test_pool_size_and_emit_rate",
+      "test_retrieval_ceiling_migrated::test_prereg_doc_states_the_same_bounds_as_the_artifact",
+      "test_retrieval_ceiling_migrated::test_q5_failure_coverage_ids_are_a_subset_of_q5_failures",
+      "test_retrieval_ceiling_migrated::test_test_split_is_fully_primary_runnable",
+      "test_retrieval_ceiling_migrated::test_trap_mass_is_the_gap_between_revealed_and_heldout",
+      "test_search_reach_migrated::test_after_accepted_holdout_fail_ids_match",
+      "test_search_reach_migrated::test_after_moved_to_other_gap_reason_ids_match",
+      "test_search_reach_migrated::test_after_pass_ids_match",
+      "test_search_reach_migrated::test_before_definitional_argument_covers_all_85",
+      "test_search_reach_migrated::test_before_prefix_is_recorded_as_gapped_enumerate_failed",
+      "test_search_reach_migrated::test_bucket_is_the_frozen_85",
+      "test_search_reach_migrated::test_determinism_second_pass_identical",
+      "test_search_reach_migrated::test_movement_never_touches_a_deliberately_untargeted_class",
+      "test_search_reach_migrated::test_reach_headline_at_least_20_of_85_moved",
+      "test_search_reach_migrated::test_still_gapped_residual_is_named_not_hidden",
+      "test_structural_verdicts_migrated::test_ahf_and_pass_rows_read_from_frozen_endgame_artifact",
+      "test_structural_verdicts_migrated::test_ahf_population_matches_frozen_anatomy",
+      "test_structural_verdicts_migrated::test_artifact_top_level_schema",
+      "test_structural_verdicts_migrated::test_behavioral_killable_23_reconstructed_correctly",
+      "test_structural_verdicts_migrated::test_corrected_ceiling_is_strictly_larger_than_s0a",
+      "test_structural_verdicts_migrated::test_d3_false_positives_are_genuine_defects_on_a_fresh_witness",
+      "test_structural_verdicts_migrated::test_determinism_fresh_third_pass",
+      "test_structural_verdicts_migrated::test_determinism_recorded_identical",
+      "test_structural_verdicts_migrated::test_exhaustive_domain_eligibility_honestly_recorded",
+      "test_structural_verdicts_migrated::test_false_positive_rate_regression_bound",
+      "test_structural_verdicts_migrated::test_false_positive_rates_recorded_for_every_detector",
+      "test_structural_verdicts_migrated::test_fired_detectors_field_matches_detectors_block",
+      "test_structural_verdicts_migrated::test_held_out_isolation_audit_matches_artifact",
+      "test_structural_verdicts_migrated::test_per_detector_recall_and_fp_rederived",
+      "test_structural_verdicts_migrated::test_pinned_task_20_not_memo_negative_control_live",
+      "test_structural_verdicts_migrated::test_pinned_task_267_memo_lookup_table_live",
+      "test_structural_verdicts_migrated::test_pinned_task_404_unread_param_live",
+      "test_structural_verdicts_migrated::test_pinned_task_84_arity_and_domain_not_eligible_live",
+      "test_structural_verdicts_migrated::test_union_overlap_arithmetic",
+      "test_verdict_discrimination_migrated::test_d3_false_positives_are_the_three_known_label_noise_ids",
+      "test_verdict_discrimination_migrated::test_d3_known_false_positives_are_genuine_defects_on_a_fresh_witness",
+      "test_verdict_discrimination_migrated::test_precision_no_worse_than_frozen_measurement[d1-1.0]",
+      "test_verdict_discrimination_migrated::test_precision_no_worse_than_frozen_measurement[d2-1.0]",
+      "test_verdict_discrimination_migrated::test_precision_no_worse_than_frozen_measurement[d3-0.88]",
+      "test_verdict_discrimination_migrated::test_rederivation_false_positive_ids_match_frozen_measurement[d1]",
+      "test_verdict_discrimination_migrated::test_rederivation_false_positive_ids_match_frozen_measurement[d2]",
+      "test_verdict_discrimination_migrated::test_rederivation_false_positive_ids_match_frozen_measurement[d3]",
+      "test_verdict_discrimination_migrated::test_rederivation_trap_ids_match_frozen_measurement[d1]",
+      "test_verdict_discrimination_migrated::test_rederivation_trap_ids_match_frozen_measurement[d2]",
+      "test_verdict_discrimination_migrated::test_rederivation_trap_ids_match_frozen_measurement[d3]",
+      "test_verdict_discrimination_migrated::test_task_267_fires_d1_and_d2_live"
+    ],
+    "transitions": [
+      {
+        "after": "pass",
+        "before": "absent",
+        "count": 6
+      },
+      {
+        "after": "error",
+        "before": "error",
+        "count": 62
+      },
+      {
+        "after": "failure",
+        "before": "error",
+        "count": 3
+      },
+      {
+        "after": "pass",
+        "before": "error",
+        "count": 3
+      },
+      {
+        "after": "failure",
+        "before": "failure",
+        "count": 23
+      },
+      {
+        "after": "pass",
+        "before": "failure",
+        "count": 8
+      },
+      {
+        "after": "absent",
+        "before": "pass",
+        "count": 1
+      },
+      {
+        "after": "pass",
+        "before": "pass",
+        "count": 332
+      },
+      {
+        "after": "skipped",
+        "before": "skipped",
+        "count": 2
+      }
+    ]
+  },
+  "modules": [
+    "tests/test_program_synthesis_migrated.py",
+    "tests/test_exact_first_migrated.py",
+    "tests/test_verdict_discrimination_migrated.py",
+    "tests/test_structural_verdicts_migrated.py",
+    "tests/test_budget_isolation_migrated.py",
+    "tests/test_prog_repair_migrated.py",
+    "tests/test_prog_descent_migrated.py",
+    "tests/test_descent_widening_migrated.py",
+    "tests/test_retrieval_migrated.py",
+    "tests/test_retrieval_ceiling_migrated.py",
+    "tests/test_search_reach_migrated.py",
+    "tests/test_screen_codebook_migrated.py",
+    "tests/test_reject_informs_repair_migrated.py",
+    "tests/test_prog_synthesis_battery_migrated.py",
+    "tests/test_arc4_endgame_migrated.py",
+    "tests/test_mbpp_baseline_migrated.py",
+    "tests/test_code_synthesis_baseline_migrated.py",
+    "tests/test_prog_ir_migrated.py",
+    "tests/test_value_domain_migrated.py"
+  ],
+  "schema": "ocelot.synthesis_regression_comparison.v1",
+  "scope": "The 19 modules listed in tests/test_prog_moves_migrated.py. Compare status by module and exact pytest node name, including parameter settings. The earlier passing test_failed_descent_falls_to_enumerate_then_gap splits into unbound and contradictory cases. Both pass. Results hashes use compact sorted JSON mapping module::test to status. The historical-input condition provided the same 11 locally available artifacts to both detached snapshots. They are not shipped here."
+}

@@ -31,6 +31,13 @@ a change did useful work.
   and reject a candidate on separate checks. The [pinned cases](../evaluation/repository_coding/cases.json)
   and [three-file SDK case](../evaluation/repository_coding/office.json)
   preserve exactly what the instructor supplied.
+- The [file selection comparison](../evaluation/reports/ocelot_coding_localization_20261226.json)
+  reproduced ten of eleven instructed edits from shortlists containing
+  the right files. Word overlap reproduced seven. The next 25 commit
+  subjects produced no proposals. The [later CI](../evaluation/repository_coding/ci.py)
+  and [Android](../evaluation/repository_coding/android.py) exercises record
+  where the editor needed more instructions or another operation. Keep
+  these results separate from the first 88 passing checks.
 
 ## Continue from a clean checkout
 
@@ -50,11 +57,12 @@ available with `git show 42b4ca41:docs/ocelot-review-continuation-prompt.md`.
 
 ## What would demonstrate more progress
 
-1. Freeze Ocelot before selecting an unfamiliar change. The five sibling
-   starting points were `ozmaos` at `8d95c10`, `ozma-sdk` at `ce9eed1`,
-   `ozma` at `origin/main` revision `1a1d5e8b`, `ozmastudio` at `1339f1e`
-   and `ozagia` at `565ac792`. Ozma had local-only work and an edited
-   lockfile. Use a detached snapshot of its fetched history.
+1. Freeze Ocelot before selecting an unfamiliar change. The last measured
+   tips were `ozmaos` at `79a23f6`, `ozma-sdk` at `36e4bd0`, `ozma` at
+   `origin/main` revision `61e05374`, `ozmastudio` at `834a5de` and
+   `ozagia` at `bf25ddf6`. The [previous window](../evaluation/repository_coding/followup.py)
+   pins both ends. Ozma had local-only work and an edited lockfile.
+   Use a detached snapshot of its fetched history.
 2. Record the task, limits and success conditions before examining the
    target patch. Try the outcome alone, then add one instruction at a
    time. Preserve unsuccessful attempts and identify when an operator
