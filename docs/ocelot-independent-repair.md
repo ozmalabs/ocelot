@@ -145,3 +145,45 @@ replay the earlier supervised cases. Publish failures and the reproduction
 procedure beside the successful cases. Repeat focused tests on the merged
 editor and verify the remote revision. Deployment and live worker policy
 are outside this work.
+
+## First result and second decision
+
+The [original records](../evaluation/reports/ocelot_repair_20261227)
+are fixed. The ticket-only editor made zero proposals. The assisted editor
+made two. One broke five existing checks. Another passed the listed tests
+but failed a [separate default-behavior check](../evaluation/reports/ocelot_repair_20261227/counterexample.json).
+The [additional grading run](../evaluation/reports/ocelot_repair_20261227/regrade.json)
+uses a corrected subtest observer and requires every method sharing a
+description to pass. It preserves the original answers and the original
+failed setup results. Three of fourteen labelled failures already passed
+on the parent. All three are on tickets with another genuine failure. The
+strict original acceptance rule leaves those three tickets uncredited.
+
+The SDK subject screen produced no patch. After inspection, the supervised
+[cache comparison plan](../evaluation/repository_coding/repair/sdk-cache.json)
+used four examples and two original files. The native editor extracted a
+validation helper, imported it by a checked sibling path and split an
+implementation behind two public entry points. The [replay](../evaluation/reports/ocelot_repair_20261227/sdk-guided.json)
+fixed one failure and retained nine passes on both original and renamed
+inputs. This is a demonstration of the instructed operations.
+
+### Follow-up declared before sampling
+
+Keep those ten Django tickets as development inputs. They exposed three
+specific gaps. A ticket offering two code lines separated by prose did
+not bind. A missing setting could be passed from the calling object. A
+passing edit could invert a general condition far from the requested effect.
+Use the same evidence graph to follow declarations and local examples,
+to distinguish a missing argument from an incorrect condition, and to
+withhold a proposal that depends on an ungrounded reversal. Check both
+repairs and refusals on separate examples.
+
+Freeze again. Use exactly the next ten eligible entries in the **same**
+ordering with no overlap, retries or substitutions. Use the same source
+selection, first failing method, time and trial budgets, including the
+stricter rule for invalid controls. Collect the first frozen repair editor
+as an additional ticket-only comparison. Do not inspect solutions or
+tests for this cohort until all answers for their condition are sealed.
+Record setup errors. Report the two independent samples separately and
+keep the original decision visible, whatever the follow-up result. No
+machine run measures human effort.

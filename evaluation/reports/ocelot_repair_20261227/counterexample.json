@@ -1,0 +1,30 @@
+{
+  "case": "django__django-11119",
+  "checks": {
+    "first_assisted": {
+      "failed": [
+        "formatting.tests.Formatting.test_default"
+      ],
+      "passed": [
+        "formatting.tests.Formatting.test_literal"
+      ]
+    },
+    "parent": {
+      "failed": [
+        "formatting.tests.Formatting.test_literal"
+      ],
+      "passed": [
+        "formatting.tests.Formatting.test_default"
+      ]
+    },
+    "reference": {
+      "failed": [],
+      "passed": [
+        "formatting.tests.Formatting.test_default",
+        "formatting.tests.Formatting.test_literal"
+      ]
+    }
+  },
+  "extra_sha256": "3552723fe938435d036e07a74589808686c7b7a203ed0c50a09e766249118942",
+  "patch_sha256": "bdfbd865db6e3465120dfe85ce48ce6367d17e8dc7baaf98968843fc34e6aee8"
+}
