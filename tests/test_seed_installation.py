@@ -476,3 +476,68 @@ def test_late_conversation_profile_reuses_minimal_language_and_reading_providers
     names = empty.inner.rule_names()
     assert len(names) == len(set(names)) == len(rule_slot_owners(empty.s, names))
     assert len(empty.s.nodes("HeldCapability")) == len(accounts)
+
+
+@pytest.mark.parametrize("profile_first", [True, False])
+def test_opt_in_faculties_and_profiles_share_rules_and_derived_codebooks(
+        empty, tmp_path, monkeypatch, profile_first):
+    from domains import analogy_search, cognitive_disambiguation, reading_collapse
+    from domains import regulated_train_of_thought, research_agenda, substrate_extension
+    from domains.comprehend_text import _detect_reflexive_rule
+    from substrate.seed_installation import rule_slot_owners
+
+    # Keep the installation test independent of the optional WordNet corpus.
+    monkeypatch.setattr(cognitive_disambiguation, "_descends", lambda *_: True)
+    providers = ["thinking_budget", "composer_faculty_pipeline", "research_agenda_dispatch",
+                 *analogy_search.ANALOGY_SEEDS, "role_decode_loop", "event_role_frames",
+                 "metonymy_patterns"]
+    controller = "thought_manifold"
+    rule = seed_loader.raw_manifest_for(controller)["rules"][0]["name"]
+
+    def profile():
+        report = load_all_seeds(empty, seed_ids=providers)
+        assert not report["failed"]
+        assert controller not in report["loaded_seed_ids"]
+
+    def use(world):
+        regulated_train_of_thought._native_controller_graph(world)
+        research_agenda._ensure_dispatch_seed(world)
+        substrate_extension._ensure_pipeline_vocab(world)
+        analogy_search._ensure_seed(world)
+        reading_collapse.ensure_event_frames(world)
+        cognitive_disambiguation.ensure_metonymy_codebook(world)
+
+    def check(world):
+        records = agent_installs(world.s, world.agent)
+        assert set(providers + [controller]) <= records.keys()
+        names = world.inner.rule_names()
+        assert len(names) == len(set(names)) == len(rule_slot_owners(world.s, names))
+        assert _detect_reflexive_rule(world, [{"surface": rule}]) == rule
+        assert len(world.s.nodes("RuleSummary")) == len(names)
+        d = seed_loader.raw_manifest_for("event_role_frames")
+        assert len(world.s.nodes("VerbFrame")) == len(d["frames"])
+        assert len(world.s.nodes("RoleFrame")) == len(d["role_emits"])
+        d = seed_loader.raw_manifest_for("metonymy_patterns")
+        frames = world.s.nodes("SelectionalFrame")
+        assert len(frames) == sum(n["type"] == "SelectionalFrame" for n in d["nodes"])
+        assert any(world.inner.neighbours(n, "satisfied_by") for n in frames)
+        return records, names, world.s.node_count(), world.s.edge_count()
+
+    if profile_first:
+        profile()
+        assert not empty.s.nodes("ThoughtManifoldPolicy")
+        assert _detect_reflexive_rule(empty, [{"surface": rule}]) is None
+    use(empty)
+    if not profile_first:
+        profile()
+    state = check(empty)
+    use(empty)
+    assert check(empty) == state
+    checkpoint = tmp_path / "faculties"
+    empty.save(checkpoint)
+    restored = WorldAdapter.load(checkpoint)
+    try:
+        use(restored)
+        assert check(restored) == state
+    finally:
+        restored.close()

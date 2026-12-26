@@ -2,7 +2,6 @@
 
 import hashlib
 import json
-from pathlib import Path
 
 
 def restore(result):
@@ -58,17 +57,20 @@ def _checked_findings(result, saved):
 def analogies(left, right):
     """Use a separate seeded substrate; input nodes cannot introduce executable rules."""
     from substrate_rs import _native
-    from substrate.seed_installation import check_native_install
-    from domains.analogy_search import find_analogies
+    from substrate.boot_core import load_seeds_into
+    from substrate.seed_installation import fingerprint
+    from substrate.seed_loader import SEED_DIR
+    from domains.analogy_search import ANALOGY_SEEDS, find_analogies
 
     runtime = _native.Substrate()
     agent = runtime.add_node('Agent', {})
+    installed = load_seeds_into(runtime, agent, ANALOGY_SEEDS)
     seed_pins = {}
-    for name in ('shape_vocabulary', 'analogy_search'):
-        data = (Path(__file__).resolve().parents[1] / 'seeds' / (name + '.json')).read_bytes()
+    for name, receipt in installed.items():
+        data = (SEED_DIR / (name + '.json')).read_bytes()
+        if fingerprint(json.loads(data)) != runtime.node(receipt)['attrs']['manifest_digest']:
+            raise ValueError('analogy seed changed during comparison')
         seed_pins[name] = hashlib.sha256(data).hexdigest()
-        manifest = json.loads(data)
-        check_native_install(manifest, runtime.load_seed_manifest(manifest, agent))
     for field, result in [('before', left), ('after', right)]:
         if len(result['findings']) > 64:
             raise ValueError('narrow the investigation before comparing')

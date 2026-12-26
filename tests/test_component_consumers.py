@@ -69,7 +69,19 @@ def test_ozma_restores_ordered_findings_and_keeps_analogies_tentative():
     from domains.ozma_reasoning import analogies
 
     result = analogies(_assessment("a"), _assessment("b"))
-    assert set(result["seeds"]) == {"shape_vocabulary", "analogy_search"}
+    import hashlib
+    from substrate.seed_loader import SEED_DIR, raw_manifest_for
+
+    seeds = ("shape_vocabulary", "qualia_space", "analogy_search")
+    assert result["seeds"] == {
+        sid: hashlib.sha256((SEED_DIR / (sid + ".json")).read_bytes()).hexdigest()
+        for sid in seeds
+    }
+    nodes = result["native_graph"]["nodes"]
+    assert [n["attrs"]["id"] for n in nodes if n["type"] == "Seed"] == list(seeds)
+    assert sum(n["type"] == "MetaShape" for n in nodes) == sum(
+        n["type"] == "MetaShape" for n in raw_manifest_for("shape_vocabulary")["nodes"]
+    )
     assert result["analogies"] == [{"source": "a0", "target": "b0", "status": "hypothesis"}]
 
 

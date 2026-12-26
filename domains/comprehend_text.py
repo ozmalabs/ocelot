@@ -259,8 +259,13 @@ def _detect_reflexive_rule(agent: Any, gaps: list[dict]) -> Optional[str]:
     candidates = [surf for surf in candidates if len(surf) >= 3]
     try:
         index = getattr(agent, "_rule_summary_lookup_index", None)
-        if not isinstance(index, dict):
+        # A reader can extend and refresh the substrate without holding
+        # this adapter, leaving an earlier exact-query snapshot behind.
+        native = getattr(substrate, "_inner", substrate)
+        count = native.rule_count() if hasattr(native, "rule_count") else None
+        if not isinstance(index, dict) or index.get("rule_count") != count:
             index = _self_model._build_rule_summary_exact_index(substrate)
+            index["rule_count"] = count
             try:
                 setattr(agent, "_rule_summary_lookup_index", index)
             except Exception:

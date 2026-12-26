@@ -591,37 +591,19 @@ def _installed_seed_ids(sub) -> set:
 
 #: The seed chain this faculty needs, in dependency order (analogy_search
 #: depends_on shape_vocabulary). Mirrors reflective_faculty's own seed chains.
-_SEED_CHAIN = ("shape_vocabulary", "qualia_space", "analogy_search")
+ANALOGY_SEEDS = ("shape_vocabulary", "qualia_space", "analogy_search")
 
 
 def _ensure_seed(agent) -> None:
-    """Idempotently load `shape_vocabulary` + `analogy_search` onto the
-    substrate, guarded per-seed by a `Seed`/`SeedSummary` marker — the same
-    mechanical seed I/O `reflective_faculty._ensure_seed_chain` /
-    `_ensure_shape_decode_loop` do. No decision; a held seed is left alone."""
+    """Install the vocabulary, qualia and search rules once per agent."""
+    from substrate.boot_core import ensure_native_seeds
+
     sub = _sub(agent)
-    if sub is None:
-        return
-    native = getattr(sub, "_inner", sub)
-    if not hasattr(native, "load_seed_manifest"):
+    if sub is None or not hasattr(getattr(sub, "_inner", sub), "load_seed_manifest"):
         return
     ag = _agent_node(agent)
-    if ag is None:
-        return
-    try:
-        from substrate.seed_loader import manifest_for
-    except Exception:
-        return
-    have = _installed_seed_ids(sub)
-    for sid in _SEED_CHAIN:
-        if sid in have:
-            continue
-        try:
-            native.load_seed_manifest(manifest_for(sid), ag)
-            sub.add_node("Seed", {"id": sid, "version": "1.0.0"})
-            have.add(sid)
-        except Exception:
-            continue
+    if ag is not None:
+        ensure_native_seeds(sub, ag, ANALOGY_SEEDS)
 
 
 def observe(agent, source_mt_name: str, target_mt_names: list,

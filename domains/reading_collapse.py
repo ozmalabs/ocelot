@@ -99,7 +99,9 @@ def _resolve(agent):
     native = getattr(agent, "inner", None)
     if native is None:
         native = getattr(sub, "_inner", sub)
-    ag_node = None
+    ag_node = getattr(agent, "agent", None)
+    if ag_node is not None:
+        return sub, native, ag_node
     for n in sub.nodes("Agent"):
         if not sub.node(n)["attrs"].get("is_class"):
             ag_node = n
@@ -162,64 +164,37 @@ def ensure_codebook(agent) -> None:
         sub.set_attr(ag_node, "codebook_epoch", 0.0)
 
 
-_EVENT_FRAMES_SEED = os.path.join(os.path.dirname(__file__), "..", "seeds",
-                                  "event_role_frames.json")
-_ROLE_LOOP_SEED = os.path.join(os.path.dirname(__file__), "..", "seeds",
-                               "role_decode_loop.json")
-
-
 def _ensure_role_decode_loop(agent) -> None:
-    """Idempotently install the role-growth rungs (`role_decode_loop`:
-    rf_mint_role/rf_recognize/rf_redecode) so an uncaptured animate participant
-    (a role residual) mints a RoleFrame via `run_rules()` — the role analogue of
-    the shape sd-loop. Guarded by a `Seed{id:'role_decode_loop'}` node. Mechanical
-    seed I/O; the growth DECISION lives in the seeded rules."""
+    """Load the rule-driven role growth loop and arm its re-decode gate."""
+    from substrate.boot_core import ensure_native_seeds
+
     sub, native, ag_node = _resolve(agent)
-    for n in sub.nodes("Seed"):
-        if sub.node(n)["attrs"].get("id") == "role_decode_loop":
-            return
-    with open(_ROLE_LOOP_SEED) as f:
-        manifest = json.load(f)
-    if native is not None and hasattr(native, "load_seed_manifest") and ag_node is not None:
-        native.load_seed_manifest(manifest, ag_node)
+    if hasattr(native, "load_seed_manifest"):
+        ensure_native_seeds(sub, ag_node, ("role_decode_loop",))
     if ag_node is not None and sub.node(ag_node)["attrs"].get("codebook_epoch") is None:
         sub.set_attr(ag_node, "codebook_epoch", 0.0)
-    sub.add_node("Seed", {"id": "role_decode_loop",
-                          "version": manifest.get("version", "0.1.0")})
 
 
 def ensure_event_frames(agent) -> None:
-    """Idempotently install the EVENT-GROUNDING seed (`event_role_frames`): the
-    clause-graph vocabulary (Phase 1: `EventClause`/`Token` node types + `has_token`/
-    `next` edge productions) and, in later versions, the VerbFrame codebook + role
-    rules. Loaded through the Rust `load_seed_manifest` (which registers the
-    productions into \u0393 so the clause-graph edges the ingest writes are admissible)
-    and the seeded rules so `run_rules()` fires them. Guarded by a graph-resident
-    `Seed{id:'event_role_frames'}` node \u2014 the SAME idempotency idiom `ensure_codebook`
-    uses. Mechanical seed I/O, no decision."""
+    """Install clause productions and the separate, growable role codebook."""
+    from substrate.boot_core import ensure_seed_materialization
+    from substrate.seed_loader import raw_manifest_for
+
     sub, native, ag_node = _resolve(agent)
-    for n in sub.nodes("Seed"):
-        if sub.node(n)["attrs"].get("id") == "event_role_frames":
-            return
-    with open(_EVENT_FRAMES_SEED) as f:
-        manifest = json.load(f)
-    if native is not None and hasattr(native, "load_seed_manifest") and ag_node is not None:
-        native.load_seed_manifest(manifest, ag_node)
-    else:                              # no native loader (pure-Python test graph)
-        for nd in manifest.get("nodes", []):
-            sub.add_node(nd["type"], dict(nd.get("attrs", {})))
-    # Materialise the VerbFrame CODEBOOK as graph nodes (the DATA the decode reads):
-    # one VerbFrame per role-assignment step, carrying its priority + guard/effect
-    # Term JSON. Graph-resident so `_decode_roles_graph` reads them, `reading_trace`
-    # introspects them, and Phase 3 can MINT a novel role frame alongside them.
-    for fr in manifest.get("frames", []):
-        sub.add_node("VerbFrame", dict(fr.get("attrs", {})))
-    # RoleFrame EMIT codebook (Phase 3): growable participant roles (the thematic
-    # oblique ships by default; a novel role is minted into this same set).
-    for rf in manifest.get("role_emits", []):
-        sub.add_node("RoleFrame", dict(rf.get("attrs", {})))
-    sub.add_node("Seed", {"id": "event_role_frames",
-                          "version": manifest.get("version", "0.1.0")})
+
+    def materialize():
+        manifest = raw_manifest_for("event_role_frames")
+        for field, kind in (("frames", "VerbFrame"), ("role_emits", "RoleFrame")):
+            for frame in manifest.get(field, []):
+                sub.add_node(kind, dict(frame.get("attrs", {})))
+
+    if hasattr(native, "load_seed_manifest"):
+        ensure_seed_materialization(
+            sub, ag_node, "event_role_frames", "role_frames_installed", materialize,
+        )
+    elif not sub.nodes("VerbFrame"):
+        # Standalone data-only readers have no native production registry.
+        materialize()
     _ensure_role_decode_loop(agent)
 
 

@@ -179,6 +179,15 @@ def _install(s, agent, requested, *, include_dependencies=True):
             for dep in data.get("depends_on", ()):
                 if dep in present:
                     _add_edge(inner, node, "depends_on", present[dep])
+    # A profile can be extended by an opt-in controller after the initial
+    # mirror was built. Keep that existing mirror complete. Bare substrates
+    # and data-only additions do not need to export the rule store.
+    if any(result.get("rules") or any(
+            n.get("type") in ("Program", "Rule") for n in data.get("nodes", ()))
+            for _, data, result, _ in loaded):
+        if s.nodes("RuleSummary") or s.nodes("ProgramSummary"):
+            from domains.self_model import ensure_self_model
+            ensure_self_model(s)
     return present
 
 
@@ -187,8 +196,8 @@ def load_seeds_into(s, agent, seed_ids):
     return _install(s, agent, seed_ids)
 
 
-def _available(s, agent, sid):
-    """Check one provider on hot paths without scanning the entire library."""
+def native_seed_record(s, agent, sid):
+    """Find the local record for a complete provider or a legacy reader."""
     inner = getattr(s, "_inner", s)
     for kind, key in (("SeedSummary", "seed_id"), ("Seed", "id")):
         if hasattr(inner, "nodes_where"):
@@ -204,12 +213,14 @@ def _available(s, agent, sid):
             if attrs.get("manifest_digest"):
                 if (agent is not None and attrs.get("install_mode") in ("native", "full")
                         and inner.has_edge(agent, "has_seed_install", node)):
-                    return True
+                    return node
             elif kind == "Seed":
                 # Older standalone readers kept only a Seed marker. Never
                 # promote a catalogue entry into an installation receipt.
-                return True
-    return False
+                if agent is None or [n for n in s.nodes("Agent")
+                                     if not s.node(n)["attrs"].get("is_class")] == [agent]:
+                    return node
+    return None
 
 
 def ensure_native_seeds(s, agent, seed_ids, *, include_dependencies=True):
@@ -219,7 +230,8 @@ def ensure_native_seeds(s, agent, seed_ids, *, include_dependencies=True):
     can provide an explicit sequence without also loading every reference
     of each manifest. Standalone readers may use an unowned substrate.
     """
-    missing = [sid for sid in dict.fromkeys(seed_ids) if not _available(s, agent, sid)]
+    missing = [sid for sid in dict.fromkeys(seed_ids)
+               if native_seed_record(s, agent, sid) is None]
     if not missing:
         return {}
     inner = getattr(s, "_inner", s)
@@ -240,3 +252,23 @@ def ensure_native_seeds(s, agent, seed_ids, *, include_dependencies=True):
         s.add_node("Seed", {"id": sid, "version": data.get("version", "1.0.0")})
         loaded[sid] = len(data.get("nodes", ()))
     return loaded
+
+
+def ensure_seed_materialization(s, agent, sid, marker, materialize):
+    """Run a reader's extra graph writes once, including after profile boot.
+
+    A previous standalone reader wrote its bare Seed marker after completing
+    those writes. The native loader only covers standard manifest fields.
+    On a modern receipt mark the additional work after it succeeds, so a
+    checkpoint or in-place upgrade retains that state.
+    """
+    node = native_seed_record(s, agent, sid)
+    if node is None:
+        ensure_native_seeds(s, agent, (sid,))
+        node = native_seed_record(s, agent, sid)
+    else:
+        attrs = s.node(node)["attrs"]
+        if not attrs.get("manifest_digest") or attrs.get(marker):
+            return
+    materialize()
+    s.set_attr(node, marker, True)
