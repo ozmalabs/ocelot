@@ -322,3 +322,38 @@ clears and evictions, for five quotas and 100 reads per quota. Make 1,042
 single-number changes to the passing playback transcript. Compare the
 existing candidate and historical programs on exactly those inputs.
 A disagreement by itself does not identify the correct answer.
+
+### Development after the arrival trial
+
+The [first 500 cache readings](../evaluation/reports/ocelot_coding_arrivals_probes_20261226.json)
+agreed with both programs. The transcript checkers disagreed on 26
+inputs despite passing both selected suites. At `d14bbeda` the historical
+implementation and the separate Kotlin producer have been inspected.
+Keep every subsequent change in the development group.
+
+```mermaid
+flowchart TD
+  U[Retain misses and identify missing observations] --> V[Infer a numeric condition from labeled rows]
+  U --> W[Remove indentation added to empty lines]
+  V --> X[Require a unique boundary and separate checks]
+  X --> Y[Retry the supplied plans and the 1042 variations]
+  W --> Y
+  Y --> Z[Test joint changes and rerun the older cases]
+```
+
+Use a general class of integer conditions over one to four operands.
+It includes upper and lower bounds, ordered differences and the spread
+of a set of readings. A label of 1 means accept, 0 reject. If more
+than one condition or bound fits, return a distinguishing observation
+when available. Separate checks can reject the sole rule and cannot
+select one. Bind the condition through the ordinary before and after
+patterns and recheck it on the final source.
+
+Replay the same two cases and keep the visible timing rules, training
+rows and checks distinct. Also compare the two playback programs on 512
+new transcripts. Use Python Random with seed 230026. Independently vary
+the pause position, held position, return time, saved and restored
+position together, seek position, playback position and first resumed
+frame. Generate values near their limits as well as within them. Freeze
+the exact inputs before checking the revised plans. This measures
+agreement with a known reference and includes no new blind tickets.
