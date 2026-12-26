@@ -540,6 +540,81 @@ def test_ticket_reads_only_committed_regular_objects(native, tmp_path, capsys):
             cli.main([*args, *extra])
 
 
+def test_cli_saved_search_answer_replay_lessons_and_check_history(native, tmp_path, capsys):
+    from contextlib import closing
+    from substrate.world_adapter import WorldAdapter
+
+    root = tmp_path / "repo"
+    root.mkdir()
+    head = _git_snapshot(root)
+    base = ["--root", str(root), "--json"]
+
+    def run(*args, status=0):
+        assert cli.main([*base, *map(str, args)]) == status
+        return json.loads(capsys.readouterr().out)
+
+    question, answer, checked = [tmp_path / name for name in ("q.save", "a.save", "checked.save")]
+    first = run("--ticket", "Update billing", "--save-session", question, status=2)
+    assert question.stat().st_mode & 0o777 == 0o600
+    question_bytes = question.read_bytes()
+    second = run("--load-session", question, "--clarify", first["request_id"],
+                 "--revision", head, "--instruction", REQUEST, "--save-session", answer)
+    assert question.read_bytes() == question_bytes
+    assert second["clarifies"] == first["request_id"]
+    assert second["corpus_sha256"] == first["corpus_sha256"]
+    assert second["revisions"][0]["updated"] == EXPECTED
+    assert "uncommitted" in (root / "bill.py").read_text()
+    plan = second["request_id"]
+    lesson, = second["lesson_ids"]
+    other = root / "another.py"
+    other.write_text(SOURCE)
+    saved = ("--load-session", answer)
+    replay = run(*saved, "--file", other.name, "--replay", plan)
+    assert replay["replayed_from"] == plan and replay["revisions"][0]["updated"] == EXPECTED
+    taught = run(*saved, "--file", other.name, "--lesson", lesson, "--instruction", APPLY)
+    assert taught["patch"] == replay["patch"] and taught["lesson_ids"] == [lesson]
+    assert other.read_text() == SOURCE
+    observations = tmp_path / "checks.json"
+    pair = {"parent": _observation(second, "before", ["stable"], ["amount"]),
+            "candidate": _observation(second, "after", ["amount", "stable"], [])}
+    observations.write_text(json.dumps(pair))
+    report = ("--observations", observations, "--record-checks", plan)
+    result = run(*saved, *report, "--save-session", checked)
+    assert result["fixed"] == ["amount"] and result["preserved"] == 1
+    with closing(WorldAdapter.load(checked)) as restored:
+        summary = coding.activity(restored)
+        assert summary["requests"] == 2 and summary["clarifications"] == 1
+        assert summary["reported_comparisons"]["improved"] == 1
+    pair["candidate"]["sources"]["bill.py"] = "0" * 64
+    observations.write_text(json.dumps(pair))
+    with pytest.raises(SystemExit):
+        run(*saved, *report, "--save-session", tmp_path / "stale.save")
+    assert not (tmp_path / "stale.save").exists()
+
+
+def test_cli_session_rejects_ambiguous_modes_and_never_replaces_a_file(native, tmp_path, capsys):
+    root = tmp_path / "repo"
+    root.mkdir()
+    (root / "bill.py").write_text(SOURCE)
+    existing = tmp_path / "existing.save"
+    existing.write_text("held")
+    link = tmp_path / "alias.save"
+    link.symlink_to(existing)
+    new = tmp_path / "new.save"
+    args = ["--root", str(root), "--file", "bill.py", "--instruction", REQUEST]
+    for bad in (["--save-session", existing], ["--save-session", link],
+                ["--save-session", root / "other.py"], ["--load-session", existing],
+                ["--save-session", new, "--prepare"], ["--save-session", new, "--apply"],
+                ["--clarify", 0], ["--replay", 0], ["--lesson", 0], ["--prepend"],
+                ["--load-session", existing, "--replay", 0],
+                ["--load-session", existing, "--record-checks", 0], ["--observations", existing]):
+        with pytest.raises(SystemExit):
+            cli.main([*args, *map(str, bad)])
+        assert not capsys.readouterr().out
+    assert not new.exists() and existing.read_text() == "held" and link.is_symlink()
+    assert (root / "bill.py").read_text() == SOURCE and not (root / "other.py").exists()
+
+
 def test_git_search_does_not_escape_into_an_enclosing_checkout(tmp_path):
     _git_snapshot(tmp_path)
     sub = tmp_path / "empty"

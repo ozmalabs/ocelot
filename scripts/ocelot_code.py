@@ -3,12 +3,16 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+from contextlib import closing
 import json
+import os
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 if __name__ == "__main__" and not __package__:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    root = Path(__file__).resolve().parents[1]
+    sys.path[:0] = [str(root), str(root / "runners/dsl/python")]
 
 from domains.repository_coding import discover, plan_text, propose
 from domains.repository_snapshot import MAX_BYTES, SUFFIXES, read_commit
@@ -27,7 +31,7 @@ def source_path(root: Path, name: str) -> Path:
     return path
 
 
-def preview(root: Path, files: list[str], instructions: str) -> dict:
+def _read_sources(root: Path, files: list[str]) -> dict[str, str]:
     """Read only the named files. Preserve byte-order marks and line endings."""
     if not 1 <= len(files) <= 16 or len(set(files)) != len(files):
         raise ValueError("provide between 1 and 16 distinct files")
@@ -40,7 +44,11 @@ def preview(root: Path, files: list[str], instructions: str) -> dict:
         if remaining < 0:
             raise ValueError("source snapshots exceed 4 MiB")
         sources[name] = raw.decode("utf-8")
-    return propose(instructions, sources)
+    return sources
+
+
+def preview(root: Path, files: list[str], instructions: str) -> dict:
+    return propose(instructions, _read_sources(root, files))
 
 
 def edit(root, script, *, write=False):
@@ -109,8 +117,62 @@ def reviewed_edit(root, file, instructions, *, base_sha256=None, review=None, ap
 def _unique_object(pairs):
     values = dict(pairs)
     if len(values) != len(pairs):
-        raise ValueError("duplicate key in JSON plan")
+        raise ValueError("duplicate key in JSON input")
     return values
+
+
+def _publish_session(world, destination: Path, root: Path):
+    """Publish a private, complete checkpoint without replacing any existing file."""
+    parent = destination.parent.resolve(strict=True)
+    if (parent.is_relative_to(root.resolve())
+            or any(part.lower() in (".git", ".ozagia") for part in parent.parts)):
+        raise ValueError("save the session outside the source tree and repository metadata")
+    with TemporaryDirectory(dir=parent) as scratch:
+        saved = Path(scratch) / "agent.save"
+        world.save(saved)
+        saved.chmod(0o600)
+        os.link(saved, parent / destination.name)
+
+
+def _session_preview(args, instructions):
+    from substrate.world_adapter import WorldAdapter
+
+    if args.load_session:
+        if not args.load_session.is_file() or args.load_session.is_symlink():
+            raise ValueError("load a trusted local session file")
+        try:
+            agent = WorldAdapter.load(args.load_session)
+        except (KeyError, TypeError, IndexError, AttributeError, ValueError) as exc:
+            raise ValueError("invalid agent session") from exc
+    else:
+        agent = WorldAdapter(seeds=())
+    with closing(agent):
+        if args.record_checks is not None:
+            with args.observations.open("rb") as stream:
+                raw = stream.read(MAX_BYTES + 1)
+            if len(raw) > MAX_BYTES:
+                raise ValueError("observations exceed 4 MiB")
+            checks = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
+            if not isinstance(checks, dict) or set(checks) != {"parent", "candidate"}:
+                raise ValueError("provide parent and candidate observations")
+            result = agent.record_code_checks(args.record_checks, **checks)
+        elif args.replay is not None:
+            result = agent.replay_code_change(args.replay, _read_sources(args.root, args.files))
+        elif args.ticket is not None or args.clarify is not None:
+            commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files)
+            if args.clarify is not None:
+                result = agent.clarify_code_change(args.clarify, sources, instructions=instructions,
+                                                   lessons=args.lesson, prepend=args.prepend)
+            else:
+                result = agent.discover_code_change(args.ticket, sources, instructions=instructions,
+                                                   lessons=args.lesson)
+            result.update(commit=commit, omitted=omitted)
+        else:
+            result = agent.propose_code_change(instructions, _read_sources(args.root, args.files),
+                                               lessons=args.lesson)
+        if args.save_session:
+            _publish_session(agent, args.save_session, args.root)
+        return result
 
 
 def explain(graph):
@@ -146,8 +208,17 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--file", dest="files", action="append")
-    parser.add_argument("--ticket", help="search eligible committed sources and preview a change")
-    parser.add_argument("--revision", help="HEAD or a commit ID for --ticket (default HEAD)")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--ticket", help="search eligible committed sources and preview a change")
+    action.add_argument("--clarify", type=int, metavar="ID", help="answer a previous search on the same corpus")
+    action.add_argument("--replay", type=int, metavar="ID", help="rebind a saved plan to named files")
+    action.add_argument("--record-checks", type=int, metavar="ID", help="compare reported checks for a proposal")
+    parser.add_argument("--observations", type=Path, help="JSON parent and candidate results for --record-checks")
+    parser.add_argument("--load-session", type=Path, help="read a trusted local Ocelot checkpoint")
+    parser.add_argument("--save-session", type=Path, help="create a new private checkpoint outside --root")
+    parser.add_argument("--prepend", action="store_true", help="place the answer before previous explicit guidance")
+    parser.add_argument("--lesson", type=int, action="append", default=[], help="reuse a saved lesson by ID")
+    parser.add_argument("--revision", help="HEAD or a commit ID for repository searches (default HEAD)")
     instruction = parser.add_mutually_exclusive_group()
     instruction.add_argument("--instruction", action="append")
     instruction.add_argument("--instructions-file", type=Path)
@@ -161,11 +232,28 @@ def main(argv=None):
     parser.add_argument("--base-sha256")
     parser.add_argument("--review")
     args = parser.parse_args(argv)
-    if args.ticket is not None:
-        if args.prepare or args.apply:
-            parser.error("--ticket only previews committed sources")
-    elif not args.files or not (args.instruction or args.instructions_file or args.plan) or args.revision:
-        parser.error("supply --file and instructions, or use --ticket with an optional --revision")
+    search = args.ticket is not None or args.clarify is not None
+    session = args.load_session or args.save_session
+    guided = args.instruction or args.instructions_file or args.plan
+    if (args.prepare or args.apply) and (search or session):
+        parser.error("repository searches and sessions cannot prepare or apply writes")
+    if (args.clarify is not None or args.replay is not None or args.lesson
+            or args.record_checks is not None) and not args.load_session:
+        parser.error("saved IDs require --load-session")
+    if args.prepend and (args.clarify is None or args.lesson):
+        parser.error("--prepend needs --clarify and keeps the previous lesson selection")
+    if args.revision is not None and not search:
+        parser.error("--revision needs --ticket or --clarify")
+    if (args.observations is not None) != (args.record_checks is not None):
+        parser.error("use --record-checks and --observations together")
+    if args.record_checks is not None:
+        if args.files or guided or args.lesson or args.explain or not args.save_session:
+            parser.error("record observations with --save-session and no edit options")
+    elif args.replay is not None:
+        if not args.files or guided or args.lesson:
+            parser.error("supply --file for replay, without new instructions or lessons")
+    elif args.ticket is None and (not guided or (not args.files and not search)):
+        parser.error("supply instructions with --file or --clarify, or use --ticket")
     if (args.prepare or args.apply) and len(args.files) != 1:
         parser.error("prepare or apply exactly one file per reviewed transaction")
     if args.apply and not (args.base_sha256 and args.review):
@@ -182,7 +270,9 @@ def main(argv=None):
             if len(raw) > 65536:
                 raise ValueError("JSON plan exceeds 64 KiB")
             instructions = plan_text(json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object))
-        if args.ticket is not None:
+        if session:
+            result = _session_preview(args, instructions)
+        elif args.ticket is not None:
             commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files)
             result = discover(args.ticket, sources, instructions=instructions)
             result.update(commit=commit, omitted=omitted)
@@ -193,11 +283,18 @@ def main(argv=None):
         else:
             result = preview(args.root, args.files, instructions)
     except ImportError as exc:
+        if session:
+            parser.error(f"the agent session needs the native substrate ({exc})")
         parser.error(f"install Ozagia for --prepare and --apply ({exc})")
     except (OSError, ValueError, TimeoutError) as exc:
         parser.error(str(exc))
-    if args.ticket is not None and not args.json:
-        print(f"Commit {commit} · {result['files']} sources · {sum(omitted.values())} omitted",
+    if args.record_checks is not None:
+        print(json.dumps(result, ensure_ascii=False))
+        return 0 if result["status"] in ("improved", "preservation_only") else 2
+    if args.save_session and not args.json:
+        print(f"Request {result['request_id']} · lessons {result['lesson_ids']}", file=sys.stderr)
+    if search and not args.json:
+        print(f"Commit {result['commit']} · {result['files']} sources · {sum(result['omitted'].values())} omitted",
               file=sys.stderr)
         for lead in result["leads"][:5]:
             line = f":{lead['line']}" if lead["line"] else ""

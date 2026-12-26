@@ -9173,8 +9173,6 @@ class WorldAdapter:
             raise ValueError("discovery changed the supplied lesson declarations")
         result.update(repository_coding.attach(self, result, plan.removeprefix(prefix), selected))
         if previous is not None:
-            from substrate_rs import NodeID
-
             self.inner.add_edge_unchecked(NodeID(result["request_id"]), "clarifies", previous[0])
             result["clarifies"] = int(previous[0].value)
         return result
