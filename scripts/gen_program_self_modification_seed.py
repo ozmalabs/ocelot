@@ -65,6 +65,10 @@ def production(name, src, edge, tgt):
 
 
 def open_plan_rule():
+    # The request for a probe is deliberately pending until evidence arrives.
+    # The measurement rule has its own wake-up. Synthesis grounding runs on
+    # a concrete synthesis goal, and the unlabelled diagnosis rules settle
+    # when a FaultProbe exists. Neither has work at plan creation.
     return {
         "name": "psm_open_self_directed_program_learning_plan",
         "area": "program_self_modification",
@@ -110,16 +114,6 @@ def open_plan_rule():
                 "measurement_count": 0, "output_authority": 0,
                 "integer_native": 1,
             }],
-            ["add_node", "task_program", "SystemTwoTaskSet", {
-                "area": "program_synthesis", "enabled": 1, "integer_native": 1,
-            }],
-            ["add_node", "task_change", "SystemTwoTaskSet", {
-                "area": "self_change_reasoning", "enabled": 1, "integer_native": 1,
-            }],
-            ["add_node", "escalation", "SystemTwoEscalation", {
-                "status": "requested", "reason": "program_capability_residual",
-                "output_authority": 0, "integer_native": 1,
-            }],
             ["add_edge", "agent", "has_self_directed_learning_episode", "episode"],
             ["add_edge", "episode", "has_self_directed_learning_plan", "plan"],
             ["add_edge", "plan", "has_learning_plan_step", "step"],
@@ -131,9 +125,6 @@ def open_plan_rule():
             ["add_edge", "concern", "has_program_self_change_plan", "plan"],
             ["add_edge", "concern", "requests_program_self_change_probe", "request"],
             ["add_edge", "request", "addresses_learning_plan_residual", "residual"],
-            ["add_edge", "escalation", "about_context", "residual"],
-            ["add_edge", "escalation", "recruits_task_set", "task_program"],
-            ["add_edge", "escalation", "recruits_task_set", "task_change"],
             ["set_attr", "concern", "self_change_status", "investigating"],
         ],
     }
@@ -323,7 +314,7 @@ def manifest():
     )
     return {
         "id": "program_self_modification",
-        "version": "1.1.0",
+        "version": "1.1.1",
         "depends_on": [
             "program_synthesis", "metacognitive_learning",
             "self_change_reasoning", "cognitive_pareto", "dual_process_core",

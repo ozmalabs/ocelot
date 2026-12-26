@@ -1,6 +1,6 @@
 {
  "id": "program_self_modification",
- "version": "1.1.0",
+ "version": "1.1.1",
  "depends_on": [
   "program_synthesis",
   "metacognitive_learning",
@@ -445,37 +445,6 @@
      }
     ],
     [
-     "add_node",
-     "task_program",
-     "SystemTwoTaskSet",
-     {
-      "area": "program_synthesis",
-      "enabled": 1,
-      "integer_native": 1
-     }
-    ],
-    [
-     "add_node",
-     "task_change",
-     "SystemTwoTaskSet",
-     {
-      "area": "self_change_reasoning",
-      "enabled": 1,
-      "integer_native": 1
-     }
-    ],
-    [
-     "add_node",
-     "escalation",
-     "SystemTwoEscalation",
-     {
-      "status": "requested",
-      "reason": "program_capability_residual",
-      "output_authority": 0,
-      "integer_native": 1
-     }
-    ],
-    [
      "add_edge",
      "agent",
      "has_self_directed_learning_episode",
@@ -540,24 +509,6 @@
      "request",
      "addresses_learning_plan_residual",
      "residual"
-    ],
-    [
-     "add_edge",
-     "escalation",
-     "about_context",
-     "residual"
-    ],
-    [
-     "add_edge",
-     "escalation",
-     "recruits_task_set",
-     "task_program"
-    ],
-    [
-     "add_edge",
-     "escalation",
-     "recruits_task_set",
-     "task_change"
     ],
     [
      "set_attr",

@@ -71,6 +71,13 @@ def test_program_gap_opens_plan_and_measured_probe_enters_self_change():
     plan = plans[0]
     assert attrs(agent, plan)["integer_native"] == 1
     assert out(agent, plan, "has_active_metacognitive_learning_policy")
+    # The plan is waiting for evidence. Neither a synthesis request nor
+    # an observed fault exists yet. A second admission would be phantom work.
+    idle = agent.dual_process_tick()
+    assert idle["system_two_escalations"] == 0
+    assert attrs(agent, requests[0])["status"] == "requested"
+    assert not out(agent, requests[0], "materialized_as_fault_probe")
+    assert not agent.s.nodes("SelfChange")
 
     measurement = agent.s.add_node("ProgramGapMeasurement", {
         "status": "observed", "materialized": 0,
