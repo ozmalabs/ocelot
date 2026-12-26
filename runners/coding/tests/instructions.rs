@@ -1183,3 +1183,107 @@ fn watch_all_supplied_inputs_and_restrict_the_package_in_one_proposal() {
         &[files[0], files[1], ("config/requirements.txt", "Capture\n")],
     );
 }
+
+const CLOSE: &str = "Close handles from pool.borrow after use.";
+const FACTORY: &str = r#""""Reader."""
+from __future__ import annotations
+
+def _readable(name: str) -> Stream:
+    reader = pool.borrow(name)
+    reader.mode = "read"
+    reader.open()
+    return reader
+
+def get(name):
+    with _readable(name) as stream:
+        return stream.take()
+"#;
+
+#[test]
+fn close_handles_traces_factory_setup_and_transaction_without_changing_callers() {
+    let changed = change("reader.py", FACTORY, CLOSE);
+    assert!(changed.starts_with("\"\"\"Reader.\"\"\"\nfrom __future__ import annotations\n"));
+    assert!(changed.contains("@contextmanager\ndef _readable(name: str) -> Iterator[Stream]"));
+    assert!(changed.contains(
+        "try:\n        reader.mode = \"read\"\n        reader.open()\n        with reader as reader_value:\n            yield reader_value\n    finally:\n        reader.close()"
+    ));
+    assert!(changed.ends_with(FACTORY.split_once("return reader").unwrap().1));
+    let command = format!("In matching file\n{CLOSE}");
+    let other = "def visit():\n    with pool.borrow('test') as reader:\n        pass\n";
+    let p = run(&command, &[("read.py", FACTORY), ("probe.py", other)]);
+    assert_eq!(p.status, "proposed", "{:?}", p.reason);
+    assert!(p.revisions[0].updated.is_none());
+    assert_eq!(p.revisions[1].updated.as_deref(), Some(changed.as_str()));
+    refuse(&command, &[("read.py", FACTORY), ("other.py", FACTORY)]);
+    for broken in [
+        changed.replace("reader.close()", "reader.reset()"),
+        changed.replace("yield reader_value", "yield reader"),
+        changed.replace("from contextlib", "from elsewhere"),
+        changed.replace("reader.open()", "reader = pool.reserve()"),
+    ] {
+        refuse(CLOSE, &[("read.py", &broken)]);
+    }
+}
+
+#[test]
+fn close_handles_refuses_escaping_or_ambiguous_ownership() {
+    for bad in [
+        FACTORY.replace("_readable", "readable"),
+        FACTORY.replace("with _readable(name) as stream:", "if _readable(name):"),
+        FACTORY.replace("with _readable(name)", "with borrowed(_readable(name))"),
+        FACTORY.replace("def _readable", "async def _readable"),
+        FACTORY.replace("return reader", "return reader.stream"),
+        FACTORY.replace("reader.open()", "reader.close()"),
+        FACTORY.replace("reader.open()", "other = reader"),
+        FACTORY.replace("reader.open()", "reader.enable(reader)"),
+        FACTORY.replace("reader.open()", "reader.configure(\n        123\n    )"),
+        FACTORY.replace("reader.open()", "reader = a_different_handle()"),
+        FACTORY.replace("reader.open()", "reader.open()  # keep this comment"),
+        FACTORY.replace("reader.open()", "reader.open(); leak(reader)"),
+        FACTORY.replace("reader.open()", "reader.open()\n    if name: return reader"),
+        format!("{FACTORY}\ncopy_of_factory = _readable\n"),
+        format!("{FACTORY}\ncontextmanager = external\n"),
+        format!("{FACTORY}\nIterator = thing\n"),
+    ] {
+        refuse(CLOSE, &[("read.py", &bad)]);
+    }
+}
+
+#[test]
+fn direct_lifetimes_preserve_enter_values_and_refuse_shadowing() {
+    let instruction = "Close direct handles from pool.borrow after use.";
+    let simple = "def save(k):\n    with pool.borrow(k) as stream:\n        stream.write(k)\n";
+    let example = format!("{simple}\n{}", simple.replace("save", "put"));
+    let managed = change("context.py", &example, instruction);
+    assert_eq!(managed.matches("from contextlib import closing").count(), 1);
+    assert_eq!(
+        managed
+            .matches("with closing(pool.borrow(k)) as _managed_stream, _managed_stream as stream:")
+            .count(),
+        2
+    );
+    assert_eq!(
+        change(
+            "context.py",
+            &managed.replacen(
+                "closing(pool.borrow(k)) as _managed_stream, _managed_stream",
+                "pool.borrow(k)",
+                1
+            ),
+            instruction
+        ),
+        managed
+    );
+    for bad in [
+        format!("{example}\nprint(_managed_stream)\n"),
+        format!("{example}\nclosing = handler\n"),
+        simple.replace(" as stream", ""),
+        simple.replace(" as stream", " as stream, log()"),
+        simple.replace("with ", "async with "),
+        simple.replace("pool.borrow(k)", "other(pool.borrow(k))"),
+        managed.replace("_managed_stream as", "strange as"),
+        managed.replace("from contextlib", "from other"),
+    ] {
+        refuse(instruction, &[("context.py", &bad)]);
+    }
+}

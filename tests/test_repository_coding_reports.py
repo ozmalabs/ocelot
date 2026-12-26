@@ -217,3 +217,28 @@ def test_wider_regression_counts_keep_missing_inputs_and_changed_cases_separate(
         assert not any(a == "pass" and b not in ("pass", "absent") for a, b in transitions)
         assert len(set(run["failures"])) == run["after"]["counts"]["failure"]
         assert len(set(run["setup_errors"])) == run["after"]["counts"].get("error", 0)
+
+
+def test_factory_and_direct_closes_are_distinguished_by_their_callers():
+    evidence = report("lifetime")
+    trials = evidence["outcomes"]
+    case = evidence["case"]
+    original, production, direct = (trials[k] for k in ("parent", "first", "direct_only"))
+    path, tests = case["path"], case["tests"]
+    assert original["sources"][path] == direct["sources"][path] == case["original_sha256"]
+    assert production["sources"][path] == case["proposal_sha256"]
+    assert production["sources"][tests] == original["sources"][tests]
+    assert trials["both"]["sources"] == {path: case["proposal_sha256"], tests: direct["sources"][tests]}
+    assert trials["both"]["sources"] != trials["reference"]["sources"]
+    assert evidence["unchanged_callers"] == 20 and evidence["subject_status"] == "needs_clarification"
+    assert len(original["existing"]) == 5 and len(original["failed"]) == 7
+    for label, trial in trials.items():
+        assert trial["existing"] == original["existing"]
+        has_factory = label in {"first", "both", "reference"}
+        has_direct = label in {"direct_only", "both", "reference"}
+        assert trial["passed"] == (original["failed"] if has_factory else [])
+        assert trial["failed"] == ([] if has_factory else original["failed"])
+        assert trial["handles"] == {
+            "production": {"opened": 611, "closed_once": 611 if has_factory else 0},
+            "direct": {"opened": 5, "closed_once": 5 if has_direct else 0},
+        }

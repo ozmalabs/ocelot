@@ -374,3 +374,84 @@ def test_requirements_review_preserves_source_bytes_and_marker_meaning(ozagia, t
     assert req.marker.evaluate({"sys_platform": "linux"})
     assert not req.marker.evaluate({"sys_platform": "darwin"})
     assert cli.preview(tmp_path, [path.name], task)["status"] == "already_satisfied"
+
+
+@pytest.mark.parametrize("direct", [False, True])
+def test_handle_lifetime_preserves_transaction_and_releases_on_every_exit(world, direct):
+    source = (
+        "class Channel:\n"
+        "    def _stream(self, key):\n"
+        "        obj = service.acquire(key)\n"
+        "        obj.prepare()\n"
+        "        return obj\n"
+        "    def fetch(self, key):\n"
+        "        with self._stream(key) as view:\n"
+        "            return consume(view)\n"
+    )
+    command = "Close handles from service.acquire after use."
+    if direct:
+        source = ("class Channel:\n"
+                  "    def fetch(self, key):\n"
+                  "        with service.acquire(key) as view:\n"
+                  "            return consume(view)\n")
+        command = "Close direct handles from service.acquire after use."
+    result = world.propose_code_change(command, {"channel.py": source})
+    assert result["status"] == "proposed", result
+    events = []
+    view = object()
+
+    def event(phase):
+        events.append(phase)
+        if phase == fail:
+            raise RuntimeError(phase)
+
+    class Handle:
+        def acquire(self, key):
+            assert key == 3
+            event("acquire")
+            return self
+
+        def prepare(self):
+            event("prepare")
+
+        def __enter__(self):
+            event("enter")
+            return view
+
+        def __exit__(self, kind, error, trace):
+            event("rollback" if kind else "commit")
+
+        def close(self):
+            event("close")
+
+    def consume(item):
+        assert item is view
+        event("body")
+        return 42
+
+    namespace = {"service": Handle(), "consume": consume}
+    exec(compile(result["revisions"][0]["updated"], "channel.py", "exec", dont_inherit=True), namespace)
+    client = namespace["Channel"]()
+    for fail, expected in (
+        (None, "acquire prepare enter body commit close"),
+        ("acquire", "acquire"),
+        ("prepare", "acquire prepare close"),
+        ("enter", "acquire prepare enter close"),
+        ("body", "acquire prepare enter body rollback close"),
+        ("commit", "acquire prepare enter body commit close"),
+        ("close", "acquire prepare enter body commit close"),
+    ):
+        events.clear()
+        if direct:
+            if fail == "prepare":
+                continue
+            expected = expected.replace(" prepare", "")
+        if fail is None:
+            assert client.fetch(3) == 42
+        else:
+            with pytest.raises(RuntimeError, match=f"^{fail}$"):
+                client.fetch(3)
+        assert events == expected.split()
+    kind = "CodeDirectHandle" if direct else "CodeHandleLifetime"
+    evidence = [world.s.node(n)["attrs"] for n in world.s.nodes(kind)]
+    assert {v["phase"] for v in evidence} == {"unprotected", "guarded"}

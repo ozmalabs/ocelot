@@ -1,0 +1,228 @@
+{
+  "schema": "ocelot.repository_lifetime.v1",
+  "case": {
+    "case": "ozma-handles",
+    "repo": "ozma",
+    "commit": "a959d555346f37ae74a7f55caf067035c23f1ddf",
+    "parent": "132ea3ea34e08816b410337dde42911685eaad6d",
+    "path": "controller/jellyfin_compat.py",
+    "tests": "tests/unit/controller/test_jellyfin_compat.py",
+    "subject": "Close Jellyfin compatibility database handles after transactions and setup errors",
+    "instructions": [
+      "In matching file",
+      "Close handles from sqlite3.connect after use."
+    ],
+    "original_sha256": "fc69a917a2ae4a72a20434d9d13e9f819da25bedc9f7f32a92b5c628b3038b93",
+    "proposal_sha256": "a8f6e7ce778aa1add0b6e868bb16c0376b87955f84a0b772aa6b9f4217c94124",
+    "scope": "The subject, two parent files and their paths informed a new resource operation. The old editor at 763ac0f2 requested clarification for both instructions and title. The first proposal was recorded before inspecting the reference patch or running its new tests.",
+    "expectations": [
+      "Preserve all 20 with statements at their original call sites.",
+      "After successful setup, a normal exit commits and an exceptional exit rolls back.",
+      "Close the handle exactly once after setup failure, transaction failure or success.",
+      "Preserve all five parent test results and pass any new tests."
+    ]
+  },
+  "scope": "First production proposal pinned at 06466da3. The second instruction and direct close operation were added after reading the patch. The new upstream test module is an acceptance input. The editor did not create it.",
+  "direct_instruction": "Close direct handles from sqlite3.connect after use.",
+  "subject_status": "needs_clarification",
+  "inputs": {
+    "evaluation/repository_coding/lifetime.py": "0cfa93155552384ee1f5c588f28dd2341a9e3072bad726326ec2059d6078cd30",
+    "evaluation/repository_coding/lifetime.json": "8a7eec56633779d704724f8b3285dd5f160503dac0a488c28e940e857ec6e8c9",
+    "evaluation/repository_coding/handle_checks.py": "20bda01cfcbb04b5ca417ae9ffba88f2c067d30457ed9d46286975bfe17b673c",
+    "evaluation/repository_coding/run.py": "7bfd7ad5f55129927fef8d89d8396db68ab0bd6a4c8bf6f2bdc1053f65ff4c18",
+    "domains/repository_coding.py": "0e637d2f5b91d62115d59df076b47d9df0edde36a591870aa6fecd471400d8a3",
+    "runners/coding/Cargo.toml": "c30ed7f572bb810e43b25f3d973fe4dbe2cf660fc19fd93564914dbb26b3cea9",
+    "runners/coding/Cargo.lock": "b806f73d043f533e981be0d3f068ed7caa3c671919f226cb89c757de3bc45843",
+    "runners/coding/src/assessment.rs": "2217ebf541fa2b9c3abf9e7b2273d95ab7fcf0f499ef86302f7b9fb1a2b9af27",
+    "runners/coding/src/evidence.rs": "5206fe491ef3e626078c8f9a8846ff9e9e4a624efc9f0879ebfa9f49634ff625",
+    "runners/coding/src/lib.rs": "b2108eca77513c4d5ec9924eaa56d755577377f0ac368372e6c37f56ce4b7eed",
+    "runners/coding/src/main.rs": "4d84f9eaba04bf4f5a4453d9eb3b124c9dc593cab1a85b9f32f84f75d0fb3fd9",
+    "runners/coding/src/operations/examples.rs": "5163ba7f87c3a574b72c402d7036c4103372ea98fd5a3cbf3b2e34fc1c169f65",
+    "runners/coding/src/operations/fields.rs": "8dbdf7504f8d0d9c06c7b0c1e2a1aac13b8b3c82e1a92f75bcebfcbe64b49aad",
+    "runners/coding/src/operations/fit.rs": "60776a64cd14b0f84d54c77a08c6bb12e8698959bfdd32e07056eb9374a1c4ec",
+    "runners/coding/src/operations/javascript.rs": "319ed8f5d045bbb756aca332df9ded7a1d025a90555b9f6679d12266b4865ad2",
+    "runners/coding/src/operations/lifetime.rs": "1ed19eb1ce78e69811004289c9c4f0775735493934005763a946242765f501bc",
+    "runners/coding/src/operations/lists.rs": "ad1dcdae3ff82e768d3662238bc1fcc8854279fe71390ab8ec7c8d805cbff0d3",
+    "runners/coding/src/operations/location.rs": "6b76209c26a4edcb90cece09679754d2596b55bbde78f64f46a47bd446419160",
+    "runners/coding/src/operations/methods.rs": "7f2e2fb67566a566a7d5d4f425bd92a07f279205ff99c10cf16e4d1f2fd90a7f",
+    "runners/coding/src/operations/mod.rs": "9ef7293a33548105ee70f89ce6a6d9ef3ce5fc1bfea45cc3cab1f62644634fb6",
+    "runners/coding/src/operations/optional.rs": "ea173387760da4de0f26e6a957443920cda209bfff49cbb65ddedbe579874d4b",
+    "runners/coding/src/operations/python.rs": "fb7c838f426707ee92695cc10f5ddfa4189f6a07d0b957571b3969b92f0e21c5",
+    "runners/coding/src/operations/report.rs": "b1387428127df4cbb5e8f1e17a845e87ad5df44f04535eb97c47a53b204eb233",
+    "runners/coding/src/operations/requirements.rs": "df2fd0076c7017a62f534075f6f63c76d85426ec6745597cf2e54354a0c1579c",
+    "runners/coding/src/operations/rust.rs": "95f15e3d9705c8dc08c113db951497ec7da9fa8d11632bf23d2ece40ca9911d2",
+    "runners/coding/src/operations/view.rs": "94cdc5d7844a98c72d7d9f5d1f84cdcc7ee8e8804312257790d4233a3e0e70df",
+    "runners/coding/src/source.rs": "a35cc7679ed8f71b5219bf8f9e9872fa5e93afe9f0697f54078110fb57255109"
+  },
+  "acceptance": {
+    "tests/unit/controller/test_jellyfin_compat_connections.py": "9b6398db343c5e4c8d0e86928c4053e4942fed00ab4649c355b8e0ed72cca954"
+  },
+  "unchanged_callers": 20,
+  "outcomes": {
+    "parent": {
+      "sources": {
+        "controller/jellyfin_compat.py": "fc69a917a2ae4a72a20434d9d13e9f819da25bedc9f7f32a92b5c628b3038b93",
+        "tests/unit/controller/test_jellyfin_compat.py": "ae3602c94f10589db135a1673e1db43add56e53260b55c50c570df5fe0127aae"
+      },
+      "existing": [
+        "test_compat_direct_play_uses_fresh_offer_ticket_ranges_and_live_grant[jellyfin]",
+        "test_compat_direct_play_uses_fresh_offer_ticket_ranges_and_live_grant[ozma-local]",
+        "test_compat_login_binding_persistence_revocation_and_api_isolation",
+        "test_compat_runtime_requires_normal_auth_and_named_user_manager",
+        "test_scoped_catalog_views_items_search_artwork_and_stable_ids"
+      ],
+      "handles": {
+        "production": {
+          "opened": 611,
+          "closed_once": 0
+        },
+        "direct": {
+          "opened": 5,
+          "closed_once": 0
+        }
+      },
+      "passed": [],
+      "failed": [
+        "tests.unit.controller.test_handle_lifetime_probe::test_connection_cleanup[setup]",
+        "tests.unit.controller.test_handle_lifetime_probe::test_connection_cleanup[success]",
+        "tests.unit.controller.test_handle_lifetime_probe::test_connection_cleanup[transaction]",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_exception_rolls_back_before_close",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_failed_commit_rolls_back_and_closes",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_init_write_and_read_close_before_return",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_setup_error_closes_before_yield"
+      ]
+    },
+    "first": {
+      "sources": {
+        "controller/jellyfin_compat.py": "a8f6e7ce778aa1add0b6e868bb16c0376b87955f84a0b772aa6b9f4217c94124",
+        "tests/unit/controller/test_jellyfin_compat.py": "ae3602c94f10589db135a1673e1db43add56e53260b55c50c570df5fe0127aae"
+      },
+      "existing": [
+        "test_compat_direct_play_uses_fresh_offer_ticket_ranges_and_live_grant[jellyfin]",
+        "test_compat_direct_play_uses_fresh_offer_ticket_ranges_and_live_grant[ozma-local]",
+        "test_compat_login_binding_persistence_revocation_and_api_isolation",
+        "test_compat_runtime_requires_normal_auth_and_named_user_manager",
+        "test_scoped_catalog_views_items_search_artwork_and_stable_ids"
+      ],
+      "handles": {
+        "production": {
+          "opened": 611,
+          "closed_once": 611
+        },
+        "direct": {
+          "opened": 5,
+          "closed_once": 0
+        }
+      },
+      "passed": [
+        "tests.unit.controller.test_handle_lifetime_probe::test_connection_cleanup[setup]",
+        "tests.unit.controller.test_handle_lifetime_probe::test_connection_cleanup[success]",
+        "tests.unit.controller.test_handle_lifetime_probe::test_connection_cleanup[transaction]",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_exception_rolls_back_before_close",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_failed_commit_rolls_back_and_closes",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_init_write_and_read_close_before_return",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_setup_error_closes_before_yield"
+      ],
+      "failed": []
+    },
+    "direct_only": {
+      "sources": {
+        "controller/jellyfin_compat.py": "fc69a917a2ae4a72a20434d9d13e9f819da25bedc9f7f32a92b5c628b3038b93",
+        "tests/unit/controller/test_jellyfin_compat.py": "a03cbea22d6c48f614102e93b000c3464806563023955ee3562c5d2b3d2552ec"
+      },
+      "existing": [
+        "test_compat_direct_play_uses_fresh_offer_ticket_ranges_and_live_grant[jellyfin]",
+        "test_compat_direct_play_uses_fresh_offer_ticket_ranges_and_live_grant[ozma-local]",
+        "test_compat_login_binding_persistence_revocation_and_api_isolation",
+        "test_compat_runtime_requires_normal_auth_and_named_user_manager",
+        "test_scoped_catalog_views_items_search_artwork_and_stable_ids"
+      ],
+      "handles": {
+        "production": {
+          "opened": 611,
+          "closed_once": 0
+        },
+        "direct": {
+          "opened": 5,
+          "closed_once": 5
+        }
+      },
+      "passed": [],
+      "failed": [
+        "tests.unit.controller.test_handle_lifetime_probe::test_connection_cleanup[setup]",
+        "tests.unit.controller.test_handle_lifetime_probe::test_connection_cleanup[success]",
+        "tests.unit.controller.test_handle_lifetime_probe::test_connection_cleanup[transaction]",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_exception_rolls_back_before_close",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_failed_commit_rolls_back_and_closes",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_init_write_and_read_close_before_return",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_setup_error_closes_before_yield"
+      ]
+    },
+    "both": {
+      "sources": {
+        "controller/jellyfin_compat.py": "a8f6e7ce778aa1add0b6e868bb16c0376b87955f84a0b772aa6b9f4217c94124",
+        "tests/unit/controller/test_jellyfin_compat.py": "a03cbea22d6c48f614102e93b000c3464806563023955ee3562c5d2b3d2552ec"
+      },
+      "existing": [
+        "test_compat_direct_play_uses_fresh_offer_ticket_ranges_and_live_grant[jellyfin]",
+        "test_compat_direct_play_uses_fresh_offer_ticket_ranges_and_live_grant[ozma-local]",
+        "test_compat_login_binding_persistence_revocation_and_api_isolation",
+        "test_compat_runtime_requires_normal_auth_and_named_user_manager",
+        "test_scoped_catalog_views_items_search_artwork_and_stable_ids"
+      ],
+      "handles": {
+        "production": {
+          "opened": 611,
+          "closed_once": 611
+        },
+        "direct": {
+          "opened": 5,
+          "closed_once": 5
+        }
+      },
+      "passed": [
+        "tests.unit.controller.test_handle_lifetime_probe::test_connection_cleanup[setup]",
+        "tests.unit.controller.test_handle_lifetime_probe::test_connection_cleanup[success]",
+        "tests.unit.controller.test_handle_lifetime_probe::test_connection_cleanup[transaction]",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_exception_rolls_back_before_close",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_failed_commit_rolls_back_and_closes",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_init_write_and_read_close_before_return",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_setup_error_closes_before_yield"
+      ],
+      "failed": []
+    },
+    "reference": {
+      "sources": {
+        "controller/jellyfin_compat.py": "7c8ddf4e8562cb7f41c56ad2330191a758031264e35f18bb6c07afa86ee9148b",
+        "tests/unit/controller/test_jellyfin_compat.py": "274d07ab4211ab60982e15bab0dc30130d0289dfbd0094f35889f77b83c0252e"
+      },
+      "existing": [
+        "test_compat_direct_play_uses_fresh_offer_ticket_ranges_and_live_grant[jellyfin]",
+        "test_compat_direct_play_uses_fresh_offer_ticket_ranges_and_live_grant[ozma-local]",
+        "test_compat_login_binding_persistence_revocation_and_api_isolation",
+        "test_compat_runtime_requires_normal_auth_and_named_user_manager",
+        "test_scoped_catalog_views_items_search_artwork_and_stable_ids"
+      ],
+      "handles": {
+        "production": {
+          "opened": 611,
+          "closed_once": 611
+        },
+        "direct": {
+          "opened": 5,
+          "closed_once": 5
+        }
+      },
+      "passed": [
+        "tests.unit.controller.test_handle_lifetime_probe::test_connection_cleanup[setup]",
+        "tests.unit.controller.test_handle_lifetime_probe::test_connection_cleanup[success]",
+        "tests.unit.controller.test_handle_lifetime_probe::test_connection_cleanup[transaction]",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_exception_rolls_back_before_close",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_failed_commit_rolls_back_and_closes",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_init_write_and_read_close_before_return",
+        "tests.unit.controller.test_jellyfin_compat_connections.CompatibilityConnections::test_setup_error_closes_before_yield"
+      ],
+      "failed": []
+    }
+  }
+}

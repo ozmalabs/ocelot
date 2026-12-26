@@ -118,6 +118,14 @@ could not translate a subject into a patch. The two workflow trials
 showed partial transfer from precise instructions. Completing the remaining
 work required new editor support.
 
+A later [Ozma database comparison](../evaluation/reports/ocelot_coding_lifetime_20261226.json)
+separated two effects that the aggregate test result concealed. The
+factory change alone passed the seven new checks but left five fixture
+connections without an explicit close. The second change affected those
+five calls alone. Recording opens and closes by source made the additional
+effect observable. This is one reason to ask which caller each check
+exercises before discarding an edit.
+
 ## The next useful comparison
 
 Freeze the editor and write the task packet before reading a new solution.
