@@ -1,0 +1,64 @@
+{
+  "schema": "ocelot.arrival_probes.v1",
+  "plans_sha256": "b706e5ada5be667de15f1516da7739cbe5f5e7f5c12cc75b17e6613e414d73f4",
+  "driver_sha256": "c45d0c06913c471c9cc2645d494ab02ed97bb304121a1a7da51ad627fd438e7d",
+  "scope": "After both candidate suites. Observed payload lengths provide an oracle for traffic. Transcript agreement with the historical version is descriptive, without new labels.",
+  "cache-traffic": {
+    "sources": {
+      "candidate": "eb61f18a738f1368a3e409b349b0097d4253cd678e0c63437819eb2ac64d9a01",
+      "historical": "5508f4ab81e0c676097d9aee3846c675f0fe6bff2c28c5752b859a8259993863"
+    },
+    "candidate": {
+      "snapshots": 500,
+      "trace_sha256": "5d242dc752052c56ced7f404f455dfca3d46996fb9bf5e5f527e32d7eeebf9c2",
+      "mismatches": 0
+    },
+    "historical": {
+      "snapshots": 500,
+      "trace_sha256": "5d242dc752052c56ced7f404f455dfca3d46996fb9bf5e5f527e32d7eeebf9c2",
+      "mismatches": 0
+    }
+  },
+  "playback-lifecycle": {
+    "sources": {
+      "candidate": "6151e68b007661e7bd92163da660c77817fbc6af5b12c26c4d4b067a3045ca12",
+      "historical": "19ec408eb00a3c64cd26f022a5abd955a7639ce5fcdff6668a840b6599e8d668"
+    },
+    "mutations": 1042,
+    "both_accept": 402,
+    "both_reject": 614,
+    "only_accept": {
+      "pause[0]=769": "historical",
+      "pause[0]=770": "historical",
+      "restore[2]=700": "historical",
+      "restore[2]=749": "historical",
+      "restore[2]=750": "historical",
+      "restore[2]=751": "historical",
+      "restore[2]=779": "historical",
+      "restore[2]=780": "historical",
+      "restore[2]=781": "historical",
+      "restore[2]=800": "historical",
+      "restore[2]=1000": "candidate",
+      "restore[2]=1019": "candidate",
+      "restore[2]=1020": "candidate",
+      "restore[2]=1021": "candidate",
+      "restore[2]=1049": "candidate",
+      "restore[2]=1050": "candidate",
+      "restore[2]=1051": "candidate",
+      "restore[3]=720": "historical",
+      "restore[3]=750": "historical",
+      "restore[3]=769": "historical",
+      "restore[3]=770": "historical",
+      "restore[3]=771": "historical",
+      "restore[3]=799": "historical",
+      "restore[3]=800": "historical",
+      "restore[3]=801": "historical",
+      "resumed[0]=1070": "historical"
+    },
+    "disagreements_by_field": {
+      "pause": 2,
+      "restore": 23,
+      "resumed": 1
+    }
+  }
+}
