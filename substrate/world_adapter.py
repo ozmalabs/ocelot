@@ -31,15 +31,16 @@ _SCALAR = (int, float, str, bool)
 _CONVERSATION_ERROR_SURFACE = "ERROR: no communicative response could be generated."
 
 
-def _checked_reply_surface(surface):
+def _checked_reply_surface(surface, *, selected_receipt=False):
     """Transport invariant: bare register defaults are not evidence of success.
 
     Check whole utterances only, including legacy checkpoint renderings.
     Never substitute another conversational act for a failed release.
     """
     normalized = str(surface or '').strip().casefold().rstrip('.!?')
-    if normalized.startswith('i hear that request:') or normalized in {
-            'noted', 'understood', 'got it', 'i heard you'}:
+    if (normalized.startswith('i hear that request:') or normalized == 'noted'
+            or (not selected_receipt and normalized in {
+                'understood', 'got it', 'i heard you'})):
         return _CONVERSATION_ERROR_SURFACE
     return surface
 MAX_CONVERSATION_EPISODIC_EVENTS = 256
@@ -3278,7 +3279,7 @@ class WorldAdapter:
             return text
         surface = str(text)
         self._bind_turn_production_receipts(inbound)
-        surface = _checked_reply_surface(surface)
+        surface = self._checked_turn_reply(inbound, surface)
         if surface == _CONVERSATION_ERROR_SURFACE:
             substantive = False
         try:
@@ -3597,6 +3598,58 @@ class WorldAdapter:
         }
         return _pg.release_if_gated(self, frame, surface, gate, committed)
 
+    def _selected_receipt_plan(self, inbound, reply, mode):
+        """Check the native choice behind a neutral acknowledgement."""
+        attrs = self.s.node(reply)["attrs"]
+        if mode == "conversation_response_acknowledgement_graph":
+            return (attrs.get("native_typed_acknowledgement_reply_plan") == "neutral_receipt"
+                    and self._native_typed_acknowledgement_receipt_selected(inbound))
+        if mode in {"conversation_response_assertion_graph",
+                    "conversation_unavailable_action_ack_graph",
+                    "conversation_standalone_assertion_graph"}:
+            return (attrs.get("native_standalone_assertion_reply_plan") == "neutral_receipt"
+                    and self._native_standalone_assertion_receipt_selected(inbound))
+        if mode != "conversation_social_graph":
+            return False
+        if attrs.get("native_social_reply_plan") == "attention_acknowledgment":
+            return self._native_social_answer_selected(inbound)
+        acts = self.inner.neighbours(inbound, "has_speech_act")
+        return (len(acts) == 1 and self.s.node(acts[0])["attrs"].get("name") in self._SOCIAL_ACTS
+                and self.s.node(inbound)["attrs"].get("adjacency_replied_act") == "acknowledgment")
+
+    def _checked_turn_reply(self, inbound, surface):
+        """Register text requires this turn's release and the exact selected reply."""
+        checked = _checked_reply_surface(surface)
+        if (checked != _CONVERSATION_ERROR_SURFACE
+                or _checked_reply_surface(surface, selected_receipt=True) == checked):
+            return checked
+        if isinstance(inbound, int):
+            import substrate_rs as srs
+            inbound = srs.NodeID(inbound)
+        if inbound is None or not self.s.has_node(inbound):
+            return checked
+        for node in self.inner.in_neighbours(inbound, "for_message"):
+            if self.s.node(node)["type"] != "ProductionGateReceipt":
+                continue
+            evidence = self.s.node(node)["attrs"]
+            if (evidence.get("turn_message_id") != inbound.value
+                    or evidence.get("status") != "released"
+                    or evidence.get("semantic_event") != "acknowledgment"
+                    or evidence.get("surface") != surface):
+                continue
+            replies = self.inner.neighbours(node, "releases")
+            if len(replies) != 1 or inbound not in self.responds_to(replies[0]):
+                continue
+            reply = replies[0]
+            attrs = self.s.node(reply)["attrs"]
+            acts = self.inner.neighbours(reply, "has_speech_act")
+            if (attrs.get("from") == "agent" and attrs.get("text") == surface
+                    and len(acts) == 1
+                    and self.s.node(acts[0])["attrs"].get("name") == "acknowledgment"
+                    and self._selected_receipt_plan(inbound, reply, evidence.get("parse_back_mode"))):
+                return surface
+        return checked
+
     def _release_social_reply(self, inbound, reply_mid, surface, *,
                               semantic_intent="coordinate_socially",
                               gate_mode="conversation_social_graph"):
@@ -3620,16 +3673,17 @@ class WorldAdapter:
                 return None
             if inbound not in self.responds_to(reply_mid):
                 return None
-            if _checked_reply_surface(surface) == _CONVERSATION_ERROR_SURFACE:
-                # Refuse before creating a successful ProductionGateReceipt.
-                self.inner.set_attr(reply_mid, 'terminal_outcome', 'explicit_error')
-                self.inner.set_attr(reply_mid, 'text', _CONVERSATION_ERROR_SURFACE)
-                return None
             acts = list(self.inner.neighbours(reply_mid, "has_speech_act"))
             if len(acts) != 1 or not self.s.has_node(acts[0]):
                 return None
             act = str(self.s.node(acts[0])["attrs"].get("name") or "")
             if not act:
+                return None
+            selected = (act == "acknowledgment"
+                        and self._selected_receipt_plan(inbound, reply_mid, gate_mode))
+            if _checked_reply_surface(surface, selected_receipt=selected) == _CONVERSATION_ERROR_SURFACE:
+                self.inner.set_attr(reply_mid, 'terminal_outcome', 'explicit_error')
+                self.inner.set_attr(reply_mid, 'text', _CONVERSATION_ERROR_SURFACE)
                 return None
 
             # The emit ladder has already selected the surface. Reconstruct
@@ -3660,7 +3714,12 @@ class WorldAdapter:
             "coverage": 1.0,
             "mode": gate_mode,
         }
-        return _pg.release_if_gated(self, frame, surface, gate, reply_mid)
+        previous = getattr(self, "_last_turn_inbound", None)
+        self._last_turn_inbound = inbound
+        try:
+            return _pg.release_if_gated(self, frame, surface, gate, reply_mid)
+        finally:
+            self._last_turn_inbound = previous
 
     def _release_information_reply(self, inbound, surface):
         """Release a grounded ``answer_topic`` readback through Phase 6.
@@ -9908,7 +9967,7 @@ class WorldAdapter:
         return False
 
     def graph_turn_reply(self, mid):
-        return _checked_reply_surface(self._read_graph_turn_reply(mid))
+        return self._checked_turn_reply(mid, self._read_graph_turn_reply(mid))
 
     def _read_graph_turn_reply(self, mid):
         """Read the released graph reply for a turn; ``None`` means pending.
@@ -11224,7 +11283,7 @@ class WorldAdapter:
             int(node.value) for node in self.s.nodes("ProductionGateReceipt")
         }
         try:
-            reply = _checked_reply_surface(self._release_graph_selected_response(mid))
+            reply = self._checked_turn_reply(mid, self._release_graph_selected_response(mid))
         finally:
             self._turn_production_receipt_baseline = previous
         if reply == _CONVERSATION_ERROR_SURFACE:

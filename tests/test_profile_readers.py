@@ -1,0 +1,89 @@
+"""Offline lexical resources and turn-scoped production evidence."""
+from types import SimpleNamespace
+
+import pytest
+
+from domains import dict_teacher, situation_conversation, wiktionary_reference as wikt
+from substrate.world_adapter import (
+    WorldAdapter, _CONVERSATION_ERROR_SURFACE, _checked_reply_surface,
+)
+
+
+def test_fallback_is_local_and_respects_an_installed_dictionary_miss(monkeypatch):
+    monkeypatch.setattr(wikt.slab, "open_slab", lambda name: None)
+    wordnet = SimpleNamespace(
+        NOUN="n", VERB="v", ADJ="a", ADV="r",
+        morphy=lambda word, pos: word, synsets=lambda word, pos: pos == "v")
+    monkeypatch.setattr(dict_teacher, "_wordnet", lambda: wordnet)
+    assert wikt.wiktionary_pos("observe", "en") == []
+    with pytest.raises(RuntimeError, match="reader failed"):
+        with wikt.english_pos_fallback_scope(missing_slab_only=True):
+            assert wikt.wiktionary_pos("observe", "en") == ["verb"]
+            assert wikt.wiktionary_pos("observe", "es") == []
+            raise RuntimeError("reader failed")
+    assert wikt.wiktionary_pos("observe", "en") == []
+    monkeypatch.setattr(wikt.slab, "open_slab",
+                        lambda name: SimpleNamespace(lookup_list=lambda word: []))
+    with wikt.english_pos_fallback_scope(missing_slab_only=True):
+        assert wikt.wiktionary_pos("observe", "en") == []
+
+
+def test_graph_controls_prewarm_and_an_unavailable_parser_is_visible(monkeypatch):
+    world = WorldAdapter(seeds=())
+    called = []
+
+    def missing_parser():
+        called.append("parser")
+        raise ImportError("no local model")
+
+    monkeypatch.setattr(situation_conversation, "_nlp", missing_parser)
+    try:
+        policy = world.s.add_node("SituationObservationPolicy", {"enabled": 0})
+        warm = situation_conversation.warm_observation_resources
+        assert warm(world) == {"enabled": False} and not called
+        world.inner.set_attr(policy, "enabled", 1)
+        assert warm(world) == {"enabled": True, "parser": False,
+                               "parser_error": "ImportError", "wordnet": False}
+        world.s.add_node("SituationObservationPolicy", {"enabled": 1})
+        assert warm(world) == {"enabled": False}
+        assert called == ["parser"]
+    finally:
+        world.close()
+
+
+def test_social_receipt_cannot_be_applied_to_another_turn_or_an_uncommitted_plan():
+    world = WorldAdapter(seeds=())
+    try:
+        s, inner = world.s, world.inner
+        incoming = s.add_node("Concept", {"name": "thanks"})
+        outgoing = s.add_node("Concept", {"name": "acknowledgment"})
+        turn = s.add_node("Message", {"from": "interlocutor",
+                                      "adjacency_replied_act": "acknowledgment"})
+        other = s.add_node("Message", {"from": "interlocutor"})
+        reply = s.add_node("Message", {"from": "agent"})
+        inner.add_edge_unchecked(reply, "responds_to", turn)
+        inner.add_edge_unchecked(reply, "has_speech_act", outgoing)
+        inner.add_edge_unchecked(turn, "has_speech_act", incoming)
+        inner.add_edge_unchecked(world.agent, "sent", reply)
+        text = world.surface_for("acknowledgment")
+        assert _checked_reply_surface(text) == _CONVERSATION_ERROR_SURFACE
+        assert world._checked_turn_reply(turn, text) == _CONVERSATION_ERROR_SURFACE
+
+        world._last_turn_inbound = other
+        assert world._release_social_reply(turn, reply, text) == text
+        assert world._last_turn_inbound == other
+        inner.set_attr(reply, "text", text)
+        world._bind_turn_production_receipts(turn)
+        receipt, = s.nodes("ProductionGateReceipt")
+        assert world._checked_turn_reply(turn, text) == text
+        assert world._checked_turn_reply(other, text) == _CONVERSATION_ERROR_SURFACE
+        assert world._checked_turn_reply(turn, "noted") == _CONVERSATION_ERROR_SURFACE
+        assert world._checked_turn_reply(turn, "understood") == _CONVERSATION_ERROR_SURFACE
+        inner.remove_edge_unchecked(receipt, "releases", reply)
+        assert world._checked_turn_reply(turn, text) == _CONVERSATION_ERROR_SURFACE
+        inner.add_edge_unchecked(receipt, "releases", reply)
+        inner.remove_edge_unchecked(turn, "has_speech_act", incoming)
+        assert world._checked_turn_reply(turn, text) == _CONVERSATION_ERROR_SURFACE
+        assert world._release_social_reply(turn, reply, text) is None
+    finally:
+        world.close()

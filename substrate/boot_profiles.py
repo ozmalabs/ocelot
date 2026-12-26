@@ -242,6 +242,10 @@ def load_conversation_seed_profile(agent, seed_dir=None, *, content_keys=(),
     )
     if report.get("selection_complete") and not report.get("failed"):
         report["runtime_modules_warmed"] = list(_prewarm_conversation_runtime())
+        from domains.situation_conversation import warm_observation_resources
+        from domains.wordnet_membership import warm_index
+        report["wordnet_index_ready"] = warm_index()
+        report["situation_resources"] = warm_observation_resources(agent)
         resolution = (report.get("selection") or {}).get(
             "content_candidate_resolution") or {}
         graph_provider_seed_ids_by_ref = {}

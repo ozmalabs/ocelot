@@ -51,6 +51,28 @@ def _nlp():
     return _NLP
 
 
+def warm_observation_resources(agent) -> dict:
+    """Match the observation policy and report optional local resource readiness."""
+    policies = list(agent.s.nodes("SituationObservationPolicy"))
+    if len(policies) != 1 or agent.s.node(policies[0])["attrs"].get("enabled") != 1:
+        return {"enabled": False}
+    status = {"enabled": True, "parser": False, "wordnet": False}
+    try:
+        _nlp()
+        status["parser"] = True
+    except Exception as exc:
+        # The observer reports translation failures on the inbound message.
+        # A minimal deployment can still use the other conversation faculties.
+        status["parser_error"] = type(exc).__name__
+        return status
+    try:
+        from domains.dict_teacher import _wordnet
+        status["wordnet"] = _wordnet() is not None
+    except Exception as exc:
+        status["wordnet_error"] = type(exc).__name__
+    return status
+
+
 def _root(doc):
     for token in doc:
         if token.dep_ == "ROOT":

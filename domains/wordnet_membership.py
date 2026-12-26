@@ -212,6 +212,11 @@ def _connection() -> Optional[sqlite3.Connection]:
         return None
 
 
+def warm_index() -> bool:
+    """Prepare local dictionary membership without recording a token lookup."""
+    return _connection() is not None
+
+
 def _forms(token: str, substitutions: tuple[tuple[str, str], ...]) -> set[str]:
     forms = {token}
     for old, new in substitutions:
