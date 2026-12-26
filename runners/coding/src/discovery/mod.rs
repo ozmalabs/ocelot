@@ -116,7 +116,7 @@ fn anchor<'a>(args: &[&'a str]) -> Option<&'a str> {
         | ["fit", "return", "of", function, ..]
         | ["extend", function, ..]
         | ["show", _, "on", _, "in", function, ..]
-        | ["on", "HTTP", _, "in", function, ..]
+        | ["on" | "repair", "HTTP", _, "in", function, ..]
         | ["announce", .., "in", function]
         | ["defer", "optional", _, "as", function, ..] => Some(function),
         _ => None,

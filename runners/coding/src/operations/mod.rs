@@ -24,6 +24,7 @@ use crate::{
 
 pub(crate) fn language(args: &[&str]) -> Option<Language> {
     match args {
+        ["repair", "HTTP", ..] => return Some(Language::JavaScript),
         ["add", "keyword", ..] => return Some(Language::Python),
         ["add", "parameter", ..] => return Some(Language::JavaScript),
         ["in", "workflow", "named", _] => return Some(Language::Yaml),
@@ -164,6 +165,9 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
                 Some(exception),
                 &conjunction(functions)?,
             )
+        }
+        ["repair", "HTTP", code, "in", caller, "from", data] => {
+            javascript::repair::plan(src, graph, code, caller, data)
         }
         ["on", "HTTP", code, "in", caller, "announce", message, "with", "class", class, "as", name, "beside", element, "using", flag] => {
             javascript::Reaction {

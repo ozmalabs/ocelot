@@ -304,7 +304,7 @@ def test_reject_unbound_or_partial_observations_without_mutating_graph(world):
     assert not list(world.s.nodes("CodeBehaviorComparison"))
 
 
-def test_status_flag_changes_observable_output_across_a_wrapper(native):
+def test_status_flag_changes_observable_output_across_a_wrapper(world, tmp_path):
     """Run only this local fixture. A lost argument parses and loses the notice."""
     from shutil import which
 
@@ -360,6 +360,37 @@ console.log(JSON.stringify(results));
     assert coding.discover(goal, {"views.js": updated})["status"] == "already_satisfied"
     missing_argument = revised.replace("draw(rows, limited)", "draw(rows)")
     assert observe(missing_argument) == [""] * 4
+    observations = {
+        "source_sha256": hashlib.sha256(missing_argument.encode()).hexdigest(),
+        "notice": "Slow down.",
+        "observations": [
+            {"status": 429, "flags": [True, True, False], "text": ""},
+            {"status": 404, "flags": [False, False, False], "text": ""},
+        ],
+    }
+    request = f'Repair HTTP 429 in refresh from `{json.dumps(observations)}`.'
+    tie = coding.discover(goal, {"views.js": missing_argument, "also.js": revised},
+                          instructions=request)
+    assert tie["status"] == "needs_clarification" and not tie["patch"]
+    assert "ambiguous source" in tie["reason"]
+    repair = world.discover_code_change(
+        goal, {"views.js": missing_argument, "stats.js": "function refresh() {}"},
+        instructions=request)
+    assert repair["status"] == "proposed", repair
+    change, = repair["revisions"]
+    assert change["path"] == "views.js" and change["updated"] == revised
+    assert observe(change["updated"]) == ["Slow down.", "", "Slow down.", ""]
+    checkpoint = tmp_path / "status.save"
+    world.save(checkpoint)
+    restored = type(world).load(checkpoint)
+    try:
+        path = [restored.s.node(n)["attrs"] for n in restored.s.nodes("CodeStatusPropagation")]
+        assert sorted(row["state"] for row in path) == ["argument_present", "missing_argument"]
+        assert all(row["first_missing_at"] == "renderer" for row in path)
+        replay = restored.replay_code_change(repair["request_id"], {"views.js": revised})
+        assert replay["status"] == "already_satisfied" and not replay["patch"]
+    finally:
+        restored.close()
 
 
 def test_requirements_review_preserves_source_bytes_and_marker_meaning(ozagia, tmp_path):

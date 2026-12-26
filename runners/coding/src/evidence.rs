@@ -238,6 +238,15 @@ impl Evidence {
         }
         Ok(rows)
     }
+    /// Digest of the exact bytes under the active obligation, before newline normalisation.
+    pub fn revision_digest(&mut self) -> Result<&str> {
+        let key = self.symbols.intern("sha256");
+        let Some(Value::Str(digest)) = self.graph.node(self.step).attrs.get(&key) else {
+            return Err("missing source revision".into());
+        };
+        Ok(self.symbols.resolve(*digest))
+    }
+
     pub fn focus(&mut self, step: NodeID, revision: &str, verifying: bool) -> Result<()> {
         self.initial_read = if verifying {
             let [original] = self.related(step, "reads")[..] else {

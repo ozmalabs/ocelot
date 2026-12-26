@@ -772,6 +772,125 @@ fn preserves_a_relay_and_repairs_a_dropped_flag_in_a_transparent_arrow() {
     assert!(out.contains("const render = (items, busy = false)"));
 }
 
+fn report(input: &str, seen: &[bool]) -> String {
+    let data = serde_json::json!({
+        "source_sha256":digest(input), "notice":"Try again.",
+        "observations":[{"status":429,"flags":seen,"text":""},
+                        {"status":500,"flags":vec![false; seen.len()],"text":""}]
+    });
+    format!("Repair HTTP 429 in load from `{data}`.")
+}
+
+#[test]
+fn recover_only_the_first_lost_argument_in_an_observed_path() {
+    let task = format!("{FLAG}\n{NOTICE}");
+    let wrapped = JS.replace(
+        "poll(render);",
+        "poll((rows, local) => render(rows, local));",
+    );
+    let whole = change("ui.js", &wrapped, &task);
+    for (remove, replacement, flags, loss) in [
+        (
+            "hide(error.status === 429)",
+            "hide()",
+            [false, false, false],
+            "sender",
+        ),
+        (
+            "render([], busy)",
+            "render([])",
+            [true, false, false],
+            "wrapper",
+        ),
+        (
+            "render(rows, local)",
+            "render(rows)",
+            [true, true, false],
+            "renderer",
+        ),
+    ] {
+        let broken = whole.replace(remove, replacement);
+        let command = report(&broken, &flags);
+        assert_eq!(change("ui.js", &broken, &command), whole);
+        let out = run(&command, &[("ui.js", &broken)]);
+        let stages = out.native_graph["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|n| n["type"] == "CodeStatusPropagation")
+            .map(|n| (&n["attrs"]["first_missing_at"], &n["attrs"]["state"]))
+            .collect::<Vec<_>>();
+        assert_eq!(stages.len(), 2);
+        assert!(stages.iter().all(|(stage, _)| **stage == loss));
+        assert!(stages
+            .iter()
+            .any(|(_, state)| **state == "argument_present"));
+        refuse(&command, &[("ui.js", &format!("// moved\n{broken}"))]);
+        refuse(&command, &[("ui.js", &format!("// moved\n{whole}"))]);
+        refuse(&report(&whole, &flags), &[("ui.js", &whole)]);
+    }
+    let whole = change("ui.js", JS, &task)
+        .replace(
+            "hint.className",
+            "// Only after an explicit status.\n    hint.className",
+        )
+        .replace('\n', "\r\n");
+    let broken = whole.replace("render([], busy)", "render([])");
+    assert_eq!(
+        change("ui.js", &broken, &report(&broken, &[true, false])),
+        whole
+    );
+    refuse(
+        &report(&broken, &[true, false]),
+        &[("ui.js", &broken.replace("\r\n", "\n"))],
+    );
+}
+
+#[test]
+fn unsupported_or_ambiguous_observations_cannot_authorise_a_repair() {
+    let whole = change("ui.js", JS, &format!("{FLAG}\n{NOTICE}"));
+    let broken = whole.replace("render([], busy)", "render([])");
+    for flags in [
+        &[false, false][..],
+        &[true, true],
+        &[false, true],
+        &[true, false, false],
+        &[],
+        &[true],
+    ] {
+        refuse(&report(&broken, flags), &[("ui.js", &broken)]);
+    }
+    let command = report(&broken, &[true, false]);
+    for invalid in [
+        command.replace("Try again.", "Something else."),
+        command.replace("\"status\":500", "\"status\":429"),
+        command.replace("[false,false]", "[true,false]"),
+        command.replace("\"text\":\"\"", "\"text\":\"Already displayed\""),
+        command.replace("\"flags\"", "\"observation\""),
+        command.replace("HTTP 429", "HTTP 503"),
+        command.replace("in load", "in hide"),
+    ] {
+        refuse(&invalid, &[("ui.js", &broken)]);
+    }
+    for broken_again in [
+        broken.replace("error.status === 429", "false"),
+        broken.replace("error.status === 429", ""),
+        broken.replace("hint.textContent", "elsewhere.textContent"),
+        broken.replace("decorate(items);", "hint.textContent = \"\";"),
+        broken.replace("hint.className", "// hint.className"),
+        broken.replace("render([])", "render([], false)"),
+        broken.replace("render([])", "render([]); render([])"),
+        broken.replace("render([])", "const render = elsewhere; render([])"),
+        broken.replace("poll(render)", "poll(rows => render(rows))"),
+        broken.replace("busy = false", "busy = true"),
+    ] {
+        refuse(
+            &report(&broken_again, &[true, false]),
+            &[("ui.js", &broken_again)],
+        );
+    }
+}
+
 #[test]
 fn fit_returns_from_examples_in_parameter_order_and_rechecks_both_sets() {
     let text = "def combine(x: int, y: int) -> int:\r\n    \"\"\"A calculation.\"\"\"\r\n    return x + y  # units\r\n";

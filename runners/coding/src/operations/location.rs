@@ -108,6 +108,9 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         ["announce", _, "with", "class", _, "as", _, "beside", element, "when", _, "in", callback] => {
             named("variable_declarator", element) && named("variable_declarator", callback)
         }
+        ["repair", "HTTP", _, "in", owner, "from", report] => {
+            function(owner) && super::javascript::repair::declares_notice(s, report)?
+        }
         ["on", "HTTP", _, "in", owner, .., "beside", element, "using", _] => {
             function(owner) && named("variable_declarator", element)
         }
