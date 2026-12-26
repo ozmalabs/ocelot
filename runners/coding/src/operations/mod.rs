@@ -1,4 +1,5 @@
 mod blocks;
+pub(crate) use blocks::binds as binds_name;
 mod counters;
 mod examples;
 mod fields;

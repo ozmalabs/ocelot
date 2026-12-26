@@ -146,12 +146,10 @@ fn targets<'a>(
             }
             Effect::Builtin(from, to) if src.is(n, "function", from) => {
                 // A local binding would change the meaning of the replacement.
-                if nodes(src.root(), "identifier").any(|id| {
-                    (src.get(id) == to || src.get(id) == from)
-                        && !id.parent().is_some_and(|p| {
-                            p.kind() == "call" && p.child_by_field_name("function") == Some(id)
-                        })
-                }) {
+                if ![from, to]
+                    .iter()
+                    .all(|name| super::edits::builtin(src, name))
+                {
                     return Err("builtin name may be shadowed".into());
                 }
                 changes.push((field(n, "function")?, to.to_owned()));

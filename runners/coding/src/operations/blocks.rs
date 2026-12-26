@@ -452,7 +452,7 @@ impl<'a> Pattern<'a> {
     }
 }
 
-pub(super) fn binds(n: Node<'_>) -> bool {
+pub(crate) fn binds(n: Node<'_>) -> bool {
     n.parent().is_some_and(|p| match p.kind() {
         // Python imports bind the alias, the first component of an
         // unaliased import, or the imported member of a from statement.

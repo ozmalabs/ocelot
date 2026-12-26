@@ -29,6 +29,7 @@ fn layout<'a>(src: &Source<'a>) -> Vec<(&'static str, &'a str)> {
         let kind = node.kind();
         let anchor = match kind {
             "function_definition" | "class_definition" => node.child_by_field_name("name"),
+            "except_clause" => node.named_child(0).filter(|n| n.kind() != "block"),
             "assignment" | "augmented_assignment" | "for_statement" | "for_in_clause" => {
                 node.child_by_field_name("left")
             }
@@ -137,6 +138,23 @@ fn local(n: Node<'_>) -> bool {
         || p.child_by_field_name("value") == Some(n)
 }
 
+/// Require an unshadowed builtin in this module. Accept calls and simple
+/// argument reads (e.g. isinstance(value, str)). Conservatively decline
+/// dynamic imports and unfamiliar binding forms.
+pub(super) fn builtin(src: &Source<'_>, name: &str) -> bool {
+    nodes(src.root(), "wildcard_import").next().is_none()
+        && nodes(src.root(), "identifier")
+            .filter(|&id| src.get(id) == name)
+            .all(|id| {
+                id.parent().is_some_and(|p| match p.kind() {
+                    "call" => p.child_by_field_name("function") == Some(id),
+                    "attribute" => p.child_by_field_name("attribute") == Some(id),
+                    "argument_list" | "keyword_argument" => true,
+                    _ => false,
+                })
+            })
+}
+
 #[derive(Default)]
 struct Scope<'a> {
     names: BTreeMap<&'a str, usize>,
@@ -239,6 +257,7 @@ pub(super) fn enumerate(
         .map(|s| (s.line, s.priority))
         .collect::<BTreeMap<_, _>>();
     let mut scopes = BTreeMap::new();
+    let mut builtins = BTreeMap::new();
     let mut fields = BTreeMap::new();
     let mut local_edits = Vec::new();
     walk(src.root(), |n| {
@@ -342,7 +361,11 @@ pub(super) fn enumerate(
                         "set" => "list",
                         _ => "",
                     };
-                    if !scope.names.contains_key(other) {
+                    if !other.is_empty()
+                        && [old, other]
+                            .into_iter()
+                            .all(|name| *builtins.entry(name).or_insert_with(|| builtin(src, name)))
+                    {
                         add("paired_builtin", other, 42);
                     }
                 } else if local(n) && scope.names.get(old).is_some_and(|at| *at < n.start_byte()) {

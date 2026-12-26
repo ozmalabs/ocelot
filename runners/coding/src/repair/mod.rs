@@ -6,6 +6,7 @@ mod edits;
 mod forward;
 pub(crate) use forward::Binding;
 mod intent;
+mod signals;
 mod suggestions;
 mod ticket;
 mod trace;

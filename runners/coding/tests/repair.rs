@@ -688,3 +688,107 @@ fn an_unrelated_green_control_cannot_justify_inverting_a_guard() {
         }
     }
 }
+
+#[test]
+fn prefer_a_defined_empty_result_to_widening_an_exception_handler() {
+    let code = "def earliest(sizes):\n    try:\n        return min(sizes)\n    except TypeError:\n        return None\n";
+    let issue = "ValueError: min() arg is an empty sequence\nreturn min(sizes)\nEmpty inputs should return None.\nOne possible workaround\n- except TypeError:\n+ except (TypeError, ValueError):";
+    assert_eq!(
+        proposed(&preview(issue, code)),
+        code.replace("min(sizes)", "min(sizes, default=None)")
+    );
+    refused(&preview(
+        "- except TypeError:\n+ except (TypeError, ValueError):",
+        code,
+    ));
+    refused(&preview(
+        &issue.replace("should return", "should not return"),
+        code,
+    ));
+    refused(&preview(&issue.replace("return None", "return 0"), code));
+    refused(&preview(
+        &issue.replace("return min(sizes)", "return min(costs)"),
+        code,
+    ));
+    for bad in [
+        code.replace("earliest(sizes)", "earliest(sizes, min)"),
+        format!("from helpers import *\n{code}"),
+        format!("from helpers import min\n{code}"),
+        format!("{code}\n{}", code.replace("earliest", "similar")),
+    ] {
+        refused(&preview(issue, &bad));
+    }
+    let changed = code.replace("min(sizes)", "min(*sizes)");
+    refused(&preview(
+        &issue.replace("min(sizes)", "min(*sizes)"),
+        &changed,
+    ));
+}
+
+#[test]
+fn require_evidence_of_the_joined_token_and_a_unique_conditional_literal() {
+    let code = "def prefix(left):\n    return 'RIGHT' if left else ''\n";
+    let issue = "Missing space between right and join. The output includes RIGHTJOIN";
+    assert_eq!(
+        proposed(&preview(issue, code)),
+        code.replace("RIGHT", "RIGHT ")
+    );
+    for bad in [
+        "Missing space between right and join",
+        "No missing space between right and join. The output includes RIGHTJOIN",
+        "Missing space between right and call. The output includes RIGHTJOIN",
+        "Use RIGHTJOIN instead of right join",
+    ] {
+        refused(&preview(bad, code));
+    }
+    for bad in [
+        code.replace("else ''", "else 'LEFT'"),
+        code.replace("RIGHT", "RIGHT "),
+        format!("{code}\n{}", code.replace("prefix", "suffix")),
+    ] {
+        refused(&preview(issue, &bad));
+    }
+}
+
+#[test]
+fn propagate_a_real_import_through_a_generator_record_only_if_it_is_consumed() {
+    let code = "from ui import shapes as draw\n\ndef render(item):\n    kinds = [(draw.Box, 'draw.Box', [])]\n    for base, text, extra_imports in kinds:\n        if item == base:\n            return text, set(extra_imports)\n";
+    let issue = "Missing import in generated code. NameError: name 'draw' is not defined";
+    for stmt in [
+        "from ui import shapes as draw",
+        "import draw",
+        "from ui import draw",
+    ] {
+        let changed = code.replace("from ui import shapes as draw", stmt);
+        assert_eq!(
+            proposed(&preview(issue, &changed)),
+            changed.replace("[]", &format!("['{stmt}']"))
+        );
+    }
+    for bad in [
+        code.replace(
+            "from ui import shapes as draw",
+            "from .ui import shapes as draw",
+        ),
+        code.replace("from ui import shapes as draw", "import draw as render"),
+        code.replace("from ui import shapes as draw", "from draw import Box"),
+        code.replace("render(item)", "render(item, draw)"),
+        code.replace("'draw.Box'", "'draw.Use'"),
+        code.replace("extra_imports", "labels"),
+        code.replace("set(extra_imports)", "set()"),
+        code.replace("    for base", "    kinds = other\n    for base"),
+        code.replace(
+            "            return",
+            "            extra_imports = []\n            return",
+        ),
+        format!("import draw\n{code}"),
+    ] {
+        refused(&preview(issue, &bad));
+    }
+    refused(&preview(
+        &format!("{issue}\nNameError: name 'other' is not defined"),
+        code,
+    ));
+    refused(&preview(&format!("Don't add imports. {issue}"), code));
+    refused(&preview("NameError: name 'draw' is not defined", code));
+}

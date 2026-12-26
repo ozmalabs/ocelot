@@ -223,6 +223,7 @@ pub(super) fn derive(ctx: &Context<'_>, reading: &Reading, leads: &[Lead]) -> Re
         }
     }
     let mut changes = Vec::new();
+    let cues = super::signals::Signals::new(ctx.ticket, Some(reading));
     let mut catalog = super::forward::Catalog::default();
     for (path, mut sites) in by_file {
         let Ok(src) = Source::snapshot(path, ctx.files[path]) else {
@@ -244,6 +245,7 @@ pub(super) fn derive(ctx: &Context<'_>, reading: &Reading, leads: &[Lead]) -> Re
                 }
             }
         }
+        cues.collect(path, &src, Some(&sites), &mut changes);
         super::analogy::enumerate(path, &src, &sites, &mut changes);
         edits::enumerate(path, &src, &sites, &words, &mut changes);
         super::forward::enumerate(

@@ -123,6 +123,27 @@ fn pairs(ticket: &str) -> Result<BTreeSet<Pair<'_>>> {
     {
         return Err("a repair needs one complete, consistent change".into());
     }
+    // A possible workaround in a bug report is not a request to obey
+    // that patch. In particular do not change exception handling to make
+    // a failure disappear. Require independent evidence of a fix.
+    if found.iter().any(|p| p.whole_line)
+        && !ticket.contains("--- a/")
+        && ticket.lines().any(|s| {
+            let s = s.to_ascii_lowercase();
+            [
+                "possible workaround",
+                "possible solution",
+                "might be a solution",
+                "proposed workaround",
+                "one option would be",
+                "maybe this would",
+            ]
+            .iter()
+            .any(|cue| s.contains(cue))
+        })
+    {
+        found.clear();
+    }
     Ok(found)
 }
 
@@ -269,7 +290,12 @@ pub(super) fn preview(
     } else if let Some(change) = contracts::from_examples(ctx, graph, &paths)? {
         vec![change]
     } else {
-        suggestions::bind(ctx, &paths)?
+        let inferred = super::signals::direct(ctx, &paths)?;
+        if inferred.is_empty() {
+            suggestions::bind(ctx, &paths)?
+        } else {
+            inferred
+        }
     };
     if changes.is_empty() {
         return Err(
