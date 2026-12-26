@@ -1948,14 +1948,47 @@ def _remove_promoted_rules(adapter: WorldAdapter, key: str) -> int:
 
 
 def _author_rule_has_axis_guards(rule: dict) -> bool:
-    """True if an author_experiment rule scopes to its own capability_keys AND
-    requires 'test' in residual_predicates (the post-cross-contamination guard)."""
-    import json as _json
-    try:
-        blob = _json.dumps(rule.get("where") or {})
-    except Exception:  # noqa: BLE001
+    """Recognise current author scopes by their actual top-level guard terms."""
+    from domains.reflective_faculty import _experiment_axis_guards
+
+    where = rule.get("where") or {}
+    if not isinstance(where, dict) or where.get("type") != "And":
         return False
-    return "capability_keys" in blob and "residual_predicates" in blob and '"test"' in blob
+    items = where.get("items")
+    if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
+        return False
+    experiments = [effect[3] for effect in rule.get("effects") or ()
+                   if isinstance(effect, (list, tuple)) and len(effect) == 4
+                   and effect[0] == "add_node" and effect[2] == "Experiment"]
+    if len(experiments) != 1 or not isinstance(experiments[0], dict):
+        return False
+    attrs = experiments[0]
+    scope = attrs.get("epistemic_scope")
+    if scope == "graph_counterfactual" and attrs.get("status") == "counterfactual_requested":
+        guards = _experiment_axis_guards([], external=False)
+    elif scope == "external" and attrs.get("status") == "requested":
+        # A world experiment binds a list of keys. Replays use one literal
+        # membership test per key. Never recover keys by splitting a tag.
+        requested = next((item["source"].get("value") for item in items
+                          if item.get("type") == "Exists" and item.get("var_name") == "_named"
+                          and isinstance(item.get("source"), dict)), None)
+        if requested is None:
+            requested = [item["member"].get("value") for item in items
+                         if item.get("type") == "In" and isinstance(item.get("member"), dict)
+                         and item.get("container") == {"type": "Attr", "key": "capability_keys",
+                                                       "node": {"type": "Var", "name": "axis"}}]
+            conversation = True
+        else:
+            conversation = False
+        keys = requested.get("__tuple__") if isinstance(requested, dict) else requested
+        if not isinstance(keys, list) or not keys or not all(isinstance(k, str) and k for k in keys):
+            return False
+        if "_".join(keys) != attrs.get("axis_tag"):
+            return False
+        guards = _experiment_axis_guards(requested, external=True, conversation=conversation)
+    else:
+        return False
+    return all(guard in items for guard in guards)
 
 
 def _scrub_stale_author_rules(adapter: WorldAdapter) -> int:

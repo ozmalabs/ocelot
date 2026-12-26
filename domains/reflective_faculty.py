@@ -5432,6 +5432,47 @@ def compose_general_structural_variant(agent, keys, tag: str = "general") -> dic
     return _compose_structural_variant(agent, keys, tag, rule_scope="all_mutable_rules")
 
 
+def _experiment_axis_guards(requested, *, external, conversation=False):
+    """Terms shared by the fallback builder and the daemon's restored-rule check.
+
+    The graph composer emits equivalent terms. Accept both literal lists and
+    the engine's exported tuple representation of a list of requested keys.
+    """
+    from substrate_rs import (And, Attr, Eq, Exists, Gt, IfThenElse, In, Lit,
+                              Not, Or, Sum, Term, Var)
+
+    targets = Attr(Var("axis"), "capability_keys")
+    predicates = Attr(Var("axis"), "residual_predicates")
+    if conversation:
+        # A replay changes the reply policy for a specific concern.
+        return [
+            *[In(Lit(key), targets).to_dict() for key in requested],
+            Gt(Sum(predicates, "p", IfThenElse(Eq(Var("p"), Lit("test")),
+                                               Lit(1), Lit(0))), Lit(0.0)).to_dict(),
+        ]
+    ordinary = Not(In(Lit("replay"), predicates))
+    send = In(Lit("send"), predicates)
+    if not external:
+        # A counterfactual may consume a later observation, but cannot take
+        # a world experiment or conversation replay away from its author.
+        return [ordinary.to_dict(), Not(send).to_dict()]
+
+    # The offline experiment demos also test later unexplained observations.
+    # These must be unclaimed on both ends. A standing request always needs
+    # its own keys and an explicit request for the world test.
+    keys = Lit(requested)
+    test = In(Lit("test"), predicates)
+    owns = Not(Exists(keys, "_required_key", Not(In(Var("_required_key"), targets))))
+    name = Attr(Var("_owner"), "name")
+    unowned = Not(Exists(Term("NodesOfType", node_type="StandingConcern"), "_owner",
+                         Or([In(name, keys), In(name, targets)])))
+    return [
+        ordinary.to_dict(),
+        Exists(keys, "_named", Lit(True)).to_dict(),
+        Or([And([test, send, owns]), And([Not(test), Not(send), unowned])]).to_dict(),
+    ]
+
+
 def _compose_experiment_rule(agent, keys, rels) -> dict[str, Any]:
     """COMPOSE THE SELF-EXPERIMENT RULES from the grounded relations — the composer's
     METASCIENCE path (twin of _compose_control_rule/_compose_grouping_rule: builds
@@ -5532,44 +5573,17 @@ def _compose_experiment_rule(agent, keys, rels) -> dict[str, Any]:
         match = [["ag", "observed", "obs"], ["obs", "minted", "axis"]]
         where_items = [
             Eq(Attr(V("axis"), "is_axis"), L(1.0)),
-            # The framed self-experiment concern authors a standing consumer for a
-            # later unexplained residual. The rule already requires the observed
-            # axis to be induced and untested; constraining it to the bootstrap
-            # concern key would make that standing consumer unreachable.
+            # Later observations and standing requests have different ownership
+            # rules below. Both still require a fresh, described axis.
             Not(Exists(Nb(V("axis"), "tested_by"), "_i", L(True))),   # fixpoint guard
             # induce_concern writes `description` in PYTHON, right after the SAME run_rules()
             # call that can mint this axis returns — so a freshly-minted axis has no
             # description yet WITHIN that call. Wait for it (a later run_rules() call, once
             # induce_concern has returned) so the hypothesis text is never a premature None.
             Not(Eq(Attr(V("axis"), "description"), L(None))),
-            # The standing experiment capability consumes a later induced residual;
-            # it is not limited to duplicating the bootstrap concern's predicate set.
         ]
-        if conversation:
-            # EXCEPT the conversation-replay family: its delta is CONCERN-SPECIFIC
-            # (it ablates/edits the reply rule picked for THIS concern), so binding
-            # it to another induced axis replays an unrelated hypothesis with this
-            # concern's delta -- the cross-contamination the axis-scoping guard
-            # prevents, and the shape the daemon's _scrub_stale_author_rules /
-            # _cancel_unscoped_experiments still enforce. Restored for this family
-            # only (tranche 3; the 3529fe4d standing-consumer intent is kept for
-            # the others).
-            where_items += [
-                # Membership per key, not list Eq: a rule Lit list round-trips as
-                # a Tuple while the axis attr is a List, and Tuple != List.
-                *[{"type": "In", "member": L(str(k)), "container": Attr(V("axis"), "capability_keys")}
-                  for k in keys],
-                Gt(Sum(Attr(V("axis"), "residual_predicates"), "p",
-                       Ite(Eq(V("p"), L("test")), L(1), L(0))), L(0.0)),
-            ]
-        else:
-            # A standing (non-replay) consumer must not take a CONVERSATION-replay
-            # axis: its hypothesis can only be tested by replaying a conversation,
-            # and taking it (tested_by) starves that concern's own author rule
-            # (measured: standing_self_improvement's ARC rule bound the promoted
-            # reply_fix axis first, so the conversation experiment never minted).
-            where_items.append(Not({"type": "In", "member": L("replay"),
-                                    "container": Attr(V("axis"), "residual_predicates")}))
+        where_items.extend(_experiment_axis_guards(
+            [str(k) for k in keys], external=external_test, conversation=conversation))
         hyp_term = Attr(V("axis"), "description")     # the hypothesis IS the axis's own residual description
         game_term = L("")
         if "send" in rp:                    # DISPATCH needs to know WHICH world to send the variant to —
@@ -7779,6 +7793,7 @@ def _route_experiment_composer(agent, keys, rels, rp: set) -> Optional[dict]:
 
     flags = {
         "has_send": 1.0 if "send" in rp else 0.0,
+        "requested_capability_keys": [str(k) for k in keys],
         "has_vary": 1.0 if "vary" in rp else 0.0,
         "has_judge": 1.0 if "judge" in rp else 0.0,
         "has_gradient": 1.0 if want_gradient else 0.0,

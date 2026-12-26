@@ -89,25 +89,11 @@ from substrate.boot_all import load_all_seeds
 from substrate.rule_ir import rules_semantically_equal
 import domains.reflective_faculty as rf
 
-_CONCLUSIONS_SEED = os.path.join(ROOT, "seeds", "experiment_conclusions.json")
-
 
 @pytest.fixture(autouse=True)
-def _experiment_conclusions_seed_guard():
-    """teach()-in-close_experiment_loop touches this seed file for real (same
-    guard shape tests/test_self_delta.py / tests/test_acting_variant.py /
-    tests/test_adoption.py already use) -- snapshot + restore so this file
-    leaves no residue on a full-suite run."""
-    existed = os.path.exists(_CONCLUSIONS_SEED)
-    before = open(_CONCLUSIONS_SEED).read() if existed else None
-    try:
-        yield
-    finally:
-        if existed:
-            with open(_CONCLUSIONS_SEED, "w") as f:
-                f.write(before)
-        elif os.path.exists(_CONCLUSIONS_SEED):
-            os.unlink(_CONCLUSIONS_SEED)
+def _experiment_conclusions_seed_guard(monkeypatch):
+    """Exercise the live teaching path without writing the shared boot seeds."""
+    monkeypatch.setenv("OZMA_SEED_PERSIST_DISABLED", "1")
 
 
 class _Agent:
@@ -296,6 +282,66 @@ def test_test_alone_structurally_matches_python_oracle():
     assert rules_semantically_equal(graph_rule, oracle_rule)
 
 
+@pytest.mark.parametrize("composer", ["graph", "python"])
+def test_world_request_cannot_be_claimed_by_a_different_author(composer):
+    import jabberwock_daemon as daemon
+
+    ag = _fresh_agent_with_lexicon()
+    wi = ag.s.add_node("WorldInstance", {"world_type": "Game", "name": "navigate"})
+    ag.inner.add_edge_unchecked(ag.agent, "knows", wi)
+    keys = ["change_a", "change_b"]
+    ag.s.add_node("StandingConcern", {"name": keys[0]})
+    heads = ["test", "send"]
+    target = _axis(ag, keys[0], heads)
+    ag.s.set_attr(target, "capability_keys", keys)
+    if composer == "graph":
+        assert rf.ground_concern(ag, keys)["served_by"] == "graph"
+    else:
+        assert rf._compose_experiment_rule(
+            ag, keys, [(p, "X", "Y", "Z") for p in heads])["grounded"]
+    assert daemon._scrub_stale_author_rules(ag) == 0
+    obs = ag.s.add_node("Obs", {})
+    ag.inner.add_edge_unchecked(ag.agent, "observed", obs)
+    for i, (other_keys, preds) in enumerate([
+        (keys[:1], heads), (keys[1:], heads), (["change_a_change_b"], heads),
+        (keys, ["send"]), (keys, ["test"]), (keys, heads + ["replay"]),
+        (["unrelated"], ["observe"]),
+    ]):
+        axis = _axis(ag, "other", preds)
+        ag.s.set_attr(axis, "capability_keys", other_keys)
+        ag.s.set_attr(axis, "description", f"another need {i}")
+        ag.inner.add_edge_unchecked(obs, "minted", axis)
+    ag.inner.run_rules()
+    assert not list(ag.s.nodes("Experiment"))
+
+    ag.s.set_attr(target, "description", "test the proposed change")
+    ag.inner.add_edge_unchecked(obs, "minted", target)
+    ag.inner.run_rules()
+    ag.inner.run_rules()
+    experiments = list(ag.s.nodes("Experiment"))
+    assert len(experiments) == 1
+    assert list(ag.inner.neighbours(target, "tested_by")) == experiments
+    assert ag.s.node(experiments[0])["attrs"]["game"] == "navigate"
+
+
+def test_daemon_only_retains_scoped_replay_authors():
+    import jabberwock_daemon as daemon
+
+    ag = _fresh_agent_with_lexicon()
+    heads = ["test", "send", "replay"]
+    keys = ["a_thread", "a_reply"]
+    rf._compose_experiment_rule(ag, keys, [(h, "X", "Y", "Z") for h in heads])
+    author = next(rule for rule in ag.inner.export_rules()
+                  if rule["name"].startswith("author_experiment_from_residual_"))
+    assert daemon._author_rule_has_axis_guards(author)
+    where = author["where"]
+    for key in keys:
+        stripped = [term for term in where["items"]
+                    if term.get("member", {}).get("value") != key]
+        assert not daemon._author_rule_has_axis_guards(
+            {**author, "where": {**where, "items": stripped}})
+
+
 def test_minted_rule_consumes_a_later_induced_capability_axis():
     """A graph-authored standing consumer tests a later, qualifying live gap.
 
@@ -308,6 +354,16 @@ def test_minted_rule_consumes_a_later_induced_capability_axis():
     _axis(ag, requested, ["test"])
     res = rf.ground_concern(ag, [requested])
     assert res.get("served_by") == "graph"
+    import jabberwock_daemon as daemon
+    assert daemon._scrub_stale_author_rules(ag) == 0
+    author = res["rules"][0]
+    assert daemon._author_rule_has_axis_guards(author)
+    for head in ("send", "replay"):
+        where = author["where"]
+        stripped = [item for item in where["items"]
+                    if item.get("arg", {}).get("member", {}).get("value") != head]
+        assert not daemon._author_rule_has_axis_guards(
+            {**author, "where": {**where, "items": stripped}})
 
     non_qualifying = _axis(ag, "scope_non_qualifying", ["unrelated"])
     ag.s.set_attr(non_qualifying, "is_axis", 0.0)
@@ -315,6 +371,10 @@ def test_minted_rule_consumes_a_later_induced_capability_axis():
     obs = ag.s.add_node("Obs", {})
     ag.inner.add_edge_unchecked(ag.agent, "observed", obs)
     ag.inner.add_edge_unchecked(obs, "minted", non_qualifying)
+    for head in ("send", "replay"):
+        external = _axis(ag, "world_" + head, ["test", head])
+        ag.s.set_attr(external, "description", "reserved for " + head)
+        ag.inner.add_edge_unchecked(obs, "minted", external)
     experiment_ids_before = {str(node) for node in ag.inner.nodes("Experiment")}
     ag.inner.run_rules()
 
