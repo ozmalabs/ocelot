@@ -153,6 +153,9 @@ during proposal.
 | Close resources opened directly in named contexts | `Close direct handles from sqlite3.connect after use.` |
 | Limit the change to single-resource statements | `Close standalone handles from sqlite3.connect after use.` |
 | Register an additional CI input | `Watch tools/check.py on push and pull_request.` |
+| Add an ordered group of workflow paths | `Watch patterns "tools/check_*.py" and "checks/extra.py" after "checks/base.py" on push and pull_request.` |
+| Sample an instance counter | `Track maximum of level after += as highest in Meter.` |
+| Read a value through an optional owner | `Report highest of optional current as peak after reading in Gauge.` |
 | Trigger and run the supplied pytest files | `Run supplied tests alongside tests/test_grid.py in CI.` |
 | Restrict a dependency in `requirements.txt` | `Limit capture to Linux.` |
 
@@ -172,6 +175,27 @@ The CI operation follows a peer already present in both trigger lists and
 a standalone `python -m pytest -q` command. It can require a prior export
 with `requiring executable OZMA_CHROMIUM`. `Watch supplied files on push
 and pull_request.` includes every supplied path, including the workflow.
+
+The [workflow editor](../runners/coding/src/operations/lists.rs) accepts
+one star inside a filename with a literal prefix and suffix. The pattern
+is a string in the workflow. It never expands the set of files Ocelot can
+read or edit. Each trigger needs one copy of the specified preceding path.
+Use `In workflow named "Android E2E".` to disambiguate workflows.
+
+The [counter editor](../runners/coding/src/operations/counters.rs)
+supports `maximum` or `minimum` after `+=` or `-=`. Supply a zero-initialised
+Python instance field and one to 64 direct updates of the chosen kind.
+It samples immediately after each of those updates. Resetting the counter
+to zero leaves the statistic intact. A change through the other operator
+is unsampled, even if the operand is negative. Review that assumption.
+
+For the last two examples in the table that refer to classes, issue the
+two lines together. `Gauge.current` must be traceable to a local `Meter`
+constructor and `Gauge.reading(self)` must already use it. The new
+`Gauge.peak()` returns `None` when the meter is absent. It preserves a
+measured zero. Conflicting fields, multiple possible classes or incomplete
+measurements block the patch. The agent stores the checked updates and
+the accessor as separate evidence for each revision.
 
 `Fit` accepts a top-level synchronous Python function with one return
 expression and one to four positional integer inputs. Rows give the
@@ -589,6 +613,33 @@ and Chromium available. Set `OZMA_CHROMIUM` for a non-default executable.
 ```bash
 PYTHONPATH=.:runners/dsl/python python evaluation/repository_coding/status_repair.py \
   --report /tmp/ocelot-status-repair.json
+```
+
+### Can the editor handle newer changes?
+
+We selected [two more requests](../evaluation/ocelot_utilisation/transfer_baseline.json)
+after inspecting new sibling commits. Both guided requests initially
+stopped without a patch. We added the counter and workflow operations
+above and [repeated the original inputs](../evaluation/ocelot_utilisation/later_changes.json)
+at `6ffbfac4`. Both commit subjects still needed clarification.
+
+| Parent search | Result with instructions |
+| --- | --- |
+| Ozma `7a8828e7`, 2,474 files, target first | Added eight entries to each Android trigger list. Both ordered lists and all other settings matched. The workflow matched `ba71ceb9` byte for byte. No Android job ran. |
+| SDK `16f06bc0`, 952 files, target fifth | Fixed the one failing lifetime peak test and preserved 70 passing checks. The historical source at `04842cb` passed the same 71. The proposed production edit differs in initialiser placement, a local name and documentation. |
+
+Each case recovered its evidence after restart, reproduced the patch on
+the parent, proposed no further change on the result and declined a
+second matching target. The instructor supplied the eight patterns and
+named the fields, classes, update operation and adjacent method. These
+are development cases. The SDK proposal covers only the implementation.
+The tests came from the historical commit.
+
+Run with the trusted Ozma and SDK histories, PyYAML and pytest installed.
+
+```bash
+PYTHONPATH=.:runners/dsl/python python evaluation/repository_coding/later_changes.py \
+  --report /tmp/ocelot-later-changes.json
 ```
 
 ### Can a setup edit transfer between files?
