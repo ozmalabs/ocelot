@@ -1,0 +1,155 @@
+{
+  "schema": "ocelot.reuse_requests.v1",
+  "revision": "e77e73aea1f0ebf8e2c3ee1359d5579790ff73a7",
+  "scope": "One explicit file per plan. Same empty world, saved once and restored twice. Uses earlier verified results for byte-identical patches. No sibling programs run. Checkpoint growth includes ten new proposals and ten comparisons per method, excluding negative cases.",
+  "inputs": {
+    "evaluation/repository_coding/pilot/reuse.py": "39b3d4b0d8cabbdb3291f6c6af19167f2cc5027b3c5d7ca8b98d4541a3b5be87",
+    "domains/repository_coding.py": "7322b7e8c10f226c5377570b3d642239e2893fbd0fe460b17b3f98df24db5332",
+    "substrate/world_adapter.py": "d5c59c747e0b6a956294e2b792a9f78a81bc10e6f8e178b3b8292c936a4dd68d",
+    "evaluation/repository_coding/pilot/goals.json": "d551d3235b83b7ca91441501f65b4567fd2012188060c26190ae0986f26cf4c5",
+    "evaluation/reports/ocelot_coding_dependencies_20261226.json": "0cc43b9300228a46a176998993573adadfe2df5176f47e777eee58be85b689b1",
+    "evaluation/reports/ocelot_coding_remaining_20261226.json": "753f40403b36794cc9850232e9f851ecb7f9545126d7b9620883eb6fa5c0780f",
+    "evaluation/reports/ocelot_coding_ticket_checks_20261226.json": "08ff7e236a6f2d1060f48288e292b01b812645d39c2346fd93336930ebd9e700",
+    "evaluation/repository_coding/pilot/remaining.py": "44ea440debab65678cccd7f59eb03898588f89cb4d072818a986c874a450354f",
+    "evaluation/repository_coding/pilot/development.py": "18a39f7e5325da7b0ba5c751802e7b1f40c6aa59205e691ec186d5b19b00cd77",
+    "evaluation/repository_coding/pilot/contracts.json": "caa95190f4b7b73ca06b4bf511c90afcf39eaf9b477c0ff6e69b067c8bdaed21"
+  },
+  "engine_sha256": "87e1f2e206c34cd70537d2c9178a2575c8e17d5d277d7e0292e05846281afbe2",
+  "taught_growth": 349215,
+  "repeated_growth": {
+    "lessons": 275092,
+    "request": 273300
+  },
+  "cases": {
+    "guest-budget": {
+      "instruction_bytes": 7058,
+      "steps_bytes": 333,
+      "patches": {
+        "lessons": "93b773a9d74538255a9c6e3e4787c10d7869ab5d5ea7973efb2354187231170f",
+        "request": "93b773a9d74538255a9c6e3e4787c10d7869ab5d5ea7973efb2354187231170f"
+      },
+      "lessons": 11,
+      "fixed": 5,
+      "preserved": 3,
+      "plan_sha256": "04c4893da1935dc1ec7164ae5003662679647b80f56d1c591614dd6324c6f04b",
+      "drift": "needs_clarification"
+    },
+    "document-deltas": {
+      "instruction_bytes": 4508,
+      "steps_bytes": 173,
+      "patches": {
+        "lessons": "7a99593fb130147cc63e1557431230a14cee371333a12ee45d7ecb058450e3cc",
+        "request": "7a99593fb130147cc63e1557431230a14cee371333a12ee45d7ecb058450e3cc"
+      },
+      "lessons": 6,
+      "fixed": 1,
+      "preserved": 1,
+      "plan_sha256": "d7c23a5561f7d50cde9b50e56ea2c41dae7a41b1ad9e412d93d2afe6e8750994",
+      "drift": "needs_clarification"
+    },
+    "mixed-layouts": {
+      "instruction_bytes": 1378,
+      "steps_bytes": 179,
+      "patches": {
+        "lessons": "1b3097bc4e474f53d7d12062ea5f6d39bd6408d2aca4587d707c6b2afb347f35",
+        "request": "1b3097bc4e474f53d7d12062ea5f6d39bd6408d2aca4587d707c6b2afb347f35"
+      },
+      "lessons": 3,
+      "fixed": 7,
+      "preserved": 7,
+      "plan_sha256": "e9843f6686b87c3a9f5fecbc364370f09f9199112b0fc7c3ff09359643647b68",
+      "drift": "needs_clarification"
+    },
+    "layout-fallback": {
+      "instruction_bytes": 1788,
+      "steps_bytes": 112,
+      "patches": {
+        "lessons": "85716da829b1c51adb5b418e66eaabc30e4289db0044afc3f70850294e5f714b",
+        "request": "85716da829b1c51adb5b418e66eaabc30e4289db0044afc3f70850294e5f714b"
+      },
+      "lessons": 4,
+      "fixed": 1,
+      "preserved": 1,
+      "plan_sha256": "212380e0fa4c409fe230b5e86877381c9d8c7960c4d2d7cea7c083bec01115c2",
+      "drift": "needs_clarification"
+    },
+    "edition-picker": {
+      "instruction_bytes": 5361,
+      "steps_bytes": 380,
+      "patches": {
+        "lessons": "e2e69f575346f85a99bcb7f614405490b179a0b7d71b47805481a0eb3841dcab",
+        "request": "e2e69f575346f85a99bcb7f614405490b179a0b7d71b47805481a0eb3841dcab"
+      },
+      "lessons": 8,
+      "fixed": 9,
+      "preserved": 6,
+      "plan_sha256": "fe92bf0b8db9d429563141582e1242a8a12a39fa620fd999b623683bf06ca456",
+      "drift": "needs_clarification"
+    },
+    "discovery-pages": {
+      "instruction_bytes": 7314,
+      "steps_bytes": 282,
+      "patches": {
+        "lessons": "7b0d820230ff157f8c71d408bbb520e996f8a4bfa37b54cc0415538651427cf3",
+        "request": "7b0d820230ff157f8c71d408bbb520e996f8a4bfa37b54cc0415538651427cf3"
+      },
+      "lessons": 6,
+      "fixed": 1,
+      "preserved": 3,
+      "plan_sha256": "55b97655e9efc1be0e0598695e4083233ac43a7fe9ce4245bf7323741267ec6b",
+      "drift": "needs_clarification"
+    },
+    "restore-landmarks": {
+      "instruction_bytes": 1188,
+      "steps_bytes": 58,
+      "patches": {
+        "lessons": "42caf48e674d002718371089f7f2e316d900f78ee20e6bcbba1382d388b41c0c",
+        "request": "42caf48e674d002718371089f7f2e316d900f78ee20e6bcbba1382d388b41c0c"
+      },
+      "lessons": 2,
+      "fixed": 1,
+      "preserved": 1,
+      "plan_sha256": "4a442e2a94cce621adbcff2088370439288f3594f6be7de28ad5967faf7cdd2d",
+      "drift": "needs_clarification"
+    },
+    "traversal-summary": {
+      "instruction_bytes": 2954,
+      "steps_bytes": 131,
+      "patches": {
+        "lessons": "5d91e3459a55e2a4859e28e329ecb382d270079f0b7503295d8fbe9ba7e04a08",
+        "request": "5d91e3459a55e2a4859e28e329ecb382d270079f0b7503295d8fbe9ba7e04a08"
+      },
+      "lessons": 6,
+      "fixed": 1,
+      "preserved": 1,
+      "plan_sha256": "661573b41b4cd5f0b36daafa9c1ebe66f38b7152d31f741d9819d9372bd176f5",
+      "drift": "needs_clarification"
+    },
+    "interrupted-verification": {
+      "instruction_bytes": 2150,
+      "steps_bytes": 101,
+      "patches": {
+        "lessons": "e55a24ee100564480f317d9b42c54f363a504ce32d4cb41bbc7790a15ab33087",
+        "request": "e55a24ee100564480f317d9b42c54f363a504ce32d4cb41bbc7790a15ab33087"
+      },
+      "lessons": 5,
+      "fixed": 4,
+      "preserved": 13,
+      "plan_sha256": "f74e8c5bbb956da4b0cc69b2c29bbe32d64a7d3a451fb5cb31ba796c36102907",
+      "drift": "needs_clarification"
+    },
+    "projection-metrics": {
+      "instruction_bytes": 1586,
+      "steps_bytes": 119,
+      "patches": {
+        "lessons": "9b9c16266b5c2ddb0155ba877158214530f52bd89425dd55e5e0ebf1e43f1435",
+        "request": "9b9c16266b5c2ddb0155ba877158214530f52bd89425dd55e5e0ebf1e43f1435"
+      },
+      "lessons": 4,
+      "fixed": 1,
+      "preserved": 1,
+      "plan_sha256": "182fbb8cc2357fc4f815e565f7942fb9a44df491ac5d70a4d4ec30af9a866d5e",
+      "drift": "needs_clarification"
+    }
+  }
+}

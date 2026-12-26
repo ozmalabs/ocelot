@@ -845,3 +845,43 @@ def test_remaining_contracts_keep_the_initial_attempts_and_isolate_changes_in_in
                                 if line.startswith("+") and not line.startswith("+++ ")))
     assert totals == Counter(fixed=17, kept=14, lessons=37, steps=38, first=26435, supplied=27195,
                              repeat=1299, added=13752)
+
+
+def test_repeat_request_uses_the_same_ten_plans_sources_and_observations():
+    from evaluation.repository_coding.pilot import reuse
+    from evaluation.repository_coding.run import digest
+
+    data = report("reuse")
+    for file, sha in data["inputs"].items():
+        # Keep runtime hashes as historical evidence. Changes to unrelated
+        # world features must not rewrite the original checkpoint experiment.
+        if file.startswith("evaluation/"):
+            assert digest((ROOT / file).read_bytes()) == sha
+    linked = {r["id"]: r for r in report("dependencies")["cases"] if "supervised" in r}
+    additional = {r["id"]: r for r in report("remaining")["cases"]}
+    by_name = {**linked, **additional}
+    steps = json.loads(reuse.goals.GOALS.read_bytes())
+    assert len(data["cases"]) == len(by_name) == 10
+    assert data["cases"].keys() == by_name.keys()
+    totals = Counter()
+    for name, row in data["cases"].items():
+        recorded = by_name[name]
+        plans = reuse.goals.LINKED if name in linked else reuse.remaining.PLANS
+        plan = json.loads((plans / f"{name}.json").read_bytes())
+        if name in linked:
+            plan["steps"] = steps[name]
+        text = reuse.coding.plan_text(plan).encode()
+        assert row["plan_sha256"] == digest(text)
+        assert row["instruction_bytes"] == len(text)
+        assert row["steps_bytes"] == len("\n".join(plan["steps"]).encode())
+        assert row["lessons"] == len(plan["lessons"])
+        assert row["drift"] == "needs_clarification"
+        assert row["patches"] == dict.fromkeys(["lessons", "request"], recorded["renamed"]["patch_sha256"])
+        for variant in ("supervised", "renamed"):
+            comparison = recorded[variant]["comparison"]
+            assert row["fixed"] == len(comparison["fixed"])
+            assert row["preserved"] == comparison["preserved"]
+        totals.update({k: row[k] for k in ("instruction_bytes", "steps_bytes", "lessons", "fixed", "preserved")})
+    assert totals == Counter(instruction_bytes=35285, steps_bytes=1868, lessons=55, fixed=31, preserved=37)
+    assert data["taught_growth"] == 349215
+    assert data["repeated_growth"] == {"lessons": 275092, "request": 273300}
