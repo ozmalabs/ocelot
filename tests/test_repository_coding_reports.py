@@ -768,3 +768,80 @@ def test_playback_discrepancies_and_repair_are_distinct_from_supervised_labels()
             assert Counter(key.split("[")[0] for key in a + b) == {"pause": 2, "restore": 23, "resumed": 1}
     assert set(repaired["variations"]) == samples.keys()
     assert repaired["variations"]["joint"]["inputs_sha256"] == g.JOINT
+
+
+def test_remaining_contracts_keep_the_initial_attempts_and_isolate_changes_in_instruction():
+    import re
+
+    from evaluation.repository_coding.pilot import remaining_matrix as m
+    from evaluation.repository_coding.run import digest
+
+    first, checked, matrix = map(report, ["remaining_first", "remaining", "remaining_matrix"])
+    assert matrix["first_sha256"] == digest(m.FIRST.read_bytes())
+    assert matrix["checked_sha256"] == digest(m.CHECKED.read_bytes())
+    assert matrix["driver_sha256"] == digest(Path(m.__file__).read_bytes())
+    assert matrix["current_sha256"] == checked["engine_sha256"]
+    assert not first["executed"] and checked["executed"]
+    assert first["inputs"] == checked["inputs"]
+    for name, sha in checked["inputs"].items():
+        assert digest((ROOT / name).read_bytes()) == sha
+    assert first["editor_inputs_sha256"] != checked["editor_inputs_sha256"]
+    previous = {row["id"]: row for row in report("ticket_checks")["cases"]}
+    linked = {row["id"] for row in report("dependencies")["cases"] if "supervised" in row}
+    assert previous.keys() - linked == m.remaining.RENAMES.keys() == m.remaining.DRIFT.keys()
+    wins = {
+        "baseline_initial": {"traversal-summary"},
+        "baseline_revised": {"traversal-summary", "edition-picker"},
+        "current_initial": {"traversal-summary", "document-deltas"},
+        "current_revised": set(m.remaining.RENAMES),
+    }
+    totals = Counter()
+    for start, row, cross in zip(first["cases"], checked["cases"], matrix["cases"], strict=True):
+        name, path = row["id"], row["path"]
+        assert start["id"] == cross["id"] == name
+        assert start["path"] == path and start["parent"] == row["parent"] == previous[name]["parent_commit"]
+        initial = previous[name]["parent"]
+        assert row["supervised"]["parent"]["sources"] == initial["sources"]
+        assert cross["plan_changed"] == (start["plan_sha256"] != row["plan_sha256"])
+        assert cross["plan_changed"] == (name not in {"document-deltas", "traversal-summary"})
+        file = m.remaining.PLANS / f"{name}.json"
+        plan = json.loads(file.read_bytes())
+        assert row["plan_sha256"] == digest(file.read_bytes())
+        assert row["lessons"] == len(plan["lessons"])
+        assert row["instruction_bytes"] == len(m.coding.plan_text(plan).encode())
+        for key in ("conflict", "drift"):
+            for trial in (start[key], row[key]):
+                assert trial["status"] == "needs_clarification"
+                assert not trial["changed"] and trial["patch_sha256"] is None
+        assert "ambiguous source" in row["conflict"]["reason"]
+        assert "no matching" in row["drift"]["reason"]
+        for tag in ("supervised", "renamed"):
+            result = row[tag]
+            assert start[tag]["corpus_sha256"] == result["corpus_sha256"]
+            assert result["status"] == "proposed" and result["repeated"] == "already_satisfied"
+            assert result["patch_sha256"] == digest(result["patch"].encode())
+            assert result["after"] == result["checks"]["sources"][path] == cross[tag + "_sha256"]
+            assert result["changed"] == [path]
+            assert result["checks"]["sources"] == {**initial["sources"], path: result["after"]}
+            for key in ("passed", "failed", "suite_sha256"):
+                assert result["parent"][key] == initial[key]
+            assert result["checks"]["suite_sha256"] == initial["suite_sha256"]
+            fixed, kept = check_transition(result["parent"], result["checks"], result["comparison"])
+            assert cross[tag].keys() == wins.keys()
+            for label, accepted in wins.items():
+                sample = cross[tag][label]
+                assert sample["exact"] == (name in accepted)
+                assert sample["status"] == ("proposed" if sample["exact"] else "needs_clarification")
+                assert sample["patch_sha256"] == (result["patch_sha256"] if sample["exact"] else None)
+            for key in ("status", "reason", "patch_sha256"):
+                assert cross[tag]["baseline_initial"][key] == start[tag][key]
+        pattern, replacement, _ = m.remaining.RENAMES[name]
+        diff = row["supervised"]["patch"]
+        assert re.sub(pattern, replacement, diff) == row["renamed"]["patch"] != diff
+        totals.update(fixed=fixed, kept=kept, lessons=row["lessons"], steps=len(row["supervised"]["schedule"]["order"]),
+                      first=start["instruction_bytes"], supplied=row["instruction_bytes"],
+                      repeat=len("\n".join(plan["steps"]).encode()),
+                      added=sum(len(line.encode()) - 1 for line in diff.splitlines(keepends=True)
+                                if line.startswith("+") and not line.startswith("+++ ")))
+    assert totals == Counter(fixed=17, kept=14, lessons=37, steps=38, first=26435, supplied=27195,
+                             repeat=1299, added=13752)
