@@ -1,0 +1,262 @@
+//! Source-bound programming through Ocelot. Input is an instruction and an
+//! explicit set of text snapshots. No repository, network or execution access.
+mod evidence;
+mod operations;
+mod source;
+
+use evidence::Evidence;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use similar::TextDiff;
+use source::{Result, Source};
+use std::collections::BTreeMap;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Request {
+    pub instructions: String,
+    pub sources: Vec<Snapshot>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Snapshot {
+    pub path: String,
+    pub text: String,
+}
+
+#[derive(Serialize)]
+pub struct Revision {
+    pub path: String,
+    pub before: String,
+    pub after: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub updated: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct Proposal {
+    pub engine: &'static str,
+    pub status: &'static str,
+    pub reason: Option<String>,
+    pub patch: String,
+    pub revisions: Vec<Revision>,
+    pub native_graph: serde_json::Value,
+}
+
+fn sha(text: &str) -> String {
+    format!("{:x}", Sha256::digest(text.as_bytes()))
+}
+
+fn check_path(path: &str) -> Result<()> {
+    if path.len() > 512
+        || path.split('/').any(|c| {
+            c.is_empty()
+                || c == "."
+                || c == ".."
+                || c.eq_ignore_ascii_case(".git")
+                || c.eq_ignore_ascii_case(".ozagia")
+        })
+        || !path
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "_-./+".contains(c))
+    {
+        return Err(format!("expected a relative source path, got {path:?}"));
+    }
+    Ok(())
+}
+
+// Quoted phrases are data. Terminal punctuation outside a quote belongs to
+// the instruction. No shell, expression or template evaluation takes place.
+fn words(line: &str) -> Result<Vec<String>> {
+    let mut words = Vec::new();
+    let mut rest = line.trim_end_matches(['.', ':']).trim();
+    while !rest.is_empty() {
+        if rest.starts_with(['"', '`']) {
+            let q = &rest[..1];
+            let (phrase, tail) = rest[1..].split_once(q).ok_or("missing closing quote")?;
+            if phrase.is_empty() || (!tail.is_empty() && !tail.starts_with(char::is_whitespace)) {
+                return Err("expected a nonempty quoted phrase surrounded by spaces".into());
+            }
+            words.push(phrase.to_owned());
+            rest = tail.trim_start();
+        } else {
+            let first = rest.split_whitespace().next().ok_or("empty instruction")?;
+            words.push(first.to_owned());
+            rest = rest[first.len()..].trim_start();
+        }
+    }
+    if let Some(first) = words.first_mut() {
+        first.make_ascii_lowercase();
+    }
+    Ok(words)
+}
+
+pub fn propose(request: &Request) -> Proposal {
+    let mut graph = Evidence::new(&request.instructions);
+    let mut result = Proposal {
+        engine: "ocelot:code/1",
+        status: "needs_clarification",
+        reason: None,
+        patch: String::new(),
+        revisions: vec![],
+        native_graph: serde_json::Value::Null,
+    };
+    match plan(request, &mut graph) {
+        Ok((patch, revisions)) => {
+            result.status = if patch.is_empty() {
+                "already_satisfied"
+            } else {
+                "proposed"
+            };
+            result.patch = patch;
+            result.revisions = revisions;
+        }
+        Err(err) => {
+            result.reason = Some(graph.clarify(&err).err().unwrap_or(err));
+        }
+    }
+    result.native_graph = graph.export();
+    result
+}
+
+fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision>)> {
+    if request.instructions.len() > 16_384
+        || request.instructions.lines().count() > 64
+        || request
+            .instructions
+            .chars()
+            .any(|c| c.is_control() && !"\t\r\n".contains(c))
+        || request.sources.is_empty()
+        || request.sources.len() > 16
+        || request.sources.iter().map(|s| s.text.len()).sum::<usize>() > 4_194_304
+    {
+        return Err(
+            "provide up to 16 files (4 MiB total) and 64 lines (16 KiB) of instructions".into(),
+        );
+    }
+    let mut paths = BTreeMap::new();
+    let mut files = BTreeMap::new();
+    for source in &request.sources {
+        check_path(&source.path)?;
+        if source.text.contains('\0') {
+            return Err("binary source".into());
+        }
+        let crlf = source.text.contains("\r\n");
+        let text = source.text.replace("\r\n", "\n");
+        if text.contains('\r') || crlf && text.replace('\n', "\r\n") != source.text {
+            return Err(format!("mixed line endings in {}", source.path));
+        }
+        let id = graph.source(&source.path, &sha(&source.text))?;
+        if paths.insert(source.path.as_str(), id).is_some() {
+            return Err("duplicate source path".into());
+        }
+        files.insert(id.0, (source, text, crlf));
+    }
+
+    let mut selected = if paths.len() == 1 {
+        paths.values().next().copied()
+    } else {
+        None
+    };
+    let mut awaiting = false;
+    for line in request
+        .instructions
+        .lines()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let tokens = words(line)?;
+        if let [verb, name, ..] = tokens.as_slice() {
+            if verb == "teach" {
+                source::identifier(name)?;
+                graph.teach(name, line)?;
+                continue;
+            }
+        }
+        if let [keyword, path] = tokens.as_slice() {
+            if keyword == "in" {
+                if awaiting {
+                    return Err("file scope has no instruction".into());
+                }
+                selected = Some(
+                    *paths
+                        .get(path.as_str())
+                        .ok_or_else(|| format!("no supplied source for {path}"))?,
+                );
+                awaiting = true;
+                continue;
+            }
+        }
+        let source = selected.ok_or("specify the file with In <path>")?;
+        graph.obligation(source, line)?;
+        awaiting = false;
+    }
+    if awaiting {
+        return Err("file scope has no instruction".into());
+    }
+
+    // Compose changes in memory, then re-run every constraint on the final
+    // snapshot. A later edit cannot silently invalidate an earlier request.
+    for verifying in [false, true] {
+        for (step, id, instruction) in graph.program()? {
+            let (file, text, crlf) = files.get_mut(&id.0).ok_or("missing source")?;
+            let digest = if *crlf {
+                sha(&text.replace('\n', "\r\n"))
+            } else {
+                sha(text)
+            };
+            graph.focus(step, &digest, verifying)?;
+            let source = Source::parse(&file.path, text)?;
+            let tokens = words(&instruction)?;
+            let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
+            let edits = operations::resolve(&source, graph, &words)
+                .map_err(|why| format!("{}: {why}", file.path))?;
+            if verifying {
+                if !edits.is_empty() {
+                    return Err(format!(
+                        "{}: an instruction did not hold after editing",
+                        file.path
+                    ));
+                }
+                graph.satisfy(step)?;
+            } else if !edits.is_empty() {
+                let revised = source.rewrite(edits)?;
+                if revised.len() > file.text.len() + 131072 {
+                    return Err("change exceeds file growth budget".into());
+                }
+                graph.edited(id)?;
+                *text = revised;
+            }
+        }
+    }
+
+    let mut patch = String::new();
+    let mut revisions = Vec::new();
+    for (path, id) in paths {
+        let (file, text, crlf) = files.remove(&id.0).ok_or("missing revision")?;
+        let next = if crlf {
+            text.replace('\n', "\r\n")
+        } else {
+            text
+        };
+        revisions.push(Revision {
+            path: path.to_owned(),
+            before: sha(&file.text),
+            after: sha(&next),
+            updated: (next != file.text).then(|| next.clone()),
+        });
+        if next == file.text {
+            continue;
+        }
+        let diff = TextDiff::from_lines(&file.text, &next);
+        patch.push_str(
+            &diff
+                .unified_diff()
+                .header(&format!("a/{path}"), &format!("b/{path}"))
+                .to_string(),
+        );
+    }
+    graph.release(&patch)?;
+    Ok((patch, revisions))
+}

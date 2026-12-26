@@ -1,0 +1,631 @@
+//! Small independent contexts for the instruction editor. The fixture names,
+//! indentation, buffers, counts and operands differ from the replay projects.
+use ocelot_code::{propose, Proposal, Request, Snapshot};
+use sha2::{Digest, Sha256};
+
+fn run(instructions: &str, files: &[(&str, &str)]) -> Proposal {
+    propose(&Request {
+        instructions: instructions.to_owned(),
+        sources: files
+            .iter()
+            .map(|&(path, text)| Snapshot {
+                path: path.into(),
+                text: text.into(),
+            })
+            .collect(),
+    })
+}
+
+fn links(result: &Proposal, kind: &str) -> usize {
+    result.native_graph["edges"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|e| e["type"] == kind)
+        .count()
+}
+
+fn digest(text: &str) -> String {
+    format!("{:x}", Sha256::digest(text))
+}
+
+fn change(path: &str, source: &str, instruction: &str) -> String {
+    let res = run(instruction, &[(path, source)]);
+    assert_eq!(res.status, "proposed", "{:?}", res.reason);
+    assert_eq!(links(&res, "proposes"), 1);
+    assert_eq!(links(&res, "requires"), links(&res, "rechecked_against"));
+    assert!(!res.patch.is_empty());
+    let rev = &res.revisions[0];
+    assert_eq!(rev.before, digest(source));
+    let result = rev.updated.clone().unwrap();
+    assert_eq!(rev.after, digest(&result));
+    let again = run(instruction, &[(path, &result)]);
+    assert_eq!(again.status, "already_satisfied", "{:?}", again.reason);
+    assert!(again.revisions[0].updated.is_none());
+    assert!(again.patch.is_empty());
+    result
+}
+
+fn refuse(instruction: &str, files: &[(&str, &str)]) -> String {
+    let res = run(instruction, files);
+    assert_eq!(res.status, "needs_clarification", "{}", res.patch);
+    assert_eq!(links(&res, "proposes"), 0);
+    assert_eq!(links(&res, "needs_clarification"), 1);
+    assert!(res.patch.is_empty() && res.revisions.is_empty());
+    res.reason.unwrap()
+}
+
+const GUARD: &str =
+    "def detect(packet):\n    if packet.get('sent') is False:\n        return 0\n    return 1\n";
+const REQUIRE: &str = "Require explicit true for sent in detect.";
+const LIST: &str = "function save() {\n  confirm('Include a, b, c and d?');\n}\n";
+const INCLUDE: &str = "Include \"new name\" after b in confirm for save.";
+
+#[test]
+fn invalid_paths_encodings_and_budgets() {
+    for name in [
+        "",
+        "/absolute.py",
+        "x/../a.py",
+        ".git/refs/x.py",
+        ".OzAgia/a.py",
+        "./a.py",
+        "a//x.py",
+        "a b.py",
+        "bad\t.py",
+        "a.py\n",
+        "py",
+    ] {
+        refuse(REQUIRE, &[(name, GUARD)]);
+    }
+    refuse(REQUIRE, &[]);
+    refuse(REQUIRE, &[("a.py", GUARD), ("a.py", GUARD)]);
+    refuse(REQUIRE, &[("a.py", &"x".repeat(4 * 1024 * 1024 + 1))]);
+    refuse(REQUIRE, &[("a.py", "def bad(:")]);
+    refuse(REQUIRE, &[("a.py", &format!("# mixed\r\n{GUARD}"))]);
+    refuse(REQUIRE, &[("a.py", &format!("{GUARD}\0"))]);
+    refuse(REQUIRE, &[("a.js", LIST)]);
+    for bad in [
+        "",
+        "In a.py.",
+        "exec something",
+        "Require \"bad quote",
+        "Require \u{1}",
+        "Require explicit true for sent in detect and detect",
+    ] {
+        refuse(bad, &[("a.py", GUARD)]);
+    }
+}
+
+#[test]
+fn request_cannot_smuggle_opaque_patch_or_execution() {
+    for s in [
+        r#"{"instructions":"test","sources":[],"patch":"do this"}"#,
+        r#"{"instructions":"test","sources":[{"path":"a.py","text":"","run":"whoami"}]}"#,
+    ] {
+        assert!(serde_json::from_str::<Request>(s).is_err());
+    }
+}
+
+#[test]
+fn program_is_ordered_and_verified_atomically() {
+    let files = [("b.py", GUARD), ("a.mjs", LIST)];
+    let program = format!("In b.py\n{REQUIRE}\nIn a.mjs\n{INCLUDE}");
+    let res = run(&program, &files);
+    assert_eq!(res.status, "proposed", "{:?}", res.reason);
+    for edge in [
+        "requires",
+        "next_obligation",
+        "targets",
+        "reads",
+        "rechecks",
+        "satisfied_by",
+        "rechecked_against",
+    ] {
+        assert_eq!(links(&res, edge), 2, "{edge}");
+    }
+    assert_eq!(res.revisions[0].path, "a.mjs");
+    assert_eq!(res.revisions[1].path, "b.py");
+    assert!(res.patch.starts_with("--- a/a.mjs\n+++ b/a.mjs"));
+    assert!(res.patch.contains("--- a/b.py"));
+    let node = res.native_graph["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|n| n["type"] == "CodeProposal")
+        .unwrap();
+    assert_eq!(node["attrs"]["patch_sha256"], digest(&res.patch));
+    assert_eq!(node["attrs"]["behavioral_checks"], "unmeasured");
+    refuse(REQUIRE, &files);
+    for tail in [
+        "In missing.py",
+        "In b.py",
+        "unsupported",
+        "Include xyz after y in confirm for save.",
+        "Include conflict after b in confirm for save.",
+    ] {
+        refuse(&format!("{program}\n{tail}"), &files);
+    }
+}
+
+#[test]
+fn exact_bytes_bom_crlf_and_no_final_newline() {
+    let source = format!(
+        "\u{feff}# café\r\n{}",
+        GUARD.trim_end().replace('\n', "\r\n")
+    );
+    let updated = change("lib.py", &source, REQUIRE);
+    assert_eq!(updated, source.replace("is False", "is not True"));
+}
+
+#[test]
+fn guard_respects_lexical_scope_and_unknown_polarity() {
+    let source=format!("{GUARD}    # if y.get('sent') is False:\n    def inner():\n        if packet.get('sent') is False:\n            return -1\n");
+    assert_eq!(
+        change("a.py", &source, REQUIRE),
+        source.replacen("is False", "is not True", 1)
+    );
+    let ambiguity = refuse(REQUIRE, &[("a.py", &format!("{GUARD}\n{GUARD}"))]);
+    assert!(ambiguity.contains("ambiguous") && ambiguity.contains("lines"));
+    refuse(REQUIRE, &[("a.py", &GUARD.replace("is False", "== False"))]);
+    refuse(REQUIRE, &[("a.py", &GUARD.replace("sent", "seen"))]);
+}
+
+#[test]
+fn exception_delegation_requires_one_compatible_fallback() {
+    let source="from store import Slow, Unavailable\n\ndef fetch():\n    try:\n        return load()\n    except Slow:\n        return 'partial'\n    except Unavailable as e:\n        return str(e)\n";
+    let task = "Let Unavailable handle Slow in fetch.";
+    assert_eq!(
+        change("m.py", source, task),
+        source.replace("    except Slow:\n        return 'partial'\n", "")
+    );
+    for mutant in [
+        source.replace("except Unavailable", "except Different"),
+        source.replace("return 'partial'", "note()\n        return 'partial'"),
+        source.replace("except Slow:", "except (Slow, Busy):"),
+        source.replace("except Slow:", "except Slow:  # important"),
+        source.replace(
+            "except Unavailable",
+            "except Other:\n        pass\n    except Unavailable",
+        ),
+    ] {
+        refuse(task, &[("m.py", &mutant)]);
+    }
+    refuse("Let Unavailable handle Typo in fetch.", &[("m.py", source)]);
+}
+
+#[test]
+fn cardinality_requires_coverage_and_list_guard_earlier_in_the_same_test() {
+    let source="def verify(rows, wanted):\n    check(isinstance(rows, list) and {r.get('name') for r in rows} == wanted, 'bad')\n";
+    let task = "Require one name per wanted in verify for rows.";
+    assert_eq!(
+        change("z.py", source, task),
+        source.replace(" and {", " and len(rows) == len(wanted) and {")
+    );
+    for other in [
+        source.replace("==", "!="),
+        source.replace(" and ", " or "),
+        source.replace("r.get", "item.get"),
+        source.replace("list", "tuple"),
+    ] {
+        refuse(task, &[("z.py", &other)]);
+    }
+}
+
+#[test]
+fn labelled_prompts_are_not_unscoped_search_and_replace() {
+    let source = format!("// Include a, b, c and d?\n{LIST}const help='Include a, b, c and d?';\n");
+    assert_eq!(
+        change("page.js", &source, INCLUDE),
+        source.replace("confirm('Include a, b,", "confirm('Include a, b, new name,")
+    );
+    let handler = "byId(\"backup\").onclick = () => confirm(\"Copy names, keys and notes?\");";
+    let task = "Include tags after names in confirm for backup.";
+    assert!(change("page.cjs", handler, task).contains("names, tags, keys"));
+    for other in [
+        LIST.replace("b,", "b, b,"),
+        LIST.replace("c and", "new name and"),
+        LIST.replace("b,", "ab,"),
+        LIST.replace("confirm", "notify"),
+    ] {
+        refuse(INCLUDE, &[("page.js", &other)]);
+    }
+}
+
+#[test]
+fn workflow_edits_are_mapping_scoped() {
+    let src="on:\n  release:\n    paths:\n      - 'A'\n  push:\n    paths:\n      - B\njobs:\n  paths:\n    - C\n";
+    let task = "Watch ci/probe.py on release and push.";
+    let out = change(".github/workflows/check.yml", src, task);
+    assert_eq!(out.matches("'ci/probe.py'").count(), 2);
+    assert!(out.ends_with("jobs:\n  paths:\n    - C\n"));
+    for other in [
+        src.replace("release:", "other:"),
+        src.replace(" B", " '!A'"),
+        src.replace(" - B", " - B\n      - 'ci/probe.py'\n      - 'ci/probe.py'"),
+    ] {
+        refuse(task, &[("ci.yaml", &other)]);
+    }
+    refuse("Watch ../other on push.", &[("ci.yml", src)]);
+}
+
+#[test]
+fn optional_scalar_to_reading_preserves_success_guard_and_other_work() {
+    let src="fn decode(input: &Map, output: &mut Data) {\n    let mut found = false;\n    if let Some(raw) = input.read() {\n        if raw.is_finite() {\n            output.level = raw as i32;\n            found = true;\n        }\n    }\n    publish(found);\n}\n";
+    let task="Derive output.level from sensor::Level::read of input as sample via units and retain measured in decode.";
+    let out = change("levels.rs", src, task);
+    assert!(out.contains("let sample = sensor::Level::read(input);"));
+    assert!(out.contains("if let Some(units) = sample.units {\n        output.level = units;\n        found = true;\n    }\n    output.measured = Some(sample);\n    publish(found);"));
+    for other in [
+        src.replace("raw.is_finite()", "raw > 0."),
+        src.replace("raw as i32", "raw + 1"),
+        src.replace("found = true;", "found = true;\n            log();"),
+        src.replace("publish(found);", "let sample = 0;"),
+        src.replace("input.read()", "foreign.read()"),
+    ] {
+        refuse(task, &[("levels.rs", &other)]);
+    }
+}
+
+#[test]
+fn demonstrated_changes_transfer_across_three_languages() {
+    for (path, source) in [
+        ("a.py", "def compute(bill):\n    return cost(bill)\n"),
+        ("a.js", "function compute(bill) { return cost(bill); }\n"),
+        ("a.rs", "fn compute(bill: u32) -> u32 { cost(bill) }\n"),
+    ] {
+        let task="Teach gross from `cost(item)` to `taxed(cost_of(item))` varying item.\nApply gross in compute.";
+        let out = change(path, source, task);
+        assert_eq!(out, source.replace("cost(bill)", "taxed(cost_of(bill))"));
+    }
+}
+
+#[test]
+fn demo_preserves_repeated_identifiers_and_ignores_strings_comments_and_nested_functions() {
+    let task = "Teach reuse from `join(x, x)` to `repeat(x)` varying x.\nApply reuse in build.";
+    let source = r#"def build(value):
+    # join(n, n)
+    def inner():
+        return join(z, z)
+    log("join(value, value)")
+    fresh = join(other, value)
+    return join( value ,value)
+"#;
+    let out = change("sample.py", source, task);
+    assert_eq!(out, source.replace("join( value ,value)", "repeat(value)"));
+    refuse(
+        task,
+        &[(
+            "sample.py",
+            &source.replace("join( value ,value)", "join(left, right)"),
+        )],
+    );
+}
+
+#[test]
+fn one_demonstration_can_bind_distinct_sources_and_multiple_sites() {
+    let task="Teach order from `combine(a,b)` to `blend(b, a)` varying a and b.\nIn parts.py\nApply order in mix to 2 matches.\nIn web.js\nApply order in divide.";
+    let py = "def mix():\n    return combine(aa,bb), combine(cc,dd)\n";
+    let web = "function divide() { return combine(x, y); }";
+    let files = [("parts.py", py), ("web.js", web)];
+    let res = run(task, &files);
+    assert_eq!(res.status, "proposed", "{:?}", res.reason);
+    assert_eq!(links(&res, "demonstrates"), 1);
+    assert_eq!(links(&res, "applies_to"), 4);
+    assert!(res.patch.contains("blend(bb, aa), blend(dd, cc)"));
+    assert!(res.patch.contains("blend(y, x)"));
+    for bad in [
+        task.replace(" to 2 matches", ""),
+        task.replace("2 matches", "3 matches"),
+        task.replace("b, a", "a, a"),
+        task.replace("a and b", "a and unknown"),
+        task.replace("`combine(a,b)`", "`combine(a,b); side()`"),
+        task.replace("blend(b, a)", "combine(b, a)"),
+        task.replace("blend(b, a)", "combine(a, b)"),
+        task.replace("blend(b, a)", "outer(combine(a,b))"),
+        task.replace("Apply order in mix", "Apply unwritten in mix"),
+    ] {
+        refuse(&bad, &files);
+    }
+}
+
+#[test]
+fn unused_ambiguous_and_contradictory_lessons_have_no_release() {
+    let file = [("math.py", "def score(n):\n    return f(n)\n")];
+    let to_g = "Teach next from `f(x)` to `g(x)` varying x.\n";
+    let to_f = "Teach prev from `g(x)` to `f(x)` varying x.\n";
+    refuse(&format!("{to_g}{to_g}Apply next in score."), &file);
+    refuse(&format!("{to_g}{to_f}Apply next in score."), &file);
+    refuse(
+        &format!("{to_g}{to_f}Apply next in score.\nApply prev in score."),
+        &file,
+    );
+    refuse("Apply next in score.", &file);
+}
+
+const JS: &str = r#"function poll(render) {
+  function hide() { render([]); }
+  function load() {
+    if (offline) hide();
+    try { fetchPage(); } catch (error) { hide(); }
+  }
+}
+function layout() {
+  const cards = make("ul");
+  const render = (items) => {
+    cards.hidden = items.length === 0;
+    decorate(items);
+  };
+  frame.append(cards);
+  poll(render);
+}
+"#;
+const FLAG: &str = "Forward flag busy from hide to render on HTTP 429 in load.";
+const NOTICE: &str =
+    "Announce \"Try again.\" with class \"retry note\" as hint beside cards when busy in render.";
+
+#[test]
+fn thread_http_flag_from_the_catch_parameter_and_clear_status_each_draw() {
+    let out = change("api.js", JS, &format!("{FLAG}\n{NOTICE}"));
+    for expected in [
+        "if (offline) hide();",
+        "catch (error) { hide(error.status === 429); }",
+        "function hide(busy = false) { render([], busy); }",
+        "const render = (items, busy = false)",
+        r#"hint.setAttribute("role", "status");"#,
+        r#"hint.textContent = busy ? "Try again." : "";"#,
+        "frame.append(cards, hint);",
+    ] {
+        assert!(out.contains(expected), "{expected}");
+    }
+}
+
+#[test]
+fn unrelated_calls_or_collisions_do_not_supply_a_flag() {
+    for src in [
+        JS.replace("catch (error) { hide(); }", "catch (error) { retry(); }"),
+        JS.replace(
+            "catch (error) { hide(); }",
+            "catch (error) { hide(); hide(); }",
+        ),
+        JS.replace("function hide()", "function hide(busy)"),
+        JS.replace("if (offline) hide();", "if (offline) hide(true);"),
+    ] {
+        refuse(FLAG, &[("f.js", &src)]);
+    }
+    for src in [
+        JS.replace("decorate(items);", "const hint = 3;"),
+        JS.replace("frame.append(cards)", "frame.append(cards,other)"),
+        JS.replace("cards.hidden", "cards.empty"),
+    ] {
+        refuse(NOTICE, &[("f.js", &src)]);
+    }
+    refuse(&FLAG.replace("429", "999"), &[("f.js", JS)]);
+}
+
+const REPORT: &str = r#"def quota(conn, who):
+    return 3
+
+def invoices(account):
+    with connect(account) as conn:
+        output = []
+        for invoice in conn.execute("SELECT id,total FROM bills ORDER BY id"):
+            output.append(dict(total=invoice["total"]))
+        return output
+cli.add_parser("invoices")
+"#;
+const EXTEND:&str="Extend invoices with --audit-data for \"extra data\" reporting currency as EUR and customer.credit via quota by id and customer.open if reminders.bill matches bills.serial.";
+
+#[test]
+fn opt_in_fields_bind_db_row_and_list_with_no_public_join_key() {
+    let out = change("cli.py", REPORT, EXTEND);
+    for expected in [
+        "def invoices(account, *, audit_data=False)",
+        "SELECT id,total,bills.serial FROM bills ORDER BY id",
+        "if audit_data:\n                output[-1].update(",
+        "currency='EUR'","credit=quota(conn, invoice['id'])",
+        "open=conn.execute('SELECT 1 FROM reminders WHERE bill=?', (invoice['serial'],)).fetchone() is not None",
+        "'--audit-data', action='store_true'",
+    ]{assert!(out.contains(expected),"{expected}");}
+    assert!(!out.contains("serial="));
+}
+
+#[test]
+fn refuses_conflicting_dynamic_or_unspecified_report_projections() {
+    for task in [
+        EXTEND.replace("currency", "total"),
+        EXTEND.replace(" by id", " by absent"),
+        EXTEND.replace("reminders.bill", "reminders.where=1"),
+        EXTEND.replace("bills.serial", "foreign.serial"),
+        EXTEND.replace("customer.open", "customer.credit"),
+        EXTEND.replace("currency", "customer"),
+        EXTEND.replace("quota", "unknown"),
+        EXTEND.replace("--audit-data", "--audit;quit"),
+    ] {
+        refuse(&task, &[("cli.py", REPORT)]);
+    }
+    for source in [
+        REPORT.replace("SELECT id,total", "SELECT *"),
+        REPORT.replace("id,total", "id AS owner,total"),
+        REPORT.replace("SELECT", "DELETE"),
+        REPORT.replace("output.append", "archive.append"),
+        REPORT.replace("cli.add_parser", "x = cli.add_parser"),
+    ] {
+        refuse(EXTEND, &[("cli.py", &source)]);
+    }
+}
+
+const VIEW: &str = r#"class Panel:
+    def setup(self):
+        self.rows.bind("<<ListboxSelect>>", self.pick)
+        self.state = tk.Label(base, textvariable=self.latest)
+        self.state.grid(row=3, column=1, sticky="w")
+        tk.Label(base, textvariable=self.count).grid(row=5, column=1, sticky="w")
+
+    def pick(self, event):
+        picked = self.rows.curselection()
+        if picked:
+            self.rows.see(picked[0])
+"#;
+
+#[test]
+fn view_reuses_existing_bindings_and_grid_geometry() {
+    let resize = "Keep self.rows selection visible on resize using reveal in Panel.";
+    let layout = "Share grid row of self.state with self.count using pair in Panel.";
+    let out = change("view.py", VIEW, &format!("{resize}\n{layout}"));
+    for expected in [
+        r#"self.rows.bind("<Configure>", self.reveal)"#,
+        "self.rows.see(selection[0])",
+        "pair = tk.Frame(base)",
+        r#"pair.grid(row=3, column=1, sticky="ew")"#,
+        r#"self.state.grid(row=0, column=0, sticky="w")"#,
+        r#"tk.Label(pair, textvariable=self.count).grid(row=0, column=1, sticky="e")"#,
+    ] {
+        assert!(out.contains(expected), "{expected}");
+    }
+    refuse(
+        resize,
+        &[("view.py", &VIEW.replace("self.rows.see", "other.see"))],
+    );
+    refuse(layout, &[("view.py", &VIEW.replace("row=5", "row=3"))]);
+    refuse(
+        layout,
+        &[("view.py", &VIEW.replace("row=5", "pady=5, row=5"))],
+    );
+}
+
+#[test]
+fn method_extraction_and_bounded_feedback_preserve_other_callers() {
+    let sample = r#"class Inbox:
+    def describe(self, key):
+        short = key[:5] if len(key) > 5 else key
+        return short
+
+    def open(self, position, record):
+        key = record["key"]
+        self.banner.set("Loading")
+        data = self.cache.get("state")
+        self.banner.set(f"Ready with {data}")
+        self.subject.set(f"Message from {key}")
+"#;
+    let extract = "Extract short as static clip of key in describe.";
+    let ready = "Show \"Ready.\" on self.banner in open replacing \"Ready with \" dropping data.";
+    let title="Show \"Mail {position+1}: {title} {ref?}\" on self.subject in open using ref via self.clip by key and title from record.name within 7 default \"none\".";
+    let out = change("panel.py", sample, &format!("{extract}\n{ready}\n{title}"));
+    assert!(out.contains(
+        "@staticmethod\n    def clip(key):\n        return key[:5] if len(key) > 5 else key"
+    ));
+    assert!(out.contains("short = self.clip(key)"));
+    assert!(out.contains("self.banner.set(\"Loading\")\n        self.banner.set(\"Ready.\")"));
+    assert!(out.contains("title = title[:6] + \"…\""));
+    assert!(out.contains("self.subject.set(f\"Mail {position + 1}: {title} {ref or '?'}\")"));
+    refuse(
+        ready,
+        &[("a.py", &format!("{sample}        return data\n"))],
+    );
+    refuse(
+        extract,
+        &[("a.py", &sample.replace("key[:5]", "other[:5]"))],
+    );
+    refuse(title, &[("a.py", sample)]);
+    refuse(
+        "Show \"{danger()}\" on self.subject in open.",
+        &[("a.py", sample)],
+    );
+}
+
+#[test]
+fn a_named_sibling_exception_keeps_precedence() {
+    let source="from store import Lost, Busy, Failure\n\ndef read():\n    try:\n        return data()\n    except Lost:\n        return 0\n    except Busy:\n        return retry()\n    except Failure:\n        return -1\n";
+    let out = change(
+        "reader.py",
+        source,
+        "Let Failure handle Lost after Busy in read.",
+    );
+    assert_eq!(
+        out,
+        source.replace("    except Lost:\n        return 0\n", "")
+    );
+    refuse(
+        "Let Failure handle Lost after Other in read.",
+        &[("sample.py", source)],
+    );
+}
+
+#[test]
+fn only_changed_and_rechecked_examples_become_demonstrations() {
+    let lesson = "Teach normalize from `read(x)` to `decode(x)` varying x.\nApply normalize in f.";
+    let source = "def f(packet): return read(packet)\n";
+    for (src, status, count) in [
+        (source, "proposed", 1),
+        (
+            "def f(packet): return decode(packet)\n",
+            "already_satisfied",
+            0,
+        ),
+        ("def f(packet): return packet\n", "needs_clarification", 0),
+    ] {
+        let res = run(lesson, &[("module.py", src)]);
+        assert_eq!(res.status, status);
+        assert_eq!(links(&res, "demonstrated_in"), count);
+    }
+    let failed = run(
+        &format!("{lesson}\nApply normalize in missing."),
+        &[("module.py", source)],
+    );
+    assert_eq!(links(&failed, "edits"), 1);
+    assert_eq!(links(&failed, "demonstrated_in"), 0);
+}
+
+#[test]
+fn dead_code_does_not_demonstrate_a_change() {
+    let lesson = "Teach normalize from `read(x)` to `decode(x)` varying x.\nApply normalize in f.";
+    for (path, source) in [
+        ("a.py", "def f(x):\n    return x\n    return read(x)\n"),
+        ("a.py", "def f(x):\n    if False:\n        return read(x)\n"),
+        (
+            "a.py",
+            "def f(x):\n    if True: return x\n    else: return read(x)\n",
+        ),
+        ("m.js", "function f(x) { throw x; return read(x); }"),
+        ("m.js", "function f(x) { if (false) return read(x); }"),
+        ("lib.rs", "fn f(x:T) -> T { return x; read(x) }"),
+        (
+            "lib.rs",
+            "fn f(x:T) -> T { if false { read(x) } else { x } }",
+        ),
+    ] {
+        let reason = refuse(lesson, &[(path, source)]);
+        assert!(reason.contains("unreachable"), "{path}: {reason}");
+    }
+    // A conditional early return does not preclude a subsequent match.
+    change(
+        "m.py",
+        "def f(x):\n    if x is None: return\n    return read(x)\n",
+        lesson,
+    );
+    change(
+        "main.js",
+        "function f(x) { if (false) { return; } else return read(x); }",
+        lesson,
+    );
+}
+
+#[test]
+fn all_matching_guards_are_accounted_for() {
+    let before = "def review(a, b):\n    if a.get('ok') is not True: return False\n    if (b.get('ok') is False): return False\n    return True\n";
+    let policy = "Require explicit true for ok in review.";
+    assert_eq!(
+        change("m.py", before, policy),
+        before.replace("is False", "is not True")
+    );
+    for extra in [
+        "not b.get('ok')",
+        "b.get('ok') is False and ready",
+        "b.get('ok', False)",
+        "b['ok'] is False",
+    ] {
+        let text = before.replace("(b.get('ok') is False)", extra);
+        refuse(policy, &[("m.py", &text)]);
+    }
+}

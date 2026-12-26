@@ -1,0 +1,135 @@
+mod examples;
+mod javascript;
+mod lists;
+mod methods;
+mod python;
+mod report;
+mod rust;
+mod view;
+use crate::{
+    evidence::Evidence,
+    source::{Edit, Language, Result, Source},
+};
+
+pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> Result<Vec<Edit>> {
+    let language = match args.first().copied() {
+        Some("include" | "announce" | "forward") => Language::JavaScript,
+        Some("require" | "let" | "extend" | "share" | "show" | "keep" | "extract") => {
+            Language::Python
+        }
+        Some("watch") => Language::Yaml,
+        Some("derive") => Language::Rust,
+        _ => src.language,
+    };
+    if language != src.language {
+        return Err("instruction incompatible with the source language".into());
+    }
+    match args {
+        ["apply", lesson, "in", owner] => examples::apply(src, graph, lesson, owner, 1),
+        ["apply", lesson, "in", owner, "to", count, "matches"] => {
+            let times = count
+                .parse()
+                .ok()
+                .filter(|n| (1..=64).contains(n))
+                .ok_or("expected a match count from 1 to 64")?;
+            examples::apply(src, graph, lesson, owner, times)
+        }
+        ["include", item, "after", previous, "in", call, "for", owner] => {
+            lists::mention(src, graph, owner, call, previous, item)
+        }
+        ["watch", path, "on", events @ ..] => lists::watch(src, graph, path, &conjunction(events)?),
+        ["require", "one", key, "per", expected, "in", function, "for", collections @ ..] => {
+            python::cardinality(
+                src,
+                graph,
+                function,
+                key,
+                expected,
+                &conjunction(collections)?,
+            )
+        }
+        ["require", "explicit", "true", "for", key, "in", functions @ ..] => {
+            python::success(src, graph, key, &conjunction(functions)?)
+        }
+        ["let", general, "handle", specific, "in", functions @ ..] => python::delegate(
+            src,
+            graph,
+            general,
+            specific,
+            None,
+            &conjunction(functions)?,
+        ),
+        ["let", general, "handle", specific, "after", exception, "in", functions @ ..] => {
+            python::delegate(
+                src,
+                graph,
+                general,
+                specific,
+                Some(exception),
+                &conjunction(functions)?,
+            )
+        }
+        ["forward", "flag", flag, "from", sender, "to", callback, "on", "HTTP", code, "in", owner] => {
+            javascript::forward(src, graph, flag, sender, callback, code, owner)
+        }
+        ["announce", message, "with", "class", class, "as", name, "beside", element, "when", flag, "in", callback] => {
+            javascript::Notice {
+                message,
+                class,
+                name,
+                element,
+                flag,
+                callback,
+            }
+            .plan(src, graph)
+        }
+        ["extend", command, "with", flag, "for", help, "reporting", fields @ ..] => {
+            report::extend(src, graph, command, flag, help, fields)
+        }
+        ["extract", binding, "as", "static", method, "of", argument, "in", function] => {
+            methods::extract(src, graph, binding, method, argument, function)
+        }
+        ["keep", widget, "selection", "visible", "on", "resize", "using", handler, "in", class] => {
+            view::reveal(src, graph, widget, handler, class)
+        }
+        ["share", "grid", "row", "of", primary, "with", variable, "using", frame, "in", class] => {
+            view::share(src, graph, primary, variable, frame, class)
+        }
+        ["show", message, "on", subject, "in", function, options @ ..] => {
+            methods::show(src, graph, message, subject, function, options)
+        }
+        ["derive", target, "from", constructor, "of", arg, "as", binding, "via", value, "and", "retain", evidence, "in", owner] => {
+            rust::Reading {
+                target,
+                constructor,
+                arg,
+                binding,
+                value,
+                evidence,
+                owner,
+            }
+            .plan(src, graph)
+        }
+        _ => {
+            Err("unsupported instruction. Specify an operation, named context and operands".into())
+        }
+    }
+}
+
+fn conjunction<'a>(args: &[&'a str]) -> Result<Vec<&'a str>> {
+    let mut items = vec![];
+    if args.len().is_multiple_of(2) {
+        return Err("expected a list separated by 'and'".into());
+    }
+    for (i, arg) in args.iter().enumerate() {
+        if i % 2 == 0 {
+            if items.contains(arg) {
+                return Err(format!("duplicate selector {arg}"));
+            }
+            items.push(*arg);
+        } else if *arg != "and" {
+            return Err("separate operands with 'and'".into());
+        }
+    }
+    Ok(items)
+}
