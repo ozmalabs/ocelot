@@ -303,3 +303,22 @@ Each later parent can contain an earlier solution. These are retrospective
 trials on new arrivals, with complete isolation only between individual
 editor requests. The instructor's help and results remain separate from
 the initial ten-ticket trial.
+
+### Arrival controls and additional probes
+
+The newest SDK commit had a separable cache traffic suite. The newest
+Ozma commit, `ef19787c`, tested a new script. No changed check directly
+exercised the existing workflow. The next commit, `ffdf465e`, had a
+changed transcript checker and synthetic unit tests. The [contracts](../evaluation/repository_coding/pilot/arrival_checks.py)
+exclude device behavior and the rest of each commit. The editor proposed
+one patch for each on the first instruction. Both were sealed at
+`5865dd47` before execution. The parent copies failed 15 and one test,
+respectively. The two candidates passed the selected 30 and nine tests.
+
+Freeze two [additional probes](../evaluation/repository_coding/pilot/arrival_probes.py)
+after the candidate checks and before opening either upstream implementation.
+Check byte counters from independent observed reads, including cache
+clears and evictions, for five quotas and 100 reads per quota. Make 1,042
+single-number changes to the passing playback transcript. Compare the
+existing candidate and historical programs on exactly those inputs.
+A disagreement by itself does not identify the correct answer.
