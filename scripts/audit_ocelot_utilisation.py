@@ -415,6 +415,8 @@ def execution_inventory(reports, files, details):
         runs[report.stem] = {
             "commit": data["commit"], "suites": data["suites"], "entered": len(found),
         }
+        if "start_commit" in data:
+            runs[report.stem]["start_commit"] = data["start_commit"]
         for path in found:
             calls[path].add(report.stem)
     if details is not None:

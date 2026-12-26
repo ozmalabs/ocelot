@@ -94,11 +94,17 @@ def installation(world, expected, details=None):
     }
 
 
-def activity(costs, owners, details=None):
+def activity(costs, owners, details=None, *, rules):
+    """Join native counts to the same slot's scheduling fields, including repeated names."""
+    if len(costs) != len(rules):
+        raise ValueError("rule store changed between cost and metadata reads")
     observed = set()
     productive = set()
     slots = []
     for slot, (name, _, processed, progress) in enumerate(costs):
+        rule = rules[slot]
+        if rule["name"] != name:
+            raise ValueError(f"rule cost and metadata disagree at slot {slot}")
         owner = owners.get(slot) or None
         if processed:
             observed.add(slot)
@@ -106,10 +112,15 @@ def activity(costs, owners, details=None):
             productive.add(slot)
         if details is not None:
             slots.append({"slot": slot, "name": name, "provider": owner,
+                          "area": rule.get("area"), "latency_class": rule.get("latency_class"),
                           "processed": processed, "progress": progress})
 
     def providers(indices):
         return sorted({owners[i] for i in indices if owners.get(i)})
+
+    def non_hard_areas(indices):
+        return sorted({rules[i]["area"] for i in indices
+                       if rules[i].get("area") and rules[i].get("latency_class") != "hard_realtime"})
 
     if details is not None:
         details["probed_slots"] = slots
@@ -117,6 +128,8 @@ def activity(costs, owners, details=None):
         "processed_slots": len(observed), "progressing_slots": len(productive),
         "processed_providers": len(providers(observed)),
         "progressing_providers": providers(productive),
+        "processed_non_hard_areas": non_hard_areas(observed),
+        "progressing_non_hard_areas": non_hard_areas(productive),
         "progress_without_receipt": [costs[i][0] for i in sorted(productive) if not owners.get(i)],
     }
 
@@ -291,7 +304,7 @@ def probe(world, profile, details):
                    "reply": reply, "passed": bool(reply) and len(released) == 1}
     costs = inner.rule_costs()
     owners = rule_slot_owners(world.s, costs)
-    return {**outcome, **activity(costs, owners, details)}
+    return {**outcome, **activity(costs, owners, details, rules=inner.export_rules())}
 
 
 def measure(profile, details=None):

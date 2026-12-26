@@ -24,10 +24,16 @@ def pytest_addoption(parser):
 class CallRecorder:
     def __init__(self, path):
         self.path = path
+        self.start_commit = self._head()
         self.tool = None
         self.prefix = str(ROOT) + "/"
         self.entered = set()
         self.suites = set()
+
+    @staticmethod
+    def _head():
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 
     def _enter(self, code, offset):
         if code.co_flags & inspect.CO_OPTIMIZED:
@@ -65,8 +71,8 @@ class CallRecorder:
         self.close()
         data = {
             "schema": "ocelot.utilisation.calls.v1",
-            "commit": subprocess.check_output(
-                ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+            "start_commit": self.start_commit,
+            "commit": self._head(),
             "exit": int(exitstatus), "suites": sorted(self.suites),
             "called": sorted(self.entered),
         }

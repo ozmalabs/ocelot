@@ -118,17 +118,32 @@ reader = pytest.importorskip("substrate_rs.models")
 
 
 def test_activity_tracks_native_slots_even_if_names_are_shared():
+    import pytest
     from scripts import measure_ocelot_utilisation as measure
 
-    slots = [("shared", 13, 7, 0), ("shared", 8, 4, 1), ("other", 0, 0, 0)]
+    slots = [("shared", 13, 7, 0), ("shared", 8, 4, 1), ("other", 4, 2, 1),
+             ("idle", 0, 0, 0)]
+    rules = [{"name": "shared", "area": "read", "latency_class": "soft_realtime"},
+             {"name": "shared", "area": "write"},
+             {"name": "other", "area": "always", "latency_class": "hard_realtime"},
+             {"name": "idle", "area": "unused"}]
     details = {}
-    result = measure.activity(slots, {0: "reader", 1: "writer"}, details)
-    assert result["processed_slots"] == 2 and result["processed_providers"] == 2
-    assert result["progressing_slots"] == 1
+    owners = {0: "reader", 1: "writer", 2: "writer"}
+    result = measure.activity(slots, owners, details, rules=rules)
+    assert result["processed_slots"] == 3 and result["processed_providers"] == 2
+    assert result["progressing_slots"] == 2
     assert result["progressing_providers"] == ["writer"]
+    assert result["processed_non_hard_areas"] == ["read", "write"]
+    assert result["progressing_non_hard_areas"] == ["write"]
     assert result["progress_without_receipt"] == []
     assert details["probed_slots"][1]["provider"] == "writer"
-    assert measure.activity(slots, {1: ""})["progress_without_receipt"] == ["shared"]
+    assert details["probed_slots"][1]["area"] == "write"
+    assert details["probed_slots"][2]["latency_class"] == "hard_realtime"
+    assert measure.activity(slots, {1: "", 2: "writer"}, rules=rules)["progress_without_receipt"] == ["shared"]
+    with pytest.raises(ValueError, match="rule store changed"):
+        measure.activity(slots, owners, rules=rules[:-1])
+    with pytest.raises(ValueError, match="slot 0"):
+        measure.activity(slots, owners, rules=rules[::-1])
 
 
 def test_only_explicitly_separate_installers_excuse_an_unresolved_dependency(tmp_path):
@@ -213,6 +228,11 @@ def test_execution_inventory_distinguishes_an_import_from_a_call_and_rejects_bad
     assert audit.inventory(tmp_path, calls=[path]) == result
     assert details["domains/caller.py"]["called_in"] == ["probe"]
     assert "called_in" not in details["domains/other.py"]
+    assert "start_commit" not in result["execution"]["successful_runs"]["probe"]
+    path.write_text(json.dumps(dict(data, start_commit="22" * 20)))
+    runs = audit.inventory(tmp_path, calls=[path])["execution"]["successful_runs"]
+    assert runs["probe"]["start_commit"] == "22" * 20
+    assert runs["probe"]["commit"] == data["commit"]
     for change in ({"exit": 1}, {"called": ["outside.py"]}, {"suites": []}):
         path.write_text(json.dumps(dict(data, **change)))
         with pytest.raises(ValueError):
