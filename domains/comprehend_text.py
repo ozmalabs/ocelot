@@ -2430,7 +2430,7 @@ def _detect_self_process(substrate: Any, text: str) -> Optional[str]:
     if "how" not in toks or not (toks & _SELF_CUES):
         return None
     try:
-        frame = _cg.parse_with_gaps(text, agent)
+        frame = _cg.parse_with_gaps(text, substrate)
     except Exception:
         return None
     if frame.get("focus") != "manner" or _asks_self_structure(frame):

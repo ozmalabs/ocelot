@@ -150,3 +150,25 @@ def test_turn_boundaries_classify_only_when_the_caller_omits_the_act(queued, spe
         assert calls == ([] if specified else ["Hello."])
     finally:
         world.close()
+
+
+def test_self_process_question_uses_the_held_account_before_the_construction_table():
+    from domains.comprehend_text import comprehend_text
+    from substrate.boot_core import load_seeds_into
+
+    world = WorldAdapter(seeds=())
+    try:
+        question = "How do you perceive?"
+        empty = comprehend_text(world, question)
+        assert (empty.dispatch or {}).get("meta_target") != "self_process"
+        load_seeds_into(world.s, world.agent, ["self_processes"])
+        for prompt, key in [(question, "perceiving"), ("How do you learn?", "learning"),
+                            ("How does a world attach to you?", "world_attachment")]:
+            reply = comprehend_text(world, prompt)
+            assert reply.dispatch["meta_target"] == "self_process"
+            assert reply.dispatch["meta_arg"] == key
+            assert reply.dispatch["strategy"] == "self_process_grounded"
+        for other in ("How do you sleep?", "How are you organised?"):
+            assert (comprehend_text(world, other).dispatch or {}).get("meta_target") != "self_process"
+    finally:
+        world.close()
