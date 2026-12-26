@@ -342,3 +342,85 @@ def test_invention_configuration_is_consumed_by_its_own_installers(empty, tmp_pa
     assert report["loaded"] == 0 and not report["failed"]
     assert not report["unresolved_dependencies"]
     assert not agent_installs(empty.s, empty.agent)
+
+
+@pytest.mark.parametrize("profile_first", [True, False])
+def test_coding_readers_reuse_the_same_installs_in_both_orders_and_after_restore(
+        empty, tmp_path, profile_first):
+    from domains import code_reading, code_writing, code_write_growth
+    from domains import prog_ir_signature, prog_chunk_growth, prog_synthesis
+    from substrate.seed_installation import rule_slot_owners
+
+    requested = {
+        "code_constructions", "code_write_constructions", "write_shape_predication",
+        "code_write_gap", "program_synthesis", "program_synthesis_grounding",
+        "code_write_request_cues", "exact_families", "program_synthesis_opgrammar",
+        "mbpp_exemplars", "prog_construction_loop", "prog_chunk_growth", "mbpp_train_diet",
+    }
+    manifests = {}
+    todo = list(requested)
+    while todo:
+        sid = todo.pop()
+        if sid == "core" or sid in manifests:
+            continue
+        data = seed_loader.raw_manifest_for(sid)
+        manifests[sid] = data
+        (tmp_path / f"{sid}.json").write_text(json.dumps(data))
+        todo.extend(data.get("depends_on", ()))
+
+    def use(world):
+        code_reading.ensure_codebook(world)
+        code_writing.ensure_write_codebook(world)
+        code_write_growth.ensure_growth_rules(world)
+        prog_synthesis.ensure_program_synthesis(world.s, world.inner, world.agent, load_bigrams=False)
+        prog_ir_signature.ensure_prog_construction_loop(world.s, world.inner, world.agent)
+        prog_chunk_growth.ensure_chunk_growth(world.s, world.inner, world.agent)
+        return prog_chunk_growth.ensure_mbpp_train_diet(world.s, world.inner, world.agent)
+
+    if not profile_first:
+        assert use(empty) == len(manifests["mbpp_train_diet"]["nodes"])
+    native = agent_installs(empty.s, empty.agent)
+    report = load_all_seeds(empty, tmp_path, seed_ids=sorted(requested))
+    assert not report["failed"]
+    assert set(report["reused_seed_ids"]) == set(native)
+    assert use(empty) == 0
+    records = agent_installs(empty.s, empty.agent)
+    assert set(records) == set(manifests)
+    assert set(records.values()) == set(empty.s.neighbours(empty.agent, "has_seed_install"))
+    assert all(records[sid] == n for sid, n in native.items())
+    for sid, node in records.items():
+        assert empty.s.node(node)["type"] == "SeedSummary"
+        for dep in manifests[sid].get("depends_on", ()):
+            if dep != "core":
+                assert empty.s.has_edge(node, "depends_on", records[dep])
+    names = empty.inner.rule_names()
+    assert len(names) == len(set(names))
+    assert len(rule_slot_owners(empty.s, names)) == len(names)
+    assert len(empty.s.nodes("SynthOp")) == len(manifests["program_synthesis_opgrammar"]["nodes"])
+    assert len(empty.s.nodes("Exemplar")) == len(manifests["mbpp_exemplars"]["nodes"])
+    for example in empty.s.nodes("Exemplar"):
+        assert len(empty.s.neighbours(example, "ir_subgraph")) == 1
+
+    path = tmp_path / "checkpoint"
+    empty.save(path)
+    restored = WorldAdapter.load(path)
+    try:
+        sizes = restored.s.node_count(), restored.s.edge_count()
+        assert use(restored) == 0
+        assert agent_installs(restored.s, restored.agent) == records
+        assert restored.inner.rule_names() == names
+        assert (restored.s.node_count(), restored.s.edge_count()) == sizes
+    finally:
+        restored.close()
+
+
+def test_on_demand_lookup_is_agent_scoped_and_ignores_catalogue_entries(empty):
+    from substrate.boot_core import ensure_native_seeds
+
+    sid = "code_constructions"
+    empty.s.add_node("SeedSummary", {"seed_id": sid})
+    other = empty.s.add_node("Agent", {})
+    for agent in (empty.agent, other):
+        assert ensure_native_seeds(empty.s, agent, [sid])[sid] > 0
+        assert ensure_native_seeds(empty.s, agent, [sid]) == {}
+    assert agent_installs(empty.s, empty.agent)[sid] != agent_installs(empty.s, other)[sid]

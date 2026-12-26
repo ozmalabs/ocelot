@@ -104,7 +104,7 @@ def rule_slot_owners(s, rules) -> dict:
 
 def record_install(s, agent, node, *, version, digest, result, mode):
     """Bind successful native installation to the persisted graph."""
-    inner = s._inner
+    inner = getattr(s, "_inner", s)
     inner.set_attr(node, "version", str(version or ""))
     inner.set_attr(node, "manifest_digest", digest)
     inner.set_attr(node, "install_mode", mode)

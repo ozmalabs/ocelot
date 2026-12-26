@@ -1445,12 +1445,20 @@ def _frozen_seed_policy():
         return None, f"{type(exc).__name__}: {exc}"
 
 
-def _mint_seed_summary(agent, sid: str, d: dict, *, frozen, summaries=None):
+def _mint_seed_summary(agent, sid: str, d: dict, *, frozen, summaries=None, prior=None):
     """Create or tighten provenance, including on a pre-closure checkpoint."""
     protected = frozen is None or sid in frozen
     if summaries is None:
         summaries = {agent.s.node(n)["attrs"].get("seed_id"): n
                      for n in agent.s.nodes(_SEED_SUMMARY_TYPE)}
+    if prior is not None and agent.s.node(prior)["type"] == "Seed":
+        # Upgrade the existing receipt in place. Dependency edges and
+        # external node references must continue to identify this install.
+        agent.inner.set_type(prior, _SEED_SUMMARY_TYPE)
+        agent.inner.set_attr(prior, "seed_id", sid)
+        agent.inner.set_attr(prior, "keywords_text", _seed_keywords_text(sid, d))
+        agent.inner.set_attr(prior, "skippable", 0.0 if protected else 1.0)
+        return prior
     if sid in summaries:
         node = summaries[sid]
         if protected and agent.s.node(node)["attrs"].get("skippable") != 0:
@@ -1463,7 +1471,7 @@ def _mint_seed_summary(agent, sid: str, d: dict, *, frozen, summaries=None):
     })
 
 
-def _backfill_seed_capkeys(agent, sid: str, d: dict) -> int:
+def _backfill_seed_capkeys(agent, summary, d: dict) -> int:
     """CAPKEY LOAD-TIME BACKFILL (the self-extension spec's named seam,
     docs/jabberwock_self_extension_spec.md 'open seams': *"seeded axes/
     primitives need a backfill rule to mint requires_key/provides_key from
@@ -1481,16 +1489,6 @@ def _backfill_seed_capkeys(agent, sid: str, d: dict) -> int:
     no agent decision. Returns the number of provides_key edges added."""
     keys = [str(k) for k in (d.get("capability_keys") or []) if k]
     if not keys:
-        return 0
-    summary = None
-    try:
-        for n in agent.s.nodes(_SEED_SUMMARY_TYPE):
-            if agent.s.node(n)["attrs"].get("seed_id") == sid:
-                summary = n
-                break
-    except Exception:
-        return 0
-    if summary is None:
         return 0
     keymap = {}
     try:
@@ -1786,8 +1784,13 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
             pass
 
     installed = agent_installs(agent.s, agent.agent)
-    summaries = {agent.s.node(n)["attrs"].get("seed_id"): n
-                 for n in agent.s.nodes(_SEED_SUMMARY_TYPE)}
+    summaries = {}
+    for node in agent.s.nodes(_SEED_SUMMARY_TYPE):
+        attrs = agent.s.node(node)["attrs"]
+        sid = attrs.get("seed_id")
+        if not attrs.get("manifest_digest") or installed.get(sid) == node:
+            summaries[sid] = node
+    declared_dependencies = {}
     current_rules = None
     rep["reused_seed_ids"] = []
     for sid in order:
@@ -1963,6 +1966,7 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
             )
             continue
         d_engine = engine_rules_only(d)
+        declared_dependencies[sid] = source_manifest.get("depends_on") or ()
         prior = installed.get(sid)
         previous_mode = None
         previous_ids = {}
@@ -2189,13 +2193,15 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
 
         if len(rep["failed"]) != failures_before:
             continue
-        summary = _mint_seed_summary(agent, sid, d, frozen=frozen, summaries=summaries)
+        summary = _mint_seed_summary(agent, sid, d, frozen=frozen, summaries=summaries,
+                                     prior=installed.get(sid))
         if previous_mode == "slice" or mode == "slice":
             digest = fingerprint(source_manifest, local_subset=(
                 load_summary["local_node_ids"] if mode == "slice" else None))
         record_install(agent.s, agent.agent, summary, version=d.get("version"),
                        digest=digest, result=load_summary, mode=mode)
-        capkeys_added = _backfill_seed_capkeys(agent, sid, d)
+        installed[sid] = summary
+        capkeys_added = _backfill_seed_capkeys(agent, summary, d)
         if capkeys_added:
             rep["capkeys"] = rep.get("capkeys", 0) + capkeys_added
 
@@ -2217,6 +2223,12 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
             actual_keys = provider_content_keys.get(sid, set())
         rep.setdefault("loaded_content_keys_by_seed", {})[str(sid)] = sorted(
             actual_keys)
+
+    # Mirror the native boot dependency links, including forward references.
+    for sid in rep.get("loaded_seed_ids", ()):
+        for dep in declared_dependencies.get(sid, ()):
+            if dep in installed and not agent.s.has_edge(installed[sid], "depends_on", installed[dep]):
+                agent.inner.add_edge_unchecked(installed[sid], "depends_on", installed[dep])
 
     # Resolve parent links (Mt -genlMt-> parent Mt) now that every Mt exists.
     for child_id, parent_name in pending_genlmt:

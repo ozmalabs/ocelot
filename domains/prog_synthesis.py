@@ -208,44 +208,15 @@ def _has_seed(sub, seed_id: str) -> bool:
 def ensure_program_synthesis(sub, native, ag_node, *, load_bigrams=True) -> None:
     """Install the program_synthesis seed + the write codebook + the request
     cue Concepts, normalise write-shape triggers, board the P3 bigrams.
-    All idempotent (Seed-marker guard, the `_ensure_shape_decode_loop`
-    idiom); no decisions. v1.5.0 (Arc3-R1): also installs the whole-program
-    exemplar store the retrieval ladder scores/adapts against
-    (`prog_retrieval.ensure_exemplar_store`, its own idempotent seed)."""
-    if not _has_seed(sub, _SEED_ID):
-        manifest = manifest_for(_SEED_ID)
-        summary = native.load_seed_manifest(manifest, ag_node)
-        if summary.get("rules_skipped") or summary.get("reflexes_skipped"):
-            raise RuntimeError(
-                "program_synthesis did not install cleanly: %r" % (summary,))
-        sub.add_node("Seed", {"id": _SEED_ID, "version": manifest["version"]})
-    # the write codebook (the 8 starter shapes) + the cue Concepts the
-    # sanctioned classifier reads — both existing facilities, reused.
-    cw.ensure_write_codebook(sub)
-    if not _has_seed(sub, "code_write_request_cues"):
-        summary = native.load_seed_manifest(
-            manifest_for("code_write_request_cues"), ag_node)
-        sub.add_node("Seed", {"id": "code_write_request_cues",
-                              "version": "1.1.0"})
-    if not _has_seed(sub, "exact_families"):
-        summary = native.load_seed_manifest(
-            manifest_for("exact_families"), ag_node)
-        if summary.get("rules_skipped") or summary.get("reflexes_skipped"):
-            raise RuntimeError(
-                "exact_families did not install cleanly: %r" % (summary,))
-        sub.add_node("Seed", {"id": "exact_families", "version": "1.0.0"})
-    if not _has_seed(sub, _GROUNDING_SEED_ID):
-        grounding = manifest_for(_GROUNDING_SEED_ID)
-        summary = native.load_seed_manifest(grounding, ag_node)
-        if summary.get("rules_skipped") or summary.get("reflexes_skipped"):
-            raise RuntimeError(
-                "program_synthesis_grounding did not install cleanly: %r"
-                % (summary,))
-        sub.add_node("Seed", {
-            "id": _GROUNDING_SEED_ID,
-            "version": grounding["version"],
-        })
-    ensure_program_synthesis_opgrammar(sub, native, ag_node)
+    Reuse verified native or full installs before boarding derived data.
+    The exemplar store supplies the retrieval ladder with whole programs.
+    """
+    from substrate.boot_core import ensure_native_seeds
+
+    ensure_native_seeds(sub, ag_node, (
+        _SEED_ID, "code_write_constructions", "code_write_request_cues",
+        "exact_families", _GROUNDING_SEED_ID, _OPGRAMMAR_SEED_ID,
+    ))
     _normalise_triggers(sub)
     _normalise_fold_marks(sub)
     if load_bigrams:
@@ -1191,18 +1162,9 @@ _OPGRAMMAR_SEED_ID = "program_synthesis_opgrammar"
 
 
 def ensure_program_synthesis_opgrammar(sub, native, ag_node) -> None:
-    """Idempotent install of the `program_synthesis_opgrammar` seed (the
-    `SynthOp` vocabulary + the two hand-authored `SortBy` Γ productions).
-    Same `_has_seed` guard idiom `ensure_program_synthesis` already uses
-    for every other seed it installs."""
-    if not _has_seed(sub, _OPGRAMMAR_SEED_ID):
-        summary = native.load_seed_manifest(
-            manifest_for(_OPGRAMMAR_SEED_ID), ag_node)
-        if summary.get("rules_skipped") or summary.get("reflexes_skipped"):
-            raise RuntimeError(
-                "program_synthesis_opgrammar did not install cleanly: %r"
-                % (summary,))
-        sub.add_node("Seed", {"id": _OPGRAMMAR_SEED_ID, "version": "1.0.0"})
+    """Install the operator vocabulary and its grammar productions once."""
+    from substrate.boot_core import ensure_native_seeds
+    ensure_native_seeds(sub, ag_node, (_OPGRAMMAR_SEED_ID,))
 
 
 # GAMMA_CONSULTATION_FLIP: the candidate ORDER `run_enumerate` supplies to

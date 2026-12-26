@@ -13,6 +13,8 @@ Rust. That is the whole point of the migration.
 """
 from __future__ import annotations
 
+import json
+
 import substrate_rs as srs
 from substrate.seed_loader import normalize_declarative, raw_manifest_for
 from substrate.seed_installation import (
@@ -86,7 +88,7 @@ def register_seed_concepts(agent, seed_id: str) -> list:
 def installed_seeds(s) -> dict:
     """Inventory complete native and profile installs, excluding catalogue data."""
     out = {}
-    for kind, field in (("SeedSummary", "seed_id"), ("Seed", "id")):
+    for kind, field in (("Seed", "id"), ("SeedSummary", "seed_id")):
         for node in s.nodes(kind):
             attrs = s.node(node)["attrs"]
             if attrs.get("install_mode") in ("native", "full") and attrs.get(field):
@@ -114,6 +116,7 @@ def _manifest(sid):
 
 def _install(s, agent, requested):
     """Resolve the manifest closure before mutation, sharing installs by agent."""
+    inner = getattr(s, "_inner", s)
     order, seen, visiting = [], set(), set()
 
     def visit(name):
@@ -147,7 +150,7 @@ def _install(s, agent, requested):
             if mode == "slice":
                 raise ValueError(f"partial content for {sid!r} requires profile loading")
             if rules is None:
-                rules = s._inner.rule_names()
+                rules = inner.rule_names()
             # Encyclopedic loads materialize concepts outside the native loader.
             if mode == "full":
                 native = dict(native, nodes=data.get("nodes", []))
@@ -162,9 +165,9 @@ def _install(s, agent, requested):
     loaded = []
     try:
         for sid, data, native, digest in pending:
-            result = s._inner.load_seed_manifest(native, agent)
+            result = inner.load_seed_manifest(native, agent)
             check_native_install(native, result)
-            result["first_rule"] = s._inner.rule_count() - result["rules"]
+            result["first_rule"] = inner.rule_count() - result["rules"]
             loaded.append((sid, data, result, digest))
     finally:
         for sid, data, result, digest in loaded:
@@ -174,10 +177,64 @@ def _install(s, agent, requested):
             present[sid] = node
             for dep in data.get("depends_on", ()):
                 if dep in present:
-                    _add_edge(s._inner, node, "depends_on", present[dep])
+                    _add_edge(inner, node, "depends_on", present[dep])
     return present
 
 
 def load_seeds_into(s, agent, seed_ids):
     """Extend a running graph through the same resolver as a cold boot."""
     return _install(s, agent, seed_ids)
+
+
+def _available(s, agent, sid):
+    """Check one provider on hot paths without scanning the entire library."""
+    inner = getattr(s, "_inner", s)
+    for kind, key in (("SeedSummary", "seed_id"), ("Seed", "id")):
+        if hasattr(inner, "nodes_where"):
+            if not inner.has_attr_index(kind, key):
+                inner.declare_attr_index(kind, key)
+            nodes = inner.nodes_where(kind, key, sid)
+        else:
+            nodes = s.nodes(kind)
+        for node in nodes:
+            attrs = s.node(node)["attrs"]
+            if attrs.get(key) != sid:
+                continue
+            if attrs.get("manifest_digest"):
+                if (agent is not None and attrs.get("install_mode") in ("native", "full")
+                        and inner.has_edge(agent, "has_seed_install", node)):
+                    return True
+            elif kind == "Seed":
+                # Older standalone readers kept only a Seed marker. Never
+                # promote a catalogue entry into an installation receipt.
+                return True
+    return False
+
+
+def ensure_native_seeds(s, agent, seed_ids):
+    """Report newly requested manifests and their native node counts.
+
+    Agent-backed installs use the same dependency and receipt checks as
+    boot. Standalone readers also support an unowned scratch substrate.
+    """
+    missing = [sid for sid in dict.fromkeys(seed_ids) if not _available(s, agent, sid)]
+    if not missing:
+        return {}
+    inner = getattr(s, "_inner", s)
+    if agent is not None and hasattr(inner, "load_seed_manifest"):
+        receipts = load_seeds_into(s, agent, missing)
+        return {sid: len(json.loads(s.node(receipts[sid])["attrs"]["installed_nodes"]))
+                for sid in missing}
+    loaded = {}
+    for sid in missing:
+        data = normalize_declarative(_manifest(sid))
+        if hasattr(inner, "load_seed_manifest"):
+            check_native_install(data, inner.load_seed_manifest(data, None))
+        else:
+            if any(data.get(k) for k in ("edges", "rules", "reflexes", "productions")):
+                raise ValueError(f"native loader required for {sid}")
+            for node in data.get("nodes", ()):
+                s.add_node(node["type"], dict(node.get("attrs", {})))
+        s.add_node("Seed", {"id": sid, "version": data.get("version", "1.0.0")})
+        loaded[sid] = len(data.get("nodes", ()))
+    return loaded

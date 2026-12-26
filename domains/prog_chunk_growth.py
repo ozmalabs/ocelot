@@ -530,37 +530,23 @@ def ensure_mbpp_train_diet(sub, native, ag_node=None) -> int:
     `_bigram_tables` is out of this phase's file-ownership scope to change
     into a blend). Returns the number of nodes installed (0 if already
     installed)."""
-    for n in sub.nodes("Seed"):
-        if sub.node(n)["attrs"].get("id") == _MBPP_DIET_SEED_ID:
-            return 0
-    from substrate.seed_loader import manifest_for
-    manifest = manifest_for(_MBPP_DIET_SEED_ID)
-    summary = native.load_seed_manifest(manifest, ag_node)
-    if summary.get("rules_skipped") or summary.get("reflexes_skipped"):
-        raise RuntimeError(
-            "mbpp_train_diet did not install cleanly: %r" % (summary,))
-    sub.add_node("Seed", {"id": _MBPP_DIET_SEED_ID,
-                          "version": manifest.get("version", "1.0.0")})
+    from substrate.boot_core import ensure_native_seeds
+
     ag = ag_node if ag_node is not None else _agent_node(sub)
+    loaded = ensure_native_seeds(sub, ag, (_MBPP_DIET_SEED_ID,))
+    if not loaded:
+        return 0
     if ag is not None:
         cur = sub.node(ag)["attrs"].get("write_codebook_epoch", 0) or 0
         sub.set_attr(ag, "write_codebook_epoch", cur + 1)
-    return int(summary.get("nodes", 0))
+    return loaded[_MBPP_DIET_SEED_ID]
 
 
 def ensure_chunk_growth(sub, native, ag_node) -> None:
     """Idempotently load the self-teach seed + default the epoch counter
     (a default init, not a decision)."""
-    for n in sub.nodes("Seed"):
-        if sub.node(n)["attrs"].get("id") == _SEED_ID:
-            break
-    else:
-        from substrate.seed_loader import manifest_for
-        summary = native.load_seed_manifest(manifest_for(_SEED_ID), ag_node)
-        if summary.get("rules_skipped") or summary.get("reflexes_skipped"):
-            raise RuntimeError(
-                "prog_chunk_growth did not install cleanly: %r" % (summary,))
-        sub.add_node("Seed", {"id": _SEED_ID, "version": "1.0.0"})
+    from substrate.boot_core import ensure_native_seeds
+    ensure_native_seeds(sub, ag_node, (_SEED_ID,))
     if ag_node is not None:
         if sub.node(ag_node)["attrs"].get("write_codebook_epoch") is None:
             sub.set_attr(ag_node, "write_codebook_epoch", 0.0)

@@ -695,18 +695,10 @@ def work_on_code_write_gap(agent, nl_text: str, *, seeds_dir=None) -> dict:
 #  glob. A full boot already has seeds/code_write_gap.json installed.)
 # --------------------------------------------------------------------------- #
 def ensure_growth_rules(agent) -> None:
-    sub, native, ag_node = cdr._resolve(agent)
-    import os
-    from substrate.seed_loader import engine_rules_only
-    installed = {sub.node(n)["attrs"].get("id") for n in sub.nodes("Seed")}
-    for name in ("write_shape_predication", "code_write_gap"):
-        if name in installed:
-            continue
-        path = os.path.join(cdr._ROOT, "seeds", name + ".json")
-        with open(path) as f:
-            manifest = json.load(f)
-        native.load_seed_manifest(engine_rules_only(manifest), ag_node)
-        sub.add_node("Seed", {"id": name, "version": manifest["version"]})
+    from substrate.boot_core import ensure_native_seeds
+
+    sub, _, ag_node = cdr._resolve(agent)
+    ensure_native_seeds(sub, ag_node, ("write_shape_predication", "code_write_gap"))
 
 
 # --------------------------------------------------------------------------- #

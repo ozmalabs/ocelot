@@ -170,16 +170,8 @@ def ensure_prog_construction_loop(sub, native, ag_node) -> None:
     `prog_codebook_epoch` to 0 (a default init, not a decision). The DISTINCT
     epoch attr keeps this loop's re-decode arm entirely off the frozen
     shape_decode_loop seed."""
-    for n in sub.nodes("Seed"):
-        if sub.node(n)["attrs"].get("id") == _SEED_ID:
-            break
-    else:
-        from substrate.seed_loader import manifest_for
-        summary = native.load_seed_manifest(manifest_for(_SEED_ID), ag_node)
-        if summary.get("rules_skipped") or summary.get("reflexes_skipped"):
-            raise RuntimeError(
-                "prog_construction_loop did not install cleanly: %r" % (summary,))
-        sub.add_node("Seed", {"id": _SEED_ID, "version": "1.0.0"})
+    from substrate.boot_core import ensure_native_seeds
+    ensure_native_seeds(sub, ag_node, (_SEED_ID,))
     if ag_node is not None:
         if sub.node(ag_node)["attrs"].get("prog_codebook_epoch") is None:
             sub.set_attr(ag_node, "prog_codebook_epoch", 0.0)
