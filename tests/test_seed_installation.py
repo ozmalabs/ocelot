@@ -286,3 +286,59 @@ def test_existing_conflict_precedes_installing_an_independent_provider(empty, tm
     with pytest.raises(ValueError, match="seed conflict"):
         load_seeds_into(empty.s, empty.agent, ["new", "old"])
     assert (empty.s.node_count(), empty.s.edge_count(), empty.inner.rule_count()) == before
+
+
+@pytest.mark.parametrize("cortex_first", [True, False])
+def test_code_authoring_vocabulary_shared_by_cortex_and_full_boot(empty, tmp_path, cortex_first):
+    from domains.code_authoring import install_code_authoring_mt
+
+    for name in ("code_authoring", "neural_networks"):
+        data = seed_loader.raw_manifest_for(name)
+        (tmp_path / f"{name}.json").write_text(json.dumps(data))
+    for name in ("compiler_theory", "machine_learning", "design_patterns"):
+        write_seed(tmp_path, name, microtheory={"name": name})
+    # Short names also occur outside the theory hierarchy.
+    empty.s.add_node("Concept", {"name": "compiler_theory"})
+    empty.s.add_node("Concept", {"name": "code_authoring"})
+    if cortex_first:
+        install_code_authoring_mt(empty.s)
+    report = load_all_seeds(empty, tmp_path)
+    assert not report["failed"]
+    assert not report["unresolved_dependencies"]
+    assert not report["unresolved_content_references"]
+    assert report.get("relations_unresolved", 0) == 0
+
+    def theory(name):
+        node, = (n for n in empty.s.nodes("Microtheory")
+                 if empty.s.node(n)["attrs"].get("name") == name)
+        return node
+
+    mt = theory("code_authoring")
+    assert empty.s.has_edge(mt, "genlMt", theory("compiler_theory"))
+    assert empty.s.has_edge(theory("neural_networks"), "genlMt", mt)
+    before = (empty.s.node_count(), empty.s.edge_count())
+    assert install_code_authoring_mt(empty.s) == mt
+    assert install_code_authoring_mt(empty.s) == mt
+    names = Counter(empty.s.node(n)["attrs"]["name"] for n in empty.s.neighbours(mt, "has_concept"))
+    assert names == Counter(["hot_path", "replacement_target", "code_draft",
+                             "validation_result", "code_installation"])
+    assert (empty.s.node_count(), empty.s.edge_count()) == before
+
+
+def test_invention_configuration_is_consumed_by_its_own_installers(empty, tmp_path):
+    from domains.discriminative_invention import _disc_root
+    from domains.invention_management import install_invention_management
+
+    rows = [("discriminative_invention", "discriminative_root", _disc_root),
+            ("invention_management", "development_root",
+             lambda s: install_invention_management(s)["root"])]
+    for name, key, installer in rows:
+        data = seed_loader.raw_manifest_for(name)
+        (tmp_path / f"{name}.json").write_text(json.dumps(data))
+        node = installer(empty.s)
+        actual = empty.s.node(node)["attrs"]
+        assert all(actual[k] == value for k, value in data[key].items())
+    report = load_all_seeds(empty, tmp_path)
+    assert report["loaded"] == 0 and not report["failed"]
+    assert not report["unresolved_dependencies"]
+    assert not agent_installs(empty.s, empty.agent)

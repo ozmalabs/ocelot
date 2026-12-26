@@ -2073,8 +2073,15 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                         "description": d.get("description", ""), "origin": d["id"]}
 
         mt_id = None
+        existing_concepts = {}
         if mt_name:
             mt_id = mt_id_by_name.get(mt_name)
+            if mt_id is not None and d.get("concepts"):
+                # A cortex may have installed this vocabulary before full boot.
+                # Only reuse the same definition scoped to the same theory.
+                for prior in agent.s.neighbours(mt_id, "has_concept"):
+                    attrs = agent.s.node(prior)["attrs"]
+                    existing_concepts.setdefault(attrs.get("name"), (prior, attrs))
             if mt_id is None and mt_name not in seen_mts:
                 try:
                     mt_attrs.setdefault("name", mt_name)
@@ -2088,10 +2095,10 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                     node_id_by_name.setdefault(mt_name, mt_id)
                     seen_mts.add(mt_name)
                     rep["microtheories"] += 1
-                    if mt_parent:
-                        pending_genlmt.append((mt_id, mt_parent))
                 except Exception as e:
                     rep["failed"].append(f"{sid}:microtheory:{type(e).__name__}")
+            if mt_id is not None and mt_parent:
+                pending_genlmt.append((mt_id, mt_parent))
 
         for c in (d.get("concepts") or []):
             if not isinstance(c, dict):
@@ -2112,18 +2119,19 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                           "semantic_role"):
                     if isinstance(c.get(k), (str, int, float, bool)):
                         cattrs[k] = c[k]
-                cid = agent.s.add_node("Concept", cattrs)
+                prior, attrs = existing_concepts.get(nm, (None, {}))
+                if prior is not None and all(attrs.get(k) == v for k, v in cattrs.items()):
+                    cid = prior
+                else:
+                    cid = agent.s.add_node("Concept", cattrs)
                 if track_content_node_provenance:
                     rep["content_node_provenance"][int(cid.value)] = {
                         "seed_id": str(sid), "type": "Concept",
                         "name": str(nm),
                     }
                 node_id_by_name.setdefault(nm, cid)
-                if mt_id is not None:           # wire Mt -has_concept-> Concept
-                    try:
-                        agent.s.add_edge(mt_id, "has_concept", cid, None)
-                    except Exception:
-                        pass
+                if mt_id is not None and cid != prior:
+                    agent.s.add_edge(mt_id, "has_concept", cid, None)
             except Exception as e:
                 rep["failed"].append(f"{sid}:concept:{nm}:{type(e).__name__}")
 
@@ -2213,11 +2221,11 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
     # Resolve parent links (Mt -genlMt-> parent Mt) now that every Mt exists.
     for child_id, parent_name in pending_genlmt:
         pid = mt_id_by_name.get(parent_name)
-        if pid is not None:
+        if pid is not None and not agent.s.has_edge(child_id, "genlMt", pid):
             try:
                 agent.s.add_edge(child_id, "genlMt", pid, None)
-            except Exception:
-                pass
+            except Exception as e:
+                rep["failed"].append(f"genlMt:{parent_name}:{type(e).__name__}")
 
     # Wire the agent into its substrate-identity Microtheory so graph self-reply
     # rules (conversation_self_reply.json) can read substrate_name.
@@ -2243,8 +2251,9 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
         except Exception:
             return None
     for sid, src_name, edge_type, tgt_name in pending_relations:
-        sidn = node_id_by_name.get(src_name)
-        tidn = node_id_by_name.get(tgt_name)
+        index = mt_id_by_name if edge_type == "genlMt" else node_id_by_name
+        sidn = index.get(src_name)
+        tidn = index.get(tgt_name)
         if sidn is None or tidn is None:
             rep["relations_unresolved"] = rep.get("relations_unresolved", 0) + 1
             continue
@@ -2260,7 +2269,8 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                 pass
             declared.add(key)
         try:
-            agent.s.add_edge(sidn, edge_type, tidn, None)
+            if not agent.s.has_edge(sidn, edge_type, tidn):
+                agent.s.add_edge(sidn, edge_type, tidn, None)
             rep["relations"] = rep.get("relations", 0) + 1
         except Exception:
             rep["relations_unresolved"] = rep.get("relations_unresolved", 0) + 1
@@ -2391,11 +2401,9 @@ def load_one_seed(substrate, seed_id, seed_dir=None):
         mt_attrs = {"name": mt_name, "version": d.get("version", ""),
                     "description": d.get("description", ""), "origin": mt_name}
 
-    # FULL existing-node index from graph_to_dict (every type) so the load is
-    # IDEMPOTENT: a node already present (by name, or by full attrs for a NAMELESS
-    # node like DesignExclusion) is reused, never duplicated. name2id/name2type
-    # also drive name-based relation resolution.
-    name2id, name2type, nameless = {}, {}, {}
+    # Names can denote both a concept and a microtheory. Use the declared
+    # type for installation and inheritance even if another type came first.
+    typed, name2id, name2type, nameless = {}, {}, {}, {}
 
     def _norm(v):
         # the substrate stores list attrs as TUPLES (read back as tuples); a
@@ -2408,22 +2416,16 @@ def load_one_seed(substrate, seed_id, seed_dir=None):
     def _sig(attrs):
         return frozenset((k, repr(_norm(v))) for k, v in attrs.items())
 
-    try:
-        # enumerate node TYPES from graph_to_dict, but resolve ids via
-        # substrate.nodes(t) so the index holds real NodeID objects (graph_to_dict
-        # ids are raw ints, which add_edge rejects).
-        types = {n.get("type") for n in substrate.graph_to_dict().get("nodes", [])
-                 if n.get("type")}
-        for t in types:
-            for nid in substrate.nodes(t):
-                a = substrate.node(nid)["attrs"]
-                nm = a.get("name")
-                if nm:
-                    name2id.setdefault(nm, nid); name2type.setdefault(nm, t)
-                else:
-                    nameless.setdefault((t, _sig(a)), nid)
-    except Exception:
-        pass
+    for nid in substrate.nodes():
+        node = substrate.node(nid)
+        t, a = node["type"], node["attrs"]
+        nm = a.get("name")
+        if nm:
+            typed.setdefault((t, nm), nid)
+            name2id.setdefault(nm, nid)
+            name2type.setdefault(nm, t)
+        else:
+            nameless.setdefault((t, _sig(a)), nid)
 
     def _carry(src, drop=()):
         return {k: v for k, v in src.items()
@@ -2434,10 +2436,11 @@ def load_one_seed(substrate, seed_id, seed_dir=None):
         name) or, when nameless, the same (type, full attrs). Returns the id."""
         nm = attrs.get("name")
         if nm is not None:
-            ex = name2id.get(nm)
-            if ex is not None and name2type.get(nm) == node_type:
+            ex = typed.get((node_type, nm))
+            if ex is not None:
                 return ex
             nid = substrate.add_node(node_type, attrs)
+            typed[(node_type, nm)] = nid
             name2id[nm], name2type[nm] = nid, node_type
             return nid
         key = (node_type, _sig(attrs))
@@ -2503,6 +2506,12 @@ def load_one_seed(substrate, seed_id, seed_dir=None):
             rels.append({"src": mt_name, "edge": "genlMt", "tgt": p})
     for rel in rels:
         if not (isinstance(rel, dict) and rel.get("src") and rel.get("edge") and rel.get("tgt")):
+            continue
+        if rel["edge"] == "genlMt":
+            sidn = typed.get(("Microtheory", rel["src"]))
+            tidn = typed.get(("Microtheory", rel["tgt"]))
+            if sidn is not None and tidn is not None:
+                _edge(sidn, "genlMt", tidn, "Microtheory", "Microtheory")
             continue
         sidn, tidn = name2id.get(rel["src"]), name2id.get(rel["tgt"])
         if sidn is None or tidn is None:

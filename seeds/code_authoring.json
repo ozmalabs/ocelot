@@ -1,0 +1,40 @@
+{
+  "id": "code_authoring",
+  "version": "1.0.0",
+  "depends_on": [
+    "compiler_theory"
+  ],
+  "description": "Code authoring concepts used by the writing cortex and neural network design.",
+  "microtheory": {
+    "name": "code_authoring",
+    "description": "The agent's intrinsic faculty for authoring its own internal code: identifying hot paths, framing a replacement spec, consulting the self-teacher, validating the draft against the original, installing if better. Generic over *what* code is being authored — Rust runner, Python world-adapter, anything the agent can introspect and target.",
+    "parent": "compiler_theory"
+  },
+  "concepts": [
+    {
+      "name": "hot_path",
+      "definition": "An op whose mean cost or aggregate cost crosses an attention threshold — the cortex's intuition for what's worth rewriting.",
+      "origin": "code_authoring"
+    },
+    {
+      "name": "replacement_target",
+      "definition": "A specific code unit the cortex has selected for re-authoring. Carries the path (file or symbol), the existing source, the performance baseline, and an attention rationale.",
+      "origin": "code_authoring"
+    },
+    {
+      "name": "code_draft",
+      "definition": "An authored replacement returned by the self-teacher. Carries the source text and a back-reference to its target.",
+      "origin": "code_authoring"
+    },
+    {
+      "name": "validation_result",
+      "definition": "Outcome of compiling + testing a draft against the original: compile_ok, tests_pass, perf_improvement_factor.",
+      "origin": "code_authoring"
+    },
+    {
+      "name": "code_installation",
+      "definition": "A draft that was validated and installed — replaces the original in production. The cortex tracks installations as its own memory of successful self-improvement.",
+      "origin": "code_authoring"
+    }
+  ]
+}
