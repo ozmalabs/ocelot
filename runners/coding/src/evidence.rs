@@ -14,6 +14,7 @@ pub(crate) struct Evidence {
     symbols: Interner,
     request: NodeID,
     step: NodeID,
+    initial_read: Option<NodeID>,
 }
 
 impl Evidence {
@@ -34,6 +35,7 @@ impl Evidence {
             symbols,
             request,
             step: request,
+            initial_read: None,
         }
     }
 
@@ -220,10 +222,93 @@ impl Evidence {
         Ok(rows)
     }
     pub fn focus(&mut self, step: NodeID, revision: &str, verifying: bool) -> Result<()> {
+        self.initial_read = if verifying {
+            let [original] = self.related(step, "reads")[..] else {
+                return Err("need a single original revision for recheck".into());
+            };
+            Some(original)
+        } else {
+            None
+        };
         let binding = self.node("SourceRevision", &[("sha256", revision)]);
         self.link(step, if verifying { "rechecks" } else { "reads" }, binding)?;
         self.step = binding;
         Ok(())
+    }
+
+    /// A later instruction could leave the same number of matches while
+    /// silently changing a captured argument. Compare the ordered operands
+    /// with those on the original read of this particular obligation.
+    pub fn operands(&mut self, digest: &str) -> Result<()> {
+        let node = self.node("BoundOperands", &[("sha256", digest)]);
+        self.link(self.step, "binds_operands", node)?;
+        if let Some(initial) = self.initial_read {
+            let [original] = self.related(initial, "binds_operands")[..] else {
+                return Err("missing original operands".into());
+            };
+            let key = self.symbols.intern("sha256");
+            if self.graph.node(original).attrs.get(&key) != self.graph.node(node).attrs.get(&key) {
+                return Err("a later edit changed the captured operands".into());
+            }
+            self.link(node, "agrees_with", original)?;
+        }
+        Ok(())
+    }
+
+    /// An identifier is a reusable operand. A captured source subtree
+    /// never becomes input to a different instruction.
+    pub fn publish(&mut self, producer: &str, key: &str, value: &str) -> Result<()> {
+        let operand = self.node(
+            "CodeIdentifier",
+            &[
+                ("reference", &format!("{producer}.{key}")),
+                ("value", value),
+            ],
+        );
+        self.link(self.step, "exports_identifier", operand)
+    }
+
+    /// Resolve a reference from earlier obligations on this file in the
+    /// current pass. Never take an initial binding as evidence in a recheck.
+    pub fn identifier_from(&mut self, reference: &str) -> Result<String> {
+        let relation = if self.initial_read.is_some() {
+            "rechecks"
+        } else {
+            "reads"
+        };
+        let key = self.symbols.intern("reference");
+        let wanted = Value::Str(self.symbols.intern(reference));
+        let mut previous = Vec::new();
+        let mut matches = Vec::new();
+        for (step, source, _) in self.program()? {
+            let [revision] = self.related(step, relation)[..] else {
+                return Err("missing earlier obligation".into());
+            };
+            if revision == self.step {
+                for (file, earlier) in previous {
+                    if file == source {
+                        for id in self.related(earlier, "exports_identifier") {
+                            if self.graph.node(id).attrs.get(&key) == Some(&wanted) {
+                                matches.push(id);
+                            }
+                        }
+                    }
+                }
+                break;
+            }
+            previous.push((source, revision));
+        }
+        let [id] = matches[..] else {
+            return Err(format!(
+                "need one earlier binding for {reference} in this file"
+            ));
+        };
+        self.link(self.step, "uses_identifier", id)?;
+        let value = self.symbols.intern("value");
+        let Some(Value::Str(name)) = self.graph.node(id).attrs.get(&value) else {
+            return Err("missing identifier".into());
+        };
+        Ok(self.symbols.resolve(*name).to_owned())
     }
 
     /// A match on the text of an identifier alone never breaks ties. Keep

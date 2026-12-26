@@ -49,7 +49,7 @@ fn expression<'a>(s: &'a Source<'_>, example: &str) -> Result<Node<'a>> {
     Ok(expr)
 }
 
-fn slot(n: Node<'_>) -> bool {
+pub(super) fn slot(n: Node<'_>) -> bool {
     n.kind() == "identifier"
         && !n.parent().is_some_and(|p| {
             ["attribute", "property", "field", "name"]
@@ -135,7 +135,7 @@ impl<'a> Pattern<'a> {
     }
 }
 
-fn local(n: Node<'_>, owner: Node<'_>) -> bool {
+pub(super) fn local(n: Node<'_>, owner: Node<'_>) -> bool {
     std::iter::successors(n.parent(), |p| p.parent()).find(|v| {
         matches!(
             v.kind(),
@@ -164,6 +164,16 @@ pub(super) fn apply(
     let example = g.example(name)?;
     let tokens = crate::words(&example)?;
     let refs = tokens.iter().map(String::as_str).collect::<Vec<_>>();
+    if let ["teach", _, "block", data] = refs.as_slice() {
+        return super::blocks::apply(
+            s,
+            g,
+            name,
+            super::blocks::Selection::Function(scope),
+            count,
+            data,
+        );
+    }
     let ["teach", _, "from", before, "to", after, "varying", variables @ ..] = refs.as_slice()
     else {
         return Err(

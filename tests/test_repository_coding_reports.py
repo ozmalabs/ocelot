@@ -284,3 +284,289 @@ def test_frozen_and_refined_rewrites_use_identical_targets_and_keep_abstentions(
     assert later["summary"]["raw_standalone"]["exact"] == 24
     assert first["controls_summary"]["ast_grep"]["exact"] == 3
     assert later["controls_summary"]["ast_grep_guarded"]["exact"] == 5
+
+
+def test_repository_discovery_replays_the_old_operations_with_no_path_hints():
+    trial = report("discovery")
+    earlier = {r["commit"]: r for r in report("localization")["cases"]}
+    assert len(trial["cases"]) == len(earlier) == 11
+    assert {r["commit"] for r in trial["cases"]} == earlier.keys()
+    assert trial["summary"] == {"reproduced": 10, "needs_clarification": 1}
+    for row in trial["cases"]:
+        previous = earlier[row["commit"]]
+        assert row["parent"] == previous["parent"]
+        assert row["expected"] == previous["expected"]
+        assert row["guidance"] == previous["instructions"]
+        assert row["files"] > len(previous["pool"])
+        assert not any(row["omitted"].values())
+        outcome = row["outcome"]
+        if row["case"] == "sdk-workflow":
+            assert outcome["status"] == "needs_clarification"
+            assert "ambiguous source" in outcome["reason"]
+        else:
+            assert outcome["idempotent"] and outcome["reproduced"]
+            assert outcome["changed"] == previous["expected"]
+
+
+def test_ticket_first_attempts_are_bound_to_the_frozen_inputs_and_costs():
+    from evaluation.repository_coding.pilot.screen import EDITOR, PILOT, TIPS, seen
+    from evaluation.repository_coding.run import digest
+
+    contract = PILOT / "contracts.json"
+    tasks = json.loads(contract.read_bytes())
+    first = report("tickets")
+    direct = json.loads((PILOT / "direct.json").read_bytes())
+    checks = report("ticket_checks")
+    hints = report("ticket_hints")
+    assert first["editor"] == tasks["editor"] == hints["editor"] == EDITOR
+    assert first["driver_sha256"] == digest((PILOT / "attempts.py").read_bytes())
+    assert hints["guidance_sha256"] == digest((PILOT / "hints.json").read_bytes())
+    assert checks["control_sha256"] == digest((PILOT / "direct.json").read_bytes())
+    assert all(batch["contract_sha256"] == digest(contract.read_bytes())
+               for batch in (first, direct, checks, hints))
+    cases = tasks["cases"]
+    assert Counter(t["repo"] for t in cases) == {k: 2 for k in TIPS}
+    assert len({t["commit"] for t in cases} - seen()) == 10
+    assert {k: v["tip"] for k, v in tasks["screen"].items()} == TIPS
+    assert all(sum(v["counts"].values()) == v["screened"] for v in tasks["screen"].values())
+    totals = Counter()
+    for task, sample, response, verdict, hint in zip(
+            cases, first["cases"], direct["cases"], checks["cases"], hints["cases"], strict=True):
+        assert task["id"] == sample["id"] == response["id"] == verdict["id"] == hint["id"]
+        assert sample["parent"] == task["parent"] == verdict["parent_commit"]
+        assert verdict["reference_commit"] == task["commit"]
+        assert sample["ticket_sha256"] == digest(task["ticket"].encode())
+        assert set(hint["component"]) == set(task["paths"]) - set(sample["outside_input"])
+        assert set(hint["component"]) <= set(sample["shortlist"])
+        assert 1 <= len(sample["shortlist"]) <= 16 < sample["files"]
+        for method in ("ocelot", "script", "ocelot_shortlist", "script_shortlist"):
+            attempt = sample[method]
+            assert attempt["status"] == "needs_clarification"
+            assert attempt["reason"] and not attempt["patch"] and not attempt["changed"]
+            assert attempt["native_calls"] == 1
+            assert 0 <= attempt["elapsed_ms"] <= tasks["ceiling_seconds"] * 1000
+            leads = attempt["leads"]
+            totals[method] += leads[0] in task["paths"]
+            totals[method + "_top10"] += bool(set(leads) & set(task["paths"]))
+            if method.endswith("_shortlist"):
+                assert set(leads) <= set(sample["shortlist"])
+        assert all(hint[s + "_attempt"]["status"] == "needs_clarification"
+                   for s in ("component", "declaration", "example"))
+        if "partial" in hint:
+            assert hint["partial"]["patch"] and hint["partial_comparison"]["status"] == "incomplete"
+            assert not hint["partial_comparison"]["fixed"] and not hint["partial_comparison"]["regressed"]
+            assert hint["partial_checks"]["suite_sha256"] == verdict["parent"]["suite_sha256"]
+            totals["fragments"] += 1
+        assert response["project_runs"] == 0 and 0 < response["elapsed_seconds"] <= 600
+        assert response["patch_sha256"] == digest(response["patch"].encode())
+        assert {c["path"]: c["after"] for c in response["changed"]} == verdict["direct"]["sources"]
+        assert {c["path"]: c["before"] for c in response["changed"]} == verdict["parent"]["sources"]
+        for label in ("direct", "reference"):
+            assert verdict[label]["suite_sha256"] == verdict["parent"]["suite_sha256"]
+            fixed, kept = check_transition(verdict["parent"], verdict[label],
+                                           verdict[label + "_comparison"])
+            totals[label + "_fixed"] += fixed
+            totals[label + "_kept"] += kept
+    assert (totals["ocelot"], totals["ocelot_top10"], totals["script"]) == (4, 9, 2)
+    assert (totals["ocelot_shortlist"], totals["script_shortlist"]) == (8, 4)
+    assert totals["fragments"] == 5
+    for label in ("direct", "reference"):
+        assert (totals[label + "_fixed"], totals[label + "_kept"]) == (31, 37)
+
+
+def test_ticket_withdrawals_match_exact_diff_hunks_and_extra_observations():
+    from evaluation.repository_coding.pilot.screen import PILOT
+    from evaluation.repository_coding.pilot.withdraw import variants
+    from evaluation.repository_coding.run import digest
+
+    original = report("ticket_checks")
+    controls = json.loads((PILOT / "direct.json").read_bytes())
+    removed = report("ticket_withdrawals")
+    checks = ROOT / "evaluation/reports/ocelot_coding_ticket_checks_20261226.json"
+    assert removed["checks_sha256"] == report("ticket_hints")["checks_sha256"] == digest(checks.read_bytes())
+    counts = Counter()
+    undistinguished = set()
+    for case, direct, trial in zip(original["cases"], controls["cases"], removed["cases"], strict=True):
+        assert case["id"] == direct["id"] == trial["id"]
+        for i, ((path, hunk, text), row) in enumerate(zip(
+                variants(direct["patch"]), trial["withdrawals"], strict=True), 1):
+            assert (row["omitted"], row["path"], row["hunk"]) == (i, path, hunk)
+            assert row["patch_sha256"] == digest(text.encode())
+            counts[row["status"]] += 1
+            if "failed" in row:
+                assert row["passed_count"] + len(row["failed"]) == len(case["direct"]["passed"])
+                assert set(row["failed"]) <= set(case["direct"]["passed"])
+                assert bool(row["failed"]) == (row["status"] == "distinguished")
+                if not row["failed"]:
+                    undistinguished.add((trial["id"], i))
+    assert counts == {"distinguished": 44, "undistinguished": 8, "build_failed": 2,
+                      "invalid_program": 1, "unmeasured_timeout": 2}
+    extra = report("ticket_supplement")
+    assert extra["source_sha256"] == digest((PILOT / "supplement.py").read_bytes())
+    observations = extra["outcomes"]
+    for name in ("parent", "direct", "reference"):
+        assert observations[name]["sources"] == original["cases"][0][name]["sources"]
+        assert observations[name]["cli"] == observations[name]["defer"] == (name != "parent")
+    for i in (6, 9, 10):
+        assert ("guest-budget", i) in undistinguished
+        assert observations[f"without-{i}"]["cli"] == (i == 6)
+        assert observations[f"without-{i}"]["defer"] == (i != 6)
+
+
+def test_development_repair_preserves_the_frozen_tickets_and_all_patch_bytes():
+    from evaluation.repository_coding.pilot import dependencies as links, development as dev
+    from evaluation.repository_coding.run import digest
+
+    older = report("development")
+    linked = report("dependencies")
+    assert older["editor"] == dev.EDITOR
+    assert linked["editor"] == links.EDITOR
+    assert linked["prior_sha256"] == digest(links.PRIOR.read_bytes())
+    checks = report("ticket_checks")["cases"]
+    tasks = report("tickets")["cases"]
+    totals, initial, final = Counter(), Counter(), Counter()
+    for batch, driver in [(older, dev), (linked, links)]:
+        assert batch["driver_sha256"] == digest(Path(driver.__file__).read_bytes())
+        assert batch["contract_sha256"] == digest(dev.CONTRACTS.read_bytes())
+        assert batch["checks_sha256"] == digest(dev.BASE.read_bytes())
+    for before, after, source, task in zip(older["cases"], linked["cases"], checks, tasks, strict=True):
+        name = source["id"]
+        assert before["id"] == after["id"] == task["id"] == name
+        for row in (before, after):
+            assert row["parent"] == task["parent"]
+            assert row["ticket_only"]["corpus_sha256"] == task["corpus_sha256"]
+            assert row["ticket_only"]["status"] == "needs_clarification"
+            assert not row["ticket_only"]["changed"]
+        if name not in dev.RENAMES:
+            assert "supervised" not in before and "supervised" not in after
+            continue
+        totals["plans"] += 1
+        original = (dev.PLANS / f"{name}.json").read_bytes()
+        revised = (links.LINKED / f"{name}.json").read_bytes()
+        assert links.count_links(original, revised) == after["links"]
+        totals["links"] += after["links"]
+        assert after["same_patch"] and before["supervised"]["patch"] == after["supervised"]["patch"]
+        for row, definition, tally in [(before, original, initial), (after, revised, final)]:
+            plan = json.loads(definition)
+            assert row["plan_sha256"] == digest(definition)
+            assert row["instruction_bytes"] == len(dev.coding.plan_text(plan).encode())
+            assert row["lessons"] == len(plan["lessons"])
+            assert row["editing_steps"] + 1 == len(plan["steps"])
+            assert [w["omitted"] for w in row["withdrawals"]] == plan["steps"][1:]
+            for w in row["withdrawals"]:
+                if "failed" in w:
+                    assert w["passed"] + len(w["failed"]) == len(row["supervised"]["checks"]["passed"])
+                    tally["failed" if w["failed"] else "unobserved"] += 1
+                else:
+                    tally[w.get("observation", w["status"])] += 1
+            for key in ("conflict", "drift"):
+                assert row[key]["status"] == "needs_clarification"
+                assert not row[key]["patch_sha256"] and not row[key]["changed"]
+            for key in ("supervised", "renamed"):
+                run = row[key]
+                assert run["status"] == "proposed" and run["repeated"] == "already_satisfied"
+                assert run["patch_sha256"] == digest(run["patch"].encode())
+                assert run["changed"] == sorted(source["parent"]["sources"])
+                assert run["corpus_sha256"] == before[key]["corpus_sha256"]
+                assert run["checks"]["suite_sha256"] == source["parent"]["suite_sha256"]
+                if key == "supervised":
+                    assert run["corpus_sha256"] == task["corpus_sha256"]
+                    fixed, kept = check_transition(source["parent"], run["checks"], run["comparison"])
+                    if row is after:
+                        totals.update(fixed=fixed, kept=kept)
+                else:
+                    assert run["parent"]["passed"] == source["parent"]["passed"]
+                    assert run["parent"]["failed"] == source["parent"]["failed"]
+                    if row is after:
+                        check_transition(run["parent"], run["checks"], run["comparison"])
+                    else:
+                        totals[run["comparison"]["status"]] += 1
+                        totals["regressions"] += len(run["comparison"]["regressed"])
+    assert totals == Counter(plans=5, links=14, fixed=14, kept=23, improved=3, regressed=1,
+                             incomplete=1, regressions=2)
+    assert initial == Counter(failed=16, unobserved=1, timeout=2, invalid_program=2)
+    assert final == Counter(failed=9, unobserved=1, timeout=1, needs_clarification=10)
+
+
+def test_extra_sequence_gap_probe_covers_the_unobserved_step_separately():
+    from evaluation.repository_coding.pilot import continuity
+    from evaluation.repository_coding.run import digest
+
+    extra = report("continuity")
+    assert extra["driver_sha256"] == digest(Path(continuity.__file__).read_bytes())
+    row, = [r for r in report("dependencies")["cases"] if r["id"] == extra["id"]]
+    unseen, = [r for r in row["withdrawals"] if r.get("failed") == []]
+    assert unseen["omitted"] == "Apply continuity in check_events."
+    cases = extra["cases"]
+    assert {c["clipped"] for c in cases.values()} == {"accepted"}
+    assert {k for k, v in cases.items() if v["gap"] == "accepted"} == {"parent", "without_continuity"}
+    assert {k for k, v in cases.items() if v["gap"] == "rejected"} == {"reference", "direct", "complete"}
+    assert [cases["complete"]["source_sha256"]] == list(row["supervised"]["checks"]["sources"].values())
+    controls, = [r for r in report("ticket_checks")["cases"] if r["id"] == extra["id"]]
+    for key in ("parent", "reference", "direct"):
+        assert [cases[key]["source_sha256"]] == list(controls[key]["sources"].values())
+
+
+def test_historical_transfer_keeps_first_predictions_distinct_from_site_hints():
+    from evaluation.repository_coding.pilot import choices, score_transfer, transfer
+    from evaluation.repository_coding.run import digest
+
+    sealed = report("transfer")
+    scores = report("transfer_scores")
+    hints = report("transfer_hints")
+    for batch, driver in [(sealed, transfer), (scores, score_transfer), (hints, choices)]:
+        assert batch["driver_sha256"] == digest(Path(driver.__file__).read_bytes())
+    assert hints["sealed_sha256"] == scores["sealed_sha256"] == digest(choices.SEALED.read_bytes())
+    assert sealed["editor"] == transfer.EDITOR and hints["editor"] == choices.EDITOR
+    repos = sealed["repositories"]
+    assert {k: v["tip"] for k, v in repos.items()} == transfer.TIPS
+    counts = Counter()
+    for repo in repos.values():
+        counts.update(repo["counts"])
+        assert len({t["commit"] for t in repo["trials"]}) == len(repo["trials"]) <= 5
+    assert (counts["history"], counts["groups"], counts["admitted"]) == (3943, 148, 11)
+    selected = [row for repo in repos.values() for row in repo["trials"]]
+    assert len(selected) == 8 and not {t["commit"] for t in selected} & transfer.excluded()
+    totals = Counter()
+    for trial, score, hint in zip(selected, scores["trials"], hints["trials"], strict=True):
+        assert trial["commit"] == score["commit"] == hint["commit"]
+        assert trial["target"] == score["target"] == hint["target"]
+        assert len({item["before_sha256"] for item in [*trial["examples"], trial["target"]]}) == 3
+        assert score["excerpt_exact"] and trial["excerpt"]["prediction_sha256"] == score["expected_excerpt_sha256"]
+        assert not score["whole_file_exact"] and trial["whole_file"]["status"] == "needs_clarification"
+        assert hint["input_sha256"] == trial["whole_file"]["input_sha256"]
+        assert hint["expected_sha256"] == score["expected_file_sha256"]
+        for key in ("unscoped", "named", "selected", "reframed"):
+            if key in hint and hint[key]["exact"]:
+                totals[key] += 1
+                assert hint[key]["output_sha256"] == hint["expected_sha256"]
+                assert hint[key]["repeated"] == "already_satisfied"
+        if "python_parent_error" in hint:
+            assert "indentation" in hint["unscoped"]["reason"]
+            totals["invalid_parent"] += 1
+    assert totals == Counter(named=4, selected=6, reframed=1, invalid_parent=1)
+
+
+def test_clean_replay_bound_each_checked_candidate_to_its_historical_trial():
+    from evaluation.repository_coding.pilot import replay
+    from evaluation.repository_coding.run import digest
+
+    clean = report("replay")
+    assert clean["driver_sha256"] == digest(Path(replay.__file__).read_bytes())
+    assert clean["earlier"] == report("discovery")["summary"]
+    assert clean["fresh_candidate_checks"] and clean["transfer_cases"] == 8
+    totals = Counter()
+    for fresh, old in zip(clean["cases"], report("dependencies")["cases"], strict=True):
+        assert fresh["id"] == old["id"]
+        assert fresh["ticket"] == old["ticket_only"]["status"]
+        assert ("supervised" in old) == ("supervised" in fresh)
+        if "supervised" not in old:
+            continue
+        for key in ("supervised", "renamed"):
+            assert fresh[key]["patch_sha256"] == old[key]["patch_sha256"]
+            assert fresh[key]["repeated"] == "already_satisfied"
+            assert fresh[key]["suite_sha256"] == old[key]["checks"]["suite_sha256"]
+            assert fresh[key]["passed"] == len(old[key]["checks"]["passed"])
+            totals[key] += fresh[key]["passed"]
+        assert fresh["drift"] == fresh["conflict"] == "needs_clarification"
+    assert totals == Counter(supervised=37, renamed=37)

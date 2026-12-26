@@ -1,0 +1,325 @@
+//! Work backwards from a requested change to a small, checked edit scope.
+//! Ranking suggests where to read. A unique declaration over the entire
+//! supplied corpus, or the instructor's explicit scope, authorizes binding.
+mod rank;
+pub use rank::Lead;
+
+use crate::{
+    check_path,
+    evidence::Evidence,
+    operations, propose_with, sha,
+    source::{identifier, Language, Result, Source},
+    words, Proposal, Request, Snapshot,
+};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::collections::BTreeSet;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Search {
+    pub ticket: String,
+    pub instructions: Option<String>,
+    pub sources: Vec<Snapshot>,
+}
+
+#[derive(Serialize)]
+pub struct Discovery {
+    #[serde(flatten)]
+    pub proposal: Proposal,
+    pub corpus_sha256: String,
+    pub files: usize,
+    pub bytes: usize,
+    pub leads: Vec<Lead>,
+    pub instructions: Option<String>,
+}
+
+fn check_text(text: &str) -> Result<()> {
+    if text.trim().is_empty()
+        || text.len() > 16_384
+        || text.lines().count() > 64
+        || text
+            .chars()
+            .any(|c| c.is_control() && !"\t\r\n".contains(c))
+    {
+        return Err("provide a nonempty ticket or instructions up to 64 lines and 16 KiB".into());
+    }
+    Ok(())
+}
+
+/// Lower only complete, recognised effect statements. Never discard a
+/// clause or turn an incidental word in a free-form ticket into a command.
+fn effect(line: &str) -> Result<String> {
+    let values = words(line)?;
+    let tokens: Vec<_> = values.iter().map(String::as_str).collect();
+    let quote = |s: &str| -> Result<String> {
+        if s.contains('`') {
+            return Err("use a phrase without backticks".into());
+        }
+        Ok(format!("`{s}`"))
+    };
+    Ok(match tokens.as_slice() {
+        ["accept", "only", "explicit", "true", "for", key, "in", function] => {
+            format!(
+                "Require explicit true for {} in {}.",
+                identifier(key)?,
+                identifier(function)?
+            )
+        }
+        ["report", value, "as", name, "alongside", anchor, "in", function] => {
+            format!(
+                "Expose {} as {} after {} in {}.",
+                identifier(value)?,
+                identifier(name)?,
+                identifier(anchor)?,
+                identifier(function)?
+            )
+        }
+        ["install", package, "only", "on", platform] => {
+            format!("Limit {} to {}.", quote(package)?, quote(platform)?)
+        }
+        ["show", message, "beside", element, "with", "class", css, "on", "HTTP", code, "in", function] =>
+        {
+            let n = code
+                .parse::<u16>()
+                .map_err(|_| "expected a numeric HTTP status")?;
+            format!("On HTTP {n} in {} announce {} with class {} as notice{n} beside {} using status{n}.",
+                identifier(function)?, quote(message)?, quote(css)?, identifier(element)?)
+        }
+        ["mention", item, "after", previous, "when", "confirming", owner] => {
+            format!(
+                "Include {} after {} in confirm for {}.",
+                quote(item)?,
+                quote(previous)?,
+                identifier(owner)?
+            )
+        }
+        _ => line.to_owned(),
+    })
+}
+
+// Use only text required by the declaration or a named source operand. This is a
+// lossless prefilter before parsing, never a top-k cutoff or a test of
+// whether the desired rewrite would succeed in this particular file.
+fn anchor<'a>(args: &[&'a str]) -> Option<&'a str> {
+    match args {
+        ["add", "parameter" | "keyword", .., "to", function]
+        | ["require", "explicit", "true", "for", _, "in", function, ..]
+        | ["let", _, "handle", _, "in", function, ..]
+        | ["let", _, "handle", _, "after", _, "in", function, ..]
+        | ["require", "one", _, "per", _, "in", function, ..]
+        | ["include", .., "for", function]
+        | ["expose" | "keep" | "share" | "extract" | "derive" | "forward", .., "in", function]
+        | ["expand", _, "before", "first", "click", "on", _, "in", function, ..]
+        | ["apply", _, "in", function, ..]
+        | ["fit", "return", "of", function, ..]
+        | ["extend", function, ..]
+        | ["show", _, "on", _, "in", function, ..]
+        | ["on", "HTTP", _, "in", function, ..]
+        | ["announce", .., "in", function]
+        | ["defer", "optional", _, "as", function, ..] => Some(function),
+        _ => None,
+    }
+}
+
+fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Result<&'a str> {
+    let context = match args {
+        ["in", "file", "declaring", names @ ..] => Some(names),
+        _ => None,
+    };
+    if operations::language(args).is_none() && args.first() != Some(&"apply") && context.is_none() {
+        return Err("describe one supported change or supply a before/after expression and the function to change".into());
+    }
+    let mut found = None;
+    let required = anchor(args);
+    // A dictionary in a test double can have the same key and method
+    // name. The source binding must be present even after the edit.
+    let operand = match args {
+        ["expose", value, "as", _, "after", _, "in", _]
+        | ["expand", _, "before", "first", "click", "on", value, "in", ..]
+        | ["include", _, "after", value, "in", _, "for", _] => Some(*value),
+        ["on", "HTTP", _, "in", _, .., "beside", element, "using", _] => Some(*element),
+        _ => None,
+    };
+    for file in sources {
+        let lang = Language::of(&file.path)?;
+        if operations::language(args).is_some_and(|wanted| wanted != lang)
+            || required.is_some_and(|s| !file.text.contains(s))
+            || operand.is_some_and(|s| !file.text.contains(s))
+            || context.is_some_and(|names| names.iter().step_by(2).any(|n| !file.text.contains(n)))
+            || (context.is_some() || args.first() == Some(&"apply"))
+                && matches!(lang, Language::Yaml | Language::Requirements)
+        {
+            continue;
+        }
+        *budget = budget
+            .checked_sub(1)
+            .ok_or("too many possible declarations. Narrow the file scope")?;
+        let src = Source::parse(&file.path, &file.text)?;
+        if operations::declares(&src, args)? {
+            if let Some(first) = found {
+                return Err(format!(
+                    "ambiguous source: {first}, {}. Specify In <path>",
+                    file.path
+                ));
+            }
+            found = Some(file.path.as_str());
+        }
+    }
+    found.ok_or_else(|| {
+        "no source declares that context. Check the declaration or supply In <path>".into()
+    })
+}
+
+fn bind(search: &Search) -> Result<Request> {
+    let mut selected = BTreeSet::new();
+    let mut lines = Vec::new();
+    let mut explicit = None;
+    let mut scoped = false;
+    let mut budget = 512usize;
+    let input = search.instructions.as_ref().unwrap_or(&search.ticket);
+    for line in input.lines().map(str::trim).filter(|s| !s.is_empty()) {
+        let instruction = if search.instructions.is_some() {
+            line.to_owned()
+        } else {
+            effect(line)?
+        };
+        let values = words(&instruction)?;
+        let args: Vec<_> = values.iter().map(String::as_str).collect();
+        match args.as_slice() {
+            ["teach", ..] => {}
+            ["in", "matching", "file"] => {
+                explicit = None;
+                scoped = true;
+            }
+            ["in", "file", "declaring", ..] => {
+                explicit = Some(locate(&search.sources, &args, &mut budget)?);
+                scoped = true;
+            }
+            ["in", path] => {
+                let file = search
+                    .sources
+                    .iter()
+                    .find(|s| s.path == *path)
+                    .ok_or_else(|| format!("no supplied source for {path}"))?;
+                explicit = Some(file.path.as_str());
+                scoped = true;
+            }
+            ["run" | "watch", "supplied", ..] => {
+                return Err("name each input when searching a repository".into());
+            }
+            _ => {
+                if !scoped {
+                    lines.push("In matching file".to_owned());
+                    scoped = true;
+                }
+                let target = match explicit {
+                    Some(path) => path,
+                    None => locate(&search.sources, &args, &mut budget)?,
+                };
+                selected.insert(target);
+            }
+        }
+        lines.push(instruction);
+    }
+    if selected.is_empty() {
+        return Err("specify a change and its context".into());
+    }
+    if selected.len() > 16 {
+        return Err("narrow the request to at most 16 target files".into());
+    }
+    let sources = search
+        .sources
+        .iter()
+        .filter(|s| selected.contains(s.path.as_str()))
+        .cloned()
+        .collect();
+    Ok(Request {
+        instructions: lines.join("\n"),
+        sources,
+    })
+}
+
+pub fn discover(mut search: Search) -> Result<Discovery> {
+    check_text(&search.ticket)?;
+    if let Some(text) = &search.instructions {
+        check_text(text)?;
+    }
+    let bytes = search.sources.iter().map(|s| s.text.len()).sum::<usize>();
+    let files = search.sources.len();
+    if !(1..=8192).contains(&files) || bytes > 128 * 1024 * 1024 {
+        return Err("provide 1–8192 eligible sources up to 128 MiB total".into());
+    }
+    search.sources.sort_unstable_by(|a, b| a.path.cmp(&b.path));
+    let mut digest = Sha256::new();
+    let mut previous = None;
+    for s in &search.sources {
+        check_path(&s.path)?;
+        Language::of(&s.path)?;
+        if previous == Some(&s.path) || s.text.len() > 4 * 1024 * 1024 || s.text.contains('\0') {
+            return Err(format!("duplicate, oversized or binary source {}", s.path));
+        }
+        previous = Some(&s.path);
+        digest.update(s.path.as_bytes());
+        digest.update([0]);
+        digest.update(Sha256::digest(s.text.as_bytes()));
+    }
+    let corpus_sha256 = format!("{:x}", digest.finalize());
+    let leads = rank::rank(&search.sources, &search.ticket)?;
+    let plan = bind(&search);
+    let instructions = plan.as_ref().ok().map(|p| p.instructions.clone());
+    let mut graph = Evidence::new(instructions.as_ref().unwrap_or(&search.ticket));
+    graph.record(
+        "investigates",
+        "CodeRepositorySearch",
+        &[
+            ("ticket", &search.ticket),
+            ("corpus_sha256", &corpus_sha256),
+            ("files", &files.to_string()),
+            ("bytes", &bytes.to_string()),
+            ("guidance", search.instructions.as_deref().unwrap_or("")),
+        ],
+    )?;
+    for lead in &leads {
+        let index = search
+            .sources
+            .binary_search_by(|s| s.path.cmp(&lead.path))
+            .unwrap();
+        graph.record(
+            "suggests",
+            "CodeSearchLead",
+            &[
+                ("path", &lead.path),
+                ("sha256", &sha(&search.sources[index].text)),
+                ("score", &lead.score.to_string()),
+                ("terms", &lead.terms.join(" ")),
+                (
+                    "line",
+                    &lead.line.map(|n| n.to_string()).unwrap_or_default(),
+                ),
+            ],
+        )?;
+    }
+    let proposal = match plan {
+        Ok(plan) => propose_with(&plan, graph),
+        Err(reason) => {
+            graph.clarify(&reason)?;
+            Proposal {
+                engine: "ocelot:code/1",
+                status: "needs_clarification",
+                reason: Some(reason),
+                patch: String::new(),
+                revisions: vec![],
+                native_graph: graph.export(),
+            }
+        }
+    };
+    Ok(Discovery {
+        proposal,
+        corpus_sha256,
+        files,
+        bytes,
+        leads,
+        instructions,
+    })
+}

@@ -1,0 +1,66 @@
+{
+  "guest-budget": {
+    "declaration": "Focus on catalog, launch and recover.",
+    "example": "After raising the limit to two, a second installation can reserve while the first is held. Recovering one leaves one in use.",
+    "gap": "No table migration, free-slot allocation or independent transaction loop.",
+    "fragment": [
+      "Teach lookup from `db.execute('SELECT * FROM running WHERE slot=1').fetchone()` to `db.execute('SELECT * FROM running WHERE token=COALESCE(?,token) ORDER BY slot LIMIT 1', (expected_token,)).fetchone()` varying db.",
+      "Apply lookup in recover."
+    ]
+  },
+  "document-deltas": {
+    "declaration": "Focus on the documents branch of main and valid_snapshot.",
+    "example": "For eighteen nearly identical records, the first and seventeenth stay full. Reading revision sixteen must return its exact original bytes.",
+    "gap": "No codec or bounded replay synthesis."
+  },
+  "mixed-layouts": {
+    "declaration": "Focus on put and _tree.",
+    "example": "A 65536-byte repeated byte string stored paged should deduplicate to one leaf and one page list. A single-byte patch adds two blocks.",
+    "gap": "No signature extension, grouping loop or compatibility checks for this writer."
+  },
+  "layout-fallback": {
+    "declaration": "Focus on present and layoutChoice.",
+    "example": "If Alice saves office and a change to docs fails, her next mount should show docs with a warning. Bob should still see native.",
+    "gap": "No per-user map, exception fallback or warning lifecycle.",
+    "fragment": [
+      "Teach forward from `layoutChoice(view, user)` to `layoutChoice(view, user, preference)` varying view and user.",
+      "Apply forward in present."
+    ]
+  },
+  "edition-picker": {
+    "declaration": "Focus on _on_result_activate, _item_label, _on_catalog_result and _on_selection_text_changed.",
+    "example": "Enter on two unselected editions must request Up/Down and submit nothing. Choosing the second then pressing Enter requests only that edition.",
+    "gap": "No coordinated selection, asynchronous reply and keyboard state transition.",
+    "fragment": ["Show \"Choose a row with Up/Down first.\" on self.error_var in _on_result_activate."]
+  },
+  "discovery-pages": {
+    "declaration": "Focus on prepare_sources, offers, discover and readback.",
+    "example": "Alice's first page of two returns a and b, then c and d after restart. Bob's first page of one still starts at a.",
+    "gap": "No restart protocol, multi-row fixture or cursor error handling.",
+    "fragment": [
+      "Teach page from `discover_jellyfin_source_offers(index, client, principal_scope='viewer:' + viewer, allowed_source_roots=(root / 'media',), limit=1, at=now)` to `discover_jellyfin_source_offers(index, client, principal_scope='viewer:' + viewer, allowed_source_roots=(root / 'media',), limit=spec.get('limit', 1), at=now)` varying index and client.",
+      "Apply page in discover."
+    ]
+  },
+  "restore-landmarks": {
+    "declaration": "Focus on the importWorkspace callback registered through restoreFile.",
+    "example": "One foreign landmark out of one must prompt before changing the comparison. Cancelling preserves export. Accepting omits that landmark.",
+    "gap": "Can extend an existing list in a confirmation, but cannot insert a cancellable guard before state mutation."
+  },
+  "traversal-summary": {
+    "declaration": "Focus on inspect, resetVisits, bindTraversal and the records container.",
+    "example": "A list of 103 unfiltered records omits three by the limit. A search for one result shows one of one and 102 filtered out.",
+    "gap": "No per-record aggregation or HTML input in the frozen editor."
+  },
+  "interrupted-verification": {
+    "declaration": "Focus on runner_activity and parked_verifier.inspect.",
+    "example": "A live claim without a start is unconfirmed. A valid start with no receipt is pending. An expired claim must not write a receipt.",
+    "gap": "No conditional state classification, candidate comparison or bounded history retention."
+  },
+  "projection-metrics": {
+    "declaration": "Focus on exercise, observe and check_events.",
+    "example": "Running eight workers for one second must produce at least one sample with running equal to eight and nonnegative event_projection_seconds. Shutdown returns to zero.",
+    "gap": "A counter is available. No timing instrumentation, continuity check or platform-unit derivation.",
+    "fragment": ["Expose count as running after peak_rss_native_units in exercise."]
+  }
+}

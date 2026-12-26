@@ -1,0 +1,36 @@
+{
+  "lessons": {
+    "validate": {
+      "inputs": {"layout": "put.layout"},
+      "language": "python",
+      "before": "writer._active()",
+      "after": "writer._active()\n_require(layout in ('stream', 'paged'), 'unknown layout')\nif layout == 'paged':\n    _require(not reflink and codec is None and kind != 'org.ozma.frame/1',\n             'paged layout requires plain bytes')",
+      "vary": ["writer"]
+    },
+    "forward": {
+      "inputs": {"layout": "put.layout"},
+      "language": "python",
+      "before": "return writer._revision(resource, rep, kind, stamp, writer._tree(stream))",
+      "after": "return writer._revision(resource, rep, kind, stamp,\n                        writer._tree(stream, paged=layout == 'paged'))",
+      "vary": ["writer", "resource", "rep", "kind", "stream"],
+      "carry": {"stamp": "call"},
+      "exclude": ["return writer._revision(key, name, kind, encode(meta), tree)"]
+    },
+    "group": {
+      "inputs": {"paged": "_tree.paged"},
+      "language": "python",
+      "before": "emit(0, db._store(buf, physical=offset))",
+      "after": "if paged:\n    leaves = [db._store(buf[i:i + 4096]) for i in range(0, len(buf), 4096)]\n    emit(1, db._store(None, leaves))\nelse:\n    emit(0, db._store(buf, physical=offset))",
+      "vary": ["emit", "db", "buf", "offset"],
+      "exclude": ["send(0, db._store(b''))"]
+    }
+  },
+  "steps": [
+    "In file declaring put and _tree.",
+    "Add keyword layout default 'stream' to put.",
+    "Add keyword paged default False to _tree.",
+    "Apply validate in put.",
+    "Apply forward in put.",
+    "Apply group in _tree."
+  ]
+}

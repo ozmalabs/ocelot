@@ -1,0 +1,828 @@
+{
+  "schema": "ocelot.ticket_checks.v1",
+  "contract_sha256": "caa95190f4b7b73ca06b4bf511c90afcf39eaf9b477c0ff6e69b067c8bdaed21",
+  "control_sha256": "4b08d2fd585fdd72ec48dee4f0155a594317b709fba090fc2b0952bc73d2c26a",
+  "sdk_support": "0a150e45bfaa6e22143c3b9c777c8b6b2311fba2",
+  "scope": "Offline task-specific checks on parent, direct Codex feasibility control and historical implementation. No Ocelot patch to run in the frozen condition.",
+  "cases": [
+    {
+      "id": "guest-budget",
+      "parent_commit": "6f355e10b06a99faa74ee6491b54301fc62a0def",
+      "reference_commit": "c36b0018c9b3c48411a87901a3e6cd31304accd2",
+      "parent": {
+        "suite_sha256": "ca1934d8a3f8076ce790516f47dd98b6fc74fa21b507ada4a76fcf1b92ace2c3",
+        "sources": {
+          "scripts/appimage_catalog.py": "f539f0fa15563831e8e8e3ffff3a5debde782a3ea53b04fa140d89dd12fa7814"
+        },
+        "passed": [
+          "scripts.test_appimage_catalog.Catalog.test_recovery_requires_exact_private_receipt",
+          "scripts.test_appimage_catalog.Catalog.test_selection",
+          "scripts.test_appimage_catalog.Catalog.test_unknown_exit_retains_shared_budget"
+        ],
+        "failed": [
+          "scripts.test_appimage_catalog.Catalog.test_bad_receipt_does_not_block_peer_release",
+          "scripts.test_appimage_catalog.Catalog.test_budget_migrates_a_held_legacy_slot",
+          "scripts.test_appimage_catalog.Catalog.test_guest_budget_change_requires_idle_and_token_recovery",
+          "scripts.test_appimage_catalog.Catalog.test_guest_budget_multiple_reservations_and_per_installation_exclusion",
+          "scripts.test_appimage_catalog.Catalog.test_two_recipients_and_active_owner"
+        ],
+        "commands": 2,
+        "elapsed_seconds": 0.472
+      },
+      "direct": {
+        "suite_sha256": "ca1934d8a3f8076ce790516f47dd98b6fc74fa21b507ada4a76fcf1b92ace2c3",
+        "sources": {
+          "scripts/appimage_catalog.py": "4295794a69bcb3283f201bccfb2616288b556ae280706f898fdf9a0c0a4dbe45"
+        },
+        "passed": [
+          "scripts.test_appimage_catalog.Catalog.test_bad_receipt_does_not_block_peer_release",
+          "scripts.test_appimage_catalog.Catalog.test_budget_migrates_a_held_legacy_slot",
+          "scripts.test_appimage_catalog.Catalog.test_guest_budget_change_requires_idle_and_token_recovery",
+          "scripts.test_appimage_catalog.Catalog.test_guest_budget_multiple_reservations_and_per_installation_exclusion",
+          "scripts.test_appimage_catalog.Catalog.test_recovery_requires_exact_private_receipt",
+          "scripts.test_appimage_catalog.Catalog.test_selection",
+          "scripts.test_appimage_catalog.Catalog.test_two_recipients_and_active_owner",
+          "scripts.test_appimage_catalog.Catalog.test_unknown_exit_retains_shared_budget"
+        ],
+        "failed": [],
+        "commands": 2,
+        "elapsed_seconds": 0.384
+      },
+      "reference": {
+        "suite_sha256": "ca1934d8a3f8076ce790516f47dd98b6fc74fa21b507ada4a76fcf1b92ace2c3",
+        "sources": {
+          "scripts/appimage_catalog.py": "9540176d330e4907502743fe3bdd71aee4ecc585a642f968b36fb39aaf97659a"
+        },
+        "passed": [
+          "scripts.test_appimage_catalog.Catalog.test_bad_receipt_does_not_block_peer_release",
+          "scripts.test_appimage_catalog.Catalog.test_budget_migrates_a_held_legacy_slot",
+          "scripts.test_appimage_catalog.Catalog.test_guest_budget_change_requires_idle_and_token_recovery",
+          "scripts.test_appimage_catalog.Catalog.test_guest_budget_multiple_reservations_and_per_installation_exclusion",
+          "scripts.test_appimage_catalog.Catalog.test_recovery_requires_exact_private_receipt",
+          "scripts.test_appimage_catalog.Catalog.test_selection",
+          "scripts.test_appimage_catalog.Catalog.test_two_recipients_and_active_owner",
+          "scripts.test_appimage_catalog.Catalog.test_unknown_exit_retains_shared_budget"
+        ],
+        "failed": [],
+        "commands": 2,
+        "elapsed_seconds": 0.369
+      },
+      "direct_comparison": {
+        "status": "improved",
+        "fixed": [
+          "scripts.test_appimage_catalog.Catalog.test_bad_receipt_does_not_block_peer_release",
+          "scripts.test_appimage_catalog.Catalog.test_budget_migrates_a_held_legacy_slot",
+          "scripts.test_appimage_catalog.Catalog.test_guest_budget_change_requires_idle_and_token_recovery",
+          "scripts.test_appimage_catalog.Catalog.test_guest_budget_multiple_reservations_and_per_installation_exclusion",
+          "scripts.test_appimage_catalog.Catalog.test_two_recipients_and_active_owner"
+        ],
+        "preserved": 3,
+        "regressed": [],
+        "still_failing": []
+      },
+      "reference_comparison": {
+        "status": "improved",
+        "fixed": [
+          "scripts.test_appimage_catalog.Catalog.test_bad_receipt_does_not_block_peer_release",
+          "scripts.test_appimage_catalog.Catalog.test_budget_migrates_a_held_legacy_slot",
+          "scripts.test_appimage_catalog.Catalog.test_guest_budget_change_requires_idle_and_token_recovery",
+          "scripts.test_appimage_catalog.Catalog.test_guest_budget_multiple_reservations_and_per_installation_exclusion",
+          "scripts.test_appimage_catalog.Catalog.test_two_recipients_and_active_owner"
+        ],
+        "preserved": 3,
+        "regressed": [],
+        "still_failing": []
+      }
+    },
+    {
+      "id": "document-deltas",
+      "parent_commit": "cef406dde3ae4d8006c3db878a8b5ad4d05ff4da",
+      "reference_commit": "70393ad54e8b8a0544053720f58bbaa19d4da6f9",
+      "parent": {
+        "suite_sha256": "77002e8e453b57911e7c0231254505c20c950ae4e002e0243135e231ac7583ba",
+        "sources": {
+          "core/ozmad/examples/appimage-guest.rs": "5c6467cb51a795057e67b9f696fe13c214ab92b8135c7e101e78d19f3925a871"
+        },
+        "passed": [
+          "scripts.test_appimage_catalog.Catalog.test_document_history_cursor"
+        ],
+        "failed": [
+          "scripts.test_appimage_catalog.Catalog.test_document_deltas_checkpoint_replay_and_restore"
+        ],
+        "commands": 2,
+        "elapsed_seconds": 0.565
+      },
+      "direct": {
+        "suite_sha256": "77002e8e453b57911e7c0231254505c20c950ae4e002e0243135e231ac7583ba",
+        "sources": {
+          "core/ozmad/examples/appimage-guest.rs": "f3028a915f9c1cbc5cd57988cda59533091cc728d7dadd247e2ec64fc4cec2d6"
+        },
+        "passed": [
+          "scripts.test_appimage_catalog.Catalog.test_document_deltas_checkpoint_replay_and_restore",
+          "scripts.test_appimage_catalog.Catalog.test_document_history_cursor"
+        ],
+        "failed": [],
+        "commands": 2,
+        "elapsed_seconds": 0.605
+      },
+      "reference": {
+        "suite_sha256": "77002e8e453b57911e7c0231254505c20c950ae4e002e0243135e231ac7583ba",
+        "sources": {
+          "core/ozmad/examples/appimage-guest.rs": "8674b085ba60ac61b45f3cee2a90fc7490e08d9391ebac0c046aa19f2a304698"
+        },
+        "passed": [
+          "scripts.test_appimage_catalog.Catalog.test_document_deltas_checkpoint_replay_and_restore",
+          "scripts.test_appimage_catalog.Catalog.test_document_history_cursor"
+        ],
+        "failed": [],
+        "commands": 2,
+        "elapsed_seconds": 0.562
+      },
+      "direct_comparison": {
+        "status": "improved",
+        "fixed": [
+          "scripts.test_appimage_catalog.Catalog.test_document_deltas_checkpoint_replay_and_restore"
+        ],
+        "preserved": 1,
+        "regressed": [],
+        "still_failing": []
+      },
+      "reference_comparison": {
+        "status": "improved",
+        "fixed": [
+          "scripts.test_appimage_catalog.Catalog.test_document_deltas_checkpoint_replay_and_restore"
+        ],
+        "preserved": 1,
+        "regressed": [],
+        "still_failing": []
+      }
+    },
+    {
+      "id": "mixed-layouts",
+      "parent_commit": "36e4bd0e80e4b9245e958d45482196eac08a3f0d",
+      "reference_commit": "cf589cb940175af46301443716ea4b60df357d7c",
+      "parent": {
+        "suite_sha256": "d2d75ea2fc9c3d0ee7f35f5ed1758686bfe535f81188d2ac778b32501104cc86",
+        "sources": {
+          "python/ozma_sdk/ozmapack.py": "0fe14b07589e8526668e39e61702ed476eec1e6cfb51f0f525b012a054e841ff"
+        },
+        "passed": [
+          "conformance.suites.python.test_ozmapack.test_aperture_and_cow",
+          "conformance.suites.python.test_ozmapack.test_crash",
+          "conformance.suites.python.test_ozmapack.test_delta_roundtrip",
+          "conformance.suites.python.test_ozmapack.test_persisted_aperture",
+          "conformance.suites.python.test_ozmapack.test_relation_revision",
+          "conformance.suites.python.test_ozmapack.test_stale_abort_and_damage",
+          "conformance.suites.python.test_ozmapack.test_vector_and_snapshot"
+        ],
+        "failed": [
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_incompatible_requests_are_not_silently_changed",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf"
+        ],
+        "commands": 1,
+        "elapsed_seconds": 0.336
+      },
+      "direct": {
+        "suite_sha256": "d2d75ea2fc9c3d0ee7f35f5ed1758686bfe535f81188d2ac778b32501104cc86",
+        "sources": {
+          "python/ozma_sdk/ozmapack.py": "08ff317b17127ade721d356b3c0ed0474b2ef8d2794e7f63e3c35937c406d6bb"
+        },
+        "passed": [
+          "conformance.suites.python.test_ozmapack.test_aperture_and_cow",
+          "conformance.suites.python.test_ozmapack.test_crash",
+          "conformance.suites.python.test_ozmapack.test_delta_roundtrip",
+          "conformance.suites.python.test_ozmapack.test_persisted_aperture",
+          "conformance.suites.python.test_ozmapack.test_relation_revision",
+          "conformance.suites.python.test_ozmapack.test_stale_abort_and_damage",
+          "conformance.suites.python.test_ozmapack.test_vector_and_snapshot",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_incompatible_requests_are_not_silently_changed",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf"
+        ],
+        "failed": [],
+        "commands": 1,
+        "elapsed_seconds": 0.377
+      },
+      "reference": {
+        "suite_sha256": "d2d75ea2fc9c3d0ee7f35f5ed1758686bfe535f81188d2ac778b32501104cc86",
+        "sources": {
+          "python/ozma_sdk/ozmapack.py": "e333b284b686778cc055da15c1978fcadbb80ccb6dc03b4165a8911bbed3695f"
+        },
+        "passed": [
+          "conformance.suites.python.test_ozmapack.test_aperture_and_cow",
+          "conformance.suites.python.test_ozmapack.test_crash",
+          "conformance.suites.python.test_ozmapack.test_delta_roundtrip",
+          "conformance.suites.python.test_ozmapack.test_persisted_aperture",
+          "conformance.suites.python.test_ozmapack.test_relation_revision",
+          "conformance.suites.python.test_ozmapack.test_stale_abort_and_damage",
+          "conformance.suites.python.test_ozmapack.test_vector_and_snapshot",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_incompatible_requests_are_not_silently_changed",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf"
+        ],
+        "failed": [],
+        "commands": 1,
+        "elapsed_seconds": 0.368
+      },
+      "direct_comparison": {
+        "status": "improved",
+        "fixed": [
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_incompatible_requests_are_not_silently_changed",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf"
+        ],
+        "preserved": 7,
+        "regressed": [],
+        "still_failing": []
+      },
+      "reference_comparison": {
+        "status": "improved",
+        "fixed": [
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_incompatible_requests_are_not_silently_changed",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+          "conformance.suites.python.test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf"
+        ],
+        "preserved": 7,
+        "regressed": [],
+        "still_failing": []
+      }
+    },
+    {
+      "id": "layout-fallback",
+      "parent_commit": "63b11cc1868fd93121d37c090339a16f3fbde5b2",
+      "reference_commit": "0a150e45bfaa6e22143c3b9c777c8b6b2311fba2",
+      "parent": {
+        "suite_sha256": "bdb4f87488b80e5c8d1fb4bf9c4f1626d677fb2225528e141316c5c6a65e7022",
+        "sources": {
+          "python/ozma_sdk/delivery_assets/command_bar.js": "e3202795c262669b9175d2b62b82ed0f9df648eda7c1347ae0500c515cc38c26"
+        },
+        "passed": [
+          "layout-fallback-control"
+        ],
+        "failed": [
+          "conformance.suites.python.test_layout_preference.test_layout_storage_failure"
+        ],
+        "commands": 2,
+        "elapsed_seconds": 1.486
+      },
+      "direct": {
+        "suite_sha256": "bdb4f87488b80e5c8d1fb4bf9c4f1626d677fb2225528e141316c5c6a65e7022",
+        "sources": {
+          "python/ozma_sdk/delivery_assets/command_bar.js": "31c5a33477a6be14e60aaa4d6bac84291554cdc9a390d21938678681404b0c80"
+        },
+        "passed": [
+          "conformance.suites.python.test_layout_preference.test_layout_storage_failure",
+          "layout-fallback-control"
+        ],
+        "failed": [],
+        "commands": 2,
+        "elapsed_seconds": 0.977
+      },
+      "reference": {
+        "suite_sha256": "bdb4f87488b80e5c8d1fb4bf9c4f1626d677fb2225528e141316c5c6a65e7022",
+        "sources": {
+          "python/ozma_sdk/delivery_assets/command_bar.js": "d5c91d9771e3ff3406c6bfa76639f8a2d9588993e263c1c2fb120e5905f65f96"
+        },
+        "passed": [
+          "conformance.suites.python.test_layout_preference.test_layout_storage_failure",
+          "layout-fallback-control"
+        ],
+        "failed": [],
+        "commands": 2,
+        "elapsed_seconds": 0.938
+      },
+      "direct_comparison": {
+        "status": "improved",
+        "fixed": [
+          "conformance.suites.python.test_layout_preference.test_layout_storage_failure"
+        ],
+        "preserved": 1,
+        "regressed": [],
+        "still_failing": []
+      },
+      "reference_comparison": {
+        "status": "improved",
+        "fixed": [
+          "conformance.suites.python.test_layout_preference.test_layout_storage_failure"
+        ],
+        "preserved": 1,
+        "regressed": [],
+        "still_failing": []
+      }
+    },
+    {
+      "id": "edition-picker",
+      "parent_commit": "359271de8a3fcf1196f90b75c693d468e5616ac2",
+      "reference_commit": "3569955ffaa3ee5d348d2d54bdcf102b55ed0ae7",
+      "parent": {
+        "suite_sha256": "469085942a63597c668e119accf326fddb32845973ff264369783f99372e31e4",
+        "sources": {
+          "ozma-media-desktop/ozma_media_desktop/app.py": "bcb08c133d082fb061c8d704b4080fedc6ff86071e8636755635eadde334a3b7"
+        },
+        "passed": [
+          "tests.test_gui_xvfb.DesktopGuiTest.test_continue_watching_rejects_invalid_rows_without_losing_results",
+          "tests.test_gui_xvfb.DesktopGuiTest.test_delayed_resolution_cannot_restore_old_edition_or_play_failed_lookup",
+          "tests.test_gui_xvfb.DesktopGuiTest.test_empty_replacement_clears_play_but_keeps_active_transport_and_manual_entry",
+          "tests.test_gui_xvfb.DesktopGuiTest.test_select_mismatch_rejected_and_catalog_errors_visible",
+          "tests.test_picker_recovery.PickerRecovery.test_failed_lookup_blocks_play_until_retry_and_stop_remains_direct",
+          "tests.test_picker_recovery.PickerRecovery.test_failed_shelf_keeps_target_and_stop"
+        ],
+        "failed": [
+          "tests.test_picker_recovery.PickerRecovery.test_enter_needs_an_explicit_choice_among_duplicates",
+          "tests.test_picker_recovery.PickerRecovery.test_failed_old_lookup_does_not_discredit_new_row",
+          "tests.test_picker_recovery.PickerRecovery.test_late_success_cannot_unlock_a_failed_edition",
+          "tests.test_picker_recovery.PickerRecovery.test_long_common_edition_prefix_keeps_distinct_suffix",
+          "tests.test_picker_recovery.PickerRecovery.test_manual_edit_retires_row_and_its_feedback",
+          "tests.test_picker_recovery.PickerRecovery.test_manual_lookup_change_does_not_leave_resolving_or_hide_stop_error",
+          "tests.test_picker_recovery.PickerRecovery.test_same_title_and_time_show_distinct_edition_before_long_title",
+          "tests.test_picker_recovery.PickerRecovery.test_selection_change_retires_only_lookup_errors",
+          "tests.test_picker_recovery.PickerRecovery.test_single_result_enter_preserves_explicit_manual_target"
+        ],
+        "commands": 1,
+        "elapsed_seconds": 6.688
+      },
+      "direct": {
+        "suite_sha256": "469085942a63597c668e119accf326fddb32845973ff264369783f99372e31e4",
+        "sources": {
+          "ozma-media-desktop/ozma_media_desktop/app.py": "ce308cf259b7aab6324e7775ea95ee13d16ba4c37c16f74cf2bc62b94686919c"
+        },
+        "passed": [
+          "tests.test_gui_xvfb.DesktopGuiTest.test_continue_watching_rejects_invalid_rows_without_losing_results",
+          "tests.test_gui_xvfb.DesktopGuiTest.test_delayed_resolution_cannot_restore_old_edition_or_play_failed_lookup",
+          "tests.test_gui_xvfb.DesktopGuiTest.test_empty_replacement_clears_play_but_keeps_active_transport_and_manual_entry",
+          "tests.test_gui_xvfb.DesktopGuiTest.test_select_mismatch_rejected_and_catalog_errors_visible",
+          "tests.test_picker_recovery.PickerRecovery.test_enter_needs_an_explicit_choice_among_duplicates",
+          "tests.test_picker_recovery.PickerRecovery.test_failed_lookup_blocks_play_until_retry_and_stop_remains_direct",
+          "tests.test_picker_recovery.PickerRecovery.test_failed_old_lookup_does_not_discredit_new_row",
+          "tests.test_picker_recovery.PickerRecovery.test_failed_shelf_keeps_target_and_stop",
+          "tests.test_picker_recovery.PickerRecovery.test_late_success_cannot_unlock_a_failed_edition",
+          "tests.test_picker_recovery.PickerRecovery.test_long_common_edition_prefix_keeps_distinct_suffix",
+          "tests.test_picker_recovery.PickerRecovery.test_manual_edit_retires_row_and_its_feedback",
+          "tests.test_picker_recovery.PickerRecovery.test_manual_lookup_change_does_not_leave_resolving_or_hide_stop_error",
+          "tests.test_picker_recovery.PickerRecovery.test_same_title_and_time_show_distinct_edition_before_long_title",
+          "tests.test_picker_recovery.PickerRecovery.test_selection_change_retires_only_lookup_errors",
+          "tests.test_picker_recovery.PickerRecovery.test_single_result_enter_preserves_explicit_manual_target"
+        ],
+        "failed": [],
+        "commands": 1,
+        "elapsed_seconds": 6.527
+      },
+      "reference": {
+        "suite_sha256": "469085942a63597c668e119accf326fddb32845973ff264369783f99372e31e4",
+        "sources": {
+          "ozma-media-desktop/ozma_media_desktop/app.py": "88013a82e9382cc6e024f0eaf048ed4061270d746ad0bb6f4d2bf8c6fc01bacb"
+        },
+        "passed": [
+          "tests.test_gui_xvfb.DesktopGuiTest.test_continue_watching_rejects_invalid_rows_without_losing_results",
+          "tests.test_gui_xvfb.DesktopGuiTest.test_delayed_resolution_cannot_restore_old_edition_or_play_failed_lookup",
+          "tests.test_gui_xvfb.DesktopGuiTest.test_empty_replacement_clears_play_but_keeps_active_transport_and_manual_entry",
+          "tests.test_gui_xvfb.DesktopGuiTest.test_select_mismatch_rejected_and_catalog_errors_visible",
+          "tests.test_picker_recovery.PickerRecovery.test_enter_needs_an_explicit_choice_among_duplicates",
+          "tests.test_picker_recovery.PickerRecovery.test_failed_lookup_blocks_play_until_retry_and_stop_remains_direct",
+          "tests.test_picker_recovery.PickerRecovery.test_failed_old_lookup_does_not_discredit_new_row",
+          "tests.test_picker_recovery.PickerRecovery.test_failed_shelf_keeps_target_and_stop",
+          "tests.test_picker_recovery.PickerRecovery.test_late_success_cannot_unlock_a_failed_edition",
+          "tests.test_picker_recovery.PickerRecovery.test_long_common_edition_prefix_keeps_distinct_suffix",
+          "tests.test_picker_recovery.PickerRecovery.test_manual_edit_retires_row_and_its_feedback",
+          "tests.test_picker_recovery.PickerRecovery.test_manual_lookup_change_does_not_leave_resolving_or_hide_stop_error",
+          "tests.test_picker_recovery.PickerRecovery.test_same_title_and_time_show_distinct_edition_before_long_title",
+          "tests.test_picker_recovery.PickerRecovery.test_selection_change_retires_only_lookup_errors",
+          "tests.test_picker_recovery.PickerRecovery.test_single_result_enter_preserves_explicit_manual_target"
+        ],
+        "failed": [],
+        "commands": 1,
+        "elapsed_seconds": 6.497
+      },
+      "direct_comparison": {
+        "status": "improved",
+        "fixed": [
+          "tests.test_picker_recovery.PickerRecovery.test_enter_needs_an_explicit_choice_among_duplicates",
+          "tests.test_picker_recovery.PickerRecovery.test_failed_old_lookup_does_not_discredit_new_row",
+          "tests.test_picker_recovery.PickerRecovery.test_late_success_cannot_unlock_a_failed_edition",
+          "tests.test_picker_recovery.PickerRecovery.test_long_common_edition_prefix_keeps_distinct_suffix",
+          "tests.test_picker_recovery.PickerRecovery.test_manual_edit_retires_row_and_its_feedback",
+          "tests.test_picker_recovery.PickerRecovery.test_manual_lookup_change_does_not_leave_resolving_or_hide_stop_error",
+          "tests.test_picker_recovery.PickerRecovery.test_same_title_and_time_show_distinct_edition_before_long_title",
+          "tests.test_picker_recovery.PickerRecovery.test_selection_change_retires_only_lookup_errors",
+          "tests.test_picker_recovery.PickerRecovery.test_single_result_enter_preserves_explicit_manual_target"
+        ],
+        "preserved": 6,
+        "regressed": [],
+        "still_failing": []
+      },
+      "reference_comparison": {
+        "status": "improved",
+        "fixed": [
+          "tests.test_picker_recovery.PickerRecovery.test_enter_needs_an_explicit_choice_among_duplicates",
+          "tests.test_picker_recovery.PickerRecovery.test_failed_old_lookup_does_not_discredit_new_row",
+          "tests.test_picker_recovery.PickerRecovery.test_late_success_cannot_unlock_a_failed_edition",
+          "tests.test_picker_recovery.PickerRecovery.test_long_common_edition_prefix_keeps_distinct_suffix",
+          "tests.test_picker_recovery.PickerRecovery.test_manual_edit_retires_row_and_its_feedback",
+          "tests.test_picker_recovery.PickerRecovery.test_manual_lookup_change_does_not_leave_resolving_or_hide_stop_error",
+          "tests.test_picker_recovery.PickerRecovery.test_same_title_and_time_show_distinct_edition_before_long_title",
+          "tests.test_picker_recovery.PickerRecovery.test_selection_change_retires_only_lookup_errors",
+          "tests.test_picker_recovery.PickerRecovery.test_single_result_enter_preserves_explicit_manual_target"
+        ],
+        "preserved": 6,
+        "regressed": [],
+        "still_failing": []
+      }
+    },
+    {
+      "id": "discovery-pages",
+      "parent_commit": "e3e2c68f5f87234f075be61bc07a9073be16ca5d",
+      "reference_commit": "647b31d8ecd58d07cbda0f873ad0d88f22166902",
+      "parent": {
+        "suite_sha256": "da7c261be8b14d32731bbe2155df347aa93b304db2878e2732cc0878abaa3104",
+        "sources": {
+          "ozma-media-parity/scripts/provider_sync_fixture.py": "b17a45fc67170c632bf7757a782080aa17e50bb5dbff98eb94013280787df52c"
+        },
+        "passed": [
+          "provider_progress_sync_matches_python_without_writeback",
+          "store::discovery::source_discovery_matches_python",
+          "store::staged_rows_and_failed_commit_never_replace_the_live_snapshot"
+        ],
+        "failed": [
+          "store::discovery::discovery_pages_resume_after_restart_and_reject_stale_cursor"
+        ],
+        "commands": 1,
+        "elapsed_seconds": 18.745
+      },
+      "direct": {
+        "suite_sha256": "da7c261be8b14d32731bbe2155df347aa93b304db2878e2732cc0878abaa3104",
+        "sources": {
+          "ozma-media-parity/scripts/provider_sync_fixture.py": "4ac1943f6ba0a3c7dbf91c055fe76a00a625746bc22d2a0be172ad8f20591149"
+        },
+        "passed": [
+          "provider_progress_sync_matches_python_without_writeback",
+          "store::discovery::discovery_pages_resume_after_restart_and_reject_stale_cursor",
+          "store::discovery::source_discovery_matches_python",
+          "store::staged_rows_and_failed_commit_never_replace_the_live_snapshot"
+        ],
+        "failed": [],
+        "commands": 1,
+        "elapsed_seconds": 21.404
+      },
+      "reference": {
+        "suite_sha256": "da7c261be8b14d32731bbe2155df347aa93b304db2878e2732cc0878abaa3104",
+        "sources": {
+          "ozma-media-parity/scripts/provider_sync_fixture.py": "55e10b59b41fe3041e13a6a13382434327c1e364a451af2ad4aad63458cf40f4"
+        },
+        "passed": [
+          "provider_progress_sync_matches_python_without_writeback",
+          "store::discovery::discovery_pages_resume_after_restart_and_reject_stale_cursor",
+          "store::discovery::source_discovery_matches_python",
+          "store::staged_rows_and_failed_commit_never_replace_the_live_snapshot"
+        ],
+        "failed": [],
+        "commands": 1,
+        "elapsed_seconds": 21.047
+      },
+      "direct_comparison": {
+        "status": "improved",
+        "fixed": [
+          "store::discovery::discovery_pages_resume_after_restart_and_reject_stale_cursor"
+        ],
+        "preserved": 3,
+        "regressed": [],
+        "still_failing": []
+      },
+      "reference_comparison": {
+        "status": "improved",
+        "fixed": [
+          "store::discovery::discovery_pages_resume_after_restart_and_reject_stale_cursor"
+        ],
+        "preserved": 3,
+        "regressed": [],
+        "still_failing": []
+      }
+    },
+    {
+      "id": "restore-landmarks",
+      "parent_commit": "dc59bee4e279eb02f6d964acd756289da63ee88b",
+      "reference_commit": "8652db26bd9452c1a1e45843fb1191deb78508d1",
+      "parent": {
+        "suite_sha256": "84ab9adabb72950f0331ee57d6f70fb46325b3511beb977ffc2ba35d250e20db",
+        "sources": {
+          "graph/studio/studio.mjs": "894e8be90d032cd345514a680b3a21fb76cfdfd8906ba706bb09fb8e49ef5123"
+        },
+        "passed": [
+          "existing-browser.mjs"
+        ],
+        "failed": [
+          "updated-browser.mjs"
+        ],
+        "commands": 3,
+        "elapsed_seconds": 21.167
+      },
+      "direct": {
+        "suite_sha256": "84ab9adabb72950f0331ee57d6f70fb46325b3511beb977ffc2ba35d250e20db",
+        "sources": {
+          "graph/studio/studio.mjs": "6af3e6ce49ea21c4bff51bd48fd8c5213d6d6a63cdc796595bb90f0dcd1060f6"
+        },
+        "passed": [
+          "existing-browser.mjs",
+          "updated-browser.mjs"
+        ],
+        "failed": [],
+        "commands": 3,
+        "elapsed_seconds": 27.542
+      },
+      "reference": {
+        "suite_sha256": "84ab9adabb72950f0331ee57d6f70fb46325b3511beb977ffc2ba35d250e20db",
+        "sources": {
+          "graph/studio/studio.mjs": "9257a4f85447adc6d7c7368e2d49cded56fbd15678ca24eb44db828c56f3bf5d"
+        },
+        "passed": [
+          "existing-browser.mjs",
+          "updated-browser.mjs"
+        ],
+        "failed": [],
+        "commands": 3,
+        "elapsed_seconds": 26.661
+      },
+      "direct_comparison": {
+        "status": "improved",
+        "fixed": [
+          "updated-browser.mjs"
+        ],
+        "preserved": 1,
+        "regressed": [],
+        "still_failing": []
+      },
+      "reference_comparison": {
+        "status": "improved",
+        "fixed": [
+          "updated-browser.mjs"
+        ],
+        "preserved": 1,
+        "regressed": [],
+        "still_failing": []
+      }
+    },
+    {
+      "id": "traversal-summary",
+      "parent_commit": "8652db26bd9452c1a1e45843fb1191deb78508d1",
+      "reference_commit": "21a47bdf76cb3ebdb532eb8ab66a94165c550090",
+      "parent": {
+        "suite_sha256": "81d822f447fb741e6bdc6374acdfbf15a19d1c2815877a47fcda3efb90656039",
+        "sources": {
+          "graph/studio/studio.mjs": "9257a4f85447adc6d7c7368e2d49cded56fbd15678ca24eb44db828c56f3bf5d",
+          "graph/studio/index.html": "7432f657446c54c16d93b9bdca7960f63e141ac7cbaf7a24e66cd041e6a5749a"
+        },
+        "passed": [
+          "existing-traversal_browser.py"
+        ],
+        "failed": [
+          "updated-traversal_browser.py"
+        ],
+        "commands": 3,
+        "elapsed_seconds": 8.087
+      },
+      "direct": {
+        "suite_sha256": "81d822f447fb741e6bdc6374acdfbf15a19d1c2815877a47fcda3efb90656039",
+        "sources": {
+          "graph/studio/studio.mjs": "6c4bcf0469fc06e33455e155d1d01e36e34d69b8f2fcd70635fd428b8cd7e80e",
+          "graph/studio/index.html": "aeaae46bc81827bf8eca4d266dcbf6af12decd67199298acd335aab4e71abf14"
+        },
+        "passed": [
+          "existing-traversal_browser.py",
+          "updated-traversal_browser.py"
+        ],
+        "failed": [],
+        "commands": 3,
+        "elapsed_seconds": 3.55
+      },
+      "reference": {
+        "suite_sha256": "81d822f447fb741e6bdc6374acdfbf15a19d1c2815877a47fcda3efb90656039",
+        "sources": {
+          "graph/studio/studio.mjs": "7519d11845b9fdf4431fd966da700c17964252923de389eb3d694683b9729230",
+          "graph/studio/index.html": "c494001c71a447419dc89441b00b4e5a8f8d04439bece967777dd466ea2ec5be"
+        },
+        "passed": [
+          "existing-traversal_browser.py",
+          "updated-traversal_browser.py"
+        ],
+        "failed": [],
+        "commands": 3,
+        "elapsed_seconds": 3.361
+      },
+      "direct_comparison": {
+        "status": "improved",
+        "fixed": [
+          "updated-traversal_browser.py"
+        ],
+        "preserved": 1,
+        "regressed": [],
+        "still_failing": []
+      },
+      "reference_comparison": {
+        "status": "improved",
+        "fixed": [
+          "updated-traversal_browser.py"
+        ],
+        "preserved": 1,
+        "regressed": [],
+        "still_failing": []
+      }
+    },
+    {
+      "id": "interrupted-verification",
+      "parent_commit": "2c58ec0d8f49e7a6d35fb04ffd1c82f98f2352b1",
+      "reference_commit": "cea510cbebf00137e25a674945a090dcd32ec318",
+      "parent": {
+        "suite_sha256": "40310859f02e7cce665f503cd0917a9fa2a5e0648736492cb993614e86ee56db",
+        "sources": {
+          "src/ozagia/harness/runner_activity.py": "347d8d73090747c0f34cedd479281fddd79e79d629873dd7a8097794faace7ed"
+        },
+        "passed": [
+          "tests.test_console.test_live_runner_snapshot_refreshes_without_mutating_journal",
+          "tests.test_console.test_parked_report_pause_and_resume_do_not_accept_receipt",
+          "tests.test_console.test_runner_preview_distinguishes_claims_dependencies_and_scope",
+          "tests.test_console.test_runner_preview_requires_the_original_project_link[False]",
+          "tests.test_console.test_runner_preview_requires_the_original_project_link[True]",
+          "tests.test_console.test_runner_report_keeps_failed_work_when_truncated",
+          "tests.test_console.test_runner_status_does_not_carry_completion_across_goal_revisions",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[approved]",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[foreign]",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[malformed]",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[missing]",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[other]",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[unlinked]"
+        ],
+        "failed": [
+          "tests.test_console.test_parked_report_distinguishes_claim_start_and_expiry",
+          "tests.test_console.test_parked_report_does_not_attribute_another_candidate_pass",
+          "tests.test_console.test_parked_report_keeps_interrupted_blocker_and_latest_result",
+          "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt"
+        ],
+        "commands": 1,
+        "elapsed_seconds": 0.944
+      },
+      "direct": {
+        "suite_sha256": "40310859f02e7cce665f503cd0917a9fa2a5e0648736492cb993614e86ee56db",
+        "sources": {
+          "src/ozagia/harness/runner_activity.py": "e9b124472f055a8f2e995950c6f98491bf4ba25c6ae9357c140dcf1cbd904881"
+        },
+        "passed": [
+          "tests.test_console.test_live_runner_snapshot_refreshes_without_mutating_journal",
+          "tests.test_console.test_parked_report_distinguishes_claim_start_and_expiry",
+          "tests.test_console.test_parked_report_does_not_attribute_another_candidate_pass",
+          "tests.test_console.test_parked_report_keeps_interrupted_blocker_and_latest_result",
+          "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt",
+          "tests.test_console.test_parked_report_pause_and_resume_do_not_accept_receipt",
+          "tests.test_console.test_runner_preview_distinguishes_claims_dependencies_and_scope",
+          "tests.test_console.test_runner_preview_requires_the_original_project_link[False]",
+          "tests.test_console.test_runner_preview_requires_the_original_project_link[True]",
+          "tests.test_console.test_runner_report_keeps_failed_work_when_truncated",
+          "tests.test_console.test_runner_status_does_not_carry_completion_across_goal_revisions",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[approved]",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[foreign]",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[malformed]",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[missing]",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[other]",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[unlinked]"
+        ],
+        "failed": [],
+        "commands": 1,
+        "elapsed_seconds": 0.947
+      },
+      "reference": {
+        "suite_sha256": "40310859f02e7cce665f503cd0917a9fa2a5e0648736492cb993614e86ee56db",
+        "sources": {
+          "src/ozagia/harness/runner_activity.py": "7855092b06fa5e420c6ae03a9a8c60953c421a4fcc11da5a289dbc47f7941938"
+        },
+        "passed": [
+          "tests.test_console.test_live_runner_snapshot_refreshes_without_mutating_journal",
+          "tests.test_console.test_parked_report_distinguishes_claim_start_and_expiry",
+          "tests.test_console.test_parked_report_does_not_attribute_another_candidate_pass",
+          "tests.test_console.test_parked_report_keeps_interrupted_blocker_and_latest_result",
+          "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt",
+          "tests.test_console.test_parked_report_pause_and_resume_do_not_accept_receipt",
+          "tests.test_console.test_runner_preview_distinguishes_claims_dependencies_and_scope",
+          "tests.test_console.test_runner_preview_requires_the_original_project_link[False]",
+          "tests.test_console.test_runner_preview_requires_the_original_project_link[True]",
+          "tests.test_console.test_runner_report_keeps_failed_work_when_truncated",
+          "tests.test_console.test_runner_status_does_not_carry_completion_across_goal_revisions",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[approved]",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[foreign]",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[malformed]",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[missing]",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[other]",
+          "tests.test_console.test_runner_window_follows_approval_and_revision[unlinked]"
+        ],
+        "failed": [],
+        "commands": 1,
+        "elapsed_seconds": 0.919
+      },
+      "direct_comparison": {
+        "status": "improved",
+        "fixed": [
+          "tests.test_console.test_parked_report_distinguishes_claim_start_and_expiry",
+          "tests.test_console.test_parked_report_does_not_attribute_another_candidate_pass",
+          "tests.test_console.test_parked_report_keeps_interrupted_blocker_and_latest_result",
+          "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt"
+        ],
+        "preserved": 13,
+        "regressed": [],
+        "still_failing": []
+      },
+      "reference_comparison": {
+        "status": "improved",
+        "fixed": [
+          "tests.test_console.test_parked_report_distinguishes_claim_start_and_expiry",
+          "tests.test_console.test_parked_report_does_not_attribute_another_candidate_pass",
+          "tests.test_console.test_parked_report_keeps_interrupted_blocker_and_latest_result",
+          "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt"
+        ],
+        "preserved": 13,
+        "regressed": [],
+        "still_failing": []
+      }
+    },
+    {
+      "id": "projection-metrics",
+      "parent_commit": "15d0c7eaab11fffeef7fc52cc3f9aaa920d9cef6",
+      "reference_commit": "a94d40fd59f96fa9ee5d86263498a2412cb966a0",
+      "parent": {
+        "suite_sha256": "a8a5ea867699676bf2664210eceae1aaae9772b342472b1df6d364485e2d6042",
+        "sources": {
+          "scripts/qualify_studio_fleet.py": "38cd5b2e20c1e76017363f7df1a804817202d88f11b36cf04ddf73bda4612807"
+        },
+        "passed": [
+          "projection-metrics-control"
+        ],
+        "failed": [
+          "tests.test_studio_endurance.test_disposable_endurance_observations"
+        ],
+        "commands": 2,
+        "elapsed_seconds": 2.057
+      },
+      "direct": {
+        "suite_sha256": "a8a5ea867699676bf2664210eceae1aaae9772b342472b1df6d364485e2d6042",
+        "sources": {
+          "scripts/qualify_studio_fleet.py": "70a092df018cd0f91108fe0f210ff68510efd4e859e6b5d11ff6d98559583cef"
+        },
+        "passed": [
+          "projection-metrics-control",
+          "tests.test_studio_endurance.test_disposable_endurance_observations"
+        ],
+        "failed": [],
+        "commands": 2,
+        "elapsed_seconds": 2.065
+      },
+      "reference": {
+        "suite_sha256": "a8a5ea867699676bf2664210eceae1aaae9772b342472b1df6d364485e2d6042",
+        "sources": {
+          "scripts/qualify_studio_fleet.py": "5cd354b25e71a2a3cd469c88b54985a17f4832eaac86ec88b5a3d0e84be715af"
+        },
+        "passed": [
+          "projection-metrics-control",
+          "tests.test_studio_endurance.test_disposable_endurance_observations"
+        ],
+        "failed": [],
+        "commands": 2,
+        "elapsed_seconds": 2.047
+      },
+      "direct_comparison": {
+        "status": "improved",
+        "fixed": [
+          "tests.test_studio_endurance.test_disposable_endurance_observations"
+        ],
+        "preserved": 1,
+        "regressed": [],
+        "still_failing": []
+      },
+      "reference_comparison": {
+        "status": "improved",
+        "fixed": [
+          "tests.test_studio_endurance.test_disposable_endurance_observations"
+        ],
+        "preserved": 1,
+        "regressed": [],
+        "still_failing": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,717 @@
+{
+  "schema": "ocelot.ticket_withdrawals.v1",
+  "scope": "One diff hunk omitted per direct patch trial. A failure indicates sensitivity to removal. Compilation and setup failures do not establish that the omitted edit is behaviorally necessary.",
+  "checks_sha256": "08ff7e236a6f2d1060f48288e292b01b812645d39c2346fd93336930ebd9e700",
+  "cases": [
+    {
+      "id": "guest-budget",
+      "withdrawals": [
+        {
+          "omitted": 1,
+          "path": "scripts/appimage_catalog.py",
+          "hunk": "@@ -165,5 +165,14 @@",
+          "patch_sha256": "bebbdbf48d2bae95c2fe61d34b915491842b0c49b500dc758903a888caf9df8f",
+          "status": "distinguished",
+          "failed": [
+            "scripts.test_appimage_catalog.Catalog.test_bad_receipt_does_not_block_peer_release",
+            "scripts.test_appimage_catalog.Catalog.test_budget_migrates_a_held_legacy_slot",
+            "scripts.test_appimage_catalog.Catalog.test_guest_budget_change_requires_idle_and_token_recovery",
+            "scripts.test_appimage_catalog.Catalog.test_guest_budget_multiple_reservations_and_per_installation_exclusion",
+            "scripts.test_appimage_catalog.Catalog.test_two_recipients_and_active_owner",
+            "scripts.test_appimage_catalog.Catalog.test_unknown_exit_retains_shared_budget"
+          ],
+          "passed_count": 2
+        },
+        {
+          "omitted": 2,
+          "path": "scripts/appimage_catalog.py",
+          "hunk": "@@ -979,6 +988,48 @@",
+          "patch_sha256": "3242df74795b3adb692d1163fcaa566b830ea8c840aa6dd5b67f09c3c85cd390",
+          "status": "distinguished",
+          "failed": [
+            "scripts.test_appimage_catalog.Catalog.test_bad_receipt_does_not_block_peer_release",
+            "scripts.test_appimage_catalog.Catalog.test_budget_migrates_a_held_legacy_slot",
+            "scripts.test_appimage_catalog.Catalog.test_guest_budget_change_requires_idle_and_token_recovery",
+            "scripts.test_appimage_catalog.Catalog.test_guest_budget_multiple_reservations_and_per_installation_exclusion",
+            "scripts.test_appimage_catalog.Catalog.test_two_recipients_and_active_owner",
+            "scripts.test_appimage_catalog.Catalog.test_unknown_exit_retains_shared_budget"
+          ],
+          "passed_count": 2
+        },
+        {
+          "omitted": 3,
+          "path": "scripts/appimage_catalog.py",
+          "hunk": "@@ -986,4 +1037,2 @@",
+          "patch_sha256": "20210b5389ebba6879686abf103ce8a065e32e12405f126461a14c2913b26c03",
+          "status": "undistinguished",
+          "failed": [],
+          "passed_count": 8
+        },
+        {
+          "omitted": 4,
+          "path": "scripts/appimage_catalog.py",
+          "hunk": "@@ -1016,3 +1065,3 @@",
+          "patch_sha256": "6b97e4ed02b7a3f566dca2b33d0e47e27cada5bc1b4d4bd86803e30dabff32af",
+          "status": "distinguished",
+          "failed": [
+            "scripts.test_appimage_catalog.Catalog.test_bad_receipt_does_not_block_peer_release",
+            "scripts.test_appimage_catalog.Catalog.test_guest_budget_change_requires_idle_and_token_recovery",
+            "scripts.test_appimage_catalog.Catalog.test_guest_budget_multiple_reservations_and_per_installation_exclusion"
+          ],
+          "passed_count": 5
+        },
+        {
+          "omitted": 5,
+          "path": "scripts/appimage_catalog.py",
+          "hunk": "@@ -1155,2 +1204,4 @@",
+          "patch_sha256": "b4bfea418a307c4395958e3169fcf3781a510c9b3c1d67950e3c6848481ae028",
+          "status": "distinguished",
+          "failed": [
+            "scripts.test_appimage_catalog.Catalog.test_two_recipients_and_active_owner"
+          ],
+          "passed_count": 7
+        },
+        {
+          "omitted": 6,
+          "path": "scripts/appimage_catalog.py",
+          "hunk": "@@ -1216,2 +1267,4 @@",
+          "patch_sha256": "27d26ef49828b3e70d4a3064f58c1f7f8ada34dc4dfdf92c8a7ea43ae0bec6ee",
+          "status": "undistinguished",
+          "failed": [],
+          "passed_count": 8
+        },
+        {
+          "omitted": 7,
+          "path": "scripts/appimage_catalog.py",
+          "hunk": "@@ -1222,2 +1275,3 @@",
+          "patch_sha256": "9d912a9c0f06944a02e95bd54620881e52a31c2f8981c4d19e92ce2c2e7600b4",
+          "status": "distinguished",
+          "failed": [
+            "scripts.test_appimage_catalog.Catalog.test_guest_budget_change_requires_idle_and_token_recovery",
+            "scripts.test_appimage_catalog.Catalog.test_guest_budget_multiple_reservations_and_per_installation_exclusion",
+            "scripts.test_appimage_catalog.Catalog.test_unknown_exit_retains_shared_budget"
+          ],
+          "passed_count": 5
+        },
+        {
+          "omitted": 8,
+          "path": "scripts/appimage_catalog.py",
+          "hunk": "@@ -1252,5 +1306,12 @@",
+          "patch_sha256": "c1cd49ceffe58c7835327f0456845ff41c23e69bf97e0e3cb7db814d6b391635",
+          "status": "distinguished",
+          "failed": [
+            "scripts.test_appimage_catalog.Catalog.test_guest_budget_change_requires_idle_and_token_recovery",
+            "scripts.test_appimage_catalog.Catalog.test_guest_budget_multiple_reservations_and_per_installation_exclusion"
+          ],
+          "passed_count": 6
+        },
+        {
+          "omitted": 9,
+          "path": "scripts/appimage_catalog.py",
+          "hunk": "@@ -1303,2 +1364,6 @@",
+          "patch_sha256": "a0d8a6070c29f7a65408cd299a7df217bb378ff997f600c636cbd73828c648ce",
+          "status": "undistinguished",
+          "failed": [],
+          "passed_count": 8
+        },
+        {
+          "omitted": 10,
+          "path": "scripts/appimage_catalog.py",
+          "hunk": "@@ -1364,2 +1429,3 @@",
+          "patch_sha256": "3a67e838f46092d37bf768ce0105e486cb1ed6670df6c59c8359902c9b4d2462",
+          "status": "undistinguished",
+          "failed": [],
+          "passed_count": 8
+        }
+      ]
+    },
+    {
+      "id": "document-deltas",
+      "withdrawals": [
+        {
+          "omitted": 1,
+          "path": "core/ozmad/examples/appimage-guest.rs",
+          "hunk": "@@ -4,2 +4,3 @@",
+          "patch_sha256": "05f1d6fbb3cbd6e602f59da52c0d48959af60304359c293fc138edff7a4a0685",
+          "status": "build_failed"
+        },
+        {
+          "omitted": 2,
+          "path": "core/ozmad/examples/appimage-guest.rs",
+          "hunk": "@@ -96,2 +97,63 @@",
+          "patch_sha256": "b79c52c1dccbf5408dd25b2210ce97db7c1733bb4813f0cdd778d9177a197c8d",
+          "status": "build_failed"
+        },
+        {
+          "omitted": 3,
+          "path": "core/ozmad/examples/appimage-guest.rs",
+          "hunk": "@@ -138,14 +200,13 @@",
+          "patch_sha256": "533af8fb43328186e808e625f5d63ee17ccf1161ae80d3ebd9d7f63fe291bae1",
+          "status": "distinguished",
+          "failed": [
+            "scripts.test_appimage_catalog.Catalog.test_document_deltas_checkpoint_replay_and_restore"
+          ],
+          "passed_count": 1
+        },
+        {
+          "omitted": 4,
+          "path": "core/ozmad/examples/appimage-guest.rs",
+          "hunk": "@@ -158,2 +219,5 @@",
+          "patch_sha256": "ad51af486a40baa05d83c0f6060af40c1f178e0016d3a23b851d7b03aa0cc277",
+          "status": "distinguished",
+          "failed": [
+            "scripts.test_appimage_catalog.Catalog.test_document_deltas_checkpoint_replay_and_restore"
+          ],
+          "passed_count": 1
+        }
+      ]
+    },
+    {
+      "id": "mixed-layouts",
+      "withdrawals": [
+        {
+          "omitted": 1,
+          "path": "python/ozma_sdk/ozmapack.py",
+          "hunk": "@@ -771,3 +771,3 @@",
+          "patch_sha256": "b520cf990bd5a196bedd57c6f9a08cce38d5b74994118571bedefb3dab243433",
+          "status": "distinguished",
+          "failed": [
+            "conformance.suites.python.test_ozmapack.test_aperture_and_cow",
+            "conformance.suites.python.test_ozmapack.test_crash",
+            "conformance.suites.python.test_ozmapack.test_delta_roundtrip",
+            "conformance.suites.python.test_ozmapack.test_persisted_aperture",
+            "conformance.suites.python.test_ozmapack.test_relation_revision",
+            "conformance.suites.python.test_ozmapack.test_stale_abort_and_damage",
+            "conformance.suites.python.test_ozmapack.test_vector_and_snapshot",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf"
+          ],
+          "passed_count": 1
+        },
+        {
+          "omitted": 2,
+          "path": "python/ozma_sdk/ozmapack.py",
+          "hunk": "@@ -795,3 +795,7 @@",
+          "patch_sha256": "bea49a82d2de885c3fdea237d9f1ee46d1d38e47181cb1cea63d79a82814945f",
+          "status": "distinguished",
+          "failed": [
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates"
+          ],
+          "passed_count": 12
+        },
+        {
+          "omitted": 3,
+          "path": "python/ozma_sdk/ozmapack.py",
+          "hunk": "@@ -838,5 +842,10 @@",
+          "patch_sha256": "87f48506eff1279461346c19eb79d891481c019636ceccad6eb293e99b70fb95",
+          "status": "distinguished",
+          "failed": [
+            "conformance.suites.python.test_ozmapack.test_aperture_and_cow",
+            "conformance.suites.python.test_ozmapack.test_crash",
+            "conformance.suites.python.test_ozmapack.test_delta_roundtrip",
+            "conformance.suites.python.test_ozmapack.test_persisted_aperture",
+            "conformance.suites.python.test_ozmapack.test_relation_revision",
+            "conformance.suites.python.test_ozmapack.test_stale_abort_and_damage",
+            "conformance.suites.python.test_ozmapack.test_vector_and_snapshot",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_incompatible_requests_are_not_silently_changed",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf"
+          ],
+          "passed_count": 0
+        },
+        {
+          "omitted": 4,
+          "path": "python/ozma_sdk/ozmapack.py",
+          "hunk": "@@ -867,3 +876,4 @@",
+          "patch_sha256": "87d3f9dc5d73b1607bb4021423f7a29ec0ef5998cc168e35a3502b1d24b67495",
+          "status": "distinguished",
+          "failed": [
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates"
+          ],
+          "passed_count": 12
+        }
+      ]
+    },
+    {
+      "id": "layout-fallback",
+      "withdrawals": [
+        {
+          "omitted": 1,
+          "path": "python/ozma_sdk/delivery_assets/command_bar.js",
+          "hunk": "@@ -337,3 +337,3 @@",
+          "patch_sha256": "0b4ae6e6ce5dc8e697c99de7944f8e2df3fb89eb34c04c8b0c3bb5e9d912ae08",
+          "status": "distinguished",
+          "failed": [
+            "conformance.suites.python.test_layout_preference.test_layout_storage_failure"
+          ],
+          "passed_count": 1
+        },
+        {
+          "omitted": 2,
+          "path": "python/ozma_sdk/delivery_assets/command_bar.js",
+          "hunk": "@@ -821,3 +821,4 @@",
+          "patch_sha256": "7c035f1a44200a4ec8955f6ca6aa7a19912510b9e05b5e38256c1b755ca0a869",
+          "status": "invalid_program"
+        },
+        {
+          "omitted": 3,
+          "path": "python/ozma_sdk/delivery_assets/command_bar.js",
+          "hunk": "@@ -832,5 +833,18 @@",
+          "patch_sha256": "cd8f002d474899cc4a8da3009178e479c5404d3cbaaccf6da680c952ef952107",
+          "status": "distinguished",
+          "failed": [
+            "conformance.suites.python.test_layout_preference.test_layout_storage_failure"
+          ],
+          "passed_count": 1
+        },
+        {
+          "omitted": 4,
+          "path": "python/ozma_sdk/delivery_assets/command_bar.js",
+          "hunk": "@@ -841,3 +855,8 @@",
+          "patch_sha256": "a81e8ea9629b6f997f5451f23e78939f655f6171d129c6ada3ff9a022081ad5e",
+          "status": "distinguished",
+          "failed": [
+            "conformance.suites.python.test_layout_preference.test_layout_storage_failure"
+          ],
+          "passed_count": 1
+        }
+      ]
+    },
+    {
+      "id": "edition-picker",
+      "withdrawals": [
+        {
+          "omitted": 1,
+          "path": "ozma-media-desktop/ozma_media_desktop/app.py",
+          "hunk": "@@ -142,2 +142,3 @@",
+          "patch_sha256": "5d388852c134e31a452f074c3ca50547549294bbdea7f2cfbfe4089d60e11469",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_picker_recovery.PickerRecovery.test_manual_lookup_change_does_not_leave_resolving_or_hide_stop_error"
+          ],
+          "passed_count": 14
+        },
+        {
+          "omitted": 2,
+          "path": "ozma-media-desktop/ozma_media_desktop/app.py",
+          "hunk": "@@ -1080,2 +1081,14 @@",
+          "patch_sha256": "af4ecd2e035edd59f0d096a451c17abaa6d34b5e483c49202089476019b8011f",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_picker_recovery.PickerRecovery.test_manual_edit_retires_row_and_its_feedback",
+            "tests.test_picker_recovery.PickerRecovery.test_manual_lookup_change_does_not_leave_resolving_or_hide_stop_error",
+            "tests.test_picker_recovery.PickerRecovery.test_selection_change_retires_only_lookup_errors"
+          ],
+          "passed_count": 12
+        },
+        {
+          "omitted": 3,
+          "path": "ozma-media-desktop/ozma_media_desktop/app.py",
+          "hunk": "@@ -1496,5 +1509,6 @@",
+          "patch_sha256": "58621ada293aaf4d800c95d6fcfd2ff1fbeaa6892687ef3f44005b843087496a",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_picker_recovery.PickerRecovery.test_long_common_edition_prefix_keeps_distinct_suffix",
+            "tests.test_picker_recovery.PickerRecovery.test_same_title_and_time_show_distinct_edition_before_long_title"
+          ],
+          "passed_count": 13
+        },
+        {
+          "omitted": 4,
+          "path": "ozma-media-desktop/ozma_media_desktop/app.py",
+          "hunk": "@@ -1511,2 +1525,9 @@",
+          "patch_sha256": "b6a8ee7fe570ea291923bae4264e13b8ac969a31cedd3b661e1f1ecd255eeb2c",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_gui_xvfb.DesktopGuiTest.test_delayed_resolution_cannot_restore_old_edition_or_play_failed_lookup",
+            "tests.test_picker_recovery.PickerRecovery.test_failed_old_lookup_does_not_discredit_new_row",
+            "tests.test_picker_recovery.PickerRecovery.test_late_success_cannot_unlock_a_failed_edition",
+            "tests.test_picker_recovery.PickerRecovery.test_manual_lookup_change_does_not_leave_resolving_or_hide_stop_error"
+          ],
+          "passed_count": 11
+        },
+        {
+          "omitted": 5,
+          "path": "ozma-media-desktop/ozma_media_desktop/app.py",
+          "hunk": "@@ -1570,18 +1591,2 @@",
+          "patch_sha256": "e8a187cadbda715f00734fbf779cc9248d44e154ecb7961ecab18dd72ed310f3",
+          "status": "undistinguished",
+          "failed": [],
+          "passed_count": 15
+        },
+        {
+          "omitted": 6,
+          "path": "ozma-media-desktop/ozma_media_desktop/app.py",
+          "hunk": "@@ -1669,4 +1674,8 @@",
+          "patch_sha256": "7941688106ee886425dcef6cbc5219ebbfa55bc6f666bb02a60bb0697143f8d5",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_picker_recovery.PickerRecovery.test_enter_needs_an_explicit_choice_among_duplicates",
+            "tests.test_picker_recovery.PickerRecovery.test_failed_lookup_blocks_play_until_retry_and_stop_remains_direct",
+            "tests.test_picker_recovery.PickerRecovery.test_failed_old_lookup_does_not_discredit_new_row",
+            "tests.test_picker_recovery.PickerRecovery.test_failed_shelf_keeps_target_and_stop",
+            "tests.test_picker_recovery.PickerRecovery.test_late_success_cannot_unlock_a_failed_edition",
+            "tests.test_picker_recovery.PickerRecovery.test_manual_edit_retires_row_and_its_feedback"
+          ],
+          "passed_count": 9
+        },
+        {
+          "omitted": 7,
+          "path": "ozma-media-desktop/ozma_media_desktop/app.py",
+          "hunk": "@@ -1675,4 +1684,3 @@",
+          "patch_sha256": "37cf172759a5b8d905b0a2a9b46fcc0239e826dbfe5424ed3ac92576943c79fc",
+          "status": "undistinguished",
+          "failed": [],
+          "passed_count": 15
+        },
+        {
+          "omitted": 8,
+          "path": "ozma-media-desktop/ozma_media_desktop/app.py",
+          "hunk": "@@ -1689,16 +1697,9 @@",
+          "patch_sha256": "291fdcbcb6c5e4e65d78f013ef9a5db497d5a3f1380d00e465216afc352314d0",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_picker_recovery.PickerRecovery.test_enter_needs_an_explicit_choice_among_duplicates",
+            "tests.test_picker_recovery.PickerRecovery.test_manual_edit_retires_row_and_its_feedback",
+            "tests.test_picker_recovery.PickerRecovery.test_single_result_enter_preserves_explicit_manual_target"
+          ],
+          "passed_count": 12
+        }
+      ]
+    },
+    {
+      "id": "discovery-pages",
+      "withdrawals": [
+        {
+          "omitted": 1,
+          "path": "ozma-media-parity/scripts/provider_sync_fixture.py",
+          "hunk": "@@ -61,3 +61,3 @@",
+          "patch_sha256": "ecde5105ef2c8157a180834e9fe53bd84055333e53e16d51a5d48c834674e7bd",
+          "status": "distinguished",
+          "failed": [
+            "store::discovery::discovery_pages_resume_after_restart_and_reject_stale_cursor",
+            "store::discovery::source_discovery_matches_python"
+          ],
+          "passed_count": 2
+        },
+        {
+          "omitted": 2,
+          "path": "ozma-media-parity/scripts/provider_sync_fixture.py",
+          "hunk": "@@ -73,2 +73,5 @@",
+          "patch_sha256": "d6982bcc553c94e55adb77e50fd9e12df6e6b53ba67f0ae8abf2ee7fd2bf3481",
+          "status": "distinguished",
+          "failed": [
+            "store::discovery::discovery_pages_resume_after_restart_and_reject_stale_cursor"
+          ],
+          "passed_count": 3
+        },
+        {
+          "omitted": 3,
+          "path": "ozma-media-parity/scripts/provider_sync_fixture.py",
+          "hunk": "@@ -76,5 +79,19 @@",
+          "patch_sha256": "2be9fbd8c2834d2c1697bee9d775ce951952120854a8dc0d131674e52cdb3997",
+          "status": "distinguished",
+          "failed": [
+            "store::discovery::discovery_pages_resume_after_restart_and_reject_stale_cursor"
+          ],
+          "passed_count": 3
+        },
+        {
+          "omitted": 4,
+          "path": "ozma-media-parity/scripts/provider_sync_fixture.py",
+          "hunk": "@@ -85,6 +102,6 @@",
+          "patch_sha256": "250366214ed5340f888204990e1679c0abbfde663599c6426271a42030939272",
+          "status": "undistinguished",
+          "failed": [],
+          "passed_count": 4
+        },
+        {
+          "omitted": 5,
+          "path": "ozma-media-parity/scripts/provider_sync_fixture.py",
+          "hunk": "@@ -110,7 +127,17 @@",
+          "patch_sha256": "43506481cbf2d23824f7b776482eb647b44b9fbce3f9f831f8ea8e758a3aa304",
+          "status": "distinguished",
+          "failed": [
+            "store::discovery::discovery_pages_resume_after_restart_and_reject_stale_cursor"
+          ],
+          "passed_count": 3
+        },
+        {
+          "omitted": 6,
+          "path": "ozma-media-parity/scripts/provider_sync_fixture.py",
+          "hunk": "@@ -118,18 +145,31 @@",
+          "patch_sha256": "bad3d0659d2ba92f4b06b641540f36799f99a88b5726ab0c123b09562d1cd305",
+          "status": "distinguished",
+          "failed": [
+            "store::discovery::discovery_pages_resume_after_restart_and_reject_stale_cursor"
+          ],
+          "passed_count": 3
+        },
+        {
+          "omitted": 7,
+          "path": "ozma-media-parity/scripts/provider_sync_fixture.py",
+          "hunk": "@@ -142,4 +182,7 @@",
+          "patch_sha256": "e59a0882443dec16f397d326ae66868526e5eb8c95df55f059b240525672da67",
+          "status": "distinguished",
+          "failed": [
+            "store::discovery::discovery_pages_resume_after_restart_and_reject_stale_cursor"
+          ],
+          "passed_count": 3
+        }
+      ]
+    },
+    {
+      "id": "restore-landmarks",
+      "withdrawals": [
+        {
+          "omitted": 1,
+          "path": "graph/studio/studio.mjs",
+          "hunk": "@@ -748,2 +748,9 @@",
+          "patch_sha256": "33bc2e2d2b29a5e1eaa7f1fa1d8bb3ea7d3d3a366f7653b1d36478a5eafbcbe3",
+          "status": "unmeasured_timeout"
+        },
+        {
+          "omitted": 2,
+          "path": "graph/studio/studio.mjs",
+          "hunk": "@@ -751,3 +758,3 @@",
+          "patch_sha256": "ece031f79613c66c94ce5256b5c55f5a153fa1e9f549784397c9273dcac85cd6",
+          "status": "undistinguished",
+          "failed": [],
+          "passed_count": 2
+        },
+        {
+          "omitted": 3,
+          "path": "graph/studio/studio.mjs",
+          "hunk": "@@ -761,3 +768,3 @@",
+          "patch_sha256": "f82babe5a190a976e12ad377dbee65924b9ac3cb7f12e09f1654714168ff9709",
+          "status": "unmeasured_timeout"
+        }
+      ]
+    },
+    {
+      "id": "traversal-summary",
+      "withdrawals": [
+        {
+          "omitted": 1,
+          "path": "graph/studio/studio.mjs",
+          "hunk": "@@ -248,2 +248,13 @@",
+          "patch_sha256": "6e2ce20e802ccd523a46a324ffae5cdf01f4dc4ece46786bf3fa10a3fe71df3f",
+          "status": "distinguished",
+          "failed": [
+            "existing-traversal_browser.py",
+            "updated-traversal_browser.py"
+          ],
+          "passed_count": 0
+        },
+        {
+          "omitted": 2,
+          "path": "graph/studio/studio.mjs",
+          "hunk": "@@ -253,3 +264,3 @@",
+          "patch_sha256": "7b92abd1f5bbf822cf2a0d90fae419ae022f24d465c42bcd2d721897359dc85b",
+          "status": "distinguished",
+          "failed": [
+            "updated-traversal_browser.py"
+          ],
+          "passed_count": 1
+        },
+        {
+          "omitted": 3,
+          "path": "graph/studio/studio.mjs",
+          "hunk": "@@ -262,3 +273,3 @@",
+          "patch_sha256": "ec1b1733715f5e51cf3e9ddadcc892d141022688038d507a0476219f9691bfa6",
+          "status": "distinguished",
+          "failed": [
+            "updated-traversal_browser.py"
+          ],
+          "passed_count": 1
+        },
+        {
+          "omitted": 4,
+          "path": "graph/studio/studio.mjs",
+          "hunk": "@@ -266,3 +277,8 @@",
+          "patch_sha256": "931c0c6b9865180fed3b096621daaf7f71d047301ef76a6077bb3d3ebd11a68f",
+          "status": "distinguished",
+          "failed": [
+            "updated-traversal_browser.py"
+          ],
+          "passed_count": 1
+        },
+        {
+          "omitted": 5,
+          "path": "graph/studio/studio.mjs",
+          "hunk": "@@ -515,2 +531,3 @@",
+          "patch_sha256": "4756745c511faf69c1968f1e5cd49e51be65ba2c3c8c8cc256ba9aeebe5bdc32",
+          "status": "distinguished",
+          "failed": [
+            "updated-traversal_browser.py"
+          ],
+          "passed_count": 1
+        },
+        {
+          "omitted": 6,
+          "path": "graph/studio/studio.mjs",
+          "hunk": "@@ -560,3 +577,3 @@",
+          "patch_sha256": "733232dc0219433c02b1436860a8592e85248fa9fa4fb7c3cbfc1ac263294c22",
+          "status": "distinguished",
+          "failed": [
+            "updated-traversal_browser.py"
+          ],
+          "passed_count": 1
+        },
+        {
+          "omitted": 7,
+          "path": "graph/studio/index.html",
+          "hunk": "@@ -307,2 +307,3 @@",
+          "patch_sha256": "cd00a1dbd4d17b84557c27475d7dff43f87d157c2fed4d317ddb1b7d508fa8e8",
+          "status": "distinguished",
+          "failed": [
+            "existing-traversal_browser.py",
+            "updated-traversal_browser.py"
+          ],
+          "passed_count": 0
+        }
+      ]
+    },
+    {
+      "id": "interrupted-verification",
+      "withdrawals": [
+        {
+          "omitted": 1,
+          "path": "src/ozagia/harness/runner_activity.py",
+          "hunk": "@@ -111,3 +111,3 @@",
+          "patch_sha256": "0c5c17454ced5f3ef63f1418cae527859c5424d0bcc7c4101ce6eb47890b48e6",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_console.test_live_runner_snapshot_refreshes_without_mutating_journal",
+            "tests.test_console.test_parked_report_distinguishes_claim_start_and_expiry",
+            "tests.test_console.test_parked_report_does_not_attribute_another_candidate_pass",
+            "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt",
+            "tests.test_console.test_parked_report_pause_and_resume_do_not_accept_receipt"
+          ],
+          "passed_count": 12
+        },
+        {
+          "omitted": 2,
+          "path": "src/ozagia/harness/runner_activity.py",
+          "hunk": "@@ -134,3 +134,3 @@",
+          "patch_sha256": "4720ee288084fca42e44f54f3c3667c4be50c50b6a1963e4e05128d0b13cb737",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_console.test_live_runner_snapshot_refreshes_without_mutating_journal",
+            "tests.test_console.test_parked_report_distinguishes_claim_start_and_expiry",
+            "tests.test_console.test_parked_report_does_not_attribute_another_candidate_pass",
+            "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt",
+            "tests.test_console.test_parked_report_pause_and_resume_do_not_accept_receipt"
+          ],
+          "passed_count": 12
+        },
+        {
+          "omitted": 3,
+          "path": "src/ozagia/harness/runner_activity.py",
+          "hunk": "@@ -170,3 +170,10 @@",
+          "patch_sha256": "200bfecc434c8f88a5ee7ea4476be9733b1b8b16fc2dfd373a5a71ac6af3a52e",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_console.test_parked_report_keeps_interrupted_blocker_and_latest_result"
+          ],
+          "passed_count": 16
+        },
+        {
+          "omitted": 4,
+          "path": "src/ozagia/harness/runner_activity.py",
+          "hunk": "@@ -189,2 +196,4 @@",
+          "patch_sha256": "50c23f0feb4f2e6e9e5617134529c3e7e6068cc444311a4c46a622b73ed75f13",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_console.test_parked_report_does_not_attribute_another_candidate_pass"
+          ],
+          "passed_count": 16
+        },
+        {
+          "omitted": 5,
+          "path": "src/ozagia/harness/runner_activity.py",
+          "hunk": "@@ -192,5 +201,10 @@",
+          "patch_sha256": "1f0fafa055c10b708abca22f505cd68ea446eea6bf683145767adfd02b01f4c0",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_console.test_parked_report_distinguishes_claim_start_and_expiry",
+            "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt"
+          ],
+          "passed_count": 15
+        }
+      ]
+    },
+    {
+      "id": "projection-metrics",
+      "withdrawals": [
+        {
+          "omitted": 1,
+          "path": "scripts/qualify_studio_fleet.py",
+          "hunk": "@@ -9,2 +9,3 @@",
+          "patch_sha256": "6efe0dec076d19385f104b6a2a11b60bf2dd47ca0ed78a3bb121d8324975528c",
+          "status": "distinguished",
+          "failed": [
+            "projection-metrics-control",
+            "tests.test_studio_endurance.test_disposable_endurance_observations"
+          ],
+          "passed_count": 0
+        },
+        {
+          "omitted": 2,
+          "path": "scripts/qualify_studio_fleet.py",
+          "hunk": "@@ -55,2 +56,3 @@",
+          "patch_sha256": "2b52ee3e52d2e57113198cace4fe5a44223208197a0e98c027049700370b0543",
+          "status": "distinguished",
+          "failed": [
+            "projection-metrics-control",
+            "tests.test_studio_endurance.test_disposable_endurance_observations"
+          ],
+          "passed_count": 0
+        },
+        {
+          "omitted": 3,
+          "path": "scripts/qualify_studio_fleet.py",
+          "hunk": "@@ -62,3 +64,7 @@",
+          "patch_sha256": "f88442a180c04af04f0bd80da4d40875ff45856cf4a7351790c72c491e20eca1",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_studio_endurance.test_disposable_endurance_observations"
+          ],
+          "passed_count": 1
+        },
+        {
+          "omitted": 4,
+          "path": "scripts/qualify_studio_fleet.py",
+          "hunk": "@@ -77,5 +83,7 @@",
+          "patch_sha256": "40c9e01ad7722af2cda0855c945f6aaed56c3be9f24037ad03422e32bd7847a7",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_studio_endurance.test_disposable_endurance_observations"
+          ],
+          "passed_count": 1
+        },
+        {
+          "omitted": 5,
+          "path": "scripts/qualify_studio_fleet.py",
+          "hunk": "@@ -87,2 +95,5 @@",
+          "patch_sha256": "a7dcfc1c2efdd057ea9459ae4b094f7e8fe5ead6c67b123ba13bd13bad175cd4",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_studio_endurance.test_disposable_endurance_observations"
+          ],
+          "passed_count": 1
+        }
+      ]
+    }
+  ]
+}

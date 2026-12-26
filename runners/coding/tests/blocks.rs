@@ -1,0 +1,487 @@
+//! Examples are supplied as instructions. The editor has no task registry.
+use ocelot_code::{propose, Proposal, Request, Snapshot};
+use serde_json::{json, Value};
+
+fn teach(name: &str, lesson: Value) -> String {
+    let body = lesson.to_string().replace('\u{60}', "\\u0060");
+    format!("Teach {name} block \u{60}{body}\u{60}.")
+}
+
+fn run(path: &str, text: &str, instructions: &str) -> Proposal {
+    propose(&Request {
+        instructions: instructions.into(),
+        sources: vec![Snapshot {
+            path: path.into(),
+            text: text.into(),
+        }],
+    })
+}
+
+fn change(path: &str, original: &str, instructions: &str, expected: &str) {
+    let proposal = run(path, original, instructions);
+    assert_eq!(proposal.status, "proposed", "{:?}", proposal.reason);
+    let revised = proposal.revisions[0].updated.as_ref().unwrap();
+    assert_eq!(revised, expected);
+    assert!(proposal.native_graph["edges"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|e| e["type"] == "agrees_with"));
+    let next = run(path, revised, instructions);
+    assert_eq!(next.status, "already_satisfied", "{:?}", next.reason);
+    assert!(next.patch.is_empty());
+}
+
+fn reject(path: &str, source: &str, instructions: &str, expected: &str) {
+    let result = run(path, source, instructions);
+    assert_eq!(result.status, "needs_clarification", "{}", result.patch);
+    assert!(result.revisions.is_empty() && result.patch.is_empty());
+    let reason = result.reason.unwrap();
+    assert!(
+        reason.contains(expected),
+        "expected {expected:?} in {reason:?}"
+    );
+}
+
+fn guard() -> Value {
+    json!({
+        "language":"python",
+        "before":"panel.send(packet, packet)",
+        "after":"if ready(packet):\n    panel.send(packet, packet)",
+        "also": {
+            "before":"out.send(event, event)",
+            "after":"if ready(event):\n    out.send(event, event)"
+        },
+        "exclude":["post.send(a, b)", "post.append(a, a)", "if ready(z):\n    post.send(z, z)"]
+    })
+}
+
+fn in_flush(example: Value) -> String {
+    format!("{}\nApply safe in flush.", teach("safe", example))
+}
+
+#[test]
+fn infers_and_rechecks_repeated_names_without_crossing_function_boundaries() {
+    let previous = "def flush():\r\n    def ignore():\r\n        log.send(x, x)\r\n    log.send(row, other)\r\n    log.send(row, row)\r\n";
+    change(
+        "notify.py",
+        previous,
+        &in_flush(guard()),
+        &previous.replace(
+            "log.send(row, row)",
+            "if ready(row):\r\n        log.send(row, row)",
+        ),
+    );
+}
+
+#[test]
+fn counts_mixed_and_already_satisfied_sites_in_source_order() {
+    let source = "def flush():\n    log.send(a,a)\n    if ready(b):\n        store.send(b,b)\n";
+    let lesson = in_flush(guard());
+    reject("a.py", source, &lesson, "ambiguous");
+    change(
+        "a.py",
+        source,
+        &lesson.replace("flush.", "flush to 2 matches."),
+        &source.replace("log.send(a,a)", "if ready(a):\n        log.send(a, a)"),
+    );
+}
+
+#[test]
+fn javascript_lesson_applies_to_an_anonymous_callback() {
+    let lesson = teach(
+        "report",
+        json!({
+            "language":"javascript",
+            "before":"const state = get(value);\nshow(state);",
+            "after":"const state = get(value);\nlog(\u{60}got ${state}\u{60});\nshow(state);",
+            "vary":["value","state"]
+        }),
+    );
+    let source = "btn.on('ready', obj => {\n  const view = get(obj); show(view);\n});\n";
+    change("events.mjs", source, &format!("{lesson}\nAdapt report."),
+        "btn.on('ready', obj => {\n  const view = get(obj);\n  log(\u{60}got ${view}\u{60});\n  show(view);\n});\n");
+}
+
+#[test]
+fn rust_sequence_keeps_receiver_and_argument() {
+    let lesson = teach(
+        "finish",
+        json!({
+            "language":"rust",
+            "before":"sink.write(entry);",
+            "after":"sink.write(entry);\nsink.finish();",
+            "vary":["sink", "entry"]
+        }),
+    );
+    change(
+        "audit.rs",
+        "fn save() {\n    journal.write(event);\n}\n",
+        &format!("{lesson}\nApply finish in save."),
+        "fn save() {\n    journal.write(event);\n    journal.finish();\n}\n",
+    );
+}
+
+#[test]
+fn carried_subtree_including_comment_and_unusual_whitespace_remains_exact() {
+    let lesson = in_flush(json!({
+        "language":"python",
+        "before":"return payload",
+        "after":"return {**payload, 'ready': True}",
+        "carry":{"payload":"dictionary"}
+    }));
+    let body = "{'lines': a,   # preserve\n            'hint':\"\"\"what\nif\"\"\"}";
+    change(
+        "x.py",
+        &format!("def flush():\n    return {body}\n"),
+        &lesson,
+        &format!("def flush():\n    return {{**{body}, 'ready': True}}\n"),
+    );
+    reject(
+        "x.py",
+        "def flush():\n    return d\n",
+        &lesson,
+        "no matching",
+    );
+}
+
+#[test]
+fn refuses_inconsistent_examples_and_false_positives() {
+    let source = "def flush():\n    log.send(a,a)\n";
+    for after in [
+        "if ready(event):\n    out.send(event, other)",
+        "if ready(event):\n    out.announce(event, event)",
+        "if ready(event):\n    out.send(event, 10)",
+    ] {
+        let mut lesson = guard();
+        lesson["also"]["after"] = json!(after);
+        reject("io.py", source, &in_flush(lesson), "consistent");
+    }
+    let mut lesson = guard();
+    lesson["exclude"] = json!(["events.send(z, z)"]);
+    reject("io.py", source, &in_flush(lesson), "excluded");
+    for invalid in [
+        json!({"language":"python","before":"return a","after":"return a","vary":["a"]}),
+        json!({"language":"python","before":"return a","after":"return a","carry":{"a":"list"}}),
+    ] {
+        reject("io.py", source, &in_flush(invalid), "distinguish");
+    }
+}
+
+#[test]
+fn preserves_locals_and_rejects_unreachable_or_partly_commented_blocks() {
+    let lesson = in_flush(json!({
+        "language":"python",
+        "before":"emit(value)",
+        "after":"total = size(value)\nemit(value)",
+        "vary":["value"]
+    }));
+    for source in [
+        "def flush(total):\n    emit(blob)\n",
+        "def flush():\n    emit(blob)\n    consume(total)\n",
+        "def flush():\n    total = 0\n    emit(blob)\n",
+    ] {
+        reject("io.py", source, &lesson, "conflicts");
+    }
+    reject(
+        "io.py",
+        "def flush():\n    emit(blob) # old\n",
+        &lesson,
+        "comment",
+    );
+    reject(
+        "io.py",
+        "def flush():\n    return\n    emit(blob)\n",
+        &lesson,
+        "unreachable",
+    );
+    reject(
+        "io.js",
+        "function flush() {\n  emit(blob);\n}\n",
+        &lesson,
+        "language",
+    );
+}
+
+#[test]
+fn rejects_a_later_substitution_even_if_both_postconditions_still_match() {
+    let second = teach(
+        "retarget",
+        json!({
+            "language":"python",
+            "before":"if ready(a):\n    log.send(a, a)",
+            "after":"if ready(b):\n    log.send(b, b)"
+        }),
+    );
+    let lesson = format!("{}\n{second}\nApply retarget in flush.", in_flush(guard()));
+    reject(
+        "io.py",
+        "def flush():\n    log.send(a,a)\n",
+        &lesson,
+        "changed the captured operands",
+    );
+}
+
+#[test]
+fn rejects_dropping_duplicating_or_widening_captures() {
+    for after in ["write(other)", "write(record, record)"] {
+        let lesson = in_flush(json!({
+            "language":"python",
+            "before":"append(record)",
+            "after":after,
+            "carry":{"record":"call"}
+        }));
+        reject("io.py", "def flush():\n    append(load())\n", &lesson, "");
+    }
+    let lesson = in_flush(json!({
+        "language":"python",
+        "before":"send(key)",
+        "after":"record(key)",
+        "carry":{"key":"anything"}
+    }));
+    reject("io.py", "def flush():\n    send(value)\n", &lesson, "carry");
+}
+
+#[test]
+fn a_loop_can_change_its_input_while_keeping_the_entire_body() {
+    let lesson = in_flush(json!({
+        "language":"python",
+        "before":"for entry in data[:cap]:\n    work",
+        "after":"subset = sample(data, cap)\nfor entry in subset:\n    work",
+        "vary":["entry", "data", "cap"],
+        "carry":{"work":"block"}
+    }));
+    let source = "def flush():\n    for row in queue[:limit]:\n        print(row)\n        # Preserve this exactly.\n        if row.live:\n            write(row)\n";
+    change(
+        "io.py",
+        source,
+        &lesson,
+        &source.replace(
+            "for row in queue[:limit]:",
+            "subset = sample(queue, limit)\n    for row in subset:",
+        ),
+    );
+    reject(
+        "io.py",
+        &source.replace("for row", "subset = []\n    for row"),
+        &lesson,
+        "conflicts",
+    );
+    reject(
+        "io.py",
+        &source.replace("        ", "      "),
+        &lesson,
+        "no matching",
+    );
+    let mismatch = in_flush(json!({
+        "language":"python", "before":"if ready():\n    work",
+        "after":"if ready():\n    if ok():\n        work", "carry":{"work":"block"}
+    }));
+    reject("io.py", source, &mismatch, "indentation");
+}
+
+#[test]
+fn braced_body_is_transferred_verbatim_in_javascript_and_rust() {
+    for (ext, language, kind, source, old, new) in [
+        (
+            "mjs",
+            "javascript",
+            "statement_block",
+            "function flush() {\n  if (active) { write(); /* gap */ end(); }\n}\n",
+            "if (active) { work; }",
+            "if (active && ready) { work; }",
+        ),
+        (
+            "rs",
+            "rust",
+            "block",
+            "fn flush() {\n    if active { write(); /* gap */ end(); }\n}\n",
+            "if active { work; }",
+            "if active && ready { work; }",
+        ),
+    ] {
+        let lesson =
+            in_flush(json!({"language":language,"before":old,"after":new,"carry":{"work":kind}}));
+        change(
+            &format!("example.{ext}"),
+            source,
+            &lesson,
+            &source.replace("active", "active && ready"),
+        );
+    }
+}
+
+fn record_then_emit() -> (String, String) {
+    let producer = teach(
+        "measure",
+        json!({
+            "language":"python",
+            "before":"row = fetch(key)",
+            "after":"row = fetch(key)\nsize = len(row)",
+            "vary":["row", "key"]
+        }),
+    );
+    let consumer = teach(
+        "emit",
+        json!({
+            "language":"python",
+            "before":"report()",
+            "after":"report(value, length)",
+            "inputs":{"value":"measure.row","length":"measure.size"}
+        }),
+    );
+    (producer, consumer)
+}
+
+#[test]
+fn follows_identifiers_across_steps_and_rechecks_the_producer() {
+    let (a, b) = record_then_emit();
+    let instructions = format!("{a}\n{b}\nApply measure in flush.\nApply emit in flush.");
+    for name in ["details", "snapshot", "live_data"] {
+        let before = format!("def flush(request):\n    {name} = fetch(request)\n    report()\n");
+        let after=format!("def flush(request):\n    {name} = fetch(request)\n    size = len({name})\n    report({name}, size)\n");
+        change("io.py", &before, &instructions, &after);
+        let graph = run("io.py", &before, &instructions).native_graph;
+        let edges = graph["edges"].as_array().unwrap();
+        let links: std::collections::BTreeSet<_> = edges
+            .iter()
+            .filter(|e| e["type"] == "uses_identifier")
+            .map(|e| e["tgt"].as_u64().unwrap())
+            .collect();
+        assert_eq!(links.len(), 4); // independent reads and rechecks for each name
+    }
+}
+
+#[test]
+fn input_must_exist_earlier_on_the_same_source_and_match_if_already_present() {
+    let (a, b) = record_then_emit();
+    let source = "def flush():\n    card = fetch(order)\n    report()\n";
+    let steps = format!("{a}\n{b}\nApply measure in flush.\nApply emit in flush.");
+    reject(
+        "a.py",
+        source,
+        &format!("{a}\n{b}\nApply emit in flush.\nApply measure in flush."),
+        "earlier binding",
+    );
+    reject(
+        "a.py",
+        source,
+        &steps.replace("measure.size", "measure.missing"),
+        "earlier binding",
+    );
+    reject(
+        "a.py",
+        source,
+        &steps.replace("Apply emit", "Apply measure in flush.\nApply emit"),
+        "earlier binding",
+    );
+    reject(
+        "a.py",
+        &source.replace("report()", "report(wrong, size)"),
+        &steps,
+        "conflicts",
+    );
+    let scoped =
+        format!("{a}\n{b}\nIn a.py\nApply measure in flush.\nIn b.py\nApply emit in flush.");
+    let result = propose(&Request {
+        instructions: scoped,
+        sources: ["a.py", "b.py"]
+            .into_iter()
+            .map(|p| Snapshot {
+                path: p.into(),
+                text: source.into(),
+            })
+            .collect(),
+    });
+    assert!(result.reason.unwrap().contains("earlier binding"));
+    assert!(result.patch.is_empty());
+}
+
+#[test]
+fn a_parameter_can_be_a_required_input_but_an_unrelated_signature_cannot() {
+    let invoke = teach(
+        "notify",
+        json!({"language":"javascript","before":"draw();",
+        "after":"draw(chosen);","inputs":{"chosen":"render.theme"}}),
+    );
+    let source = "function render() {\n  draw();\n}\n";
+    let use_lesson = format!("{invoke}\nApply notify in render.");
+    reject("ui.js", source, &use_lesson, "earlier binding");
+    change(
+        "ui.js",
+        source,
+        &format!("Add parameter theme to render.\n{use_lesson}"),
+        "function render(theme) {\n  draw(theme);\n}\n",
+    );
+}
+
+#[test]
+fn rejects_indented_siblings_even_if_tree_sitter_recovers_without_error() {
+    let cmd = in_flush(guard());
+    for source in [
+        "def flush():\n    log.send(a,a)\n        after()\n",
+        "def unrelated():\n    assert ok\n\n\n        unrelated()\n\ndef flush():\n    log.send(a,a)\n",
+        "def flush():\n    log.send(a,a)\n\tlog(a)\n"
+    ] {
+        reject("a.py",source,&cmd,"indentation");
+    }
+    let good = "\u{feff}def ignore(x): return x\n\ndef flush():\n    x = (1 +\n               2)\n # comment\n    before(); other()\n    log.send(a,a)\n";
+    change(
+        "a.py",
+        good,
+        &cmd,
+        &good.replace("log.send(a,a)", "if ready(a):\n        log.send(a, a)"),
+    );
+}
+
+#[test]
+fn offers_only_unique_identifier_choices_and_respects_an_explicit_count() {
+    let source = "def a():\n    log.send(x,x)\n\ndef b():\n    log.send(y,y)\n";
+    let original = format!("{}\nAdapt guard.", teach("guard", guard()));
+    let ambiguous = run("io.py", source, &original);
+    assert!(ambiguous
+        .reason
+        .unwrap()
+        .contains("Adapt guard where packet is x."));
+    let choices = ambiguous.native_graph["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|n| n["type"] == "BlockChoice")
+        .map(|n| n["attrs"]["instruction"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        choices,
+        [
+            "Adapt guard where packet is x.",
+            "Adapt guard where packet is y."
+        ]
+    );
+    let only_y = source.replace("log.send(y,y)", "if ready(y):\n        log.send(y, y)");
+    change(
+        "io.py",
+        source,
+        &original.replace("guard.", "guard where packet is y."),
+        &only_y,
+    );
+    change(
+        "io.py",
+        source,
+        &original.replace("guard.", "guard to 2 matches."),
+        &only_y.replace("log.send(x,x)", "if ready(x):\n        log.send(x, x)"),
+    );
+    for (suffix, why) in [
+        (" where packet is z.", "no matching"),
+        (" where panel is log.", "ambiguous"),
+        (" where send is x.", "varying"),
+        (" to 3 matches.", "expected 3"),
+        (" to 0 matches.", "match count"),
+    ] {
+        reject(
+            "io.py",
+            source,
+            &format!("{}{suffix}", original.trim_end_matches('.')),
+            why,
+        );
+    }
+}

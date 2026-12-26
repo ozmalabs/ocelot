@@ -1,0 +1,37 @@
+{
+  "lessons": {
+    "state": {
+      "language": "javascript",
+      "before": "window.ozmaCommandBar = Object.freeze(api);",
+      "after": "const unsavedLayouts = new Map();\nwindow.ozmaCommandBar = Object.freeze(api);",
+      "carry": {"api": "object"}
+    },
+    "forward": {
+      "language": "javascript",
+      "before": "const selector = layoutChoice(node, user);",
+      "after": "const selector = layoutChoice(node, user, preference);",
+      "vary": ["selector", "node", "user"]
+    },
+    "read": {
+      "language": "javascript",
+      "before": "try { field.value = localStorage.getItem(key) || \"native\"; } catch {}",
+      "after": "const layoutWarning = document.createElement(\"div\");\nlayoutWarning.setAttribute(\"role\", \"status\");\nlayoutWarning.className = \"oz-notice error\";\nlayoutWarning.textContent = \"Browser could not save this layout. A reload may lose it.\";\nif (preference !== undefined) {\n  field.value = preference;\n} else if (unsavedLayouts.has(key)) {\n  field.value = unsavedLayouts.get(key);\n  root.append(layoutWarning);\n} else {\n  try {\n    field.value = localStorage.getItem(key) || \"native\";\n  } catch {}\n}",
+      "vary": ["field", "key"]
+    },
+    "write": {
+      "language": "javascript",
+      "before": "try { localStorage.setItem(key, field.value); } catch {}",
+      "after": "try {\n  localStorage.setItem(key, field.value);\n  unsavedLayouts.delete(key);\n  layoutWarning.remove();\n} catch {\n  unsavedLayouts.set(key, field.value);\n  root.append(layoutWarning);\n}",
+      "vary": ["field", "key"],
+      "exclude": ["try { localStorage.setItem(key, ''); } catch {}"]
+    }
+  },
+  "steps": [
+    "In file declaring layoutChoice and present.",
+    "Add parameter preference to layoutChoice.",
+    "Adapt state.",
+    "Apply forward in present.",
+    "Apply read in layoutChoice.",
+    "Adapt write."
+  ]
+}

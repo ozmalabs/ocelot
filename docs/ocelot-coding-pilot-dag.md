@@ -1,0 +1,212 @@
+# From a ticket to a checked change
+
+Plan recorded on 26 December 2026, starting at `6a3b1ae9`.
+[Why measure this](ocelot-coding-research.md#the-next-useful-comparison) ·
+[Results and limits](ocelot-coding-pilot.md) ·
+[Replay](../evaluation/repository_coding/pilot/README.md)
+
+**Outcome.** The trial and development steps ran. The milestone remains
+open. Ocelot completed zero of ten requests unaided. Five supervised
+plans fixed 14 failing checks and preserved 23 existing passes.
+A developer time comparison remains unmeasured.
+
+**Decision.** Can I give Ocelot a well-specified maintenance request and
+a repository revision and get a patch worth reviewing? The proposed
+milestone is five accepted first proposals out of ten, zero regressions
+in the selected checks, and a net saving in developer time across all ten.
+No estimate of human time savings is possible without a timed human
+comparison. Leave that dimension open if no such observations exist.
+
+```mermaid
+flowchart TD
+  A[Pin sources, sampling rules and limits] --> B[Search a committed repository]
+  A --> C[Define the comparison and record format]
+  B --> D[Check against old cases and adversarial examples]
+  C --> D
+  D --> E[Freeze the candidate before selecting tasks]
+  E --> F[Select two tickets per repository and seal their contracts]
+  F --> G[Record all first attempts without solutions]
+  G --> H[Reveal hints in stages]
+  G --> I[Validate the parent and upstream controls]
+  H --> J[Score checks, scope and interventions]
+  I --> J
+  J --> K[Repair a shared failure mode on development data]
+  K --> L[Verify transfer, run regression checks and publish]
+```
+
+## A–D · Build the instrument
+
+The starting revision recorded a supervised editor and the limits of
+its evidence. Keep the existing
+editor operations unchanged through the pilot. Add opt-in repository
+discovery, with the host transporting Git blobs from a pinned revision
+and Rust interpreting the request and binding candidates. Show the
+reader why a location is relevant even if the editor needs clarification.
+A high search score alone must never justify an edit. Preserve the
+explicit file interface and existing review boundary. Do not execute
+repository programs during generation.
+
+Use only earlier development cases and invented fixtures before the freeze.
+Exercise collisions, irrelevant mentions, unsupported requests, stale
+scope, malformed sources, negative examples and a second application.
+Measure discovery separately from the ability to edit. Store the candidate
+revision and exact inputs before reading any target implementation.
+
+## E–F · Select once
+
+At planning time none of the five repositories had an open GitHub issue.
+Use **historical ticket reconstructions**. These can test transfer to
+previously unscored changes. They cannot establish blind performance on
+independently submitted future tickets. The operator author has worked
+in these repositories before.
+
+| Repository | Frozen upstream tip | Commits since the last window |
+| --- | --- | ---: |
+| ozmaos | `79a23f6c` | 0 |
+| ozma-sdk | `cf589cb9` | 1 |
+| ozma | `d224dc25` | 11 |
+| ozmastudio | `834a5dec` | 0 |
+| ozagia | `bf25ddf6` | 0 |
+
+Scan first parents newest first. Exclude merges and changes already
+scored in the earlier reports (including the 25 subjects). Prefer changes
+to one existing Python, JavaScript, Rust, workflow or requirements file
+with up to 100 changed lines and separate executable checks. Choose
+the first eligible change and then one in a different source file, to
+sample different tasks. If a repository runs short, widen to two existing
+files and 250 changed lines, then allow the same file. Record any further
+exception. Exclude unrelated bundles, forbidden or live operations,
+environment-only changes and tasks without a reproducible offline
+behavior contract. Keep an exclusion log. Never replace a case because
+a contestant fails. Classify familiarity after selection.
+
+Use commit messages, the parent and, when needed, the changed tests
+or public documentation to write the task. Record that exposure.
+Name the behavior, relevant public interface and negative requirement.
+Withhold internal locations, edit instructions and solutions from the
+first prompt. Seal the tasks, allowed files and check plan before scoring.
+Read the historical implementation only after recording first responses.
+
+## G–J · Compare under one contract
+
+* Use the exact Git parent for each contestant, one proposed patch, a
+  ten-minute ceiling per task and no execution of the changed project
+  before submission. No solution or test feedback on a first attempt.
+  Record calls and elapsed times separately from setup, review and tests.
+* Compare an overlap script with the frozen editor, Ocelot with discovery,
+  and a direct coding pass by the current Codex session. The latter shares
+  the task author's context and is a feasibility control. It cannot
+  establish an independent head-to-head result. Keep its patches in
+  disposable snapshots and retain hashes and reproducible evidence.
+* Also give the script and editor the same bounded shortlist containing
+  the target. Count retrieval separately. Preserve clarifications and
+  wrong proposals. Then disclose the component, declaration, a concrete
+  example and finally supported explicit instructions, cumulatively.
+  Mark any impossible step and record what additional help was needed.
+  No changing the operator library or dropping a failed task.
+* Run the same pinned offline checks on parent, proposal and historical
+  change. A pass needs a failing check fixed, existing behavior preserved,
+  the requested effect and review constraints satisfied, and no unrelated
+  edits. Distinguish an invalid control or setup failure from a failed
+  assertion. Revert each separable edit where feasible and report which
+  observations distinguish it. Count an empty patch as unresolved.
+* Report all ten outcomes, rank of the relevant file, exact interventions,
+  runtime, retained state and limitations. No cross-ticket memory or
+  automated writes. No extrapolating from ten cases to a reliability rate.
+
+## K–L · Use the failures
+
+Choose a recurring missing capability, implement it in the Rust graph,
+and rerun the affected tasks as **development** evidence. Reserve
+additional examples or checks to challenge the improvement. Keep the
+frozen results, including misses. Run the bounded coding suite and a
+clean replay, update the guide and handoff, commit, merge and verify
+the remote. The autonomous worker rollout is a separate decision.
+
+## Development and transfer protocol
+
+The ten initial responses are sealed at `09c563c6`. Their controls and
+the guidance ladder are at `b4596632`. All ten initial Ocelot requests
+needed clarification. Five partial instructions produced edits, none of
+which fixed a failing check. A recurring gap was the inability to express
+a sequence of statements while preserving existing code inside it.
+
+The [first five plans](../evaluation/repository_coding/pilot/plans)
+were written after seeing the solutions. They exercise that gap on two
+SDK changes, two Ozagia changes and one Studio change. I chose these
+cases for their fit to the new operations. All five passed the selected
+checks during development. The other five cases remain open. The plans
+supply implementation logic, so their results cannot count towards the
+five first proposals in the decision above. Initial trials included
+explicit file scopes for Studio and Ozagia. A duplicate `exercise`
+required disambiguation. The runner activity change first matched two
+list appends and needed the receiver narrowed to `rows`.
+
+Before collecting further evidence, freeze the editor and the plans
+together. Keep the following measures separate.
+
+1. Replay the same ten ticket-only requests. For the five with plans,
+   also run the exact instructions on the whole eligible parent. Check
+   application to the expected path, a second run, the original tests
+   and unchanged file hashes for the other inputs. Count instructor
+   bytes, lessons and steps alongside the results.
+2. Withdraw one editing step at a time, including a lesson definition
+   only when its last use is removed. Keep the source selector. Record
+   refusal, test failure, setup failure and unchanged tests separately.
+   Add separate follow-up checks for unobserved effects.
+3. Challenge all five unchanged plans on variants of their actual parents
+   with operand names changed and the original checks intact. Also try
+   a conflicting declaration and a missing required statement. Count a
+   partial proposal as a failure on those negative cases. This measures
+   transfer across source variations within five known tasks.
+4. Separately look for real changes in additional revisions where two
+   demonstration pairs can teach a third edit. Keep pilot and earlier
+   scored changes out. Record the selection and every outcome, including
+   the case where no suitable historical example exists. Do not use the
+   third edit to choose the demonstration or tune a first proposal.
+
+### Frozen transfer sample
+
+At `36b05faf`, a block rule can infer renamed identifiers from two
+worked examples. Can it produce an edit at a third real site? Freeze
+that build before screening any groups. These are **edits to existing
+statements**, a deliberately narrower question than ticket completion.
+
+* Scan the five pinned first-parent histories in full, newest first,
+  excluding merges, roots and previously evaluated commits. Use modified
+  Python, JavaScript and Rust files, including tests. Exclude generated,
+  dependency and vendored paths, non-text inputs, files over 4 MiB
+  and large changes over 5,000 changed lines in these formats.
+* Within each revision, group zero-context Git hunks by language and the
+  removed lines after masking identifier-shaped words and normalising
+  whitespace. Use 1–16 nonempty removed lines with a single leading
+  indentation level after dedenting the first line. Pick the first
+  three distinct old snippets in Git order per group. Give only the first
+  two replacements to Rust. Require it to infer one rule and reproduce both
+  examples exactly as isolated snippets. Do not inspect the third replacement
+  to admit a rule. Preserve screening counts, including rejected groups.
+* Take the first five admitted groups per repository, at most one per
+  commit. Report exhaustion. Record all proposals before scoring. Try the
+  third snippet and its original full file separately with `Adapt` and
+  no position, count, file search or further teaching. A correct result
+  reproduces the third replacement exactly. For a whole file require all
+  bytes outside that one hunk to stay unchanged. Record withheld edits to
+  other sites separately. This tests transfer to another edit in the same
+  change. It supplies relevant examples and measures no runtime behavior.
+
+## Execution record
+
+| Steps | Checkpoint | Observed outcome |
+| --- | --- | --- |
+| A–E | `24a0de21`, `9da74ba9` | Froze search and the original operations after reproducing ten of eleven earlier changes from full eligible parents |
+| F–G | `6fb266a7`, `09c563c6` | Sealed the ten contracts and initial responses before examining upstream implementations |
+| H–J | `b4596632` | Ran parent, direct and historical checks, the guidance ladder, 57 hunk withdrawals and two supplemental probes |
+| K | `ad598a26` through `37809fca` | Added statement examples, scoped file selection, signatures and carried bodies |
+| K | `9722dae7`, `36b05faf`, `3d2f30e7` | Preserved two failures on renamed variants, fixed the declared dependencies and distinguished a missing continuity check |
+| L | `1e3e8d73`, `f852f638` | Scored eight real third sites, all exact in isolation and zero exact in the whole file |
+| L | `cf41eed6`, `cae8b245` | Added explicit binding choices and an indentation check. Seven assisted file edits were exact. The other parent was invalid Python |
+| L | [Clean replay](../evaluation/reports/ocelot_coding_replay_20261226.json) | Repeated the original file cases, tickets, assisted transfers, five plans and five renamed variants. All selected candidate checks passed |
+
+The [handoff](ocelot-review-continuation-prompt.md) records integration
+checks and the remaining questions. Keep the first response, the assisted
+result and the historical control as separate observations.

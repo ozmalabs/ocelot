@@ -1,0 +1,251 @@
+use ocelot_code::{
+    discovery::{discover, Discovery, Search},
+    Snapshot,
+};
+
+const GOAL: &str = "Report duration as seconds alongside name in snapshot.";
+const DATA: &str = "def snapshot(name, duration):\n    return {'name': name}\n";
+
+fn trial(ticket: &str, instructions: Option<&str>, files: &[(&str, &str)]) -> Discovery {
+    discover(Search {
+        ticket: ticket.to_owned(),
+        instructions: instructions.map(str::to_owned),
+        sources: files
+            .iter()
+            .map(|(path, text)| Snapshot {
+                path: path.to_string(),
+                text: text.to_string(),
+            })
+            .collect(),
+    })
+    .unwrap()
+}
+
+fn blocked(d: Discovery, reason: &str) {
+    let p = d.proposal;
+    assert_eq!(p.status, "needs_clarification");
+    assert!(
+        p.reason.as_ref().unwrap().contains(reason),
+        "{:?}",
+        p.reason
+    );
+    assert!(p.patch.is_empty() && p.revisions.is_empty());
+    assert!(p.native_graph["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|n| n["type"] != "CodeProposal"));
+}
+
+#[test]
+fn binding_checks_the_whole_corpus_independently_of_the_search_limit() {
+    let names: Vec<_> = (0..20)
+        .map(|i| format!("duration/snapshot/name{i}.py"))
+        .collect();
+    let mut files: Vec<_> = names
+        .iter()
+        .map(|n| {
+            (
+                n.as_str(),
+                "# Report duration as seconds alongside name in snapshot.\n",
+            )
+        })
+        .collect();
+    files.push(("app.py", DATA));
+    let d = trial(GOAL, None, &files);
+    assert_eq!(d.files, 21);
+    assert_eq!(d.leads.len(), 10);
+    assert!(d.leads.iter().all(|lead| lead.path != "app.py"));
+    assert_eq!(d.proposal.status, "proposed");
+    let rev = &d.proposal.revisions[0];
+    assert_eq!(rev.path, "app.py");
+    let text = rev.updated.as_ref().unwrap();
+    assert!(text.contains("'seconds': duration"));
+    files.reverse();
+    let again = trial(GOAL, None, &files);
+    assert_eq!(again.corpus_sha256, d.corpus_sha256);
+    assert_eq!(again.proposal.native_graph, d.proposal.native_graph);
+    files[0].1 = text;
+    let checked = trial(GOAL, None, &files);
+    assert_eq!(checked.proposal.status, "already_satisfied");
+    assert_ne!(checked.corpus_sha256, d.corpus_sha256);
+    files.push(("z.py", DATA));
+    blocked(trial(GOAL, None, &files), "ambiguous source");
+}
+
+#[test]
+fn a_named_operand_can_distinguish_a_test_double_but_difficulty_cannot() {
+    let double = "def snapshot(name):\n    return {'name': name}\n";
+    let files = [("live.py", DATA), ("test.py", double)];
+    let d = trial(GOAL, None, &files);
+    assert_eq!(d.proposal.revisions[0].path, "live.py");
+    let other = "def snapshot(duration):\n    return {'name': 1, **extras}\n";
+    let both = [("live.py", DATA), ("test.py", other)];
+    blocked(trial(GOAL, None, &both), "ambiguous");
+    let named = trial(
+        GOAL,
+        Some("In live.py\nExpose duration as seconds after name in snapshot."),
+        &both,
+    );
+    assert_eq!(named.proposal.status, "proposed");
+    blocked(
+        trial("In stale.py\nInstall pywidget only on Linux.", None, &both),
+        "no supplied source",
+    );
+}
+
+#[test]
+fn unknown_clauses_and_unprovable_competitors_block_the_whole_plan() {
+    let mut files = [("a.py", DATA), ("b.py", "def stale(")];
+    assert_eq!(trial(GOAL, None, &files).proposal.status, "proposed");
+    for ticket in [
+        format!("{GOAL}\nRemove slow calls too."),
+        format!("{GOAL} Leave all names alone."),
+    ] {
+        blocked(trial(&ticket, None, &files), "supported change");
+    }
+    files[1].1 = "def snapshot(duration,";
+    blocked(trial(GOAL, None, &files), "syntax error");
+    blocked(
+        trial("Watch supplied files on push.", None, &files),
+        "name each input",
+    );
+    blocked(
+        trial(
+            "In b.py\nRun supplied tests alongside tests/peer.py in CI.",
+            None,
+            &files,
+        ),
+        "name each input",
+    );
+}
+
+#[test]
+fn discovery_can_compose_demonstrations_and_select_different_languages() {
+    let input = "Teach fee from `gross(item)` to `net(item)` varying item.\nApply fee in bill.\nApply fee in invoice.";
+    let files = [
+        ("a.js", "function invoice(order) { return gross(order); }"),
+        ("b.py", "def bill(user):\r\n    return gross(user)\r\n"),
+        ("other.py", "# placeholder\n"),
+    ];
+    let d = trial("Quote both customers at the net rate.", Some(input), &files);
+    assert_eq!(d.proposal.status, "proposed", "{:?}", d.proposal.reason);
+    assert_eq!(d.proposal.revisions.len(), 2);
+    assert_eq!(
+        d.proposal.revisions[1].updated.as_deref(),
+        Some("def bill(user):\r\n    return net(user)\r\n")
+    );
+    assert!(d.proposal.patch.contains("net(order)"));
+    assert!(!d.proposal.native_graph.to_string().contains("placeholder"));
+}
+
+#[test]
+fn unrelated_prose_returns_ranked_leads_and_no_authority() {
+    let files = [
+        ("b.py", "# unrelated\n"),
+        ("a.py", "# Budget\ndef recalcTotals(): pass\n"),
+    ];
+    let d = trial("Investigate recalc_totals and budget drift.", None, &files);
+    assert_eq!(d.leads[0].line, Some(2));
+    assert_eq!(d.leads[0].path, "a.py");
+    assert_eq!(d.leads[0].terms, ["budget", "recalc", "totals"]);
+    blocked(d, "before/after");
+    let d = trial("It is the.", None, &files);
+    assert!(d.leads.is_empty());
+    blocked(d, "supported change");
+}
+
+#[test]
+fn validates_the_corpus_before_selecting_any_subset() {
+    for path in ["../unsafe.py", "a.py", "unknown.txt", ".git/a.py"] {
+        let sources = ["a.py", path]
+            .iter()
+            .map(|s| Snapshot {
+                path: s.to_string(),
+                text: DATA.into(),
+            })
+            .collect();
+        assert!(discover(Search {
+            ticket: GOAL.into(),
+            instructions: None,
+            sources
+        })
+        .is_err());
+    }
+}
+
+#[test]
+fn grouped_declarations_select_one_source_without_relying_on_editability() {
+    let text = format!("{DATA}\ndef persist():\n    pass\n");
+    let wrong = "def persist():\n    pass\n\ndef snapshot():\n    pass\n";
+    let cmd = format!("In file declaring snapshot and persist.\n{GOAL}");
+    let result = trial(
+        &cmd,
+        None,
+        &[
+            ("impl.py", &text),
+            ("fixture.py", DATA),
+            ("calls.py", "def persist():\n    snapshot()\n"),
+        ],
+    );
+    assert_eq!(
+        result.proposal.status, "proposed",
+        "{:?}",
+        result.proposal.reason
+    );
+    let rev = &result.proposal.revisions[0];
+    assert_eq!(rev.path, "impl.py");
+    assert_eq!(
+        trial(
+            &cmd,
+            None,
+            &[
+                ("impl.py", rev.updated.as_deref().unwrap()),
+                ("fixture.py", DATA)
+            ]
+        )
+        .proposal
+        .status,
+        "already_satisfied"
+    );
+    blocked(
+        trial(&cmd, None, &[("a.py", &text), ("b.py", wrong)]),
+        "ambiguous source",
+    );
+    blocked(
+        trial(
+            &cmd,
+            None,
+            &[("a.py", DATA), ("b.py", "def persist(): pass\n")],
+        ),
+        "no source",
+    );
+    blocked(
+        trial(
+            &cmd.replace("and persist", "and snapshot"),
+            None,
+            &[("a.py", &text)],
+        ),
+        "duplicate",
+    );
+}
+
+#[test]
+fn final_recheck_detects_new_contexts_emerging_across_scopes() {
+    let text = format!("{DATA}\ndef persist():\n    pass\n");
+    let command = concat!(
+        "In file declaring snapshot and persist.\n",
+        "Expose duration as seconds after name in snapshot.\n",
+        "In b.py\n",
+        "Teach companion block \u{60}{\"language\":\"python\",\"before\":\"seed()\",\"after\":\"def persist():\\n    pass\"}\u{60}.\n",
+        "Adapt companion."
+    );
+    blocked(
+        trial(
+            "report missing metrics",
+            Some(command),
+            &[("a.py", &text), ("b.py", &format!("{DATA}\nseed()\n"))],
+        ),
+        "ambiguous source",
+    );
+}

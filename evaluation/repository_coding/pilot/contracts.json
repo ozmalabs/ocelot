@@ -1,0 +1,277 @@
+{
+  "schema": "ocelot.ticket_contracts.v1",
+  "editor": "9da74ba9e7551941a6b39ee778629acd24cb50a3",
+  "ceiling_seconds": 600,
+  "scope": "Historical reconstructions. The author used messages, documentation and test changes, including acceptance details, to specify the tickets. No upstream implementation diff for these changes was opened before submission. The SDK preference suite was used as a dependency in the earlier CI exercise. The direct author shares this context. Ocelot and the overlap script receive only the ticket and eligible parent sources. Direct control may read the parent tree including other formats.",
+  "screen": {
+    "ozmaos": {
+      "tip": "79a23f6cc4f7800079b5ab4be22eba131f2309a5",
+      "screened": 100,
+      "counts": {
+        "earlier_evaluation": 5,
+        "other_files_or_new_production": 65,
+        "merge_or_root": 2,
+        "tier_2": 13,
+        "size": 13,
+        "tier_1": 2
+      },
+      "selected": [
+        16,
+        33
+      ],
+      "notes": "Both first-tier changes modify the same catalog file. Prefer a disjoint source. At tier two, index 30 requires a live QEMU mount with a trusted kernel, runtime and BusyBox. Index 33 has a local offline document test."
+    },
+    "ozma-sdk": {
+      "tip": "cf589cb940175af46301443716ea4b60df357d7c",
+      "screened": 100,
+      "counts": {
+        "tier_1": 7,
+        "earlier_evaluation": 8,
+        "no_separate_check_or_change": 25,
+        "other_files_or_new_production": 47,
+        "merge_or_root": 11,
+        "tier_2": 1,
+        "size": 1
+      },
+      "selected": [
+        0,
+        7
+      ]
+    },
+    "ozma": {
+      "tip": "d224dc25b242834d825f75dab96e9471c170145e",
+      "screened": 100,
+      "counts": {
+        "other_files_or_new_production": 59,
+        "no_separate_check_or_change": 14,
+        "tier_1": 5,
+        "earlier_evaluation": 14,
+        "merge_or_root": 2,
+        "size": 6
+      },
+      "selected": [
+        24,
+        90
+      ],
+      "notes": "Index 7 adds the shell runner implementing the workflow. Its location under tests caused a mechanical match. It is a new implementation file and supplies no separate assertion."
+    },
+    "ozmastudio": {
+      "tip": "834a5dec65bb94c05a197bf9c1f703c9d37eac40",
+      "screened": 54,
+      "counts": {
+        "earlier_evaluation": 4,
+        "other_files_or_new_production": 31,
+        "tier_1": 1,
+        "merge_or_root": 2,
+        "no_separate_check_or_change": 16
+      },
+      "selected": [
+        5,
+        4
+      ],
+      "notes": "Only one qualifying change in all 54 first parents. Allow a companion HTML file and overlap with the first source for the newest otherwise eligible change, index 4. The later parent contains the earlier change. Submit the earlier response before opening the later parent."
+    },
+    "ozagia": {
+      "tip": "bf25ddf64aea08094f6cefee16b8e56e2c7d5b53",
+      "screened": 100,
+      "counts": {
+        "earlier_evaluation": 4,
+        "tier_1": 5,
+        "tier_2": 4,
+        "other_files_or_new_production": 32,
+        "no_separate_check_or_change": 16,
+        "merge_or_root": 28,
+        "binary": 11
+      },
+      "selected": [
+        3,
+        40
+      ],
+      "notes": "Index 4 shares the first source. Index 40 is the next disjoint tier-one change."
+    }
+  },
+  "cases": [
+    {
+      "id": "guest-budget",
+      "repo": "ozmaos",
+      "index": 16,
+      "subject": "Admit concurrent AppImage guests with per-installation exclusion and independent receipt recovery",
+      "commit": "c36b0018c9b3c48411a87901a3e6cd31304accd2",
+      "parent": "6f355e10b06a99faa74ee6491b54301fc62a0def",
+      "tier": 1,
+      "paths": [
+        "scripts/appimage_catalog.py"
+      ],
+      "lines": 98,
+      "tests": [
+        "scripts/test_appimage_catalog.py"
+      ],
+      "ticket": "Allow one to four concurrent AppImage guests per catalog. Default to one and preserve any existing reservation on upgrade. Provide budget and set-budget with an epoch, refuse stale or busy updates, report holders and count 512 MiB and 1000 CPU milliseconds per guest. Reserve once per installation. Recover each receipt independently, even after a bad one. Prevent conflicting writes to a running owner's documents and defer compaction while peers are held.",
+      "checks": "Five new offline catalog tests, existing selection and receipt tests. Exclude live guest launches."
+    },
+    {
+      "id": "document-deltas",
+      "repo": "ozmaos",
+      "index": 33,
+      "subject": "Store AppImage document changes as verified OzmaFS deltas with bounded reconstruction",
+      "commit": "70393ad54e8b8a0544053720f58bbaa19d4da6f9",
+      "parent": "cef406dde3ae4d8006c3db878a8b5ad4d05ff4da",
+      "tier": 2,
+      "paths": [
+        "core/ozmad/examples/appimage-guest.rs"
+      ],
+      "lines": 106,
+      "tests": [
+        "scripts/test_appimage_catalog.py"
+      ],
+      "ticket": "Compact the AppImage document history without changing document reads, restore, idempotent publication or reported sizes and digests. Keep a full snapshot every 16 revisions starting at 1. On other revisions use a smaller prefix/suffix delta against the preceding published snapshot when possible. Include a 48-byte header with lengths and a digest of reconstructed bytes. Preserve existing full snapshots, verify reconstructed contents and bound replay to 15 deltas.",
+      "checks": "New checkpoint, history and restore test plus the existing history cursor check. Use the local document bridge only."
+    },
+    {
+      "id": "mixed-layouts",
+      "repo": "ozma-sdk",
+      "index": 0,
+      "subject": "Allow stream and paged copy-on-write layouts in the same OzmaPack generation",
+      "commit": "cf589cb940175af46301443716ea4b60df357d7c",
+      "parent": "36e4bd0e80e4b9245e958d45482196eac08a3f0d",
+      "tier": 1,
+      "paths": [
+        "python/ozma_sdk/ozmapack.py"
+      ],
+      "lines": 29,
+      "tests": [
+        "conformance/suites/python/test_ozmapack_layouts.py"
+      ],
+      "ticket": "Support mixed OzmaPack resource layouts in a single Python workspace. Keep stream as the default with unchanged identifiers. Accept layout='paged' for plain writes only, grouping up to sixteen 4 KiB leaves in a 64 KiB region. Preserve empty files, short reads, patches, clones, reopening, ranges and rollback. Reject unknown layouts and incompatible codecs, framed or reflink writes.",
+      "checks": "New layout suite and the existing core Python OzmaPack suite."
+    },
+    {
+      "id": "layout-fallback",
+      "repo": "ozma-sdk",
+      "index": 7,
+      "subject": "Keep unsaved layout choices across program switches and warn on storage failure",
+      "commit": "0a150e45bfaa6e22143c3b9c777c8b6b2311fba2",
+      "parent": "63b11cc1868fd93121d37c090339a16f3fbde5b2",
+      "tier": 1,
+      "paths": [
+        "python/ozma_sdk/delivery_assets/command_bar.js"
+      ],
+      "lines": 38,
+      "tests": [
+        "conformance/suites/python/test_layout_preference.py"
+      ],
+      "ticket": "Remember an unsaved browser command-bar layout when storage fails, across program switches on this page for the same principal. Warn visibly and avoid repeating failed reads. Keep other principals and explicit host preferences independent. After a successful save clear the fallback and warning so a later mount sees changes made elsewhere.",
+      "checks": "New browser preference test including re-mount and recovery, plus a normal successful selection control."
+    },
+    {
+      "id": "edition-picker",
+      "repo": "ozma",
+      "index": 24,
+      "subject": "Require explicit desktop edition choices and discard obsolete lookup replies",
+      "commit": "3569955ffaa3ee5d348d2d54bdcf102b55ed0ae7",
+      "parent": "359271de8a3fcf1196f90b75c693d468e5616ac2",
+      "tier": 1,
+      "paths": [
+        "ozma-media-desktop/ozma_media_desktop/app.py"
+      ],
+      "lines": 100,
+      "tests": [
+        "ozma-media-desktop/tests/test_picker_recovery.py"
+      ],
+      "ticket": "Require an explicit desktop edition choice when a search returns multiple matches. Put distinguishing edition and source details before long duplicate titles. Show the full editable ID, clear a conflicting highlight on edits and respect manual choices. Enter can use a single unambiguous match. Ignore obsolete lookup replies, block Play after a failed lookup until retry, and preserve Stop and unrelated errors.",
+      "checks": "New display-free Tcl recovery checks and existing picker or GUI checks."
+    },
+    {
+      "id": "discovery-pages",
+      "repo": "ozma",
+      "index": 90,
+      "subject": "Qualify paginated Jellyfin discovery across catalog changes and restarts",
+      "commit": "647b31d8ecd58d07cbda0f873ad0d88f22166902",
+      "parent": "e3e2c68f5f87234f075be61bc07a9073be16ca5d",
+      "tier": 1,
+      "paths": [
+        "ozma-media-parity/scripts/provider_sync_fixture.py"
+      ],
+      "lines": 81,
+      "tests": [
+        "ozma-media-parity/tests/provider_sync/discovery.rs",
+        "ozma-media-parity/tests/provider_sync/source_peer.rs"
+      ],
+      "ticket": "Extend the disposable Python provider sync fixture so paginated Jellyfin discovery can be compared with Rust. Seed five fresh movies per viewer and a stale row. Preserve independent cursors through restarts, check page limits and end-of-scan reset, and ignore stale cursors after a generation change. Support the scripted 13 calls and compare persisted offers, grant state and positions. Keep the existing single-movie path working.",
+      "checks": "Rust provider sync page and restart test and at least one existing single-movie or progress test on loopback fixtures."
+    },
+    {
+      "id": "restore-landmarks",
+      "repo": "ozmastudio",
+      "index": 5,
+      "subject": "Ask before omitting mismatched landmarks from a workspace restore",
+      "commit": "8652db26bd9452c1a1e45843fb1191deb78508d1",
+      "parent": "dc59bee4e279eb02f6d964acd756289da63ee88b",
+      "tier": 1,
+      "paths": [
+        "graph/studio/studio.mjs"
+      ],
+      "lines": 17,
+      "tests": [
+        "graph/tests/browser.mjs"
+      ],
+      "ticket": "When a Studio workspace import would drop saved landmarks because the graph binding differs, ask for confirmation with the skipped and total counts and the next-export consequence. Cancellation must keep the current workspace and explain how to retry with the original graph. On acceptance restore only matches and indicate partial success. A later exact restore must clear the warning.",
+      "checks": "Changed Studio browser script, including cancellation, partial and exact restore, and the original script as control."
+    },
+    {
+      "id": "traversal-summary",
+      "repo": "ozmastudio",
+      "index": 4,
+      "subject": "Show traversal gaps and distinguish filtered records from list omissions",
+      "commit": "21a47bdf76cb3ebdb532eb8ab66a94165c550090",
+      "parent": "8652db26bd9452c1a1e45843fb1191deb78508d1",
+      "paths": [
+        "graph/studio/studio.mjs",
+        "graph/studio/index.html"
+      ],
+      "tests": [
+        "graph/tests/traversal_browser.py"
+      ],
+      "lines": 41,
+      "tier": 3,
+      "ticket": "In Studio show partial traversal and counts of supplied visits and missing predecessors both in the record list and inspector. Preserve focus on keyboard selection and clear traversal details on reset. Show how many records are hidden by the 100-row limit separately from those filtered by search. Keep existing navigation and display isolation.",
+      "checks": "Updated and prior traversal browser checks including the large graph and search example."
+    },
+    {
+      "id": "interrupted-verification",
+      "repo": "ozagia",
+      "index": 3,
+      "subject": "Distinguish interrupted verification from active work and retain blocker evidence",
+      "commit": "cea510cbebf00137e25a674945a090dcd32ec318",
+      "parent": "2c58ec0d8f49e7a6d35fb04ffd1c82f98f2352b1",
+      "tier": 1,
+      "paths": [
+        "src/ozagia/harness/runner_activity.py"
+      ],
+      "lines": 44,
+      "tests": [
+        "tests/test_console.py"
+      ],
+      "ticket": "Make the read-only runner activity report distinguish a claimed verifier, a started one, an expired attempt with unknown result and a receipt awaiting reconciliation. Mark prior revisions and mismatched candidates. Pause and resume must not accept a receipt. In a bounded list keep an interrupted blocker alongside an active attempt and the latest result, without altering the journal or job files.",
+      "checks": "New parked-report tests and existing runner activity tests in the console suite."
+    },
+    {
+      "id": "projection-metrics",
+      "repo": "ozagia",
+      "index": 40,
+      "subject": "Measure journal projection time, sequence continuity and worker state throughout endurance runs",
+      "commit": "a94d40fd59f96fa9ee5d86263498a2412cb966a0",
+      "parent": "15d0c7eaab11fffeef7fc52cc3f9aaa920d9cef6",
+      "tier": 1,
+      "paths": [
+        "scripts/qualify_studio_fleet.py"
+      ],
+      "lines": 14,
+      "tests": [
+        "tests/test_studio_endurance.py"
+      ],
+      "ticket": "Measure Studio fleet endurance on disposable workers. Report elapsed seconds, project count, platform RSS unit, running workers and per-round event projection seconds separately from current worker projection time. Check sequence continuity through clipping. Keep existing synthetic markers, successful shutdown, cleanup and worker-name privacy.",
+      "checks": "New eight-worker, one-second endurance check plus existing synthetic fleet observations and cleanup."
+    }
+  ]
+}

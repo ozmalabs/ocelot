@@ -1,0 +1,1121 @@
+{
+  "schema": "ocelot.coding_development.v1",
+  "editor": "37809fca5ad35c1122efdad966a5e56571a2f8db",
+  "scope": "Development after exposure to all solutions. Renaming tests the same plans on variations of the same tasks. Withdrawal of one step measures sensitivity.",
+  "driver_sha256": "18a39f7e5325da7b0ba5c751802e7b1f40c6aa59205e691ec186d5b19b00cd77",
+  "engine_sha256": "4e640dc7631e33f8ea48c602ec59abe907ba9dcc92fd7ab614dcb16f53811b8b",
+  "contract_sha256": "caa95190f4b7b73ca06b4bf511c90afcf39eaf9b477c0ff6e69b067c8bdaed21",
+  "checks_sha256": "08ff7e236a6f2d1060f48288e292b01b812645d39c2346fd93336930ebd9e700",
+  "cases": [
+    {
+      "id": "guest-budget",
+      "parent": "6f355e10b06a99faa74ee6491b54301fc62a0def",
+      "ticket_only": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "elapsed_ms": 299.77,
+        "corpus_sha256": "8df34877d3102caff9f663138941bee366ceeeb6904d94c1edc85dc04d7431f3",
+        "changed": [],
+        "patch_sha256": null
+      }
+    },
+    {
+      "id": "document-deltas",
+      "parent": "cef406dde3ae4d8006c3db878a8b5ad4d05ff4da",
+      "ticket_only": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "elapsed_ms": 351.21,
+        "corpus_sha256": "20966a76afe17f72506c48c7bb5a19d3e0deb2c08b3ad351c2172b11fc35a1d4",
+        "changed": [],
+        "patch_sha256": null
+      }
+    },
+    {
+      "id": "mixed-layouts",
+      "parent": "36e4bd0e80e4b9245e958d45482196eac08a3f0d",
+      "ticket_only": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "elapsed_ms": 259.83,
+        "corpus_sha256": "05a96f41541965c4a79c7d73440cd6bbe42170c18e4fdfb0eb4bffa13ec561d5",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "plan_sha256": "e371367536a9c54251bb9df47fd21aa0f72f2c989f140f61b3c60c1bac479257",
+      "instruction_bytes": 1285,
+      "lessons": 3,
+      "editing_steps": 5,
+      "conflict": {
+        "status": "needs_clarification",
+        "reason": "ambiguous source: collision/python/ozma_sdk/ozmapack.py, python/ozma_sdk/ozmapack.py. Specify In <path>",
+        "elapsed_ms": 237.77,
+        "corpus_sha256": "7cbe519990efc04e1e49f4200a64580da7c09db4d2a3b7af7986825507745e80",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "drift": {
+        "status": "needs_clarification",
+        "reason": "python/ozma_sdk/ozmapack.py: no matching statement sequence for group",
+        "elapsed_ms": 335.48,
+        "corpus_sha256": "d78cee36e644f65575644f428090095266af3d29e4b2b732d457770be95c06e3",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "supervised": {
+        "status": "proposed",
+        "reason": null,
+        "elapsed_ms": 442.15,
+        "corpus_sha256": "05a96f41541965c4a79c7d73440cd6bbe42170c18e4fdfb0eb4bffa13ec561d5",
+        "changed": [
+          "python/ozma_sdk/ozmapack.py"
+        ],
+        "patch_sha256": "134c000bc8de549155e5f4842cab3197745c732304808ed91ec8d90d08a7c9b9",
+        "repeated": "already_satisfied",
+        "patch": "--- a/python/ozma_sdk/ozmapack.py\n+++ b/python/ozma_sdk/ozmapack.py\n@@ -769,7 +769,7 @@\n             self.pack.db.execute('INSERT INTO blocks VALUES(?,?)', (key, stored))\n         return key, n\n \n-    def _tree(self, source, physical=None):\n+    def _tree(self, source, physical=None, *, paged=False):\n         levels = [[]]\n \n         def add(level, pair):\n@@ -793,7 +793,11 @@\n                 if not extra:\n                     break\n                 data += extra\n-            add(0, self._store(data, physical=physical))\n+            if paged:\n+                leaves = [self._store(data[i:i + 4096]) for i in range(0, len(data), 4096)]\n+                add(1, self._store(None, leaves))\n+            else:\n+                add(0, self._store(data, physical=physical))\n             if physical is not None:\n                 physical += len(data)\n         if not any(levels):\n@@ -836,9 +840,14 @@\n         return self._stage(key, rep, revision)\n \n     def put(\n-        self, key, source, *, rep='native', kind='bytes', metadata=None, codec=None, keys=None, reflink=False\n+        self, key, source, *, rep='native', kind='bytes', metadata=None, codec=None, keys=None, reflink=False,\n+        layout='stream'\n     ):\n         self._active()\n+        _require(layout in ('stream', 'paged'), 'unknown layout')\n+        if layout == 'paged':\n+            _require(not reflink and codec is None and kind != 'org.ozma.frame/1',\n+                     'paged layout requires plain bytes')\n         if reflink:\n             _require(\n                 self.pack.volume and codec is None, 'physical sharing requires an untransformed local volume'\n@@ -865,7 +874,8 @@\n                     'required_key': codec.key_id if isinstance(codec, Codec) else None,\n                 }\n                 return self.put(key, output, rep=rep, kind='org.ozma.frame/1', metadata=meta)\n-        return self._revision(key, rep, kind, _json({} if metadata is None else metadata), self._tree(source))\n+        return self._revision(key, rep, kind, _json({} if metadata is None else metadata),\n+                                self._tree(source, paged=layout == 'paged'))\n \n     def ocelot(self, key, source, *, seed=True, rep='native', metadata=None):\n         from .ocelot_data import Seed, Graph\n",
+        "observation": "measured",
+        "checks": {
+          "suite_sha256": "d2d75ea2fc9c3d0ee7f35f5ed1758686bfe535f81188d2ac778b32501104cc86",
+          "sources": {
+            "python/ozma_sdk/ozmapack.py": "376dc3916d1849d2d92134c9dc9687d30ee89cdc9f1d108a395c8b093350cc6d"
+          },
+          "passed": [
+            "conformance.suites.python.test_ozmapack.test_aperture_and_cow",
+            "conformance.suites.python.test_ozmapack.test_crash",
+            "conformance.suites.python.test_ozmapack.test_delta_roundtrip",
+            "conformance.suites.python.test_ozmapack.test_persisted_aperture",
+            "conformance.suites.python.test_ozmapack.test_relation_revision",
+            "conformance.suites.python.test_ozmapack.test_stale_abort_and_damage",
+            "conformance.suites.python.test_ozmapack.test_vector_and_snapshot",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_incompatible_requests_are_not_silently_changed",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf"
+          ],
+          "failed": [],
+          "commands": 1,
+          "elapsed_seconds": 0.35
+        },
+        "comparison": {
+          "status": "improved",
+          "fixed": [
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_incompatible_requests_are_not_silently_changed",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf"
+          ],
+          "preserved": 7,
+          "regressed": [],
+          "still_failing": []
+        }
+      },
+      "renamed": {
+        "status": "proposed",
+        "reason": null,
+        "elapsed_ms": 524.99,
+        "corpus_sha256": "67d2011ab82ec12b8b5b09f99efe9764d3aa9a4ab98a02dfa812191e07b9e992",
+        "changed": [
+          "python/ozma_sdk/ozmapack.py"
+        ],
+        "patch_sha256": "1b3097bc4e474f53d7d12062ea5f6d39bd6408d2aca4587d707c6b2afb347f35",
+        "parent": {
+          "suite_sha256": "d2d75ea2fc9c3d0ee7f35f5ed1758686bfe535f81188d2ac778b32501104cc86",
+          "sources": {
+            "python/ozma_sdk/ozmapack.py": "1d3a93144cc18b02efa99ca1ff23237ee5870a4db2f5923b0653f6af3ab4ffbb"
+          },
+          "passed": [
+            "conformance.suites.python.test_ozmapack.test_aperture_and_cow",
+            "conformance.suites.python.test_ozmapack.test_crash",
+            "conformance.suites.python.test_ozmapack.test_delta_roundtrip",
+            "conformance.suites.python.test_ozmapack.test_persisted_aperture",
+            "conformance.suites.python.test_ozmapack.test_relation_revision",
+            "conformance.suites.python.test_ozmapack.test_stale_abort_and_damage",
+            "conformance.suites.python.test_ozmapack.test_vector_and_snapshot"
+          ],
+          "failed": [
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_incompatible_requests_are_not_silently_changed",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf"
+          ],
+          "commands": 1,
+          "elapsed_seconds": 0.284
+        },
+        "repeated": "already_satisfied",
+        "patch": "--- a/python/ozma_sdk/ozmapack.py\n+++ b/python/ozma_sdk/ozmapack.py\n@@ -769,7 +769,7 @@\n             self.pack.db.execute('INSERT INTO blocks VALUES(?,?)', (key, stored))\n         return key, n\n \n-    def _tree(self, source, physical=None):\n+    def _tree(self, source, physical=None, *, paged=False):\n         levels = [[]]\n \n         def add(level, pair):\n@@ -793,7 +793,11 @@\n                 if not extra:\n                     break\n                 piece += extra\n-            add(0, self._store(piece, physical=physical))\n+            if paged:\n+                leaves = [self._store(piece[i:i + 4096]) for i in range(0, len(piece), 4096)]\n+                add(1, self._store(None, leaves))\n+            else:\n+                add(0, self._store(piece, physical=physical))\n             if physical is not None:\n                 physical += len(piece)\n         if not any(levels):\n@@ -836,9 +840,14 @@\n         return self._stage(key, rep, revision)\n \n     def put(\n-        self, key, source, *, rep='native', kind='bytes', metadata=None, codec=None, keys=None, reflink=False\n+        self, key, source, *, rep='native', kind='bytes', metadata=None, codec=None, keys=None, reflink=False,\n+        layout='stream'\n     ):\n         self._active()\n+        _require(layout in ('stream', 'paged'), 'unknown layout')\n+        if layout == 'paged':\n+            _require(not reflink and codec is None and kind != 'org.ozma.frame/1',\n+                     'paged layout requires plain bytes')\n         if reflink:\n             _require(\n                 self.pack.volume and codec is None, 'physical sharing requires an untransformed local volume'\n@@ -865,7 +874,8 @@\n                     'required_key': codec.key_id if isinstance(codec, Codec) else None,\n                 }\n                 return self.put(key, output, rep=rep, kind='org.ozma.frame/1', metadata=meta)\n-        return self._revision(key, rep, kind, _json({} if metadata is None else metadata), self._tree(source))\n+        return self._revision(key, rep, kind, _json({} if metadata is None else metadata),\n+                                self._tree(source, paged=layout == 'paged'))\n \n     def ocelot(self, key, source, *, seed=True, rep='native', metadata=None):\n         from .ocelot_data import Seed, Graph\n",
+        "observation": "measured",
+        "checks": {
+          "suite_sha256": "d2d75ea2fc9c3d0ee7f35f5ed1758686bfe535f81188d2ac778b32501104cc86",
+          "sources": {
+            "python/ozma_sdk/ozmapack.py": "642d6d4aeb0141e345185ae255c86c4c2931544c9597065c2d438574c932876a"
+          },
+          "passed": [
+            "conformance.suites.python.test_ozmapack.test_aperture_and_cow",
+            "conformance.suites.python.test_ozmapack.test_crash",
+            "conformance.suites.python.test_ozmapack.test_delta_roundtrip",
+            "conformance.suites.python.test_ozmapack.test_persisted_aperture",
+            "conformance.suites.python.test_ozmapack.test_relation_revision",
+            "conformance.suites.python.test_ozmapack.test_stale_abort_and_damage",
+            "conformance.suites.python.test_ozmapack.test_vector_and_snapshot",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_incompatible_requests_are_not_silently_changed",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf"
+          ],
+          "failed": [],
+          "commands": 1,
+          "elapsed_seconds": 0.368
+        },
+        "comparison": {
+          "status": "improved",
+          "fixed": [
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_incompatible_requests_are_not_silently_changed",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf"
+          ],
+          "preserved": 7,
+          "regressed": [],
+          "still_failing": []
+        }
+      },
+      "withdrawals": [
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 415.98,
+          "corpus_sha256": "05a96f41541965c4a79c7d73440cd6bbe42170c18e4fdfb0eb4bffa13ec561d5",
+          "changed": [
+            "python/ozma_sdk/ozmapack.py"
+          ],
+          "patch_sha256": "c00d943838d9e8ff8252e81d7aa04c073b2c12c60440c13b781e9be2cd9ee2c7",
+          "omitted": "Add keyword layout default 'stream' to put.",
+          "observation": "measured",
+          "failed": [
+            "conformance.suites.python.test_ozmapack.test_aperture_and_cow",
+            "conformance.suites.python.test_ozmapack.test_crash",
+            "conformance.suites.python.test_ozmapack.test_delta_roundtrip",
+            "conformance.suites.python.test_ozmapack.test_persisted_aperture",
+            "conformance.suites.python.test_ozmapack.test_relation_revision",
+            "conformance.suites.python.test_ozmapack.test_stale_abort_and_damage",
+            "conformance.suites.python.test_ozmapack.test_vector_and_snapshot",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_incompatible_requests_are_not_silently_changed",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf"
+          ],
+          "passed": 0
+        },
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 418.95,
+          "corpus_sha256": "05a96f41541965c4a79c7d73440cd6bbe42170c18e4fdfb0eb4bffa13ec561d5",
+          "changed": [
+            "python/ozma_sdk/ozmapack.py"
+          ],
+          "patch_sha256": "412eab5cdfec7722e6dcd12bdae9556237c43d31a7d98e9ae3d861748b6b5204",
+          "omitted": "Add keyword paged default False to _tree.",
+          "observation": "measured",
+          "failed": [
+            "conformance.suites.python.test_ozmapack.test_aperture_and_cow",
+            "conformance.suites.python.test_ozmapack.test_crash",
+            "conformance.suites.python.test_ozmapack.test_delta_roundtrip",
+            "conformance.suites.python.test_ozmapack.test_persisted_aperture",
+            "conformance.suites.python.test_ozmapack.test_relation_revision",
+            "conformance.suites.python.test_ozmapack.test_stale_abort_and_damage",
+            "conformance.suites.python.test_ozmapack.test_vector_and_snapshot",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf"
+          ],
+          "passed": 1
+        },
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 410.98,
+          "corpus_sha256": "05a96f41541965c4a79c7d73440cd6bbe42170c18e4fdfb0eb4bffa13ec561d5",
+          "changed": [
+            "python/ozma_sdk/ozmapack.py"
+          ],
+          "patch_sha256": "972c4c9a6ebc39d06fa6a190302c863eb04f899d4d280e51e554d1932a8433d9",
+          "omitted": "Apply validate in put.",
+          "observation": "measured",
+          "failed": [
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_incompatible_requests_are_not_silently_changed"
+          ],
+          "passed": 13
+        },
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 419.95,
+          "corpus_sha256": "05a96f41541965c4a79c7d73440cd6bbe42170c18e4fdfb0eb4bffa13ec561d5",
+          "changed": [
+            "python/ozma_sdk/ozmapack.py"
+          ],
+          "patch_sha256": "b2a290ba05f73c434a56a6ce9e3e15b4e3a61a4021ae7db660ab2716425dd39c",
+          "omitted": "Apply forward in put.",
+          "observation": "measured",
+          "failed": [
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates"
+          ],
+          "passed": 12
+        },
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 427.12,
+          "corpus_sha256": "05a96f41541965c4a79c7d73440cd6bbe42170c18e4fdfb0eb4bffa13ec561d5",
+          "changed": [
+            "python/ozma_sdk/ozmapack.py"
+          ],
+          "patch_sha256": "c8ede726b21be4ba6c580a1c640c7a14b9b63defd03af70eca148f04f6e2276d",
+          "omitted": "Apply group in _tree.",
+          "observation": "measured",
+          "failed": [
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+            "conformance.suites.python.test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates"
+          ],
+          "passed": 12
+        }
+      ]
+    },
+    {
+      "id": "layout-fallback",
+      "parent": "63b11cc1868fd93121d37c090339a16f3fbde5b2",
+      "ticket_only": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "elapsed_ms": 179.33,
+        "corpus_sha256": "25cd09fecea2f91c2be2992d4cccbaa271d289c6445852ee2f76bd8f7486dc9f",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "plan_sha256": "9671334a082997befc8ceef0b900c9dfd5576b129a53c8584ab9aa5bbe2fce53",
+      "instruction_bytes": 1664,
+      "lessons": 4,
+      "editing_steps": 5,
+      "conflict": {
+        "status": "needs_clarification",
+        "reason": "ambiguous source: collision/python/ozma_sdk/delivery_assets/command_bar.js, python/ozma_sdk/delivery_assets/command_bar.js. Specify In <path>",
+        "elapsed_ms": 205.27,
+        "corpus_sha256": "49a54183759920f73b528a99e35131bb1bba29721263b67db0fb9be1f6a872a5",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "drift": {
+        "status": "needs_clarification",
+        "reason": "python/ozma_sdk/delivery_assets/command_bar.js: no matching statement sequence for write",
+        "elapsed_ms": 369.09,
+        "corpus_sha256": "3508bd2ef062a1e371dceacdff70a69a6593d0309041bb463e49a03a904197fc",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "supervised": {
+        "status": "proposed",
+        "reason": null,
+        "elapsed_ms": 361.58,
+        "corpus_sha256": "25cd09fecea2f91c2be2992d4cccbaa271d289c6445852ee2f76bd8f7486dc9f",
+        "changed": [
+          "python/ozma_sdk/delivery_assets/command_bar.js"
+        ],
+        "patch_sha256": "be0c7190774aa125553d60ba74813c4a7832c0308b3fb2b3086a6e81f1962910",
+        "repeated": "already_satisfied",
+        "patch": "--- a/python/ozma_sdk/delivery_assets/command_bar.js\n+++ b/python/ozma_sdk/delivery_assets/command_bar.js\n@@ -335,7 +335,7 @@\n     const body = section(\"div\"),\n       feedback = section(\"output\");\n     feedback.setAttribute(\"aria-live\", \"polite\");\n-    const choice = layoutChoice(root, principal);\n+    const choice = layoutChoice(root, principal, preference);\n     if (preference !== undefined) {\n       requireBinding([\"office\", \"docs\", \"native\"].includes(preference));\n       root.dataset.layout = choice.value = preference;\n@@ -819,7 +819,7 @@\n       },\n     };\n   }\n-  function layoutChoice(root, principal) {\n+  function layoutChoice(root, principal, preference) {\n     const layoutKey = `ozma-suite-layout:1:${principal || \"guest\"}`;\n     const style = document.createElement(\"select\");\n     style.className = \"oz-layout-choice\";\n@@ -830,22 +830,39 @@\n       [\"docs\", \"Google Docs-style\"],\n     ])\n       style.add(new Option(label, key));\n-    try {\n-      style.value = localStorage.getItem(layoutKey) || \"native\";\n-    } catch {}\n+    const layoutWarning = document.createElement(\"div\");\n+    layoutWarning.setAttribute(\"role\", \"status\");\n+    layoutWarning.className = \"oz-notice error\";\n+    layoutWarning.textContent = \"Browser could not save this layout. A reload may lose it.\";\n+    if (preference !== undefined) {\n+      style.value = preference;\n+    } else if (unsavedLayouts.has(layoutKey)) {\n+      style.value = unsavedLayouts.get(layoutKey);\n+      root.append(layoutWarning);\n+    } else {\n+      try {\n+        style.value = localStorage.getItem(layoutKey) || \"native\";\n+      } catch {}\n+    }\n     if (!style.value) style.value = \"native\";\n     root.dataset.layout = style.value;\n     style.onchange = () => {\n       root.dataset.layout = style.value;\n       try {\n         localStorage.setItem(layoutKey, style.value);\n-      } catch {}\n+        unsavedLayouts.delete(layoutKey);\n+        layoutWarning.remove();\n+      } catch {\n+        unsavedLayouts.set(layoutKey, style.value);\n+        root.append(layoutWarning);\n+      }\n       root\n         .querySelectorAll(\".oz-office, [data-intent-presenter]\")\n         .forEach((section) => section.dispatchEvent(new Event(\"ozma-layout\")));\n     };\n     return style;\n   }\n+  const unsavedLayouts = new Map();\n   window.ozmaCommandBar = Object.freeze({\n     resolve,\n     mount,\n",
+        "observation": "measured",
+        "checks": {
+          "suite_sha256": "bdb4f87488b80e5c8d1fb4bf9c4f1626d677fb2225528e141316c5c6a65e7022",
+          "sources": {
+            "python/ozma_sdk/delivery_assets/command_bar.js": "9405ac55d9bb90dffd6d1177cf4639cf3498b3d3d84bb509119dde978a0694b2"
+          },
+          "passed": [
+            "conformance.suites.python.test_layout_preference.test_layout_storage_failure",
+            "layout-fallback-control"
+          ],
+          "failed": [],
+          "commands": 2,
+          "elapsed_seconds": 0.92
+        },
+        "comparison": {
+          "status": "improved",
+          "fixed": [
+            "conformance.suites.python.test_layout_preference.test_layout_storage_failure"
+          ],
+          "preserved": 1,
+          "regressed": [],
+          "still_failing": []
+        }
+      },
+      "renamed": {
+        "status": "proposed",
+        "reason": null,
+        "elapsed_ms": 360.16,
+        "corpus_sha256": "2ada21833a6562ed8528a318e50f1feb726602b52e52d14796cc30e469ad1570",
+        "changed": [
+          "python/ozma_sdk/delivery_assets/command_bar.js"
+        ],
+        "patch_sha256": "85716da829b1c51adb5b418e66eaabc30e4289db0044afc3f70850294e5f714b",
+        "parent": {
+          "suite_sha256": "bdb4f87488b80e5c8d1fb4bf9c4f1626d677fb2225528e141316c5c6a65e7022",
+          "sources": {
+            "python/ozma_sdk/delivery_assets/command_bar.js": "efc8e178d98a5e057b4dce2ff7567aa4d923ee66a270459e27297474530eb18e"
+          },
+          "passed": [
+            "layout-fallback-control"
+          ],
+          "failed": [
+            "conformance.suites.python.test_layout_preference.test_layout_storage_failure"
+          ],
+          "commands": 2,
+          "elapsed_seconds": 0.874
+        },
+        "repeated": "already_satisfied",
+        "patch": "--- a/python/ozma_sdk/delivery_assets/command_bar.js\n+++ b/python/ozma_sdk/delivery_assets/command_bar.js\n@@ -335,7 +335,7 @@\n     const body = section(\"div\"),\n       feedback = section(\"output\");\n     feedback.setAttribute(\"aria-live\", \"polite\");\n-    const choice = layoutChoice(root, principal);\n+    const choice = layoutChoice(root, principal, preference);\n     if (preference !== undefined) {\n       requireBinding([\"office\", \"docs\", \"native\"].includes(preference));\n       root.dataset.layout = choice.value = preference;\n@@ -819,7 +819,7 @@\n       },\n     };\n   }\n-  function layoutChoice(root, principal) {\n+  function layoutChoice(root, principal, preference) {\n     const layoutKey = `ozma-suite-layout:1:${principal || \"guest\"}`;\n     const chooser = document.createElement(\"select\");\n     chooser.className = \"oz-layout-choice\";\n@@ -830,22 +830,39 @@\n       [\"docs\", \"Google Docs-style\"],\n     ])\n       chooser.add(new Option(label, key));\n-    try {\n-      chooser.value = localStorage.getItem(layoutKey) || \"native\";\n-    } catch {}\n+    const layoutWarning = document.createElement(\"div\");\n+    layoutWarning.setAttribute(\"role\", \"status\");\n+    layoutWarning.className = \"oz-notice error\";\n+    layoutWarning.textContent = \"Browser could not save this layout. A reload may lose it.\";\n+    if (preference !== undefined) {\n+      chooser.value = preference;\n+    } else if (unsavedLayouts.has(layoutKey)) {\n+      chooser.value = unsavedLayouts.get(layoutKey);\n+      root.append(layoutWarning);\n+    } else {\n+      try {\n+        chooser.value = localStorage.getItem(layoutKey) || \"native\";\n+      } catch {}\n+    }\n     if (!chooser.value) chooser.value = \"native\";\n     root.dataset.layout = chooser.value;\n     chooser.onchange = () => {\n       root.dataset.layout = chooser.value;\n       try {\n         localStorage.setItem(layoutKey, chooser.value);\n-      } catch {}\n+        unsavedLayouts.delete(layoutKey);\n+        layoutWarning.remove();\n+      } catch {\n+        unsavedLayouts.set(layoutKey, chooser.value);\n+        root.append(layoutWarning);\n+      }\n       root\n         .querySelectorAll(\".oz-office, [data-intent-presenter]\")\n         .forEach((section) => section.dispatchEvent(new Event(\"ozma-layout\")));\n     };\n     return chooser;\n   }\n+  const unsavedLayouts = new Map();\n   window.ozmaCommandBar = Object.freeze({\n     resolve,\n     mount,\n",
+        "observation": "measured",
+        "checks": {
+          "suite_sha256": "bdb4f87488b80e5c8d1fb4bf9c4f1626d677fb2225528e141316c5c6a65e7022",
+          "sources": {
+            "python/ozma_sdk/delivery_assets/command_bar.js": "8d5c36f834371386d90f79bf06949dbfba2fc671136088a87e77fec3ff9be2c6"
+          },
+          "passed": [
+            "conformance.suites.python.test_layout_preference.test_layout_storage_failure",
+            "layout-fallback-control"
+          ],
+          "failed": [],
+          "commands": 2,
+          "elapsed_seconds": 0.921
+        },
+        "comparison": {
+          "status": "improved",
+          "fixed": [
+            "conformance.suites.python.test_layout_preference.test_layout_storage_failure"
+          ],
+          "preserved": 1,
+          "regressed": [],
+          "still_failing": []
+        }
+      },
+      "withdrawals": [
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 338.17,
+          "corpus_sha256": "25cd09fecea2f91c2be2992d4cccbaa271d289c6445852ee2f76bd8f7486dc9f",
+          "changed": [
+            "python/ozma_sdk/delivery_assets/command_bar.js"
+          ],
+          "patch_sha256": "a164549ad2c6142904a82f3f6071a82b8718b32d61ffd2ce8a2198b6fb54917c",
+          "omitted": "Add parameter preference to layoutChoice.",
+          "observation": "invalid_program"
+        },
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 333.62,
+          "corpus_sha256": "25cd09fecea2f91c2be2992d4cccbaa271d289c6445852ee2f76bd8f7486dc9f",
+          "changed": [
+            "python/ozma_sdk/delivery_assets/command_bar.js"
+          ],
+          "patch_sha256": "a47d36332f6f0ede15aca5c05e90435441a241ec99d6580a0e47d6fa75dd95bc",
+          "omitted": "Adapt state.",
+          "observation": "invalid_program"
+        },
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 343.18,
+          "corpus_sha256": "25cd09fecea2f91c2be2992d4cccbaa271d289c6445852ee2f76bd8f7486dc9f",
+          "changed": [
+            "python/ozma_sdk/delivery_assets/command_bar.js"
+          ],
+          "patch_sha256": "8ec616b35edfa9a7a34d77fb366f6fdc8b13fe54dcf0684b8b437ca11fa2a1bd",
+          "omitted": "Apply forward in present.",
+          "observation": "measured",
+          "failed": [
+            "conformance.suites.python.test_layout_preference.test_layout_storage_failure"
+          ],
+          "passed": 1
+        },
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 339.1,
+          "corpus_sha256": "25cd09fecea2f91c2be2992d4cccbaa271d289c6445852ee2f76bd8f7486dc9f",
+          "changed": [
+            "python/ozma_sdk/delivery_assets/command_bar.js"
+          ],
+          "patch_sha256": "44baa8ca70973dba7c82af4d4661aafe7e1addb65e265fcb16d36dd32f7a4c4f",
+          "omitted": "Apply read in layoutChoice.",
+          "observation": "measured",
+          "failed": [
+            "conformance.suites.python.test_layout_preference.test_layout_storage_failure"
+          ],
+          "passed": 1
+        },
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 332.71,
+          "corpus_sha256": "25cd09fecea2f91c2be2992d4cccbaa271d289c6445852ee2f76bd8f7486dc9f",
+          "changed": [
+            "python/ozma_sdk/delivery_assets/command_bar.js"
+          ],
+          "patch_sha256": "610eb6a41e87b6522233569928596673ab7ff2b6df018b5bd2e921f7958ed43f",
+          "omitted": "Adapt write.",
+          "observation": "measured",
+          "failed": [
+            "conformance.suites.python.test_layout_preference.test_layout_storage_failure"
+          ],
+          "passed": 1
+        }
+      ]
+    },
+    {
+      "id": "edition-picker",
+      "parent": "359271de8a3fcf1196f90b75c693d468e5616ac2",
+      "ticket_only": {
+        "status": "needs_clarification",
+        "reason": "no named source context. Specify an operation or In <path>",
+        "elapsed_ms": 1427.12,
+        "corpus_sha256": "f4f3cf96cc37037f7e90cc72d9392a7682ad30c97f00c8854c3f3f65224e4e75",
+        "changed": [],
+        "patch_sha256": null
+      }
+    },
+    {
+      "id": "discovery-pages",
+      "parent": "e3e2c68f5f87234f075be61bc07a9073be16ca5d",
+      "ticket_only": {
+        "status": "needs_clarification",
+        "reason": "too many possible declarations. Narrow the file scope",
+        "elapsed_ms": 3975.27,
+        "corpus_sha256": "d08b55b1a644756fbac653b66f7511e6a65aaa747e4767c63c1d6b13a68c8bf0",
+        "changed": [],
+        "patch_sha256": null
+      }
+    },
+    {
+      "id": "restore-landmarks",
+      "parent": "dc59bee4e279eb02f6d964acd756289da63ee88b",
+      "ticket_only": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "elapsed_ms": 27.3,
+        "corpus_sha256": "b65269b266ad92548e9acb1d30c74d8a6424b7effc08e429dd8ca42e83488563",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "plan_sha256": "42d618444c3afaba091a1fdb8ca03107a770606a5420d154696b621b36151dfc",
+      "instruction_bytes": 1162,
+      "lessons": 2,
+      "editing_steps": 2,
+      "conflict": {
+        "status": "needs_clarification",
+        "reason": "ambiguous source: collision/graph/studio/studio.mjs, graph/studio/studio.mjs. Specify In <path>",
+        "elapsed_ms": 64.09,
+        "corpus_sha256": "7fbccad3d10992ac787b393762fab611da9e38bb403064d20e63cc44daa4eade",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "drift": {
+        "status": "needs_clarification",
+        "reason": "graph/studio/studio.mjs: no matching statement sequence for status",
+        "elapsed_ms": 115.08,
+        "corpus_sha256": "feab4f4c6f5f55109ed3361539410f32a5ffd87d82edda52d1c0ed5f2d8eee3e",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "supervised": {
+        "status": "proposed",
+        "reason": null,
+        "elapsed_ms": 182.19,
+        "corpus_sha256": "b65269b266ad92548e9acb1d30c74d8a6424b7effc08e429dd8ca42e83488563",
+        "changed": [
+          "graph/studio/studio.mjs"
+        ],
+        "patch_sha256": "b4b80203ff3bd2b58de468d7c28d22fae6572d7816a6a4b6de51ceba0bf4f777",
+        "repeated": "already_satisfied",
+        "patch": "--- a/graph/studio/studio.mjs\n+++ b/graph/studio/studio.mjs\n@@ -746,7 +746,16 @@\n   }catch{status('Check the preset name and fit the camera before exporting.');}\n };\n restoreFile('importWorkspace','Workspace',1200,parseWorkspace,next=>{\n-    interrupt();drag=undefined;el('compare').value=next.comparison??'';\n+    const savedCount = (next.landmarks ?? []).length;\n+    const skipped = (next.landmarks ?? []).filter(mark => mark.binding !== binding()).length;\n+    if (skipped) {\n+      if (!confirm(skipped + ' of ' + savedCount + ' landmarks do not match this graph. Continuing will omit them from the next export. Continue?')) {\n+        restoreNotice('Workspace unchanged. Load the original graph and retry the import.');\n+        return;\n+      }\n+      restoreNotice('Keep the original file. Skipped landmarks will be missing from the next export.');\n+    }\n+    interrupt(); drag = undefined; el('compare').value = next.comparison ?? '';\n     el('pulseEnabled').checked=next.timeline?.enabled??false;el('pulseDuration').value=next.timeline?.duration??900;el('pulseColor').value=next.timeline?.color??'#81efcf';\n     for(const [key,value] of Object.entries(next.environment??{background:'#050c17',light:1,haze:0}))el(key).value=String(value);\n     landmarks=(next.landmarks??[]).filter(l=>l.binding===binding());cuts=next.scenes??[];conditions=next.behaviors??[];authoring();\n@@ -759,7 +768,7 @@\n     setSecondMode();\n     const {w,h}=fittedSize(),c=next.camera;\n     camera={zoom:c.zoom,x:c.panX*w,y:c.panY*h};orientation={yaw:c.yaw,pitch:c.pitch};\n-    render();status('Workspace restored.');\n+    render(); status(skipped ? 'Workspace partially restored.' : 'Workspace restored.');\n });\n el('exportPreset').onclick=()=>{\n   try{download('experience.json','application/json',serializePreset(preset));}\n",
+        "observation": "measured",
+        "checks": {
+          "suite_sha256": "84ab9adabb72950f0331ee57d6f70fb46325b3511beb977ffc2ba35d250e20db",
+          "sources": {
+            "graph/studio/studio.mjs": "aafcea37159b5a3e66ead7635ef1f17ee35aece16303944d5042a382b0455bd9"
+          },
+          "passed": [
+            "existing-browser.mjs",
+            "updated-browser.mjs"
+          ],
+          "failed": [],
+          "commands": 3,
+          "elapsed_seconds": 26.78
+        },
+        "comparison": {
+          "status": "improved",
+          "fixed": [
+            "updated-browser.mjs"
+          ],
+          "preserved": 1,
+          "regressed": [],
+          "still_failing": []
+        }
+      },
+      "renamed": {
+        "status": "proposed",
+        "reason": null,
+        "elapsed_ms": 169.85,
+        "corpus_sha256": "eee79b020dd4d0823654ad89f777d7e386b44ec014667c7bf0777807d77d4abb",
+        "changed": [
+          "graph/studio/studio.mjs"
+        ],
+        "patch_sha256": "42caf48e674d002718371089f7f2e316d900f78ee20e6bcbba1382d388b41c0c",
+        "parent": {
+          "suite_sha256": "84ab9adabb72950f0331ee57d6f70fb46325b3511beb977ffc2ba35d250e20db",
+          "sources": {
+            "graph/studio/studio.mjs": "417e49c1a88bc9abc88d8a558c443de493d47b02c86e8ef262f8538c16ce9c2d"
+          },
+          "passed": [
+            "existing-browser.mjs"
+          ],
+          "failed": [
+            "updated-browser.mjs"
+          ],
+          "commands": 3,
+          "elapsed_seconds": 20.696
+        },
+        "repeated": "already_satisfied",
+        "patch": "--- a/graph/studio/studio.mjs\n+++ b/graph/studio/studio.mjs\n@@ -746,7 +746,16 @@\n   }catch{status('Check the preset name and fit the camera before exporting.');}\n };\n restoreFile('importWorkspace','Workspace',1200,parseWorkspace,incoming=>{\n-    interrupt();drag=undefined;el('compare').value=incoming.comparison??'';\n+    const savedCount = (incoming.landmarks ?? []).length;\n+    const skipped = (incoming.landmarks ?? []).filter(mark => mark.binding !== binding()).length;\n+    if (skipped) {\n+      if (!confirm(skipped + ' of ' + savedCount + ' landmarks do not match this graph. Continuing will omit them from the next export. Continue?')) {\n+        restoreNotice('Workspace unchanged. Load the original graph and retry the import.');\n+        return;\n+      }\n+      restoreNotice('Keep the original file. Skipped landmarks will be missing from the next export.');\n+    }\n+    interrupt(); drag = undefined; el('compare').value = incoming.comparison ?? '';\n     el('pulseEnabled').checked=incoming.timeline?.enabled??false;el('pulseDuration').value=incoming.timeline?.duration??900;el('pulseColor').value=incoming.timeline?.color??'#81efcf';\n     for(const [key,value] of Object.entries(incoming.environment??{background:'#050c17',light:1,haze:0}))el(key).value=String(value);\n     landmarks=(incoming.landmarks??[]).filter(l=>l.binding===binding());cuts=incoming.scenes??[];conditions=incoming.behaviors??[];authoring();\n@@ -759,7 +768,7 @@\n     setSecondMode();\n     const {w,h}=fittedSize(),c=incoming.camera;\n     camera={zoom:c.zoom,x:c.panX*w,y:c.panY*h};orientation={yaw:c.yaw,pitch:c.pitch};\n-    render();status('Workspace restored.');\n+    render(); status(skipped ? 'Workspace partially restored.' : 'Workspace restored.');\n });\n el('exportPreset').onclick=()=>{\n   try{download('experience.json','application/json',serializePreset(preset));}\n",
+        "observation": "measured",
+        "checks": {
+          "suite_sha256": "84ab9adabb72950f0331ee57d6f70fb46325b3511beb977ffc2ba35d250e20db",
+          "sources": {
+            "graph/studio/studio.mjs": "7d74844ab18e8ceba73cc3a45c4e5746d86faeb0c93f09cc41f4a8a0573c6d8b"
+          },
+          "passed": [
+            "existing-browser.mjs",
+            "updated-browser.mjs"
+          ],
+          "failed": [],
+          "commands": 3,
+          "elapsed_seconds": 26.356
+        },
+        "comparison": {
+          "status": "improved",
+          "fixed": [
+            "updated-browser.mjs"
+          ],
+          "preserved": 1,
+          "regressed": [],
+          "still_failing": []
+        }
+      },
+      "withdrawals": [
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 123.05,
+          "corpus_sha256": "b65269b266ad92548e9acb1d30c74d8a6424b7effc08e429dd8ca42e83488563",
+          "changed": [
+            "graph/studio/studio.mjs"
+          ],
+          "patch_sha256": "271d08d9ef96ddd16ffd0d5773564d65fc520dcfaacfe7de2747ea050beaf27a",
+          "omitted": "Adapt warn.",
+          "observation": "timeout"
+        },
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 127.53,
+          "corpus_sha256": "b65269b266ad92548e9acb1d30c74d8a6424b7effc08e429dd8ca42e83488563",
+          "changed": [
+            "graph/studio/studio.mjs"
+          ],
+          "patch_sha256": "1263bf7bcae443a2c76855d5f5a991d7fc653ac10160703208242555e882c54a",
+          "omitted": "Adapt status.",
+          "observation": "timeout"
+        }
+      ]
+    },
+    {
+      "id": "traversal-summary",
+      "parent": "8652db26bd9452c1a1e45843fb1191deb78508d1",
+      "ticket_only": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "elapsed_ms": 45.61,
+        "corpus_sha256": "871a0a481e3780574ca622d700cd0b3accafb1ecaf407dd1b8a69a0a726b8e13",
+        "changed": [],
+        "patch_sha256": null
+      }
+    },
+    {
+      "id": "interrupted-verification",
+      "parent": "2c58ec0d8f49e7a6d35fb04ffd1c82f98f2352b1",
+      "ticket_only": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "elapsed_ms": 1012.99,
+        "corpus_sha256": "1ebf7c2fe6f37f390fe7032444a78425bfd097afcfdbcc4c00b697de4ad53898",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "plan_sha256": "118410b601c5b9931efecf8554b6c6a2a114c0d646bba8eb5ffff621cec505cb",
+      "instruction_bytes": 2136,
+      "lessons": 5,
+      "editing_steps": 5,
+      "conflict": {
+        "status": "needs_clarification",
+        "reason": "ambiguous source: collision/src/ozagia/harness/runner_activity.py, src/ozagia/harness/runner_activity.py. Specify In <path>",
+        "elapsed_ms": 1007.44,
+        "corpus_sha256": "b49908fffd76db10d5c52bc55ba7ac7706060a1514f9327c54ebc578460847ba",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "drift": {
+        "status": "needs_clarification",
+        "reason": "src/ozagia/harness/runner_activity.py: no matching statement sequence for associate",
+        "elapsed_ms": 1011.35,
+        "corpus_sha256": "1cbe2c05284b0cd72da25e9cec0b52bd9deb0e8719aba0cce1e76673dec91916",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "supervised": {
+        "status": "proposed",
+        "reason": null,
+        "elapsed_ms": 1069.64,
+        "corpus_sha256": "1ebf7c2fe6f37f390fe7032444a78425bfd097afcfdbcc4c00b697de4ad53898",
+        "changed": [
+          "src/ozagia/harness/runner_activity.py"
+        ],
+        "patch_sha256": "72390bd5db702f3a52b97eaf8b1daeb890c8b9906d5606d02a4d1ea54be18519",
+        "repeated": "already_satisfied",
+        "patch": "--- a/src/ozagia/harness/runner_activity.py\n+++ b/src/ozagia/harness/runner_activity.py\n@@ -109,7 +109,7 @@\n \n def runner_activity(store, project_id, *, observe_controller=True):\n     state = store.materialize()\n-    approvals, controls, statuses, parked, dispatched = {}, {}, {}, {}, set()\n+    approvals, controls, statuses, parked, dispatched = {}, {}, {}, {}, {}\n     revision_seq = {}\n     for record in state.records:\n         if record.event == INTENT_REVISED:\n@@ -132,7 +132,7 @@\n         elif kind == 'project.runner.parked':\n             parked[key, data.get('attempt_id')] = data\n         elif kind == 'project.runner.verifier-dispatch':\n-            dispatched.add((key, data.get('attempt_id')))\n+            dispatched[key, data.get('attempt_id')] = data.get('candidate')\n \n     controller = _controller(store.directory) if observe_controller else 'not observable from this server'\n     linked_projects = {}\n@@ -168,7 +168,13 @@\n         # cannot describe it, even when the previous work remains complete.\n         status_current = status.seq > max(control.seq, auth.seq, revision_seq.get(key, 0))\n         rows = []\n-        for a in attempts[:ATTEMPT_LIMIT]:\n+        visible = attempts[:ATTEMPT_LIMIT]\n+        if len(attempts) > ATTEMPT_LIMIT and sum(row.state != 'running' for row in visible) > 1:\n+            interrupted = next((row for row in attempts if row.outcome == 'failed'\n+                                and (key, row.attempt_id) in parked), None)\n+            if interrupted is not None and interrupted not in visible:\n+                visible[-1] = interrupted\n+        for a in visible:\n             marker = (key, a.attempt_id)\n             pin = parked.get(marker)\n             latest = max((state.evidence[ref] for ref in a.evidence_refs if ref in state.evidence\n@@ -188,9 +194,16 @@\n                 elif marker not in dispatched:\n                     phase = 'queued for verification'\n                 else:\n-                    receipt = parked_verifier.inspect(store.directory / 'split-verifiers', a.attempt_id,\n+                    if dispatched[marker] != pin.get('candidate'):\n+                        phase = 'verifier candidate mismatch; needs review'\n+                    else:\n+                        receipt = parked_verifier.inspect(store.directory / 'split-verifiers', a.attempt_id,\n                                                       read_only=True)\n-                    phase = {None: 'verifier claim unavailable', 'running': 'verifying',\n+                        if receipt and receipt['status'] == 'running':\n+                            phase = ('verifier claimed; start unconfirmed' if receipt.get('started_ms') is None\n+                                     else 'verifier started; result pending')\n+                        else:\n+                            phase = {None: 'verifier claim unavailable', 'running': 'verifying',\n                              'passed': 'pass awaiting reconciliation', 'failed': 'failure awaiting reconciliation',\n                              'unknown': 'verifier result unknown'}[receipt['status'] if receipt else None]\n             elif (pin is not None and latest and a.outcome == 'succeeded'\n@@ -201,6 +214,8 @@\n                          'phase': phase, 'started_at': a.started_at, 'finished_at': a.finished_at,\n                          'detail': a.detail, 'timing': {field: timing.get(field) for field in (\n                              'inference_slot_ms', 'verification_wait_ms', 'verification_ms', 'task_elapsed_ms')}})\n+            if a.state == 'running' and pin is not None and state.work[a.work_id].revision_hash != intent.revision_hash:\n+                rows[-1]['phase'] = 'prior revision: ' + phase\n         policy_ref = policy.get('policy')\n         scope_known = bool(approved_tasks and isinstance(policy_ref, str) and policy_ref.strip())\n         projects = linked_projects.get(key, set())\n",
+        "observation": "measured",
+        "checks": {
+          "suite_sha256": "40310859f02e7cce665f503cd0917a9fa2a5e0648736492cb993614e86ee56db",
+          "sources": {
+            "src/ozagia/harness/runner_activity.py": "55fbe37ad2ab93556bd2b81a4bb25754566ea66062a28c290375602c0fc835cc"
+          },
+          "passed": [
+            "tests.test_console.test_live_runner_snapshot_refreshes_without_mutating_journal",
+            "tests.test_console.test_parked_report_distinguishes_claim_start_and_expiry",
+            "tests.test_console.test_parked_report_does_not_attribute_another_candidate_pass",
+            "tests.test_console.test_parked_report_keeps_interrupted_blocker_and_latest_result",
+            "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt",
+            "tests.test_console.test_parked_report_pause_and_resume_do_not_accept_receipt",
+            "tests.test_console.test_runner_preview_distinguishes_claims_dependencies_and_scope",
+            "tests.test_console.test_runner_preview_requires_the_original_project_link[False]",
+            "tests.test_console.test_runner_preview_requires_the_original_project_link[True]",
+            "tests.test_console.test_runner_report_keeps_failed_work_when_truncated",
+            "tests.test_console.test_runner_status_does_not_carry_completion_across_goal_revisions",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[approved]",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[foreign]",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[malformed]",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[missing]",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[other]",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[unlinked]"
+          ],
+          "failed": [],
+          "commands": 1,
+          "elapsed_seconds": 0.908
+        },
+        "comparison": {
+          "status": "improved",
+          "fixed": [
+            "tests.test_console.test_parked_report_distinguishes_claim_start_and_expiry",
+            "tests.test_console.test_parked_report_does_not_attribute_another_candidate_pass",
+            "tests.test_console.test_parked_report_keeps_interrupted_blocker_and_latest_result",
+            "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt"
+          ],
+          "preserved": 13,
+          "regressed": [],
+          "still_failing": []
+        }
+      },
+      "renamed": {
+        "status": "proposed",
+        "reason": null,
+        "elapsed_ms": 1093.02,
+        "corpus_sha256": "f14542a89488b71871be13e261910e1ed84933ecda9cc9825309cf0703093b0f",
+        "changed": [
+          "src/ozagia/harness/runner_activity.py"
+        ],
+        "patch_sha256": "e9203d89888b28ed3f60285165855824d68b3e4a40a1ff2584aaa6a92d0f2d2e",
+        "parent": {
+          "suite_sha256": "40310859f02e7cce665f503cd0917a9fa2a5e0648736492cb993614e86ee56db",
+          "sources": {
+            "src/ozagia/harness/runner_activity.py": "890713957374310d926eef980b227b25a6a884db1b75394529b30c2218bdbbad"
+          },
+          "passed": [
+            "tests.test_console.test_live_runner_snapshot_refreshes_without_mutating_journal",
+            "tests.test_console.test_parked_report_pause_and_resume_do_not_accept_receipt",
+            "tests.test_console.test_runner_preview_distinguishes_claims_dependencies_and_scope",
+            "tests.test_console.test_runner_preview_requires_the_original_project_link[False]",
+            "tests.test_console.test_runner_preview_requires_the_original_project_link[True]",
+            "tests.test_console.test_runner_report_keeps_failed_work_when_truncated",
+            "tests.test_console.test_runner_status_does_not_carry_completion_across_goal_revisions",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[approved]",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[foreign]",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[malformed]",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[missing]",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[other]",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[unlinked]"
+          ],
+          "failed": [
+            "tests.test_console.test_parked_report_distinguishes_claim_start_and_expiry",
+            "tests.test_console.test_parked_report_does_not_attribute_another_candidate_pass",
+            "tests.test_console.test_parked_report_keeps_interrupted_blocker_and_latest_result",
+            "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt"
+          ],
+          "commands": 1,
+          "elapsed_seconds": 0.917
+        },
+        "repeated": "already_satisfied",
+        "patch": "--- a/src/ozagia/harness/runner_activity.py\n+++ b/src/ozagia/harness/runner_activity.py\n@@ -109,7 +109,7 @@\n \n def runner_activity(store, project_id, *, observe_controller=True):\n     state = store.materialize()\n-    approvals, controls, statuses, parked, dispatches = {}, {}, {}, {}, set()\n+    approvals, controls, statuses, parked, dispatches = {}, {}, {}, {}, {}\n     revision_seq = {}\n     for record in state.records:\n         if record.event == INTENT_REVISED:\n@@ -132,7 +132,7 @@\n         elif kind == 'project.runner.parked':\n             parked[key, data.get('attempt_id')] = data\n         elif kind == 'project.runner.verifier-dispatch':\n-            dispatches.add((key, data.get('attempt_id')))\n+            dispatches[key, data.get('attempt_id')] = data.get('candidate')\n \n     controller = _controller(store.directory) if observe_controller else 'not observable from this server'\n     linked_projects = {}\n@@ -168,7 +168,13 @@\n         # cannot describe it, even when the previous work remains complete.\n         status_current = status.seq > max(control.seq, auth.seq, revision_seq.get(key, 0))\n         rows = []\n-        for a in attempts[:ATTEMPT_LIMIT]:\n+        visible = attempts[:ATTEMPT_LIMIT]\n+        if len(attempts) > ATTEMPT_LIMIT and sum(row.state != 'running' for row in visible) > 1:\n+            interrupted = next((row for row in attempts if row.outcome == 'failed'\n+                                and (key, row.attempt_id) in parked), None)\n+            if interrupted is not None and interrupted not in visible:\n+                visible[-1] = interrupted\n+        for a in visible:\n             marker = (key, a.attempt_id)\n             pin = parked.get(marker)\n             latest = max((state.evidence[ref] for ref in a.evidence_refs if ref in state.evidence\n@@ -188,9 +194,16 @@\n                 elif marker not in dispatches:\n                     phase = 'queued for verification'\n                 else:\n-                    receipt = parked_verifier.inspect(store.directory / 'split-verifiers', a.attempt_id,\n+                    if dispatched[marker] != pin.get('candidate'):\n+                        phase = 'verifier candidate mismatch; needs review'\n+                    else:\n+                        receipt = parked_verifier.inspect(store.directory / 'split-verifiers', a.attempt_id,\n                                                       read_only=True)\n-                    phase = {None: 'verifier claim unavailable', 'running': 'verifying',\n+                        if receipt and receipt['status'] == 'running':\n+                            phase = ('verifier claimed; start unconfirmed' if receipt.get('started_ms') is None\n+                                     else 'verifier started; result pending')\n+                        else:\n+                            phase = {None: 'verifier claim unavailable', 'running': 'verifying',\n                              'passed': 'pass awaiting reconciliation', 'failed': 'failure awaiting reconciliation',\n                              'unknown': 'verifier result unknown'}[receipt['status'] if receipt else None]\n             elif (pin is not None and latest and a.outcome == 'succeeded'\n@@ -201,6 +214,8 @@\n                          'phase': phase, 'started_at': a.started_at, 'finished_at': a.finished_at,\n                          'detail': a.detail, 'timing': {field: timing.get(field) for field in (\n                              'inference_slot_ms', 'verification_wait_ms', 'verification_ms', 'task_elapsed_ms')}})\n+            if a.state == 'running' and pin is not None and state.work[a.work_id].revision_hash != intent.revision_hash:\n+                rows[-1]['phase'] = 'prior revision: ' + phase\n         policy_ref = policy.get('policy')\n         scope_known = bool(approved_tasks and isinstance(policy_ref, str) and policy_ref.strip())\n         projects = linked_projects.get(key, set())\n",
+        "observation": "measured",
+        "checks": {
+          "suite_sha256": "40310859f02e7cce665f503cd0917a9fa2a5e0648736492cb993614e86ee56db",
+          "sources": {
+            "src/ozagia/harness/runner_activity.py": "8919efd94837dbd77ceb43185fc59231835db4a6d21e39d2fc25c97407e73f53"
+          },
+          "passed": [
+            "tests.test_console.test_parked_report_keeps_interrupted_blocker_and_latest_result",
+            "tests.test_console.test_runner_preview_distinguishes_claims_dependencies_and_scope",
+            "tests.test_console.test_runner_preview_requires_the_original_project_link[False]",
+            "tests.test_console.test_runner_preview_requires_the_original_project_link[True]",
+            "tests.test_console.test_runner_report_keeps_failed_work_when_truncated",
+            "tests.test_console.test_runner_status_does_not_carry_completion_across_goal_revisions",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[approved]",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[foreign]",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[malformed]",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[missing]",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[other]",
+            "tests.test_console.test_runner_window_follows_approval_and_revision[unlinked]"
+          ],
+          "failed": [
+            "tests.test_console.test_live_runner_snapshot_refreshes_without_mutating_journal",
+            "tests.test_console.test_parked_report_distinguishes_claim_start_and_expiry",
+            "tests.test_console.test_parked_report_does_not_attribute_another_candidate_pass",
+            "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt",
+            "tests.test_console.test_parked_report_pause_and_resume_do_not_accept_receipt"
+          ],
+          "commands": 1,
+          "elapsed_seconds": 0.984
+        },
+        "comparison": {
+          "status": "regressed",
+          "fixed": [
+            "tests.test_console.test_parked_report_keeps_interrupted_blocker_and_latest_result"
+          ],
+          "preserved": 11,
+          "regressed": [
+            "tests.test_console.test_live_runner_snapshot_refreshes_without_mutating_journal",
+            "tests.test_console.test_parked_report_pause_and_resume_do_not_accept_receipt"
+          ],
+          "still_failing": [
+            "tests.test_console.test_parked_report_distinguishes_claim_start_and_expiry",
+            "tests.test_console.test_parked_report_does_not_attribute_another_candidate_pass",
+            "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt"
+          ]
+        }
+      },
+      "withdrawals": [
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 1087.78,
+          "corpus_sha256": "1ebf7c2fe6f37f390fe7032444a78425bfd097afcfdbcc4c00b697de4ad53898",
+          "changed": [
+            "src/ozagia/harness/runner_activity.py"
+          ],
+          "patch_sha256": "18d89d3219fe8a5f1e6464637e9630ce3b93fc28d274d2304e72b76c2b7ad827",
+          "omitted": "Apply index in runner_activity.",
+          "observation": "measured",
+          "failed": [
+            "tests.test_console.test_live_runner_snapshot_refreshes_without_mutating_journal",
+            "tests.test_console.test_parked_report_distinguishes_claim_start_and_expiry",
+            "tests.test_console.test_parked_report_does_not_attribute_another_candidate_pass",
+            "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt",
+            "tests.test_console.test_parked_report_pause_and_resume_do_not_accept_receipt"
+          ],
+          "passed": 12
+        },
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 1205.76,
+          "corpus_sha256": "1ebf7c2fe6f37f390fe7032444a78425bfd097afcfdbcc4c00b697de4ad53898",
+          "changed": [
+            "src/ozagia/harness/runner_activity.py"
+          ],
+          "patch_sha256": "424718f0201947697cc6b6298456041a58f06ae95f90f3dd9ba8e629d082a206",
+          "omitted": "Apply associate in runner_activity.",
+          "observation": "measured",
+          "failed": [
+            "tests.test_console.test_live_runner_snapshot_refreshes_without_mutating_journal",
+            "tests.test_console.test_parked_report_distinguishes_claim_start_and_expiry",
+            "tests.test_console.test_parked_report_does_not_attribute_another_candidate_pass",
+            "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt",
+            "tests.test_console.test_parked_report_pause_and_resume_do_not_accept_receipt"
+          ],
+          "passed": 12
+        },
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 1070.96,
+          "corpus_sha256": "1ebf7c2fe6f37f390fe7032444a78425bfd097afcfdbcc4c00b697de4ad53898",
+          "changed": [
+            "src/ozagia/harness/runner_activity.py"
+          ],
+          "patch_sha256": "0e1f93ce96c7aba53090a29d30595f2b261b78c739c25e68b3039ed94680eb7a",
+          "omitted": "Apply classify in runner_activity.",
+          "observation": "measured",
+          "failed": [
+            "tests.test_console.test_parked_report_distinguishes_claim_start_and_expiry",
+            "tests.test_console.test_parked_report_does_not_attribute_another_candidate_pass",
+            "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt"
+          ],
+          "passed": 14
+        },
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 1075.2,
+          "corpus_sha256": "1ebf7c2fe6f37f390fe7032444a78425bfd097afcfdbcc4c00b697de4ad53898",
+          "changed": [
+            "src/ozagia/harness/runner_activity.py"
+          ],
+          "patch_sha256": "b90278fb30b052926c29e55b60a9b4fd971c5393fb8e874a4c9f52eea952174e",
+          "omitted": "Apply prior in runner_activity.",
+          "observation": "measured",
+          "failed": [
+            "tests.test_console.test_parked_report_marks_previous_revision_even_after_receipt"
+          ],
+          "passed": 16
+        },
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 1088.78,
+          "corpus_sha256": "1ebf7c2fe6f37f390fe7032444a78425bfd097afcfdbcc4c00b697de4ad53898",
+          "changed": [
+            "src/ozagia/harness/runner_activity.py"
+          ],
+          "patch_sha256": "6477bfd896690cc6eb526f212bbdaa22ce936ededc61b0ba37e4f360fed57831",
+          "omitted": "Apply retain in runner_activity.",
+          "observation": "measured",
+          "failed": [
+            "tests.test_console.test_parked_report_keeps_interrupted_blocker_and_latest_result"
+          ],
+          "passed": 16
+        }
+      ]
+    },
+    {
+      "id": "projection-metrics",
+      "parent": "15d0c7eaab11fffeef7fc52cc3f9aaa920d9cef6",
+      "ticket_only": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "elapsed_ms": 937.1,
+        "corpus_sha256": "5241c198c73b6bcb8558d8e9781c9b40cbd6baf181967131f87c4151e14f2d02",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "plan_sha256": "060c62913b6558e92ba4a31cccc876f051adaa89627ef52ee9ab20cd9cfd0b94",
+      "instruction_bytes": 1548,
+      "lessons": 4,
+      "editing_steps": 4,
+      "conflict": {
+        "status": "needs_clarification",
+        "reason": "ambiguous source: collision/scripts/qualify_studio_fleet.py, scripts/qualify_studio_fleet.py. Specify In <path>",
+        "elapsed_ms": 953.88,
+        "corpus_sha256": "bc5c0d049d1ea67d65fbd9217ae1350db7ada266ff90c2caa92c425489215190",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "drift": {
+        "status": "needs_clarification",
+        "reason": "scripts/qualify_studio_fleet.py: no matching statement sequence for continuity",
+        "elapsed_ms": 988.44,
+        "corpus_sha256": "9ffb8e069dacde06e79baf53426a098bafe03944285db4efa7f3556365d018d5",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "supervised": {
+        "status": "proposed",
+        "reason": null,
+        "elapsed_ms": 1052.76,
+        "corpus_sha256": "5241c198c73b6bcb8558d8e9781c9b40cbd6baf181967131f87c4151e14f2d02",
+        "changed": [
+          "scripts/qualify_studio_fleet.py"
+        ],
+        "patch_sha256": "8875866b4900af1b8ba6b4cd056bf82f854d5bfd0ec37dcb353a9983867b0e03",
+        "repeated": "already_satisfied",
+        "patch": "--- a/scripts/qualify_studio_fleet.py\n+++ b/scripts/qualify_studio_fleet.py\n@@ -60,6 +60,9 @@\n             if (data['revision'] <= revisions.get(name, 0) or not nodes or len(nodes) > 500\n                     or len(data['graph']['edges']) != len(nodes)-1 or 'fixture-worker-' in path.read_text()):\n                 raise RuntimeError('event projection mismatch')\n+            offset = data['aperture']['omittedNodes']\n+            if any(entry['seq'] != seq for seq, entry in enumerate(data['graph']['nodes'], offset + 1)):\n+                raise RuntimeError('event projection sequence gap')\n             revisions[name] = data['revision']\n \n     async with asyncio.TaskGroup() as tasks:\n@@ -75,17 +78,25 @@\n         while time.monotonic()-started < seconds:\n             for _, store, _ in owners:\n                 store.add_work('fixture', 'Disposable observation', work_id=f'pulse-{rounds}')\n+            tick = time.perf_counter()\n             check_events()\n+            event_seconds = time.perf_counter() - tick\n             projection = observe(count)\n-            samples.append({'seconds': round(time.monotonic()-started, 2),\n+            samples.append({**{'seconds': round(time.monotonic()-started, 2),\n                             'projection_seconds': projection['projection_seconds'],\n-                            'peak_rss_native_units': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss})\n+                            'peak_rss_native_units': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss},\n+                           'running': projection['running'],\n+                           'event_projection_seconds': event_seconds})\n             rounds += 1\n             await asyncio.sleep(min(interval, max(0, seconds-(time.monotonic()-started))))\n         release.set()\n     check_events()\n-    return {'fixture': 'disposable asyncio workers, eight isolated journals', 'active': active,\n-            'seconds': seconds, 'rounds': rounds, 'samples': samples, 'finished': observe(0)}\n+    import sys\n+    return {**{'fixture': 'disposable asyncio workers, eight isolated journals', 'active': active,\n+            'seconds': seconds, 'rounds': rounds, 'samples': samples, 'finished': observe(0)},\n+            'synthetic': True, 'projects': len(owners),\n+            'elapsed_seconds': time.monotonic() - started,\n+            'rss_unit': 'bytes' if sys.platform == 'darwin' else 'KiB'}\n \n \n if __name__ == '__main__':\n",
+        "observation": "measured",
+        "checks": {
+          "suite_sha256": "a8a5ea867699676bf2664210eceae1aaae9772b342472b1df6d364485e2d6042",
+          "sources": {
+            "scripts/qualify_studio_fleet.py": "635977a05643d9a6d7cedb922a46afc781f8e6d86fa1cbe9aaf2f09cfb794d56"
+          },
+          "passed": [
+            "projection-metrics-control",
+            "tests.test_studio_endurance.test_disposable_endurance_observations"
+          ],
+          "failed": [],
+          "commands": 2,
+          "elapsed_seconds": 1.997
+        },
+        "comparison": {
+          "status": "improved",
+          "fixed": [
+            "tests.test_studio_endurance.test_disposable_endurance_observations"
+          ],
+          "preserved": 1,
+          "regressed": [],
+          "still_failing": []
+        }
+      },
+      "renamed": {
+        "status": "proposed",
+        "reason": null,
+        "elapsed_ms": 983.31,
+        "corpus_sha256": "1c89011c4c8d0fc5d0b2a067b20c7343223599dd94fc6d504c299c18b69ead3a",
+        "changed": [
+          "scripts/qualify_studio_fleet.py"
+        ],
+        "patch_sha256": "103e57059f4e1de6edb4b46583a134a623bd876dbb15dd06e5c4da256f84ea77",
+        "parent": {
+          "suite_sha256": "a8a5ea867699676bf2664210eceae1aaae9772b342472b1df6d364485e2d6042",
+          "sources": {
+            "scripts/qualify_studio_fleet.py": "19d9aad33d0acca133a23bd6d3fa7dd0f6a8e099cccbb0ca8116ea563ae1abee"
+          },
+          "passed": [
+            "projection-metrics-control"
+          ],
+          "failed": [
+            "tests.test_studio_endurance.test_disposable_endurance_observations"
+          ],
+          "commands": 2,
+          "elapsed_seconds": 2.037
+        },
+        "repeated": "already_satisfied",
+        "patch": "--- a/scripts/qualify_studio_fleet.py\n+++ b/scripts/qualify_studio_fleet.py\n@@ -60,6 +60,9 @@\n             if (data['revision'] <= revisions.get(name, 0) or not nodes or len(nodes) > 500\n                     or len(data['graph']['edges']) != len(nodes)-1 or 'fixture-worker-' in path.read_text()):\n                 raise RuntimeError('event projection mismatch')\n+            offset = data['aperture']['omittedNodes']\n+            if any(entry['seq'] != seq for seq, entry in enumerate(data['graph']['nodes'], offset + 1)):\n+                raise RuntimeError('event projection sequence gap')\n             revisions[name] = data['revision']\n \n     async with asyncio.TaskGroup() as tasks:\n@@ -75,17 +78,25 @@\n         while time.monotonic()-started < seconds:\n             for _, store, _ in owners:\n                 store.add_work('fixture', 'Disposable observation', work_id=f'pulse-{rounds}')\n+            tick = time.perf_counter()\n             check_events()\n+            event_seconds = time.perf_counter() - tick\n             reading = observe(count)\n-            samples.append({'seconds': round(time.monotonic()-started, 2),\n+            samples.append({**{'seconds': round(time.monotonic()-started, 2),\n                             'projection_seconds': reading['projection_seconds'],\n-                            'peak_rss_native_units': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss})\n+                            'peak_rss_native_units': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss},\n+                           'running': projection['running'],\n+                           'event_projection_seconds': event_seconds})\n             rounds += 1\n             await asyncio.sleep(min(interval, max(0, seconds-(time.monotonic()-started))))\n         release.set()\n     check_events()\n-    return {'fixture': 'disposable asyncio workers, eight isolated journals', 'active': active,\n-            'seconds': seconds, 'rounds': rounds, 'samples': samples, 'finished': observe(0)}\n+    import sys\n+    return {**{'fixture': 'disposable asyncio workers, eight isolated journals', 'active': active,\n+            'seconds': seconds, 'rounds': rounds, 'samples': samples, 'finished': observe(0)},\n+            'synthetic': True, 'projects': len(owners),\n+            'elapsed_seconds': time.monotonic() - started,\n+            'rss_unit': 'bytes' if sys.platform == 'darwin' else 'KiB'}\n \n \n if __name__ == '__main__':\n",
+        "observation": "measured",
+        "checks": {
+          "suite_sha256": "a8a5ea867699676bf2664210eceae1aaae9772b342472b1df6d364485e2d6042",
+          "sources": {
+            "scripts/qualify_studio_fleet.py": "08d83443f85f490cac9b61ea5ccdd64ae4b53690048d0ac2a8d2d3676658e2e2"
+          },
+          "passed": [
+            "projection-metrics-control"
+          ],
+          "failed": [
+            "tests.test_studio_endurance.test_disposable_endurance_observations"
+          ],
+          "commands": 2,
+          "elapsed_seconds": 0.978
+        },
+        "comparison": {
+          "status": "incomplete",
+          "fixed": [],
+          "preserved": 1,
+          "regressed": [],
+          "still_failing": [
+            "tests.test_studio_endurance.test_disposable_endurance_observations"
+          ]
+        }
+      },
+      "withdrawals": [
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 959.64,
+          "corpus_sha256": "5241c198c73b6bcb8558d8e9781c9b40cbd6baf181967131f87c4151e14f2d02",
+          "changed": [
+            "scripts/qualify_studio_fleet.py"
+          ],
+          "patch_sha256": "3810c32a10d0371f55f8027c317e29bc6ec03856afd21eb38d06dc60b49117cd",
+          "omitted": "Apply clock in exercise.",
+          "observation": "measured",
+          "failed": [
+            "tests.test_studio_endurance.test_disposable_endurance_observations"
+          ],
+          "passed": 1
+        },
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 966.68,
+          "corpus_sha256": "5241c198c73b6bcb8558d8e9781c9b40cbd6baf181967131f87c4151e14f2d02",
+          "changed": [
+            "scripts/qualify_studio_fleet.py"
+          ],
+          "patch_sha256": "1e1533da40b044e10e6c6f0932b69270f23cc0f3e755dcca117e3555a6b4daad",
+          "omitted": "Apply sample in exercise.",
+          "observation": "measured",
+          "failed": [
+            "tests.test_studio_endurance.test_disposable_endurance_observations"
+          ],
+          "passed": 1
+        },
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 978.49,
+          "corpus_sha256": "5241c198c73b6bcb8558d8e9781c9b40cbd6baf181967131f87c4151e14f2d02",
+          "changed": [
+            "scripts/qualify_studio_fleet.py"
+          ],
+          "patch_sha256": "80aded7e7df5c3d03c4984a6c38db1a817d5ba49a70c9b2977b1c3c8308bbc7c",
+          "omitted": "Apply totals in exercise.",
+          "observation": "measured",
+          "failed": [
+            "tests.test_studio_endurance.test_disposable_endurance_observations"
+          ],
+          "passed": 1
+        },
+        {
+          "status": "proposed",
+          "reason": null,
+          "elapsed_ms": 964.4,
+          "corpus_sha256": "5241c198c73b6bcb8558d8e9781c9b40cbd6baf181967131f87c4151e14f2d02",
+          "changed": [
+            "scripts/qualify_studio_fleet.py"
+          ],
+          "patch_sha256": "6c228a4574dbe4b610e4c80b617ab6ed4261e26103741acccd1bea797eabae13",
+          "omitted": "Apply continuity in check_events.",
+          "observation": "measured",
+          "failed": [],
+          "passed": 2
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "ocelot.supplementary_budget_checks.v1",
+  "scope": "Designed after the withdrawal experiment. These are additional controls and do not contribute to the first checks or ticket score.",
+  "source_sha256": "dd26c34039d81f602c5806d86111e432d320aa4a6d9c6fbc665df3f595a34666",
+  "outcomes": {
+    "parent": {
+      "sources": {
+        "scripts/appimage_catalog.py": "f539f0fa15563831e8e8e3ffff3a5debde782a3ea53b04fa140d89dd12fa7814"
+      },
+      "cli": false,
+      "defer": false
+    },
+    "reference": {
+      "sources": {
+        "scripts/appimage_catalog.py": "9540176d330e4907502743fe3bdd71aee4ecc585a642f968b36fb39aaf97659a"
+      },
+      "cli": true,
+      "defer": true
+    },
+    "direct": {
+      "sources": {
+        "scripts/appimage_catalog.py": "4295794a69bcb3283f201bccfb2616288b556ae280706f898fdf9a0c0a4dbe45"
+      },
+      "cli": true,
+      "defer": true
+    },
+    "without-6": {
+      "sources": {
+        "scripts/appimage_catalog.py": "58046b5a8a0501983f2afd6bda0a277e586492db17c820168931adefe2b59b6d"
+      },
+      "cli": true,
+      "defer": false
+    },
+    "without-9": {
+      "sources": {
+        "scripts/appimage_catalog.py": "0570cc95f4692fb53dc43779ebe6134ec713d1ef4a12e8b02785d38a0e5c390f"
+      },
+      "cli": false,
+      "defer": true
+    },
+    "without-10": {
+      "sources": {
+        "scripts/appimage_catalog.py": "de72f8daa9c9e3f51f5b07549b509c68bf0da4c5c5035ea348cfc303e27509a6"
+      },
+      "cli": false,
+      "defer": true
+    }
+  }
+}

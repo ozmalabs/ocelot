@@ -1,0 +1,409 @@
+{
+  "schema": "ocelot.repository_discovery.v1",
+  "scope": "Development cases with all explicit operations but no In <file> lines. The subject supplies search terms. Reproduction requires the exact prior output hashes. This is neither a new task sample nor a new behavioral run.",
+  "inputs": {
+    "evaluation/repository_coding/discovery.py": "efd4d9a608c6514bd3f31d1e460a3d7a09a8fc8790337ae40675e3965c5f6ab6",
+    "evaluation/repository_coding/cases.json": "4de76e2e4d6aa65d2ecc8c23a8d8d6ba261f9aa5858d20d4efc74ae0023fdb42",
+    "evaluation/repository_coding/office.json": "8dce55afefc3da2ad358cb55037ba3369c11f32c3f1175a425628dc4b38e6cfd",
+    "evaluation/reports/ocelot_coding_ability_20261226.json": "1b78f5a5872e3c2ea311d9729ad18f9bd6efc29bdd8ce0b1a22eddfed563aca1",
+    "domains/repository_coding.py": "eb98129da4b399bdca95802e990c669da83adae021f76ae91736d0c99952f83d",
+    "domains/repository_snapshot.py": "67f573d24eef797b7dc6f937189b93f5efd8a8d2abe1c1f5661d7120cbb5f091",
+    "evaluation/repository_coding/locate.py": "a7063f986e4d24421e0a203762c4780a38aa43a96522cbf251fb52b4250f3e0c",
+    "runners/coding/Cargo.lock": "87979c37b23932d659b781e754a116b1b5effd45803d78cd547db896d6dde47b",
+    "runners/coding/Cargo.toml": "8e3c32bb736b65e6622ae2d3db4b057893064989130e467f5924f983300fa87e",
+    "runners/coding/src/assessment.rs": "2217ebf541fa2b9c3abf9e7b2273d95ab7fcf0f499ef86302f7b9fb1a2b9af27",
+    "runners/coding/src/discovery/mod.rs": "f4031a8d23f0540aec11f2c6d947d72634c815ca8fd99c9df9f2c3609b7e45a9",
+    "runners/coding/src/discovery/rank.rs": "f5716c7f6828a1097db3f2449a50bf8b4f065cdab7b59965d85f4386ff16166a",
+    "runners/coding/src/evidence.rs": "5206fe491ef3e626078c8f9a8846ff9e9e4a624efc9f0879ebfa9f49634ff625",
+    "runners/coding/src/lib.rs": "b622f3a2a5854d85582956217d454b79b78f5c9a725f1ead927155b451499c47",
+    "runners/coding/src/main.rs": "62a76cba2ce20d170a691cfabed55c68a40c3945b116a5eda874cc4826f0afd5",
+    "runners/coding/src/operations/examples.rs": "5163ba7f87c3a574b72c402d7036c4103372ea98fd5a3cbf3b2e34fc1c169f65",
+    "runners/coding/src/operations/fields.rs": "8dbdf7504f8d0d9c06c7b0c1e2a1aac13b8b3c82e1a92f75bcebfcbe64b49aad",
+    "runners/coding/src/operations/fit.rs": "60776a64cd14b0f84d54c77a08c6bb12e8698959bfdd32e07056eb9374a1c4ec",
+    "runners/coding/src/operations/javascript.rs": "319ed8f5d045bbb756aca332df9ded7a1d025a90555b9f6679d12266b4865ad2",
+    "runners/coding/src/operations/lifetime.rs": "582fad456cbb5a29da0a12f2c45240e3508d1c744aeaee56680c191039c64e1f",
+    "runners/coding/src/operations/lists.rs": "ad1dcdae3ff82e768d3662238bc1fcc8854279fe71390ab8ec7c8d805cbff0d3",
+    "runners/coding/src/operations/location.rs": "60f310dad9ccbdddf6c50897861550177d60948ea0a2bf8df512e73b765a8681",
+    "runners/coding/src/operations/methods.rs": "7f2e2fb67566a566a7d5d4f425bd92a07f279205ff99c10cf16e4d1f2fd90a7f",
+    "runners/coding/src/operations/mod.rs": "90ad69f710586ae864411aa8ab0ce67dcde1a55e18def1f9720cde17936f40c8",
+    "runners/coding/src/operations/optional.rs": "ea173387760da4de0f26e6a957443920cda209bfff49cbb65ddedbe579874d4b",
+    "runners/coding/src/operations/python.rs": "fb7c838f426707ee92695cc10f5ddfa4189f6a07d0b957571b3969b92f0e21c5",
+    "runners/coding/src/operations/report.rs": "b1387428127df4cbb5e8f1e17a845e87ad5df44f04535eb97c47a53b204eb233",
+    "runners/coding/src/operations/requirements.rs": "df2fd0076c7017a62f534075f6f63c76d85426ec6745597cf2e54354a0c1579c",
+    "runners/coding/src/operations/rust.rs": "95f15e3d9705c8dc08c113db951497ec7da9fa8d11632bf23d2ece40ca9911d2",
+    "runners/coding/src/operations/view.rs": "94cdc5d7844a98c72d7d9f5d1f84cdcc7ee8e8804312257790d4233a3e0e70df",
+    "runners/coding/src/source.rs": "faf05be90afe65bde2cdec9f3d37a5cb6801df750d253062e7b89fb78e322d5f"
+  },
+  "cases": [
+    {
+      "case": "ozagia-status",
+      "repo": "ozagia",
+      "commit": "565ac792d64429b9d354397b40c74664a2edf68d",
+      "parent": "cea510cbebf00137e25a674945a090dcd32ec318",
+      "ticket": "Require explicit daemon success and report failed follow-up reads as degraded",
+      "guidance": [
+        "Require explicit true for ok in _daemon_status and _jobs_status and _providers_status.",
+        "Let DaemonError handle DaemonUnavailable after DaemonTimeout in _jobs_status and _providers_status."
+      ],
+      "expected": {
+        "src/ozagia/core/status.py": "75ac60886e2514cb053fbce7dd8b6799ab02f20e2a9b37a321cc81d7bd609e64"
+      },
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "outcome": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "src/ozagia/core/status.py",
+          "src/ozagia/core/status.py"
+        ],
+        "changed": {
+          "src/ozagia/core/status.py": "75ac60886e2514cb053fbce7dd8b6799ab02f20e2a9b37a321cc81d7bd609e64"
+        },
+        "idempotent": true
+      },
+      "files": 1988,
+      "bytes": 32936231,
+      "corpus_sha256": "7a7fdc69fb8229b9e7ba4298aede5e05429c207dfa670e018659cbfe6b4aae71"
+    },
+    {
+      "case": "studio-export",
+      "repo": "ozmastudio",
+      "commit": "1339f1ea9933f5c8008a1cb6a7825788f81ac38c",
+      "parent": "21a47bdf76cb3ebdb532eb8ab66a94165c550090",
+      "ticket": "Disclose region names in the Studio workspace export prompt",
+      "guidance": [
+        "Include \"region names\" after \"landmark names\" in confirm for exportWorkspace."
+      ],
+      "expected": {
+        "graph/studio/studio.mjs": "df4fb98981955ec1ef1333e9a6a783d1144291cce4b3bd8a39f4d7e0683b7d2f"
+      },
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "outcome": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "graph/studio/studio.mjs"
+        ],
+        "changed": {
+          "graph/studio/studio.mjs": "df4fb98981955ec1ef1333e9a6a783d1144291cce4b3bd8a39f4d7e0683b7d2f"
+        },
+        "idempotent": true
+      },
+      "files": 136,
+      "bytes": 810354,
+      "corpus_sha256": "658029368520170331ec09a3979b0283f14614153146e983f0805ebd0b534933"
+    },
+    {
+      "case": "sdk-denial",
+      "repo": "ozma-sdk",
+      "commit": "ce9eed1aea5e63f32aa0b11e97949c0d1aed7953",
+      "parent": "0a150e45bfaa6e22143c3b9c777c8b6b2311fba2",
+      "ticket": "Explain explicit denial of linked workspace values without revealing omitted sources",
+      "guidance": [
+        "Forward flag denied from clearReadings to draw on HTTP 403 in refresh.",
+        "Announce \"Access to linked values was denied.\" with class \"oz-notice error\" as access beside strip when denied in draw."
+      ],
+      "expected": {
+        "python/ozma_sdk/delivery_assets/suite.js": "c3798598a042e3616bacc6ccdf6243f11f5981a19b7fcf197d47d709fe6a50a5"
+      },
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "outcome": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "python/ozma_sdk/delivery_assets/suite.js",
+          "python/ozma_sdk/delivery_assets/suite.js"
+        ],
+        "changed": {
+          "python/ozma_sdk/delivery_assets/suite.js": "c3798598a042e3616bacc6ccdf6243f11f5981a19b7fcf197d47d709fe6a50a5"
+        },
+        "idempotent": true
+      },
+      "files": 868,
+      "bytes": 6043278,
+      "corpus_sha256": "ce30dd40efedaf0e5f4a7d8c57b2019a236590a6422ec91a3ea7c00d0b0d886c"
+    },
+    {
+      "case": "sdk-workflow",
+      "repo": "ozma-sdk",
+      "commit": "bc39478df5ab88ac99458073ecf6f9a29428a6db",
+      "parent": "336f697f6ed4da615a789aac1112a0226d85ab91",
+      "ticket": "Run Live projections when the Office browser check itself changes",
+      "guidance": [
+        "Watch \"tools/check_office_browser.py\" on push and pull_request."
+      ],
+      "expected": {
+        ".github/workflows/live-projections.yml": "d2207fae8673dd4556c514258542bdc006b28aea04fdc9270d7c3b8f71d1dc90"
+      },
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "outcome": {
+        "status": "needs_clarification",
+        "reason": "ambiguous source: .github/workflows/authoring.yml, .github/workflows/controller-openapi.yml. Specify In <path>",
+        "reproduced": false
+      },
+      "files": 865,
+      "bytes": 6024730,
+      "corpus_sha256": "04355d6357e4cf5eccf081f191c6f2d7dc6dd2f766b9403855ea49075d78e629"
+    },
+    {
+      "case": "os-details",
+      "repo": "ozmaos",
+      "commit": "8d95c10e57d820b09014aa811e99421cb0cb479f",
+      "parent": "a27845ecc7f8c1c4bd8b2f990a21b221636ccd72",
+      "ticket": "Report held guest reservations and pending private saves with executions --details",
+      "guidance": [
+        "Extend executions with --details for \"include held reservation and private document save state\" reporting reservation as held and viewer_visibility as unknown and private_documents.guest_path as \"$HOME/Documents\" and private_documents.selected_revision via document_revision by id and private_documents.pending_save if pending_save.token matches running.token."
+      ],
+      "expected": {
+        "scripts/appimage_catalog.py": "d859633729eab2110c921554fd2eec5bb86d109cd759d3969cf8ef7b68694c79"
+      },
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "outcome": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "scripts/appimage_catalog.py"
+        ],
+        "changed": {
+          "scripts/appimage_catalog.py": "d859633729eab2110c921554fd2eec5bb86d109cd759d3969cf8ef7b68694c79"
+        },
+        "idempotent": true
+      },
+      "files": 350,
+      "bytes": 9716007,
+      "corpus_sha256": "222d45e2647f091c1bf2f91ce88eb534d44768190b65e989b6d8b09774bc302d"
+    },
+    {
+      "case": "os-report",
+      "repo": "ozmaos",
+      "commit": "3acc4a34236658fdf6356315e3bcd5d35a26cd29",
+      "parent": "949a014e4a755ac770f40c1fd91d06c3ce0cc91c",
+      "ticket": "Require one Windows capability contract and artifact digest per target",
+      "guidance": [
+        "Require one platform_id per expected_targets in validate for contracts and target_hashes."
+      ],
+      "expected": {
+        "scripts/validate-windows-native-report.py": "8fad49098cfa12d4803fa9138462ac072d17f784cedf95cd10ce5b54b3f37f61"
+      },
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "outcome": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "scripts/validate-windows-native-report.py"
+        ],
+        "changed": {
+          "scripts/validate-windows-native-report.py": "8fad49098cfa12d4803fa9138462ac072d17f784cedf95cd10ce5b54b3f37f61"
+        },
+        "idempotent": true
+      },
+      "files": 349,
+      "bytes": 9707690,
+      "corpus_sha256": "6e8d0448e91d73fbea7b69208c490fb597e1f922d67c04efe979ec11ed00e89e"
+    },
+    {
+      "case": "ozma-picker",
+      "repo": "ozma",
+      "commit": "1a1d5e8b3b079071ab357f191fdfa26a7fd72b11",
+      "parent": "3569955ffaa3ee5d348d2d54bdcf102b55ed0ae7",
+      "ticket": "Keep the desktop Media selection visible when feedback wraps or the window shrinks",
+      "guidance": [
+        "Keep self.results_list selection visible on resize using _reveal_selected_result in MediaDesktopApp.",
+        "Share grid row of self.playback_state_label with self.position_var using status_row in MediaDesktopApp.",
+        "Extract short_id as static _edition_summary of edition_id in _item_label.",
+        "Show \"Exact edition selected. Loading tracks. Press Play when ready.\" on self.activity_var in _on_catalog_result replacing \"Exact edition selected via \" dropping control.",
+        "Show \"Result {index+1}: {title} · edition {edition?}\" on self.offer_var in _apply_result_index using edition via self._edition_summary by edition_id and title from item.title within 32 default \"(untitled)\"."
+      ],
+      "expected": {
+        "ozma-media-desktop/ozma_media_desktop/app.py": "8c55b621678e2690f6c2eced31860b0dbeafd5b503d741b84fc989ff2b6370a6"
+      },
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "outcome": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py"
+        ],
+        "changed": {
+          "ozma-media-desktop/ozma_media_desktop/app.py": "8c55b621678e2690f6c2eced31860b0dbeafd5b503d741b84fc989ff2b6370a6"
+        },
+        "idempotent": true
+      },
+      "files": 2456,
+      "bytes": 47449390,
+      "corpus_sha256": "cb72ed3546bf7ccd4e05212403b335b50a006bec1bfdf586e5524c20af244336"
+    },
+    {
+      "case": "ozma-reading",
+      "repo": "ozma",
+      "commit": "a191a4a97384210081f8bcc2ea6650bb6425fd44",
+      "parent": "f5a9061446ba36b180fcc7b20d1515e2f902d9d3",
+      "ticket": "Distinguish measured zero from missing Windows SMART temperatures",
+      "guidance": [
+        "Derive smart.temperature_c from crate::SmartTemperatureReading::from_smartctl of data as temperature via value_c and retain temperature_reading in parse_smart_json."
+      ],
+      "expected": {
+        "ozma-hardware/src/windows.rs": "d606b9f533f614bc2899124606e877c78169b36d389e7c97d627c494e102dc1d"
+      },
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "outcome": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "ozma-hardware/src/windows.rs"
+        ],
+        "changed": {
+          "ozma-hardware/src/windows.rs": "d606b9f533f614bc2899124606e877c78169b36d389e7c97d627c494e102dc1d"
+        },
+        "idempotent": true
+      },
+      "files": 2454,
+      "bytes": 47422813,
+      "corpus_sha256": "828009aa63bdfbbb01f3c904561adc00f0f879e822eec3124fa1c84e8fb81d74"
+    },
+    {
+      "case": "ozagia-budget",
+      "repo": "ozagia",
+      "commit": "d941ea7da7d74578ca351666ba6ecf122fd65dbe",
+      "parent": "3dfd3e67cfac87267bf586b79e14ade29b1c6824",
+      "ticket": "Expose Ocelot context token costs and verify the complete budget breakdown",
+      "guidance": [
+        "Expose reasoning_cost as reasoning_tokens after estimated_tokens in context."
+      ],
+      "expected": {
+        "src/ozagia/core/memory.py": "b2acffbaedd41dd66cc31696f402a28d6161d76f27451412dcb1ddf0dc8dd8d1"
+      },
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "outcome": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "src/ozagia/core/memory.py"
+        ],
+        "changed": {
+          "src/ozagia/core/memory.py": "b2acffbaedd41dd66cc31696f402a28d6161d76f27451412dcb1ddf0dc8dd8d1"
+        },
+        "idempotent": true
+      },
+      "files": 1560,
+      "bytes": 30120828,
+      "corpus_sha256": "6b4d37ac4e72bab1fee4beb42eb4ac915833dbe2510569235161885cf6519ded"
+    },
+    {
+      "case": "ozagia-turns",
+      "repo": "ozagia",
+      "commit": "8f699118a724c128086296ef23b08e5316121d2f",
+      "parent": "5164c3cc9fefd245e2cebe5eabde6ece645e5da0",
+      "ticket": "Persist coordinator model turn counts",
+      "guidance": [
+        "Expose steps as model_turns after failed_calls in persist."
+      ],
+      "expected": {
+        "src/ozagia/harness/coordinator.py": "07b6bb2cdc6e2c3e5668cbd6d88108452d12a434c7ae158f926d2685d7254d16"
+      },
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "outcome": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "src/ozagia/harness/coordinator.py"
+        ],
+        "changed": {
+          "src/ozagia/harness/coordinator.py": "07b6bb2cdc6e2c3e5668cbd6d88108452d12a434c7ae158f926d2685d7254d16"
+        },
+        "idempotent": true
+      },
+      "files": 1309,
+      "bytes": 27766673,
+      "corpus_sha256": "17a9a179fd291b186861c8de3b39cfaa5498ead6fcfa261dea534488022027cf"
+    },
+    {
+      "case": "sdk-office",
+      "repo": "ozma-sdk",
+      "commit": "336f697f6ed4da615a789aac1112a0226d85ab91",
+      "parent": "210494ee7742e04ac63bda78a17d28f214851d70",
+      "ticket": "Defer optional Playwright imports and expand mobile Writer tools before Undo",
+      "guidance": [
+        "Defer optional playwright.sync_api as pw.",
+        "Defer optional playwright.sync_api as playwright with expect.",
+        "Expand \"Editing tools\" before first click on `[data-command=\"undo\"]` in check."
+      ],
+      "expected": {
+        "conformance/suites/python/test_office_readback.py": "cd7afaf7bf28ccb745ff23d00aad2a98e1a236e2e1e356bdd5dc0486ec95e54d",
+        "conformance/suites/python/test_office_toolbar.py": "08b357cdd40094a35473fe2a6666d29daa1b753c7aa34dab642f7fa64fea48f8",
+        "tools/check_office_browser.py": "2a16ba5f3ef642aeb8fac472c075a8202604f95f81f6a24ba40a12cdc5edfe12"
+      },
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "outcome": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "conformance/suites/python/test_office_readback.py",
+          "conformance/suites/python/test_office_toolbar.py",
+          "tools/check_office_browser.py"
+        ],
+        "changed": {
+          "conformance/suites/python/test_office_readback.py": "cd7afaf7bf28ccb745ff23d00aad2a98e1a236e2e1e356bdd5dc0486ec95e54d",
+          "conformance/suites/python/test_office_toolbar.py": "08b357cdd40094a35473fe2a6666d29daa1b753c7aa34dab642f7fa64fea48f8",
+          "tools/check_office_browser.py": "2a16ba5f3ef642aeb8fac472c075a8202604f95f81f6a24ba40a12cdc5edfe12"
+        },
+        "idempotent": true
+      },
+      "files": 865,
+      "bytes": 6024400,
+      "corpus_sha256": "157a621b7a8ce595c63d37a1e77177d52f626d34c0492514cc486329d554e54c"
+    }
+  ],
+  "summary": {
+    "reproduced": 10,
+    "needs_clarification": 1
+  }
+}

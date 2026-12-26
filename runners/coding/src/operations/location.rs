@@ -39,7 +39,7 @@ impl<'a> Catalog<'a> {
     }
 }
 
-fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
+pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
     let named =
         |kind: &'static str, name: &str| nodes(s.root(), kind).any(|n| s.is(n, "name", name));
     let function = |owner: &str| {
@@ -52,6 +52,13 @@ fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         named(kind, owner)
     };
     Ok(match args {
+        ["in", "file", "declaring", names @ ..] => {
+            let names = conjunction(names)?;
+            for name in &names {
+                identifier(name)?;
+            }
+            names.into_iter().all(function)
+        }
         ["close", "handles", "from", acquire, "after", "use"] => {
             lifetime::acquisitions(s, acquire).next().is_some()
         }
@@ -103,7 +110,8 @@ fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         ["on", "HTTP", _, "in", owner, .., "beside", element, "using", _] => {
             function(owner) && named("variable_declarator", element)
         }
-        ["show", _, "on", _, "in", owner, ..]
+        ["add", "parameter" | "keyword", .., "to", owner]
+        | ["show", _, "on", _, "in", owner, ..]
         | ["expand", _, "before", "first", "click", "on", _, "in", owner, ..]
         | ["fit", "return", "of", owner, ..]
         | ["extend", owner, ..]

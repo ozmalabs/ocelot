@@ -1,0 +1,653 @@
+{
+  "schema": "ocelot.ticket_guidance.v1",
+  "editor": "9da74ba9e7551941a6b39ee778629acd24cb50a3",
+  "scope": "Restrict sources to eligible target paths. Append a declaration clue, then one behavioral example, preserving earlier text. No complete encoding known with the frozen edits. Additional controlled probes ask for fragments only. These cannot count as successful tickets.",
+  "contract_sha256": "caa95190f4b7b73ca06b4bf511c90afcf39eaf9b477c0ff6e69b067c8bdaed21",
+  "guidance_sha256": "76afcafff9c593543d78fd10c3b9de428e042ef06b83407d0146b233c2ef8726",
+  "checks_sha256": "08ff7e236a6f2d1060f48288e292b01b812645d39c2346fd93336930ebd9e700",
+  "cases": [
+    {
+      "id": "guest-budget",
+      "component": [
+        "scripts/appimage_catalog.py"
+      ],
+      "component_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "scripts/appimage_catalog.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 10.34
+      },
+      "declaration_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "scripts/appimage_catalog.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 5.78
+      },
+      "example_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "scripts/appimage_catalog.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 5.93
+      },
+      "full_plan": {
+        "status": "no_known_encoding",
+        "reason": "No table migration, free-slot allocation or independent transaction loop."
+      },
+      "partial": {
+        "status": "proposed",
+        "reason": null,
+        "leads": [
+          "scripts/appimage_catalog.py"
+        ],
+        "patch": "--- a/scripts/appimage_catalog.py\n+++ b/scripts/appimage_catalog.py\n@@ -980,7 +980,7 @@\n def recover(root, expected_token=None):\n     \"\"\"Release exactly one confirmed stop. Missing evidence never frees a slot.\"\"\"\n     with catalog(root) as db:\n-        held = db.execute('SELECT * FROM running WHERE slot=1').fetchone()\n+        held = db.execute('SELECT * FROM running WHERE token=COALESCE(?,token) ORDER BY slot LIMIT 1', (expected_token,)).fetchone()\n         if held is None:\n             return 'idle'\n         key, revision, token = held['id'], held['revision'], held['token']\n",
+        "changed": {
+          "scripts/appimage_catalog.py": "e5600fc87d2ce1926cc1b16293f70ca2f9892b66008382d74e8aea4cb56e7956"
+        },
+        "native_calls": 1,
+        "elapsed_ms": 120.48
+      },
+      "partial_checks": {
+        "suite_sha256": "ca1934d8a3f8076ce790516f47dd98b6fc74fa21b507ada4a76fcf1b92ace2c3",
+        "sources": {
+          "scripts/appimage_catalog.py": "e5600fc87d2ce1926cc1b16293f70ca2f9892b66008382d74e8aea4cb56e7956"
+        },
+        "passed": [
+          "scripts.test_appimage_catalog.Catalog.test_recovery_requires_exact_private_receipt",
+          "scripts.test_appimage_catalog.Catalog.test_selection",
+          "scripts.test_appimage_catalog.Catalog.test_unknown_exit_retains_shared_budget"
+        ],
+        "failed": [
+          "scripts.test_appimage_catalog.Catalog.test_bad_receipt_does_not_block_peer_release",
+          "scripts.test_appimage_catalog.Catalog.test_budget_migrates_a_held_legacy_slot",
+          "scripts.test_appimage_catalog.Catalog.test_guest_budget_change_requires_idle_and_token_recovery",
+          "scripts.test_appimage_catalog.Catalog.test_guest_budget_multiple_reservations_and_per_installation_exclusion",
+          "scripts.test_appimage_catalog.Catalog.test_two_recipients_and_active_owner"
+        ],
+        "commands": 2,
+        "elapsed_seconds": 27.571
+      },
+      "partial_comparison": {
+        "status": "incomplete",
+        "fixed": [],
+        "preserved": 3,
+        "regressed": [],
+        "still_failing": [
+          "scripts.test_appimage_catalog.Catalog.test_bad_receipt_does_not_block_peer_release",
+          "scripts.test_appimage_catalog.Catalog.test_budget_migrates_a_held_legacy_slot",
+          "scripts.test_appimage_catalog.Catalog.test_guest_budget_change_requires_idle_and_token_recovery",
+          "scripts.test_appimage_catalog.Catalog.test_guest_budget_multiple_reservations_and_per_installation_exclusion",
+          "scripts.test_appimage_catalog.Catalog.test_two_recipients_and_active_owner"
+        ]
+      }
+    },
+    {
+      "id": "document-deltas",
+      "component": [
+        "core/ozmad/examples/appimage-guest.rs"
+      ],
+      "component_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "core/ozmad/examples/appimage-guest.rs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 3.93
+      },
+      "declaration_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "core/ozmad/examples/appimage-guest.rs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 3.78
+      },
+      "example_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "core/ozmad/examples/appimage-guest.rs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 4.25
+      },
+      "full_plan": {
+        "status": "no_known_encoding",
+        "reason": "No codec or bounded replay synthesis."
+      }
+    },
+    {
+      "id": "mixed-layouts",
+      "component": [
+        "python/ozma_sdk/ozmapack.py"
+      ],
+      "component_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "python/ozma_sdk/ozmapack.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 4.93
+      },
+      "declaration_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "python/ozma_sdk/ozmapack.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 5.48
+      },
+      "example_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "python/ozma_sdk/ozmapack.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 5.16
+      },
+      "full_plan": {
+        "status": "no_known_encoding",
+        "reason": "No signature extension, grouping loop or compatibility checks for this writer."
+      }
+    },
+    {
+      "id": "layout-fallback",
+      "component": [
+        "python/ozma_sdk/delivery_assets/command_bar.js"
+      ],
+      "component_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "python/ozma_sdk/delivery_assets/command_bar.js"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 4.2
+      },
+      "declaration_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "python/ozma_sdk/delivery_assets/command_bar.js"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 4.07
+      },
+      "example_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "python/ozma_sdk/delivery_assets/command_bar.js"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 4.23
+      },
+      "full_plan": {
+        "status": "no_known_encoding",
+        "reason": "No per-user map, exception fallback or warning lifecycle."
+      },
+      "partial": {
+        "status": "proposed",
+        "reason": null,
+        "leads": [
+          "python/ozma_sdk/delivery_assets/command_bar.js"
+        ],
+        "patch": "--- a/python/ozma_sdk/delivery_assets/command_bar.js\n+++ b/python/ozma_sdk/delivery_assets/command_bar.js\n@@ -335,7 +335,7 @@\n     const body = section(\"div\"),\n       feedback = section(\"output\");\n     feedback.setAttribute(\"aria-live\", \"polite\");\n-    const choice = layoutChoice(root, principal);\n+    const choice = layoutChoice(root, principal, preference);\n     if (preference !== undefined) {\n       requireBinding([\"office\", \"docs\", \"native\"].includes(preference));\n       root.dataset.layout = choice.value = preference;\n",
+        "changed": {
+          "python/ozma_sdk/delivery_assets/command_bar.js": "312add5914075945d6dc76164852a4de218c779eddbca92545f0f8a47ad7e5fd"
+        },
+        "native_calls": 1,
+        "elapsed_ms": 86.9
+      },
+      "partial_checks": {
+        "suite_sha256": "bdb4f87488b80e5c8d1fb4bf9c4f1626d677fb2225528e141316c5c6a65e7022",
+        "sources": {
+          "python/ozma_sdk/delivery_assets/command_bar.js": "312add5914075945d6dc76164852a4de218c779eddbca92545f0f8a47ad7e5fd"
+        },
+        "passed": [
+          "layout-fallback-control"
+        ],
+        "failed": [
+          "conformance.suites.python.test_layout_preference.test_layout_storage_failure"
+        ],
+        "commands": 2,
+        "elapsed_seconds": 0.966
+      },
+      "partial_comparison": {
+        "status": "incomplete",
+        "fixed": [],
+        "preserved": 1,
+        "regressed": [],
+        "still_failing": [
+          "conformance.suites.python.test_layout_preference.test_layout_storage_failure"
+        ]
+      }
+    },
+    {
+      "id": "edition-picker",
+      "component": [
+        "ozma-media-desktop/ozma_media_desktop/app.py"
+      ],
+      "component_attempt": {
+        "status": "needs_clarification",
+        "reason": "no named source context. Specify an operation or In <path>",
+        "leads": [
+          "ozma-media-desktop/ozma_media_desktop/app.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 34.16
+      },
+      "declaration_attempt": {
+        "status": "needs_clarification",
+        "reason": "no named source context. Specify an operation or In <path>",
+        "leads": [
+          "ozma-media-desktop/ozma_media_desktop/app.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 29.67
+      },
+      "example_attempt": {
+        "status": "needs_clarification",
+        "reason": "no named source context. Specify an operation or In <path>",
+        "leads": [
+          "ozma-media-desktop/ozma_media_desktop/app.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 27.93
+      },
+      "full_plan": {
+        "status": "no_known_encoding",
+        "reason": "No coordinated selection, asynchronous reply and keyboard state transition."
+      },
+      "partial": {
+        "status": "proposed",
+        "reason": null,
+        "leads": [
+          "ozma-media-desktop/ozma_media_desktop/app.py"
+        ],
+        "patch": "--- a/ozma-media-desktop/ozma_media_desktop/app.py\n+++ b/ozma-media-desktop/ozma_media_desktop/app.py\n@@ -1700,7 +1700,7 @@\n         if 0 <= index < len(self.catalog_items):\n             self._do_select()\n         else:\n-            self.error_var.set(\"No catalog result is selected.\")\n+            self.error_var.set(\"Choose a row with Up/Down first.\")\n         return \"break\"\n \n     # -- transport ---------------------------------------------------------\n",
+        "changed": {
+          "ozma-media-desktop/ozma_media_desktop/app.py": "a63165c5046d12f05816b58072f3bfeaef2e50c6c1f6ece3b821d182c2597bdc"
+        },
+        "native_calls": 1,
+        "elapsed_ms": 143.61
+      },
+      "partial_checks": {
+        "suite_sha256": "469085942a63597c668e119accf326fddb32845973ff264369783f99372e31e4",
+        "sources": {
+          "ozma-media-desktop/ozma_media_desktop/app.py": "a63165c5046d12f05816b58072f3bfeaef2e50c6c1f6ece3b821d182c2597bdc"
+        },
+        "passed": [
+          "tests.test_gui_xvfb.DesktopGuiTest.test_continue_watching_rejects_invalid_rows_without_losing_results",
+          "tests.test_gui_xvfb.DesktopGuiTest.test_delayed_resolution_cannot_restore_old_edition_or_play_failed_lookup",
+          "tests.test_gui_xvfb.DesktopGuiTest.test_empty_replacement_clears_play_but_keeps_active_transport_and_manual_entry",
+          "tests.test_gui_xvfb.DesktopGuiTest.test_select_mismatch_rejected_and_catalog_errors_visible",
+          "tests.test_picker_recovery.PickerRecovery.test_failed_lookup_blocks_play_until_retry_and_stop_remains_direct",
+          "tests.test_picker_recovery.PickerRecovery.test_failed_shelf_keeps_target_and_stop"
+        ],
+        "failed": [
+          "tests.test_picker_recovery.PickerRecovery.test_enter_needs_an_explicit_choice_among_duplicates",
+          "tests.test_picker_recovery.PickerRecovery.test_failed_old_lookup_does_not_discredit_new_row",
+          "tests.test_picker_recovery.PickerRecovery.test_late_success_cannot_unlock_a_failed_edition",
+          "tests.test_picker_recovery.PickerRecovery.test_long_common_edition_prefix_keeps_distinct_suffix",
+          "tests.test_picker_recovery.PickerRecovery.test_manual_edit_retires_row_and_its_feedback",
+          "tests.test_picker_recovery.PickerRecovery.test_manual_lookup_change_does_not_leave_resolving_or_hide_stop_error",
+          "tests.test_picker_recovery.PickerRecovery.test_same_title_and_time_show_distinct_edition_before_long_title",
+          "tests.test_picker_recovery.PickerRecovery.test_selection_change_retires_only_lookup_errors",
+          "tests.test_picker_recovery.PickerRecovery.test_single_result_enter_preserves_explicit_manual_target"
+        ],
+        "commands": 1,
+        "elapsed_seconds": 6.691
+      },
+      "partial_comparison": {
+        "status": "incomplete",
+        "fixed": [],
+        "preserved": 6,
+        "regressed": [],
+        "still_failing": [
+          "tests.test_picker_recovery.PickerRecovery.test_enter_needs_an_explicit_choice_among_duplicates",
+          "tests.test_picker_recovery.PickerRecovery.test_failed_old_lookup_does_not_discredit_new_row",
+          "tests.test_picker_recovery.PickerRecovery.test_late_success_cannot_unlock_a_failed_edition",
+          "tests.test_picker_recovery.PickerRecovery.test_long_common_edition_prefix_keeps_distinct_suffix",
+          "tests.test_picker_recovery.PickerRecovery.test_manual_edit_retires_row_and_its_feedback",
+          "tests.test_picker_recovery.PickerRecovery.test_manual_lookup_change_does_not_leave_resolving_or_hide_stop_error",
+          "tests.test_picker_recovery.PickerRecovery.test_same_title_and_time_show_distinct_edition_before_long_title",
+          "tests.test_picker_recovery.PickerRecovery.test_selection_change_retires_only_lookup_errors",
+          "tests.test_picker_recovery.PickerRecovery.test_single_result_enter_preserves_explicit_manual_target"
+        ]
+      }
+    },
+    {
+      "id": "discovery-pages",
+      "component": [
+        "ozma-media-parity/scripts/provider_sync_fixture.py"
+      ],
+      "component_attempt": {
+        "status": "needs_clarification",
+        "reason": "no source declares that context. Check the declaration or supply In <path>",
+        "leads": [
+          "ozma-media-parity/scripts/provider_sync_fixture.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 7.36
+      },
+      "declaration_attempt": {
+        "status": "needs_clarification",
+        "reason": "no source declares that context. Check the declaration or supply In <path>",
+        "leads": [
+          "ozma-media-parity/scripts/provider_sync_fixture.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 7.0
+      },
+      "example_attempt": {
+        "status": "needs_clarification",
+        "reason": "no source declares that context. Check the declaration or supply In <path>",
+        "leads": [
+          "ozma-media-parity/scripts/provider_sync_fixture.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 6.89
+      },
+      "full_plan": {
+        "status": "no_known_encoding",
+        "reason": "No restart protocol, multi-row fixture or cursor error handling."
+      },
+      "partial": {
+        "status": "proposed",
+        "reason": null,
+        "leads": [
+          "ozma-media-parity/scripts/provider_sync_fixture.py"
+        ],
+        "patch": "--- a/ozma-media-parity/scripts/provider_sync_fixture.py\n+++ b/ozma-media-parity/scripts/provider_sync_fixture.py\n@@ -109,9 +109,7 @@\n     Clock.offset += 1\n     now = Clock.now(timezone.utc)\n     with patch('controller.jellyfin_catalog.datetime', Clock):\n-        published = asyncio.run(discover_jellyfin_source_offers(\n-            reference, adapter, principal_scope='viewer:' + viewer,\n-            allowed_source_roots=(root / 'media',), limit=1, at=now))\n+        published = asyncio.run(discover_jellyfin_source_offers(reference, adapter, principal_scope='viewer:' + viewer, allowed_source_roots=(root / 'media',), limit=spec.get('limit', 1), at=now))\n     return [len(published), offers(reference, now)]\n \n \n",
+        "changed": {
+          "ozma-media-parity/scripts/provider_sync_fixture.py": "af86766eee667b97486877f69b4b903436aa4e697029ea39875a22644d5bceb1"
+        },
+        "native_calls": 1,
+        "elapsed_ms": 19.89
+      },
+      "partial_checks": {
+        "suite_sha256": "da7c261be8b14d32731bbe2155df347aa93b304db2878e2732cc0878abaa3104",
+        "sources": {
+          "ozma-media-parity/scripts/provider_sync_fixture.py": "af86766eee667b97486877f69b4b903436aa4e697029ea39875a22644d5bceb1"
+        },
+        "passed": [
+          "provider_progress_sync_matches_python_without_writeback",
+          "store::discovery::source_discovery_matches_python",
+          "store::staged_rows_and_failed_commit_never_replace_the_live_snapshot"
+        ],
+        "failed": [
+          "store::discovery::discovery_pages_resume_after_restart_and_reject_stale_cursor"
+        ],
+        "commands": 1,
+        "elapsed_seconds": 55.698
+      },
+      "partial_comparison": {
+        "status": "incomplete",
+        "fixed": [],
+        "preserved": 3,
+        "regressed": [],
+        "still_failing": [
+          "store::discovery::discovery_pages_resume_after_restart_and_reject_stale_cursor"
+        ]
+      }
+    },
+    {
+      "id": "restore-landmarks",
+      "component": [
+        "graph/studio/studio.mjs"
+      ],
+      "component_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "graph/studio/studio.mjs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 4.42
+      },
+      "declaration_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "graph/studio/studio.mjs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 4.96
+      },
+      "example_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "graph/studio/studio.mjs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 5.35
+      },
+      "full_plan": {
+        "status": "no_known_encoding",
+        "reason": "Can extend an existing list in a confirmation, but cannot insert a cancellable guard before state mutation."
+      }
+    },
+    {
+      "id": "traversal-summary",
+      "component": [
+        "graph/studio/studio.mjs"
+      ],
+      "component_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "graph/studio/studio.mjs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 4.58
+      },
+      "declaration_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "graph/studio/studio.mjs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 4.59
+      },
+      "example_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "graph/studio/studio.mjs"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 4.74
+      },
+      "full_plan": {
+        "status": "no_known_encoding",
+        "reason": "No per-record aggregation or HTML input in the frozen editor."
+      }
+    },
+    {
+      "id": "interrupted-verification",
+      "component": [
+        "src/ozagia/harness/runner_activity.py"
+      ],
+      "component_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "src/ozagia/harness/runner_activity.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 3.44
+      },
+      "declaration_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "src/ozagia/harness/runner_activity.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 3.31
+      },
+      "example_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "src/ozagia/harness/runner_activity.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 3.35
+      },
+      "full_plan": {
+        "status": "no_known_encoding",
+        "reason": "No conditional state classification, candidate comparison or bounded history retention."
+      }
+    },
+    {
+      "id": "projection-metrics",
+      "component": [
+        "scripts/qualify_studio_fleet.py"
+      ],
+      "component_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "scripts/qualify_studio_fleet.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 3.26
+      },
+      "declaration_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "scripts/qualify_studio_fleet.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 3.0
+      },
+      "example_attempt": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "leads": [
+          "scripts/qualify_studio_fleet.py"
+        ],
+        "patch": "",
+        "changed": {},
+        "native_calls": 1,
+        "elapsed_ms": 3.46
+      },
+      "full_plan": {
+        "status": "no_known_encoding",
+        "reason": "A counter is available. No timing instrumentation, continuity check or platform-unit derivation."
+      },
+      "partial": {
+        "status": "proposed",
+        "reason": null,
+        "leads": [
+          "scripts/qualify_studio_fleet.py"
+        ],
+        "patch": "--- a/scripts/qualify_studio_fleet.py\n+++ b/scripts/qualify_studio_fleet.py\n@@ -79,7 +79,7 @@\n             projection = observe(count)\n             samples.append({'seconds': round(time.monotonic()-started, 2),\n                             'projection_seconds': projection['projection_seconds'],\n-                            'peak_rss_native_units': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss})\n+                            'peak_rss_native_units': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, 'running': count})\n             rounds += 1\n             await asyncio.sleep(min(interval, max(0, seconds-(time.monotonic()-started))))\n         release.set()\n",
+        "changed": {
+          "scripts/qualify_studio_fleet.py": "1357cfc3e7feb23c0d5ca191630f5f7e6bb5b0e33cc9dab7c0c90b5b49599940"
+        },
+        "native_calls": 1,
+        "elapsed_ms": 20.85
+      },
+      "partial_checks": {
+        "suite_sha256": "a8a5ea867699676bf2664210eceae1aaae9772b342472b1df6d364485e2d6042",
+        "sources": {
+          "scripts/qualify_studio_fleet.py": "1357cfc3e7feb23c0d5ca191630f5f7e6bb5b0e33cc9dab7c0c90b5b49599940"
+        },
+        "passed": [
+          "projection-metrics-control"
+        ],
+        "failed": [
+          "tests.test_studio_endurance.test_disposable_endurance_observations"
+        ],
+        "commands": 2,
+        "elapsed_seconds": 2.076
+      },
+      "partial_comparison": {
+        "status": "incomplete",
+        "fixed": [],
+        "preserved": 1,
+        "regressed": [],
+        "still_failing": [
+          "tests.test_studio_endurance.test_disposable_endurance_observations"
+        ]
+      }
+    }
+  ]
+}

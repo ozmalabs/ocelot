@@ -1,0 +1,178 @@
+# Can Ocelot take a maintenance ticket?
+
+26 December 2026 · [Plan and sampling protocol](ocelot-coding-pilot-dag.md) ·
+[Try the editor](ocelot-coding-ability.md) ·
+[Reproduce the trials](../evaluation/repository_coding/pilot/README.md)
+
+**Ocelot completed 0 of 10 tickets from the request and repository alone.**
+It asked for clarification every time. With worked examples written after
+seeing the solutions, it could make five of the changes. The instructor
+supplied most of the new logic. Use it today for supervised edits where a
+reviewer can recognise a correct transformation and run the relevant tests.
+
+## First proposals
+
+We froze the editor at `9da74ba9` and screened 454 commits for two changes
+per repository. No open issues were available in the five repositories
+when the pilot started. The [ten reconstructed tickets][contracts] describe
+public behavior and constraints. They omit edit locations and instructions.
+The author used commit messages, documentation and checks to write the
+requests. The archive records selection exceptions and prior exposure.
+Every first response was [saved before checking the historical implementation][first].
+
+| Input and method | Relevant file first | Complete patches | Generation time for all ten |
+| --- | ---: | ---: | ---: |
+| Eligible Git parent, word overlap and frozen editor | 2/10 | 0/10 | 2.82 s |
+| Eligible Git parent, Ocelot search and frozen editor | 4/10 | 0/10 | 8.12 s |
+| 16 files including an answer, overlap and frozen editor | 4/10 | 0/10 | 0.20 s |
+| Same 16 files, Ocelot search and frozen editor | 8/10 | 0/10 | 0.20 s |
+
+The overlap script selects one file by word overlap. Ocelot suggests up to
+ten leads and separately checks the requested declarations. A relevant
+file was in its first ten for nine tickets. Its strongest lead can still be
+wrong. Supplying the relevant file, then a declaration and an example of
+the desired behavior left every ticket unresolved. Five [explicit fragments][hints]
+produced edits. None fixed a failing check. The other five had no fragment
+trial. Finding a location solves only part of the problem.
+
+### What the checks measured
+
+The table shows the best relevant rank in Ocelot's original repository
+search. The two check columns count the observations on the original parent.
+Both [control implementations][checks] fixed every initial failure and
+retained every passing check. The last column records later development.
+A dash means that no complete instructor plan was tested.
+
+| Repository and change | Rank | Failed | Passed | Supervised plan |
+| --- | ---: | ---: | ---: | --- |
+| OzmaOS · guest budget `c36b0018` | 2 | 5 | 3 | — |
+| OzmaOS · document deltas `70393ad5` | 9 | 1 | 1 | — |
+| SDK · mixed storage layouts `cf589cb9` | 1 | 7 | 7 | 14 passed |
+| SDK · unsaved browser layout `0a150e45` | 3 | 1 | 1 | 2 passed |
+| Ozma · edition picker `3569955f` | Outside top ten | 9 | 6 | — |
+| Ozma · discovery pagination `647b31d8` | 7 | 1 | 3 | — |
+| Studio · landmark import `8652db26` | 1 | 1 | 1 | 2 passed |
+| Studio · traversal summary `21a47bdf` | 1 | 1 | 1 | — |
+| Ozagia · verifier status `cea510cb` | 2 | 4 | 13 | 17 passed |
+| Ozagia · fleet measurements `a94d40fd` | 1 | 1 | 1 | 2 passed |
+| **Total** | | **31** | **37** | **37 passed on five tasks** |
+
+Some rows count broad browser programs, others individual tests. The
+traversal change also needed an HTML file outside the editor's input.
+All executions used local disposable archives. Generation ran no target
+program and kept no memory between tasks.
+
+**The direct control had an advantage.** The current Codex session wrote
+the tickets and the [ten direct patches][direct]. It knew the paths, test
+examples and documentation, and could read the whole parent tree. It took
+325.1 seconds in total from opening each task for direct editing to saving
+its first patch, excluding task design and test execution. Every patch was
+submitted within ten minutes and before project test feedback. The second
+control was each historical change. Both passed all 68 selected checks.
+This establishes that the checks are achievable. The direct run cannot
+estimate performance against an independent coding agent or time saved
+by a developer.
+
+## What changed after the trial
+
+The frozen editor could adapt expressions but had no way to demonstrate
+a sequence of statements around an existing loop, dictionary or call.
+The new editor can learn such a change, preserve specified subtrees,
+check counterexamples and add parameters. An instructor can identify a
+file by co-declared functions. The editor checks every step again on the
+finished source, including the identities of the operands.
+
+We chose five tasks suited to these operations after examining the answers.
+The [linked instructions][linked] contain 18 lessons, 21 editing steps,
+five file selectors and 14 references between steps. The compact instruction
+text totals 8,318 bytes. For example, the SDK plan supplies the storage
+fallback algorithm. Ocelot locates the handler, matches its inputs, inserts
+the logic and rechecks the result. There was no separate operator for the
+SDK. The ticket-only run remained at 0/10.
+
+| Development test | [Initial plans][development] | [Linked plans][dependencies] |
+| --- | ---: | ---: |
+| Original source, all checks passing | 5/5 | 5/5 |
+| Same task with local names changed, all checks passing | 3/5 | 5/5 |
+| Prior passing checks broken on renamed sources | 2 | 0 |
+| Conflicting file or missing required statement, patch withheld | 10/10 | 10/10 |
+| Original and renamed proposals needing no second edit | 10/10 | 10/10 |
+
+The two failures matter. One step learned the actual name of a result or
+an index. A later step used the spelling from the worked example. The
+patch could pass its structural recheck, look complete on a second run
+and fail in execution. Explicit inputs now resolve names from earlier
+steps on the same file. The editor repeats that lookup on the final
+revision. All five original patches stayed byte-identical. The same two
+failed variants were used to develop the repair. This is evidence of a
+specific fix, with no independent estimate of generalisation.
+
+### Did every edit matter?
+
+[Removing a hunk][withdrawals] from a direct control triggered a check
+failure in 44 of 57 trials. Eight removals were undistinguished, two
+failed to build, one produced an invalid program and two timed out.
+[Two extra guest-budget checks][supplement] distinguished three of
+the eight missed cases.
+
+With the linked plans we withdrew each of the 21 editing steps. Ten
+requests stopped at a missing dependency, nine caused test failures,
+one browser run timed out and one removal passed everything. That
+last step checked event sequence continuity. A [separate probe][continuity]
+shifted a valid event stream to simulate clipping, then skipped the final
+sequence number. Every version accepted the contiguous projection. Only
+the parent and the version missing that step also accepted the gap.
+This probe came after the original score. Keep its result separate.
+
+## Can two examples teach a third edit?
+
+We [screened 3,943 first-parent revisions][transfer] across the five
+repositories, excluding previously scored changes. Out of 148 groups with
+three distinct, similarly shaped old snippets, the frozen learner at
+`36b05faf` reproduced both teaching pairs in 11. The sampling limits gave
+eight trials across OzmaOS, Ozma and Ozagia. Neither the SDK nor Studio
+supplied a qualifying group. All predictions were sealed at `1e3e8d73`.
+Seven trials took all three snippets from the same file.
+
+* [First attempt][scores] matched all eight third replacements in isolation.
+  **Zero of eight** original whole files received the requested edit alone.
+  Six had several possible sites. Two examples were pieces of larger expressions.
+* [After inspecting those failures][choices], naming the enclosing function
+  resolved four cases. In a separate run the instructor chose an offered
+  identifier binding using the known target line for all six ambiguous
+  files. All six results matched the entire expected file. Reframing one
+  Rust continuation as an expression resolved a seventh. The original
+  Python file in the last case failed Python's own indentation check on
+  line 758. Ocelot now also stops there.
+
+This comparison measures exact source edits. A whole-file success requires
+unchanged bytes outside the one selected hunk. It makes no claim about
+compiling the rest of a historical revision or implementing a whole ticket.
+
+## Decision
+
+For repeated, well-specified edits, compare with a programmable structural
+refactoring tool such as [ast-grep](ocelot-coding-ability.md#comparison-with-ast-grep).
+For repository work the next useful measurement is a prospective trial with
+requests written independently of the operators, a timed developer comparison
+and a separate review of unintended changes. Keep the threshold of five
+accepted first proposals out of ten, no selected regressions and a net time
+saving across all ten. The first threshold is unmet and time savings remain
+unknown. The new evidence also identifies a practical next capability —
+derive a missing step from a failing observation with less code supplied in
+the lesson.
+
+[contracts]: ../evaluation/repository_coding/pilot/contracts.json
+[first]: ../evaluation/reports/ocelot_coding_tickets_20261226.json
+[hints]: ../evaluation/reports/ocelot_coding_ticket_hints_20261226.json
+[checks]: ../evaluation/reports/ocelot_coding_ticket_checks_20261226.json
+[direct]: ../evaluation/repository_coding/pilot/direct.json
+[withdrawals]: ../evaluation/reports/ocelot_coding_ticket_withdrawals_20261226.json
+[supplement]: ../evaluation/reports/ocelot_coding_ticket_supplement_20261226.json
+[development]: ../evaluation/reports/ocelot_coding_development_20261226.json
+[linked]: ../evaluation/repository_coding/pilot/linked
+[dependencies]: ../evaluation/reports/ocelot_coding_dependencies_20261226.json
+[continuity]: ../evaluation/reports/ocelot_coding_continuity_20261226.json
+[transfer]: ../evaluation/reports/ocelot_coding_transfer_20261226.json
+[scores]: ../evaluation/reports/ocelot_coding_transfer_scores_20261226.json
+[choices]: ../evaluation/reports/ocelot_coding_transfer_hints_20261226.json
