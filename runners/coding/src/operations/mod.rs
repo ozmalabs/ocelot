@@ -4,6 +4,7 @@ mod fit;
 mod javascript;
 mod lists;
 mod methods;
+mod optional;
 mod python;
 mod report;
 mod rust;
@@ -17,7 +18,8 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
     let language = match args.first().copied() {
         Some("on" | "include" | "announce" | "forward") => Language::JavaScript,
         Some(
-            "fit" | "expose" | "require" | "let" | "extend" | "share" | "show" | "keep" | "extract",
+            "defer" | "expand" | "fit" | "expose" | "require" | "let" | "extend" | "share" | "show"
+            | "keep" | "extract",
         ) => Language::Python,
         Some("watch") => Language::Yaml,
         Some("derive") => Language::Rust,
@@ -27,6 +29,15 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         return Err("instruction incompatible with the source language".into());
     }
     match args {
+        ["defer", "optional", module, "as", name] => {
+            optional::defer(src, graph, module, name, None)
+        }
+        ["defer", "optional", module, "as", name, "with", member] => {
+            optional::defer(src, graph, module, name, Some(member))
+        }
+        ["expand", button, "before", "first", "click", "on", selector, "in", owner] => {
+            optional::expand(src, graph, button, selector, owner)
+        }
         ["fit", "return", "of", owner, "from", examples, "check", checks] => {
             fit::plan(src, graph, owner, examples, checks)
         }
