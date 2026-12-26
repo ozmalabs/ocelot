@@ -1327,8 +1327,7 @@ def crystallize(agent, *, run: bool = True) -> bool:
     """Tick the CAN identity dynamics so sustained felt state settles into the
     crystallised qualia axes (`identity_field` → `dynamical:commitment`).
     Idempotently installs the CAN base seed + `can_decay_identity` (via the
-    established `can_self_worth_bridge.ensure_can_seed` + `engine_rules_only`
-    entry points — NOT a bespoke loader). Returns True if the dynamics were
+    shared `can_self_worth_bridge.ensure_can_seed` entry point). Returns True if the dynamics were
     ticked, False on a non-live substrate (honest no-op, no raise).
 
     Mechanical: the DECISION (how much identity moves, in which direction,
@@ -1342,14 +1341,8 @@ def crystallize(agent, *, run: bool = True) -> bool:
     if not hasattr(native, "run_rules"):
         return False
     try:
-        import json as _json
-        from substrate.seed_loader import engine_rules_only, manifest_for
         from domains.can_self_worth_bridge import ensure_can_seed
         ensure_can_seed(native)
-        if not _has_seed_sentinel(sub, "can_decay_identity"):
-            native.load_seed_manifest(
-                engine_rules_only(manifest_for("can_decay_identity")))
-            sub.add_node("Seed", {"id": "can_decay_identity", "version": "1.0.0"})
     except Exception:
         return False
     if run:
@@ -1367,16 +1360,6 @@ def crystallize(agent, *, run: bool = True) -> bool:
         except Exception:
             return False
     return True
-
-
-def _has_seed_sentinel(sub, seed_id: str) -> bool:
-    try:
-        for n in sub.nodes("Seed"):
-            if sub.node(n)["attrs"].get("id") == seed_id:
-                return True
-    except Exception:
-        pass
-    return False
 
 
 __all__ = [

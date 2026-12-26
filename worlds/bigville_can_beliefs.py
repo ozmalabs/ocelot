@@ -116,11 +116,19 @@ def install_productions(s) -> None:
     ``seeds/bigville_can_beliefs.json`` declares as data, mechanically (same
     shape as ``tests/test_can_ops.py``'s own ``_fresh_substrate`` fixture --
     this is data application, not a new decision)."""
+    native = getattr(s, "_inner", s)
+    existing = {
+        (p["src"]["type"], p["edge_type"], p["tgt"]["type"])
+        for p in native.grammar_to_json()["productions"]
+        if p.get("provenance") == "bigville_can_beliefs" and p.get("where") is None
+    }
     for src_t, et, tgt_t in (
         ("Resident", "has_belief_mt", "Microtheory"),
         ("Microtheory", "has_concept", "Concept"),
         ("Concept", "causal_influence", "Concept"),
     ):
+        if (src_t, et, tgt_t) in existing:
+            continue
         s.add_production({
             "src": {"type": src_t, "var": "src"},
             "edge_type": et,

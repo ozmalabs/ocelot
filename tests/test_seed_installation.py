@@ -541,3 +541,52 @@ def test_opt_in_faculties_and_profiles_share_rules_and_derived_codebooks(
         assert check(restored) == state
     finally:
         restored.close()
+
+
+@pytest.mark.parametrize("solver_first", [False, True])
+def test_can_solver_and_identity_share_the_opt_in_engine(empty, tmp_path, solver_first):
+    from domains import can_self_worth_bridge as bridge, solver_dispatch as solver
+    from worlds import bigville_can_beliefs as beliefs
+
+    def state(world):
+        return (world.inner.rule_names(), world.inner.grammar_to_json(),
+                world.s.node_count(), world.s.edge_count())
+
+    if solver_first:
+        assert solver.ensure_can_native_engine_loaded(empty)
+        beliefs.install_productions(empty.inner)
+        assert not empty.s.nodes("CanSelfWorthBridgeSeedLoaded")
+    bridge.ensure_can_seed(empty.inner)
+    assert not solver.ensure_can_native_engine_loaded(empty)
+    expected = {"can_native_reimplementation", "can_decay_identity"}
+    assert agent_installs(empty.s, empty.agent).keys() == expected
+    names = empty.inner.rule_names()
+    assert set(names) == {rule["name"] for sid in expected
+                          for rule in seed_loader.manifest_for(sid)["rules"]}
+    assert len(names) == len(set(names))
+    bridge.ensure_peer_comparison_seed(empty.inner)
+    initial = state(empty)
+    assert sum(p.get("provenance") == "bigville_can_beliefs"
+               for p in initial[1]["productions"]) == 3
+    path = tmp_path / "can"
+    empty.save(path)
+    restored = WorldAdapter.load(path)
+    try:
+        assert not solver.ensure_can_native_engine_loaded(restored)
+        bridge.ensure_peer_comparison_seed(restored.inner)
+        beliefs.install_productions(restored.inner)
+        assert state(restored) == initial
+    finally:
+        restored.close()
+
+
+def test_can_solver_requires_more_than_an_isolated_rule_name(empty):
+    from domains import solver_dispatch
+
+    seed = seed_loader.manifest_for("can_native_reimplementation")
+    rule = next(r for r in seed["rules"] if r["name"] == "can_native_hebbian_mint")
+    empty.inner.add_rule(rule)
+    with pytest.raises(ValueError, match="incomplete or conflicting"):
+        solver_dispatch.ensure_can_native_engine_loaded(empty)
+    assert empty.inner.rule_count() == 1
+    assert not agent_installs(empty.s, empty.agent)
