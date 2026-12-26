@@ -1995,7 +1995,7 @@ for _id, _version, _deps in (
     ("faculty_lessons", "1.0.0", ()),
     ("cognitive_pareto", "1.2.0", ()),
     ("metacognitive_learning", "1.1.0", ("cognitive_pareto", "dual_process_core")),
-    ("program_synthesis", "1.14.1", ()),
+    ("program_synthesis", "1.14.2", ()),
     ("self_repair", "2.0.0", ()),
     ("self_change_reasoning", "1.1.0", ("self_repair",)),
     ("program_self_modification", "1.1.1", ("program_synthesis", "metacognitive_learning", "self_change_reasoning", "cognitive_pareto", "dual_process_core")),
