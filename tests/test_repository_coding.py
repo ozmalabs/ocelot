@@ -37,6 +37,36 @@ def world(native):
         agent.close()
 
 
+def test_world_fits_arithmetic_edits_and_retains_counterexamples(world):
+    # A fixed fixture. The editor itself never imports workspace modules.
+    source = ('"""Units in a dispatch."""\n'
+              'def billed(boxes: int, per_box: int, damaged: int) -> int:\n'
+              '    """Drop damaged items."""\n'
+              '    return boxes * per_box + damaged  # count\n')
+    request = ("Fit return of billed from `[[2,5,1,9],[3,4,2,10],[1,7,0,7],[6,8,4,44]]` "
+               "check `[[0,8,0,0],[12,7,3,81]]`.")
+    result = world.propose_code_change(request, {"dispatch.py": source})
+    assert result["status"] == "proposed", result
+    changed = result["revisions"][0]["updated"]
+    assert changed.startswith(source.split("return ")[0]) and changed.endswith("  # count\n")
+    scope = {"__builtins__": {"int": int}}
+    exec(compile(changed, "dispatch.py", "exec", dont_inherit=True), scope)
+    for boxes in (1, 9, 13):
+        for per_box in (2, 6, 15):
+            for damaged in (0, 1, 2):
+                assert scope["billed"](boxes, per_box, damaged) == boxes * per_box - damaged
+    assert world.propose_code_change(request, {"dispatch.py": changed})["status"] == "already_satisfied"
+    assert not result["lesson_ids"]
+    counterexample = request.replace("12,7,3,81", "12,7,3,82")
+    refused = world.propose_code_change(counterexample, {"dispatch.py": source})
+    assert refused["status"] == "needs_clarification"
+    assert not refused["revisions"] and not refused["patch"]
+    trials = [world.s.node(n)["attrs"] for n in world.s.nodes("CodeExpressionCandidate")]
+    assert len({trial["expression"] for trial in trials}) == 1
+    assert sorted(t["check_failures"] for t in trials) == ["0", "1"]
+    assert not world.s.nodes("CodeDemonstration")
+
+
 def test_world_teaches_then_transfers_after_reload(world, tmp_path):
     sources = {"bill.py": SOURCE + "# private surrounding code\n"}
     result = world.propose_code_change(REQUEST, sources)

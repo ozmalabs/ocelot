@@ -1,5 +1,6 @@
 mod examples;
 mod fields;
+mod fit;
 mod javascript;
 mod lists;
 mod methods;
@@ -15,9 +16,9 @@ use crate::{
 pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> Result<Vec<Edit>> {
     let language = match args.first().copied() {
         Some("on" | "include" | "announce" | "forward") => Language::JavaScript,
-        Some("expose" | "require" | "let" | "extend" | "share" | "show" | "keep" | "extract") => {
-            Language::Python
-        }
+        Some(
+            "fit" | "expose" | "require" | "let" | "extend" | "share" | "show" | "keep" | "extract",
+        ) => Language::Python,
         Some("watch") => Language::Yaml,
         Some("derive") => Language::Rust,
         _ => src.language,
@@ -26,6 +27,9 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         return Err("instruction incompatible with the source language".into());
     }
     match args {
+        ["fit", "return", "of", owner, "from", examples, "check", checks] => {
+            fit::plan(src, graph, owner, examples, checks)
+        }
         ["apply", lesson, "in", owner] => examples::apply(src, graph, lesson, owner, 1),
         ["apply", lesson, "in", owner, "to", count, "matches"] => {
             let times = count

@@ -42,6 +42,22 @@ impl Evidence {
         self.link(self.request, relation, node)
     }
 
+    pub fn observe(&mut self, kind: &str, attrs: &[(&str, &str)]) -> Result<()> {
+        let node = self.node(kind, attrs);
+        self.link(self.step, "observed", node)
+    }
+
+    /// Only called with terms constructed by the planner. An instruction
+    /// can supply examples, never an arbitrary executable graph term.
+    pub fn evaluate(&mut self, term: &serde_json::Value) -> Result<Value> {
+        use substrate_rs::term::{evaluate, Env, EvalCtx, TermArena};
+        let mut arena = TermArena::new();
+        let id = substrate_rs::jsonio::term_from_json(term, &mut arena, &mut self.symbols)
+            .map_err(|_| "invalid synthesis term")?;
+        let mut ctx = EvalCtx::new(&self.graph, &self.symbols);
+        Ok(evaluate(&arena, id, &mut Env::new(), &mut ctx))
+    }
+
     pub fn has(&mut self, relation: &str) -> bool {
         !self.related(self.request, relation).is_empty()
     }

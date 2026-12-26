@@ -735,3 +735,92 @@ fn preserves_a_relay_and_repairs_a_dropped_flag_in_a_transparent_arrow() {
     assert!(out.contains("send([], busy)"));
     assert!(out.contains("const render = (items, busy = false)"));
 }
+
+#[test]
+fn fit_returns_from_examples_in_parameter_order_and_rechecks_both_sets() {
+    let text = "def combine(x: int, y: int) -> int:\r\n    \"\"\"A calculation.\"\"\"\r\n    return x + y  # units\r\n";
+    let request = "Fit return of combine from `[[2,3,25],[-1,4,9],[2,1,9],[0,0,0]]` check `[[0,5,25],[7,-3,16]]`.";
+    let edited = change("formula.py", text, request);
+    assert_eq!(
+        edited,
+        text.replace("return x + y", "return ((x + y) * (x + y))")
+    );
+    let request =
+        "Fit return of margin from `[[5,2,3],[1,6,-5],[0,-2,2]]` check `[[10,10,0],[-2,4,-6]]`.";
+    let text = "def margin(sell, buy): return 0\n";
+    let edited = change("cost.py", text, request);
+    assert_eq!(edited, "def margin(sell, buy): return (sell - buy)\n");
+}
+
+#[test]
+fn conflicting_check_refutes_a_fit_without_becoming_a_search_example() {
+    let source = [("square.py", "def units(x): return 0\n")];
+    for (target, status) in [(5, "proposed"), (25, "needs_clarification")] {
+        let instruction =
+            format!("Fit return of units from `[[0,0],[1,1]]` check `[[5,{target}]]`.");
+        let res = run(&instruction, &source);
+        assert_eq!(res.status, status);
+        let candidate = res.native_graph["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["type"] == "CodeExpressionCandidate")
+            .unwrap();
+        assert_eq!(candidate["attrs"]["expression"], "x");
+        assert_eq!(
+            candidate["attrs"]["check_failures"],
+            if target == 5 { "0" } else { "1" }
+        );
+        if target != 5 {
+            assert!(res.revisions.is_empty());
+            assert_eq!(links(&res, "proposes"), 0);
+        }
+    }
+    let corrected = change(
+        source[0].0,
+        source[0].1,
+        "Fit return of units from `[[0,0],[1,1],[2,4]]` check `[[5,25]]`.",
+    );
+    assert_eq!(corrected, "def units(x): return (x * x)\n");
+}
+
+#[test]
+fn fit_requires_separate_well_formed_examples_and_checkable_python() {
+    let instruction = "Fit return of f from `[[1,2],[2,4]]` check `[[4,8]]`.";
+    for source in [
+        "def f(x): return side_effect(x)\n",
+        "def f(x): return x + global_value\n",
+        "def f(x):\n    log(x)\n    return x\n",
+        "def f(x): return x / 2\n",
+        "def f(x): return x + 9223372036854775807\n",
+        "def f(x): return x if x else 1\n",
+        "def f(x=1): return x\n",
+        "def f(x: str): return x\n",
+        "async def f(x): return x\n",
+        "@cache\ndef f(x): return x\n",
+        "def f(x): return x\ndef f(y): return y\n",
+        "class C:\n    def f(x): return x\n",
+    ] {
+        refuse(instruction, &[("file.py", source)]);
+    }
+    for bad in [
+        "Fit return of f from `[[1,2]]` check `[[4,8]]`.",
+        "Fit return of f from `[[1,2],[1,2]]` check `[[4,8]]`.",
+        "Fit return of f from `[[1,2],[2,4]]` check `[[2,4]]`.",
+        "Fit return of f from `[[1,2],[2,4]]` check `[]`.",
+        "Fit return of f from `[[1,2],[2,4]]` check `[[4,8,9]]`.",
+        "Fit return of f from `[[true,2],[2,4]]` check `[[4,8]]`.",
+        "Fit return of f from `[[1,2],[2,4]]` check `[[1,3]]`.",
+    ] {
+        refuse(bad, &[("file.py", "def f(x): return -x\n")]);
+    }
+    refuse(instruction, &[("file.js", "function f(x){return x;}\n")]);
+}
+
+#[test]
+fn a_later_edit_cannot_revoke_an_example_contract() {
+    let instructions = "Fit return of f from `[[1,1],[2,4],[3,9]]` check `[[5,25]]`.\n\
+        Teach increment from `x * x` to `x + 1` varying x.\nApply increment in f.";
+    let reason = refuse(instructions, &[("f.py", "def f(x): return x\n")]);
+    assert!(reason.contains("did not hold"), "{reason}");
+}
