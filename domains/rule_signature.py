@@ -1,49 +1,11 @@
-"""domains/rule_signature.py — the RULE-SIGNATURE SLICE, exactly per
-docs/research/engine_substrate/RULES_AS_SHAPE_DESIGN_SPIKE.md §11.2 and
-docs/research/engine_substrate/RULE_SIGNATURE_SLICE_PREREG.md (AR3).
+"""Structural signatures for rule selection and comparison.
 
-CHANGED 2026-08-13 (`RULE_SIGNATURE_TO_RUST_RESULTS.md`): the signature
-computation is no longer performed by this module's Python. `rule_signature`
-below is retained as the **differential-test ORACLE**; production goes
-through `where_signature(sub, where_clause)`, which executes the
-graph-resident Program IR (`domains/rule_signature_program.py`, installed as
-a Term subgraph and read back out of the graph) on the Rust `ProgEval`
-interpreter. Everything the original docstring says about this module NOT
-being agent decision logic still holds — the added functions are mechanical
-install / evaluate / read-back host I/O with no conditional over graph
-state. The one behavioural note: `ensure_where_signature` now mints its attr
-from the graph-resident computation, and SKIPS (rather than guesses) any
-rule the program traps on.
-
-MEASUREMENT / INVESTIGATION CODE, not agent decision logic (CLAUDE.md's
-architecture rule is explicit that a world adapter is mechanical I/O and an
-agent decision is a Rule; this module is neither — it is offline research
-tooling, the same class as `domains/rule_ir.py::canonical_rule_body`, which
-is itself documented as "diagnostic data" that "must not be installed as a
-rule"). Nothing here writes agent behaviour:
-
-  * `rule_signature` is a pure function, `dict | None -> frozenset[tuple]`.
-    No graph writes, no `NodeID` allocation, no `Substrate` handle touched
-    at all (confirmed by inspection: this function never imports
-    `substrate`/`graph`).
-  * `ensure_where_signature` mints/upgrades exactly ONE additive attr
-    (`where_signature_json`) on the EXISTING `RuleSummary` population that
-    `domains.reflective_faculty._ensure_acting_rule_provenance` /
-    `_ensure_reply_rule_provenance` already produce. It never calls
-    `add_node` — only `set_attr` on nodes that already exist.
-  * `pick_acting_rule_structural` / `pick_reply_rule_structural` are NEW,
-    STANDALONE, OBSERVATIONAL rankings — the AR3 "alternative candidate
-    ranking" the prereg registers. They duplicate the exact candidate
-    filter `reflective_faculty._pick_acting_rule` / `_pick_reply_rule` use
-    (`writes_chosen_action|writes_reply == 1.0 AND skippable == 1.0`), but
-    rank by a structural FixedCount score over `where_signature_json`
-    instead of a StringIndexOf-Sum over `keywords_text`.
-
-This module is called ONLY by `scripts/rule_signature_measure.py` (the AR4
-measurement). It is never imported by `reflective_faculty.py`,
-`ground_concern`, `_compose_acting_variant`, `_compose_reply_ablation`, or
-any other production path — that is the AR5 zero-diff gate: production rule
-selection is byte-unchanged by this slice.
+Production selectors use `ensure_where_signature` to index their eligible
+RuleSummary nodes. `where_signature` executes the held program through Rust
+ProgEval. The pure Python `rule_signature` and the independent structural
+rankings are reference measurements for the differential tests and scripts.
+See docs/research/engine_substrate/RULES_AS_SHAPE_DESIGN_SPIKE.md §11.2,
+RULE_SIGNATURE_SLICE_PREREG.md and RULE_SIGNATURE_TO_RUST_RESULTS.md.
 """
 from __future__ import annotations
 
@@ -319,44 +281,41 @@ def where_signature(sub, where_clause) -> frozenset:
 # ensure_where_signature — one additive attr on the EXISTING RuleSummary pop
 # ---------------------------------------------------------------------------
 
-def ensure_where_signature(sub) -> int:
-    """Idempotent: mint/upgrade the ONE new attr `where_signature_json` on
-    every EXISTING `RuleSummary` node that carries a `rule_json` but not
-    yet a `where_signature_json` — the same "upgrade an existing node in
-    place" precedent `_ensure_reply_rule_provenance`'s own docstring names
-    (`reflective_faculty.py:2888-2894`), applied to a population this
-    module never mints itself (no `add_node` call anywhere in this
-    module — `RuleSummary` nodes are minted only by
-    `_ensure_acting_rule_provenance` / `_ensure_reply_rule_provenance`,
-    both untouched by this slice). Returns the number of nodes touched (0
-    on a second call — idempotent, and safe to call before either of the
-    two production provenance functions, or interleaved with them, since
-    it only ever reads a `rule_json` that is already present and writes a
-    field neither of them reads).
+def ensure_where_signature(sub, *, summaries=None) -> int:
+    """Index missing clauses for a selection, or every summary for a full audit.
 
-    The signature itself is now computed by the GRAPH-RESIDENT program
-    (`where_signature` above), not by this module's Python. A rule whose
-    clause makes that program trap or exhaust fuel is SKIPPED (its attr is
-    left unset, which the production `Argmax` reads as an abstain — the
-    pre-wiring behaviour for that rule) rather than being given a value
-    from a second, divergent implementation. Measured on the whole seed
-    corpus: zero such rules."""
-    touched = 0
-    for n in sub.nodes("RuleSummary"):
+    Read the program once per stable graph state. Defer the index writes so
+    they do not invalidate its graph revision after each clause. Identical
+    inputs share a result only within this batch. A trap leaves the signature
+    unset, so a later evaluation with adequate fuel can try again.
+    """
+    if summaries is None:
+        summaries = sub.nodes("RuleSummary")
+    signatures = {}
+    pending = {}
+    for n in summaries:
         at = sub.node(n)["attrs"]
-        if at.get("where_signature_json") is not None:
+        if at.get("where_signature_json") is not None or not at.get("rule_json"):
             continue
         try:
-            rule = json.loads(at.get("rule_json") or "{}")
-        except Exception:
-            rule = {}
-        try:
-            sig = where_signature(sub, rule.get("where"))
-        except SignatureProgramTrap:
+            rule = json.loads(at["rule_json"])
+        except (TypeError, ValueError):
             continue
-        sub.set_attr(n, "where_signature_json", json.dumps(_rows_to_jsonable(sig)))
-        touched += 1
-    return touched
+        if not isinstance(rule, dict):
+            continue
+        where = rule.get("where")
+        key = json.dumps(where, separators=(",", ":"))
+        if key not in signatures:
+            try:
+                rows = where_signature(sub, where)
+                signatures[key] = json.dumps(_rows_to_jsonable(rows))
+            except SignatureProgramTrap:
+                signatures[key] = None
+        if signatures[key] is not None:
+            pending[n] = signatures[key]
+    for n, signature in pending.items():
+        sub.set_attr(n, "where_signature_json", signature)
+    return len(pending)
 
 
 # ---------------------------------------------------------------------------

@@ -2844,10 +2844,33 @@ def _ensure_general_rule_provenance(sub, native) -> None:
                 # Existing summaries can be placeholders installed by a
                 # task adapter. Upgrade those records in place so they become
                 # genuine rule candidates instead of silently hiding a target.
+                if prior.get("rule_json") != attrs["rule_json"]:
+                    from domains.self_model import invalidate_rule_annotations
+                    invalidate_rule_annotations(prior, attrs)
                 for key, value in attrs.items():
                     sub.set_attr(existing, key, value)
         except Exception:
             continue
+
+
+def _acting_rule_candidates(rule_scope="acting"):
+    """Use the selector's own native filter for structural indexing as well."""
+    from substrate_rs import And, Attr, Eq, Filter, Lit, Not, Term, Var
+
+    row = Var("s")
+    eligible = And([Eq(Attr(row, "skippable"), Lit(1.0)),
+                    Not(Eq(Attr(row, "ambiguous_name"), Lit(1.0))),
+                    Not(Eq(Attr(row, "active"), Lit(0.0)))])
+    if rule_scope == "acting":
+        eligible = And([Eq(Attr(row, "writes_chosen_action"), Lit(1.0)), eligible])
+    return Filter(Term("NodesOfType", node_type="RuleSummary"), "s", eligible).to_dict()
+
+
+def _index_rule_candidates(sub, native, candidates):
+    from domains.rule_signature import ensure_where_signature
+
+    selected = native.evaluate(candidates, {})
+    ensure_where_signature(sub, summaries=sorted(selected, key=lambda node: node.value))
 
 
 def _pick_acting_rule(agent, axis_preds, *, rule_scope="acting") -> dict:
@@ -2904,8 +2927,6 @@ def _pick_acting_rule(agent, axis_preds, *, rule_scope="acting") -> dict:
     _ensure_acting_rule_provenance(sub0, native0)
     if rule_scope == "all_mutable_rules":
         _ensure_general_rule_provenance(sub0, native0)
-    from domains import rule_signature as _rsig
-    _rsig.ensure_where_signature(sub0)
 
     V = lambda n: {"type": "Var", "name": n}
     L = lambda v: {"type": "Lit", "value": v}
@@ -2916,10 +2937,8 @@ def _pick_acting_rule(agent, axis_preds, *, rule_scope="acting") -> dict:
     Gt = lambda a, b: {"type": "Gt", "a": a, "b": b}
     Gte = lambda a, b: {"type": "Gte", "a": a, "b": b}
     Ite = lambda c, t, o: {"type": "IfThenElse", "cond": c, "then": t, "other": o}
-    Filter = lambda src, var, pred: {"type": "Filter", "source": src, "var_name": var, "predicate": pred}
     Argmax = lambda src, var, val, default: {"type": "Argmax", "source": src, "var_name": var,
                                               "value": val, "default": default}
-    NodesOfType = lambda t: {"type": "NodesOfType", "node_type": t}
     Sum = lambda src, var, val: {"type": "Sum", "source": src, "var_name": var, "value": val}
     StrIdx = lambda h, n: {"type": "StringIndexOf", "haystack": h, "needle": n}
     LetT = lambda nm, val, body: {"type": "Let", "name": nm, "value": val, "body": body}
@@ -2929,12 +2948,8 @@ def _pick_acting_rule(agent, axis_preds, *, rule_scope="acting") -> dict:
         Ite(Gte(StrIdx(Attr(node_t, "keywords_text"), V("w")), L(0)), L(1), L(0)))
     struct_overlap = lambda node_t: Sum(words, "w",
         Ite(Gte(StrIdx(Attr(node_t, "where_signature_json"), V("w")), L(0)), L(1), L(0)))
-    candidate_filter = And(Eq(Attr(V("s"), "skippable"), L(1.0)),
-                           Not(Eq(Attr(V("s"), "ambiguous_name"), L(1.0))),
-                           Not(Eq(Attr(V("s"), "active"), L(0.0))))
-    if rule_scope == "acting":
-        candidate_filter = And(Eq(Attr(V("s"), "writes_chosen_action"), L(1.0)), candidate_filter)
-    candidates = Filter(NodesOfType("RuleSummary"), "s", candidate_filter)
+    candidates = _acting_rule_candidates(rule_scope)
+    _index_rule_candidates(sub0, native0, candidates)
     best = Argmax(candidates, "s", overlap(V("s")), None)
     struct_best = Argmax(candidates, "s2", struct_overlap(V("s2")), None)
     struct_fallback = LetT("sbest", struct_best,
@@ -3161,8 +3176,6 @@ def _pick_reply_rule(agent, axis_preds) -> dict:
     `where_signature_json`, inside the SAME evaluated Term."""
     sub0, native0, _ag0 = _resolve_agent(agent)
     _ensure_reply_rule_provenance(sub0, native0)
-    from domains import rule_signature as _rsig
-    _rsig.ensure_where_signature(sub0)
 
     V = lambda n: {"type": "Var", "name": n}
     L = lambda v: {"type": "Lit", "value": v}
@@ -3188,6 +3201,7 @@ def _pick_reply_rule(agent, axis_preds) -> dict:
         Ite(Gte(StrIdx(Attr(node_t, "where_signature_json"), V("w")), L(0)), L(1), L(0)))
     candidates = Filter(NodesOfType("RuleSummary"), "s",
         And(Eq(Attr(V("s"), "writes_reply"), L(1.0)), Eq(Attr(V("s"), "skippable"), L(1.0))))
+    _index_rule_candidates(sub0, native0, candidates)
     best = Argmax(candidates, "s", overlap(V("s")), None)
     struct_best = Argmax(candidates, "s2", struct_overlap(V("s2")), None)
     struct_fallback = LetT("sbest", struct_best,
@@ -4185,7 +4199,7 @@ def _compose_rule_literal_variant(agent, keys, tag: str) -> dict[str, Any]:
                     tried_rules.add(str(dat.get("act_rule_varied")))
         except Exception:  # noqa: BLE001
             pass
-    candidate_rows = []   # [(rule_name, rule_json)] -- the pool, gathered once
+    candidate_rows = []   # Keep each node paired with its own clause, even for duplicate names.
     best = None   # (overlap, rule_name, rule_json, cand_index, cand_node)
     for n in sub0.nodes("RuleSummary"):
         at = sub0.node(n)["attrs"]
@@ -4199,7 +4213,7 @@ def _compose_rule_literal_variant(agent, keys, tag: str) -> dict[str, Any]:
             rule_json = _json.loads(at.get("rule_json") or "{}")
         except Exception:
             continue
-        candidate_rows.append((at.get("name"), rule_json))
+        candidate_rows.append((n, at.get("name"), rule_json))
         cands = _find_where_lits(rule_json.get("where"))
         for i, cand in enumerate(cands):
             vocab = _collect_vocab_tokens(cand)
@@ -4214,16 +4228,11 @@ def _compose_rule_literal_variant(agent, keys, tag: str) -> dict[str, Any]:
         # per-candidate vocab scorer genuinely abstains system-wide. Tier 1:
         # pick the RULE whose FULL where-clause signature is genuinely named.
         from domains import rule_signature as _rsig
-        _rsig.ensure_where_signature(sub0)
+        _rsig.ensure_where_signature(sub0, summaries=(row[0] for row in candidate_rows))
         # where_signature_json may have just been minted -- re-read fresh.
-        sig_by_name = {}
-        for n in sub0.nodes("RuleSummary"):
-            at = sub0.node(n)["attrs"]
-            if at.get("writes_where_literal") == 1.0 and at.get("skippable") == 1.0:
-                sig_by_name[at.get("name")] = at.get("where_signature_json") or ""
         struct_best = None   # (overlap, rule_name, rule_json)
-        for rule_name0, rule_json0 in candidate_rows:
-            sig_json = (sig_by_name.get(rule_name0) or "").lower()
+        for n, rule_name0, rule_json0 in candidate_rows:
+            sig_json = (sub0.node(n)["attrs"].get("where_signature_json") or "").lower()
             if not sig_json:
                 continue
             overlap = sum(1 for w in words if w in sig_json)
@@ -7789,6 +7798,7 @@ def _route_experiment_composer(agent, keys, rels, rp: set) -> Optional[dict]:
     if want_gradient or want_structure:
         try:
             _ensure_acting_rule_provenance(sub0, native0)
+            _index_rule_candidates(sub0, native0, _acting_rule_candidates())
         except Exception:
             pass
     if want_structure:

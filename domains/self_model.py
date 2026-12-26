@@ -205,6 +205,19 @@ def _build_seed_rule_index(seed_dir: Optional[str] = None, *,
 # ---------------------------------------------------------------------------
 # THE FULL RULE MIRROR
 # ---------------------------------------------------------------------------
+def invalidate_rule_annotations(previous, updates):
+    """Discard lazy clause indexes when refreshing a changed rule in place.
+
+    Keep freshly measured fields and all provenance and protection flags.
+    Each selector rebuilds its own missing structural evidence on demand.
+    """
+    for key in ("where_signature_json", "writes_reply", "writes_where_literal",
+                "where_shift_count", "where_shiftable", "applicable_flip_comparison",
+                "applicable_swap_term_leaf", "applicable_drop_match_edge", "applicable_add_match_guard"):
+        if previous.get(key) is not None:
+            updates.setdefault(key, None)
+
+
 def ensure_rule_provenance(agent, *, seed_dir: Optional[str] = None,
                            validated_seed_rule_index: Optional[dict] = None) -> dict:
     """Idempotent: mirror EVERY rule in `native.export_rules()` — active or
@@ -348,6 +361,8 @@ def ensure_rule_provenance(agent, *, seed_dir: Optional[str] = None,
             attrs["skippable"] = 0.0
         if key in existing:
             nid, _old = existing[key]
+            if _old.get("content_hash") != chash:
+                invalidate_rule_annotations(_old, attrs)
             for k, v in attrs.items():
                 try:
                     sub.set_attr(nid, k, v)
@@ -416,6 +431,7 @@ def ensure_rule_provenance(agent, *, seed_dir: Optional[str] = None,
         }
         if key in existing:
             enid, _old = existing[key]
+            invalidate_rule_annotations(_old, g_attrs)
             for k, v in g_attrs.items():
                 try:
                     sub.set_attr(enid, k, v)

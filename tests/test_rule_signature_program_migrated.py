@@ -233,3 +233,91 @@ def test_a_trapping_clause_is_skipped_not_guessed():
         assert sub.node(n)["attrs"].get("where_signature_json") is None
     finally:
         rsig.SIGNATURE_PROGRAM_FUEL = old
+
+
+def test_candidate_signatures_are_scoped_and_duplicate_clauses_share_evaluation(monkeypatch):
+    from domains import reflective_faculty as rf
+
+    sub = srs.Substrate()
+    clause = SYNTHETIC["two-binders"]
+    attrs = {"rule_json": json.dumps({"where": clause}),
+             "writes_chosen_action": 1.0, "skippable": 1.0}
+    first = sub.add_node("RuleSummary", dict(attrs, name="first"))
+    second = sub.add_node("RuleSummary", dict(attrs, name="second"))
+    other = [sub.add_node("RuleSummary", {**attrs, flag: value}) for flag, value in (
+        ("writes_chosen_action", 0.0), ("skippable", 0.0),
+        ("ambiguous_name", 1.0), ("active", 0.0),
+    )]
+    calls = []
+    execute = rsig.where_signature
+
+    def record(world, where):
+        calls.append(where)
+        return execute(world, where)
+
+    monkeypatch.setattr(rsig, "where_signature", record)
+    for _ in range(2):
+        rf._index_rule_candidates(sub, sub._inner, rf._acting_rule_candidates())
+    assert calls == [clause]
+    for n in (first, second):
+        stored = sub.node(n)["attrs"]["where_signature_json"]
+        assert rsig._rows_from_jsonable(stored) == rule_signature(clause)
+    assert all("where_signature_json" not in sub.node(n)["attrs"] for n in other)
+    assert rsig.ensure_where_signature(sub) == len(other)
+    assert calls == [clause, clause]
+
+
+@pytest.mark.parametrize("resident", ["compiled", "graph"])
+def test_mirror_refresh_discards_only_stale_rule_indexes(resident):
+    from contextlib import closing
+    from domains import self_model as sm
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=())) as agent:
+        rule = {"name": "observed", "match": [["a", "observes", "b"]],
+                "where": {"type": "Lit", "value": True},
+                "effects": [["set_attr", "b", "noted", 1]]}
+        if resident == "compiled":
+            agent.inner.add_rule(rule)
+        else:
+            node = agent.s.add_node("Rule", {
+                "id": rule["name"], "match": rule["match"],
+                "where": rule["where"], "effect": rule["effects"]})
+
+        def refresh():
+            sm.ensure_rule_provenance(agent, validated_seed_rule_index={})
+            summary, = (n for n in agent.s.nodes("RuleSummary")
+                        if agent.s.node(n)["attrs"]["name"] == rule["name"])
+            return summary
+
+        summary = refresh()
+        assert rsig.ensure_where_signature(agent.s) == 1
+        previous = agent.s.node(summary)["attrs"]["where_signature_json"]
+        agent.s.set_attr(summary, "skippable", 0.0)
+        agent.s.set_attr(summary, "applicable_flip_comparison", 1.0)
+        agent.s.set_attr(summary, "writes_reply", 1.0)
+        assert refresh() == summary
+        assert agent.s.node(summary)["attrs"]["where_signature_json"] == previous
+        assert rsig.ensure_where_signature(agent.s) == 0
+
+        revised = {"type": "Not", "arg": rule["where"]}
+        if resident == "compiled":
+            # A branch replacement retires the original slot. Use the native
+            # in-place clause edit so the same summary must be refreshed.
+            agent.inner.add_rule({
+                "name": "revise", "match": [["a", "edit", "b"]],
+                "where": {"type": "Lit", "value": True},
+                "effects": [["set_rule_clause", "observed", "where", revised],
+                            ["del_edge", "a", "edit", "b"]],
+            })
+            agent.inner.add_edge_unchecked(agent.agent, "edit", summary)
+            assert agent.inner.run_rules(2) == 1
+        else:
+            agent.s.set_attr(node, "where", revised)
+        assert refresh() == summary
+        current = agent.s.node(summary)["attrs"]
+        assert current["skippable"] == 0.0
+        for key in ("where_signature_json", "applicable_flip_comparison", "writes_reply"):
+            assert current.get(key) is None
+        assert rsig.ensure_where_signature(agent.s, summaries=[summary]) == 1
+        assert agent.s.node(summary)["attrs"]["where_signature_json"] != previous
