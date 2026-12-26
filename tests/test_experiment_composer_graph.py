@@ -282,6 +282,28 @@ def test_test_alone_structurally_matches_python_oracle():
     assert rules_semantically_equal(graph_rule, oracle_rule)
 
 
+@pytest.mark.parametrize("budget", [0, 1])
+def test_composer_boundary_installs_only_completed_requests(budget):
+    ag = _fresh_agent_with_lexicon()
+    ag.inner.run_rules()
+    tag = "at_budget"
+    name = "judge_experiment_outcome_" + tag
+    trigger = "wants_experiment_judge_rule"
+    exp = ag.s.add_node("Experiment", {"status": "running"})
+    run = ag.s.add_node("Run", {"status": "done", "frames": 5, "score": 1})
+    ag.inner.add_edge_unchecked(exp, "produced", run)
+    result = rf._ground_via_graph_meta(
+        ag, "composer_experiment_graph", trigger, tag, {}, [name], max_ticks=budget)
+    assert (result is not None) == bool(budget)
+    assert len(rf.active_rule_slots(ag.inner, [name])) == budget
+    assert "outcome" not in ag.s.node(exp)["attrs"]
+    if not budget:
+        assert not list(ag.inner.neighbours(ag.agent, trigger))
+    ag.inner.run_rules()
+    assert len(rf.active_rule_slots(ag.inner, [name])) == budget
+    assert ag.s.node(exp)["attrs"].get("outcome") == ("supported" if budget else None)
+
+
 @pytest.mark.parametrize("composer", ["graph", "python"])
 def test_world_request_cannot_be_claimed_by_a_different_author(composer):
     import jabberwock_daemon as daemon

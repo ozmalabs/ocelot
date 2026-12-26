@@ -7581,6 +7581,26 @@ def _decode_surface_wire(v):
     return v
 
 
+def _settle_composer_request(sub, native, ag_node, trigger_edge, cr, budget):
+    """Complete the graph writer's pending effects within the firing budget."""
+    native.add_edge_unchecked(ag_node, trigger_edge, cr)
+    try:
+        steps = native.run_rules(budget)
+        if not sub.node(cr)["attrs"].get("composed"):
+            return False
+        if steps >= budget:
+            # A final-step set_rule_clause queues the authored rule for the
+            # next pass. An empty area selection drains the effects without
+            # firing another rule or consuming another area's dirty work.
+            native.run_rules_settle_selected([], max_rounds=1)
+        return True
+    finally:
+        if not sub.node(cr)["attrs"].get("composed"):
+            # The fallback now owns the request. A future unrelated tick
+            # must not complete a second copy of the abandoned graph request.
+            native.remove_edge(ag_node, trigger_edge, cr)
+
+
 def _ground_via_graph_meta(agent, seed_id: str, trigger_edge: str, tag: str,
                             extra_attrs: dict, expected_names: list[str],
                             *, max_ticks: int = 10) -> Optional[dict]:
@@ -7606,12 +7626,8 @@ def _ground_via_graph_meta(agent, seed_id: str, trigger_edge: str, tag: str,
     attrs.update(extra_attrs or {})
     try:
         cr = sub.add_node("ComposeRequest", attrs)
-        native.add_edge_unchecked(ag_node, trigger_edge, cr)
-        # `tick()` follows the cognitive-cycle plan and does not guarantee
-        # custom meta-rule work. Run bounded rule closure so the authored
-        # composer fires and its `set_rule_clause` effect installs the
-        # generated Rule into the executable store.
-        native.run_rules(max_ticks)
+        if not _settle_composer_request(sub, native, ag_node, trigger_edge, cr, max_ticks):
+            return None
     except Exception:
         return None
     try:
@@ -7949,11 +7965,8 @@ def _route_self_correct_composer(agent, keys, rels, rp: set) -> Optional[dict]:
         return None
     try:
         cr = sub0.add_node("ComposeRequest", {"tag": tag, "composed": 0.0})
-        native0.add_edge_unchecked(ag0, "wants_self_correct_rule", cr)
-        # The composer also materializes its attempt-gate Rule, which is
-        # compiled by the ordinary rule closure after the graph meta-rule
-        # authors the Rule node.
-        native0.run_rules(10)
+        if not _settle_composer_request(sub0, native0, ag0, "wants_self_correct_rule", cr, 10):
+            return None
     except Exception:
         return None
 
