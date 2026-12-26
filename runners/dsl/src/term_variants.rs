@@ -12,7 +12,7 @@
 
 use crate::term::TermNode;
 
-pub const NUM_TERM_VARIANTS: usize = 255;
+pub const NUM_TERM_VARIANTS: usize = 256;
 
 /// Variant names in DECLARATION ORDER. Index == `variant_index()`.
 pub static TERM_VARIANT_NAMES: [&str; NUM_TERM_VARIANTS] = [
@@ -271,6 +271,7 @@ pub static TERM_VARIANT_NAMES: [&str; NUM_TERM_VARIANTS] = [
     "PermParity",
     "MatDet",
     "ClosestShape",
+    "FloorDiv",
 ];
 
 impl TermNode {
@@ -534,6 +535,7 @@ impl TermNode {
             TermNode::PermParity { .. } => 252,
             TermNode::MatDet { .. } => 253,
             TermNode::ClosestShape { .. } => 254,
+            TermNode::FloorDiv { .. } => 255,
         }
     }
 }

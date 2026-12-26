@@ -1,0 +1,19 @@
+{
+  "repo": "ozma-sdk",
+  "commit": "336f697f6ed4da615a789aac1112a0226d85ab91",
+  "parent": "210494ee7742e04ac63bda78a17d28f214851d70",
+  "known_before_generation": "Commit subject, changed file names and diff stat, parent tree, and the failing parent browser run. The target diff was withheld through the first complete proposal.",
+  "instructions": [
+    "In conformance/suites/python/test_office_readback.py",
+    "Defer optional playwright.sync_api as pw.",
+    "In conformance/suites/python/test_office_toolbar.py",
+    "Defer optional playwright.sync_api as playwright with expect.",
+    "In tools/check_office_browser.py",
+    "Expand \"Editing tools\" before first click on `[data-command=\"undo\"]` in check."
+  ],
+  "first_proposal": {
+    "conformance/suites/python/test_office_readback.py": "cd7afaf7bf28ccb745ff23d00aad2a98e1a236e2e1e356bdd5dc0486ec95e54d",
+    "conformance/suites/python/test_office_toolbar.py": "08b357cdd40094a35473fe2a6666d29daa1b753c7aa34dab642f7fa64fea48f8",
+    "tools/check_office_browser.py": "2a16ba5f3ef642aeb8fac472c075a8202604f95f81f6a24ba40a12cdc5edfe12"
+  }
+}

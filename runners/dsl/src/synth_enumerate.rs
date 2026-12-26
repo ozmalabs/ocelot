@@ -417,6 +417,9 @@ const OP_TABLE: &[(&str, OpKind)] = &[
     ("ProdList", OpKind::ListUnary),      // -> Prod{source, item, Var(item)}  (the SumList twin)
     ("ConcatList", OpKind::ListBinary), // -> Fold{b, acc<-a, Append(acc,item)} (the JoinList precedent)
     ("ArgMaxLenOver", OpKind::ListUnary), // -> Argmax{source, item, Count(Var(item))} (the MaxLenOver arg-twin)
+    // Position queries are opt-in. The ordinary list grammar is unchanged.
+    ("IndexOfMax", OpKind::ListUnary),
+    ("IndexOfMin", OpKind::ListUnary),
     // --- CEILING_REASSESSMENT_4 (PROGRAM_SYNTHESIS_CEILING_REASSESSMENT_4_
     // PREREG.md §3.2, tasks 111/140): a FOLDED reduction of the already-
     // shipped 2-arg `Intersect`/`Union` Set Terms across a variable-length
@@ -963,6 +966,51 @@ fn build_list_unary(
                 value: v,
             }
         }
+        // Pair each value with its position once. Argmax/Argmin keep the
+        // first witness on ties. Reading a missing witness returns None.
+        "IndexOfMax" | "IndexOfMin" => {
+            let ix = scratch.add(TermNode::Var { name: acc });
+            let value = scratch.add(TermNode::Var { name: item });
+            let pair = scratch.add(TermNode::Vec_ {
+                items: vec![ix, value],
+            });
+            let pairs = scratch.add(TermNode::IndexedMap {
+                source,
+                index_name: acc,
+                item_name: item,
+                value: pair,
+            });
+            let entry = scratch.add(TermNode::Var { name: item });
+            let one = scratch.add(TermNode::Lit {
+                value: Value::Int(1),
+            });
+            let key = scratch.add(TermNode::IndexAt {
+                seq: entry,
+                index: one,
+            });
+            let winner = scratch.add(if name == "IndexOfMax" {
+                TermNode::Argmax {
+                    source: pairs,
+                    var_name: item,
+                    value: key,
+                    default: None,
+                }
+            } else {
+                TermNode::Argmin {
+                    source: pairs,
+                    var_name: item,
+                    value: key,
+                    default: None,
+                }
+            });
+            let zero = scratch.add(TermNode::Lit {
+                value: Value::Int(0),
+            });
+            TermNode::IndexAt {
+                seq: winner,
+                index: zero,
+            }
+        }
         // Arc6 tier-0 `op:ArgMaxLenOver` — the ARG-twin of the shipped
         // `MaxLenOver`, over the shipped `Argmax` Term: same source, same
         // projection, the WITNESS instead of the value.
@@ -1305,8 +1353,9 @@ fn list_unary_extra_cost(name: &str, derived_extra: &FxHashMap<String, usize>) -
         "LastElem" => 0,   // Last{seq:source} — no other child
         "JoinList" => 4,   // Fold{source, init:Lit("")(1), body:Concat(acc,item)(3)}
         // Arc6 tier-0.
-        "ProdList" => 1,      // Prod{source, value:Var(item)}
-        "ArgMaxLenOver" => 2, // Argmax{source, value:Count(Var(item))}
+        "ProdList" => 1,                  // Prod{source, value:Var(item)}
+        "ArgMaxLenOver" => 2,             // Argmax{source, value:Count(Var(item))}
+        "IndexOfMax" | "IndexOfMin" => 9, // IndexedMap + pair (4), Arg-extreme + key (4), result index (1)
         // CEILING_REASSESSMENT_4: Fold{source, init:IndexAt(source,Lit(0))
         // (2: Lit(0)+IndexAt), body:Intersect|Union(Var(acc),Var(item))
         // (3: Var(acc)+Var(item)+Intersect|Union)} = 5.
@@ -2208,9 +2257,20 @@ fn term_json(
             var_name,
             value,
             default,
+        }
+        | TermNode::Argmin {
+            source,
+            var_name,
+            value,
+            default,
         } => {
             let mut m = serde_json::Map::new();
-            m.insert("type".to_string(), json!("Argmax"));
+            let head = if matches!(arena.get(idx), TermNode::Argmax { .. }) {
+                "Argmax"
+            } else {
+                "Argmin"
+            };
+            m.insert("type".to_string(), json!(head));
             m.insert(
                 "source".to_string(),
                 term_json(arena, *source, names, interner),
@@ -2638,8 +2698,19 @@ fn term_str(
             var_name,
             value,
             ..
+        }
+        | TermNode::Argmin {
+            source,
+            var_name,
+            value,
+            ..
         } => format!(
-            "argmax({} for {} in {})",
+            "{}({} for {} in {})",
+            if matches!(arena.get(idx), TermNode::Argmax { .. }) {
+                "argmax"
+            } else {
+                "argmin"
+            },
             term_str(arena, *value, names, interner),
             names.get(var_name).cloned().unwrap_or_default(),
             term_str(arena, *source, names, interner),
@@ -3797,6 +3868,16 @@ pub(crate) fn eval_synth_enumerate(
         .map(|m| (m.name.clone(), m.extra_cost))
         .collect();
 
+    // A grammar containing only explicit list projections may have no
+    // reachable node between a leaf and the first complete projection.
+    // A flat curve in that interval is not saturation. The caller's size
+    // and candidate limits still apply.
+    let first_projection = match op_list.as_slice() {
+        [(name, OpKind::ListUnary)] if ops_t.is_some() => {
+            list_unary_extra_cost(name, &derived_extra).saturating_add(2)
+        }
+        _ => 0,
+    };
     let result = with_derived_ops(ctx, derived_registry, |ctx| {
         macro_rules! reg {
             ($node:expr, $size:expr) => {
@@ -4691,7 +4772,7 @@ pub(crate) fn eval_synth_enumerate(
 
             // Saturation early-stop: distinct-behaviour count not growing.
             distinct_history.push(search.seen.len());
-            if distinct_history.len() > saturate_k {
+            if size >= first_projection && distinct_history.len() > saturate_k {
                 let first = distinct_history[distinct_history.len() - 1 - saturate_k];
                 let last = *distinct_history.last().unwrap();
                 if first == last {
@@ -5108,6 +5189,45 @@ mod tests {
     // ----------------------------------------------------------------- //
     // Arc4-S4: list/iteration composition (search reach).
     // ----------------------------------------------------------------- //
+
+    #[test]
+    fn indexed_extremes_keep_the_first_position_and_round_trip() {
+        for (op, head, answer, unseen) in [
+            ("IndexOfMin", "Argmin", [1, 2], 0),
+            ("IndexOfMax", "Argmax", [2, 0], 1),
+        ] {
+            let mut f = Fixture::new();
+            let ex = f.rows_val(&[
+                (
+                    &[("samples", Fixture::tup(&[4, -7, 8]))],
+                    Value::Int(answer[0]),
+                ),
+                (
+                    &[("samples", Fixture::tup(&[2, 1, -12]))],
+                    Value::Int(answer[1]),
+                ),
+                (&[("samples", Fixture::tup(&[]))], Value::None),
+            ]);
+            let ops = f.ops(&[op]);
+            let small = f.run(ex.clone(), Some(ops.clone()), 10, 0);
+            assert_eq!(dget(&small, "found"), Value::Bool(false));
+            let out = f.run(ex, Some(ops), 11, 0);
+            assert_eq!(dget(&out, "found"), Value::Bool(true));
+            assert_eq!(dget(&out, "size"), Value::Int(11));
+            let json: serde_json::Value = serde_json::from_str(&text(&dget(&out, "term"))).unwrap();
+            assert_eq!(json["type"], "IndexAt");
+            assert_eq!(json["seq"]["type"], head);
+            let mut arena = TermArena::new();
+            let idx = crate::jsonio::term_from_json(&json, &mut arena, &mut f.interner).unwrap();
+            let mut env = Env::new();
+            env.push((f.interner.intern("samples"), Fixture::tup(&[-6, 1, 1, -6])));
+            let mut ctx = EvalCtx::new(&f.graph, &f.interner);
+            assert_eq!(
+                evaluate(&arena, idx, &mut env, &mut ctx),
+                Value::Int(unseen)
+            );
+        }
+    }
 
     #[test]
     fn list_len_is_found() {

@@ -458,7 +458,10 @@ def main():
         log("determinism:", determinism)
 
     art1["determinism"] = determinism
-    art1["date"] = "2026-07-31"   # fixed label, excluded from the twin compare
+    # Run metadata is separate from the content compared by the two scans.
+    art1["date"] = time.strftime("%Y-%m-%d", time.gmtime())
+    art1["corpus_ids_sha256"] = hashlib.sha256(
+        json.dumps(ids, separators=(",", ":")).encode()).hexdigest()
     with open(OUT_JSON, "w") as f:
         json.dump(art1, f, indent=1, sort_keys=True)
         f.write("\n")

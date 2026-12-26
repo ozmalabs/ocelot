@@ -492,6 +492,7 @@ fn structural_depth_bump_for(node: &TermNode) -> u8 {
             | Div { .. }
             | Mod { .. }
             | Pow { .. }
+            | FloorDiv { .. }
             | IDiv { .. }
             | IRem { .. }
             | Abs { .. }
@@ -820,6 +821,7 @@ fn children(node: &TermNode) -> Vec<TermIdx> {
         | Div { a, b }
         | Mod { a, b }
         | Pow { a, b }
+        | FloorDiv { a, b }
         | IDiv { a, b }
         | IRem { a, b }
         | BitAnd { a, b }

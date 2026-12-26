@@ -60,6 +60,7 @@ existing read/write/render faculties, and `teach()`.
 from __future__ import annotations
 
 import ast
+from copy import deepcopy
 import json
 import re
 from typing import Any, Optional
@@ -89,10 +90,18 @@ def looks_like_code_example(text: str) -> bool:
     return any(isinstance(n, ast.FunctionDef) for n in ast.walk(tree))
 
 
+def standalone_function(text: str) -> bool:
+    """Mechanical input fact for the turn-bound code example rule."""
+    tree = _try_parse(text.strip())
+    return bool(tree is not None and len(tree.body) == 1
+                and isinstance(tree.body[0], ast.FunctionDef)
+                and not tree.body[0].decorator_list)
+
+
 def _try_parse(src: str):
     try:
         return ast.parse(src)
-    except SyntaxError:
+    except (SyntaxError, ValueError, RecursionError):
         return None
 
 
@@ -147,7 +156,7 @@ def validate_written_function_by_running(source: str, name: str, args: list,
 
 
 def validate_request_contract(source: str, name: str, args: list,
-                              request_text: str) -> dict | None:
+                              request_text: str, *, agent=None) -> dict | None:
     """Check a small, explicit set of natural-language code contracts.
 
     These checks are independent of the ShapeDecode term, avoiding the
@@ -155,6 +164,18 @@ def validate_request_contract(source: str, name: str, args: list,
     the same possibly misselected construction. Unrecognized contracts return
     None and remain subject to the normal codebook/replay path.
     """
+    # For a single held predicate, use the concept's own independent
+    # examples. Neither the candidate term nor a teacher supplies the labels.
+    tokens = cw._content_tokens(request_text, agent) if agent is not None else []
+    concept = (_predication_concept(cdr._resolve(agent)[0], tokens[0])
+               if len(tokens) == 1 else None)
+    cases = (concept or {}).get("probe_cases")
+    if cases:
+        if len(args) != 1:
+            return {"supported": True, "passed": False, "contract": concept["name"],
+                    "reason": "expected one input"}
+        return _check_examples(source, name, args, concept["name"], cases)
+
     text = " ".join(str(request_text or "").lower().split())
     is_identity = (
         len(args) == 1
@@ -178,33 +199,29 @@ def validate_request_contract(source: str, name: str, args: list,
         return None
     contract = ("identity" if is_identity else
                 "ascending_sort" if is_sort else "scalar_double")
-    namespace: dict = {}
-    try:
-        exec(source, namespace)  # noqa: S102 -- isolated generated function check
-        function = namespace.get(name)
-        if not callable(function):
+    samples = ([0, -7, 3.5, "ocelot", None, [], [1, 2]] if is_identity
+               else ([[3, -1, 3, 0], [], [2], [5, 1, 4]] if is_sort
+                     else [0, 1, -3, 2.5]))
+    cases = [(sample, sample if is_identity else sorted(sample) if is_sort else sample * 2)
+             for sample in samples]
+    return _check_examples(source, name, args, contract, cases)
+
+
+def _check_examples(source, name, args, contract, cases):
+    for sample, expected in cases:
+        # Keep the reference independent even if a candidate mutates its input.
+        check = validate_written_function_by_running(
+            source, name, args, {args[0]: deepcopy(sample)}, expected)
+        if not check["ran"]:
+            return {"supported": True, "passed": False,
+                    "contract": contract, "reason": check["reason"][:160]}
+        actual = check["observed"]
+        numeric = (contract != "identity" and type(actual) in (float, int)
+                   and type(expected) in (float, int))
+        if not check["agree"] or (type(actual) is not type(expected) and not numeric):
             return {"supported": True, "passed": False,
                     "contract": contract,
-                    "reason": "generated function is missing"}
-        samples = ([0, -7, 3.5, "ocelot", None, [], [1, 2]] if is_identity
-                   else ([[3, -1, 3, 0], [], [2], [5, 1, 4]] if is_sort
-                         else [0, 1, -3, 2.5]))
-        for sample in samples:
-            try:
-                actual = function(sample)
-            except Exception as exc:
-                return {"supported": True, "passed": False,
-                        "contract": contract,
-                        "reason": f"{type(exc).__name__}: {str(exc)[:160]}"}
-            expected = sample if is_identity else sorted(sample) if is_sort else sample * 2
-            if actual != expected:
-                return {"supported": True, "passed": False,
-                        "contract": contract,
-                        "reason": f"input {sample!r}: expected {expected!r}, got {actual!r}"}
-    except Exception as exc:
-        return {"supported": True, "passed": False,
-                "contract": contract,
-                "reason": f"{type(exc).__name__}: {str(exc)[:160]}"}
+                    "reason": f"input {sample!r}: expected {expected!r}, got {actual!r}"}
     return {"supported": True, "passed": True,
             "contract": contract}
 
@@ -394,14 +411,16 @@ def teach_write_shape_from_example(agent, example_source: str, *,
                "reason": "validate-by-running disagreement: %r" % (check,),
                "reading": reading, "written_source": written_source, "validate": check}
 
+    if request_text:
+        contract = validate_request_contract(
+            written_source, reading["name"], args, request_text, agent=agent)
+        if contract is not None and not contract["passed"]:
+            return {"ok": False, "reason": "request examples failed: " + contract["reason"],
+                    "reading": reading, "validate": check, "request_contract": contract}
+
     contract_check = None
     if contract_examples is not None:
-        namespace: dict = {}
         try:
-            exec(written_source, namespace)  # noqa: S102 -- isolated candidate validation
-            written_fn = namespace.get(reading["name"])
-            if not callable(written_fn):
-                raise ValueError("rendered function is not callable")
             checked = []
             for index, row in enumerate(contract_examples):
                 if not isinstance(row, dict) or set(row) != {"inputs", "expected"}:
@@ -411,7 +430,11 @@ def teach_write_shape_from_example(agent, example_source: str, *,
                     raise ValueError("case %d inputs must exactly match function arguments" % index)
                 expected = row["expected"]
                 native_value = native.evaluate(term, env)
-                python_value = written_fn(*[env[arg] for arg in args])
+                run = validate_written_function_by_running(
+                    written_source, reading["name"], args, deepcopy(env), expected)
+                if not run["ran"]:
+                    raise ValueError(run["reason"])
+                python_value = run["observed"]
                 native_match = type(native_value) is type(expected) and native_value == expected
                 python_match = type(python_value) is type(expected) and python_value == expected
                 checked.append({"index": index, "inputs": dict(env),
@@ -550,8 +573,12 @@ def _stem(word: str) -> list:
 
 
 def _predication_concept(sub, word: str) -> Optional[dict]:
+    native = getattr(sub, "_inner", None)
     for cand in _stem(word):
-        for n in sub.nodes("Concept"):
+        concepts = (native.nodes_where("Concept", "name", cand)
+                    if native is not None and native.has_attr_index("Concept", "name")
+                    else sub.nodes("Concept"))
+        for n in concepts:
             at = sub.node(n)["attrs"]
             if at.get("name") == cand and (
                     "multiplier_factor" in at or "offset_delta" in at):
@@ -669,17 +696,17 @@ def work_on_code_write_gap(agent, nl_text: str, *, seeds_dir=None) -> dict:
 # --------------------------------------------------------------------------- #
 def ensure_growth_rules(agent) -> None:
     sub, native, ag_node = cdr._resolve(agent)
-    for n in sub.nodes("Seed"):
-        if sub.node(n)["attrs"].get("id") == "code_write_gap":
-            return
     import os
     from substrate.seed_loader import engine_rules_only
-    path = os.path.join(cdr._ROOT, "seeds", "code_write_gap.json")
-    with open(path) as f:
-        manifest = json.load(f)
-    native.load_seed_manifest(engine_rules_only(manifest), ag_node)
-    sub.add_node("Seed", {"id": "code_write_gap",
-                          "version": manifest.get("version", "1.0.0")})
+    installed = {sub.node(n)["attrs"].get("id") for n in sub.nodes("Seed")}
+    for name in ("write_shape_predication", "code_write_gap"):
+        if name in installed:
+            continue
+        path = os.path.join(cdr._ROOT, "seeds", name + ".json")
+        with open(path) as f:
+            manifest = json.load(f)
+        native.load_seed_manifest(engine_rules_only(manifest), ag_node)
+        sub.add_node("Seed", {"id": name, "version": manifest["version"]})
 
 
 # --------------------------------------------------------------------------- #

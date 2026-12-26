@@ -127,7 +127,7 @@ def test_seed_bumped_with_three_new_rules():
     # head pin is bumped forward rather than loosened.
     with open(SYNTH_SEED_PATH) as f:
         d = json.load(f)
-    assert d["version"] == "1.14.0"  # 2026-08-17: 1.13.0 -> 1.14.0, D4 boundary-witness trap detector (ALPHABET_SEARCH_COST_WALL_RESULTS.md)
+    assert d["version"] == "1.14.1"  # Re-evaluate exact fits after a consumed attempt.
     # (ps_move_mark stamps ps_move_w_residual; ps_move_select subtracts a
     # held refutation's weight inside its Argmax). Pin reconciled, not
     # relaxed -- see PROGRAM_SYNTHESIS_ARC6_GOAL_RESIDUALS.md GR4.
@@ -785,8 +785,8 @@ _REGRESSION_SWEEP_FILES = (
 # (which gained an `_ARC6_PROPERTY_CAUGHT_IDS` attribution set read live
 # from each goal's own property facts). All reconciled IN PLACE in their
 # own files, none allowlisted here; this sweep went green again on its own.
+# Bound templates now let the scalar range-sum regression run unconditionally.
 _KNOWN_OUT_OF_SCOPE_FAILURES = frozenset({
-    "test_descent_widening_migrated.py::test_sum_to_n_class_scalar_loop_descends_and_holds_out_correct",
     "test_mbpp_baseline_migrated.py::test_three_runnable_tasks_reverify_live",
 })
 

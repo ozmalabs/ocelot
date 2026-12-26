@@ -689,7 +689,11 @@ def run_structural_moves(sub, ag_node, g) -> bool:
     msg = _goal_message(sub, g)
     args, rows = _goal_rows(sub, msg)
     cands: List[Dict[str, Any]] = []
-    cands.extend(orbit_candidates(sub, args, rows))
+    # Honor the grounding rule's dispatch. Only the permutation probe is
+    # withheld. Intermediate decomposition still sees all supplied rows.
+    policy = _text(sub.node(msg)["attrs"].get("ps_orbit_policy")) if msg is not None else None
+    if policy != "preserve_argument_order":
+        cands.extend(orbit_candidates(sub, args, rows))
     cands.extend(intermediate_candidates(sub, args, rows))
     for c in cands:
         mc = sub.add_node("MoveCandidate", {

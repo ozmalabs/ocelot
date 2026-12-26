@@ -1,4 +1,4 @@
-"""Ocelot adapter for ozagia: seed manifests, the IR edit engine and the
+"""Ocelot adapter for ozagia: seed manifests, the code and IR edit engines and the
 `dev_graph_query` tool.
 
 Loaded by ozagia through `.ozagia.toml` (`[adapters] modules =
@@ -10,6 +10,9 @@ when `dev_graph_query` is called or an IR edit is applied.
 The IR edit engine handles Python edit scripts with `engine: "ir"` or one of
 its ops (`replace_expression_ir`, `replace_body_ir`, `replace_function_ir`,
 `fallback_check`).
+
+The `ocelot_code` engine handles `instruct_change` requests through the
+local Rust coding engine. A write must carry Ozagia's preview pins.
 
 The indexer adds, from `seeds/*.json`:
 
@@ -51,6 +54,7 @@ def register(registry: Any) -> None:
         registry.add_indexer(index_seeds)
     registry.add_mcp_tool(GRAPH_QUERY_TOOL, graph_query)
     registry.add_edit_engine("ir", IR_OPS, apply_ir_edit)
+    registry.add_edit_engine("ocelot_code", ("instruct_change",), apply_code_edit)
 
 
 def _ocelot_on_path() -> None:
@@ -63,6 +67,13 @@ def apply_ir_edit(root: Any, script: dict[str, Any], *, write: bool = False) -> 
     _ocelot_on_path()
     from scripts.ocelot_ir_edit import apply_ir_edit_script
     return apply_ir_edit_script(root, script, write=write)
+
+
+def apply_code_edit(root: Any, script: dict[str, Any], *, write: bool = False) -> Any:
+    """Register the native instruction editor under Ozagia's review boundary."""
+    _ocelot_on_path()
+    from scripts.ocelot_code import edit
+    return edit(root, script, write=write)
 
 
 # --------------------------------------------------------------------------- #

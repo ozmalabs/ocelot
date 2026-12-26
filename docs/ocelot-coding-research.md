@@ -1,0 +1,231 @@
+# What makes a code change well-formed?
+
+Review and proposed experiments, 26 December 2026
+
+**Trace each requested effect from the input that triggers it to the place
+a caller can observe it.** At `85f10987` Ocelot could edit a callback and
+its caller correctly in isolation, yet a wrapper between them silently
+discarded the new argument. This review uses that revision as its baseline.
+The [coding guide](ocelot-coding-ability.md) records the implementation,
+examples and limits of the subsequent work.
+
+## What the project means by well-formed
+
+In Graphic Equalisation, a graph is better formed when more of what it pays
+for does useful work in its particular task. Four costs are graded separately.
+The source is the sibling paper
+`graphic-equalisation/papers/formal/01_law_of_graphic_equalisation_theory_referenced.tex`,
+file revision `2e29e03`, definition `def:well-formed` and remark
+`rem:well-formed-dynamics`. Ocelot’s [account of how the definition
+arose](research/engine_substrate/LATE_DEFINITION_IS_THE_MINT.md) gives two
+practical tests for an abstraction. Find distinct places that already need
+parts of it. Then remove it and see which work breaks.
+
+| Cost | Question for a coding agent | Measure |
+| --- | --- | --- |
+| Writes | How much did we change? | Changed regions, graph mutations and obligations per proposal |
+| Retention | What must survive a restart to reproduce the decision? | Checkpoint bytes, unique demonstrations and links to prior uses |
+| Search | Does selecting one example require reading every past request? | Bindings inspected, alternatives tried and lookup time as history grows |
+| Silent, ineffective writes | Could the requested behavior still be absent after a successful edit? | Checks that fail before the change, pass after it and fail when the relevant edit is withdrawn |
+
+Keep these measurements separate. A useful audit record costs bytes and can
+make future diagnosis cheaper. The narrower [well-formed formula](../seeds/logic_propositional_predicate.json)
+concerns syntax. Parsing alone cannot establish what a running program does.
+
+## Observations at `85f10987`
+
+[The Rust planner](../runners/coding/src/lib.rs) binds named sources, composes
+operations in memory and resolves each operation again on the final source.
+[Its evidence graph](../runners/coding/src/evidence.rs) records
+`structural_checks = satisfied` and `behavioral_checks = unmeasured`.
+This distinction matters because the same matcher can miss the same case
+twice. The [replay harness](../evaluation/repository_coding/run.py) observes
+behavior in the sibling tests. A reviewed write and a backup document
+which source bytes changed.
+
+**A lost flag.** I took `JS`, `FLAG` and `NOTICE` from the
+[native test fixture](../runners/coding/tests/instructions.rs), called `load()`
+at the end of `poll` and varied only the registration below. I ran this small
+fixture under Node 26.13.1 with `offline = false`, a local `fetchPage` that
+throws an object carrying `status`, a stub element factory, a no-op
+`decorate` and a frame that records its appended children. The observable
+was the second child’s text. No original version showed a notice. All three
+proposals passed the structural recheck.
+
+| Registration | Proposed result on 429 | Proposed result on 404 |
+| --- | --- | --- |
+| `poll(render)` | Try again. | Empty |
+| `poll(items => render(items))` | **Empty** | Empty |
+| `poll((items, flag) => render(items, flag))` | Try again. | Empty |
+
+The middle wrapper discards the second argument. Matching the name `render`
+on both sides supplies no evidence that the value gets there. Replacing the
+call with `poll(other)` also received a proposal in a syntax-only probe.
+
+**Partial matches.** In an earlier build, a correct `a.get("ok") is not True`
+guard masked a second, parenthesized `b.get("ok") is False` guard. Ocelot
+reported `already_satisfied` even though a missing key on `b` could pass.
+At `85f10987` the [Python operation](../runners/coding/src/operations/python.rs)
+corrected the second guard and asked for clarification on a compound test with
+uncertain polarity. I also verified that examples whose only match followed
+`return` or was under `if False` no longer yielded a reusable demonstration.
+These local checks cannot establish general reachability.
+
+**Repeated use.** I measured a deliberately repetitive workload in an empty
+`WorldAdapter(seeds=())` on Python 3.14.10. I supplied `billing.py` containing
+`def fee(x): return gross(x)` with a final newline. The first request was
+
+```text
+Teach adjust from `gross(y)` to `cost(y)` varying y.
+Apply adjust in fee.
+```
+
+I then repeated only the second line 255 times with the original source and
+first lesson ID. Each timing is the median of 51 calls to `read_lessons` on
+that one ID. Checkpoint sizes are increases over the empty world.
+
+| Implementation | Demonstrations after 256 requests | Added nodes / edges | Added bytes | Lookup at 1 / 256 requests |
+| --- | ---: | ---: | ---: | ---: |
+| Development snapshot, adapter SHA-256 prefix `aa847dae2ef98b87` | 256 | 3,840 / 7,167 | 858,945 | 6.1 / 93.0 µs |
+| [Direct lookup and reuse](../domains/repository_coding.py) at `85f10987` | 1 | 3,585 / 6,657 | 792,893 | 5.7 / 5.7 µs |
+
+The earlier snapshot was uncommitted. These timings describe one local run.
+Reuse kept the declaration unique while the audit trail grew with requests.
+Changed source still requires a fresh check.
+
+## What changed after the review
+
+The wrapper in the middle row now carries the second argument. At
+`96857ba8` the editor started tracing a direct callback or a transparent
+arrow from the caller to the view. A renamed, transforming or unrelated
+path can still need clarification. The [Node test](../tests/test_repository_coding.py)
+checks the notice a user sees, including a different status and a later
+successful response.
+
+The [first 11 changes](ocelot-coding-ability.md#what-the-evaluation-establishes)
+fixed 27 failing checks and preserved 61 passing ones. Removing a single
+instruction reintroduced a failure in 18 of 19 trials. The remaining
+withdrawal broke a prerequisite, leaving no runnable patch. Passing checks
+also missed two defects in synthetic sequence programs until the examples
+were reordered. The extra probes now pass in native execution and Python.
+
+Across the same candidate files, selecting by declarations and named
+operands reproduced ten earlier proposals, up from seven using text
+overlap. The comparison was used to improve the selector. A later
+[window of 25 commits](../evaluation/reports/ocelot_coding_followup_20261226.json)
+exposed the greater limitation. Even given the right files, the engine
+could not translate a subject into a patch. The two workflow trials
+showed partial transfer from precise instructions. Completing the remaining
+work required new editor support.
+
+## The next useful comparison
+
+Freeze the editor and write the task packet before reading a new solution.
+Use the same parent, public ticket, resource limit, allowed actions and
+private acceptance checks for a scripted baseline, Ocelot and a general
+coding agent. Give the script and Ocelot the same shortlist and compare
+that condition separately from whole-repository discovery. Keep the first
+response, then reveal the component, the relevant declaration, one example
+and finally explicit edits. Charge for each intervention. A new operator
+changes the version under test.
+
+Count tasks that pass new and existing checks, meet review constraints
+and leave unrelated code intact. Also report wrong proposals, useful
+clarifications, unresolved tasks, edit and review time, interpreter or
+test calls and changes to retained state. Compare the combined instruction
+and review time with a developer making the same change directly. A
+faster author can still cost the reviewer more time.
+
+[SWE-Gate](https://arxiv.org/abs/2609.04167) found that 221 of 644 repairs
+passing functional checks still missed review constraints. In the SDK
+trial Ocelot initially selected all three new tests but omitted a fixture
+trigger and an executable check. The [workflow report](../evaluation/reports/ocelot_coding_ci_20261226.json)
+retains both results so later instructions cannot be credited to the first
+proposal.
+
+## Experiments in priority order
+
+These proposals start from `85f10987`. The cited papers and preprints measure
+their authors’ systems. Each experiment below can use the Rust graph with
+host-supplied test observations and no language model.
+
+### 1. Derive obligations from one requested effect
+
+Give Ocelot the event, target, message and negative cases. Withhold helper
+names and the sequence of edits. Work backwards from the visible notice.
+What Boolean must the renderer receive? Which actual argument supplies it?
+Which call path carries it from the exception? Bind the required behavior
+early and local names late against each exact revision. Reject a dropped
+argument or ask which of two paths to use. A unique existing registration is
+stronger evidence than a shared identifier.
+
+This applies the [PROSE witness function](https://www.microsoft.com/en-us/research/project/prose-framework/backpropagation/)
+idea of deriving subproblem constraints from the parent specification.
+[Parsel](https://proceedings.neurips.cc/paper_files/paper/2023/file/6445dd88ebb9a6a3afa0b126ad87fe41-Paper-Conference.pdf)
+groups mutually dependent functions and connects untested helpers back to
+their tested callers. Use that dependency structure to recheck the whole
+group when an interface changes. Start with the most constrained unresolved
+binding and compare against declaration order under equal expansion budgets,
+inspired by [POPL 2026 work on hole selection](https://popl26.sigplan.org/details/POPL-2026-popl-research-papers/54/Inductive-Program-Synthesis-by-Meta-Analysis-Guided-Hole-Filling).
+
+**Trial.** Compare explicit two-step instructions with one outcome instruction
+on renamed direct calls, forwarding wrappers, dropped arguments and unrelated
+callbacks. Count correct notices, false notices, unresolved bindings and
+edits to unrelated code separately. The [existing bounded planner](../seeds/cognition_planner.json)
+can search explicit, versioned transitions. Its outputs are advisory.
+
+### 2. Use the first divergent observation to repair one part
+
+On a disposable fixture compare parent, candidate and independently specified
+expected behavior. Record the status, flag entering the relay, flag reaching
+the renderer and final text. If the flag enters the relay and fails to
+reach the renderer, reopen only that transfer. Preserve the unaffected edits.
+If no observation separates candidates, choose an input on which they
+disagree and obtain the expected answer independently. On exhaustion, return
+the unresolved observation.
+
+Ocelot already has [trace-guided program repair](research/program_synthesis/PROGRAM_SYNTHESIS_P7B.md)
+and [selection of a distinguishing input](../domains/adequacy_probe_selection.py)
+for bounded program terms. Extend their evidence model to repository edits.
+[Prosecutor, OOPSLA 2026](https://2026.splashcon.org/details/oopsla-2026/95/Prosecutor-Bayesian-Counterfactual-Fault-Localization) tests suspected
+branches by intervention. [Property-guided synthesis](https://arxiv.org/abs/2605.16142v3)
+returns a violating example during planning. [Prompt, Prove, Patch](https://arxiv.org/abs/2612.08961)
+adds confirmed counterexamples and distinguishes bounded search from proof.
+
+**Trial.** Give local repair and fresh planning the same candidate budget.
+Count repairs on fresh cases, repeated failures, candidate evaluations and
+regressions. Reserve an untouched final set. A case shown during repair is
+development evidence from that point onward.
+
+### 3. Check necessity at the behavior boundary
+
+For Ozagia, withdraw the explicit success check and exception delegation in
+turn. For the SDK, withdraw forwarding and rendering separately. Rerun the
+same named checks in each state. Report which checks distinguish each
+withdrawal, which preserve existing behavior and which edits lack a witness.
+Report build failures separately. An unchanged test result can mean weak
+coverage or redundant edits. Investigate before removing anything.
+
+[Validation Evidence in LLM Repair Agents](https://arxiv.org/abs/2607.28871)
+found that 46% of comparable positive events in its sample could not
+distinguish the defect. [Delta Residue Attribution](https://arxiv.org/abs/2611.34875)
+tested one reverted block at a time and found that pruning on visible tests
+also removed needed code. [CrossSWE](https://arxiv.org/abs/2611.01484) checks
+whether partial changes across repositories suffice. Apply that last test
+only to a task with a genuine producer and consumer in distinct repositories.
+
+### 4. Measure transfer beyond a familiar diff
+
+Freeze the operator library before selecting fresh revisions. Record how much
+was supplied by the instructor. Compare a fully specified edit, a demonstration
+with renamed operands, and an outcome-only request on the same source. Add
+an example where the edit must stay out. Store dependencies and the reason
+a demonstration applied. Reject stale or conflicting scope after reload.
+
+[Feedback-driven synthesis](https://www.microsoft.com/en-us/research/publication/feedback-driven-semi-supervised-synthesis-of-program-transformations/)
+uses positive and negative subtrees to constrain generalization.
+[EvoGraph, 17 December](https://arxiv.org/abs/2612.28888) preserves history
+and scope during skill updates. [FeatureArc](https://arxiv.org/abs/2610.37434)
+tests later requirements against the agent’s own earlier work. Carry the
+first patch forward and rerun earlier acceptance checks. Report retrospective
+cases where the operator author saw the target separately from blind trials.

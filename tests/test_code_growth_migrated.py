@@ -330,3 +330,119 @@ def test_code3_gates_unaffected_by_growth_wiring(agent):
     result2 = cw.write_function_from_request(
         agent, "Write a function that sorts a list of numbers.")
     assert result2["ok"] is False
+
+
+@pytest.mark.parametrize("daemon", [False, True], ids=["converse", "daemon"])
+def test_code_lesson_is_bound_to_prior_request_and_released_once(agent, tmp_path, daemon):
+    assert "don't hold a shape" in agent.converse(REQ)
+    request = agent._last_turn_inbound
+    if daemon:
+        mid = agent.ingest_turn(EXAMPLE)
+        agent.tick()
+        agent.comprehend()
+        reply = agent.release_graph_selected_response(mid)
+        assert agent.release_graph_selected_response(mid) == reply
+    else:
+        reply = agent.converse(EXAMPLE)
+        mid = agent._last_turn_inbound
+    assert reply and "learned the shape 'taught_double'" in reply
+    lesson, = agent.inner.neighbours(mid, "selected_code_lesson")
+    assert list(agent.inner.neighbours(lesson, "answers_request")) == [request]
+    receipt, = [r for r in agent.s.nodes("ProductionGateReceipt")
+                if agent.s.node(r)["attrs"].get("turn_message_id") == int(mid.value)
+                and agent.s.node(r)["attrs"].get("status") == "released"]
+    assert lesson in agent.inner.neighbours(receipt, "releases")
+    assert agent.graph_turn_reply(mid) == reply
+    assert len([n for n in agent.s.nodes("ShapeSignature")
+                if agent.s.node(n)["attrs"].get("name") == "taught_double"]) == 1
+    agent.save(tmp_path / "lesson.save")
+    restored = WorldAdapter.load(tmp_path / "lesson.save")
+    try:
+        assert restored.graph_turn_reply(mid) == reply
+        restored.inner.set_attr(lesson, "released_surface", "unreleased")
+        assert restored._release_selected_code_lesson(mid) is None
+        answer = restored.converse(REQ)
+        assert "def generated_function(n):" in answer
+        outcome = restored.s.node(restored._last_turn_inbound)["attrs"]
+        assert outcome["code_write_independent_contract_passed"] == 1.0
+    finally:
+        restored.close()
+
+
+@pytest.mark.parametrize("example,reason", [
+    ("def wrong(n):\n    return n * 3\n", "request examples failed"),
+    ("def forever(n):\n    while n:\n        n -= 1\n    return n\n", "could not take"),
+])
+def test_invalid_lesson_does_not_resolve_a_request(agent, example, reason):
+    agent.converse(REQ)
+    surface = agent.converse(example)
+    assert reason in surface
+    assert "now works" not in surface
+    assert "don't hold a shape" in agent.converse(REQ)
+    assert [g["status"] for g in cwg.pending_code_write_gaps(agent)] == ["noted"]
+
+
+def test_trial_lesson_preserves_authenticated_adoption_policy(agent):
+    agent.require_authenticated_code_examples = True
+    agent.converse(REQ)
+    assert "without authenticated" in agent.converse(EXAMPLE)
+    assert "don't hold a shape" in agent.converse(REQ)
+
+
+@pytest.mark.parametrize("reason", ["speaker", "session", "interleaved", "module"])
+def test_code_lesson_cannot_claim_an_unrelated_gap(agent, reason):
+    agent.converse(REQ, speaker="reader")
+    if reason == "session":
+        agent.inner.set_attr(agent.agent, "active_persistent_conversation_id", "other")
+    if reason == "interleaved":
+        agent.converse("Hello.", speaker="reader")
+    example = EXAMPLE + ("print('example')\n" if reason == "module" else "")
+    mid = agent.ingest_turn(example, speaker="other" if reason == "speaker" else "reader")
+    agent.tick()
+    agent.comprehend()
+    assert not agent.inner.neighbours(mid, "selected_code_lesson")
+
+
+def test_independent_examples_reject_mutating_or_boolean_substitutes():
+    for body in ["x.clear()\n    return x", "return int(x) if isinstance(x, (float, int)) else x",
+                 "return False if x == 0 else x", "return float(x) if type(x) is int else x"]:
+        result = cwg.validate_request_contract(
+            f"def candidate(x):\n    {body}\n", "candidate", ["x"],
+            "Write a function that returns the same value.")
+        assert result["passed"] is False
+
+
+def test_no_model_sample_never_releases_the_draft(agent, monkeypatch):
+    monkeypatch.setattr(cw, "write_function_from_request", lambda *_: {
+        "ok": True, "sample_ok": False, "args": ["n"],
+        "source": "def generated_function(n):\n    return n * 2\n",
+    })
+    mid = agent.ingest_turn(REQ)
+    reply = agent._write_function_reply(mid)
+    assert "could not validate" in reply and "def generated_function" not in reply
+    assert agent.s.node(mid)["attrs"]["code_write_outcome"] == "unhandled"
+
+
+def test_floor_division_cannot_be_taught_as_true_division(agent, tmp_path):
+    from domains.ast_term_rules import CORRESPONDENCE
+
+    assert not any(row["ast"] == "BinOp:FloorDiv" and row["term"] == "Div"
+                   for row in CORRESPONDENCE)
+    source = "def quotient(a, b): return a // b\n"
+    reading = cdr.read_function(agent, source, "quotient")
+    assert reading["term"]["type"] == "FloorDiv"
+    assert cdr.predict_output(agent, source, "quotient", {"a": -5, "b": 2}) == -3
+    request = "Write a function that floor divides two numbers."
+    rows = [{"inputs": {"a": -5, "b": 2}, "expected": -3},
+            {"inputs": {"a": 5, "b": -2}, "expected": -3}]
+    wrong = cwg.teach_write_shape_from_example(
+        agent, source.replace("//", "/"), request_text=request,
+        seeds_dir=tmp_path, contract_examples=rows)
+    assert not wrong["ok"]
+    taught = cwg.teach_write_shape_from_example(
+        agent, source, request_text=request, seeds_dir=tmp_path, contract_examples=rows)
+    assert taught["ok"], taught
+    assert "//" in taught["written_source"]
+    actual = cdr.predict_output(
+        agent, source.replace("//", "/"), "quotient", {"a": -5, "b": 2})
+    assert actual == -2.5

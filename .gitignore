@@ -26,6 +26,10 @@ pronunciation_corpus/
 
 # --- experiment outputs / run artifacts (regenerable, huge) ---
 results/*
+# The program writer loads the learned transitions at boot. Its baseline
+# tests also need the enumerated inputs in a new checkout.
+!results/prog_construction_scan.json
+!results/code_synthesis_baseline.json
 # ...EXCEPT the enumerated red-test baseline and the sweeps it derives from.
 # A BASELINE THAT LIVES IN ONE TREE IS NOT A BASELINE. results/ is gitignored,
 # so results/failure_baseline.json existed ONLY in the canonical tree, and

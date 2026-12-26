@@ -18,7 +18,7 @@ THIS MODULE PROVIDES ONLY (CLAUDE.md world-adapter layer):
 
   (2) THE MECHANICAL AST->TERM EMITTER — `emit_term`: a FIXED map from AST node
       TYPES to DSL Term node TYPES, the SAME for every faculty (NOT a per-faculty
-      rewrite). ast.BinOp(Add)->Plus, Sub->Minus, Mult->Times, Div/FloorDiv->Div,
+      rewrite). ast.BinOp(Add)->Plus, Sub->Minus, Mult->Times, Div->Div, FloorDiv->FloorDiv,
       Pow->Pow; UnaryOp(USub)->Neg; Constant->Lit; Name->Var; a held-leaf Call
       (betti_number) -> the held UseTool leaf; a sum(<genexp over range>) ->
       the held Sum-fold; a recursive faculty Call -> the already-emitted sub-tree.
@@ -159,7 +159,8 @@ def ingest_ast(substrate, source: str, *, root_label: str = "") -> Dict[str, Any
 #
 # THE MAP (node-type -> Term-type), fixed for all faculties:
 #   BinOp:Add  -> Plus        BinOp:Sub  -> Minus     BinOp:Mult -> Times
-#   BinOp:Div  -> Div         BinOp:FloorDiv -> Div   BinOp:Pow  -> Pow
+#   BinOp:Div  -> Div         BinOp:Pow  -> Pow
+#   BinOp:FloorDiv -> FloorDiv (rounds toward negative infinity)
 #   BinOp:BitAnd/BitOr/BitXor -> matching native bitwise Term (concrete i64 gate)
 #   UnaryOp:USub -> Neg       Constant   -> Lit       Name       -> Var
 #   Call(<held-leaf>, args)        -> UseTool (the held leaf, Rust dispatch)
@@ -171,7 +172,7 @@ def ingest_ast(substrate, source: str, *, root_label: str = "") -> Dict[str, Any
 # the FIXED BinOp map. The SAME for every faculty.
 _BINOP = {
     "Add": "Plus", "Sub": "Minus", "Mult": "Times",
-    "Div": "Div", "FloorDiv": "Div", "Pow": "Pow", "Mod": "Mod",
+    "Div": "Div", "FloorDiv": "FloorDiv", "Pow": "Pow", "Mod": "Mod",
     "BitAnd": "BitAnd", "BitOr": "BitOr", "BitXor": "BitXor",
 }
 # the binary Term-types take (a, b); the variadic take (items,).

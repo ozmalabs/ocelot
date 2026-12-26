@@ -4,9 +4,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 import substrate_rs as srs
 
 from domains import prog_synthesis as ps
+from scripts.gen_program_synthesis_grounding_seed import manifest as build_grounding
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +46,7 @@ def eval_accepted(substrate, result, inputs):
 
 def test_grounding_seed_is_integer_graph_data_and_loads_cleanly():
     manifest = json.loads(SEED.read_text(encoding="utf-8"))
+    assert manifest == build_grounding()
 
     def assert_no_float(value):
         assert not isinstance(value, float)
@@ -160,3 +163,116 @@ def test_arbitrary_integer_literal_is_grounded_at_the_boundary():
         for node in substrate.neighbours(message, "ps_grounds_quantity")
     ]
     assert values == [37]
+
+
+@pytest.mark.parametrize(("phrase", "ops", "formula"), [
+    ("squares the sum of width and height", ["Plus", "Times"],
+     lambda x, y: (x + y) ** 2),
+    ("returns the sum of the squares of width and height", ["Plus", "Times"],
+     lambda x, y: x ** 2 + y ** 2),
+    ("returns the square of width minus the square of height", ["Minus", "Times"],
+     lambda x, y: x ** 2 - y ** 2),
+    ("squares the difference of width and height", ["Minus", "Times"],
+     lambda x, y: (x - y) ** 2),
+    ("returns twice the width plus four times the height", ["Plus", "Times"],
+     lambda x, y: 2 * x + 4 * y),
+    ("returns the absolute value of the difference of width and height", ["Minus", "Abs"],
+     lambda x, y: abs(x - y)),
+])
+def test_scalar_compositions_use_examples_to_disambiguate_order(phrase, ops, formula):
+    rows = [({"width": x, "height": y}, formula(x, y))
+            for x, y in [(1, 4), (2, 0), (-2, 3), (7, 2), (-4, -1)]]
+    sub, message, goal, result = solve("Write a function shape that " + phrase, rows)
+    assert result["status"] == "accepted"
+    assert result["enumerate"]["operator_shape"] == "scalar_arithmetic"
+    assert result["enumerate"]["ops"] == ops
+    assert result["enumerate"]["requested_candidate_budget"] is None
+    if "Minus" in ops:
+        assert sub.node(message)["attrs"]["ps_orbit_policy"] == "preserve_argument_order"
+        assert not sub.node(goal)["attrs"].get("ps_move_rows_added")
+    for x, y in [(-7, 8), (9, 5), (2, 2), (1, 0), (0, 2), (0, 0)]:
+        assert eval_accepted(sub, result, {"width": x, "height": y}) == formula(x, y)
+
+
+def test_positional_coefficients_do_not_license_invented_permutations():
+    sub, message, goal, result = solve(
+        "Write a function price that returns three times the first number "
+        "plus twice the second.",
+        [({"a": 2, "b": 1}, 8), ({"a": 4, "b": 3}, 18), ({"a": 0, "b": -2}, -4)],
+    )
+    assert sub.node(message)["attrs"]["ps_orbit_policy"] == "preserve_argument_order"
+    assert not sub.node(goal)["attrs"].get("ps_move_rows_added")
+    assert set(result["enumerate"]["grounded_constants"]) == {2, 3}
+    assert eval_accepted(sub, result, {"a": 1, "b": 2}) == 7
+
+
+@pytest.mark.parametrize(("phrase", "inputs", "expected"), [
+    ("sums the squares of a list", {"items": [3, 4]}, 25),
+    ("returns the sum of squares", {"left": 2, "right": 4}, True),
+    ("adds a value to a sum", {"left": 2, "right": 4}, 6),
+    ("returns the square root of a sum", {"left": 2, "right": 7}, 3),
+    ("doubles the sum when positive", {"left": 2, "right": 7}, 18),
+])
+def test_composition_preserves_other_grammars(phrase, inputs, expected):
+    sub, agent = boot()
+    message = ps.ingest_spec(sub, agent, "Write a function measure that " + phrase,
+                             [{"inputs": inputs, "expected": expected}])
+    sub._inner.run_rules(400000)
+    assert not sub.node(message)["attrs"].get("ps_enum_ops")
+    assert not sub.node(message)["attrs"].get("ps_orbit_policy")
+
+
+def test_explicit_inventory_precedes_scalar_composition():
+    sub, agent = boot()
+    message = ps.ingest_spec(
+        sub, agent, "Write a function measure that doubles the sum.",
+        [({"left": 2, "right": 4}, 12)])
+    sub.set_attr(message, "ps_enum_ops", ["Plus"])
+    sub._inner.run_rules(400000)
+    assert list(sub.node(message)["attrs"]["ps_enum_ops"]) == ["Plus"]
+    assert not sub.node(message)["attrs"].get("ps_orbit_policy")
+
+
+@pytest.mark.parametrize(("phrase", "op", "expected"), [
+    ("first entry", "First", lambda xs: xs[0]),
+    ("last number", "LastElem", lambda xs: xs[-1]),
+    ("position of the greatest number", "IndexOfMax", lambda xs: xs.index(max(xs))),
+    ("index of the lowest value", "IndexOfMin", lambda xs: xs.index(min(xs))),
+])
+def test_order_sensitive_list_requests_survive_permutations_and_ties(phrase, op, expected):
+    from itertools import product
+    from domains import render_python
+
+    rows = [({"samples": xs}, expected(xs)) for xs in ([3, 4, 8], [5], [2, -3, 7])]
+    sub, _, _, result = solve(f"Write a function locate that returns the {phrase} in a list.", rows)
+    assert result["status"] == "accepted"
+    assert result["enumerate"]["operator_shape"] == "sequence_position"
+    assert result["enumerate"]["ops"] == [op]
+    render_python.install_python_statement_renderer(sub)
+    outcome = render_python.render_program(sub, result["program"])
+    assert outcome["ok"], outcome
+    scope = {"__builtins__": {"min": min, "max": max, "enumerate": enumerate, "len": len}}
+    exec(outcome["source"], scope)
+    emitted = scope[outcome["name"]]
+    for n in range(5):
+        for values in product((-2, 0, 5), repeat=n):
+            xs = list(values)
+            answer = expected(xs) if xs else None
+            assert eval_accepted(sub, result, {"samples": xs}) == answer
+            assert emitted(xs) == answer
+
+
+@pytest.mark.parametrize("phrase", [
+    "sum of the first two numbers",
+    "last position of the maximum number",
+    "first positive item",
+    "first and last number",
+    "index of the smallest number counting from one",
+    "difference between the index of the lowest and the index of the highest value",
+])
+def test_compound_sequence_queries_do_not_select_simple_projections(phrase):
+    sub, agent = boot()
+    message = ps.ingest_spec(sub, agent, "Write a function find that returns the " + phrase,
+                             [({"values": [7, 2, 4]}, 2)])
+    sub._inner.run_rules(400000)
+    assert not sub.node(message)["attrs"].get("ps_enum_ops")

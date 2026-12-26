@@ -180,9 +180,16 @@ def test_prog_read_gap_promotes_and_routes_to_dedicated_pipeline():
 # =========================================================================== #
 def test_no_capability_axis_or_experiment_minted_for_prog_read_standing():
     agent, concern = _boot_with_blocked_lambda_gap()
+    # The full boot also queues two independent concerns. The self-improvement
+    # one requests experiments even on a control tick with no promoted gap.
+    # Isolate the promotion under test. The routing test above still processes
+    # the complete queue.
+    for node in agent.s.nodes("StandingConcern"):
+        attrs = agent.s.node(node)["attrs"]
+        if attrs.get("name") in {"standing_motor_intent", "standing_self_improvement"}:
+            agent.s.set_attr(node, "status", "retired")
     res = jd.promote_self_concern(agent, str(concern["id"]))
     assert res["ok"], res
-    tag = f"promoted_self_concern_{concern['id']}"
 
     axes_before = set(agent.s.nodes("CapabilityAxis"))
     obs_before = set(agent.s.nodes("Observation"))
@@ -190,15 +197,12 @@ def test_no_capability_axis_or_experiment_minted_for_prog_read_standing():
     jd._concern_tick(agent)
 
     assert agent.s.nodes("Experiment") == []
-    new_axes = set(agent.s.nodes("CapabilityAxis")) - axes_before
-    new_obs = set(agent.s.nodes("Observation")) - obs_before
-    # NOTHING new minted with this concern's own tag as capability_keys/key —
-    # the generic induce_concern/ground_concern path is never invoked for
-    # prog_read any more.
-    for n in new_axes:
-        assert list(agent.s.node(n)["attrs"].get("capability_keys") or []) != [tag]
-    for n in new_obs:
-        assert list(agent.s.node(n)["attrs"].get("key") or []) != [tag]
+    assert set(agent.s.nodes("CapabilityAxis")) == axes_before
+    assert set(agent.s.nodes("Observation")) == obs_before
+    promoted = [node for node in agent.s.nodes("StandingConcern")
+                if agent.s.node(node)["attrs"].get("kind") == "prog_read"]
+    assert len(promoted) == 1
+    assert agent.s.node(promoted[0])["attrs"]["status"] == "processed"
 
 
 # =========================================================================== #

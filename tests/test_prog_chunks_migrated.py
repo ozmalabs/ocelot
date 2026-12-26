@@ -114,6 +114,16 @@ def test_mining_determinism_recorded():
     assert det["sha256_run1"] == det["sha256_run2"]
 
 
+def test_mining_used_every_identity_in_the_construction_scan():
+    with open(os.path.join(ROOT, "results", "prog_construction_scan.json")) as stream:
+        scan = json.load(stream)
+    mined = art()
+    assert mined["corpus_ids_sha256"] == scan["corpus_ids_sha256"]
+    assert mined["scan_scope"]["functions_emitted"] == scan["scan_scope"]["ids_scanned"]
+    assert mined["scan_scope"]["unresolved"] == []
+    assert mined["scan_scope"]["no_longer_emittable"] == []
+
+
 def test_totals_derive_from_rows():
     a = art()
     rows = a["chunks"]

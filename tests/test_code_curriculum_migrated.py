@@ -349,12 +349,22 @@ def test_published_lesson_pipeline_is_deterministic_no_network():
 # =========================================================================== #
 #  SELF-ACCOUNT -- the code-capability reader.
 # =========================================================================== #
+def test_empty_codebook_reports_no_growth():
+    assert "have not grown it yet" in cc.run_code_capabilities(
+        WorldAdapter(seeds=()))["note"]
+
+
 def test_self_account_reports_growth_by_provenance(full_agent):
     a = full_agent
-    assert "have not grown it yet" in a.converse("What can you do with code now?")
+    # The shipped write codebook includes an earlier chat example. Check
+    # that the new lesson adds a distinct source and preserves that history.
+    before = a.converse("What can you do with code now?")
+    assert "taught by chat example" in before and "taught_square" in before
+    assert "lesson_boolean_functions.txt" not in before
     text = _lesson("lesson_boolean_functions.txt")
     cc.learn_functions_from_lesson(a, text, lesson_source="lesson_boolean_functions.txt")
     note = a.converse("What can you do with code now?")
+    assert "taught_square" in note
     assert "learned from published material" in note
     assert "taught_is_divisible" in note
     assert "lesson_boolean_functions.txt" in note

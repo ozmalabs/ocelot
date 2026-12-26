@@ -213,11 +213,12 @@ def ensure_program_synthesis(sub, native, ag_node, *, load_bigrams=True) -> None
     exemplar store the retrieval ladder scores/adapts against
     (`prog_retrieval.ensure_exemplar_store`, its own idempotent seed)."""
     if not _has_seed(sub, _SEED_ID):
-        summary = native.load_seed_manifest(manifest_for(_SEED_ID), ag_node)
+        manifest = manifest_for(_SEED_ID)
+        summary = native.load_seed_manifest(manifest, ag_node)
         if summary.get("rules_skipped") or summary.get("reflexes_skipped"):
             raise RuntimeError(
                 "program_synthesis did not install cleanly: %r" % (summary,))
-        sub.add_node("Seed", {"id": _SEED_ID, "version": "1.5.0"})
+        sub.add_node("Seed", {"id": _SEED_ID, "version": manifest["version"]})
     # the write codebook (the 8 starter shapes) + the cue Concepts the
     # sanctioned classifier reads — both existing facilities, reused.
     cw.ensure_write_codebook(sub)
@@ -234,15 +235,15 @@ def ensure_program_synthesis(sub, native, ag_node, *, load_bigrams=True) -> None
                 "exact_families did not install cleanly: %r" % (summary,))
         sub.add_node("Seed", {"id": "exact_families", "version": "1.0.0"})
     if not _has_seed(sub, _GROUNDING_SEED_ID):
-        summary = native.load_seed_manifest(
-            manifest_for(_GROUNDING_SEED_ID), ag_node)
+        grounding = manifest_for(_GROUNDING_SEED_ID)
+        summary = native.load_seed_manifest(grounding, ag_node)
         if summary.get("rules_skipped") or summary.get("reflexes_skipped"):
             raise RuntimeError(
                 "program_synthesis_grounding did not install cleanly: %r"
                 % (summary,))
         sub.add_node("Seed", {
             "id": _GROUNDING_SEED_ID,
-            "version": "1.0.0",
+            "version": grounding["version"],
         })
     ensure_program_synthesis_opgrammar(sub, native, ag_node)
     _normalise_triggers(sub)
@@ -448,6 +449,34 @@ def _numeric_scalar(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
+def _numeric_rows(examples) -> bool:
+    """Record only the input and output types at the ingestion boundary."""
+    for example in examples:
+        if isinstance(example, dict):
+            inputs, output = example["inputs"], example["expected"]
+        else:
+            inputs, output = example
+        if not inputs or not _numeric_scalar(output) or not all(
+                _numeric_scalar(v) for v in inputs.values()):
+            return False
+    return bool(examples)
+
+
+def _numeric_sequence_rows(examples) -> bool:
+    """Transcribe a single ordered sequence of numbers per row, preserving empty lists."""
+    for example in examples:
+        if isinstance(example, dict):
+            inputs, output = example["inputs"], example["expected"]
+        else:
+            inputs, output = example
+        if len(inputs) != 1 or (output is not None and not _numeric_scalar(output)):
+            return False
+        sequence, = inputs.values()
+        if not isinstance(sequence, (tuple, list)) or not all(map(_numeric_scalar, sequence)):
+            return False
+    return bool(examples)
+
+
 def _examples_numeric_eligible(examples) -> bool:
     """Arc5 exact-first rung eligibility: EVERY example's expected value is
     a FLOAT (not merely numeric — see below) and every input is a numeric
@@ -509,6 +538,7 @@ def ingest_spec(sub, ag_node, text: str, examples=(), *,
     (`{"inputs", "expected", ["tol"], ["unordered"]}` — `domains/
     mbpp_spec.py`'s own row schema) — a MECHANICAL shape dispatch on the
     Python type of the item, never a decision over graph state."""
+    examples = tuple(examples)
     tokens = cw._content_tokens(text, sub)
     m = sub.add_node("Message", {
         "text": text,
@@ -516,6 +546,8 @@ def ingest_spec(sub, ag_node, text: str, examples=(), *,
         "ps_spec_name": name if name else _spec_name_from_text(text),
         "ps_tokens": tokens,
         "ps_surface_tokens": _surface_tokens(text),
+        "ps_numeric_rows": int(_numeric_rows(examples)),
+        "ps_numeric_sequence_rows": int(_numeric_sequence_rows(examples)),
         "ps_skeleton": [[t] for t in tokens],
         # P7-A: a top-level request is depth 0 (in-frame integer); descent
         # sub-specs carry their Hole's depth (spawn_subgoal).
@@ -879,6 +911,8 @@ def eval_and_record(sub, ag_node, g) -> bool:
         # comparison. The RULE is byte-unchanged; only this mechanical
         # record stopped discarding what the rule needs to decide on.
         sub.set_attr(r, "got", got)
+        # The report uses ordinary JSON arrays. _plain tags maps with
+        # non-string keys without changing the historical list format.
         sub.set_attr(r, "got_json", json.dumps(_plain(got)))
         sub.set_attr(r, "trap", _text(out.get("trap")) or "")
         sub.set_attr(r, "eval_attempt", attempts)
@@ -1510,9 +1544,12 @@ def run_enumerate(sub, ag_node, g) -> bool:
     # operator shape; otherwise incidental numbers in ordinary prose would
     # silently widen an unrelated program search.
     active_grounded_quantities = grounded_quantities if graph_ops else []
-    if drops or active_grounded_quantities:
+    base = _plain(sub.node(msg)["attrs"].get("ps_enum_base_constants")) \
+        if msg is not None else None
+    if base is not None or drops or active_grounded_quantities:
         constants: List[int] = []
-        for value in (*((0, 1, 2, -1)), *active_grounded_quantities):
+        defaults = (0, 1, 2, -1) if base is None else base
+        for value in (*defaults, *active_grounded_quantities):
             if value not in constants and not any(
                     value == dropped for dropped in (drops or [])):
                 constants.append(value)
@@ -1757,8 +1794,13 @@ def _st_hashable(v: Any) -> Any:
         return ("numeric", float(v))
     if isinstance(v, (list, tuple)):
         return ("seq", tuple(_st_hashable(x) for x in v))
+    if isinstance(v, (set, frozenset)):
+        return (type(v).__name__, frozenset(_st_hashable(x) for x in v))
     if isinstance(v, dict):
-        return ("dict", tuple(sorted((k, _st_hashable(x)) for k, x in v.items())))
+        # Mixed key types cannot be sorted in Python. Map equality is
+        # independent of insertion order.
+        return ("dict", frozenset((_st_hashable(k), _st_hashable(x))
+                                  for k, x in v.items()))
     return (type(v).__name__, v)
 
 
@@ -1838,6 +1880,12 @@ def _st_bound_names(sub, root) -> set:
             names.add(_text(attrs["var_name"]))
         if attrs.get("acc_name"):
             names.add(_text(attrs["acc_name"]))
+        # IndexedMap binds both the current element and its zero-based
+        # position. Neither is a free read in the reflected projection.
+        if t == "Term.IndexedMap":
+            for field in ("item_name", "index_name"):
+                if attrs.get(field):
+                    names.add(_text(attrs[field]))
         # PROGRAM_SYNTHESIS_ZIPWITH_FOLLOWON: `ZipWith` binds ITS OWN two
         # names (`a_name`/`b_name`, `reflect.rs`'s own ScalarSym fields --
         # a THIRD binder-field-naming convention alongside `var_name`/
@@ -2109,6 +2157,12 @@ def build_descent(sub, ag_node, g) -> bool:
     sub.set_attr(g, "ps_cover_parts", parts)
     sub.set_attr(g, "ps_cover_first", parts[0] if parts else "")
     sub.set_attr(g, "ps_cover_count", float(len(parts)))
+    # ShapeDecode recognizes words independently of parameter binding.
+    # Retain its entire explanation. Only templates whose formal parameters
+    # exist on every input can provide live values to a final expression.
+    bound = [name for name, _ in _expression_covers(sub, g)]
+    sub.set_attr(g, "ps_expression_parts", bound)
+    sub.set_attr(g, "ps_expression_first", bound[0] if bound else "")
     sub.set_attr(g, "ps_residual_tokens", res_tokens)
     sub.set_attr(g, "ps_cover_json", json.dumps(
         {"covered": _plain(out.get("covered")) or [], "residual": residual}))
@@ -2230,6 +2284,32 @@ def _eval_covered_term(sub, term, env):
     return sub._inner.evaluate(term, env)
 
 
+def _expression_covers(sub, g):
+    """Resolve the same ordered slots for derivation, emission and repair.
+
+    An unbound Var can silently look like zero in scalar arithmetic but
+    traps in a function. Fix the bindings at descent time so a later
+    counterexample cannot renumber an accepted program's intermediate
+    values. Reconstruct them for checkpoints predating this record.
+    """
+    at = sub.node(g)["attrs"]
+    names = at.get("ps_expression_parts")
+    if names is None:
+        names = at.get("ps_cover_parts")
+        inputs = [set(_unwire(json.loads(_text(sub.node(r)["attrs"]["inputs_json"]))))
+                  for r in _outer_rows(sub, g)]
+        available = set.intersection(*inputs) if inputs else set()
+    else:
+        available = None
+    for name in _plain(names) or []:
+        tmpl = _template_by_name(sub, _text(name))
+        if tmpl.get("mode") != "code_write" or not isinstance(tmpl.get("term"), dict):
+            continue
+        if available is not None and not set(tmpl.get("args") or ()).issubset(available):
+            continue
+        yield _text(name), tmpl["term"]
+
+
 def _derive_final_expr(sub, g, h):
     """Derivability scope (b) of prereg H7a: live vars — each covered
     construction's expression template evaluated on the row's OWN inputs
@@ -2237,13 +2317,7 @@ def _derive_final_expr(sub, g, h):
     this to correctly execute a scalar-accumulation Fold's computed source).
     A trapping or non-scalar part makes that row non-determinable (counted);
     stmts-mode covers are skipped (named blocker)."""
-    at = sub.node(g)["attrs"]
-    terms = []
-    for name in _plain(at.get("ps_cover_parts")) or []:
-        tmpl = _template_by_name(sub, _text(name))
-        term = tmpl.get("term")
-        if tmpl.get("mode") == "code_write" and isinstance(term, dict):
-            terms.append(term)
+    terms = [term for _, term in _expression_covers(sub, g)]
     if not terms:
         return [], "no_expression_grain_covers"
     rows, skipped = [], 0
@@ -2374,7 +2448,7 @@ def derive_hole_rows(sub, ag_node, g) -> bool:
         rows, note = [], "unsupported_hole_kind:%s" % kind
     else:
         rows, note = deriver(sub, g, h)
-    sub.set_attr(h, "derived_rows_json", json.dumps(rows))
+    sub.set_attr(h, "derived_rows_json", json.dumps(_wire_rows(rows)))
     sub.set_attr(h, "n_derived", float(len(rows)))
     sub.set_attr(h, "derive_note", note)
     sub.set_attr(h, "derive_done", 1.0)
@@ -2406,9 +2480,9 @@ def spawn_subgoal(sub, ag_node, g) -> bool:
     })
     sub.add_edge_unchecked(ag_node, "received", m2)
     for row in json.loads(_text(hat.get("derived_rows_json")) or "[]"):
-        sub.add_edge_unchecked(m2, "has_example",
-                               _add_example_row(sub, row["inputs"],
-                                                row["expected"]))
+        inputs = {key: _unwire(value) for key, value in row["inputs"].items()}
+        sub.add_edge_unchecked(m2, "has_example", _add_example_row(
+            sub, inputs, _unwire(row["expected"])))
     # P7-B: transcribe the rule-minted hole-scope exclusions (ExcludedSub —
     # ps_localize_hole's decision) onto the sub-spec so the enumerate rung's
     # INPUT changes (SynthEnumerate is deterministic; exclusion without an
@@ -2474,7 +2548,6 @@ def _splice_fold_step(sub, g, h, expr):
 
 
 def _splice_final_expr(sub, g, h, expr):
-    at = sub.node(g)["attrs"]
     args: List[str] = []
     for r in _outer_rows(sub, g):
         env = _unwire(json.loads(_text(sub.node(r)["attrs"].get("inputs_json")) or "{}"))
@@ -2484,17 +2557,13 @@ def _splice_final_expr(sub, g, h, expr):
     stmts = [{"type": "ProgDefFnParam", "name": a, "default": None}
              for a in sorted(args)]
     i = 0
-    for name in _plain(at.get("ps_cover_parts")) or []:
-        tmpl = _template_by_name(sub, _text(name))
-        term = tmpl.get("term")
-        if tmpl.get("mode") == "code_write" and isinstance(term, dict):
-            i += 1
-            if _is_scalar_fold(term):
-                stmts.extend(_lower_scalar_fold_stmts(
-                    term, final={"kind": "assign", "name": "v%d" % i}))
-            else:
-                stmts.append({"type": "ProgAssignVar", "name": "v%d" % i,
-                              "value": term})
+    for i, (_, term) in enumerate(_expression_covers(sub, g), 1):
+        if _is_scalar_fold(term):
+            stmts.extend(_lower_scalar_fold_stmts(
+                term, final={"kind": "assign", "name": "v%d" % i}))
+        else:
+            stmts.append({"type": "ProgAssignVar", "name": "v%d" % i,
+                          "value": term})
     if i == 0:
         return None
     stmts.append({"type": "ProgReturn", "value": expr})
@@ -2641,14 +2710,17 @@ def ingest_counterexample(sub, ag_node, g, inputs, expected):
     return r
 
 
-def _eval_ir_on(sub, ir, env):
-    """ProgEval of an IR dict on one env (pure, fueled) — the eval_and_record
-    evaluation, locally scoped for the trace. Returns (got, ok)."""
+def _execute_ir(sub, ir, env):
+    """Keep the intermediate values produced by the actual program."""
     root = sub._inner.add_term_subgraph(ir)
     try:
-        out = sub._inner.evaluate(_prog_eval_term("e", "p"), {"e": env, "p": root})
+        return sub._inner.evaluate(_prog_eval_term("e", "p"), {"e": env, "p": root})
     finally:
         sub._inner.remove_term_subgraph(root)
+
+
+def _eval_ir_on(sub, ir, env):
+    out = _execute_ir(sub, ir, env)
     got = out.get("result")
     ok = out.get("halted") is True and out.get("trap") is None
     return got, ok
@@ -2659,17 +2731,9 @@ def _trace_final_expr(sub, g, ir, rows):
     construction's template re-evaluated on the row's own inputs IS the
     derivable expectation for its live var (descent's _derive_final_expr
     machinery, reused as prereg'd); the observed boundary is the accepted
-    IR's own assign term under prefix evaluation. The final boundary is the
+    IR's own named value after execution. The final boundary is the
     return: got vs the row's expected. Fixed formulas; facts only."""
-    at = sub.node(g)["attrs"]
-    terms = []
-    for name in _plain(at.get("ps_cover_parts")) or []:
-        tmpl = _template_by_name(sub, _text(name))
-        term = tmpl.get("term")
-        if tmpl.get("mode") == "code_write" and isinstance(term, dict):
-            terms.append((str(_text(name)), term))
-    assigns = [st for st in (ir.get("stmts") or [])
-               if isinstance(st, dict) and st.get("type") == "ProgAssignVar"]
+    terms = list(_expression_covers(sub, g))
     bounds: List[Dict[str, Any]] = []
     derivable = 0
     skel_agree = 1.0
@@ -2678,6 +2742,8 @@ def _trace_final_expr(sub, g, ir, rows):
         env = _unwire(json.loads(_text(sub.node(r)["attrs"].get("inputs_json")) or "{}"))
         vals: Dict[str, Any] = {}
         row_derivable = True
+        out = _execute_ir(sub, ir, env)
+        observed = out.get("env_out") or {}
         for i, (name, term) in enumerate(terms):
             entry: Dict[str, Any] = {"row": r, "stmt": "v%d" % (i + 1),
                                      "construction": name}
@@ -2693,13 +2759,7 @@ def _trace_final_expr(sub, g, ir, rows):
                 bounds.append(entry)
                 row_derivable = False
                 break
-            obs = None
-            if i < len(assigns):
-                try:
-                    obs = _eval_covered_term(sub, assigns[i].get("value"),
-                                             dict(env, **vals))
-                except Exception:
-                    obs = None
+            obs = observed.get(entry["stmt"])
             vals["v%d" % (i + 1)] = expect
             agree = 1.0 if _plain(obs) == _plain(expect) else 0.0
             derivable += 1
@@ -2710,7 +2770,8 @@ def _trace_final_expr(sub, g, ir, rows):
             bounds.append(entry)
         if not row_derivable:
             continue
-        got, ok = _eval_ir_on(sub, ir, env)
+        got = out.get("result")
+        ok = out.get("halted") is True and out.get("trap") is None
         exp = sub.node(r)["attrs"].get("expected")
         div = 0.0 if (ok and _plain(got) == _plain(exp)) else 1.0
         bounds.append({"row": r, "stmt": "return", "expect": _plain(exp),
@@ -3125,7 +3186,11 @@ def _plain(v):
         except TypeError:
             return [_plain(x) for x in v]
     if isinstance(v, dict):
-        return {_plain(k): _plain(x) for k, x in v.items()}
+        # JSON object keys must be strings. Keep the tagged representation
+        # of tuple and numeric keys in counterexamples and repair traces.
+        if any(not isinstance(k, str) for k in v):
+            return _wire(v)
+        return {k: _plain(x) for k, x in v.items()}
     if isinstance(v, bytes):
         return v.decode("utf-8", "replace")
     # CEILING_REASSESSMENT_2 rung: the SAME class of gap the SetLit/DictItems

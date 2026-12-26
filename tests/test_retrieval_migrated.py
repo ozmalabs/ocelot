@@ -950,7 +950,7 @@ def test_attempt1_codebook_screen_rules_stay_absent_from_the_seed():
     # none of the three new names contains "screen" either, so the intent
     # guard above (attempt-1 codebook SCREEN rules stay absent) still bites
     # exactly as written; pure version/count pin update.
-    assert d["version"] == "1.14.0"  # 2026-08-17: 1.13.0 -> 1.14.0, D4 boundary-witness trap detector (ALPHABET_SEARCH_COST_WALL_RESULTS.md)
+    assert d["version"] == "1.14.1"  # Re-evaluate exact fits after a consumed attempt.
     # (ps_move_mark stamps ps_move_w_residual; ps_move_select subtracts a
     # held refutation's weight inside its Argmax). Pin reconciled, not
     # relaxed -- see PROGRAM_SYNTHESIS_ARC6_GOAL_RESIDUALS.md GR4.

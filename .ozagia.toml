@@ -4,12 +4,14 @@
 [index]
 # Indexed into the graph (scripts/ocelot_dev_memory.py SOURCE_DIRS).
 source_dirs = [
+    "runners/coding/src", "runners/coding/tests",
     "runners/dsl/src", "runners/dsl/tests", "domains", "domains_rs",
     "worlds", "substrate", "tools", "scripts",
 ]
 # Scanned by repo map, code search and symbol graph
 # (scripts/ocelot_repo_map.py SOURCE_DIRS: adds tests, scripts before tools).
 map_dirs = [
+    "runners/coding/src", "runners/coding/tests",
     "runners/dsl/src", "runners/dsl/tests", "domains", "domains_rs",
     "worlds", "substrate", "scripts", "tools", "tests",
 ]
@@ -22,6 +24,7 @@ skip_dirs = [
 docs = [
     "docs/features/*.md",
     "docs/CODE_MAP.md",
+    "docs/ocelot-coding-ability.md",
     "docs/SEED_DEVELOPMENT.md",
     "docs/SCIENCE_RESEARCH.md",
     "docs/research/engine_substrate/GRAPH_INTERROGATE.md",

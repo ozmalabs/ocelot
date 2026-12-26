@@ -1,6 +1,6 @@
 {
  "id": "code_write_gap",
- "version": "1.1.0",
+ "version": "1.2.0",
  "depends_on": [
   "gap_awareness"
  ],
@@ -15,6 +15,18 @@
  "nodes": [],
  "edges": [],
  "productions": [
+  {
+   "src": {"type": "Message", "var": "src"},
+   "edge_type": "selected_code_lesson",
+   "tgt": {"type": "CodeExampleLesson", "var": "tgt"},
+   "provenance": "meta:Message-selected_code_lesson-CodeExampleLesson"
+  },
+  {
+   "src": {"type": "CodeExampleLesson", "var": "src"},
+   "edge_type": "answers_request",
+   "tgt": {"type": "Message", "var": "tgt"},
+   "provenance": "meta:CodeExampleLesson-answers_request-Message"
+  },
   {
    "src": {"type": "Agent", "var": "src"},
    "edge_type": "mint_pending_naming",
@@ -75,6 +87,46 @@
     }],
     ["add_edge", "agent", "has_self_concern", "sc"],
     ["add_edge", "sc", "about_message", "m"]
+   ]
+  },
+  {
+   "name": "bind_function_example_to_unanswered_request",
+   "match": [
+    ["agent", "received", "m"],
+    ["m", "follows_turn", "previous"],
+    ["m", "sent_by", "speaker"],
+    ["previous", "sent_by", "speaker"]
+   ],
+   "where": {
+    "type": "And",
+    "items": [
+     {
+      "type": "Eq",
+      "a": {"type": "Attr", "node": {"type": "Var", "name": "m"}, "key": "python_function_input"},
+      "b": {"type": "Lit", "value": 1.0}
+     },
+     {
+      "type": "Eq",
+      "a": {"type": "Attr", "node": {"type": "Var", "name": "previous"}, "key": "code_write_outcome"},
+      "b": {"type": "Lit", "value": "unhandled"}
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {"type": "Attr", "node": {"type": "Var", "name": "m"}, "key": "code_lesson_bound"},
+       "b": {"type": "Lit", "value": 1.0}
+      }
+     }
+    ]
+   },
+   "effects": [
+    ["set_attr", "m", "code_lesson_bound", 1.0],
+    ["add_node", "lesson", "CodeExampleLesson", {
+     "request": {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "previous"}, "key": "code_write_request"}}
+    }],
+    ["add_edge", "m", "selected_code_lesson", "lesson"],
+    ["add_edge", "lesson", "answers_request", "previous"]
    ]
   },
   {

@@ -1,0 +1,869 @@
+{
+  "schema": "ocelot.repository_coding.v1",
+  "scope": "Retrospective, explicitly instructed edits. Unless stated otherwise the operator author saw the reference implementation. Only instructions and the parent file enter generation. No model or live deployment.",
+  "inputs": {
+    "evaluation/repository_coding/cases.json": "4de76e2e4d6aa65d2ecc8c23a8d8d6ba261f9aa5858d20d4efc74ae0023fdb42",
+    "evaluation/repository_coding/run.py": "7bfd7ad5f55129927fef8d89d8396db68ab0bd6a4c8bf6f2bdc1053f65ff4c18",
+    "domains/repository_coding.py": "0e637d2f5b91d62115d59df076b47d9df0edde36a591870aa6fecd471400d8a3",
+    "scripts/ocelot_code.py": "3264473baa94781306da850564abc9fe201649c82940115d95007ee6ccb59eaa",
+    "runners/coding/Cargo.toml": "228766e9e863c385e9e08aebccb0dd72bc6a4cec0ae214610cf1a57223d78ddb",
+    "runners/coding/Cargo.lock": "d29dbb1eea573124fea9438e719082d0fea9e09d433a7f1db09467d27922b86e",
+    "runners/coding/src/assessment.rs": "2217ebf541fa2b9c3abf9e7b2273d95ab7fcf0f499ef86302f7b9fb1a2b9af27",
+    "runners/coding/src/evidence.rs": "eb46a3a734066d5ddbe91d3af1c580df04e7bb30b712c18fea76add568bc8056",
+    "runners/coding/src/lib.rs": "c76e0f6af65cc43baff0e214f6f2d2acf5ac13b258686638137c0fcba7078199",
+    "runners/coding/src/main.rs": "4d84f9eaba04bf4f5a4453d9eb3b124c9dc593cab1a85b9f32f84f75d0fb3fd9",
+    "runners/coding/src/operations/examples.rs": "ede7fe1bda03ee20b2546ed59dbf30a12ecc50f00c21c0b30f094d56bfb95e62",
+    "runners/coding/src/operations/fields.rs": "5c63998aead309e1804a19be4f513d1d5f052fa8c2d673bc99b15f6efe2b408b",
+    "runners/coding/src/operations/fit.rs": "60776a64cd14b0f84d54c77a08c6bb12e8698959bfdd32e07056eb9374a1c4ec",
+    "runners/coding/src/operations/javascript.rs": "319ed8f5d045bbb756aca332df9ded7a1d025a90555b9f6679d12266b4865ad2",
+    "runners/coding/src/operations/lists.rs": "5a3cffcf620611a5e10bb2c64baa05c857ec21f91117e09114a266b93a23077d",
+    "runners/coding/src/operations/methods.rs": "7f2e2fb67566a566a7d5d4f425bd92a07f279205ff99c10cf16e4d1f2fd90a7f",
+    "runners/coding/src/operations/mod.rs": "10feb800c4c854beceaa21ec78702525f90f29a6bf51905dea2ac1b70cb119f3",
+    "runners/coding/src/operations/optional.rs": "0eb3d42850d9ac03d7c8205b428acecad66fc1fe1be073bda1864f4e2945cf53",
+    "runners/coding/src/operations/python.rs": "fb7c838f426707ee92695cc10f5ddfa4189f6a07d0b957571b3969b92f0e21c5",
+    "runners/coding/src/operations/report.rs": "b1387428127df4cbb5e8f1e17a845e87ad5df44f04535eb97c47a53b204eb233",
+    "runners/coding/src/operations/rust.rs": "95f15e3d9705c8dc08c113db951497ec7da9fa8d11632bf23d2ece40ca9911d2",
+    "runners/coding/src/operations/view.rs": "94cdc5d7844a98c72d7d9f5d1f84cdcc7ee8e8804312257790d4233a3e0e70df",
+    "runners/coding/src/source.rs": "e922d73bf1d9e574187fc17efe1f59978d7dcb3182570431a6200f7ad44d505c"
+  },
+  "substrate_source_fingerprint": "e68fababdd5d073f4ba6ac7bb821fd97db7380c6041b9641088202946abb4c77",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "withdrawal_method": "Omit each primary instruction independently, regenerate on the parent, and compare the same checks. A structural dependency can leave an effect unmeasured.",
+  "os_details_sdk_fixture": "0a150e45bfaa6e22143c3b9c777c8b6b2311fba2",
+  "cases": [
+    {
+      "case": "ozagia-status",
+      "repo": "ozagia",
+      "commit": "565ac792d64429b9d354397b40c74664a2edf68d",
+      "path": "src/ozagia/core/status.py",
+      "tests": "tests/test_status.py",
+      "instructions": [
+        "Require explicit true for ok in _daemon_status and _jobs_status and _providers_status.",
+        "Let DaemonError handle DaemonUnavailable after DaemonTimeout in _jobs_status and _providers_status."
+      ],
+      "alternative": [
+        "Teach positive from `message.get(\"ok\") is False` to `message.get(\"ok\") is not True` varying message.",
+        "Apply positive in _daemon_status to 2 matches.",
+        "Apply positive in _jobs_status.",
+        "Apply positive in _providers_status.",
+        "Let DaemonError handle DaemonUnavailable after DaemonTimeout in _jobs_status and _providers_status."
+      ],
+      "parent": "cea510cbebf00137e25a674945a090dcd32ec318",
+      "original_sha256": "ceb7da167a568d64c24b0e6c15064ac6eebd9fe7c8a7b3f89bee61d09254abb7",
+      "output_sha256": "75ac60886e2514cb053fbce7dd8b6799ab02f20e2a9b37a321cc81d7bd609e64",
+      "target_sha256": "75ac60886e2514cb053fbce7dd8b6799ab02f20e2a9b37a321cc81d7bd609e64",
+      "patch_sha256": "228208bacb06bead7f3ad94c477cca1404be4fdd50ef0a587f3f7aa96f99bf9b",
+      "engine": "ocelot:code/1",
+      "application": "Ozagia reviewed edit with verified backup",
+      "idempotent": true,
+      "file_match": true,
+      "production_match": true,
+      "alternative_patch_match": true,
+      "control": {
+        "passed": [
+          "tests.test_status::test_status_admissions_come_from_daemon_job_counters",
+          "tests.test_status::test_status_all_present",
+          "tests.test_status::test_status_carries_bounded_integration_and_capability_summaries",
+          "tests.test_status::test_status_cli_json_and_text",
+          "tests.test_status::test_status_daemon_stats_failure_keeps_running",
+          "tests.test_status::test_status_file_ledger_error_is_degraded",
+          "tests.test_status::test_status_invalid_config_is_a_hard_error",
+          "tests.test_status::test_status_jobs_absent_and_unknown_states",
+          "tests.test_status::test_status_jobs_are_bounded_and_content_free",
+          "tests.test_status::test_status_mesh_is_absent_and_creates_nothing",
+          "tests.test_status::test_status_mesh_ok_is_metadata_only",
+          "tests.test_status::test_status_mesh_read_error_is_unknown_without_creating_state",
+          "tests.test_status::test_status_missing_daemon_is_absent_not_empty",
+          "tests.test_status::test_status_ownership_reports_dirty_uncommitted_journaled_edits",
+          "tests.test_status::test_status_ownership_unreadable_journal_is_unknown",
+          "tests.test_status::test_status_providers_use_the_daemon_reply_and_are_bounded",
+          "tests.test_status::test_status_real_repository_is_read_only",
+          "tests.test_status::test_status_reports_merged_runtime_names_from_both_configs",
+          "tests.test_status::test_status_resources_error_is_degraded",
+          "tests.test_status::test_status_sessions_absent_does_not_create_state",
+          "tests.test_status::test_status_sessions_are_metadata_only_and_empty_is_not_missing",
+          "tests.test_status::test_status_sessions_malformed_profile_is_unknown_with_partial_report",
+          "tests.test_status::test_status_snapshot_state_is_explicit[missing]",
+          "tests.test_status::test_status_snapshot_state_is_explicit[stale]",
+          "tests.test_status::test_status_snapshot_without_counts_says_they_were_not_read",
+          "tests.test_status::test_status_unresponsive_daemon_is_unknown",
+          "tests.test_status::test_status_uses_explicit_session_socket_over_another_root_socket",
+          "tests.test_status::test_status_worktree_error_is_degraded"
+        ],
+        "failed": [
+          "tests.test_status::test_status_lost_read_after_ping_is_degraded[job_list-jobs]",
+          "tests.test_status::test_status_lost_read_after_ping_is_degraded[secret_providers-providers]",
+          "tests.test_status::test_status_requires_explicit_success_before_using_daemon_data[job_list-jobs-jobs.unknown-reply2]",
+          "tests.test_status::test_status_requires_explicit_success_before_using_daemon_data[ping-daemon-daemon.unknown-reply0]",
+          "tests.test_status::test_status_requires_explicit_success_before_using_daemon_data[secret_providers-providers-providers.unknown-reply3]",
+          "tests.test_status::test_status_requires_explicit_success_before_using_daemon_data[stats-admissions-daemon.stats-reply1]"
+        ]
+      },
+      "edited": {
+        "passed": [
+          "tests.test_status::test_status_admissions_come_from_daemon_job_counters",
+          "tests.test_status::test_status_all_present",
+          "tests.test_status::test_status_carries_bounded_integration_and_capability_summaries",
+          "tests.test_status::test_status_cli_json_and_text",
+          "tests.test_status::test_status_daemon_stats_failure_keeps_running",
+          "tests.test_status::test_status_file_ledger_error_is_degraded",
+          "tests.test_status::test_status_invalid_config_is_a_hard_error",
+          "tests.test_status::test_status_jobs_absent_and_unknown_states",
+          "tests.test_status::test_status_jobs_are_bounded_and_content_free",
+          "tests.test_status::test_status_lost_read_after_ping_is_degraded[job_list-jobs]",
+          "tests.test_status::test_status_lost_read_after_ping_is_degraded[secret_providers-providers]",
+          "tests.test_status::test_status_mesh_is_absent_and_creates_nothing",
+          "tests.test_status::test_status_mesh_ok_is_metadata_only",
+          "tests.test_status::test_status_mesh_read_error_is_unknown_without_creating_state",
+          "tests.test_status::test_status_missing_daemon_is_absent_not_empty",
+          "tests.test_status::test_status_ownership_reports_dirty_uncommitted_journaled_edits",
+          "tests.test_status::test_status_ownership_unreadable_journal_is_unknown",
+          "tests.test_status::test_status_providers_use_the_daemon_reply_and_are_bounded",
+          "tests.test_status::test_status_real_repository_is_read_only",
+          "tests.test_status::test_status_reports_merged_runtime_names_from_both_configs",
+          "tests.test_status::test_status_requires_explicit_success_before_using_daemon_data[job_list-jobs-jobs.unknown-reply2]",
+          "tests.test_status::test_status_requires_explicit_success_before_using_daemon_data[ping-daemon-daemon.unknown-reply0]",
+          "tests.test_status::test_status_requires_explicit_success_before_using_daemon_data[secret_providers-providers-providers.unknown-reply3]",
+          "tests.test_status::test_status_requires_explicit_success_before_using_daemon_data[stats-admissions-daemon.stats-reply1]",
+          "tests.test_status::test_status_resources_error_is_degraded",
+          "tests.test_status::test_status_sessions_absent_does_not_create_state",
+          "tests.test_status::test_status_sessions_are_metadata_only_and_empty_is_not_missing",
+          "tests.test_status::test_status_sessions_malformed_profile_is_unknown_with_partial_report",
+          "tests.test_status::test_status_snapshot_state_is_explicit[missing]",
+          "tests.test_status::test_status_snapshot_state_is_explicit[stale]",
+          "tests.test_status::test_status_snapshot_without_counts_says_they_were_not_read",
+          "tests.test_status::test_status_unresponsive_daemon_is_unknown",
+          "tests.test_status::test_status_uses_explicit_session_socket_over_another_root_socket",
+          "tests.test_status::test_status_worktree_error_is_degraded"
+        ],
+        "failed": []
+      },
+      "withdrawals": [
+        {
+          "omitted_instruction": 1,
+          "output_sha256": "3c9afc551f1399473d0ec7d17a76d0e2f7c5f7f5cddc8a9b921a5c4be87f2dab",
+          "application": "Ozagia reviewed edit with verified backup",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_status::test_status_requires_explicit_success_before_using_daemon_data[job_list-jobs-jobs.unknown-reply2]",
+            "tests.test_status::test_status_requires_explicit_success_before_using_daemon_data[ping-daemon-daemon.unknown-reply0]",
+            "tests.test_status::test_status_requires_explicit_success_before_using_daemon_data[secret_providers-providers-providers.unknown-reply3]",
+            "tests.test_status::test_status_requires_explicit_success_before_using_daemon_data[stats-admissions-daemon.stats-reply1]"
+          ],
+          "passed_count": 30
+        },
+        {
+          "omitted_instruction": 2,
+          "output_sha256": "80d4a2160da70409dbb5235f0337248b3796f48568ac214ecb4768f73fcfd900",
+          "application": "Ozagia reviewed edit with verified backup",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_status::test_status_lost_read_after_ping_is_degraded[job_list-jobs]",
+            "tests.test_status::test_status_lost_read_after_ping_is_degraded[secret_providers-providers]"
+          ],
+          "passed_count": 32
+        }
+      ],
+      "comparison": {
+        "comparison_sha256": "93bf9f01e3f4cdeb7134bb540a1128eb9726e742244944071309399274b2833b",
+        "patch_sha256": "228208bacb06bead7f3ad94c477cca1404be4fdd50ef0a587f3f7aa96f99bf9b",
+        "source": "reported_observations",
+        "suite_sha256": "9c1371bf0d8dcb42a9922f19d478aaffecc8fbb98342667e89b64a20bd150bda",
+        "engine": "ocelot:code/1",
+        "status": "improved",
+        "fixed": [
+          "tests.test_status::test_status_lost_read_after_ping_is_degraded[job_list-jobs]",
+          "tests.test_status::test_status_lost_read_after_ping_is_degraded[secret_providers-providers]",
+          "tests.test_status::test_status_requires_explicit_success_before_using_daemon_data[job_list-jobs-jobs.unknown-reply2]",
+          "tests.test_status::test_status_requires_explicit_success_before_using_daemon_data[ping-daemon-daemon.unknown-reply0]",
+          "tests.test_status::test_status_requires_explicit_success_before_using_daemon_data[secret_providers-providers-providers.unknown-reply3]",
+          "tests.test_status::test_status_requires_explicit_success_before_using_daemon_data[stats-admissions-daemon.stats-reply1]"
+        ],
+        "regressed": [],
+        "still_failing": [],
+        "preserved": 28
+      }
+    },
+    {
+      "case": "studio-export",
+      "repo": "ozmastudio",
+      "commit": "1339f1ea9933f5c8008a1cb6a7825788f81ac38c",
+      "path": "graph/studio/studio.mjs",
+      "tests": "graph/tests/browser.mjs",
+      "instructions": [
+        "Include \"region names\" after \"landmark names\" in confirm for exportWorkspace."
+      ],
+      "parent": "21a47bdf76cb3ebdb532eb8ab66a94165c550090",
+      "original_sha256": "7519d11845b9fdf4431fd966da700c17964252923de389eb3d694683b9729230",
+      "output_sha256": "df4fb98981955ec1ef1333e9a6a783d1144291cce4b3bd8a39f4d7e0683b7d2f",
+      "target_sha256": "df4fb98981955ec1ef1333e9a6a783d1144291cce4b3bd8a39f4d7e0683b7d2f",
+      "patch_sha256": "960db8c6abd72d3a2c6d082b45cb7918ba78ffc44c01095506c84896de064070",
+      "engine": "ocelot:code/1",
+      "application": "git apply in temporary snapshot",
+      "idempotent": true,
+      "file_match": true,
+      "production_match": true,
+      "control": {
+        "passed": [],
+        "failed": [
+          "browser.mjs"
+        ]
+      },
+      "edited": {
+        "passed": [
+          "browser.mjs"
+        ],
+        "failed": []
+      },
+      "withdrawals": [
+        {
+          "omitted_instruction": 1,
+          "output_sha256": "7519d11845b9fdf4431fd966da700c17964252923de389eb3d694683b9729230",
+          "application": "parent",
+          "status": "distinguished",
+          "failed": [
+            "browser.mjs"
+          ],
+          "passed_count": 0
+        }
+      ],
+      "comparison": {
+        "comparison_sha256": "f5df033deb58878d854f9183c02c878ef2afc8227d36b5d7646bd076bfdaccf6",
+        "patch_sha256": "960db8c6abd72d3a2c6d082b45cb7918ba78ffc44c01095506c84896de064070",
+        "source": "reported_observations",
+        "suite_sha256": "488a7fc73e990134872b9a74c54d17b1a5db2e9e30a0d0b5a889e6d303152738",
+        "engine": "ocelot:code/1",
+        "status": "improved",
+        "fixed": [
+          "browser.mjs"
+        ],
+        "regressed": [],
+        "still_failing": [],
+        "preserved": 0
+      }
+    },
+    {
+      "case": "sdk-denial",
+      "repo": "ozma-sdk",
+      "commit": "ce9eed1aea5e63f32aa0b11e97949c0d1aed7953",
+      "path": "python/ozma_sdk/delivery_assets/suite.js",
+      "tests": "conformance/suites/python/test_linked_reading_denial.py",
+      "instructions": [
+        "Forward flag denied from clearReadings to draw on HTTP 403 in refresh.",
+        "Announce \"Access to linked values was denied.\" with class \"oz-notice error\" as access beside strip when denied in draw."
+      ],
+      "alternative": [
+        "On HTTP 403 in refresh announce \"Access to linked values was denied.\" with class \"oz-notice error\" as access beside strip using denied."
+      ],
+      "parent": "0a150e45bfaa6e22143c3b9c777c8b6b2311fba2",
+      "original_sha256": "a651da3f383ad2163976482223aca18fa971e4224ba24b780fbc4edda5abdd1f",
+      "output_sha256": "c3798598a042e3616bacc6ccdf6243f11f5981a19b7fcf197d47d709fe6a50a5",
+      "target_sha256": "ae04729afd93d8f39ca3cd60264fb07e0ec5fdb3bd42b82e772927615a0f205b",
+      "patch_sha256": "9bd0fff5b01201c71cd88f7e292246305195a8ae5372ce1d4ea4328ae799ef7f",
+      "engine": "ocelot:code/1",
+      "application": "git apply in temporary snapshot",
+      "idempotent": true,
+      "file_match": false,
+      "production_match": false,
+      "alternative_patch_match": true,
+      "control": {
+        "passed": [],
+        "failed": [
+          "conformance.suites.python.test_linked_reading_denial::test_linked_reading_denial"
+        ]
+      },
+      "edited": {
+        "passed": [
+          "conformance.suites.python.test_linked_reading_denial::test_linked_reading_denial"
+        ],
+        "failed": []
+      },
+      "withdrawals": [
+        {
+          "omitted_instruction": 1,
+          "output_sha256": "cc3ce2f48aef6027b528d58d59c0852bef285f8e2f0fb76bf11bfd6648059d29",
+          "application": "git apply in temporary snapshot",
+          "status": "distinguished",
+          "failed": [
+            "conformance.suites.python.test_linked_reading_denial::test_linked_reading_denial"
+          ],
+          "passed_count": 0
+        },
+        {
+          "omitted_instruction": 2,
+          "output_sha256": "47137b8c2f9f9edf621894f4b11c6819e1dc810dcc458d495f6c56d8198dedb7",
+          "application": "git apply in temporary snapshot",
+          "status": "distinguished",
+          "failed": [
+            "conformance.suites.python.test_linked_reading_denial::test_linked_reading_denial"
+          ],
+          "passed_count": 0
+        }
+      ],
+      "comparison": {
+        "comparison_sha256": "9007c547b999651abc153f8d7c27f7fde6cfffe7b95290ea4deba456654f5f1a",
+        "patch_sha256": "9bd0fff5b01201c71cd88f7e292246305195a8ae5372ce1d4ea4328ae799ef7f",
+        "source": "reported_observations",
+        "suite_sha256": "5d298e5ff672c062535155684c7c865951f7931f80f784fbea9c90f606945b3d",
+        "engine": "ocelot:code/1",
+        "status": "improved",
+        "fixed": [
+          "conformance.suites.python.test_linked_reading_denial::test_linked_reading_denial"
+        ],
+        "regressed": [],
+        "still_failing": [],
+        "preserved": 0
+      }
+    },
+    {
+      "case": "sdk-workflow",
+      "repo": "ozma-sdk",
+      "commit": "bc39478df5ab88ac99458073ecf6f9a29428a6db",
+      "path": ".github/workflows/live-projections.yml",
+      "instructions": [
+        "Watch \"tools/check_office_browser.py\" on push and pull_request."
+      ],
+      "parent": "336f697f6ed4da615a789aac1112a0226d85ab91",
+      "original_sha256": "5c948b2d0235caafe547ffc01126eb83829a24c9351f26af434754c7667c58f5",
+      "output_sha256": "d2207fae8673dd4556c514258542bdc006b28aea04fdc9270d7c3b8f71d1dc90",
+      "target_sha256": "d2207fae8673dd4556c514258542bdc006b28aea04fdc9270d7c3b8f71d1dc90",
+      "patch_sha256": "c9feaa45edd56fcd3baa830063a95406fcb84693eebc37a1a08d5741fe656b41",
+      "engine": "ocelot:code/1",
+      "application": "git apply in temporary snapshot",
+      "idempotent": true,
+      "file_match": true,
+      "production_match": true,
+      "control": {
+        "passed": [
+          "all_other_paths_and_jobs_preserved"
+        ],
+        "failed": [
+          "pull_request",
+          "push"
+        ]
+      },
+      "edited": {
+        "passed": [
+          "all_other_paths_and_jobs_preserved",
+          "pull_request",
+          "push"
+        ],
+        "failed": []
+      },
+      "withdrawals": [
+        {
+          "omitted_instruction": 1,
+          "output_sha256": "5c948b2d0235caafe547ffc01126eb83829a24c9351f26af434754c7667c58f5",
+          "application": "parent",
+          "status": "distinguished",
+          "failed": [
+            "pull_request",
+            "push"
+          ],
+          "passed_count": 1
+        }
+      ],
+      "comparison": {
+        "comparison_sha256": "544f58200a345c7cd92cd66fa55fa55dd37319ca04e30522585373922b33bce6",
+        "patch_sha256": "c9feaa45edd56fcd3baa830063a95406fcb84693eebc37a1a08d5741fe656b41",
+        "source": "reported_observations",
+        "suite_sha256": "23cd73760e329680a7b4e511def742e657b5d41525dd2f2292a365a3dd753544",
+        "engine": "ocelot:code/1",
+        "status": "improved",
+        "fixed": [
+          "pull_request",
+          "push"
+        ],
+        "regressed": [],
+        "still_failing": [],
+        "preserved": 1
+      }
+    },
+    {
+      "case": "os-details",
+      "repo": "ozmaos",
+      "commit": "8d95c10e57d820b09014aa811e99421cb0cb479f",
+      "path": "scripts/appimage_catalog.py",
+      "tests": "scripts/test_appimage_execution_details.py",
+      "instructions": [
+        "Extend executions with --details for \"include held reservation and private document save state\" reporting reservation as held and viewer_visibility as unknown and private_documents.guest_path as \"$HOME/Documents\" and private_documents.selected_revision via document_revision by id and private_documents.pending_save if pending_save.token matches running.token."
+      ],
+      "parent": "a27845ecc7f8c1c4bd8b2f990a21b221636ccd72",
+      "original_sha256": "c3c71e754950f5065290cb09f8c3ead56df5ab8916ed39d1a6b9402c3490733e",
+      "output_sha256": "d859633729eab2110c921554fd2eec5bb86d109cd759d3969cf8ef7b68694c79",
+      "target_sha256": "76cd2b0f376dbbac3c81373a8d587ccc9912212e6b73748c9b146ac927d950d8",
+      "patch_sha256": "2c5a66e1f51578c7b627ba1635680dd86e9e71d5d1793262c22a977cd16e4203",
+      "engine": "ocelot:code/1",
+      "application": "git apply in temporary snapshot",
+      "idempotent": true,
+      "file_match": false,
+      "production_match": false,
+      "control": {
+        "passed": [],
+        "failed": [
+          "executions --help includes --details",
+          "scripts.test_appimage_execution_details.ExecutionDetails::test_overdue_hold_and_pending_save_are_independent",
+          "scripts.test_appimage_execution_details.ExecutionDetails::test_unrelated_pending_save_does_not_follow_reused_slot"
+        ]
+      },
+      "edited": {
+        "passed": [
+          "executions --help includes --details",
+          "scripts.test_appimage_execution_details.ExecutionDetails::test_overdue_hold_and_pending_save_are_independent",
+          "scripts.test_appimage_execution_details.ExecutionDetails::test_unrelated_pending_save_does_not_follow_reused_slot"
+        ],
+        "failed": []
+      },
+      "withdrawals": [
+        {
+          "omitted_instruction": 1,
+          "output_sha256": "c3c71e754950f5065290cb09f8c3ead56df5ab8916ed39d1a6b9402c3490733e",
+          "application": "parent",
+          "status": "distinguished",
+          "failed": [
+            "executions --help includes --details",
+            "scripts.test_appimage_execution_details.ExecutionDetails::test_overdue_hold_and_pending_save_are_independent",
+            "scripts.test_appimage_execution_details.ExecutionDetails::test_unrelated_pending_save_does_not_follow_reused_slot"
+          ],
+          "passed_count": 0
+        }
+      ],
+      "comparison": {
+        "comparison_sha256": "6dd89ce9e2d423ab367c9d5237d194f1d6422415eb655ab8d30699c8ced58935",
+        "patch_sha256": "2c5a66e1f51578c7b627ba1635680dd86e9e71d5d1793262c22a977cd16e4203",
+        "source": "reported_observations",
+        "suite_sha256": "a001799e60e8e6a5d49059099dc7dfe81c6d55aecdf20932a8185eba606fd15e",
+        "engine": "ocelot:code/1",
+        "status": "improved",
+        "fixed": [
+          "executions --help includes --details",
+          "scripts.test_appimage_execution_details.ExecutionDetails::test_overdue_hold_and_pending_save_are_independent",
+          "scripts.test_appimage_execution_details.ExecutionDetails::test_unrelated_pending_save_does_not_follow_reused_slot"
+        ],
+        "regressed": [],
+        "still_failing": [],
+        "preserved": 0
+      }
+    },
+    {
+      "case": "os-report",
+      "repo": "ozmaos",
+      "commit": "3acc4a34236658fdf6356315e3bcd5d35a26cd29",
+      "path": "scripts/validate-windows-native-report.py",
+      "tests": "scripts/test_validate_windows_native_report.py",
+      "instructions": [
+        "Require one platform_id per expected_targets in validate for contracts and target_hashes."
+      ],
+      "parent": "949a014e4a755ac770f40c1fd91d06c3ce0cc91c",
+      "original_sha256": "767dbac6973f2dcd8d83dfd3f5b114745d73f4dceecb447846fc370ce2a6a2de",
+      "output_sha256": "8fad49098cfa12d4803fa9138462ac072d17f784cedf95cd10ce5b54b3f37f61",
+      "target_sha256": "1a6effda2a8e74e62662f156ba81965b21024d5418e667bb7243fcfaf2795f7f",
+      "patch_sha256": "5597ac59dd0be280599fb9d04e9e4ff0a318cf8df60fd796e39510bb0fef733f",
+      "engine": "ocelot:code/1",
+      "application": "git apply in temporary snapshot",
+      "idempotent": true,
+      "file_match": false,
+      "production_match": false,
+      "control": {
+        "passed": [
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_arbitrary_process_or_path_capability",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_false_production_qualification",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_log_quota_overrun",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_missing_incompatible_manifest_probe",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_missing_public_manifest_and_target_hashes",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_missing_required_capability_case",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_receipt_denial_for_a_different_request",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_receipt_denial_without_distinct_instance_scope",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_same_instance_replay_for_changed_request",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_same_process_or_unobserved_exit_revocation",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_target_capabilities_serialized_as_strings",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_requires_general_instance_continuity_to_remain_open",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_target_contracts_match_by_platform_independent_of_order",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_valid_development_report"
+        ],
+        "failed": [
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_duplicate_target_contracts_even_if_last_row_matches",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_repeated_target_artifact_even_when_identical"
+        ]
+      },
+      "edited": {
+        "passed": [
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_arbitrary_process_or_path_capability",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_duplicate_target_contracts_even_if_last_row_matches",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_false_production_qualification",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_log_quota_overrun",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_missing_incompatible_manifest_probe",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_missing_public_manifest_and_target_hashes",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_missing_required_capability_case",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_receipt_denial_for_a_different_request",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_receipt_denial_without_distinct_instance_scope",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_repeated_target_artifact_even_when_identical",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_same_instance_replay_for_changed_request",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_same_process_or_unobserved_exit_revocation",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_target_capabilities_serialized_as_strings",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_requires_general_instance_continuity_to_remain_open",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_target_contracts_match_by_platform_independent_of_order",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_valid_development_report"
+        ],
+        "failed": []
+      },
+      "withdrawals": [
+        {
+          "omitted_instruction": 1,
+          "output_sha256": "767dbac6973f2dcd8d83dfd3f5b114745d73f4dceecb447846fc370ce2a6a2de",
+          "application": "parent",
+          "status": "distinguished",
+          "failed": [
+            "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_duplicate_target_contracts_even_if_last_row_matches",
+            "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_repeated_target_artifact_even_when_identical"
+          ],
+          "passed_count": 14
+        }
+      ],
+      "comparison": {
+        "comparison_sha256": "aab10ff1e592411fb653172ba6140f6ff0b2f9e3fe637781e9a0cf883b0a83bc",
+        "patch_sha256": "5597ac59dd0be280599fb9d04e9e4ff0a318cf8df60fd796e39510bb0fef733f",
+        "source": "reported_observations",
+        "suite_sha256": "2cc1903b1abc0be246615ed4e227c4f93c363ad6a7b71510707b9e192b043b9f",
+        "engine": "ocelot:code/1",
+        "status": "improved",
+        "fixed": [
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_duplicate_target_contracts_even_if_last_row_matches",
+          "scripts.test_validate_windows_native_report.WindowsNativeReportTests::test_rejects_repeated_target_artifact_even_when_identical"
+        ],
+        "regressed": [],
+        "still_failing": [],
+        "preserved": 14
+      }
+    },
+    {
+      "case": "ozma-picker",
+      "repo": "ozma",
+      "commit": "1a1d5e8b3b079071ab357f191fdfa26a7fd72b11",
+      "path": "ozma-media-desktop/ozma_media_desktop/app.py",
+      "tests": "ozma-media-desktop/tests/test_picker_xvfb.py",
+      "instructions": [
+        "Keep self.results_list selection visible on resize using _reveal_selected_result in MediaDesktopApp.",
+        "Share grid row of self.playback_state_label with self.position_var using status_row in MediaDesktopApp.",
+        "Extract short_id as static _edition_summary of edition_id in _item_label.",
+        "Show \"Exact edition selected. Loading tracks. Press Play when ready.\" on self.activity_var in _on_catalog_result replacing \"Exact edition selected via \" dropping control.",
+        "Show \"Result {index+1}: {title} · edition {edition?}\" on self.offer_var in _apply_result_index using edition via self._edition_summary by edition_id and title from item.title within 32 default \"(untitled)\"."
+      ],
+      "parent": "3569955ffaa3ee5d348d2d54bdcf102b55ed0ae7",
+      "original_sha256": "88013a82e9382cc6e024f0eaf048ed4061270d746ad0bb6f4d2bf8c6fc01bacb",
+      "output_sha256": "8c55b621678e2690f6c2eced31860b0dbeafd5b503d741b84fc989ff2b6370a6",
+      "target_sha256": "8e062c2fe29d7c33d66dcd2ccfc7e3b697a1332b62b5ee51c8afa9db94de0e08",
+      "patch_sha256": "0c387db5df19d16fca0476575c919dca10d554279f363a0994aa854858e7b258",
+      "engine": "ocelot:code/1",
+      "application": "git apply in temporary snapshot",
+      "idempotent": true,
+      "file_match": false,
+      "production_match": false,
+      "control": {
+        "passed": [
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_keyboard_explicit_selection_and_edit",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_minimum_size_action_area",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_mouse_selection",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_selected_duplicate_stays_visible_after_failed_lookup",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_stale_failure_and_stop_from_list",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_stop_shortcut_from_editable_fields",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_tab_and_space_stop"
+        ],
+        "failed": [
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_duplicate_long_titles_at_minimum_size",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_list_scrolls_to_selected_row_and_resizes",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_long_observed_identifiers_leave_stop_visible",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_long_title_and_observed_identifiers_together",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_successful_selection_and_pending_tracks_keep_choice_visible"
+        ]
+      },
+      "edited": {
+        "passed": [
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_duplicate_long_titles_at_minimum_size",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_keyboard_explicit_selection_and_edit",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_list_scrolls_to_selected_row_and_resizes",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_long_observed_identifiers_leave_stop_visible",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_long_title_and_observed_identifiers_together",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_minimum_size_action_area",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_mouse_selection",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_selected_duplicate_stays_visible_after_failed_lookup",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_stale_failure_and_stop_from_list",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_stop_shortcut_from_editable_fields",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_successful_selection_and_pending_tracks_keep_choice_visible",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_tab_and_space_stop"
+        ],
+        "failed": []
+      },
+      "withdrawals": [
+        {
+          "omitted_instruction": 1,
+          "output_sha256": "1089fe840edfd161b422798eaf4d22448850b95045091e06749134cfe8484851",
+          "application": "git apply in temporary snapshot",
+          "status": "distinguished",
+          "failed": [
+            "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_list_scrolls_to_selected_row_and_resizes",
+            "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_long_observed_identifiers_leave_stop_visible",
+            "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_long_title_and_observed_identifiers_together",
+            "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_successful_selection_and_pending_tracks_keep_choice_visible"
+          ],
+          "passed_count": 8
+        },
+        {
+          "omitted_instruction": 2,
+          "output_sha256": "ce1984bced48c2f615273b694e88ecfde163d36945ae4d90e8c050ec6f331386",
+          "application": "git apply in temporary snapshot",
+          "status": "distinguished",
+          "failed": [
+            "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_long_observed_identifiers_leave_stop_visible",
+            "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_long_title_and_observed_identifiers_together",
+            "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_successful_selection_and_pending_tracks_keep_choice_visible"
+          ],
+          "passed_count": 9
+        },
+        {
+          "omitted_instruction": 3,
+          "status": "unmeasured",
+          "reason": "ozma-media-desktop/ozma_media_desktop/app.py: no matching formatter _edition_summary"
+        },
+        {
+          "omitted_instruction": 4,
+          "output_sha256": "45ac760173910f64f86ea915afa7856e9018c41f5cdb53ddabe9d8c1fa71ff74",
+          "application": "git apply in temporary snapshot",
+          "status": "distinguished",
+          "failed": [
+            "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_successful_selection_and_pending_tracks_keep_choice_visible"
+          ],
+          "passed_count": 11
+        },
+        {
+          "omitted_instruction": 5,
+          "output_sha256": "3e0a5a14c5a338030bf7de15b888ef2da5b6705d8bf1bfaf13afbd57e5d1dbc8",
+          "application": "git apply in temporary snapshot",
+          "status": "distinguished",
+          "failed": [
+            "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_long_title_and_observed_identifiers_together"
+          ],
+          "passed_count": 11
+        }
+      ],
+      "comparison": {
+        "comparison_sha256": "286e157e09c91fce1f3ddddf12c36253652655ea3f069611f758473fc174a43d",
+        "patch_sha256": "0c387db5df19d16fca0476575c919dca10d554279f363a0994aa854858e7b258",
+        "source": "reported_observations",
+        "suite_sha256": "371a18fc8c42d1baf08f217e478ebd16158b14d2044332e1c0f93f6fc3283004",
+        "engine": "ocelot:code/1",
+        "status": "improved",
+        "fixed": [
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_duplicate_long_titles_at_minimum_size",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_list_scrolls_to_selected_row_and_resizes",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_long_observed_identifiers_leave_stop_visible",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_long_title_and_observed_identifiers_together",
+          "ozma-media-desktop.tests.test_picker_xvfb.PickerGui::test_successful_selection_and_pending_tracks_keep_choice_visible"
+        ],
+        "regressed": [],
+        "still_failing": [],
+        "preserved": 7
+      }
+    },
+    {
+      "case": "ozma-reading",
+      "repo": "ozma",
+      "commit": "a191a4a97384210081f8bcc2ea6650bb6425fd44",
+      "path": "ozma-hardware/src/windows.rs",
+      "instructions": [
+        "Derive smart.temperature_c from crate::SmartTemperatureReading::from_smartctl of data as temperature via value_c and retain temperature_reading in parse_smart_json."
+      ],
+      "parent": "f5a9061446ba36b180fcc7b20d1515e2f902d9d3",
+      "original_sha256": "3fbee4ce20fcc438522634590a4c72c2010453e4ad83da979a35fb7061065ad1",
+      "output_sha256": "d606b9f533f614bc2899124606e877c78169b36d389e7c97d627c494e102dc1d",
+      "target_sha256": "acf82b714d74bf604e7dd88777e2ded70bb2ef21afed606887701aacf493df8e",
+      "patch_sha256": "acd76ed992e014b1d4ba41098c73026019a8dc1196313f13822c3d917f528237",
+      "engine": "ocelot:code/1",
+      "application": "git apply in temporary snapshot",
+      "idempotent": true,
+      "file_match": false,
+      "production_match": true,
+      "control": {
+        "passed": [
+          "windows::tests::smart_json_maps_ata_and_nvme_health",
+          "windows::tests::smart_json_saturates_extreme_health_penalties"
+        ],
+        "failed": [
+          "windows::tests::smart_json_distinguishes_measured_zero_from_unavailable_temperature",
+          "windows::tests::smart_json_keeps_current_temperature_for_nvme_snapshots"
+        ]
+      },
+      "edited": {
+        "passed": [
+          "windows::tests::smart_json_distinguishes_measured_zero_from_unavailable_temperature",
+          "windows::tests::smart_json_keeps_current_temperature_for_nvme_snapshots",
+          "windows::tests::smart_json_maps_ata_and_nvme_health",
+          "windows::tests::smart_json_saturates_extreme_health_penalties"
+        ],
+        "failed": []
+      },
+      "withdrawals": [
+        {
+          "omitted_instruction": 1,
+          "output_sha256": "3fbee4ce20fcc438522634590a4c72c2010453e4ad83da979a35fb7061065ad1",
+          "application": "parent",
+          "status": "distinguished",
+          "failed": [
+            "windows::tests::smart_json_distinguishes_measured_zero_from_unavailable_temperature",
+            "windows::tests::smart_json_keeps_current_temperature_for_nvme_snapshots"
+          ],
+          "passed_count": 2
+        }
+      ],
+      "comparison": {
+        "comparison_sha256": "54c2d6eaaefbbbb60348746d65c5411c4be06471d14e1f0043b3e38b50e7ad5c",
+        "patch_sha256": "acd76ed992e014b1d4ba41098c73026019a8dc1196313f13822c3d917f528237",
+        "source": "reported_observations",
+        "suite_sha256": "48ccfd489609dc4ea7505901c3125b8cf8238bf591f929fe7335ca8210be4706",
+        "engine": "ocelot:code/1",
+        "status": "improved",
+        "fixed": [
+          "windows::tests::smart_json_distinguishes_measured_zero_from_unavailable_temperature",
+          "windows::tests::smart_json_keeps_current_temperature_for_nvme_snapshots"
+        ],
+        "regressed": [],
+        "still_failing": [],
+        "preserved": 2
+      }
+    },
+    {
+      "case": "ozagia-budget",
+      "repo": "ozagia",
+      "commit": "d941ea7da7d74578ca351666ba6ecf122fd65dbe",
+      "path": "src/ozagia/core/memory.py",
+      "tests": "tests/test_project_invariants.py",
+      "instructions": [
+        "Expose reasoning_cost as reasoning_tokens after estimated_tokens in context."
+      ],
+      "design": "Parent and commit subject informed the operation. The acceptance diff supplied the requested field name after 977d7df3. The production target was withheld until generation.",
+      "parent": "3dfd3e67cfac87267bf586b79e14ade29b1c6824",
+      "original_sha256": "2b7115c523a6a6a0c55731f6302c58d45838e15afeb75dea9f404887d6afa346",
+      "output_sha256": "b2acffbaedd41dd66cc31696f402a28d6161d76f27451412dcb1ddf0dc8dd8d1",
+      "target_sha256": "b2acffbaedd41dd66cc31696f402a28d6161d76f27451412dcb1ddf0dc8dd8d1",
+      "patch_sha256": "2714587bb6ad716b0cc72d2873c4f0ee6ef688004b98ccf03dfc2e7cde0edb77",
+      "engine": "ocelot:code/1",
+      "application": "git apply in temporary snapshot",
+      "idempotent": true,
+      "file_match": true,
+      "production_match": true,
+      "control": {
+        "passed": [
+          "tests.test_project_invariants::test_context_prefers_task_matching_configured_current_doc",
+          "tests.test_project_invariants::test_context_skips_oversized_hit_and_keeps_later_compact_hit",
+          "tests.test_project_invariants::test_invalid_invariant_declarations_are_reported",
+          "tests.test_project_invariants::test_invariants_are_source_backed_and_ranked_for_context",
+          "tests.test_project_invariants::test_memory_context_surfaces_relevant_invariants",
+          "tests.test_project_invariants::test_oversized_first_context_hit_is_omitted_from_small_budget",
+          "tests.test_project_invariants::test_stopword_only_task_does_not_match_invariant"
+        ],
+        "failed": [
+          "tests.test_project_invariants::test_context_counts_invariants_inside_the_reported_budget"
+        ]
+      },
+      "edited": {
+        "passed": [
+          "tests.test_project_invariants::test_context_counts_invariants_inside_the_reported_budget",
+          "tests.test_project_invariants::test_context_prefers_task_matching_configured_current_doc",
+          "tests.test_project_invariants::test_context_skips_oversized_hit_and_keeps_later_compact_hit",
+          "tests.test_project_invariants::test_invalid_invariant_declarations_are_reported",
+          "tests.test_project_invariants::test_invariants_are_source_backed_and_ranked_for_context",
+          "tests.test_project_invariants::test_memory_context_surfaces_relevant_invariants",
+          "tests.test_project_invariants::test_oversized_first_context_hit_is_omitted_from_small_budget",
+          "tests.test_project_invariants::test_stopword_only_task_does_not_match_invariant"
+        ],
+        "failed": []
+      },
+      "withdrawals": [
+        {
+          "omitted_instruction": 1,
+          "output_sha256": "2b7115c523a6a6a0c55731f6302c58d45838e15afeb75dea9f404887d6afa346",
+          "application": "parent",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_project_invariants::test_context_counts_invariants_inside_the_reported_budget"
+          ],
+          "passed_count": 7
+        }
+      ],
+      "comparison": {
+        "comparison_sha256": "ecde6ba45f8d86530b70a3b6b87b2645c1a3ccefff1f429a2502b1dc820b605b",
+        "patch_sha256": "2714587bb6ad716b0cc72d2873c4f0ee6ef688004b98ccf03dfc2e7cde0edb77",
+        "source": "reported_observations",
+        "suite_sha256": "43f1bd5e8de8554bc195579af0ff4e213102f9dbda679f1c3b756399b747367c",
+        "engine": "ocelot:code/1",
+        "status": "improved",
+        "fixed": [
+          "tests.test_project_invariants::test_context_counts_invariants_inside_the_reported_budget"
+        ],
+        "regressed": [],
+        "still_failing": [],
+        "preserved": 7
+      }
+    },
+    {
+      "case": "ozagia-turns",
+      "repo": "ozagia",
+      "commit": "8f699118a724c128086296ef23b08e5316121d2f",
+      "path": "src/ozagia/harness/coordinator.py",
+      "tests": "tests/test_agent_terminal.py",
+      "test_name": "test_worker_persists_bounded_model_tool_and_failure_telemetry",
+      "instructions": [
+        "Expose steps as model_turns after failed_calls in persist."
+      ],
+      "design": "Parent and commit subject informed the operation. The acceptance diff supplied the requested field name after 977d7df3. The production target was withheld until generation.",
+      "parent": "5164c3cc9fefd245e2cebe5eabde6ece645e5da0",
+      "original_sha256": "8e62302a5c1ee83918e965ec259247e3e9c046080613d3a8bdbec2bc2ea6de83",
+      "output_sha256": "07b6bb2cdc6e2c3e5668cbd6d88108452d12a434c7ae158f926d2685d7254d16",
+      "target_sha256": "07b6bb2cdc6e2c3e5668cbd6d88108452d12a434c7ae158f926d2685d7254d16",
+      "patch_sha256": "17267a6d3c8ac434af3d9aeebbff783a727ddad8576b75d6c5218c80ebe39520",
+      "engine": "ocelot:code/1",
+      "application": "git apply in temporary snapshot",
+      "idempotent": true,
+      "file_match": true,
+      "production_match": true,
+      "control": {
+        "passed": [],
+        "failed": [
+          "tests.test_agent_terminal::test_worker_persists_bounded_model_tool_and_failure_telemetry"
+        ]
+      },
+      "edited": {
+        "passed": [
+          "tests.test_agent_terminal::test_worker_persists_bounded_model_tool_and_failure_telemetry"
+        ],
+        "failed": []
+      },
+      "withdrawals": [
+        {
+          "omitted_instruction": 1,
+          "output_sha256": "8e62302a5c1ee83918e965ec259247e3e9c046080613d3a8bdbec2bc2ea6de83",
+          "application": "parent",
+          "status": "distinguished",
+          "failed": [
+            "tests.test_agent_terminal::test_worker_persists_bounded_model_tool_and_failure_telemetry"
+          ],
+          "passed_count": 0
+        }
+      ],
+      "comparison": {
+        "comparison_sha256": "adc23512ec268907a3effd78dee1b424f036b7bc5fa412023ba6ffad3faa6b9a",
+        "patch_sha256": "17267a6d3c8ac434af3d9aeebbff783a727ddad8576b75d6c5218c80ebe39520",
+        "source": "reported_observations",
+        "suite_sha256": "52002e864d99564c541c6ddaf781fed2b03c246c2e57b64a733db6038f8c4b05",
+        "engine": "ocelot:code/1",
+        "status": "improved",
+        "fixed": [
+          "tests.test_agent_terminal::test_worker_persists_bounded_model_tool_and_failure_telemetry"
+        ],
+        "regressed": [],
+        "still_failing": [],
+        "preserved": 0
+      }
+    }
+  ]
+}

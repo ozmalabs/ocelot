@@ -1,0 +1,502 @@
+{
+  "schema": "ocelot.repository_followup.v1",
+  "scope": "Every new first-parent commit from the second fetch. Give the subject and all supported modified parent files. A commit can also require new files, other languages or context beyond that provided. Workflow probes are partial.",
+  "windows": {
+    "ozmaos": [
+      "8d95c10e57d820b09014aa811e99421cb0cb479f",
+      "79a23f6cc4f7800079b5ab4be22eba131f2309a5"
+    ],
+    "ozma-sdk": [
+      "ce9eed1aea5e63f32aa0b11e97949c0d1aed7953",
+      "36e4bd0e80e4b9245e958d45482196eac08a3f0d"
+    ],
+    "ozma": [
+      "1a1d5e8b3b079071ab357f191fdfa26a7fd72b11",
+      "61e05374f1446e22dd6a8429615dcc81fbae7972"
+    ],
+    "ozmastudio": [
+      "1339f1ea9933f5c8008a1cb6a7825788f81ac38c",
+      "834a5dec65bb94c05a197bf9c1f703c9d37eac40"
+    ],
+    "ozagia": [
+      "565ac792d64429b9d354397b40c74664a2edf68d",
+      "bf25ddf64aea08094f6cefee16b8e56e2c7d5b53"
+    ]
+  },
+  "inputs": {
+    "evaluation/repository_coding/followup.py": "4102ef42f57ae77025baa15adbf574aa8029a0601cbd525b0a1ab4b9eb96f20c",
+    "domains/repository_coding.py": "0e637d2f5b91d62115d59df076b47d9df0edde36a591870aa6fecd471400d8a3",
+    "runners/coding/Cargo.lock": "d29dbb1eea573124fea9438e719082d0fea9e09d433a7f1db09467d27922b86e",
+    "runners/coding/Cargo.toml": "228766e9e863c385e9e08aebccb0dd72bc6a4cec0ae214610cf1a57223d78ddb",
+    "runners/coding/src/assessment.rs": "2217ebf541fa2b9c3abf9e7b2273d95ab7fcf0f499ef86302f7b9fb1a2b9af27",
+    "runners/coding/src/evidence.rs": "5cf8ba67ed4dbc5d515799f5ad442f9c635b809156a2d13ff0915277b1c7ce93",
+    "runners/coding/src/lib.rs": "b2108eca77513c4d5ec9924eaa56d755577377f0ac368372e6c37f56ce4b7eed",
+    "runners/coding/src/main.rs": "4d84f9eaba04bf4f5a4453d9eb3b124c9dc593cab1a85b9f32f84f75d0fb3fd9",
+    "runners/coding/src/operations/examples.rs": "ede7fe1bda03ee20b2546ed59dbf30a12ecc50f00c21c0b30f094d56bfb95e62",
+    "runners/coding/src/operations/fields.rs": "8dbdf7504f8d0d9c06c7b0c1e2a1aac13b8b3c82e1a92f75bcebfcbe64b49aad",
+    "runners/coding/src/operations/fit.rs": "60776a64cd14b0f84d54c77a08c6bb12e8698959bfdd32e07056eb9374a1c4ec",
+    "runners/coding/src/operations/javascript.rs": "319ed8f5d045bbb756aca332df9ded7a1d025a90555b9f6679d12266b4865ad2",
+    "runners/coding/src/operations/lists.rs": "e497fdc1ac0ca2c27c4549bb076e3a2a0dff63f75d1088c3a44014e4757936dc",
+    "runners/coding/src/operations/location.rs": "522f376bd726556ef3b317cd3c26edd6613819f1b8176f9125a8a0e765c5707a",
+    "runners/coding/src/operations/methods.rs": "7f2e2fb67566a566a7d5d4f425bd92a07f279205ff99c10cf16e4d1f2fd90a7f",
+    "runners/coding/src/operations/mod.rs": "d3eed1309bc78a34e380cab720ba9db87b8ba567af5e2128327156cf29e7bb02",
+    "runners/coding/src/operations/optional.rs": "ea173387760da4de0f26e6a957443920cda209bfff49cbb65ddedbe579874d4b",
+    "runners/coding/src/operations/python.rs": "fb7c838f426707ee92695cc10f5ddfa4189f6a07d0b957571b3969b92f0e21c5",
+    "runners/coding/src/operations/report.rs": "b1387428127df4cbb5e8f1e17a845e87ad5df44f04535eb97c47a53b204eb233",
+    "runners/coding/src/operations/rust.rs": "95f15e3d9705c8dc08c113db951497ec7da9fa8d11632bf23d2ece40ca9911d2",
+    "runners/coding/src/operations/view.rs": "94cdc5d7844a98c72d7d9f5d1f84cdcc7ee8e8804312257790d4233a3e0e70df",
+    "runners/coding/src/source.rs": "e922d73bf1d9e574187fc17efe1f59978d7dcb3182570431a6200f7ad44d505c"
+  },
+  "summary": {
+    "needs_clarification": 18,
+    "no_supported_modified_source": 7
+  },
+  "subjects": [
+    {
+      "repo": "ozmaos",
+      "parent": "8d95c10e57d820b09014aa811e99421cb0cb479f",
+      "commit": "6ca22a580fee2d1139673af8e5f6d048e11c54c0",
+      "subject": "Verify that retrying a completed stop after journal reopen preserves the receipt",
+      "modified": [
+        "core/ozmad/src/local_lease_coordinator.rs"
+      ],
+      "inputs": {
+        "core/ozmad/src/local_lease_coordinator.rs": "fc5c96c6b8ddf085600c4d5e86024b33fa419e57b58a79d6dbe45b479d144e92"
+      },
+      "status": "needs_clarification",
+      "reason": "core/ozmad/src/local_lease_coordinator.rs: unsupported instruction. Specify an operation, named context and operands",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozmaos",
+      "parent": "6ca22a580fee2d1139673af8e5f6d048e11c54c0",
+      "commit": "38384fa1b0311e59e8445b5f90a3f7168110b5d0",
+      "subject": "Show how to compare declared interface capabilities and surface availability offline",
+      "modified": [],
+      "inputs": {},
+      "status": "no_supported_modified_source",
+      "reason": null,
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozmaos",
+      "parent": "38384fa1b0311e59e8445b5f90a3f7168110b5d0",
+      "commit": "79a23f6cc4f7800079b5ab4be22eba131f2309a5",
+      "subject": "Refresh mesh plan digests and update shared pins by source record",
+      "modified": [
+        "docs/contracts/threat-contracts.json",
+        "docs/mesh-phase0-contract-map.json",
+        "scripts/refresh-pinned-digests.py"
+      ],
+      "inputs": {
+        "scripts/refresh-pinned-digests.py": "7690944189889c0f07f555de87cfe79bf7898fb14e7aeb3d5e867ffbc881acb6"
+      },
+      "status": "needs_clarification",
+      "reason": "scripts/refresh-pinned-digests.py: unsupported instruction. Specify an operation, named context and operands",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma-sdk",
+      "parent": "ce9eed1aea5e63f32aa0b11e97949c0d1aed7953",
+      "commit": "9f4a58c88efe5bb877281948e3367149261dcc54",
+      "subject": "Retry transient controller export errors within the snapshot download deadline",
+      "modified": [
+        "scripts/project-controller-openapi.py"
+      ],
+      "inputs": {
+        "scripts/project-controller-openapi.py": "059f8abba86787625edfc4aef47d662389750aad0aeacf5246edf22b3184e121"
+      },
+      "status": "needs_clarification",
+      "reason": "scripts/project-controller-openapi.py: unsupported instruction. Specify an operation, named context and operands",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma-sdk",
+      "parent": "9f4a58c88efe5bb877281948e3367149261dcc54",
+      "commit": "85f6b9648cd537bc8c30bc9d379b4bd4161ec037",
+      "subject": "Preserve internal spaces in document names when confirming Writer discard",
+      "modified": [
+        "conformance/suites/python/test_writer_interrupted.py",
+        "python/ozma_sdk/delivery_assets/office.css"
+      ],
+      "inputs": {
+        "conformance/suites/python/test_writer_interrupted.py": "2d76ad539005c59a219372436804affd6ea7d138181542bd5e36e5198d5c1583"
+      },
+      "status": "needs_clarification",
+      "reason": "conformance/suites/python/test_writer_interrupted.py: unsupported instruction. Specify an operation, named context and operands",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma-sdk",
+      "parent": "85f6b9648cd537bc8c30bc9d379b4bd4161ec037",
+      "commit": "aa742550b622710a48a00420408143ecc6a3c4fc",
+      "subject": "Cover refusal output and malformed adapter evidence in round-trip checks",
+      "modified": [
+        "conformance/suites/core/test_native_roundtrip.py"
+      ],
+      "inputs": {
+        "conformance/suites/core/test_native_roundtrip.py": "ed840d385591b74cf6cf421fe044627b4caba3f0d44736e3d24284396c2b6458"
+      },
+      "status": "needs_clarification",
+      "reason": "conformance/suites/core/test_native_roundtrip.py: unsupported instruction. Specify an operation, named context and operands",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma-sdk",
+      "parent": "aa742550b622710a48a00420408143ecc6a3c4fc",
+      "commit": "49d29bdc768df5f5789d1edf508617edaa5e4758",
+      "subject": "Exercise Writer recovery during malformed and superseded replacement reads",
+      "modified": [
+        "conformance/suites/python/test_writer_interrupted.py"
+      ],
+      "inputs": {
+        "conformance/suites/python/test_writer_interrupted.py": "12ae373daba082a8c2575b355ed5007e17874be9fe4bb162d6f598fc9a075d75"
+      },
+      "status": "needs_clarification",
+      "reason": "conformance/suites/python/test_writer_interrupted.py: unsupported instruction. Specify an operation, named context and operands",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma-sdk",
+      "parent": "49d29bdc768df5f5789d1edf508617edaa5e4758",
+      "commit": "36e4bd0e80e4b9245e958d45482196eac08a3f0d",
+      "subject": "Run layout, linked-value and interrupted Writer regressions in Chromium CI",
+      "modified": [
+        ".github/workflows/live-projections.yml"
+      ],
+      "inputs": {
+        ".github/workflows/live-projections.yml": "d2207fae8673dd4556c514258542bdc006b28aea04fdc9270d7c3b8f71d1dc90"
+      },
+      "status": "needs_clarification",
+      "reason": ".github/workflows/live-projections.yml: unsupported instruction. Specify an operation, named context and operands",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma",
+      "parent": "1a1d5e8b3b079071ab357f191fdfa26a7fd72b11",
+      "commit": "cf4b1beb032e24c1cfba2bc64a51c7f7b0cefb65",
+      "subject": "Show built-in board module requirements with ozma-target modules --board",
+      "modified": [
+        "ozma-target/src/main.rs"
+      ],
+      "inputs": {
+        "ozma-target/src/main.rs": "ac5fc32bb83ea0512cc23e69e664c265e39cad61837edb2f1950a4855f765356"
+      },
+      "status": "needs_clarification",
+      "reason": "ozma-target/src/main.rs: instruction incompatible with the source language",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma",
+      "parent": "cf4b1beb032e24c1cfba2bc64a51c7f7b0cefb65",
+      "commit": "c65c3ddf7f632d7a593c671de65df4caa5735512",
+      "subject": "Check separate denial and session recovery guidance after Setup preview expiry",
+      "modified": [
+        "controller/ui/tests/setupRecovery.test.ts"
+      ],
+      "inputs": {},
+      "status": "no_supported_modified_source",
+      "reason": null,
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma",
+      "parent": "c65c3ddf7f632d7a593c671de65df4caa5735512",
+      "commit": "0a1e408cc9ad8f7d03b594e3c908fccbbb347fef",
+      "subject": "Report the configured frame rate of the selected X11 or synthetic provider",
+      "modified": [
+        "ozma-node/src/config.rs"
+      ],
+      "inputs": {
+        "ozma-node/src/config.rs": "edc7754543bbd8d7b54abefee1e3f01fe480723d1765cd2c1f0306f230f9d4bf"
+      },
+      "status": "needs_clarification",
+      "reason": "ozma-node/src/config.rs: unsupported instruction. Specify an operation, named context and operands",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma",
+      "parent": "0a1e408cc9ad8f7d03b594e3c908fccbbb347fef",
+      "commit": "30b17c879cfba817192cd49428c3f033deb87bc2",
+      "subject": "Launch and check the FOSS Android package in emulator smoke and E2E tests",
+      "modified": [
+        ".github/workflows/android-e2e.yml",
+        "tests/e2e-mobile/e2e.config.ts"
+      ],
+      "inputs": {
+        ".github/workflows/android-e2e.yml": "043fcc87eb074aa643a77a25f10b745a487ff5a87b830eb5d27874b2b54d0f0c"
+      },
+      "status": "needs_clarification",
+      "reason": ".github/workflows/android-e2e.yml: unsupported instruction. Specify an operation, named context and operands",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma",
+      "parent": "30b17c879cfba817192cd49428c3f033deb87bc2",
+      "commit": "eb8ae211f490c059a1b736cac10873ea4f30dff6",
+      "subject": "Keep landscape sidebar gestures inside navigation and reveal focused links",
+      "modified": [
+        "controller/ui/src/components/Sidebar.tsx",
+        "scripts/qualify_narrow_navigation.py"
+      ],
+      "inputs": {
+        "scripts/qualify_narrow_navigation.py": "6e3ee6abdd5477fbb11a6ee7c23ff9f166d94bba4c6135f896bad5fe4ac0ac8d"
+      },
+      "status": "needs_clarification",
+      "reason": "scripts/qualify_narrow_navigation.py: unsupported instruction. Specify an operation, named context and operands",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma",
+      "parent": "eb8ae211f490c059a1b736cac10873ea4f30dff6",
+      "commit": "095cc2bd07ca5392c59f4f6b363649bef5fbfc43",
+      "subject": "Cover distinct Jellyfin episode editions across catalog pages and rescans",
+      "modified": [],
+      "inputs": {},
+      "status": "no_supported_modified_source",
+      "reason": null,
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma",
+      "parent": "095cc2bd07ca5392c59f4f6b363649bef5fbfc43",
+      "commit": "132ea3ea34e08816b410337dde42911685eaad6d",
+      "subject": "Show Buffering while an active HLS player waits for data",
+      "modified": [
+        "controller/ui/src/pages/MediaPage.tsx"
+      ],
+      "inputs": {},
+      "status": "no_supported_modified_source",
+      "reason": null,
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma",
+      "parent": "132ea3ea34e08816b410337dde42911685eaad6d",
+      "commit": "a959d555346f37ae74a7f55caf067035c23f1ddf",
+      "subject": "Close Jellyfin compatibility database handles after transactions and setup errors",
+      "modified": [
+        "controller/jellyfin_compat.py",
+        "tests/unit/controller/test_jellyfin_compat.py"
+      ],
+      "inputs": {
+        "controller/jellyfin_compat.py": "fc69a917a2ae4a72a20434d9d13e9f819da25bedc9f7f32a92b5c628b3038b93",
+        "tests/unit/controller/test_jellyfin_compat.py": "ae3602c94f10589db135a1673e1db43add56e53260b55c50c570df5fe0127aae"
+      },
+      "status": "needs_clarification",
+      "reason": "specify the file with In <path> or In matching file",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma",
+      "parent": "a959d555346f37ae74a7f55caf067035c23f1ddf",
+      "commit": "983d3d80f5d0507ed107cc17b2e4ec85d9a321b1",
+      "subject": "Limit evdev to Linux and run Android smoke when its dependency inputs change",
+      "modified": [
+        ".github/workflows/android-e2e.yml",
+        "controller/requirements.txt"
+      ],
+      "inputs": {
+        ".github/workflows/android-e2e.yml": "223a8df647ec64c01622b79334c6b08369809776e41025bcd11adf33a78b3f16"
+      },
+      "status": "needs_clarification",
+      "reason": ".github/workflows/android-e2e.yml: unsupported instruction. Specify an operation, named context and operands",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma",
+      "parent": "983d3d80f5d0507ed107cc17b2e4ec85d9a321b1",
+      "commit": "682777f248a524f0f914114c5e7bc34986799871",
+      "subject": "Preserve the HLS resume position when switching tracks before metadata arrives",
+      "modified": [
+        "controller/ui/src/pages/MediaPage.tsx"
+      ],
+      "inputs": {},
+      "status": "no_supported_modified_source",
+      "reason": null,
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma",
+      "parent": "682777f248a524f0f914114c5e7bc34986799871",
+      "commit": "68dfb14a2017653b007a237a9e9b4ec66b75f6a7",
+      "subject": "Reset stale Media catalog pages and label results by submitted search",
+      "modified": [
+        "controller/ui/src/pages/MediaPage.tsx",
+        "scripts/qualify_media_intent.py"
+      ],
+      "inputs": {
+        "scripts/qualify_media_intent.py": "60d4ece82dc1e4a8e10eeaec9207eff5e68c82e348cf8db470e64aeadc8b7d8e"
+      },
+      "status": "needs_clarification",
+      "reason": "scripts/qualify_media_intent.py: unsupported instruction. Specify an operation, named context and operands",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozma",
+      "parent": "68dfb14a2017653b007a237a9e9b4ec66b75f6a7",
+      "commit": "61e05374f1446e22dd6a8429615dcc81fbae7972",
+      "subject": "Contain hidden Media announcements inside the scrolling content pane",
+      "modified": [
+        "controller/ui/src/layouts/AppLayout.tsx"
+      ],
+      "inputs": {},
+      "status": "no_supported_modified_source",
+      "reason": null,
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozmastudio",
+      "parent": "1339f1ea9933f5c8008a1cb6a7825788f81ac38c",
+      "commit": "807776600223b4501ae8a9f0c1fcc4763cae30f4",
+      "subject": "Keep keyboard focus on the same Studio record across graph refreshes",
+      "modified": [
+        "graph/studio/studio.mjs",
+        "graph/tests/traversal_browser.py"
+      ],
+      "inputs": {
+        "graph/studio/studio.mjs": "df4fb98981955ec1ef1333e9a6a783d1144291cce4b3bd8a39f4d7e0683b7d2f",
+        "graph/tests/traversal_browser.py": "d1728e77570356ae2b6c3ca18f75eed63c895997a956edf1d9f5643ed10c840b"
+      },
+      "status": "needs_clarification",
+      "reason": "specify the file with In <path> or In matching file",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozmastudio",
+      "parent": "807776600223b4501ae8a9f0c1fcc4763cae30f4",
+      "commit": "40b0eba17886cfc902ccf901146a575a9a7eca48",
+      "subject": "Explain cancelled and failed Studio exports and release temporary download URLs",
+      "modified": [
+        "graph/studio/studio.mjs",
+        "graph/tests/browser.mjs"
+      ],
+      "inputs": {
+        "graph/studio/studio.mjs": "738257c45a3afb48b2c3860bcd450c3db074c8576ee711ce269fc3d5b8afe999",
+        "graph/tests/browser.mjs": "5c866e9996b23f4d47369fc3d8b40d97098d0a6ab50667e19df138e8e3752dbe"
+      },
+      "status": "needs_clarification",
+      "reason": "specify the file with In <path> or In matching file",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozmastudio",
+      "parent": "40b0eba17886cfc902ccf901146a575a9a7eca48",
+      "commit": "834a5dec65bb94c05a197bf9c1f703c9d37eac40",
+      "subject": "Confirm skipped world landmarks before replacing Studio scenes and materials",
+      "modified": [
+        "graph/studio/studio.mjs",
+        "graph/tests/browser.mjs"
+      ],
+      "inputs": {
+        "graph/studio/studio.mjs": "e719a0b16b833ef2a4828a73c53668e5ec2f76f67fb993dbde8d287a59e67734",
+        "graph/tests/browser.mjs": "9380ca6307ef980f50a0a3f41ac460f4994e1df7e3250038a583f7fead4f58be"
+      },
+      "status": "needs_clarification",
+      "reason": "specify the file with In <path> or In matching file",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozagia",
+      "parent": "565ac792d64429b9d354397b40c74664a2edf68d",
+      "commit": "602a921c4c9ac6d752f179714e3d10a08e5663b7",
+      "subject": "Verify rejected evidence imports preserve the journal across schema and response changes",
+      "modified": [
+        "REPO_SHAPE.md",
+        "tests/test_outcomes_dev_manager_evidence_import.py"
+      ],
+      "inputs": {
+        "tests/test_outcomes_dev_manager_evidence_import.py": "360d011d18a22c2ffbd99d4aa0b2c742af67fbbecb6f21653f39aebaa0a5e32d"
+      },
+      "status": "needs_clarification",
+      "reason": "tests/test_outcomes_dev_manager_evidence_import.py: unsupported instruction. Specify an operation, named context and operands",
+      "patch_sha256": null
+    },
+    {
+      "repo": "ozagia",
+      "parent": "602a921c4c9ac6d752f179714e3d10a08e5663b7",
+      "commit": "bf25ddf64aea08094f6cefee16b8e56e2c7d5b53",
+      "subject": "Explain compact mode status and unresolved scope in the Rust CLI",
+      "modified": [
+        "docs/ui/modes.md"
+      ],
+      "inputs": {},
+      "status": "no_supported_modified_source",
+      "reason": null,
+      "patch_sha256": null
+    }
+  ],
+  "partial_probes": [
+    {
+      "repo": "ozma",
+      "parent": "a959d555346f37ae74a7f55caf067035c23f1ddf",
+      "commit": "983d3d80f5d0507ed107cc17b2e4ec85d9a321b1",
+      "path": ".github/workflows/android-e2e.yml",
+      "instructions": [
+        "Watch \"controller/requirements.txt\" on push and pull_request.",
+        "Watch \".github/workflows/android-e2e.yml\" on push and pull_request."
+      ],
+      "introduced": [
+        [
+          "push",
+          "controller/requirements.txt"
+        ],
+        [
+          "push",
+          ".github/workflows/android-e2e.yml"
+        ],
+        [
+          "pull_request",
+          "controller/requirements.txt"
+        ],
+        [
+          "pull_request",
+          ".github/workflows/android-e2e.yml"
+        ]
+      ],
+      "preserved_other_settings": true,
+      "idempotent": true,
+      "output_sha256": "5b44e1e86ffec477e483cc5c59e212d56d015663a8b60d48ab0cb3c40fe8721a"
+    },
+    {
+      "repo": "ozma-sdk",
+      "parent": "49d29bdc768df5f5789d1edf508617edaa5e4758",
+      "commit": "36e4bd0e80e4b9245e958d45482196eac08a3f0d",
+      "path": ".github/workflows/live-projections.yml",
+      "instructions": [
+        "Watch \"conformance/suites/python/test_layout_preference.py\" on push and pull_request.",
+        "Watch \"conformance/suites/python/test_linked_reading_denial.py\" on push and pull_request.",
+        "Watch \"conformance/suites/python/test_writer_interrupted.py\" on push and pull_request."
+      ],
+      "introduced": [
+        [
+          "push",
+          "conformance/suites/python/test_layout_preference.py"
+        ],
+        [
+          "push",
+          "conformance/suites/python/test_linked_reading_denial.py"
+        ],
+        [
+          "push",
+          "conformance/suites/python/test_writer_interrupted.py"
+        ],
+        [
+          "pull_request",
+          "conformance/suites/python/test_layout_preference.py"
+        ],
+        [
+          "pull_request",
+          "conformance/suites/python/test_linked_reading_denial.py"
+        ],
+        [
+          "pull_request",
+          "conformance/suites/python/test_writer_interrupted.py"
+        ]
+      ],
+      "preserved_other_settings": true,
+      "idempotent": true,
+      "output_sha256": "cf68e82515490494679eadc064f894764cbcbf6869dfda7c18f240c553da4fd7"
+    }
+  ]
+}

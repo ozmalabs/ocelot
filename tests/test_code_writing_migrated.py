@@ -313,6 +313,48 @@ def test_converse_abstains_honestly_outside_vocabulary(agent):
     assert "don't hold a shape" in reply
 
 
+@pytest.mark.parametrize("daemon", [False, True], ids=["converse", "daemon"])
+def test_code_write_uses_the_current_goal_and_one_release_after_reload(agent, tmp_path, daemon):
+    prompt = "Write a function that returns the sum of two numbers."
+    path = tmp_path / "before.save"
+    agent.converse("Write a function that returns the larger of two numbers.")
+    agent.save(path)
+    restored = WorldAdapter.load(path)
+    try:
+        if daemon:
+            mid = restored.ingest_turn(prompt, speech_act=restored.classify_speech_act(prompt))
+            restored.tick()
+            restored.comprehend()
+            reply = restored.release_graph_selected_response(mid)
+        else:
+            reply = restored.converse(prompt)
+            mid = restored._last_turn_inbound
+        attrs = restored.s.node(mid)["attrs"]
+        assert attrs["instruction_outcome"] == attrs["code_write_outcome"] == "handled"
+        assert not attrs.get("instruction_gap_noted")
+        assert restored.graph_turn_reply(mid) == reply
+        assert "return (a + b)" in reply
+        goal, = [g for g in restored.inner.neighbours(restored.agent, "has_goal")
+                 if restored.s.node(g)["attrs"].get("kind") == "instruction"
+                 and mid in restored.inner.neighbours(g, "comprehends")]
+        receipt, = [n for n in restored.s.nodes("ProductionGateReceipt")
+                    if restored.s.node(n)["attrs"].get("turn_message_id") == int(mid.value)
+                    and restored.s.node(n)["attrs"].get("status") == "released"]
+        assert goal in restored.inner.neighbours(receipt, "releases")
+        assert restored.s.node(receipt)["attrs"]["surface"] == reply
+    finally:
+        restored.close()
+
+
+def test_generated_operand_list_must_actually_name_an_operand(agent):
+    written = cw.write_read_function(agent, MP3_SOURCE, "_mp3_gain_to_db")["source"]
+    original = "over global_gain."
+    assert original in written
+    for other in ("over unrelated.", "over global_gain**2."):
+        changed = cdr.read_function(agent, written.replace(original, other), "_mp3_gain_to_db")
+        assert changed["agreement"]["verdict"] == "diverge"
+
+
 def test_converse_unrelated_turn_is_not_hijacked_by_write_classifier(agent):
     # a message with neither a write-verb nor a function/code noun must
     # never be claimed by _write_function_reply.

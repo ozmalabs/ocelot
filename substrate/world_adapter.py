@@ -2303,6 +2303,10 @@ class WorldAdapter:
             "language": language,
             "conversation_session_id": conversation_session_id,
         })
+        if isinstance(text, str) and text.lstrip().startswith("def "):
+            from domains.code_write_growth import standalone_function
+            if standalone_function(text):
+                self.inner.set_attr(mid, "python_function_input", 1.0)
         self.inner.add_edge_unchecked(mid, "has_speech_act", sa)
         # Mechanical turn binding for every inbound utterance (including
         # social acts whose comprehension path skips _write_comprehension_to_graph).
@@ -9065,6 +9069,31 @@ class WorldAdapter:
         state = _rf.reflect("interlocutor_model", None, self.s)
         return self._surface_self_state(state)
 
+    def propose_code_change(self, instructions, sources, *, lessons=()):
+        """Propose an edit to explicit path-to-text snapshots and retain its graph.
+
+        This is a read-only source interface. The caller owns file access,
+        review, application and any execution of the proposed code. Pass
+        earlier lesson_ids explicitly to reuse their examples in this world.
+        """
+        from domains import repository_coding
+
+        selected = repository_coding.read_lessons(self, lessons)
+        declarations = [text for _, text in selected]
+        result = repository_coding.propose("\n".join([*declarations, instructions]), sources)
+        result.update(repository_coding.attach(self, result, instructions, selected))
+        return result
+
+    def record_code_checks(self, request_id, *, parent, candidate):
+        """Record reported test observations for the exact proposed snapshots.
+
+        A comparison is evidence supplied by the caller. It grants no edit
+        permissions and cannot authorize adoption of a learned program.
+        """
+        from domains import repository_coding
+
+        return repository_coding.record_checks(self, request_id, parent, candidate)
+
     def _write_function_reply(self, mid, *, request_text=None):
         """CODE-3 (writing is reading reversed) — the "sanctioned surface"
         an NL code-write request flows through. `code_writing.
@@ -9089,6 +9118,8 @@ class WorldAdapter:
         from domains import code_writing as _cw
         if not _cw.looks_like_write_request(text, self):
             return None
+        from domains import code_write_growth as _cwg
+        _cwg.ensure_growth_rules(self)
         result = _cw.write_function_from_request(self, text)
         # CODE-4: MECHANICAL outcome datum (the _record_instruction_outcome /
         # _answer_topic_reply precedent) -- a factual record of what happened
@@ -9109,7 +9140,6 @@ class WorldAdapter:
         # outcome datum 'unhandled', so the gap rule files it).
         validate = None
         if result.get("ok") and result.get("sample_ok"):
-            from domains import code_write_growth as _cwg
             validate = _cwg.validate_written_function_by_running(
                 result["source"], result.get("name", "generated_function"), result["args"],
                 result["sample_env"], result["sample_result"])
@@ -9123,12 +9153,12 @@ class WorldAdapter:
         if result.get("ok"):
             independent_contract = _cwg.validate_request_contract(
                 result["source"], result.get("name", "generated_function"),
-                result["args"], str(text))
+                result["args"], str(text), agent=self)
             if (independent_contract is not None
                     and not independent_contract.get("passed")):
                 handled = False
         try:
-            if self.s.has_node(mid):
+            if mid is not None and self.s.has_node(mid):
                 self.inner.set_attr(mid, "code_write_request", text)
                 self.inner.set_attr(mid, "code_write_outcome",
                                     "handled" if handled else "unhandled")
@@ -9165,7 +9195,7 @@ class WorldAdapter:
                     "own model, so I won't hand it over. I've recorded this as a gap.")
         return "Here is the function:\n\n%s" % result["source"]
 
-    def _code_example_reply(self, mid, provider_evidence=None):
+    def _code_example_reply(self, mid, provider_evidence=None, *, request_text=None):
         """CODE-4 -- the TEACH-BY-EXAMPLE sanctioned surface: a chat message
         that IS a runnable Python function definition (`code_write_growth.
         looks_like_code_example`, the same thin I/O-boundary status as
@@ -9173,10 +9203,9 @@ class WorldAdapter:
         faculty and TAUGHT as a new write shape
         (`teach_write_shape_from_example`: read -> validate-by-running ->
         teach() into code_write_constructions -- adoption = teach(), the cue
-        adoption precedent). The trigger tokens come from the MOST RECENT
-        pending code_write gap's own request content (a mechanical recency
-        read, the current-topic precedent), so the taught shape answers the
-        request that filed the gap. Reading closes the write gap. Returns
+        adoption precedent). A paired lesson takes its request from the
+        selected graph binding. Never borrow an unrelated speaker's or
+        session's pending concern. Returns
         None for any message that isn't a function definition (the general
         path handles it, byte-unchanged); an unreadable/unvalidatable
         example gets an honest refusal, never a fabricated shape."""
@@ -9186,8 +9215,6 @@ class WorldAdapter:
         from domains import code_write_growth as _cwg
         if not _cwg.looks_like_code_example(text):
             return None
-        gaps = _cwg.pending_code_write_gaps(self)
-        request_text = gaps[-1]["content"] if gaps else None
         if self.require_authenticated_code_examples:
             if not isinstance(provider_evidence, dict):
                 return "I read that function but cannot adopt it without authenticated adequacy evidence."
@@ -9214,7 +9241,7 @@ class WorldAdapter:
                                      ", ".join(result["tokens"]).lower()))
         if request_text:
             answered = self._write_function_reply_for_text(request_text)
-            if answered:
+            if answered and answered.startswith("Here is the function:\n\n"):
                 reply += ("\n\nYour earlier request (%r) now works:\n\n%s"
                           % (request_text,
                              answered.split("Here is the function:\n\n", 1)[-1]))
@@ -9226,13 +9253,54 @@ class WorldAdapter:
         re-filing): classify, compose, render. Returns the reply string or
         None. Used by `_code_example_reply` to show the just-taught shape
         answering the request that filed the gap."""
-        from domains import code_writing as _cw
-        if not _cw.looks_like_write_request(text, self):
+        return self._write_function_reply(None, request_text=text)
+
+    def _release_selected_code_lesson(self, mid, evidence=None):
+        """Render the example selected by code_write_gap on either transport."""
+        lessons = list(self.inner.neighbours(mid, "selected_code_lesson"))
+        if len(lessons) != 1:
             return None
-        result = _cw.write_function_from_request(self, text)
-        if not result.get("ok"):
+        lesson = lessons[0]
+        attrs = self.s.node(lesson)["attrs"]
+        previous = list(self.inner.neighbours(lesson, "answers_request"))
+        if (len(previous) != 1 or previous[0] not in self.inner.neighbours(mid, "follows_turn")
+                or not attrs.get("request")
+                or self.s.node(previous[0])["attrs"].get("code_write_request") != attrs["request"]):
             return None
-        return "Here is the function:\n\n%s" % result["source"]
+        prior = getattr(self, "_last_turn_inbound", None)
+        self._last_turn_inbound = mid
+        try:
+            # A retry can re-emit the receipt without teaching a second time.
+            if attrs.get("released_surface"):
+                for receipt in self.s.nodes("ProductionGateReceipt"):
+                    record = self.s.node(receipt)["attrs"]
+                    if (record.get("status") == "released"
+                            and record.get("turn_message_id") == int(mid.value)
+                            and record.get("surface") == attrs["released_surface"]
+                            and mid in self.inner.neighbours(receipt, "for_message")
+                            and lesson in self.inner.neighbours(receipt, "releases")):
+                        return record["surface"]
+                return None
+            surface = attrs.get("surface")
+            if surface is None:
+                surface = self._code_example_reply(
+                    mid, evidence, request_text=attrs["request"])
+                if not surface:
+                    return None
+                self.inner.set_attr(lesson, "surface", surface)
+                self.comprehend()
+            from domains import production_gate
+            frame = {"event": "read", "patient": "function", "intent": "inform"}
+            gate = production_gate.legacy_readback_gate(frame, surface)
+            released = production_gate.release_if_gated(self, frame, surface, gate, lesson)
+            if not released or self._synchronize_conversation_action_reply(
+                    mid, lesson, released) is None:
+                return None
+            self.inner.set_attr(mid, "communication_route", "code_example_graph")
+            self.inner.set_attr(lesson, "released_surface", released)
+            return self._finish_turn_reply(mid, released, source="agent")
+        finally:
+            self._last_turn_inbound = prior
 
     def _meta_reader_reply(self, comp):
         """READBACK of the front end's already-made META routing decision: when
@@ -11162,6 +11230,9 @@ class WorldAdapter:
         # the real socket/service path uses Jabberwock's recorded intent and
         # the same production gate as synchronous turns.
         inbound_attrs = self.s.node(mid)["attrs"]
+        lesson_reply = self._release_selected_code_lesson(mid)
+        if lesson_reply is not None:
+            return lesson_reply
         task_reply = self.release_graph_selected_conversation_task_reply(mid)
         if task_reply is not None:
             return task_reply
@@ -13406,6 +13477,9 @@ class WorldAdapter:
             except Exception as exc:  # keep the request diagnosable and recoverable
                 failure = f"{type(exc).__name__}: {str(exc)[:300]}"
             self.inner.set_attr(mid, "conversation_action_error", str(failure))
+        lesson_reply = self._release_selected_code_lesson(mid, code_example_evidence)
+        if lesson_reply is not None:
+            return lesson_reply
         instruction_reply = self._graph_reply_for(mid)
         released_instruction = self._release_graph_instruction_reply(
             mid, instruction_reply)
@@ -13418,8 +13492,8 @@ class WorldAdapter:
         code_reply = None
         code_goal = None
         if comp is not None and comp.kind == "instruction":
-            code_reply = self._write_function_reply(mid)
-            if code_reply is not None:
+            from domains import code_writing as _cw
+            if _cw.looks_like_write_request(self.s.node(mid)["attrs"].get("text") or "", self):
                 code_goals = [goal for goal in self.inner.neighbours(
                     self.agent, "has_goal")
                     if self.s.has_node(goal)
@@ -13428,6 +13502,16 @@ class WorldAdapter:
                     and mid in self.inner.neighbours(goal, "comprehends")]
                 if len(code_goals) == 1:
                     code_goal = code_goals[0]
+                    code_reply = self._write_function_reply(mid)
+                elif not code_goals and released_instruction is None:
+                    # A minimal boot can select the action before any rule
+                    # has materialized its Goal. Use the daemon's selected
+                    # action path, which binds the Goal to this inbound and
+                    # gates the validated function (or its explicit gap).
+                    released = self.release_graph_selected_action_faculty_reply(mid)
+                    if released is not None:
+                        self._bind_live_goals_and_deliberation(mid)
+                        return released
         if code_reply is not None and code_goal is not None:
             code_action = {"route": "code_write", "goal": code_goal,
                            "goal_kind": "instruction", "reply": code_reply}
@@ -15439,7 +15523,8 @@ class WorldAdapter:
         # Two-arg ops — each maps to "(a OP b)"
         for head, op in (("Eq", " == "), ("Gt", " > "), ("Gte", " >= "),
                          ("Lt", " < "), ("Lte", " <= "), ("Mod", " % "),
-                         ("Minus", " - "), ("Pow", " ** "), ("Div", " / ")):
+                         ("Minus", " - "), ("Pow", " ** "), ("Div", " / "),
+                         ("FloorDiv", " // ")):
             self.install_render_rule(
                 language, head,
                 template=Cat(items=(

@@ -440,12 +440,15 @@ def _construction_template(sub, name: str) -> dict:
     return {}
 
 
+_OPERAND_SEPARATOR = ", over "
+
+
 def _ground_code(template: dict, names: list[str]) -> str:
     """ONE construction-general routine (never a per-construction branch): the
     template's `desc` + the operand names the AST subtree actually carries."""
     desc = template.get("desc") or "performs a computation"
     if names:
-        return "%s, over %s" % (desc, ", ".join(names))
+        return desc + _OPERAND_SEPARATOR + ", ".join(names)
     return desc
 
 
@@ -546,6 +549,15 @@ def _read_docstring(agent, doc: Optional[str]) -> dict:
     for p in preds:
         for tok in p[1:]:
             words.update(_split_identifier(str(tok)))
+    # _ground_code emits an explicit list of operands. Read those identifiers
+    # even when the English reader has no predication for the opening clause.
+    # An expression, a substring or an absent name gives no such evidence.
+    _, separator, tail = sent.rstrip(".").rpartition(_OPERAND_SEPARATOR)
+    if separator:
+        operands = [name.strip() for name in tail.split(",")]
+        if all(name.isidentifier() for name in operands):
+            for name in operands:
+                words.update(_split_identifier(name))
     return {"sentence": sent, "predications": preds, "content_words": words,
            "construction": r.get("construction")}
 

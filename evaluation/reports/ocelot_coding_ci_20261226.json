@@ -1,0 +1,238 @@
+{
+  "schema": "ocelot.repository_ci.v1",
+  "case": {
+    "repo": "ozma-sdk",
+    "parent": "49d29bdc768df5f5789d1edf508617edaa5e4758",
+    "target": "36e4bd0e80e4b9245e958d45482196eac08a3f0d",
+    "workflow": ".github/workflows/live-projections.yml",
+    "tests": [
+      "conformance/suites/python/test_layout_preference.py",
+      "conformance/suites/python/test_linked_reading_denial.py",
+      "conformance/suites/python/test_writer_interrupted.py"
+    ],
+    "peer": "conformance/suites/python/test_temporal.py",
+    "instructions": [
+      "In matching file",
+      "Run supplied tests alongside conformance/suites/python/test_temporal.py in CI."
+    ],
+    "proposal_sha256": "b80a9d7092bc2e0c2fb1e97def70125184ef72db17fdfdf2d6893bc8e5374a47",
+    "inputs": {
+      ".github/workflows/live-projections.yml": "d2207fae8673dd4556c514258542bdc006b28aea04fdc9270d7c3b8f71d1dc90",
+      "conformance/suites/python/test_layout_preference.py": "ba13c5653e56022fa63cc21567e187042838ef3bcf2f3ce8ce6ecab7de499337",
+      "conformance/suites/python/test_linked_reading_denial.py": "02d5780a86810c46f3c34452c753350a657195772584eea8ff9e5820f96ab3f0",
+      "conformance/suites/python/test_writer_interrupted.py": "477ec6215de0c88651eeb0368e15626aa31722f26ec0b639a7b2f84190d96040"
+    }
+  },
+  "first_revision": "a1e22736",
+  "scope": "New editor support was written using the subject and parent before inspecting the reference patch. That patch informed the executable and fixture requirements. The comparison checks workflow settings and local tests, not hosted CI.",
+  "inputs": {
+    "evaluation/repository_coding/ci.json": "68b24cd47d2390a901fcd3a8cc6100d7b6a286b0aee9d62586a754756811f385",
+    "evaluation/repository_coding/ci.py": "013aa86543a738636d77b63b2ad9b4b12215e32dfb0204ae89b7b6d69d57c4aa",
+    "evaluation/repository_coding/run.py": "7bfd7ad5f55129927fef8d89d8396db68ab0bd6a4c8bf6f2bdc1053f65ff4c18",
+    "domains/repository_coding.py": "0e637d2f5b91d62115d59df076b47d9df0edde36a591870aa6fecd471400d8a3",
+    "runners/coding/Cargo.lock": "e64f2ff8b005d001978c3b0364f8172ab5fe9a7d9c56542a09430de7290a12eb",
+    "runners/coding/Cargo.toml": "e21d6a456837ca7e96703bd9c30d554884e367d0334ff805549b2dde80400c4a",
+    "runners/coding/src/assessment.rs": "2217ebf541fa2b9c3abf9e7b2273d95ab7fcf0f499ef86302f7b9fb1a2b9af27",
+    "runners/coding/src/evidence.rs": "0dd82aac2063eee4958502a49786e7fc4a0202baa2a912c9ed9fe22ebdb1d440",
+    "runners/coding/src/lib.rs": "b2108eca77513c4d5ec9924eaa56d755577377f0ac368372e6c37f56ce4b7eed",
+    "runners/coding/src/main.rs": "4d84f9eaba04bf4f5a4453d9eb3b124c9dc593cab1a85b9f32f84f75d0fb3fd9",
+    "runners/coding/src/operations/examples.rs": "ede7fe1bda03ee20b2546ed59dbf30a12ecc50f00c21c0b30f094d56bfb95e62",
+    "runners/coding/src/operations/fields.rs": "8dbdf7504f8d0d9c06c7b0c1e2a1aac13b8b3c82e1a92f75bcebfcbe64b49aad",
+    "runners/coding/src/operations/fit.rs": "60776a64cd14b0f84d54c77a08c6bb12e8698959bfdd32e07056eb9374a1c4ec",
+    "runners/coding/src/operations/javascript.rs": "319ed8f5d045bbb756aca332df9ded7a1d025a90555b9f6679d12266b4865ad2",
+    "runners/coding/src/operations/lists.rs": "ad1dcdae3ff82e768d3662238bc1fcc8854279fe71390ab8ec7c8d805cbff0d3",
+    "runners/coding/src/operations/location.rs": "18c7cfc76d208589d49cb193dee3386e5e5d8ab14da5e5ab6928a2e97b714687",
+    "runners/coding/src/operations/methods.rs": "7f2e2fb67566a566a7d5d4f425bd92a07f279205ff99c10cf16e4d1f2fd90a7f",
+    "runners/coding/src/operations/mod.rs": "4e1d6c4d1042fb2e71e6873c4791f4d49d9611eed4f78fa3697f88e18db9785a",
+    "runners/coding/src/operations/optional.rs": "ea173387760da4de0f26e6a957443920cda209bfff49cbb65ddedbe579874d4b",
+    "runners/coding/src/operations/python.rs": "fb7c838f426707ee92695cc10f5ddfa4189f6a07d0b957571b3969b92f0e21c5",
+    "runners/coding/src/operations/report.rs": "b1387428127df4cbb5e8f1e17a845e87ad5df44f04535eb97c47a53b204eb233",
+    "runners/coding/src/operations/rust.rs": "95f15e3d9705c8dc08c113db951497ec7da9fa8d11632bf23d2ece40ca9911d2",
+    "runners/coding/src/operations/view.rs": "94cdc5d7844a98c72d7d9f5d1f84cdcc7ee8e8804312257790d4233a3e0e70df",
+    "runners/coding/src/source.rs": "e922d73bf1d9e574187fc17efe1f59978d7dcb3182570431a6200f7ad44d505c"
+  },
+  "programs": {
+    "first": [
+      "In matching file",
+      "Run supplied tests alongside conformance/suites/python/test_temporal.py in CI."
+    ],
+    "explicit": [
+      "In matching file",
+      "Run supplied tests alongside conformance/suites/python/test_temporal.py in CI requiring executable OZMA_CHROMIUM.",
+      "Watch \"examples/delivery/office.json\" on push and pull_request."
+    ],
+    "without_guard": [
+      "In matching file",
+      "Run supplied tests alongside conformance/suites/python/test_temporal.py in CI.",
+      "Watch \"examples/delivery/office.json\" on push and pull_request."
+    ],
+    "without_fixture": [
+      "In matching file",
+      "Run supplied tests alongside conformance/suites/python/test_temporal.py in CI requiring executable OZMA_CHROMIUM."
+    ],
+    "without_tests": [
+      "In matching file",
+      "Watch \"examples/delivery/office.json\" on push and pull_request."
+    ]
+  },
+  "outcomes": {
+    "parent": {
+      "sha256": "d2207fae8673dd4556c514258542bdc006b28aea04fdc9270d7c3b8f71d1dc90",
+      "passed": [],
+      "failed": [
+        "checks executable before new tests",
+        "pull_request watches conformance/suites/python/test_layout_preference.py",
+        "pull_request watches conformance/suites/python/test_linked_reading_denial.py",
+        "pull_request watches conformance/suites/python/test_writer_interrupted.py",
+        "pull_request watches examples/delivery/office.json",
+        "push watches conformance/suites/python/test_layout_preference.py",
+        "push watches conformance/suites/python/test_linked_reading_denial.py",
+        "push watches conformance/suites/python/test_writer_interrupted.py",
+        "push watches examples/delivery/office.json",
+        "runs conformance/suites/python/test_layout_preference.py in Chromium",
+        "runs conformance/suites/python/test_linked_reading_denial.py in Chromium",
+        "runs conformance/suites/python/test_writer_interrupted.py in Chromium"
+      ]
+    },
+    "first": {
+      "sha256": "b80a9d7092bc2e0c2fb1e97def70125184ef72db17fdfdf2d6893bc8e5374a47",
+      "passed": [
+        "pull_request watches conformance/suites/python/test_layout_preference.py",
+        "pull_request watches conformance/suites/python/test_linked_reading_denial.py",
+        "pull_request watches conformance/suites/python/test_writer_interrupted.py",
+        "push watches conformance/suites/python/test_layout_preference.py",
+        "push watches conformance/suites/python/test_linked_reading_denial.py",
+        "push watches conformance/suites/python/test_writer_interrupted.py",
+        "runs conformance/suites/python/test_layout_preference.py in Chromium",
+        "runs conformance/suites/python/test_linked_reading_denial.py in Chromium",
+        "runs conformance/suites/python/test_writer_interrupted.py in Chromium"
+      ],
+      "failed": [
+        "checks executable before new tests",
+        "pull_request watches examples/delivery/office.json",
+        "push watches examples/delivery/office.json"
+      ]
+    },
+    "explicit": {
+      "sha256": "e08da5a3d5b2d737b7d7e2c5688c55515d35d3ffab76f8679a3e7ebbf80b2f75",
+      "passed": [
+        "checks executable before new tests",
+        "pull_request watches conformance/suites/python/test_layout_preference.py",
+        "pull_request watches conformance/suites/python/test_linked_reading_denial.py",
+        "pull_request watches conformance/suites/python/test_writer_interrupted.py",
+        "pull_request watches examples/delivery/office.json",
+        "push watches conformance/suites/python/test_layout_preference.py",
+        "push watches conformance/suites/python/test_linked_reading_denial.py",
+        "push watches conformance/suites/python/test_writer_interrupted.py",
+        "push watches examples/delivery/office.json",
+        "runs conformance/suites/python/test_layout_preference.py in Chromium",
+        "runs conformance/suites/python/test_linked_reading_denial.py in Chromium",
+        "runs conformance/suites/python/test_writer_interrupted.py in Chromium"
+      ],
+      "failed": []
+    },
+    "without_guard": {
+      "sha256": "15e615dca3791a206714f25000e1708a8c83ae2d5c949f74c1539d68c59398c0",
+      "passed": [
+        "pull_request watches conformance/suites/python/test_layout_preference.py",
+        "pull_request watches conformance/suites/python/test_linked_reading_denial.py",
+        "pull_request watches conformance/suites/python/test_writer_interrupted.py",
+        "pull_request watches examples/delivery/office.json",
+        "push watches conformance/suites/python/test_layout_preference.py",
+        "push watches conformance/suites/python/test_linked_reading_denial.py",
+        "push watches conformance/suites/python/test_writer_interrupted.py",
+        "push watches examples/delivery/office.json",
+        "runs conformance/suites/python/test_layout_preference.py in Chromium",
+        "runs conformance/suites/python/test_linked_reading_denial.py in Chromium",
+        "runs conformance/suites/python/test_writer_interrupted.py in Chromium"
+      ],
+      "failed": [
+        "checks executable before new tests"
+      ]
+    },
+    "without_fixture": {
+      "sha256": "702501f01ae7bd7e00ffb435633d4ff6fa7e3cf1c43e6ade5af5711c851d23e1",
+      "passed": [
+        "checks executable before new tests",
+        "pull_request watches conformance/suites/python/test_layout_preference.py",
+        "pull_request watches conformance/suites/python/test_linked_reading_denial.py",
+        "pull_request watches conformance/suites/python/test_writer_interrupted.py",
+        "push watches conformance/suites/python/test_layout_preference.py",
+        "push watches conformance/suites/python/test_linked_reading_denial.py",
+        "push watches conformance/suites/python/test_writer_interrupted.py",
+        "runs conformance/suites/python/test_layout_preference.py in Chromium",
+        "runs conformance/suites/python/test_linked_reading_denial.py in Chromium",
+        "runs conformance/suites/python/test_writer_interrupted.py in Chromium"
+      ],
+      "failed": [
+        "pull_request watches examples/delivery/office.json",
+        "push watches examples/delivery/office.json"
+      ]
+    },
+    "without_tests": {
+      "sha256": "30a68f6a1053a4f16ee416a0af6e8b8dfe0b197714c41b1afb459f11086a154b",
+      "passed": [
+        "pull_request watches examples/delivery/office.json",
+        "push watches examples/delivery/office.json"
+      ],
+      "failed": [
+        "checks executable before new tests",
+        "pull_request watches conformance/suites/python/test_layout_preference.py",
+        "pull_request watches conformance/suites/python/test_linked_reading_denial.py",
+        "pull_request watches conformance/suites/python/test_writer_interrupted.py",
+        "push watches conformance/suites/python/test_layout_preference.py",
+        "push watches conformance/suites/python/test_linked_reading_denial.py",
+        "push watches conformance/suites/python/test_writer_interrupted.py",
+        "runs conformance/suites/python/test_layout_preference.py in Chromium",
+        "runs conformance/suites/python/test_linked_reading_denial.py in Chromium",
+        "runs conformance/suites/python/test_writer_interrupted.py in Chromium"
+      ]
+    },
+    "reference": {
+      "sha256": "764e73a6dabf42c5fe5170d40cfdf7826f6c64fc1baaf7ce6f5fb63947c4f2e5",
+      "passed": [
+        "checks executable before new tests",
+        "pull_request watches conformance/suites/python/test_layout_preference.py",
+        "pull_request watches conformance/suites/python/test_linked_reading_denial.py",
+        "pull_request watches conformance/suites/python/test_writer_interrupted.py",
+        "pull_request watches examples/delivery/office.json",
+        "push watches conformance/suites/python/test_layout_preference.py",
+        "push watches conformance/suites/python/test_linked_reading_denial.py",
+        "push watches conformance/suites/python/test_writer_interrupted.py",
+        "push watches examples/delivery/office.json",
+        "runs conformance/suites/python/test_layout_preference.py in Chromium",
+        "runs conformance/suites/python/test_linked_reading_denial.py in Chromium",
+        "runs conformance/suites/python/test_writer_interrupted.py in Chromium"
+      ],
+      "failed": []
+    }
+  },
+  "other_settings_preserved": true,
+  "local_run": {
+    "passed": [
+      "conformance.suites.python.test_layout_preference::test_layout_storage_failure",
+      "conformance.suites.python.test_linked_reading_denial::test_linked_reading_denial",
+      "conformance.suites.python.test_temporal.TemporalTests::test_changes_returns_only_differences",
+      "conformance.suites.python.test_temporal.TemporalTests::test_rejects_invalid_values_and_shape",
+      "conformance.suites.python.test_temporal.TemporalTests::test_sampling_clamps_and_reduced_motion_finishes",
+      "conformance.suites.python.test_temporal.TemporalTests::test_smoothstep_midpoint",
+      "conformance.suites.python.test_temporal.TemporalTests::test_validation_returns_detached_canonical_copy",
+      "conformance.suites.python.test_temporal::test_admitted_temporal_targets_and_revision",
+      "conformance.suites.python.test_writer_interrupted::test_writer_interrupted_recovery",
+      "conformance.suites.python.test_writer_interrupted::test_writer_replacement_preserves_drafts[invalid-run]",
+      "conformance.suites.python.test_writer_interrupted::test_writer_replacement_preserves_drafts[late-input]",
+      "conformance.suites.python.test_writer_interrupted::test_writer_replacement_preserves_drafts[peer-edit]",
+      "conformance.suites.python.test_writer_interrupted::test_writer_replacement_preserves_drafts[truncated]"
+    ],
+    "modules": [
+      "conformance/suites/python/test_temporal.py",
+      "conformance/suites/python/test_layout_preference.py",
+      "conformance/suites/python/test_linked_reading_denial.py",
+      "conformance/suites/python/test_writer_interrupted.py"
+    ],
+    "fixtures": {
+      "examples/delivery/office.json": "b4755d35dd1b21c34c8e791c8dfd537cd19324da2d182df27781b9a45db40af6",
+      "examples/delivery/project.json": "7e691e70d0978ae1722c31dc2a3f7754402c388c0a88fd2c1e0818a225b8386d"
+    }
+  }
+}

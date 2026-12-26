@@ -103,10 +103,11 @@ def eligible_shapes():
 
 def selected_shape():
     return {
-        "type": "Argmax",
+        "type": "ArgminUnique",
         "source": eligible_shapes(),
         "var_name": "candidate_shape",
-        "value": trigger_score("candidate_shape", "candidate_token"),
+        "value": {"type": "Neg",
+                  "arg": trigger_score("candidate_shape", "candidate_token")},
         "default": None,
     }
 
@@ -115,6 +116,14 @@ NUMBER_WORDS = (
     "zero", "one", "two", "three", "four", "five", "six", "seven",
     "eight", "nine", "ten", "eleven", "twelve",
 )
+
+# Counts implied by arithmetic words. These enter a scalar search only
+# when the request also binds a compatible operator inventory.
+IMPLIED_QUANTITIES = {
+    "successor": 1, "predecessor": 1,
+    "twice": 2, "double": 2, "doubles": 2, "half": 2,
+    "triple": 3, "triples": 3, "thrice": 3,
+}
 
 
 OPERATOR_SHAPES = (
@@ -141,6 +150,118 @@ OPERATOR_SHAPES = (
 )
 
 
+# An operation can have several names. Count the matching operations once
+# each, never the mentions. The order of the nodes is the search order.
+ARITHMETIC_LEXEMES = {
+    "Plus": ["ADD", "ADDS", "ADDED", "ADDING", "PLUS", "SUM", "SUCCESSOR"],
+    "Minus": ["SUBTRACT", "SUBTRACTS", "SUBTRACTED", "SUBTRACTING", "MINUS",
+              "DIFFERENCE", "PREDECESSOR"],
+    "Times": ["MULTIPLY", "MULTIPLIES", "MULTIPLIED", "PRODUCT", "TIMES",
+              "TWICE", "DOUBLE", "DOUBLES", "TRIPLE", "TRIPLES", "THRICE", "SQUARE",
+              "SQUARES", "SQUARED", "SQUARING", "CUBE", "CUBED"],
+    "Div": ["DIVIDE", "DIVIDES", "DIVIDED", "QUOTIENT", "HALF"],
+    "Abs": ["ABSOLUTE", "MAGNITUDE"],
+}
+
+
+def sequence_rules():
+    """Keep order-sensitive projections distinct from reductions on values."""
+    def has(words):
+        return exists(A("message", "ps_surface_tokens"), "cue", in_(V("cue"), L(words)))
+
+    # Lists may be operands in a more complex computation. Keep the general
+    # grammar in that case. Index requests use first-witness, zero-based order.
+    outside = ["SUM", "PRODUCT", "AVERAGE", "DIFFERENCE", "TOTAL", "SQUARE", "SQUARED",
+               "SECOND", "THIRD", "TWO", "THREE", "N", "EVEN", "ODD", "POSITIVE",
+               "NEGATIVE", "GREATER", "LESS", "ABOVE", "BELOW", "IF", "WHEN",
+               "SORT", "SORTED", "REVERSE", "REVERSED", "DISTINCT", "UNIQUE",
+               "OCCURRENCE", "MATCHING", "EXCEPT", "REMOVE", "ONE", "1", "ONE-BASED"]
+    largest = ["MAXIMUM", "MAX", "LARGEST", "GREATEST", "HIGHEST", "BIGGEST"]
+    smallest = ["MINIMUM", "MIN", "SMALLEST", "LEAST", "LOWEST"]
+    position = ["POSITION", "INDEX", "OFFSET"]
+    endpoint = ["ITEM", "ELEMENT", "NUMBER", "VALUE", "ENTRY"]
+    for op, first, second, exclude in (
+        ("First", ["FIRST"], endpoint, ["LAST"] + position + largest + smallest),
+        ("LastElem", ["LAST"], endpoint, ["FIRST"] + position + largest + smallest),
+        ("IndexOfMax", position, largest, ["LAST"] + smallest),
+        ("IndexOfMin", position, smallest, ["LAST"] + largest),
+    ):
+        yield {
+            "name": "ps_sequence_" + op.lower(),
+            "area": "program_synthesis",
+            "latency_class": "background",
+            "match": [["agent", "received", "message"]],
+            "where": and_(
+                eq(A("message", "ps_write_request"), L(1)),
+                eq(A("message", "ps_numeric_sequence_rows"), L(1)),
+                not_(eq(A("message", "ps_operator_shape_selected"), L(1))),
+                eq(A("message", "ps_enum_ops"), L(None)),
+                has(first), has(second), not_(has(outside + exclude)),
+            ),
+            "effects": [
+                ["set_attr", "message", "ps_enum_ops", term(L([op]))],
+                ["set_attr", "message", "ps_enum_operator_shape", "sequence_position"],
+                ["set_attr", "message", "ps_operator_shape_selected", 1],
+            ],
+        }
+
+
+def arithmetic_rule():
+    operations = filter_(
+        neighbours("agent", "has_synthesis_operator_lexeme"), "op",
+        exists(A("op", "trigger_tokens"), "cue",
+               in_(V("cue"), A("message", "ps_tokens"))),
+    )
+    # A scalar subexpression can occur inside a larger operation. Keep
+    # the ordinary typed grammar for branches, roots and rounding.
+    outside = ["IF", "WHEN", "UNLESS", "OTHERWISE", "ELSE", "ROOT", "ROOTS",
+               "ROUND", "ROUNDED", "FLOOR", "CEILING", "REMAINDER", "MODULO",
+               "MINIMUM", "MAXIMUM", "SMALLER", "LARGER", "LEAST", "MOST"]
+    return {
+        "name": "ps_compose_arithmetic_operators",
+        "area": "program_synthesis",
+        "latency_class": "background",
+        "comment": "Use a composite scalar request to constrain enumeration. "
+        "Whole-request shapes and explicitly supplied operators take precedence.",
+        "match": [["agent", "received", "message"]],
+        "where": and_(
+            eq(A("message", "ps_write_request"), L(1)),
+            eq(A("message", "ps_numeric_rows"), L(1)),
+            not_(eq(A("message", "ps_operator_shape_selected"), L(1))),
+            eq(A("message", "ps_enum_ops"), L(None)),
+            not_(exists(A("message", "ps_surface_tokens"), "word",
+                        in_(V("word"), L(outside)))),
+            gte(count(operations), L(2)),
+            eq(count(eligible_shapes()), L(0)),
+        ),
+        "effects": [
+            ["set_attr", "message", "ps_enum_ops", term({
+                "type": "MapList", "source": operations,
+                "var_name": "operator", "value": A("operator", "name"),
+            })],
+            ["set_attr", "message", "ps_enum_operator_shape", "scalar_arithmetic"],
+            # No gratuitous constants for a composition of named operations.
+            # The enumerator still contributes integral example outputs.
+            ["set_attr", "message", "ps_enum_base_constants", term(L([]))],
+            # A minus, division or positional qualifier supplies evidence
+            # against freely swapping arguments, even when no pair of rows
+            # directly contradicts the permutation. Do not manufacture labels.
+            ["set_attr", "message", "ps_orbit_policy", term({
+                "type": "IfThenElse",
+                "cond": {"type": "Or", "items": [
+                    exists(operations, "bound_op",
+                           eq(A("bound_op", "ordered"), L(1))),
+                    exists(A("message", "ps_surface_tokens"), "ordinal",
+                           in_(V("ordinal"), L(["FIRST", "SECOND", "THIRD", "FOURTH"]))),
+                ]},
+                "then": L("preserve_argument_order"),
+                "other": L("probe"),
+            })],
+            ["set_attr", "message", "ps_operator_shape_selected", 1],
+        ],
+    }
+
+
 def manifest():
     nodes = []
     edges = []
@@ -158,19 +279,36 @@ def manifest():
             "attrs": {},
         })
         local_id += 1
-    for value, word in enumerate(NUMBER_WORDS):
+    quantities = [(word, value) for value, word in enumerate(NUMBER_WORDS)]
+    for word, value in quantities + list(IMPLIED_QUANTITIES.items()):
         nodes.append({
             "local_id": local_id,
             "type": "SynthesisQuantityLexeme",
             "attrs": {
                 "token": word.upper(),
                 "value": value,
-                "source": "held_number_lexicon",
+                "source": ("held_number_lexicon" if word in NUMBER_WORDS
+                           else "arithmetic_quantity"),
             },
         })
         edges.append({
             "src": {"role": "agent_root"},
             "type": "has_synthesis_quantity_lexeme",
+            "tgt": {"local": local_id},
+            "attrs": {},
+        })
+        local_id += 1
+
+    for name, words in ARITHMETIC_LEXEMES.items():
+        nodes.append({
+            "local_id": local_id,
+            "type": "SynthesisOperatorLexeme",
+            "attrs": {"name": name, "trigger_tokens": words,
+                      "ordered": int(name in {"Minus", "Div"})},
+        })
+        edges.append({
+            "src": {"role": "agent_root"},
+            "type": "has_synthesis_operator_lexeme",
             "tgt": {"local": local_id},
             "attrs": {},
         })
@@ -228,7 +366,7 @@ def manifest():
 
     return {
         "id": "program_synthesis_grounding",
-        "version": "1.0.0",
+        "version": "1.2.0",
         "depends_on": ["program_synthesis"],
         "capability_keys": [
             "synthesis_quantity_grounding",
@@ -253,6 +391,12 @@ def manifest():
             },
             {
                 "src": {"type": "Agent", "var": "s"},
+                "edge_type": "has_synthesis_operator_lexeme",
+                "tgt": {"type": "SynthesisOperatorLexeme", "var": "t"},
+                "provenance": "seed:program_synthesis_grounding:operator-lexeme",
+            },
+            {
+                "src": {"type": "Agent", "var": "s"},
                 "edge_type": "has_synthesis_quantity_lexeme",
                 "tgt": {"type": "SynthesisQuantityLexeme", "var": "t"},
                 "provenance": "seed:program_synthesis_grounding:quantity-lexeme",
@@ -270,7 +414,7 @@ def manifest():
                 "provenance": "seed:program_synthesis_grounding:explicit-quantity",
             },
         ],
-        "rules": [quantity_rule, shape_rule],
+        "rules": [quantity_rule, shape_rule, arithmetic_rule(), *sequence_rules()],
         "reflexes": [],
     }
 

@@ -1,0 +1,350 @@
+//! Each operation must have one source, unambiguous bindings and a stable
+//! postcondition on the final revision. A partial plan has no release edge.
+use crate::source::Result;
+use substrate_rs::{
+    graph::{Attrs, NodeID, TypedGraph},
+    persist::graph_to_value,
+    sym::Interner,
+    value::Value,
+};
+use tree_sitter::Node;
+
+pub(crate) struct Evidence {
+    graph: TypedGraph,
+    symbols: Interner,
+    request: NodeID,
+    step: NodeID,
+}
+
+impl Evidence {
+    pub fn new(instructions: &str) -> Self {
+        Self::root("CodeChangeRequest", &[("instructions", instructions)])
+    }
+
+    pub fn root(kind: &str, attributes: &[(&str, &str)]) -> Self {
+        let mut graph = TypedGraph::new();
+        let mut symbols = Interner::new();
+        let mut attrs = Attrs::new();
+        for (key, value) in attributes {
+            attrs.insert(symbols.intern(key), Value::Str(symbols.intern(value)));
+        }
+        let request = graph.insert_node(symbols.intern(kind), attrs);
+        Self {
+            graph,
+            symbols,
+            request,
+            step: request,
+        }
+    }
+
+    pub fn record(&mut self, relation: &str, kind: &str, attrs: &[(&str, &str)]) -> Result<()> {
+        let node = self.node(kind, attrs);
+        self.link(self.request, relation, node)
+    }
+
+    pub fn observe(&mut self, kind: &str, attrs: &[(&str, &str)]) -> Result<()> {
+        let node = self.node(kind, attrs);
+        self.link(self.step, "observed", node)
+    }
+
+    /// Only called with terms constructed by the planner. An instruction
+    /// can supply examples, never an arbitrary executable graph term.
+    pub fn evaluate(&mut self, term: &serde_json::Value) -> Result<Value> {
+        use substrate_rs::term::{evaluate, Env, EvalCtx, TermArena};
+        let mut arena = TermArena::new();
+        let id = substrate_rs::jsonio::term_from_json(term, &mut arena, &mut self.symbols)
+            .map_err(|_| "invalid synthesis term")?;
+        let mut ctx = EvalCtx::new(&self.graph, &self.symbols);
+        Ok(evaluate(&arena, id, &mut Env::new(), &mut ctx))
+    }
+
+    pub fn has(&mut self, relation: &str) -> bool {
+        !self.related(self.request, relation).is_empty()
+    }
+
+    fn node(&mut self, kind: &str, attrs: &[(&str, &str)]) -> NodeID {
+        let mut values = Attrs::new();
+        for (key, value) in attrs {
+            values.insert(
+                self.symbols.intern(key),
+                Value::Str(self.symbols.intern(value)),
+            );
+        }
+        self.graph.insert_node(self.symbols.intern(kind), values)
+    }
+    fn link(&mut self, a: NodeID, relation: &str, b: NodeID) -> Result<()> {
+        self.graph
+            .insert_edge(a, self.symbols.intern(relation), b, Attrs::new())
+            .map(|_| ())
+            .map_err(|_| format!("invalid {relation} edge"))
+    }
+    fn related(&mut self, n: NodeID, rel: &str) -> Vec<NodeID> {
+        self.graph.neighbours(n, Some(self.symbols.intern(rel)))
+    }
+    pub fn source(&mut self, path: &str, digest: &str) -> Result<NodeID> {
+        let id = self.node("CodeSource", &[("path", path), ("sha256", digest)]);
+        self.link(self.request, "has_source", id)?;
+        Ok(id)
+    }
+
+    pub fn supplied_paths(&mut self, tests_only: bool) -> Result<Vec<String>> {
+        let key = self.symbols.intern("path");
+        let mut tests = Vec::new();
+        for file in self.related(self.request, "has_source") {
+            let Some(Value::Str(value)) = self.graph.node(file).attrs.get(&key) else {
+                return Err("missing source path".into());
+            };
+            let path = self.symbols.resolve(*value);
+            if tests_only && (path.ends_with(".yml") || path.ends_with(".yaml")) {
+                continue;
+            }
+            tests.push(path.to_owned());
+            self.link(
+                self.step,
+                if tests_only {
+                    "includes_test"
+                } else {
+                    "watches_input"
+                },
+                file,
+            )?;
+        }
+        if tests.is_empty() {
+            return Err("supply at least one Python test file".into());
+        }
+        tests.sort();
+        Ok(tests)
+    }
+    /// Search only within the supplied snapshots. Ambiguity is determined
+    /// before testing whether a particular edit happens to be easy to make.
+    pub fn locate(
+        &mut self,
+        line: &str,
+        candidates: &[(&str, NodeID)],
+        verifying: bool,
+    ) -> Result<(NodeID, NodeID)> {
+        let selector = self.node(
+            "CodeSourceSelection",
+            &[
+                ("instruction", line),
+                ("phase", if verifying { "recheck" } else { "initial" }),
+            ],
+        );
+        self.link(self.request, "searches", selector)?;
+        for &(_, id) in candidates {
+            self.link(selector, "candidate_source", id)?;
+        }
+        let matches = self.related(selector, "candidate_source");
+        let [chosen] = matches[..] else {
+            return Err(if matches.is_empty() {
+                format!("no source declares the requested context for {line:?}. Specify In <path>")
+            } else {
+                let paths = candidates.iter().map(|&(path, _)| path).collect::<Vec<_>>();
+                format!(
+                    "ambiguous source for {line:?}: {}. Specify In <path>",
+                    paths.join(", ")
+                )
+            });
+        };
+        self.link(selector, "selects", chosen)?;
+        Ok((chosen, selector))
+    }
+    pub fn bind_selection(&mut self, step: NodeID, selector: NodeID) -> Result<()> {
+        if self.related(step, "targets") != self.related(selector, "selects") {
+            return Err("the source of an instruction changed after editing".into());
+        }
+        self.link(step, "located_by", selector)
+    }
+    pub fn teach(&mut self, name: &str, instruction: &str) -> Result<()> {
+        let lesson = self.node(
+            "CodeDemonstration",
+            &[("name", name), ("example", instruction)],
+        );
+        self.link(self.request, "demonstrates", lesson)
+    }
+    pub fn example(&mut self, name: &str) -> Result<String> {
+        let key = self.symbols.intern("name");
+        let lookup = Value::Str(self.symbols.intern(name));
+        let demonstrations = self
+            .related(self.request, "demonstrates")
+            .into_iter()
+            .filter(|id| self.graph.node(*id).attrs.get(&key) == Some(&lookup))
+            .collect::<Vec<_>>();
+        let [lesson] = demonstrations[..] else {
+            return Err(format!("expected one example for {name}"));
+        };
+        self.link(lesson, "applies_to", self.step)?;
+        let example = self.symbols.intern("example");
+        let Some(Value::Str(text)) = self.graph.node(lesson).attrs.get(&example) else {
+            return Err("missing example".into());
+        };
+        Ok(self.symbols.resolve(*text).to_owned())
+    }
+    pub fn obligation(&mut self, source: NodeID, instruction: &str) -> Result<NodeID> {
+        let step = self.node("CodeObligation", &[("instruction", instruction)]);
+        self.link(self.request, "requires", step)?;
+        self.link(step, "targets", source)?;
+        self.link(self.step, "next_obligation", step)?;
+        self.step = step;
+        Ok(step)
+    }
+
+    /// Read both the order of composition and the file bindings from the
+    /// graph. Rechecking follows the same chain on the final snapshots.
+    pub fn program(&mut self) -> Result<Vec<(NodeID, NodeID, String)>> {
+        let instruction = self.symbols.intern("instruction");
+        let mut current = self.request;
+        let mut rows = vec![];
+        let mut pending = self.related(self.request, "requires");
+        if pending.is_empty() {
+            return Err("no change requested".into());
+        }
+        while !pending.is_empty() {
+            let [step] = self.related(current, "next_obligation")[..] else {
+                return Err("need a unique next obligation".into());
+            };
+            let i = pending
+                .iter()
+                .position(|n| *n == step)
+                .ok_or("invalid obligation sequence")?;
+            pending.swap_remove(i);
+            let [file] = self.related(step, "targets")[..] else {
+                return Err("an obligation needs exactly one source".into());
+            };
+            let Some(Value::Str(text)) = self.graph.node(step).attrs.get(&instruction) else {
+                return Err("missing instruction".into());
+            };
+            rows.push((step, file, self.symbols.resolve(*text).to_owned()));
+            current = step;
+        }
+        Ok(rows)
+    }
+    pub fn focus(&mut self, step: NodeID, revision: &str, verifying: bool) -> Result<()> {
+        let binding = self.node("SourceRevision", &[("sha256", revision)]);
+        self.link(step, if verifying { "rechecks" } else { "reads" }, binding)?;
+        self.step = binding;
+        Ok(())
+    }
+
+    /// A match on the text of an identifier alone never breaks ties. Keep
+    /// both conflicting locations on the graph for a clarification request.
+    pub fn one<'a>(
+        &mut self,
+        role: &str,
+        candidates: impl IntoIterator<Item = Node<'a>>,
+    ) -> Result<Node<'a>> {
+        self.exact(role, candidates, 1).map(|nodes| nodes[0])
+    }
+    pub fn exact<'a>(
+        &mut self,
+        role: &str,
+        candidates: impl IntoIterator<Item = Node<'a>>,
+        count: usize,
+    ) -> Result<Vec<Node<'a>>> {
+        let selector = self.node("SyntaxSelection", &[("role", role)]);
+        self.link(self.step, "needs", selector)?;
+        let mut bindings = Vec::new();
+        for candidate in candidates.into_iter().take(count + 1) {
+            let point = candidate.start_position();
+            let at = self.node(
+                "CodeAnchor",
+                &[
+                    ("kind", candidate.kind()),
+                    ("line", &(point.row + 1).to_string()),
+                    ("column", &(point.column + 1).to_string()),
+                ],
+            );
+            self.link(selector, "matches", at)?;
+            bindings.push((at, candidate));
+        }
+        let matches = self.related(selector, "matches");
+        if matches.is_empty() {
+            return Err(format!("no matching {role}"));
+        }
+        if count == 1 && matches.len() > 1 {
+            return Err(format!(
+                "ambiguous {role} at lines {} and {}",
+                bindings[0].1.start_position().row + 1,
+                bindings[1].1.start_position().row + 1
+            ));
+        }
+        if matches.len() != count {
+            return Err(format!("expected {count} matches for {role}"));
+        }
+        for id in matches {
+            self.link(selector, "binds", id)?;
+        }
+        Ok(bindings.into_iter().map(|(_, v)| v).collect())
+    }
+
+    pub fn satisfy(&mut self, step: NodeID) -> Result<()> {
+        self.link(step, "satisfied_by", self.step)
+    }
+    pub fn edited(&mut self, source: NodeID) -> Result<()> {
+        self.link(self.step, "edits", source)
+    }
+    pub fn clarify(&mut self, reason: &str) -> Result<()> {
+        let node = self.node("CodeClarification", &[("reason", reason)]);
+        self.link(self.request, "needs_clarification", node)
+    }
+    pub fn release(&mut self, patch: &str, files: &[crate::Revision]) -> Result<()> {
+        let mut demonstrated = vec![];
+        for lesson in self.related(self.request, "demonstrates") {
+            let uses = self.related(lesson, "applies_to");
+            if uses.is_empty() {
+                return Err("unused demonstration".into());
+            }
+            // Checking an already-satisfied example is not evidence that the
+            // learner could produce it. Keep only examples that made an edit.
+            if uses
+                .into_iter()
+                .any(|n| !self.related(n, "edits").is_empty())
+            {
+                demonstrated.push(lesson);
+            }
+        }
+        let obligations = self.related(self.request, "requires");
+        if obligations.is_empty() {
+            return Err("no change requested".into());
+        }
+        let mut revisions = vec![];
+        for step in obligations {
+            let completed = self.related(step, "satisfied_by");
+            if completed.len() != 1 || completed != self.related(step, "rechecks") {
+                return Err("unverified obligation".into());
+            }
+            revisions.push(completed[0]);
+        }
+        let proposal = self.node(
+            "CodeProposal",
+            &[
+                ("patch_sha256", &crate::sha(patch)),
+                ("structural_checks", "satisfied"),
+                ("behavioral_checks", "unmeasured"),
+            ],
+        );
+        for revision in revisions {
+            self.link(proposal, "rechecked_against", revision)?;
+        }
+        for file in files {
+            let binding = self.node(
+                "CodeRevision",
+                &[
+                    ("path", &file.path),
+                    ("before", &file.before),
+                    ("after", &file.after),
+                ],
+            );
+            self.link(proposal, "covers_revision", binding)?;
+        }
+        if !patch.is_empty() {
+            for lesson in demonstrated {
+                self.link(lesson, "demonstrated_in", proposal)?;
+            }
+        }
+        self.link(self.request, "proposes", proposal)
+    }
+    pub fn export(&self) -> serde_json::Value {
+        graph_to_value(&self.graph, &self.symbols)
+    }
+}

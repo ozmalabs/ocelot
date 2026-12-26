@@ -99,6 +99,45 @@ def run(s, ag, text, examples=(), **kw):
     return psy.read_goal(s, goals[0])
 
 
+def test_observation_json_preserves_tuple_keys_and_nested_container_types():
+    s, ag = boot()
+    table = {("west", 1): [2, 3], ("east", 2): (4, 5)}
+    message = psy.ingest_spec(s, ag, "Write a function echo that returns table.",
+                              [({"table": table}, table)])
+    ir = {"type": "ProgSeq", "stmts": [
+        {"type": "ProgDefFnParam", "name": "table", "default": None},
+        {"type": "ProgReturn", "value": {"type": "Var", "name": "table"}},
+    ]}
+    goal = s.add_node("Goal", {"ps_ir": json.dumps(ir), "ps_attempts": 1})
+    s.add_edge_unchecked(goal, "about_message", message)
+    assert psy.eval_and_record(s, ag, goal)
+    row, = s.neighbours(message, "has_example")
+    attrs = s.node(row)["attrs"]
+    assert attrs["eval_ok"] == 1
+    assert attrs["got"] == table
+    assert srs.decode(json.loads(attrs["got_json"])) == table
+    assert srs.decode(json.loads(json.dumps(psy._plain(table)))) == table
+
+
+def test_structural_input_keys_handle_heterogeneous_maps_and_nested_sets():
+    left = {("outer", 1): [{"a", "b"}], "flag": False}
+    right = {"flag": False, ("outer", 1): [{"b", "a"}]}
+    assert len({psy._st_hashable(left), psy._st_hashable(right)}) == 1
+    assert psy._st_hashable(left) != psy._st_hashable({**right, "flag": 0})
+
+
+def test_descent_can_report_an_unresolved_map_with_tuple_keys():
+    s, ag = boot()
+    observations = [({"items": [[1, 2]]}, {(1, 2): 1}),
+                    ({"items": [[3, 4], [3, 4]]}, {(3, 4): 2})]
+    result = run(s, ag, "Write a function tally that returns the count of lists "
+                 "within a list as a dictionary.", observations)
+    assert result["status"] in ("gapped", "accepted")
+    holes = [s.node(h)["attrs"] for h in s.nodes("Hole")]
+    derived = [row for h in holes for row in json.loads(h.get("derived_rows_json", "[]"))]
+    assert any(srs.decode(row["expected"]) == {(1, 2): 1} for row in derived)
+
+
 def eval_accepted(s, r, env):
     """Held-out check: ProgEval over the accepted Program's REFLECTED
     subgraph (the graph-resident artifact is what executes)."""
@@ -314,10 +353,23 @@ def test_boarded_bigrams_match_the_artifact_head_aggregation():
         assert at["prev_total"] == prev_tot[k[0]]
         assert abs(at["trans_logp"]
                    - math.log((c + 1) / (prev_tot[k[0]] + len(vocab)))) < 1e-12
-    # the registered sanity ordering: assign→foreach beats assign→return,
-    # and return→</s> is near-certain.
+    # The order is a property of the observed corpus. The December scan
+    # has more direct returns. The full assignment/loop/return decode is
+    # still required independently by the two lattice tests above.
     lg = {k: boarded[k]["trans_logp"] for k in boarded}
-    assert lg[("ProgAssignVar", "ProgForEach")] > lg[("ProgAssignVar", "ProgReturn")]
+    loop = ("ProgAssignVar", "ProgForEach")
+    immediate = ("ProgAssignVar", "ProgReturn")
+    if art["scan_scope"]["ids_scanned"] == 4099:
+        # PROGRAM_SYNTHESIS_P3.md §4, original July corpus.
+        assert (counts[loop], counts[immediate]) == (986, 390)
+        assert lg[loop] > lg[immediate]
+    else:
+        assert art["scan_scope"]["ids_scanned"] == 4580
+        assert art["corpus_ids_sha256"] == (
+            "2a91502642beef02125546b9e36115bca09c5ed2fd8d93c64a7e43c24235e223"
+        )
+        assert (counts[loop], counts[immediate]) == (596, 710)
+        assert lg[loop] < lg[immediate]
     assert lg[("ProgReturn", "</s>")] > -0.01
 
 

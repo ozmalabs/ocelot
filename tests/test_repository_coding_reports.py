@@ -1,0 +1,188 @@
+"""Recompute the claims in the dated reports without any sibling checkout."""
+from collections import Counter
+import json
+from pathlib import Path
+
+from evaluation.repository_coding import synthesis
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def report(name):
+    path = ROOT / "evaluation" / "reports" / f"ocelot_coding_{name}_20261226.json"
+    return json.loads(path.read_bytes())
+
+
+def check_transition(parent, amended, comparison):
+    fixed, preserved = set(parent["failed"]), set(parent["passed"])
+    assert fixed and fixed.isdisjoint(preserved)
+    assert sorted(fixed | preserved) == sorted(amended["passed"])
+    assert not amended["failed"]
+    assert comparison["status"] == "improved"
+    assert sorted(fixed) == sorted(comparison["fixed"])
+    assert comparison["preserved"] == len(preserved)
+    assert not comparison["regressed"] and not comparison["still_failing"]
+    return len(fixed), len(preserved)
+
+
+def test_single_file_replays_distinguish_changes_and_preservation():
+    rows = report("ability")["cases"]
+    assert len({row["repo"] for row in rows}) == 5
+    assert len({row["commit"] for row in rows}) == 10
+    assert sum(row["production_match"] for row in rows) == 6
+    outcomes = Counter()
+    counts = []
+    for row in rows:
+        assert row["idempotent"]
+        assert row["file_match"] == (row["output_sha256"] == row["target_sha256"])
+        assert row["original_sha256"] != row["output_sha256"]
+        assert row["comparison"]["patch_sha256"] == row["patch_sha256"]
+        counts.append(check_transition(row["control"], row["edited"], row["comparison"]))
+        assert [w["omitted_instruction"] for w in row["withdrawals"]] == list(
+            range(1, len(row["instructions"]) + 1))
+        for control in row["withdrawals"]:
+            outcomes[control["status"]] += 1
+            if control["status"] == "distinguished":
+                assert control["failed"] and set(control["failed"]) <= set(row["edited"]["passed"])
+                assert len(control["failed"]) + control["passed_count"] == len(row["edited"]["passed"])
+            else:
+                assert control["reason"] and "failed" not in control
+    assert tuple(map(sum, zip(*counts))) == (24, 59)
+    assert outcomes == {"distinguished": 15, "unmeasured": 1}
+
+
+def test_three_file_proposal_predates_stronger_instruction():
+    row = report("office")
+    assert row["first"]["sources"] == row["first_proposal"]
+    parent, first = row["parent_control"], row["first"]
+    assert len(row["withdrawals"]) == 3
+    for trial in (first, row["explicit"]):
+        assert parent["suite_sha256"] == trial["suite_sha256"]
+        assert check_transition(parent, trial, trial["comparison"]) == (3, 2)
+    failures = []
+    for path, trial in row["withdrawals"].items():
+        assert trial["sources"] == {**first["sources"], path: parent["sources"][path]}
+        assert trial["suite_sha256"] == first["suite_sha256"]
+        assert sorted(trial["failed"] + trial["passed"]) == sorted(first["passed"])
+        failures.extend(trial["failed"])
+    assert sorted(failures) == sorted(parent["failed"])
+
+
+def test_synthesis_compares_identical_inputs_and_separates_test_split():
+    paired = report("synthesis")
+    before, after = paired["before"], paired["after"]
+    assert synthesis.compare(before, after) == paired
+    for name in before["fixtures"]:
+        synthesis.fixture(ROOT, name)
+        assert before["fixtures"][name] == synthesis.FIXTURES[name][1]
+    splits = after["mbpp_splits"]
+    assert sorted(t for ids in splits.values() for t in ids) == sorted(after["mbpp"])
+    assert len(after["training_exemplars"]) == 90
+    assert set(after["training_exemplars"]) <= set(splits["train"])
+    for key, prior, current, total in (("program", 83, 91, 125), ("python", 46, 91, 125),
+                                        ("mbpp_test", 87, 89, 257)):
+        summary = paired["summary"][key]
+        assert summary["preserved"] == summary["before"]["passed"] == prior
+        assert summary["after"]["passed"] == current
+        assert sum(summary["after"].values()) == total
+        assert not summary["lost"]
+    assert all((after["python"][key] == "passed") == (status == "passed")
+               for key, status in after["program"].items())
+
+
+def test_localization_compares_the_same_frozen_changes_without_target_paths():
+    from evaluation.repository_coding import locate
+
+    comparison = report("localization")
+    rows = comparison["cases"]
+    assert locate.summary(rows) == comparison["summary"] == {
+        "subject_with_files": {"needs_clarification": 11},
+        "named": {"reproduced": 11},
+        "lexical": {"reproduced": 7, "tie_or_no_overlap": 3, "needs_clarification": 1},
+        "declarations": {"reproduced": 10, "needs_clarification": 1},
+    }
+    previous = {row["commit"]: {row["path"]: row["output_sha256"]} for row in report("ability")["cases"]}
+    office = report("office")
+    previous[office["commit"]] = office["first_proposal"]
+    assert sorted(previous) == sorted(row["commit"] for row in rows)
+    for row in rows:
+        assert 8 <= len(row["pool"]) <= 16
+        assert row["expected"] == previous[row["commit"]]
+        assert set(row["expected"]) < row["pool"].keys()
+        for method in ("subject_with_files", "named", "lexical", "declarations"):
+            sample = row[method]
+            assert sample["reproduced"] == (sample.get("changed") == row["expected"])
+            if sample["reproduced"]:
+                assert sample["targets"] == row["named"]["targets"]
+        if not row["declarations"]["reproduced"]:
+            assert row["case"] == "sdk-workflow"
+            assert "ambiguous source" in row["declarations"]["reason"]
+
+
+def test_posthoc_order_checks_are_labeled_separately_from_the_125():
+    paired = report("synthesis")
+    for key, expected in [("la_13_first_item", 5), ("la_25_index_of_max", 0)]:
+        old, new = (paired[phase]["synthetic_diagnostics"][key] for phase in ("before", "after"))
+        assert old["probe"] == new["probe"]
+        assert not old["probe_result"]["ok"]
+        assert new["probe_result"]["ok"] and new["probe_result"]["got"] == expected
+        assert paired["before"]["program"][key] == paired["after"]["program"][key] == "passed"
+
+
+def test_followup_has_contiguous_windows_and_separate_partial_probes():
+    followup = report("followup")
+    rows = followup["subjects"]
+    assert len({r["commit"] for r in rows}) == len(rows) == 25
+    assert Counter(r["status"] for r in rows) == followup["summary"] == {
+        "needs_clarification": 18, "no_supported_modified_source": 7,
+    }
+    for repo, (start, end) in followup["windows"].items():
+        head = start
+        for row in rows:
+            if row["repo"] == repo:
+                assert row["parent"] == head
+                head = row["commit"]
+                assert bool(row["inputs"]) == (row["status"] == "needs_clarification")
+                assert not row["patch_sha256"]
+        assert head == end
+    assert len(followup["partial_probes"]) == 2
+    for probe in followup["partial_probes"]:
+        row, = (r for r in rows if r["commit"] == probe["commit"])
+        assert probe["path"] in row["inputs"]
+        assert probe["preserved_other_settings"] and probe["idempotent"]
+        assert probe["output_sha256"] != row["inputs"][probe["path"]]
+        assert len(probe["introduced"]) == 2 * len(probe["instructions"])
+
+
+def test_later_ci_case_separates_first_proposal_and_explicit_acceptance():
+    row = report("ci")
+    cases = row["outcomes"]
+    assert row["first_revision"] == "a1e22736"
+    assert row["case"]["proposal_sha256"] == cases["first"]["sha256"]
+    contract = set(cases["parent"]["failed"])
+    assert len(contract) == 12 and not cases["parent"]["passed"]
+    assert len(cases["first"]["passed"]) == 9
+    assert set(cases["first"]["failed"]) == set(cases["without_guard"]["failed"]
+                                                + cases["without_fixture"]["failed"])
+    for sample in cases.values():
+        assert sorted(sample["passed"] + sample["failed"]) == sorted(contract)
+    assert not cases["explicit"]["failed"] and not cases["reference"]["failed"]
+    assert cases["explicit"]["sha256"] != cases["reference"]["sha256"]
+    assert set(cases["without_tests"]["passed"]) == set(cases["without_fixture"]["failed"])
+    assert row["other_settings_preserved"]
+    assert row["local_run"]["modules"] == [row["case"]["peer"], *row["case"]["tests"]]
+    assert len(row["local_run"]["passed"]) == 13
+
+
+def test_android_frozen_triggers_and_later_requirement_are_independent():
+    row = report("android")
+    trials = row["outcomes"]
+    original, frozen = trials["parent"], trials["frozen_triggers"]
+    assert len(original["passed"]) == 3 and len(original["failed"]) == 6
+    assert len(frozen["passed"]) == 7
+    assert frozen["failed"] == trials["without_marker"]["failed"]
+    assert sorted(frozen["failed"] + trials["without_triggers"]["failed"]) == original["failed"]
+    assert not trials["explicit"]["failed"]
+    assert trials["explicit"]["passed"] == trials["reference"]["passed"]
+    probe, = (p for p in report("followup")["partial_probes"] if p["commit"] == row["commit"])
+    assert probe["output_sha256"] == frozen["sources"][probe["path"]]

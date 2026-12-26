@@ -293,6 +293,7 @@ fn variant_name(node: &TermNode) -> &'static str {
         TermNode::Shl { .. } => "Shl",
         TermNode::Lshr { .. } => "Lshr",
         TermNode::Ashr { .. } => "Ashr",
+        TermNode::FloorDiv { .. } => "FloorDiv",
         TermNode::IDiv { .. } => "IDiv",
         TermNode::IRem { .. } => "IRem",
         TermNode::Sqrt { .. } => "Sqrt",
@@ -527,6 +528,7 @@ fn write_fields(node: &TermNode, arena: &TermArena, interner: &Interner, m: &mut
         | TermNode::Shl { a, b }
         | TermNode::Lshr { a, b }
         | TermNode::Ashr { a, b }
+        | TermNode::FloorDiv { a, b }
         | TermNode::IDiv { a, b }
         | TermNode::IRem { a, b } => {
             m.insert("a".into(), child(*a, arena, interner));
@@ -2534,6 +2536,10 @@ fn read_term(
             b: child_of("b", obj, arena, interner, variant)?,
         },
         "Ashr" => TermNode::Ashr {
+            a: child_of("a", obj, arena, interner, variant)?,
+            b: child_of("b", obj, arena, interner, variant)?,
+        },
+        "FloorDiv" => TermNode::FloorDiv {
             a: child_of("a", obj, arena, interner, variant)?,
             b: child_of("b", obj, arena, interner, variant)?,
         },

@@ -48,6 +48,7 @@ for _p in (ROOT, os.path.join(ROOT, "runners", "dsl", "python"),
 import substrate_rs as srs  # noqa: E402
 
 from domains import prog_synthesis as psy  # noqa: E402
+from scripts.prog_synthesis_battery import postfix_controls  # noqa: E402
 
 
 def _term_live(term, env) -> bool:
@@ -73,13 +74,10 @@ if not _term_live({"type": "ShapeDecode", "goal": {"type": "Var", "name": "g"},
 
 _TASKS_PATH = os.path.join(ROOT, "tests", "fixtures",
                            "prog_synthesis_battery", "tasks.json")
-_ARTIFACT_PATH = os.path.join(ROOT, "results", "prog_synthesis_battery.json")
 
 with open(_TASKS_PATH) as _f:
     _TASKS = {t["id"]: t for t in json.load(_f)["tasks"]}
-with open(_ARTIFACT_PATH) as _f:
-    _ART = json.load(_f)
-_FROZEN = {r["task_id"]: r for r in _ART["arms"]["main_postfix"]["rows"]}
+_FROZEN = postfix_controls()
 
 
 def boot():
@@ -252,31 +250,16 @@ def test_depth_budget_blocks_descent_honestly():
 # ---------------------------------------------------------------------------
 # 5) sub-goal failure → honest fall-through; no sub-goal SelfConcern
 # ---------------------------------------------------------------------------
-def test_failed_descent_falls_to_enumerate_then_gap():
-    """2026-08-01 arc4 S4 reconciliation — RE-PINNED off the frozen
-    `la_06_product_all` fixture (3 example rows) to an equivalent synthetic
-    spec with more rows, same request shape. Why: S4 widened the whole-goal
-    enumerator with list-reduction ops (`SumList`/`MaxList`/`MinList`, see
-    PROGRAM_SYNTHESIS_ARC4_S4_NOTES.md §2), and on the ORIGINAL 3-row
-    `la_06_product_all` fixture this incidentally lets whole-goal enumerate
-    find `Last(items) * Min(2, Count(items))` — a candidate that fits those
-    3 rows by COINCIDENCE (verified: it disagrees with `la_06`'s own
-    held-out rows) but is not the correct "product of a list" function.
-    Product-of-a-list needs a multiply-reduce primitive S4 did NOT add (only
-    Sum/Max/Min reductions landed — S4 Notes' own honest-residuals §4.1 names
-    exactly this open sub-case of class A: "task 98's product-then-divide").
-    Rather than assert on that coincidental fit (which would silently start
-    pinning a wrong accept as this gate's expected behaviour), the row set
-    below is widened (varied lengths/signs) so NO accidental fit remains
-    reachable and the true mechanism under test — "a bad decomposition
-    (`product_of_two`, an a/b template that matches the trigger word
-    'product' but not the list-shaped request) dies at the cheapest level;
-    the ladder honestly falls through descend -> enumerate -> gap" — is
-    exercised exactly as PROGRAM_SYNTHESIS_P7A.md's original la_06 gate
-    intended. Verified live: descent still tries `product_of_two` and its
-    hole still fails on contradictory derived rows (v1=1 maps to every
-    different expected output) — the SAME bad-decomposition mechanism,
-    unaffected by S4; only the top-level fixture needed widening."""
+@pytest.mark.parametrize("bound", [False, True], ids=["unbound", "contradictory"])
+def test_failed_descent_falls_to_enumerate_then_gap(bound):
+    """Two different failures must still reach the list-product enumerator.
+
+    With the original two-argument template, scalar evaluation of absent
+    parameters produced the value 1 for every list. Reject it before search.
+    To also retain the original failed-subproblem check, give a second copy
+    of the fixture a real but insufficient feature. Lists of equal length
+    with different products then require contradictory answers.
+    """
     REQUEST = ("Write a function product_all that returns the product of a "
               "list of numbers.")
     ROWS = [({"items": [1, 2, 3]}, 6), ({"items": [2, 5]}, 10),
@@ -284,41 +267,33 @@ def test_failed_descent_falls_to_enumerate_then_gap():
             ({"items": [3, 3]}, 9), ({"items": [2, 2, 2]}, 8),
             ({"items": [5, -1]}, -5)]
     s, ag = boot()
+    if bound:
+        for node in s.nodes("ShapeSignature"):
+            attrs = s.node(node)["attrs"]
+            if attrs.get("name") == "product_of_two":
+                template = json.loads(attrs["ground_template"])
+                template["args"] = ["items"]
+                template["term"] = {"type": "Count", "source": {"type": "Var", "name": "items"}}
+                s.set_attr(node, "ground_template", json.dumps(template))
     m = psy.ingest_spec(s, ag, REQUEST, ROWS)
     psy.pump(s, ag)
     g = s.in_neighbours(m, "about_message")[0]
     r = psy.read_goal(s, g)
     assert r["rungs"]["descend"] == 1.0, "descent was tried"
     assert r["rungs"]["enumerate"] == 1.0, "then fell to whole-goal enumerate"
-    # 2026-08-02 (ARC 6 TIER 0, reconciled — IMPROVEMENT DIRECTION).
-    # This gate used to end `gapped:enumerate_failed`, and its own docstring
-    # above says exactly why: *"Product-of-a-list needs a multiply-reduce
-    # primitive S4 did NOT add (only Sum/Max/Min reductions landed — S4
-    # Notes' own honest-residuals §4.1 names exactly this open sub-case of
-    # class A: 'task 98's product-then-divide')."*
-    #
-    # `op:ProdList` (arc-6 tier 0 — the shipped `Prod` Term exposed as the
-    # `SumList` twin, ZERO new `TermNode` variants) IS that primitive.  The
-    # whole-goal enumerate rung now SOLVES this spec, so the terminal status
-    # moves `gapped` -> `accepted`.
-    #
-    # THE MECHANISM THIS GATE ACTUALLY TESTS IS UNCHANGED and is still
-    # asserted above and below: the bad `product_of_two` decomposition still
-    # dies at the cheapest level (its `final_expr` hole still fails on
-    # contradictory derived rows) and the ladder still falls through
-    # descend -> whole-goal enumerate.  Only what enumerate then FINDS
-    # changed.
-    #
-    # The accept is proven CORRECT rather than assumed — the docstring's own
-    # warning ("which would silently start pinning a wrong accept as this
-    # gate's expected behaviour") applies to this reconciliation too, so the
-    # program is swept on CONSTRUCTED inputs that are not in `ROWS`.
     assert r["status"] == "accepted"
     assert r["construction"] == "product_of_two", \
         "the same bad decomposition (trigger word 'product') as the " \
         "original la_06 gate"
-    hole_status = {h["kind"]: h["hole_status"] for h in r["holes"]}
-    assert hole_status.get("final_expr") == "failed"
+    hole, = [h for h in r["holes"] if h["kind"] == "final_expr"]
+    if bound:
+        assert hole["hole_status"] == "failed"
+        derived = json.loads(hole["derived_rows_json"])
+        assert {row["expected"] for row in derived if row["inputs"]["v1"] == 2} == {10, 9, -5}
+    else:
+        assert hole["hole_status"] == "refused"
+        assert hole["n_derived"] == 0
+        assert hole["derive_note"] == "no_expression_grain_covers"
     ret = r["ir"]["stmts"][-1]["value"]
     assert ret["type"] == "Prod", ret
     for probe in ([7, 8], [2, 3, 4], [10], [1, -2, 3], [0, 5], [6, 6, 6]):

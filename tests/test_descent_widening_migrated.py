@@ -159,21 +159,10 @@ def test_sum_to_n_class_scalar_loop_descends_and_holds_out_correct():
     MBPP train task 770's 'sum of fourth power of first n ODD NATURAL
     numbers', tests/fixtures/mbpp/sanitized-mbpp.json, cited not copied).
 
-    2026-08-01 (arc5 moves reconciliation — LEFT RED, NOT FIXED, verified
-    pre-existing): live decode now returns `sum_of_two` here, not
-    `range_sum_spine` — a genuine construction-selection drift, but
-    CONFIRMED to already reproduce on pristine `git show ec41d3001c`
-    (this build's own starting commit, checked directly on an isolated
-    worktree with domains/prog_synthesis.py, seeds/program_synthesis.json
-    and this test file ALL at that commit, none of exact-first/rational-
-    domain/moves present). It therefore predates every phase this
-    reconciliation covers and is outside this reconciliation's file-
-    ownership boundary (no seed/domain source may be touched here, and
-    the assertion below is NOT weakened) — left failing, flagged for the
-    maintainer, tracked alongside `tests/test_mbpp_baseline_migrated.py::
-    test_three_runnable_tasks_reverify_live`'s matching `_KNOWN_
-    CONSTRUCTION_DRIFT[267]` entry, which reproduces the identical
-    'sum_of_two' vs 'range_sum_spine' mismatch on the same task."""
+    A second recognized word also proposes sum_of_two. Its free
+    parameters used to make an otherwise valid range loop trap before
+    its return. Keep recognition separate from binding and trace v1
+    after the loop, rather than the initial accumulator assignment."""
     s, ag = boot()
     rows = [({"n": 1}, 2), ({"n": 3}, 12), ({"n": 4}, 20)]
     g, r = ingest(s, ag,
@@ -189,6 +178,16 @@ def test_sum_to_n_class_scalar_loop_descends_and_holds_out_correct():
     # cover-any (descend_mark's guard) ignores exclusion, so this is
     # harmless and expected, not a defect.
     assert set(r["excluded"]) == {"range_sum_spine", "sum_of_two"}
+    assert set(r["cover_parts"]) == {"range_sum_spine", "sum_of_two"}
+    assert list(s.node(g)["attrs"]["ps_expression_parts"]) == ["range_sum_spine"]
+    count, agree, diverge, trace = psy._trace_final_expr(s, g, r["ir"], psy._outer_rows(s, g))
+    assert (count, agree, diverge) == (6, 1.0, 0.0)
+    assert sorted(step["got"] for step in trace if step["stmt"] == "v1") == [1, 6, 10]
+    wrong = json.loads(json.dumps(r["ir"]))
+    assignment, = [stmt for stmt in wrong["stmts"] if stmt.get("name") == "v1"]
+    assignment["value"] = {"type": "Lit", "value": 0}
+    _, agree, diverge, _ = psy._trace_final_expr(s, g, wrong, psy._outer_rows(s, g))
+    assert (agree, diverge) == (0.0, 1.0)
     for n, expected in ((2, 6), (5, 30), (6, 42)):
         assert eval_accepted(s, r, {"n": n}) == expected
 

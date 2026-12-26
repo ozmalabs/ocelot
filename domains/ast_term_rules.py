@@ -38,7 +38,7 @@ CORRESPONDENCE: List[Dict[str, Any]] = [
     {"ast": "BinOp:Mult",    "term": "Times",      "children": ("items", ["left", "right"])},
     {"ast": "BinOp:Sub",     "term": "Minus",      "children": ("fields", [("left", "a"), ("right", "b")])},
     {"ast": "BinOp:Div",     "term": "Div",        "children": ("fields", [("left", "a"), ("right", "b")])},
-    {"ast": "BinOp:FloorDiv","term": "Div",        "children": ("fields", [("left", "a"), ("right", "b")])},
+    {"ast": "BinOp:FloorDiv","term": "FloorDiv",   "children": ("fields", [("left", "a"), ("right", "b")])},
     {"ast": "BinOp:Pow",     "term": "Pow",        "children": ("fields", [("left", "a"), ("right", "b")])},
     {"ast": "UnaryOp:USub",  "term": "Neg",        "children": ("fields", [("operand", "arg")])},
     {"ast": "UnaryOp:Not",   "term": "Not",        "children": ("fields", [("operand", "arg")])},

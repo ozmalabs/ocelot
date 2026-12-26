@@ -616,10 +616,7 @@ def test_seed_version_bumped_and_two_new_rules(seed_manifest):
     # D1/D2/D3 trap and false-positive id lists byte-identically with the
     # property rung installed — so every S6-detector assertion below is
     # unaffected; pure version/count pin update.
-    assert seed_manifest["version"] == "1.12.0"  # 2026-08-03: 1.11.0 -> 1.12.0, the goal-residual weight term
-    # (ps_move_mark stamps ps_move_w_residual; ps_move_select subtracts a
-    # held refutation's weight inside its Argmax). Pin reconciled, not
-    # relaxed -- see PROGRAM_SYNTHESIS_ARC6_GOAL_RESIDUALS.md GR4.
+    assert seed_manifest["version"] == "1.14.1"  # Re-evaluate exact fits after a consumed attempt.
     names = {r["name"] for r in seed_manifest["rules"]}
     assert "ps_structural_reject" not in names, (
         "v1.7.0's single rule was REPLACED, not kept alongside the new ones")
@@ -631,7 +628,9 @@ def test_seed_version_bumped_and_two_new_rules(seed_manifest):
         assert n in names
     # 66 = 60 (v1.7.0) - 1 + 4 (S6); + 4 more (arc5 moves' RUNG 2.6) = 70;
     # + 3 more (arc6 seam D's property rung) = 73.
-    assert len(seed_manifest["rules"]) == 73
+    # v1.13 added the one-shot retry on a property-rejected retrieval.
+    assert "ps_property_reject_retrieval_enumerate_fallback" in names
+    assert len(seed_manifest["rules"]) == 74
 
 
 def test_rejection_edge_production_registered(seed_manifest):

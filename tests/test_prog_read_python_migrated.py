@@ -298,13 +298,7 @@ def test_out_of_set_residual():
 
 
 def test_expression_grain_residuals():
-    """The semantics-pinned refusals (module docstring): floordiv outside
-    the liftable form (extern-bearing operand; non-literal divisor; While
-    test), statically-string arithmetic. `xs[1:3]` (Q1.5: NECESSARY
-    CORRECTION, not a regression — plain read-position slicing now emits
-    `ProgSlice`, see `test_slicing_agrees_via_emitter` in
-    tests/test_emitter_widening_migrated.py) is REMOVED from this
-    residual list; `d = xs[1:3]` no longer blocks."""
+    """Only statically string-valued arithmetic should block this source."""
     src = ("def h(a, s, xs, b0):\n"
            "    b = len(xs) // 2\n"       # operand carries an extern
            "    e = a // b0\n"            # divisor not a positive literal
@@ -314,7 +308,7 @@ def test_expression_grain_residuals():
            "    return (b, c, e)\n")
     r = emit_prog_ir(src, name="h")
     assert r["ok"] is False
-    assert r["blockers"] == ["OpExt:FloorDiv", "StrArithStatic"]
+    assert r["blockers"] == ["StrArithStatic"]
 
 
 def test_slice_still_blocks_as_an_assignment_target():
@@ -328,13 +322,58 @@ def test_slice_still_blocks_as_an_assignment_target():
     assert r["blockers"] == ["SliceSubscript"]
 
 
-def test_floordiv_lift_is_exact():
-    """Floordiv by a positive literal lifts to the composite prelude
-    `__u = a - (a % b); __u //= b` — CPython-exact incl. NEGATIVE
-    dividends (the engine's bare aug-floordiv truncates; the composite
-    floors), int in / int out. The OLD emitter's FloorDiv->Div
-    approximation is refused, not repeated. Also covers the
-    conditional-branch position (the _descr_len_1d shape)."""
+def test_floordiv_in_program_positions_round_trips_and_matches_python(sub):
+    from domains.render_python import install_python_statement_renderer, render_program
+    src = ("def h(a, xs, b):\n"
+           "    c = len(xs) // 2\n"
+           "    d = a // (b + 1)\n"
+           "    while a // 2 > 1:\n"
+           "        a -= 1\n"
+           "    a //= -2\n"
+           "    return (a, c, d, [x // b for x in xs])\n")
+    r = emit_prog_ir(src, name="h")
+    assert r["ok"], r
+    nid = sub._inner.add_term_subgraph(r["ir"])
+    ir = json.loads(sub._inner.term_subgraph_json(nid))
+    assert _canon(ir) == _canon(r["ir"])
+    renderer = srs.Substrate()
+    install_python_statement_renderer(renderer)
+    rendered = render_program(renderer, ir, name="h")
+    assert rendered["ok"], rendered
+    assert "//=" in rendered["source"]
+    original, emitted = {}, {}
+    exec(src, original)
+    exec(rendered["source"], emitted)
+    for a, b in ((17, -3), (-17, 3), (-7, -4), (2, 4)):
+        env = {"a": a, "xs": [7, -11, 0], "b": b}
+        result = run_prog_eval(sub, ir, env, oracles=("len",))
+        assert result["trap"] is None, result
+        expected = original["h"](**env)
+        assert emitted["h"](**env) == expected
+        assert norm(result["result"]) == norm(expected)
+
+
+def test_floor_division_scalar_and_program_exception_paths(sub):
+    import math
+    ir = emit_prog_ir("def h(a, b): return a // b\n", name="h")["ir"]
+    term = {"type": "FloorDiv", "a": {"type": "Var", "name": "a"},
+            "b": {"type": "Var", "name": "b"}}
+    for a, b in ((1.0, 0.1), (1.0, -2), (-0.0, 2), (2**63 - 1, -3),
+                 (-5, 2), (5, -2), (-5, -2), (True, -2)):
+        env = {"a": a, "b": b}
+        result = run_prog_eval(sub, ir, env)
+        assert result["trap"] is None, result
+        for value in (sub._inner.evaluate(term, env), result["result"]):
+            assert type(value) is type(a // b)
+            assert value == a // b
+            assert math.copysign(1, value) == math.copysign(1, a // b)
+    env = {"a": 1, "b": 0}
+    assert sub._inner.evaluate(term, env) is None
+    assert run_prog_eval(sub, ir, env)["trap"] == "arith:floor_div_zero"
+
+
+def test_floordiv_in_conditional_is_exact():
+    """Pin integer results for both signs and the _descr_len_1d branch."""
     src = ("def fd(a, flag):\n"
            "    x = a // 2\n"
            "    y = (a * (a - 1)) // 2 if flag else 0\n"
@@ -448,7 +487,7 @@ def test_graph_mode_honest_repr_gap():
 # 8) SOURCE AUDIT — emitted IR carries no silent extras: every ok fixture's
 #    IR references only P1 Prog* variants + the documented DSL expression set
 # ---------------------------------------------------------------------------
-_ALLOWED_DSL = {"Lit", "Var", "Plus", "Minus", "Times", "Div", "Mod", "Pow",
+_ALLOWED_DSL = {"Lit", "Var", "Plus", "Minus", "Times", "Div", "FloorDiv", "Mod", "Pow",
                 "Neg", "Not", "Eq", "Lt", "Lte", "Gt", "Gte", "In",
                 "IfThenElse", "And"}
 

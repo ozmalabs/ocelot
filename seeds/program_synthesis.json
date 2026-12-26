@@ -1,6 +1,6 @@
 {
   "id": "program_synthesis",
-  "version": "1.14.0",
+  "version": "1.14.1",
   "depends_on": [],
   "capability_keys": [
     "program_synthesis_loop"
@@ -4531,7 +4531,7 @@
     },
     {
       "name": "ps_enumerate_fresh_attempt",
-      "comment": "P6.5 STALL FIX (the powered battery's stalled:evaluated defect, PROGRAM_SYNTHESIS_P6_BATTERY.md par.2.1): when the enumerate rung follows a CONSUMED codebook attempt, the example rows already carry eval_attempt == ps_attempts, so ps_row_pass/ps_row_fail's verdict_attempt < eval_attempt guard could never re-arm and the goal parked on the non-terminal 'evaluated' status. THIS RULE gives the enumerate rung's evaluation a FRESH attempt number: on enumerate_pending, iff some example row's eval_attempt equals the goal's CURRENT ps_attempts (the exact collision that defines the defect -- nothing else), ps_attempts += 1 (in-frame integer step). Self-extinguishing: the bump falsifies its own Exists guard, and ps_enumerate_mark is once-guarded (ps_rung_enumerate), so at most one bump per goal. Budget honesty intact: the mark required attempts < budget, so attempts <= budget after the bump, and the downstream exhaustion rules (ps_reproposal / ps_ce_exhausted) keep the integer bound. Every non-colliding path -- fresh enumerate at attempts 0, pure codebook goals -- is byte-unchanged.",
+      "comment": "The exact and enumeration rungs can both follow a candidate whose verdict is final. Advance only when a row has consumed this attempt. Otherwise eval_and_record would reuse the old result and leave the new candidate stuck at evaluated.",
       "batch": true,
       "match": [
         [
@@ -4559,8 +4559,8 @@
             }
           },
           {
-            "type": "Eq",
-            "a": {
+            "type": "In",
+            "member": {
               "type": "Attr",
               "node": {
                 "type": "Var",
@@ -4568,9 +4568,12 @@
               },
               "key": "status"
             },
-            "b": {
+            "container": {
               "type": "Lit",
-              "value": "enumerate_pending"
+              "value": [
+                "exact_pending",
+                "enumerate_pending"
+              ]
             }
           },
           {
@@ -8761,7 +8764,7 @@
                   "type": "Var",
                   "name": "g"
                 },
-                "key": "ps_cover_first"
+                "key": "ps_expression_first"
               }
             },
             "plan_seq": {

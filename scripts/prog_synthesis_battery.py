@@ -554,6 +554,28 @@ def sig_hash(sig: list) -> str:
         json.dumps(sig, sort_keys=True).encode()).hexdigest()
 
 
+def postfix_controls() -> dict:
+    """Load the original P6.5 outcome list used by the descent and repair tests.
+
+    PROGRAM_SYNTHESIS_P6_BATTERY.md §7.2 records the twin-run hash. A
+    modern synthesis run cannot reconstruct what the earlier engine knew.
+    Store the six public fixture fields used by outcome_signature, without
+    carrying the full historical execution report into a checkout.
+    """
+    path = os.path.join(os.path.dirname(TASKS_PATH), "main_postfix_signature.json")
+    with open(path) as f:
+        rows = json.load(f)
+    if sig_hash(rows) != "ccce37913b76a30ed75ea2d8cc1c7cb24fc93c9a36cafeedef790bd03d2ebcbf":
+        raise ValueError("P6.5 baseline differs from the archived twin runs")
+    if os.path.isfile(OUT_PATH):
+        with open(OUT_PATH) as f:
+            original = json.load(f)["arms"]["main_postfix"]["rows"]
+        if rows != outcome_signature(original):
+            raise ValueError("local P6.5 report differs from the frozen controls")
+    fields = ("task_id", "outcome", "status", "construction", "attempts", "gap_reason")
+    return {row[0]: dict(zip(fields, row, strict=True)) for row in rows}
+
+
 def taxonomy(rows: list) -> dict:
     by: dict = {}
     for r in rows:

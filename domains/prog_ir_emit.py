@@ -49,16 +49,9 @@ recorded in PROGRAM_SYNTHESIS_P2_PYTHON.md; each avoids a silent-wrong emit):
     precedent. DSL And/Or return BOOLS (measured), which is unfaithful in
     value position; IfThenElse truthiness is Python-like (measured: 0/""/
     None/[] falsy).
-  * `//` — DSL `Div` is TRUE division (measured 17/2 -> 8.5) and there is
-    no floordiv expression Term; the frozen CODE-arc emitter's FloorDiv->Div
-    fold is a documented approximation this path refuses to repeat.
-    Instead, a floordiv with a statically-POSITIVE literal divisor and
-    Prog-free (pure-arithmetic) operands LIFTS to the CPython-exact
-    composite prelude `__uN = a - (a % b); __uN //= b` read back as
-    `Var __uN` — see `_emit_floordiv` for the measured semantics chain and
-    the exact soundness conditions (armed in statement values + If tests;
-    disarmed in While tests and comprehensions). Everything else blocks
-    `OpExt:FloorDiv`.
+  * `//` emits FloorDiv. The native evaluator rounds toward negative
+    infinity and evaluates both operands at their original expression
+    position, including in loop tests and conditional branches.
   * `+`/`*` with a STATICALLY-string operand (str literal / f-string) is a
     blocker (`StrArithStatic`): DSL Plus/Times are numeric (measured:
     'a'+'b' -> 0). Unknown-typed operands emit Plus/Times under the
@@ -149,7 +142,7 @@ NATIVE_ORACLES/NATIVE_RECV_ORACLES tables below):
     reflects that the engine now has a real oracle for them.
   * Still honest blockers, unchanged by this phase: `kwargs`/star-args
     (`KwargsCall`/`StarArgsCall`/`StarArgsParam`), `Lambda`,
-    `OpExt:FloorDiv` outside the exact-lift guard, `TypedExcept`, and every
+    `TypedExcept`, and every
     other P2-documented residual — none of this widening touches them.
 """
 from __future__ import annotations
@@ -230,11 +223,12 @@ _BINOP_ITEMS = {"Add": "Plus", "Mult": "Times"}          # variadic {items}
 # Set dispatch is the engine's runtime concern, module docstring). `<<`/`>>`
 # are deliberately NOT here — the Q1 notes only landed set-algebra reach
 # for `&`/`|`/`^`; OpExt:LShift/OpExt:RShift stay honest blockers.
-_BINOP_AB = {"Sub": "Minus", "Div": "Div", "Mod": "Mod", "Pow": "Pow",
+_BINOP_AB = {"Sub": "Minus", "Div": "Div", "FloorDiv": "FloorDiv",
+             "Mod": "Mod", "Pow": "Pow",
              "BitAnd": "BitAnd", "BitOr": "BitOr", "BitXor": "BitXor"}
 # AugAssign op name (ast) -> ProgAugAssign op string (prog_eval native set).
 _AUGOP = {"Add": "add", "Sub": "sub", "Mult": "mult", "Div": "div",
-          "FloorDiv": "floordiv", "Mod": "mod", "Pow": "pow",
+          "FloorDiv": "py_floordiv", "Mod": "mod", "Pow": "pow",
           "LShift": "lshift", "RShift": "rshift", "BitAnd": "bitand",
           "BitOr": "bitor", "BitXor": "bitxor"}
 # AugAssign ops that ALSO exist at expression grain (needed for the
@@ -356,11 +350,6 @@ class ProgIrEmitter:
         self.variants: set[str] = set()
         self.params: List[str] = []
         self._synth = 0
-        # floordiv statement-lift context: prelude statements minted by an
-        # expression lift, and whether the current expression position is
-        # evaluated exactly once at statement entry (see module docstring).
-        self._prelude: List[Dict[str, Any]] = []
-        self._once = False
 
     # ---- bookkeeping -------------------------------------------------------
     def _blk(self, name: str):
@@ -374,32 +363,6 @@ class ProgIrEmitter:
         n = "__u%d" % self._synth
         self._synth += 1
         return n
-
-    def _stmt_value(self, node):
-        """Emit a statement-value expression with the floordiv lift armed.
-        Returns (term, prelude_stmts) — the caller prepends the prelude."""
-        saved_prelude, saved_once = self._prelude, self._once
-        self._prelude, self._once = [], True
-        term = self.emit_expr(node)
-        pre = self._prelude
-        self._prelude, self._once = saved_prelude, saved_once
-        return term, pre
-
-    def _with_prelude(self, pre, stmt):
-        if not pre:
-            return stmt
-        self._use("Seq")
-        return {"type": "ProgSeq", "stmts": pre + [stmt]}
-
-    def _emit_once_off(self, node):
-        """Emit an expression in a NOT-always-evaluated position (a branch,
-        a per-iteration subtree): the floordiv lift is disarmed inside."""
-        saved = self._once
-        self._once = False
-        try:
-            return self.emit_expr(node)
-        finally:
-            self._once = saved
 
     # ---- function entry ----------------------------------------------------
     def emit_function(self, froot) -> Optional[Dict[str, Any]]:
@@ -489,20 +452,17 @@ class ProgIrEmitter:
             self._use("Return")
             if val is None:
                 return {"type": "ProgReturn", "value": None}
-            value_t, pre = self._stmt_value(val)
-            return self._with_prelude(pre, {"type": "ProgReturn",
-                                            "value": value_t})
+            return {"type": "ProgReturn", "value": self.emit_expr(val)}
 
         if base == "Assign":
             targets = v.children(s, "targets")
-            value_t, pre = self._stmt_value(v.child(s, "value"))
+            value_t = self.emit_expr(v.child(s, "value"))
             if len(targets) == 1:
-                return self._with_prelude(
-                    pre, self._assign_target(targets[0], value_t))
+                return self._assign_target(targets[0], value_t)
             # a = b = expr  ->  a = expr; b = a  (all-plain-Name only).
             if all(v.kind(t) == "Name" for t in targets):
                 names = [v.scalar(t, "id") for t in targets]
-                stmts = pre + [self._mk_assign(names[0], value_t)]
+                stmts = [self._mk_assign(names[0], value_t)]
                 for nm in names[1:]:
                     stmts.append(self._mk_assign(nm, _var(names[0])))
                 self._use("Seq")
@@ -513,23 +473,18 @@ class ProgIrEmitter:
             val = v.child(s, "value")
             if val is None:
                 return _SKIP    # bare annotation: not evaluated at runtime
-            value_t, pre = self._stmt_value(val)
-            return self._with_prelude(
-                pre, self._assign_target(v.child(s, "target"), value_t))
+            return self._assign_target(v.child(s, "target"), self.emit_expr(val))
 
         if base == "AugAssign":
             return self._emit_aug_assign(s, kind)
 
         if base == "If":
-            # the test re-evaluates WITH the statement: lift armed, prelude
-            # precedes the ProgIfStmt (re-runs whenever the if re-runs).
-            cond, pre = self._stmt_value(v.child(s, "test"))
+            cond = self.emit_expr(v.child(s, "test"))
             then = self._emit_block(v.children(s, "body"))
             orelse = self._opt_block(v.children(s, "orelse"))
             self._use("IfStmt")
-            return self._with_prelude(pre, {"type": "ProgIfStmt",
-                                            "cond": cond, "then": then,
-                                            "orelse": orelse})
+            return {"type": "ProgIfStmt", "cond": cond, "then": then,
+                    "orelse": orelse}
 
         if base == "For":
             return self._emit_for(s)
@@ -569,10 +524,7 @@ class ProgIrEmitter:
         if base == "Expr":
             # a bare expression statement: emitted as-is (ProgSeq evaluates
             # and discards it — probed engine convention).
-            value_t, pre = self._stmt_value(v.child(s, "value"))
-            if value_t is None:
-                return None
-            return self._with_prelude(pre, value_t)
+            return self.emit_expr(v.child(s, "value"))
 
         if base == "Pass":
             return _SKIP
@@ -640,12 +592,7 @@ class ProgIrEmitter:
         if op is None:
             return self._blk("OpExt:%s" % (opname or "aug_unknown"))
         tgt = v.child(s, "target")
-        value_t, pre = self._stmt_value(v.child(s, "value"))
-        if pre:
-            inner = self._emit_aug_target(s, opname, op, tgt, value_t)
-            if inner is None:
-                return None
-            return self._with_prelude(pre, inner)
+        value_t = self.emit_expr(v.child(s, "value"))
         return self._emit_aug_target(s, opname, op, tgt, value_t)
 
     def _emit_aug_target(self, s, opname, op, tgt, value_t):
@@ -823,8 +770,6 @@ class ProgIrEmitter:
             return self._emit_compare(e)
 
         if base == "IfExp":
-            # branch lifting is sound: lifted preludes are Prog-free pure
-            # arithmetic (cannot trap/effect — see _emit_floordiv guard)
             return {"type": "IfThenElse",
                     "cond": self.emit_expr(v.child(e, "test")),
                     "then": self.emit_expr(v.child(e, "body")),
@@ -918,8 +863,6 @@ class ProgIrEmitter:
         v = self.v
         opname = kind.split(":", 1)[1] if ":" in kind else ""
         left, right = v.child(e, "left"), v.child(e, "right")
-        if opname == "FloorDiv":
-            return self._emit_floordiv(left, right)
         if opname not in _BINOP_ITEMS and opname not in _BINOP_AB:
             # walk operands anyway so nested blockers are still enumerated
             self.emit_expr(left)
@@ -934,51 +877,6 @@ class ProgIrEmitter:
             return self._blk("StrArithStatic")
         return self._binop_term(opname, self.emit_expr(left),
                                 self.emit_expr(right))
-
-    def _statically_positive_number(self, e) -> bool:
-        if self.v.kind(e) != "Constant":
-            return False
-        val = self.v.scalar(e, "value")
-        return (isinstance(val, (int, float)) and not isinstance(val, bool)
-                and val > 0)
-
-    def _emit_floordiv(self, left, right):
-        """`a // b` lifts to the CPython-EXACT composite prelude
-
-            __uN = a - (a % b) ; __uN //= b
-
-        (DSL Mod is Python-exact for POSITIVE divisors — measured; the
-        native ProgAugAssign floordiv is trunc-division — measured — but
-        trunc of an exact multiple IS floor), when:
-          * the divisor is a statically-POSITIVE number literal (Mod
-            diverges from CPython on negative divisors — measured),
-          * both operand trees are Prog-free (pure DSL arithmetic: no
-            extern/subscript/attr — cannot trap, cannot effect; measured:
-            engine arithmetic never raises, so pre-evaluating a branch
-            Python would skip is observationally invisible),
-          * the position re-evaluates with its STATEMENT (`_once`): any
-            statement-value slot incl. conditional subexpressions, and If
-            tests — but NOT While tests (per-iteration staleness) and NOT
-            comprehension subtrees (loop-var capture).
-        Else: honest `OpExt:FloorDiv` blocker; DSL Div is TRUE division and
-        never a substitute (the frozen emitter's fold is not repeated).
-        Known residual: a float dividend yields an int-typed (value-equal)
-        result — recorded in PROGRAM_SYNTHESIS_P2_PYTHON.md."""
-        a_t = self.emit_expr(left)
-        b_t = self.emit_expr(right)
-        if (not self._once or not self._statically_positive_number(right)
-                or _contains_prog(a_t) or _contains_prog(b_t)):
-            return self._blk("OpExt:FloorDiv")
-        tmp = self._synth_name()
-        self._use("AssignVar")
-        self._use("AugAssign")
-        self._prelude.append(
-            {"type": "ProgAssignVar", "name": tmp,
-             "value": {"type": "Minus", "a": a_t,
-                       "b": {"type": "Mod", "a": a_t, "b": b_t}}})
-        self._prelude.append({"type": "ProgAugAssign", "name": tmp,
-                              "op": "floordiv", "value": b_t})
-        return _var(tmp)
 
     def _emit_boolop(self, e, kind):
         # OPERAND semantics (ast_term_rules boolop_rules precedent):
@@ -1195,13 +1093,13 @@ class ProgIrEmitter:
         ifs = v.children(gen, "ifs")
         if len(ifs) > 1:
             return self._blk("CompMultiClause")
-        cond = self._emit_once_off(ifs[0]) if ifs else None
+        cond = self.emit_expr(ifs[0]) if ifs else None
         variant = ("ProgComprehensionList" if base == "ListComp"
                    else "ProgComprehensionGen")
         self._use(variant[4:])
         return {"type": variant, "var": v.scalar(tgt, "id"),
-                "source": self._emit_once_off(v.child(gen, "iter")),
-                "expr": self._emit_once_off(v.child(e, "elt")), "cond": cond}
+                "source": self.emit_expr(v.child(gen, "iter")),
+                "expr": self.emit_expr(v.child(e, "elt")), "cond": cond}
 
     def _emit_fstring(self, e):
         v = self.v
@@ -1252,20 +1150,6 @@ def _contains_extern(term) -> bool:
         return any(_contains_extern(v) for v in term.values())
     if isinstance(term, (list, tuple)):
         return any(_contains_extern(x) for x in term)
-    return False
-
-
-def _contains_prog(term) -> bool:
-    """True iff the subtree contains ANY Prog* node — the strict purity
-    guard for the floordiv statement-lift (only trap-free, effect-free DSL
-    arithmetic may be hoisted ahead of its statement)."""
-    if isinstance(term, dict):
-        t = term.get("type", "")
-        if isinstance(t, str) and t.startswith("Prog"):
-            return True
-        return any(_contains_prog(v) for v in term.values())
-    if isinstance(term, (list, tuple)):
-        return any(_contains_prog(x) for x in term)
     return False
 
 

@@ -1,0 +1,164 @@
+{
+  "schema": "ocelot.repository_android.v1",
+  "repo": "ozma",
+  "parent": "a959d555346f37ae74a7f55caf067035c23f1ddf",
+  "commit": "983d3d80f5d0507ed107cc17b2e4ec85d9a321b1",
+  "scope": "The trigger proposal was pinned before reading the reference patch. Requirement support was added after reading it. Local YAML and dependency checks only. No installation, Android build, emulator or hosted CI.",
+  "inputs": {
+    "evaluation/repository_coding/android.py": "fbc5230e32bb923ed0845d0bf2961eb7d64730b662b4b16ce676ad023c045e41",
+    "evaluation/reports/ocelot_coding_followup_20261226.json": "9abe440ea90fcd8754237c44da8f7a611be7f3f52bc605e99bc687e8b71adebb",
+    "evaluation/repository_coding/followup.py": "4102ef42f57ae77025baa15adbf574aa8029a0601cbd525b0a1ab4b9eb96f20c",
+    "domains/repository_coding.py": "0e637d2f5b91d62115d59df076b47d9df0edde36a591870aa6fecd471400d8a3",
+    "runners/coding/Cargo.lock": "b806f73d043f533e981be0d3f068ed7caa3c671919f226cb89c757de3bc45843",
+    "runners/coding/Cargo.toml": "c30ed7f572bb810e43b25f3d973fe4dbe2cf660fc19fd93564914dbb26b3cea9",
+    "runners/coding/src/assessment.rs": "2217ebf541fa2b9c3abf9e7b2273d95ab7fcf0f499ef86302f7b9fb1a2b9af27",
+    "runners/coding/src/evidence.rs": "5206fe491ef3e626078c8f9a8846ff9e9e4a624efc9f0879ebfa9f49634ff625",
+    "runners/coding/src/lib.rs": "b2108eca77513c4d5ec9924eaa56d755577377f0ac368372e6c37f56ce4b7eed",
+    "runners/coding/src/main.rs": "4d84f9eaba04bf4f5a4453d9eb3b124c9dc593cab1a85b9f32f84f75d0fb3fd9",
+    "runners/coding/src/operations/examples.rs": "5163ba7f87c3a574b72c402d7036c4103372ea98fd5a3cbf3b2e34fc1c169f65",
+    "runners/coding/src/operations/fields.rs": "8dbdf7504f8d0d9c06c7b0c1e2a1aac13b8b3c82e1a92f75bcebfcbe64b49aad",
+    "runners/coding/src/operations/fit.rs": "60776a64cd14b0f84d54c77a08c6bb12e8698959bfdd32e07056eb9374a1c4ec",
+    "runners/coding/src/operations/javascript.rs": "319ed8f5d045bbb756aca332df9ded7a1d025a90555b9f6679d12266b4865ad2",
+    "runners/coding/src/operations/lists.rs": "ad1dcdae3ff82e768d3662238bc1fcc8854279fe71390ab8ec7c8d805cbff0d3",
+    "runners/coding/src/operations/location.rs": "9d0d127813bb7d9b2e965e2e990b2641a3ba801c4e29606485161fd768584fed",
+    "runners/coding/src/operations/methods.rs": "7f2e2fb67566a566a7d5d4f425bd92a07f279205ff99c10cf16e4d1f2fd90a7f",
+    "runners/coding/src/operations/mod.rs": "9b1d638ab6f052396ffbfba12699ad1a066ce34742ad8a3e785038583dc7e0b2",
+    "runners/coding/src/operations/optional.rs": "ea173387760da4de0f26e6a957443920cda209bfff49cbb65ddedbe579874d4b",
+    "runners/coding/src/operations/python.rs": "fb7c838f426707ee92695cc10f5ddfa4189f6a07d0b957571b3969b92f0e21c5",
+    "runners/coding/src/operations/report.rs": "b1387428127df4cbb5e8f1e17a845e87ad5df44f04535eb97c47a53b204eb233",
+    "runners/coding/src/operations/requirements.rs": "df2fd0076c7017a62f534075f6f63c76d85426ec6745597cf2e54354a0c1579c",
+    "runners/coding/src/operations/rust.rs": "95f15e3d9705c8dc08c113db951497ec7da9fa8d11632bf23d2ece40ca9911d2",
+    "runners/coding/src/operations/view.rs": "94cdc5d7844a98c72d7d9f5d1f84cdcc7ee8e8804312257790d4233a3e0e70df",
+    "runners/coding/src/source.rs": "a35cc7679ed8f71b5219bf8f9e9872fa5e93afe9f0697f54078110fb57255109"
+  },
+  "programs": {
+    "frozen_triggers": [
+      "Watch \"controller/requirements.txt\" on push and pull_request.",
+      "Watch \".github/workflows/android-e2e.yml\" on push and pull_request."
+    ],
+    "explicit": [
+      "Limit evdev to Linux.",
+      "Watch supplied files on push and pull_request."
+    ],
+    "without_marker": [
+      "Watch supplied files on push and pull_request."
+    ],
+    "without_triggers": [
+      "Limit evdev to Linux."
+    ]
+  },
+  "outcomes": {
+    "parent": {
+      "passed": [
+        "evdev selection on linux",
+        "other packages, extras and version limits unchanged",
+        "other workflow settings unchanged"
+      ],
+      "failed": [
+        "evdev selection on darwin",
+        "evdev selection on win32",
+        "pull_request watches .github/workflows/android-e2e.yml",
+        "pull_request watches controller/requirements.txt",
+        "push watches .github/workflows/android-e2e.yml",
+        "push watches controller/requirements.txt"
+      ],
+      "sources": {
+        "controller/requirements.txt": "61b6648bf2ed4650023fd184d37484e5be3c4cd2b5a8a2e8ead10ade5cac7405",
+        ".github/workflows/android-e2e.yml": "223a8df647ec64c01622b79334c6b08369809776e41025bcd11adf33a78b3f16"
+      }
+    },
+    "frozen_triggers": {
+      "passed": [
+        "evdev selection on linux",
+        "other packages, extras and version limits unchanged",
+        "other workflow settings unchanged",
+        "pull_request watches .github/workflows/android-e2e.yml",
+        "pull_request watches controller/requirements.txt",
+        "push watches .github/workflows/android-e2e.yml",
+        "push watches controller/requirements.txt"
+      ],
+      "failed": [
+        "evdev selection on darwin",
+        "evdev selection on win32"
+      ],
+      "sources": {
+        ".github/workflows/android-e2e.yml": "5b44e1e86ffec477e483cc5c59e212d56d015663a8b60d48ab0cb3c40fe8721a",
+        "controller/requirements.txt": "61b6648bf2ed4650023fd184d37484e5be3c4cd2b5a8a2e8ead10ade5cac7405"
+      }
+    },
+    "explicit": {
+      "passed": [
+        "evdev selection on darwin",
+        "evdev selection on linux",
+        "evdev selection on win32",
+        "other packages, extras and version limits unchanged",
+        "other workflow settings unchanged",
+        "pull_request watches .github/workflows/android-e2e.yml",
+        "pull_request watches controller/requirements.txt",
+        "push watches .github/workflows/android-e2e.yml",
+        "push watches controller/requirements.txt"
+      ],
+      "failed": [],
+      "sources": {
+        ".github/workflows/android-e2e.yml": "5b44e1e86ffec477e483cc5c59e212d56d015663a8b60d48ab0cb3c40fe8721a",
+        "controller/requirements.txt": "62ee9d27ceb206c9a28b080967ea72666724080379dc98d43cd29f1190b2dad3"
+      }
+    },
+    "without_marker": {
+      "passed": [
+        "evdev selection on linux",
+        "other packages, extras and version limits unchanged",
+        "other workflow settings unchanged",
+        "pull_request watches .github/workflows/android-e2e.yml",
+        "pull_request watches controller/requirements.txt",
+        "push watches .github/workflows/android-e2e.yml",
+        "push watches controller/requirements.txt"
+      ],
+      "failed": [
+        "evdev selection on darwin",
+        "evdev selection on win32"
+      ],
+      "sources": {
+        ".github/workflows/android-e2e.yml": "5b44e1e86ffec477e483cc5c59e212d56d015663a8b60d48ab0cb3c40fe8721a",
+        "controller/requirements.txt": "61b6648bf2ed4650023fd184d37484e5be3c4cd2b5a8a2e8ead10ade5cac7405"
+      }
+    },
+    "without_triggers": {
+      "passed": [
+        "evdev selection on darwin",
+        "evdev selection on linux",
+        "evdev selection on win32",
+        "other packages, extras and version limits unchanged",
+        "other workflow settings unchanged"
+      ],
+      "failed": [
+        "pull_request watches .github/workflows/android-e2e.yml",
+        "pull_request watches controller/requirements.txt",
+        "push watches .github/workflows/android-e2e.yml",
+        "push watches controller/requirements.txt"
+      ],
+      "sources": {
+        ".github/workflows/android-e2e.yml": "223a8df647ec64c01622b79334c6b08369809776e41025bcd11adf33a78b3f16",
+        "controller/requirements.txt": "62ee9d27ceb206c9a28b080967ea72666724080379dc98d43cd29f1190b2dad3"
+      }
+    },
+    "reference": {
+      "passed": [
+        "evdev selection on darwin",
+        "evdev selection on linux",
+        "evdev selection on win32",
+        "other packages, extras and version limits unchanged",
+        "other workflow settings unchanged",
+        "pull_request watches .github/workflows/android-e2e.yml",
+        "pull_request watches controller/requirements.txt",
+        "push watches .github/workflows/android-e2e.yml",
+        "push watches controller/requirements.txt"
+      ],
+      "failed": [],
+      "sources": {
+        "controller/requirements.txt": "c64cfb595b2008cad7bc11e4ebdcbfc14c1171bedb09b85442af6b9a02deef3e",
+        ".github/workflows/android-e2e.yml": "174c8e08061b6a61ce60192c6f7f4a122c1333353d89f4a22bc461d83034ef0f"
+      }
+    }
+  }
+}

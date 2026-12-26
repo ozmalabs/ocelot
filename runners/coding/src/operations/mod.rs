@@ -1,0 +1,223 @@
+mod examples;
+mod fields;
+mod fit;
+mod javascript;
+mod lists;
+mod location;
+pub(crate) use location::Catalog;
+mod methods;
+mod optional;
+mod python;
+mod report;
+mod requirements;
+mod rust;
+mod view;
+use crate::{
+    evidence::Evidence,
+    source::{Edit, Language, Result, Source},
+};
+
+fn language(args: &[&str]) -> Option<Language> {
+    Some(match args.first().copied() {
+        Some("on" | "include" | "announce" | "forward") => Language::JavaScript,
+        Some(
+            "defer" | "expand" | "fit" | "expose" | "require" | "let" | "extend" | "share" | "show"
+            | "keep" | "extract",
+        ) => Language::Python,
+        Some("watch" | "run") => Language::Yaml,
+        Some("limit") => Language::Requirements,
+        Some("derive") => Language::Rust,
+        _ => return None,
+    })
+}
+
+pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> Result<Vec<Edit>> {
+    if language(args).is_some_and(|lang| lang != src.language) {
+        return Err("instruction incompatible with the source language".into());
+    }
+    match args {
+        ["defer", "optional", module, "as", name] => {
+            optional::defer(src, graph, module, name, None)
+        }
+        ["defer", "optional", module, "as", name, "with", member] => {
+            optional::defer(src, graph, module, name, Some(member))
+        }
+        ["expand", button, "before", "first", "click", "on", selector, "in", owner] => {
+            optional::expand(src, graph, button, selector, owner, None)
+        }
+        ["expand", button, "before", "first", "click", "on", selector, "in", owner, "verifying", attribute, "from", before, "to", after] => {
+            optional::expand(
+                src,
+                graph,
+                button,
+                selector,
+                owner,
+                Some([attribute, before, after]),
+            )
+        }
+        ["fit", "return", "of", owner, "from", examples, "check", checks] => {
+            fit::plan(src, graph, owner, examples, checks)
+        }
+        ["apply", lesson, "in", owner] => examples::apply(src, graph, lesson, owner, 1),
+        ["apply", lesson, "in", owner, "to", count, "matches"] => {
+            let times = count
+                .parse()
+                .ok()
+                .filter(|n| (1..=64).contains(n))
+                .ok_or("expected a match count from 1 to 64")?;
+            examples::apply(src, graph, lesson, owner, times)
+        }
+        ["include", item, "after", previous, "in", call, "for", owner] => {
+            lists::mention(src, graph, owner, call, previous, item)
+        }
+        ["limit", package, "to", platform] => requirements::limit(src, graph, package, platform),
+        ["watch", "supplied", "files", "on", events @ ..] => {
+            let triggers = conjunction(events)?;
+            let mut edits = vec![];
+            for path in graph.supplied_paths(false)? {
+                edits.extend(lists::watch(src, graph, &path, &triggers)?);
+            }
+            Ok(edits)
+        }
+        ["watch", path, "on", events @ ..] => lists::watch(src, graph, path, &conjunction(events)?),
+        ["run", paths @ .., "alongside", peer, "in", "CI"] => {
+            run_tests(src, graph, paths, peer, None)
+        }
+        ["run", paths @ .., "alongside", peer, "in", "CI", "requiring", "executable", variable] => {
+            run_tests(src, graph, paths, peer, Some(variable))
+        }
+        ["require", "one", key, "per", expected, "in", function, "for", collections @ ..] => {
+            python::cardinality(
+                src,
+                graph,
+                function,
+                key,
+                expected,
+                &conjunction(collections)?,
+            )
+        }
+        ["require", "explicit", "true", "for", key, "in", functions @ ..] => {
+            python::success(src, graph, key, &conjunction(functions)?)
+        }
+        ["let", general, "handle", specific, "in", functions @ ..] => python::delegate(
+            src,
+            graph,
+            general,
+            specific,
+            None,
+            &conjunction(functions)?,
+        ),
+        ["let", general, "handle", specific, "after", exception, "in", functions @ ..] => {
+            python::delegate(
+                src,
+                graph,
+                general,
+                specific,
+                Some(exception),
+                &conjunction(functions)?,
+            )
+        }
+        ["on", "HTTP", code, "in", caller, "announce", message, "with", "class", class, "as", name, "beside", element, "using", flag] => {
+            javascript::Reaction {
+                code,
+                caller,
+                message,
+                class,
+                name,
+                element,
+                flag,
+            }
+            .plan(src, graph)
+        }
+        ["forward", "flag", flag, "from", sender, "to", callback, "on", "HTTP", code, "in", owner] =>
+        {
+            let (actual, edits) =
+                javascript::forward(src, graph, flag, sender, callback, code, owner)?;
+            if actual != *callback {
+                return Err(format!(
+                    "the receiving callback is {actual}, expected {callback}"
+                ));
+            }
+            Ok(edits)
+        }
+        ["announce", message, "with", "class", class, "as", name, "beside", element, "when", flag, "in", callback] => {
+            javascript::Notice {
+                message,
+                class,
+                name,
+                element,
+                flag,
+                callback,
+            }
+            .plan(src, graph)
+        }
+        ["expose", value, "as", name, "after", previous, "in", owner] => {
+            fields::expose(src, graph, value, name, previous, owner)
+        }
+        ["extend", command, "with", flag, "for", help, "reporting", fields @ ..] => {
+            report::extend(src, graph, command, flag, help, fields)
+        }
+        ["extract", binding, "as", "static", method, "of", argument, "in", function] => {
+            methods::extract(src, graph, binding, method, argument, function)
+        }
+        ["keep", widget, "selection", "visible", "on", "resize", "using", handler, "in", class] => {
+            view::reveal(src, graph, widget, handler, class)
+        }
+        ["share", "grid", "row", "of", primary, "with", variable, "using", frame, "in", class] => {
+            view::share(src, graph, primary, variable, frame, class)
+        }
+        ["show", message, "on", subject, "in", function, options @ ..] => {
+            methods::show(src, graph, message, subject, function, options)
+        }
+        ["derive", target, "from", constructor, "of", arg, "as", binding, "via", value, "and", "retain", evidence, "in", owner] => {
+            rust::Reading {
+                target,
+                constructor,
+                arg,
+                binding,
+                value,
+                evidence,
+                owner,
+            }
+            .plan(src, graph)
+        }
+        _ => {
+            Err("unsupported instruction. Specify an operation, named context and operands".into())
+        }
+    }
+}
+
+fn run_tests(
+    src: &Source<'_>,
+    graph: &mut Evidence,
+    paths: &[&str],
+    peer: &str,
+    executable: Option<&str>,
+) -> Result<Vec<Edit>> {
+    let supplied;
+    let tests = if paths == ["supplied", "tests"] {
+        supplied = graph.supplied_paths(true)?;
+        supplied.iter().map(String::as_str).collect()
+    } else {
+        conjunction(paths)?
+    };
+    lists::alongside(src, graph, &tests, peer, executable)
+}
+
+fn conjunction<'a>(args: &[&'a str]) -> Result<Vec<&'a str>> {
+    let mut items = vec![];
+    if args.len().is_multiple_of(2) {
+        return Err("expected a list separated by 'and'".into());
+    }
+    for (i, arg) in args.iter().enumerate() {
+        if i % 2 == 0 {
+            if items.contains(arg) {
+                return Err(format!("duplicate selector {arg}"));
+            }
+            items.push(*arg);
+        } else if *arg != "and" {
+            return Err("separate operands with 'and'".into());
+        }
+    }
+    Ok(items)
+}
