@@ -241,6 +241,13 @@ the captured name, including after a line moves.
   parser checks source structure and simple reachability. It cannot
   prove runtime correctness or check every language rule.
 
+An example can contain `return`, `break` or `continue` without the
+enclosing code. For Python and JavaScript the editor checks the actual
+destination in the selected file, including the final revision. A
+file-level `raise` or `throw` blocks a later direct statement. The body
+of a named function can still be previewed independently of module
+startup. Check that callers can load and reach it in the real program.
+
 For a real example, this command previews four linked changes without
 reading the Ozagia working tree.
 

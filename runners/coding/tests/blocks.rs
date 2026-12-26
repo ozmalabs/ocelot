@@ -485,3 +485,118 @@ fn offers_only_unique_identifier_choices_and_respects_an_explicit_count() {
         );
     }
 }
+
+fn control(language: &str, after: &str) -> String {
+    let before = if language == "python" {
+        "emit(row)"
+    } else {
+        "emit(row);"
+    };
+    let lesson = teach(
+        "emit",
+        json!({"language":language, "before":before, "after":after, "vary":["row"]}),
+    );
+    format!("{lesson}\nAdapt emit.")
+}
+
+#[test]
+fn refuses_module_level_dead_code_and_generated_control_without_a_target() {
+    reject(
+        "a.py",
+        "raise RuntimeError()\nemit(x)\n",
+        &control("python", "send(row)"),
+        "unreachable",
+    );
+    reject(
+        "a.js",
+        "throw Error();\nemit(x);\n",
+        &control("javascript", "send(row);"),
+        "unreachable",
+    );
+    for after in ["return row", "if row:\n    break", "if row:\n    continue"] {
+        reject(
+            "a.py",
+            "emit(x)\n",
+            &control("python", after),
+            "has no enclosing target",
+        );
+    }
+    reject(
+        "a.py",
+        "class C:\n    emit(x)\n",
+        &control("python", "return row"),
+        "no enclosing",
+    );
+    reject(
+        "a.mjs",
+        "emit(x);\n",
+        &control("javascript", "return row;"),
+        "no enclosing",
+    );
+    reject(
+        "a.py",
+        "while flag:\n    def f():\n        emit(x)\n",
+        &control("python", "if row:\n    break"),
+        "no enclosing",
+    );
+    reject(
+        "a.py",
+        "for x in rows:\n    pass\nelse:\n    emit(x)\n",
+        &control("python", "if row:\n    continue"),
+        "no enclosing",
+    );
+}
+
+#[test]
+fn checks_control_context_on_the_file_instead_of_the_demo_fragment() {
+    change(
+        "a.cjs",
+        "emit(x);\n",
+        &control("javascript", "return row;"),
+        "return x;\n",
+    );
+    change(
+        "a.py",
+        "for x in rows:\n    emit(x)\n",
+        &control("python", "if row:\n    continue"),
+        "for x in rows:\n    if x:\n        continue\n",
+    );
+    change(
+        "a.js",
+        "function* produce() {\n  emit(x);\n}\n",
+        &control("javascript", "return row;"),
+        "function* produce() {\n  return x;\n}\n",
+    );
+    change(
+        "a.mjs",
+        "for (const x of items) {\n  emit(x);\n}\n",
+        &control("javascript", "if (row) break;"),
+        "for (const x of items) {\n  if (x) break;\n}\n",
+    );
+}
+
+#[test]
+fn labelled_jumps_require_the_named_destination_in_javascript() {
+    let loop_body = "outer: inner: while (active) {\n  emit(x);\n}\n";
+    let alternate = "outer: {\n  emit(x);\n}\n";
+    let next = control("javascript", "if (row) continue outer;");
+    change(
+        "a.mjs",
+        loop_body,
+        &next,
+        &loop_body.replace("emit(x);", "if (x) continue outer;"),
+    );
+    reject("a.mjs", alternate, &next, "no enclosing");
+    reject(
+        "a.mjs",
+        loop_body,
+        &control("javascript", "if (row) break unknown;"),
+        "no enclosing",
+    );
+    change(
+        "a.mjs",
+        alternate,
+        &control("javascript", "if (row) break outer;"),
+        &alternate.replace("emit(x);", "if (x) break outer;"),
+    );
+}

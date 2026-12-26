@@ -178,6 +178,58 @@ fn unconditional_exit(statement: Node<'_>) -> bool {
     )
 }
 
+// A demonstration can be a fragment such as "return value". Only the
+// real file can establish which function or loop would receive control.
+fn has_destination(source: &Source<'_>, statement: Node<'_>, path: &str) -> bool {
+    let kind = statement.kind();
+    let label = statement
+        .child_by_field_name("label")
+        .map(|n| source.get(n));
+    let iteration = |node: Node<'_>| {
+        matches!(
+            node.kind(),
+            "for_statement" | "while_statement" | "for_in_statement" | "do_statement"
+        )
+    };
+    let mut child = statement;
+    while let Some(parent) = child.parent() {
+        match parent.kind() {
+            "function_definition"
+            | "function_declaration"
+            | "function_expression"
+            | "arrow_function"
+            | "generator_function"
+            | "generator_function_declaration"
+            | "method_definition" => return kind == "return_statement",
+            "class_definition" | "class_static_block" => return false,
+            _ if iteration(parent)
+                && label.is_none()
+                && kind != "return_statement"
+                && parent.child_by_field_name("body") == Some(child) =>
+            {
+                return true;
+            }
+            "switch_statement" if label.is_none() && kind == "break_statement" => return true,
+            "labeled_statement" if label.is_some_and(|name| source.is(parent, "label", name)) => {
+                // A labelled break can exit any statement. A labelled
+                // continue must refer to a loop, possibly with more labels.
+                let mut target = child;
+                while target.kind() == "labeled_statement" {
+                    let Some(body) = target.child_by_field_name("body") else {
+                        return false;
+                    };
+                    target = body;
+                }
+                return kind == "break_statement" || iteration(target);
+            }
+            _ => {}
+        }
+        child = parent;
+    }
+    // Node wraps a CommonJS module in a function.
+    kind == "return_statement" && path.ends_with(".cjs")
+}
+
 impl Language {
     pub fn of(path: &str) -> Result<Self> {
         Ok(match path.rsplit_once('.').map(|(_, ext)| ext) {
@@ -194,6 +246,24 @@ impl Language {
 }
 
 impl<'s> Source<'s> {
+    pub fn snapshot(path: &str, text: &'s str) -> Result<Self> {
+        let source = Self::parse(path, text)?;
+        if matches!(source.language, Language::Python | Language::JavaScript) {
+            for kind in ["return_statement", "break_statement", "continue_statement"] {
+                if let Some(item) =
+                    nodes(source.root(), kind).find(|n| !has_destination(&source, *n, path))
+                {
+                    return Err(format!(
+                        "{path}: {} has no enclosing target on line {}",
+                        kind.trim_end_matches("_statement"),
+                        item.start_position().row + 1
+                    ));
+                }
+            }
+        }
+        Ok(source)
+    }
+
     pub fn parse(path: &str, text: &'s str) -> Result<Self> {
         let language = Language::of(path)?;
         let grammar = match language {
@@ -246,7 +316,23 @@ impl<'s> Source<'s> {
         let mut child = site;
         while let Some(parent) = child.parent() {
             let unreachable = match parent.kind() {
-                "statement_block" | "block" => parent
+                // A declaration's body has its own execution context.
+                // Keep standalone function previews independent of the
+                // module's startup sequence, including import-time guards.
+                "module" | "program" | "source_file"
+                    if child != site
+                        && matches!(
+                            child.kind(),
+                            "function_definition"
+                                | "function_declaration"
+                                | "function_item"
+                                | "decorated_definition"
+                                | "generator_function_declaration"
+                        ) =>
+                {
+                    false
+                }
+                "statement_block" | "block" | "module" | "program" | "source_file" => parent
                     .named_children(&mut parent.walk())
                     .take_while(|n| n.start_byte() < child.start_byte())
                     .any(unconditional_exit),
