@@ -260,6 +260,31 @@ def ensure_native_seeds(s, agent, seed_ids, *, include_dependencies=True):
     return loaded
 
 
+def ensure_rule_providers(s, agent, seed_ids):
+    """Share a bounded set of on-demand rules with later profile loads.
+
+    Older standalone graphs may have installed rules directly. Check every
+    such provider before adding anything. Never reactivate a recorded rule
+    just because it was later disabled. Callers supply the exact set, as for
+    a solver that does not need the rest of its training curriculum.
+    """
+    from substrate.seed_installation import matching_rule_set
+    from substrate.seed_loader import manifest_for
+
+    inner = getattr(s, "_inner", s)
+    missing = []
+    for sid in dict.fromkeys(seed_ids):
+        receipt = native_seed_record(s, agent, sid)
+        if receipt is not None and s.node(receipt)["attrs"].get("manifest_digest"):
+            continue
+        if matching_rule_set(inner, manifest_for(sid)):
+            continue
+        if receipt is not None:
+            raise ValueError(f"legacy marker without rules for {sid!r}")
+        missing.append(sid)
+    return ensure_native_seeds(s, agent, missing, include_dependencies=False)
+
+
 def ensure_seed_materialization(s, agent, sid, marker, materialize):
     """Run a reader's extra graph writes once, including after profile boot.
 

@@ -682,3 +682,52 @@ def test_coding_library_rejects_an_unrelated_rule_with_the_bridge_name(empty):
         CodeWritingCortex(empty.s, agent=empty)._ensure_bridge()
     assert empty.inner.rule_count() == 1
     assert not agent_installs(empty.s, empty.agent)
+
+
+@pytest.mark.parametrize("profile_first", [True, False])
+def test_modulators_and_profile_share_one_working_state(empty, tmp_path, profile_first):
+    from domains.trait_modulator_bridge import ensure_modulator_state
+
+    seeds = ("drives", "modulators", "affective_state_core")
+    if profile_first:
+        load_seeds_into(empty.s, empty.agent, seeds)
+    hub, state = ensure_modulator_state(empty)
+    assert hub is not None and state is not None
+    assert empty.inner.node(state)["attrs"]["resolution"] == 290.0
+    before = agent_installs(empty.s, empty.agent)
+    assert set(seeds) <= before.keys()
+    # The two opt-in manifests can only be requested from the native loader.
+    load_seeds_into(empty.s, empty.agent, seeds)
+    report = load_all_seeds(empty, seed_ids=["affective_state_core"])
+    assert not report["failed"] and "affective_state_core" in report["reused_seed_ids"]
+    checkpoint = tmp_path / "modulators.save"
+    empty.save(checkpoint)
+    restored = WorldAdapter.load(checkpoint)
+    try:
+        assert ensure_modulator_state(restored) == (hub, state)
+        assert len(restored.inner.nodes("AffectiveState")) == 1
+        assert len(restored.inner.nodes("ModulatorState")) == 1
+        names = restored.inner.rule_names()
+        assert len(names) == len(set(names))
+        records = agent_installs(restored.s, restored.agent)
+        assert all(before[sid] == records[sid] for sid in seeds)
+    finally:
+        restored.close()
+
+
+def test_modulator_bridge_refuses_a_single_rule_and_reuses_a_complete_direct_install(empty):
+    from domains.trait_modulator_bridge import ensure_modulator_state
+
+    manifest = seed_loader.manifest_for("modulators")
+    rule = next(r for r in manifest["rules"] if r["name"] == "mod_valence")
+    empty.inner.add_rule(rule)
+    assert ensure_modulator_state(empty) == (None, None)
+    assert empty.inner.rule_count() == 1 and not empty.inner.nodes("ModulatorState")
+    with_direct = WorldAdapter(seeds=())
+    try:
+        with_direct.inner.load_seed_manifest(manifest, None)
+        _, state = ensure_modulator_state(with_direct)
+        assert with_direct.inner.node(state)["attrs"]["resolution"] == 290.0
+        assert with_direct.inner.rule_names().count("mod_valence") == 1
+    finally:
+        with_direct.close()

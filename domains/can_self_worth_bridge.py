@@ -412,25 +412,13 @@ def read_relative_self_worth(inner, domain_concept) -> float:
 
 def _ensure_provider(inner, sid, agent=None) -> bool:
     """Share the opt-in CAN providers across direct graphs and adapters."""
-    from substrate.boot_core import ensure_native_seeds, native_seed_record
-    from substrate.seed_loader import manifest_for
-    from substrate.seed_installation import matching_rule_set
+    from substrate.boot_core import ensure_rule_providers
 
     if agent is None:
         roots = [n for n in inner.nodes("Agent") if not inner.node(n)["attrs"].get("is_class")]
         if len(roots) == 1:
             agent = roots[0]
-    if native_seed_record(inner, agent, sid) is not None:
-        return False
-
-    # Older standalone solver graphs and some simulations install rules
-    # directly. A shared name alone cannot vouch for an entire provider.
-    if matching_rule_set(inner, manifest_for(sid)):
-        return False
-
-    # CAN entry points load these engine rules on demand without importing
-    # the optional cognition profile or a shape-decoding curriculum.
-    return sid in ensure_native_seeds(inner, agent, (sid,), include_dependencies=False)
+    return sid in ensure_rule_providers(inner, agent, (sid,))
 
 
 def ensure_can_engine(inner, agent=None) -> bool:

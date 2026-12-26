@@ -191,7 +191,6 @@ from __future__ import annotations
 
 from typing import Optional
 
-from substrate.seed_installation import rule_names
 import domains.disposition as disp
 
 # --------------------------------------------------------------------------- #
@@ -312,41 +311,24 @@ _DRIVE_DEFAULTS = dict(
 
 
 def _ensure_modulator_seeds(native, agent_node=None) -> bool:
-    """Idempotently load the drives + modulators + affective_state_core seeds —
-    the ESTABLISHED spine (drives.json's urge/urgency rules, modulators.json's
-    biased formulas, affective_state_core's leading-drive selector). Guarded by a
-    rule-name sentinel exactly as doom_dual_process_ingest._ensure_seed does, so
-    a substrate that already loaded them is not doubled. Returns True when the
-    LOAD-BEARING seeds (drives + modulators) are present, False on a non-live
-    handle or if those fail to load (honest no-op).
+    """Require the two complete providers used by the bridge.
 
-    affective_state_core carries agent-role refs, so it needs the Agent root node
-    (as doom_dual_process_ingest / harlow_world pass `agent.agent`); we load it
-    only when an `agent_node` is available. It is NOT load-bearing here — we mark
-    the leading drive directly (the measure-harness path), so LEAD_MATCH is
-    satisfied without the selector. Its absence degrades gracefully."""
+    The optional agent-scoped selector needs an Agent root. Without it
+    the bridge can still mark the leading drive directly.
+    """
+    from substrate.boot_core import ensure_rule_providers
+
     if not hasattr(native, "run_rules") or not hasattr(native, "load_seed_manifest"):
         return False
     try:
-        from substrate.seed_loader import manifest_for
-        names = set(rule_names(native))
-        if "drive_urge" not in names:
-            native.load_seed_manifest(manifest_for("drives"), None)
-        if "mod_valence" not in names:
-            native.load_seed_manifest(manifest_for("modulators"), None)
+        ensure_rule_providers(native, agent_node, ("drives", "modulators"))
     except Exception:
         return False
-    # affective_state_core (leading-drive selector + affect projection): OPTIONAL,
-    # agent-scoped. Load it only with an Agent root; never fatal.
-    try:
-        names = set(rule_names(native))
-        if agent_node is not None and \
-                "psi_select_initial_leading_drive" not in names:
-            from substrate.seed_loader import manifest_for
-            native.load_seed_manifest(
-                manifest_for("affective_state_core"), agent_node)
-    except Exception:
-        pass
+    if agent_node is not None:
+        try:
+            ensure_rule_providers(native, agent_node, ("affective_state_core",))
+        except Exception:
+            pass
     return True
 
 
