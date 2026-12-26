@@ -268,3 +268,38 @@ flowchart LR
   index --> retain
   prior -. edit the body before preserving it .-> retain
 ```
+
+## A subsequent window · Independent commit subjects
+
+A fetch after the merge at `23c00e6c` found 19 additional first-parent
+commits. The new tips are `2cbd663d` in ozma-sdk (14 commits since
+`cf589cb9`) and `ef19787c` in ozma (five since `d224dc25`). Freeze this
+window and editor here, before looking at the new subjects or diffs.
+The other three upstream tips were unchanged. No further polling is
+part of this trial.
+
+1. Give each subject and the eligible parent snapshot to the merged editor.
+   Save all 19 attempts, including empty results, plus the earlier word
+   overlap control. Do not look at the changed paths until the predictions
+   are saved. No test or target execution during this stage.
+2. Score retrieval separately for modified eligible files, then for
+   modified implementation files excluding tests. Show the cases where
+   neither metric applies. Keep merges and documentation-only changes in
+   the raw report. A title is a smaller input than a ticket.
+3. Inspect titles, file names, original sources and changed tests. In
+   each repository take the newest non-merge with a changed implementation
+   in the supported languages and a separately runnable offline check
+   that fails on its parent. Allow up to two existing implementation
+   files. Record exclusions and exhaustion. For a coherent separable
+   behavior use the check for that effect and name what remains outside it.
+   Exclude unsafe, live, credentialed or externally mutating operations.
+4. Try to instruct the frozen editor from that evidence, without reading
+   the selected target implementation. Preserve the first proposed
+   patch before testing it, then disclose feedback and count changes
+   to the instructions. Run the same checks on the eventual historical
+   control. No operator changes can count in this window.
+
+Each later parent can contain an earlier solution. These are retrospective
+trials on new arrivals, with complete isolation only between individual
+editor requests. The instructor's help and results remain separate from
+the initial ten-ticket trial.
