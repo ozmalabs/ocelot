@@ -244,6 +244,7 @@ pub(super) fn derive(ctx: &Context<'_>, reading: &Reading, leads: &[Lead]) -> Re
                 }
             }
         }
+        super::analogy::enumerate(path, &src, &sites, &mut changes);
         edits::enumerate(path, &src, &sites, &words, &mut changes);
         super::forward::enumerate(
             ctx,

@@ -10,13 +10,21 @@ use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct Binding {
-    pub caller: String,
-    pub callee: String,
-    pub parameter: String,
-    pub argument: String,
-    pub declaration: String,
-    pub line: usize,
+pub(crate) enum Binding {
+    Call {
+        caller: String,
+        callee: String,
+        parameter: String,
+        argument: String,
+        declaration: String,
+        line: usize,
+    },
+    Example {
+        line: usize,
+        variable: String,
+        bound: String,
+        member: String,
+    },
 }
 
 #[derive(Clone)]
@@ -557,7 +565,7 @@ pub(super) fn enumerate(
                 replacement,
                 operation: "forward_keyword",
                 priority,
-                binding: Some(Box::new(Binding {
+                binding: Some(Box::new(Binding::Call {
                     caller: name.to_owned(),
                     callee: target.name.clone(),
                     parameter: opt.to_owned(),

@@ -283,7 +283,17 @@ pub(super) fn enumerate(
             })
         {
             for (index, op) in operators(old).iter().enumerate() {
-                add("operator", op.trim(), 40 - 8 * index as i32);
+                let operation = match (old, *op) {
+                    ("is" | "is not" | "in" | "not in", _)
+                    | ("==", "!=")
+                    | ("!=", "==")
+                    | ("<", ">")
+                    | (">", "<")
+                    | ("<=", ">=")
+                    | (">=", "<=") => "reverse_operator",
+                    _ => "operator",
+                };
+                add(operation, op.trim(), 40 - 8 * index as i32);
             }
             return;
         }

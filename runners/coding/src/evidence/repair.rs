@@ -3,7 +3,7 @@
 use super::{Evidence, NodeID, Result, Value};
 use crate::{
     assessment::Assessment,
-    repair::{Action, Change, Checks, Reading},
+    repair::{Action, Binding, Change, Checks, Reading},
     sha,
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -102,22 +102,61 @@ impl Evidence {
                 ],
             );
             self.link(goal, "considers", alternative)?;
-            if let Some(b) = &change.binding {
-                let declaration = self.node(
-                    "CodeCallBinding",
-                    &[
-                        ("caller", &b.caller),
-                        ("callee", &b.callee),
-                        ("parameter", &b.parameter),
-                        ("argument", &b.argument),
-                        ("path", &b.declaration),
-                        ("line", &b.line.to_string()),
-                    ],
-                );
-                self.link(alternative, "forwards_to", declaration)?;
+            match change.binding.as_deref() {
+                Some(Binding::Call {
+                    caller,
+                    callee,
+                    parameter,
+                    argument,
+                    declaration,
+                    line,
+                }) => {
+                    let decl = self.node(
+                        "CodeCallBinding",
+                        &[
+                            ("caller", caller),
+                            ("callee", callee),
+                            ("parameter", parameter),
+                            ("argument", argument),
+                            ("path", declaration),
+                            ("line", &line.to_string()),
+                        ],
+                    );
+                    self.link(alternative, "forwards_to", decl)?;
+                }
+                Some(Binding::Example {
+                    line,
+                    variable,
+                    bound,
+                    member,
+                }) => {
+                    let example = self.node(
+                        "CodeRepairExample",
+                        &[
+                            ("path", &change.path),
+                            ("line", &line.to_string()),
+                            ("variable", variable),
+                            ("bound", bound),
+                            ("member", member),
+                        ],
+                    );
+                    self.link(alternative, "transfers", example)?;
+                }
+                None => {}
             }
             if let Some(&site) = sites.get(&(change.path.as_str(), change.line)) {
                 self.link(alternative, "at_site", site)?;
+                // Flipping a general condition can hide the symptom at
+                // its consumer. Require a previously passing execution
+                // at this very site or an explicit before/after request.
+                if matches!(
+                    change.operation,
+                    "reverse_operator" | "negate_condition" | "remove_negation" | "boolean_literal"
+                ) && !self.has("requires_effect")
+                    && self.repair_attr(site, "passing_checks")? == "0"
+                {
+                    self.repair_reject(alternative, "polarity_change_needs_passing_coverage")?;
+                }
             }
         }
         Ok(())

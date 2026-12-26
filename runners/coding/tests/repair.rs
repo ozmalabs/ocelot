@@ -15,7 +15,8 @@ fn baseline(probe: &Probe<'_>, line: usize) -> Reading {
     let mut r: Reading = serde_json::from_value(json!({
         "token":probe.token, "suite_sha256":probe.suite_sha256, "snapshot_sha256":snapshot,
         "failed":["limit"],"passed":["inside","outside"],
-        "traces":[{"check":"limit","path":"lib.py","lines":[line]}]
+        "traces":[{"check":"limit","path":"lib.py","lines":[line]},
+                  {"check":"inside","path":"lib.py","lines":[line]}]
     }))
     .unwrap();
     if probe.phase != "parent" {
@@ -600,6 +601,90 @@ fn only_reuse_a_live_keyword_from_the_surrounding_context_manager() {
             assert_eq!(out.proposal.status, "proposed");
         } else {
             refused(&out);
+        }
+    }
+}
+
+const MODEL:&str = "class Album:\n    def inspect(self, field):\n        sample = lookup(self, field.name)\n        return sample in field.missing_values\n\n    def blank(self, column):\n        return lookup(self, column.name) is None\n";
+
+#[test]
+fn reuse_a_comparison_with_the_same_value_construction_and_a_rebound_receiver() {
+    for code in [
+        MODEL.to_owned(),
+        MODEL
+            .replace("field", "option")
+            .replace("column", "item")
+            .replace("missing_values", "sentinels"),
+    ] {
+        let expected = if code.contains("item.") {
+            "lookup(self, item.name) in item.sentinels"
+        } else {
+            "lookup(self, column.name) in column.missing_values"
+        };
+        let out = repair(request(&code, 24), |p| {
+            let mut r = baseline(p, 7);
+            r.passed.clear();
+            r.traces.retain(|t| t.check == "limit");
+            if let Some(rev) = p.revision {
+                if rev.updated.as_ref().unwrap().contains(expected) {
+                    success(&mut r);
+                }
+            }
+            Ok(r)
+        })
+        .unwrap();
+        assert_eq!(out.proposal.status, "proposed", "{:?}", out.proposal.reason);
+        assert!(out.proposal.patch.contains(expected));
+        assert_eq!(count(&out, "CodeRepairExample"), 1);
+        assert!(out.proposal.native_graph["edges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|edge| edge["type"] == "transfers"));
+    }
+}
+
+#[test]
+fn no_transfer_from_another_type_unrelated_expression_or_overwritten_local() {
+    for code in [
+        MODEL.replace("field.name", "field.label"),
+        MODEL.replace("field.missing_values", "field.all_values"),
+        MODEL.replace("sample = lookup", "sample = fetch"),
+        MODEL.replace("    def blank", "class Playlist:\n    def blank"),
+        MODEL.replace(
+            "        return sample",
+            "        sample = other()\n        return sample",
+        ),
+    ] {
+        let result = repair(request(&code, 8), |p| Ok(baseline(p, code.lines().count()))).unwrap();
+        refused(&result);
+        assert_eq!(count(&result, "CodeRepairExample"), 0);
+    }
+}
+
+#[test]
+fn an_unrelated_green_control_cannot_justify_inverting_a_guard() {
+    for protected in [true, false] {
+        let out=repair(request("def render(options):\n    if options.use_titles:\n        return 1\n    return 0\n",8),|p|{
+            let mut r=baseline(p,2);
+            if protected {r.traces.retain(|t|t.check=="limit");}
+            if let Some(file)=p.revision {
+                if file.updated.as_ref().unwrap().contains("if not options.use_titles:"){
+                    assert!(!protected);
+                    success(&mut r);
+                }
+            }
+            Ok(r)
+        }).unwrap();
+        if protected {
+            refused(&out);
+            assert!(out.proposal.native_graph["nodes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|n| n["attrs"]["reason"] == "polarity_change_needs_passing_coverage"));
+        } else {
+            assert_eq!(out.proposal.status, "proposed");
         }
     }
 }
