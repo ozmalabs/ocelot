@@ -3275,9 +3275,12 @@ def _resolve_clause_slots(elements: list[dict]) -> None:
         if (item["pos"] == "adv" and before == "determiner" and after == "noun"
                 and "adj" in _clause_slot_readings(item)):
             item["pos"] = "adj"
-        elif (item["pos"] == "pronoun" and before == "preposition"
-              and "adv" in _clause_slot_readings(item)):
-            item["role"], item["pos"] = "content", "adv"
+        elif item["pos"] == "pronoun" and before == "preposition":
+            # A demonstrative can be the object of a preposition even
+            # when the dictionary also lists it as an adverb.
+            readings = _clause_slot_readings(item)
+            if "adv" in readings and not {"pron", "pronoun"}.intersection(readings):
+                item["role"], item["pos"] = "content", "adv"
         elif (before in ("auxiliary", "negated_auxiliary", "aux")
               and (item["role"] == "gap"
                    or (item["role"] == "content" and item["pos"] in ("noun", "adj")

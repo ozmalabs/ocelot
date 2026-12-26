@@ -163,3 +163,13 @@ def test_negated_auxiliary_and_inversion_can_license_a_verb_without_changing_cop
         assert parsed["gaps"][0]["pos"] == "verb"
     for text in ("It is open.", "Is it open?"):
         assert cg.parse_with_gaps(text)["elements"][2]["pos"] == "adj"
+
+
+def test_prepositional_object_preserves_an_attested_demonstrative(monkeypatch):
+    forms = {"that": ["conj", "det", "pron", "adv", "noun"], "on": ["prep"],
+             "stop": ["verb"], "working": ["noun", "verb"]}
+    monkeypatch.setattr(wikt, "wiktionary_pos",
+                        lambda word, lang="en": forms.get(word.lower(), []))
+    frame = cg.parse_with_gaps("Stop working on that.")
+    assert frame["elements"][-1]["pos"] == "pronoun"
+    assert [e["surface"] for e in cg.compose_relation(frame)["obliques"]] == ["that."]
