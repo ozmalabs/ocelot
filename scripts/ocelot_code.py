@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import defaultdict
 import json
 import sys
 from pathlib import Path
@@ -112,6 +113,29 @@ def _unique_object(pairs):
     return values
 
 
+def explain(graph):
+    """Display the native schedule as recorded, including a possible retry."""
+    nodes = {n["id"]: n for n in graph.get("nodes", [])}
+    edges = defaultdict(list)
+    for edge in graph.get("edges", []):
+        edges[edge["src"], edge["type"]].append(edge["tgt"])
+    current = next((key for key, n in nodes.items() if n["type"] == "CodeChangeRequest"), None)
+    positions = {}
+    while edges[current, "next_obligation"]:
+        current, = edges[current, "next_obligation"]
+        positions[current] = len(positions) + 1
+        file, = edges[current, "targets"]
+        needs = sorted(positions[target] for target in edges[current, "depends_on_step"])
+        detail = f"  [requires {', '.join(map(str, needs))}]" if needs else ""
+        print(f"  {positions[current]}. {nodes[file]['attrs']['path']}  "
+              f"{nodes[current]['attrs']['instruction']}{detail}", file=sys.stderr)
+    for node in nodes.values():
+        if node["type"] == "CodeReschedule":
+            attrs = node["attrs"]
+            print(f"  Retried step {attrs['from']} at position {attrs['to']} "
+                  f"({attrs['reason']}).", file=sys.stderr)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
@@ -121,7 +145,8 @@ def main(argv=None):
     instruction = parser.add_mutually_exclusive_group()
     instruction.add_argument("--instruction", action="append")
     instruction.add_argument("--instructions-file", type=Path)
-    instruction.add_argument("--plan", type=Path, help="JSON file of block lessons and ordered steps")
+    instruction.add_argument("--plan", type=Path, help="JSON file of block lessons and steps or goals")
+    parser.add_argument("--explain", action="store_true", help="show the native schedule and goal dependencies on stderr")
     parser.add_argument("--json", action="store_true")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--prepare", action="store_true", help="get Ozagia review pins")
@@ -170,6 +195,8 @@ def main(argv=None):
         for lead in result["leads"][:5]:
             line = f":{lead['line']}" if lead["line"] else ""
             print(f"  {lead['path']}{line}  {', '.join(lead['terms'])}", file=sys.stderr)
+    if args.explain:
+        explain(result.get("native_graph", {}))
     if args.json:
         print(json.dumps(result, ensure_ascii=False))
     elif result["status"] == "needs_clarification":

@@ -664,7 +664,31 @@ pub(super) fn apply(
     }
     let operands = sites.iter().map(|site| &site.values).collect::<Vec<_>>();
     let serialized = serde_json::to_string(&operands).map_err(|e| e.to_string())?;
-    graph.operands(&crate::sha(&serialized))?;
+    // A change inside a carried suite can expose a missing ordering
+    // constraint. A changed identifier, expression or dictionary cannot.
+    let body = |key: &str| {
+        matches!(
+            lesson.carry.get(key).map(String::as_str),
+            Some("block" | "statement_block")
+        )
+    };
+    let outside = if graph.has("seeks") && lesson.carry.keys().any(|key| body(key)) {
+        let stable = operands
+            .iter()
+            .map(|values| {
+                values
+                    .iter()
+                    .filter(|(k, _)| !body(k))
+                    .collect::<BTreeMap<_, _>>()
+            })
+            .collect::<Vec<_>>();
+        Some(crate::sha(
+            &serde_json::to_string(&stable).map_err(|e| e.to_string())?,
+        ))
+    } else {
+        None
+    };
+    graph.operands(&crate::sha(&serialized), outside.as_deref())?;
     if let [site] = sites.as_slice() {
         // A reference to a lesson with multiple sites has no unique producer.
         // Export renamed operands and declarations, never a carried subtree.

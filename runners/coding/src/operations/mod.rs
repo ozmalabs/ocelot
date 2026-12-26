@@ -48,17 +48,24 @@ fn match_count(value: &str) -> Result<usize> {
         .ok_or_else(|| "expected a match count from 1 to 64".into())
 }
 
+pub(crate) fn parameter<'a>(args: &[&'a str]) -> Option<(&'a str, &'a str, Option<&'a str>)> {
+    match args {
+        ["add", "keyword", name, "default", value, "to", function] => {
+            Some((function, name, Some(value)))
+        }
+        ["add", "parameter", name, "to", function] => Some((function, name, None)),
+        _ => None,
+    }
+}
+
 pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> Result<Vec<Edit>> {
     if language(args).is_some_and(|lang| lang != src.language) {
         return Err("instruction incompatible with the source language".into());
     }
+    if let Some((function, name, default)) = parameter(args) {
+        return parameters::add(src, graph, function, name, default);
+    }
     match args {
-        ["add", "keyword", name, "default", value, "to", function] => {
-            parameters::add(src, graph, function, name, Some(value))
-        }
-        ["add", "parameter", name, "to", function] => {
-            parameters::add(src, graph, function, name, None)
-        }
         ["close", "handles", "from", acquire, "after", "use"] => {
             lifetime::close(src, graph, acquire)
         }
@@ -243,7 +250,7 @@ fn run_tests(
     lists::alongside(src, graph, &tests, peer, executable)
 }
 
-fn conjunction<'a>(args: &[&'a str]) -> Result<Vec<&'a str>> {
+pub(crate) fn conjunction<'a>(args: &[&'a str]) -> Result<Vec<&'a str>> {
     let mut items = vec![];
     if args.len().is_multiple_of(2) {
         return Err("expected a list separated by 'and'".into());

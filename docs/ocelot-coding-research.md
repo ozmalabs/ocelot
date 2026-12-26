@@ -295,3 +295,13 @@ Three observations refine the proposed definition of a well-formed change.
 The [third-site experiment](ocelot-coding-pilot.md#can-two-examples-teach-a-third-edit)
 also separates learning a replacement from selecting its scope. Keep
 both costs when measuring a developer’s complete workflow.
+
+The [follow-up](ocelot-coding-pilot.md#can-ocelot-plan-the-steps)
+demonstrated a second kind of dependency. One operation preserved a
+loop body whose contents another operation then edited. The operand
+digest located the first disagreement. A separate digest showed that
+all other captures were unchanged. Moving the preservation step within
+the goal and repeating all checks resolved both failures without
+changing any candidate bytes. This implements a bounded repair for
+structural evidence. Repairing behavior still requires an independent
+observation that distinguishes the alternatives.

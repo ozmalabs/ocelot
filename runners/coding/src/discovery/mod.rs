@@ -112,6 +112,7 @@ fn anchor<'a>(args: &[&'a str]) -> Option<&'a str> {
         | ["expose" | "keep" | "share" | "extract" | "derive" | "forward", .., "in", function]
         | ["expand", _, "before", "first", "click", "on", _, "in", function, ..]
         | ["apply", _, "in", function, ..]
+        | ["achieve", .., "in", function]
         | ["fit", "return", "of", function, ..]
         | ["extend", function, ..]
         | ["show", _, "on", _, "in", function, ..]
@@ -127,7 +128,12 @@ fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Res
         ["in", "file", "declaring", names @ ..] => Some(names),
         _ => None,
     };
-    if operations::language(args).is_none() && args.first() != Some(&"apply") && context.is_none() {
+    let scoped_goal = matches!(args, ["achieve", .., "in", _]);
+    if operations::language(args).is_none()
+        && args.first() != Some(&"apply")
+        && !scoped_goal
+        && context.is_none()
+    {
         return Err("describe one supported change or supply a before/after expression and the function to change".into());
     }
     let mut found = None;
@@ -147,7 +153,7 @@ fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Res
             || required.is_some_and(|s| !file.text.contains(s))
             || operand.is_some_and(|s| !file.text.contains(s))
             || context.is_some_and(|names| names.iter().step_by(2).any(|n| !file.text.contains(n)))
-            || (context.is_some() || args.first() == Some(&"apply"))
+            || (context.is_some() || args.first() == Some(&"apply") || scoped_goal)
                 && matches!(lang, Language::Yaml | Language::Requirements)
         {
             continue;

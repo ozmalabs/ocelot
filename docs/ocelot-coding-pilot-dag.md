@@ -211,3 +211,60 @@ statements**, a deliberately narrower question than ticket completion.
 The [handoff](ocelot-review-continuation-prompt.md) records integration
 checks and the remaining questions. Keep the first response, the assisted
 result and the historical control as separate observations.
+
+## Follow-up · Can Ocelot derive prerequisites?
+
+The checkpoint comparison left 797 bytes of step instructions and the
+lesson handles for a repeat run. Starting at `45ede053`, keep the 18
+lessons exactly as written. Give the editor the [terminal goals](../evaluation/repository_coding/pilot/goals.json),
+declaration selectors and parameter extensions. Supply no ordered list
+of intermediate edits. Freeze these requests before adding the planner.
+
+```mermaid
+flowchart LR
+  M[Keep the examples and remove prerequisite steps] --> N[Derive obligations from declared inputs]
+  N --> O[Check cycles, shared inputs and ambiguous scope]
+  N --> P[Compare original and renamed files with explicit plans]
+  O --> Q[Check omissions, reruns and costs]
+  P --> Q
+  Q --> R[Verify the integrated editor]
+```
+
+Count exact patch matches and stable second applications on the same
+ten positive inputs. Reverse the lesson declarations to test sensitivity
+to order. Keep the ten missing-statement and collision cases. Omit each
+required producer in turn, including explicit parameter additions. A
+partial proposal is an error. Measure bytes with and without the supplied
+lessons. The historical checks apply only to identical candidate bytes
+and pinned source versions. These are development cases. An instructor
+has already specified the intended effects and dependencies.
+
+At `d02e6bd0`, the [first schedule](../evaluation/reports/ocelot_coding_goals_first_20261226.json)
+reproduced eight patches. On both verifier inputs, a step carried a loop
+body before other steps changed its contents. The final operand comparison
+refused both proposals. All ten producer omissions also stopped.
+
+Try one schedule repair on the first failing body comparison. Only a
+generated step may move, only inside its goal and only as far as its
+first consumer. Keep all other operations in order. Do not retry changes
+to ordinary identifiers or any other failed check. Rebuild from the
+original source, require the same provisional output bytes in every file
+and require all normal postconditions. Check the rule on new nested
+examples as well as both failures.
+
+**Result at `af5dd81d`.** The [repaired schedule](../evaluation/reports/ocelot_coding_goals_20261226.json)
+reproduced all ten patches and the checked source hashes. Reversing
+declarations changed no result. All 20 negative requests withheld the
+patch. The [comparison](ocelot-coding-pilot.md#can-ocelot-plan-the-steps)
+separates initial teaching cost from the cost of reuse.
+
+For the verifier, the instructor asked for `prior` and `retain`.
+Ocelot derived the other three operations. The dashed edge shows the
+additional ordering found by replaying the failed check.
+
+```mermaid
+flowchart LR
+  index --> associate --> classify --> prior
+  index --> retain
+  prior -. edit the body before preserving it .-> retain
+```

@@ -73,6 +73,25 @@ checkpoints and uses the saved lessons on the renamed files. The test
 requires identical patches to the archived renamed trials and checks
 that the number of lessons has stayed the same.
 
+## Planning from required results
+
+Run the same five cases with the [shorter requests](goals.json) and
+unchanged [lessons](linked). The command compares the original and
+renamed patches with the checked bytes, repeats the successful edits,
+reverses the lesson declarations and removes prerequisites. It executes
+no sibling programs. Use the checked replay above for fresh behavior
+observations on the same source hashes.
+
+```bash
+python -m evaluation.repository_coding.pilot.goals --siblings "$siblings" \
+  --report "$out/goals.json"
+```
+
+To inspect an individual schedule, substitute the corresponding array
+from `goals.json` for `steps` in a copy of a linked plan. Pass the copy
+to the CLI with `--plan` and `--explain`. The [guide](../../../docs/ocelot-coding-ability.md#teach-a-sequence-of-statements)
+includes a self-contained example.
+
 ## Historical versions
 
 For the archived first responses, build the frozen code at a revision
@@ -129,6 +148,8 @@ so an earlier result remains available.
 | `f852f638` | `transfer` | No | Select teaching pairs and save third-site output hashes |
 | `f852f638` | `score_transfer` | No | Read the committed sealed predictions and score the hidden edit |
 | `cae8b245` | `choices` | No | Measure help after inspecting the transfer failures |
+| `d02e6bd0` | `goals` | No | First dependency schedules including two refused proposals |
+| `af5dd81d` | `goals` | No | One repair for a changed carried body within the same goal |
 
 The current report tests use the checked-in evidence only. Run
 `bash evaluation/repository_coding/check.sh -k repository_coding` for those
