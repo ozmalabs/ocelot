@@ -3073,6 +3073,10 @@ def _auto_approve_tick(adapter: WorldAdapter) -> None:
 # --- dispatch hook (best-effort; the module is built in parallel) ------------
 
 def _dispatch_tick(adapter: WorldAdapter, runs_dir: str):
+    # Only a configured daemon owns a directory for experiment children.
+    # A transient ingress probe must never dispatch into its working tree.
+    if not runs_dir:
+        return
     try:
         from domains.experiment_dispatch import scan_and_dispatch
     except ImportError:
