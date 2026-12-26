@@ -44,11 +44,19 @@ from domains import seed_signature as ssig
 # signature and absent from EVERY skippable seed's `keywords_text`; each
 # Class B word is present in the named seed's own `keywords_text`.
 # ---------------------------------------------------------------------------
-_CLASS_A_PROBES = [
+# These original probes now name dependencies of the protected core. Their
+# signatures must remain readable without making them eligible for ablation.
+_PROTECTED_PROBES = [
     ("investigation_loop", "has_plan"),
     ("investigation_loop", "release_executed_plan"),
     ("investigation_teacher", "mint_impasse_from_stall"),
     ("investigation_teacher", "taught_about"),
+]
+_CLASS_A_PROBES = [
+    ("code_write_gap", "code_lesson_bound"),
+    ("analogy_search", "ap_align_struct"),
+    ("conversation_attachment_route", "route_question_to_attachment"),
+    ("reading_aperture", "escalate_truncated_read"),
 ]
 _CLASS_B_PROBES = [
     ("abandon_on_stuck", "committed"),
@@ -176,6 +184,10 @@ def test_ensure_seed_signature_is_idempotent(full_agent):
 def test_class_a_primary_abstains_structural_fallback_recovers(full_agent, seed_id, word):
     a = full_agent
     ssig.ensure_seed_signature(a.s)
+    matches = [at["seed_id"] for n in a.s.nodes("SeedSummary")
+               if (at := a.s.node(n)["attrs"]).get("skippable") == 1.0
+               and word in (at.get("where_signature_json") or "")]
+    assert matches == [seed_id]
     primary = a.inner.evaluate(_primary_pick_expr([word]), {})
     combined = a.inner.evaluate(_combined_pick_expr([word]), {})
     assert primary in ("", None), (
@@ -184,6 +196,18 @@ def test_class_a_primary_abstains_structural_fallback_recovers(full_agent, seed_
     assert combined == seed_id, (
         f"the wired fallback must recover the correct seed {seed_id!r} for {word!r}, "
         f"got {combined!r}")
+
+
+@pytest.mark.parametrize("seed_id,word", _PROTECTED_PROBES)
+def test_structural_fallback_cannot_ablate_protected_dependencies(full_agent, seed_id, word):
+    a = full_agent
+    ssig.ensure_seed_signature(a.s)
+    summary, = [at for n in a.s.nodes("SeedSummary")
+                if (at := a.s.node(n)["attrs"]).get("seed_id") == seed_id]
+    assert word in summary["where_signature_json"]
+    assert summary["skippable"] == 0.0
+    assert a.inner.evaluate(_primary_pick_expr([word]), {}) == ""
+    assert a.inner.evaluate(_combined_pick_expr([word]), {}) == ""
 
 
 @pytest.mark.parametrize("seed_id,word", _CLASS_B_PROBES)
@@ -259,3 +283,6 @@ def test_class_a_probe_recovered_by_the_real_authored_rules_own_term(full_agent)
     assert picked == seed_id, (
         f"the REAL authored rule's own skip_seed_id Term must pick {seed_id!r} via the "
         f"structural fallback for the word {word!r} -- got {picked!r}")
+    for _, protected_word in _PROTECTED_PROBES:
+        a.s.set_attr(axis2, "residual_predicates", [protected_word])
+        assert a.inner.evaluate(skip_id_term, {"axis": axis2}) == ""
