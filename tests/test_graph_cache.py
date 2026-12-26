@@ -6,7 +6,8 @@ from types import SimpleNamespace
 
 import substrate_rs as srs
 
-from domains import analogy_search, collapse_watch, concept_graph, reflective_faculty, rule_signature
+from domains import analogical_thinking, analogy_search, collapse_watch
+from domains import concept_graph, reflective_faculty, rule_signature
 from domains.graph_cache import GraphCache, graph_revision
 
 
@@ -73,6 +74,28 @@ def test_equal_size_edits_refresh_codebook_and_cue_index():
     sub.set_attr(cue, "relation", '["later"]')
     assert analogy_search._qualia_schema(sub)["edge_role"] == {"delay": "duration"}
     assert reflective_faculty._relation_cue_index(sub) == {("later",): "sequence"}
+
+
+def test_readings_follow_concept_edits_and_vocabulary_renames_at_constant_counts():
+    sub = srs.Substrate()
+    topic = sub.add_node("Concept", {"name": "traffic", "definition": "buffer input"})
+    principle = sub.add_node("ShapePrinciple", {"name": "hold", "keywords": ["buffer"]})
+    shape = sub.add_node("MetaShape", {"name": "storage"})
+    sub._inner.add_edge_unchecked(shape, "has_principle", principle, {})
+    read = analogical_thinking._concept_reading
+    axes = analogical_thinking._vocabulary_keys
+    counts = analogical_thinking.metashape_realisation_counts
+    assert read(sub, topic)["shape"] == {"storage": frozenset({"definition"})}
+    assert counts(sub) == {"storage": 1}
+    assert ("shape", "storage") in axes(sub)
+    sub.set_attr(topic, "definition", "transmit input")
+    assert read(sub, topic)["shape"] == {}
+    assert counts(sub) == {}
+    sub.set_attr(shape, "name", "transfer")
+    sub.set_attr(principle, "keywords", ["transmit"])
+    assert ("shape", "transfer") in axes(sub)
+    assert ("shape", "storage") not in axes(sub)
+    assert counts(sub) == {"transfer": 1}
 
 
 def test_concept_model_tracks_edges_and_renames_with_one_microtheory():

@@ -31,54 +31,12 @@ gains the bridge.
 """
 from __future__ import annotations
 
-import itertools
 import re
-import weakref
 from typing import Any
 
-
-#: DIRECTIONAL_CORRESPONDENCE_RESULTS.md Sec "a real new failure appeared":
-#: `_CONCEPT_READING_CACHE`/`_METASHAPE_COUNT_CACHE`/`_VOCAB_KEYS_CACHE`
-#: (below) are module-level performance caches keyed in part by `id(sub)` --
-#: a real, PRE-EXISTING hazard (present since this module's first shape-math
-#: landing, unrelated to any one rung's own additions) that this rung's own
-#: regression suite tripped over live: CPython reuses a garbage-collected
-#: object's memory address, and a test suite that boots many `Substrate`/
-#: `WorldAdapter` instances in one process (every `tests/test_*.py` file
-#: that uses the `agent`/`boot_core()` fixtures does exactly this) can
-#: therefore get a STALE cache hit keyed against a completely different,
-#: already-freed graph -- silently returning another substrate's vocabulary
-#: reading for the CURRENT one. Measured live: combining this rung's own
-#: `tests/test_directional_correspondence.py` with
-#: `tests/test_blob_edge_analogy_extension.py` (which populates these
-#: caches heavily on the real large-corpus boot) and the deduction test
-#: files in one `pytest` invocation made a richness comparison that is
-#: deterministic in isolation come back corrupted (`_vocabulary_keys`
-#: silently serving a stale axis list). `id(sub)` is necessary in the key
-#: (a `NodeID`'s own integer recurs across every substrate by construction,
-#: so `id(sub)` is the only thing disambiguating them today) but not
-#: SUFFICIENT once ids can be recycled. The fix does not touch what is
-#: cached or the caching pattern itself (CLAUDE.md permits caching) -- only
-#: the identity key, via a `WeakKeyDictionary` token whose lifetime is tied
-#: to the object it names, so no two live-or-dead substrates can ever share
-#: one, regardless of address reuse.
-_SUB_TOKEN_COUNTER = itertools.count()
-_SUB_TOKENS: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
-
-
-def _sub_token(sub) -> int:
-    """A stable per-substrate identity token, safe against `id()` reuse --
-    see the module comment above. Falls back to `id(sub)` (the OLD,
-    collision-prone behaviour) only when `sub` cannot be weakly referenced
-    (defensive; every real `Substrate`/`WorldAdapter` observed can be)."""
-    try:
-        tok = _SUB_TOKENS.get(sub)
-        if tok is None:
-            tok = next(_SUB_TOKEN_COUNTER)
-            _SUB_TOKENS[sub] = tok
-        return tok
-    except TypeError:
-        return id(sub)
+from domains.graph_cache import GraphCache, graph_revision
+# Preserve the identity diagnostic used by the directional correspondence tests.
+from domains.graph_cache import graph_token as _sub_token  # noqa: F401
 
 
 # The order-2/3/4 classifier vocabulary (FunctionalRole / ShapePrinciple /
@@ -233,10 +191,8 @@ def _vocab_hits_by_slot(substrate, voc_type: str, slots: dict) -> dict:
     return {k: frozenset(v) for k, v in out.items()}
 
 
-#: Per-concept memo of the slot-addressed vocabulary reading. A pure
-#: performance cache over an unchanging read (CLAUDE.md permits caching; the
-#: substrate stays the source of truth). Keyed by (graph identity, node).
-_CONCEPT_READING_CACHE: dict = {}
+# One vocabulary reading per concept for the current revision of a live world.
+_CONCEPT_READING_CACHE = GraphCache()
 
 
 def _concept_slots(substrate, concept_node) -> dict:
@@ -249,10 +205,13 @@ def _concept_reading(substrate, concept_node) -> dict:
     """`{"role": {..}, "principle": {..}, "shape": {..}}`, each mapping a
     vocabulary name to the frozenset of slots that evidenced it."""
     sub = getattr(substrate, "s", substrate)
-    key = (_sub_token(sub), concept_node)
-    cached = _CONCEPT_READING_CACHE.get(key)
-    if cached is not None:
-        return cached
+    version = graph_revision(sub)
+    readings = _CONCEPT_READING_CACHE.get(sub, version)
+    if readings is None:
+        readings = {}
+        _CONCEPT_READING_CACHE.put(sub, version, readings)
+    if concept_node in readings:
+        return readings[concept_node]
     slots = _concept_slots(substrate, concept_node)
     roles = _vocab_hits_by_slot(substrate, "FunctionalRole", slots)
     prins = _vocab_hits_by_slot(substrate, "ShapePrinciple", slots)
@@ -270,7 +229,7 @@ def _concept_reading(substrate, concept_node) -> dict:
             if ev:
                 shapes[nm] = frozenset(ev)
     out = {"role": roles, "principle": prins, "shape": shapes}
-    _CONCEPT_READING_CACHE[key] = out
+    readings[concept_node] = out
     return out
 
 
@@ -335,11 +294,11 @@ def shape_hits(substrate, text: str) -> set[str]:
 # The seven organising meta-shapes all sit at the SAME abstraction order (n=4);
 # order_n cannot separate them. What places one above another is the COUNT of
 # concepts that realise it (its feature count over the population) — a relative
-# quantity, not a hand-set weight. Read at query time (cached per population
-# size, since it scans every Concept) so the agent's self-shape ratio is
+# quantity, not a hand-set weight. Read at query time (cached per graph
+# revision, since it scans every Concept) so the agent's self-shape ratio is
 # derived, never asserted.
 # ---------------------------------------------------------------------------
-_METASHAPE_COUNT_CACHE: dict[tuple, dict[str, int]] = {}
+_METASHAPE_COUNT_CACHE = GraphCache()
 
 
 def metashape_realisation_counts(substrate) -> dict[str, int]:
@@ -347,19 +306,19 @@ def metashape_realisation_counts(substrate) -> dict[str, int]:
     (has_principle → ShapePrinciple keyword hit). The relative feature count
     that places the meta-shapes against one another at order 4."""
     sub = getattr(substrate, "s", substrate)
+    version = graph_revision(sub)
+    cached = _METASHAPE_COUNT_CACHE.get(sub, version)
+    if cached is not None:
+        return cached
     try:
         concepts = list(sub.nodes("Concept"))
     except Exception:
         return {}
-    key = (_sub_token(sub), len(concepts))
-    cached = _METASHAPE_COUNT_CACHE.get(key)
-    if cached is not None:
-        return cached
     tally: dict[str, int] = {}
     for c in concepts:
         for ms in _concept_meta_shapes(sub, c):
             tally[ms] = tally.get(ms, 0) + 1
-    _METASHAPE_COUNT_CACHE[key] = tally
+    _METASHAPE_COUNT_CACHE.put(sub, version, tally)
     return tally
 
 
@@ -398,7 +357,7 @@ def metashape_realisation_counts(substrate) -> dict[str, int]:
 #: out of the template before the structure is counted.
 _ABSENT = "-"
 
-_VOCAB_KEYS_CACHE: dict = {}
+_VOCAB_KEYS_CACHE = GraphCache()
 
 
 def _lit(x) -> dict:
@@ -413,9 +372,8 @@ def _vocabulary_keys(substrate) -> list:
     laid out on the same axes are positionally aligned by construction.
     """
     sub = getattr(substrate, "s", substrate)
-    key = (_sub_token(sub), sum(len(_vocab_nodes(substrate, t))
-                        for t in ("FunctionalRole", "ShapePrinciple", "MetaShape")))
-    cached = _VOCAB_KEYS_CACHE.get(key)
+    version = graph_revision(sub)
+    cached = _VOCAB_KEYS_CACHE.get(sub, version)
     if cached is not None:
         return cached
     keys = []
@@ -427,7 +385,7 @@ def _vocabulary_keys(substrate) -> list:
             if nm:
                 keys.append((axis, str(nm)))
     keys.sort()
-    _VOCAB_KEYS_CACHE[key] = keys
+    _VOCAB_KEYS_CACHE.put(sub, version, keys)
     return keys
 
 

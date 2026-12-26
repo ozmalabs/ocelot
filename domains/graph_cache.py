@@ -13,29 +13,42 @@ def graph_revision(sub):
     return revision()[0] if callable(revision) else None
 
 
+class _OwnerToken:
+    def __init__(self, owner):
+        self.owner = weakref.ref(owner)
+
+
+_OWNERS = weakref.WeakKeyDictionary()
+
+
+def graph_token(owner):
+    """Share one live identity across caches. Equal wrappers may own different graphs."""
+    try:
+        token = _OWNERS.get(owner)
+        if token is None or token.owner() is not owner:
+            token = _OwnerToken(owner)
+            _OWNERS[owner] = token
+        return token
+    except TypeError:
+        return None
+
+
 class GraphCache:
     def __init__(self):
         self._entries = weakref.WeakKeyDictionary()
 
     def get(self, owner, version):
-        if version is None:
+        token = graph_token(owner) if version is not None else None
+        if token is None:
             return None
-        try:
-            entry = self._entries.get(owner)
-        except TypeError:
-            return None
-        # A wrapper may define equality by value. Require identity as well.
-        if entry is not None and entry[0]() is owner and entry[1] == version:
-            return entry[2]
-        return None
+        entry = self._entries.get(token)
+        return entry[1] if entry is not None and entry[0] == version else None
 
     def put(self, owner, version, value) -> bool:
-        if version is None:
+        token = graph_token(owner) if version is not None else None
+        if token is None:
             return False
-        try:
-            self._entries[owner] = (weakref.ref(owner), version, value)
-        except TypeError:
-            return False
+        self._entries[token] = (version, value)
         return True
 
     def clear(self):
