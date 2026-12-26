@@ -268,3 +268,92 @@ flowchart LR
   index --> retain
   prior -. edit the body before preserving it .-> retain
 ```
+
+## A subsequent window · Independent commit subjects
+
+A fetch after the merge at `23c00e6c` found 19 additional first-parent
+commits. The new tips are `2cbd663d` in ozma-sdk (14 commits since
+`cf589cb9`) and `ef19787c` in ozma (five since `d224dc25`). Freeze this
+window and editor here, before looking at the new subjects or diffs.
+The other three upstream tips were unchanged. No further polling is
+part of this trial.
+
+1. Give each subject and the eligible parent snapshot to the merged editor.
+   Save all 19 attempts, including empty results, plus the earlier word
+   overlap control. Do not look at the changed paths until the predictions
+   are saved. No test or target execution during this stage.
+2. Score retrieval separately for modified eligible files, then for
+   modified implementation files excluding tests. Show the cases where
+   neither metric applies. Keep merges and documentation-only changes in
+   the raw report. A title is a smaller input than a ticket.
+3. Inspect titles, file names, original sources and changed tests. In
+   each repository take the newest non-merge with a changed implementation
+   in the supported languages and a separately runnable offline check
+   that fails on its parent. Allow up to two existing implementation
+   files. Record exclusions and exhaustion. For a coherent separable
+   behavior use the check for that effect and name what remains outside it.
+   Exclude unsafe, live, credentialed or externally mutating operations.
+4. Try to instruct the frozen editor from that evidence, without reading
+   the selected target implementation. Preserve the first proposed
+   patch before testing it, then disclose feedback and count changes
+   to the instructions. Run the same checks on the eventual historical
+   control. No operator changes can count in this window.
+
+Each later parent can contain an earlier solution. These are retrospective
+trials on new arrivals, with complete isolation only between individual
+editor requests. The instructor's help and results remain separate from
+the initial ten-ticket trial.
+
+### Arrival controls and additional probes
+
+The newest SDK commit had a separable cache traffic suite. The newest
+Ozma commit, `ef19787c`, tested a new script. No changed check directly
+exercised the existing workflow. The next commit, `ffdf465e`, had a
+changed transcript checker and synthetic unit tests. The [contracts](../evaluation/repository_coding/pilot/arrival_checks.py)
+exclude device behavior and the rest of each commit. The editor proposed
+one patch for each on the first instruction. Both were sealed at
+`5865dd47` before execution. The parent copies failed 15 and one test,
+respectively. The two candidates passed the selected 30 and nine tests.
+
+Freeze two [additional probes](../evaluation/repository_coding/pilot/arrival_probes.py)
+after the candidate checks and before opening either upstream implementation.
+Check byte counters from independent observed reads, including cache
+clears and evictions, for five quotas and 100 reads per quota. Make 1,042
+single-number changes to the passing playback transcript. Compare the
+existing candidate and historical programs on exactly those inputs.
+A disagreement by itself does not identify the correct answer.
+
+### Development after the arrival trial
+
+The [first 500 cache readings](../evaluation/reports/ocelot_coding_arrivals_probes_20261226.json)
+agreed with both programs. The transcript checkers disagreed on 26
+inputs despite passing both selected suites. At `d14bbeda` the historical
+implementation and the separate Kotlin producer have been inspected.
+Keep every subsequent change in the development group.
+
+```mermaid
+flowchart TD
+  U[Retain misses and identify missing observations] --> V[Infer a numeric condition from labeled rows]
+  U --> W[Remove indentation added to empty lines]
+  V --> X[Require a unique boundary and separate checks]
+  X --> Y[Retry the supplied plans and the 1042 variations]
+  W --> Y
+  Y --> Z[Test joint changes and rerun the older cases]
+```
+
+Use a general class of integer conditions over one to four operands.
+It includes upper and lower bounds, ordered differences and the spread
+of a set of readings. A label of 1 means accept, 0 reject. If more
+than one condition or bound fits, return a distinguishing observation
+when available. Separate checks can reject the sole rule and cannot
+select one. Bind the condition through the ordinary before and after
+patterns and recheck it on the final source.
+
+Replay the same two cases and keep the visible timing rules, training
+rows and checks distinct. Also compare the two playback programs on 512
+new transcripts. Use Python Random with seed 230026. Independently vary
+the pause position, held position, return time, saved and restored
+position together, seek position, playback position and first resumed
+frame. Generate values near their limits as well as within them. Freeze
+the exact inputs before checking the revised plans. This measures
+agreement with a known reference and includes no new blind tickets.

@@ -1,0 +1,113 @@
+{
+  "schema": "ocelot.arrival_checks.v1",
+  "phase": "parent",
+  "editor": "23c00e6c3584ed3319ca91f118fb3fd3b7479e75",
+  "driver_sha256": "871fd7d6cef41e7a78f786862c30b12268e44f23d261e8a2bb0d5927a9541894",
+  "subjects_sha256": "b1849a0acffd6a0e389c7efdb947b01bbc2b4223f566072829a1bd5133975ac2",
+  "engine_sha256": "65668efdbf23cb91b8954b5343ebb64ee52a6b9db95418e3eceb875dac561d42",
+  "cases": [
+    {
+      "contract": {
+        "id": "cache-traffic",
+        "repo": "ozma-sdk",
+        "prefix": "2cbd663d",
+        "path": "python/ozma_sdk/ozmapack.py",
+        "support": [
+          "python/ozma_sdk"
+        ],
+        "tests": [
+          "conformance/suites/python/test_ozmapack_cache.py",
+          "conformance/suites/python/test_ozmapack_cache_traffic.py"
+        ],
+        "scope": "Per-handle byte counters for exact provider bytes and valid cached leaf reads. Excludes preparing missing pieces and recovery budgets.",
+        "commit": "2cbd663de9bc7a1fe59cf932258a979a23b4da38",
+        "parent": "4da2408ffb01ef791ccf3eaa1730127eae3c3a04",
+        "ticket": "Prepare missing OzmaPack pieces, expose cache byte totals and test recovery budgets",
+        "corpus_sha256": "92139d80a1f16af069ea1a26c6cf5501c9b6b07b82cbc9c3fc36786138a79891"
+      },
+      "parent": {
+        "suite_sha256": "b10f20cc91b23e70c9996c17f4eb3946a906fc04bd5f233a95f7734b86807807",
+        "tests": {
+          "conformance/suites/python/test_ozmapack_cache.py": "55460081e57acb88b3898bc1f952afa245cc5784136ad81cbf1beef09934d2db",
+          "conformance/suites/python/test_ozmapack_cache_traffic.py": "813fca47846bb02558932c20542ce1048b8b4914364e0070b17360d470e76886"
+        },
+        "sources": {
+          "python/ozma_sdk/ozmapack.py": "5b211d38ba78da1f21862c1f7c043f6a37138a8e879a33285eb5986c9968a972"
+        },
+        "passed": [
+          "conformance.suites.python.test_ozmapack_cache.test_cached_corruption_fails_closed",
+          "conformance.suites.python.test_ozmapack_cache.test_callback_errors_never_fall_back",
+          "conformance.suites.python.test_ozmapack_cache.test_duplicates_history_and_local_boundary",
+          "conformance.suites.python.test_ozmapack_cache.test_invalid_origin_never_admitted[mutable]",
+          "conformance.suites.python.test_ozmapack_cache.test_invalid_origin_never_admitted[oversized]",
+          "conformance.suites.python.test_ozmapack_cache.test_invalid_origin_never_admitted[short]",
+          "conformance.suites.python.test_ozmapack_cache.test_invalid_origin_never_admitted[wrong-content]",
+          "conformance.suites.python.test_ozmapack_cache.test_isolation_and_origin_replacement",
+          "conformance.suites.python.test_ozmapack_cache.test_live_revocation_and_missing_origin",
+          "conformance.suites.python.test_ozmapack_cache.test_local_data_stays_local",
+          "conformance.suites.python.test_ozmapack_cache.test_lru_quota_clear_and_bypass",
+          "conformance.suites.python.test_ozmapack_cache.test_multiple_victims_and_failed_admission",
+          "conformance.suites.python.test_ozmapack_cache.test_page_and_stream_boundaries",
+          "conformance.suites.python.test_ozmapack_cache.test_verify_and_standalone_require_origin",
+          "conformance.suites.python.test_ozmapack_cache.test_zero_disabled_and_invalid_policy"
+        ],
+        "failed": [
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_bypass[0-True]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_bypass[3-True]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_bypass[4-False]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_corrupt_cached_value_not_counted",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_denials_exceptions_and_failed_range",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_external_branch_counts_provider_bytes_only",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_partial_ranges_snapshot_and_lifetime",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_policy_exceptions_on_warm_leaf[admit]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_policy_exceptions_on_warm_leaf[authorize]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_rejected_response_counts_only_exact_bytes[mutable]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_rejected_response_counts_only_exact_bytes[none]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_rejected_response_counts_only_exact_bytes[oversize]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_rejected_response_counts_only_exact_bytes[short]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_rejected_response_counts_only_exact_bytes[wrong-content]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_verify_and_hydrate_bypass_warm_cache"
+        ]
+      }
+    },
+    {
+      "contract": {
+        "id": "playback-lifecycle",
+        "repo": "ozma",
+        "prefix": "ffdf465e",
+        "path": "scripts/check_library_instrumentation.py",
+        "support": [],
+        "tests": [
+          "tests/unit/test_library_instrumentation.py"
+        ],
+        "scope": "Synthetic lifecycle transcript acceptance and rejection in the existing Python CLI. Excludes Kotlin, Android device operation and shell orchestration.",
+        "commit": "ffdf465e2485833d2c7a25fb76a58f95d1ac72bf",
+        "parent": "7848477838b9b256d4094540e8c8fd4f10dcd710",
+        "ticket": "Check Android playback pause under cover and restoration after activity recreation",
+        "corpus_sha256": "4815cbc7a604f1f47bff3f9e7ed68c859b657ce655dceb68d58a08e4a87b782b"
+      },
+      "parent": {
+        "suite_sha256": "3339eea932d9c6c975c65dfddb7db91862365d0bfefdab8f201eadeab150f9b9",
+        "tests": {
+          "tests/unit/test_library_instrumentation.py": "f32a4723db004d55d919ee8507ce21126efe064db6739c2287394b9ebcb0fd9f"
+        },
+        "sources": {
+          "scripts/check_library_instrumentation.py": "5ce17732c06c2251749f7556596e09aa69a40dcece4565f43eb7423b55f66c87"
+        },
+        "passed": [
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_audio_selection_and_seek",
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_crash_timeout_and_failure_are_fatal",
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_exact_values_and_finish_code",
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_incomplete_or_mixed_runs",
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_producer_status_required_even_with_complete_output",
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_subtitle_rendering_and_disable",
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_success_in_either_bundle_order",
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_video_evidence"
+        ],
+        "failed": [
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_lifecycle_recreation"
+        ]
+      }
+    }
+  ]
+}
