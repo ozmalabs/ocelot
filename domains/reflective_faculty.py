@@ -7676,16 +7676,10 @@ def _route_experiment_composer(agent, keys, rels, rp: set) -> Optional[dict]:
     gives. Covers the FULL no-'test' family (any combination of judge/adopt,
     with any of the refine-only relations vary/send/gradient/structure/embed
     along for the ride — see the `"test" not in rp` branch below for why
-    those are safe to ignore) PLUS the FULL 'test'-anchored family: EVERY
-    grounded-relation combination that includes 'test' now routes through
-    ONE parametric meta-rule (`compose_experiment_mint_parametric` in
-    `seeds/composer_experiment_graph.json`, driven by has_send/has_vary/
-    has_judge/has_gradient/has_structure/has_embed flags on the triggering
-    ComposeRequest) — not just the 5 exact combos former per-combo meta-
-    rules (now retired) hard-coded. `ground_concern` only falls through to
-    `_compose_experiment_rule` any more when NEITHER test, judge, NOR adopt
-    grounded — the same genuine no-authoring wall `_compose_experiment_rule`
-    itself reports (see its own `if not rules:` message)."""
+    those are safe to ignore). The parametric mint rule supports seed
+    variation, embedding, threshold shifts and structural edits. The held
+    variation_pick program chooses the intervention. Conversation replays
+    and other selected families retain their own fallback builders."""
     tag = "_".join(str(k) for k in keys)
     common = {"grounded": True, "concern": list(keys), "grounded_relations": rels, "served_by": "graph",
               "path": "compose_experiment_rule", "form": "experiment_rule"}
@@ -7768,8 +7762,15 @@ def _route_experiment_composer(agent, keys, rels, rp: set) -> Optional[dict]:
         if at0.get("induced") and list(at0.get("capability_keys") or []) == [str(k) for k in keys]:
             preds = list(at0.get("residual_predicates") or [])
             break
-    want_gradient = "gradient" in rp
-    want_structure = "structure" in rp
+    # Use the same held program as the fallback. Its priority edits and
+    # per-concern exclusions must affect the actual variant, not just the
+    # credit recorded afterwards. Leave other families to their builders.
+    concern_key = str(keys[0]) if keys else ""
+    variation_op = _pick_variation_op(agent, rp, concern_key)
+    if variation_op not in (None, "threshold_shift", "structural_edit"):
+        return None
+    want_gradient = variation_op == "threshold_shift"
+    want_structure = variation_op == "structural_edit"
     if want_gradient or want_structure:
         try:
             _ensure_acting_rule_provenance(sub0, native0)
@@ -7794,6 +7795,8 @@ def _route_experiment_composer(agent, keys, rels, rp: set) -> Optional[dict]:
     flags = {
         "has_send": 1.0 if "send" in rp else 0.0,
         "requested_capability_keys": [str(k) for k in keys],
+        "variation_op": variation_op or "",
+        "concern_key": concern_key,
         "has_vary": 1.0 if "vary" in rp else 0.0,
         "has_judge": 1.0 if "judge" in rp else 0.0,
         "has_gradient": 1.0 if want_gradient else 0.0,
@@ -7901,6 +7904,7 @@ def _route_experiment_composer(agent, keys, rels, rp: set) -> Optional[dict]:
 
     return {**common, "rules": rules, "rule_idx": rule_idx,
             "acting_variant": acting_variant, "structural_variant": structural_variant,
+            "variation_op": variation_op,
             "how": "I GROUND the 'test'-anchored self-experiment concern via the GRAPH-RESIDENT "
                    "compose_experiment_mint_parametric meta-rule (seeds/composer_experiment_graph.json) — "
                    "ONE rule mints author_experiment_from_residual_<tag> for this exact grounded-relation "

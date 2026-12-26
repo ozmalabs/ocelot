@@ -96,9 +96,16 @@ def test_composer_selected_from_grounded_experiment_relations():
     assert res.get("path") == "compose_experiment_rule"
     assert res.get("form") == "experiment_rule"
     assert sorted(r[0] for r in res.get("grounded_relations", [])) == ["judge", "send", "test", "vary"]
-    assert after - before == 2, "the composer must install exactly the mint + analyse rules"
     names = sorted(r["name"] for r in res.get("rules", []))
     assert names == ["author_experiment_from_residual_k1", "judge_experiment_outcome_k1"]
+    # The first request installs the graph composer itself. Account for all
+    # those slots separately from the two rules authored for this concern.
+    providers = ["compose_experiment_judge_graph", "compose_experiment_adopt_graph",
+                 "compose_experiment_mint_parametric"]
+    installed = ag.inner.export_rules()[before:]
+    assert after - before == len(providers) + 2
+    assert all(r["active"] for r in installed)
+    assert sorted(r["name"] for r in installed) == sorted(providers + names)
 
 
 def test_composer_only_test_relation_authors_only_mint_rule():

@@ -589,6 +589,52 @@ def test_full_combo_gradient_embed_matches_shift_rule_thresholds_oracle():
         f"python reference:\n{json.dumps(python_reference, indent=2)}")
 
 
+def test_graph_mint_uses_policy_and_credits_the_intervention_it_actually_built():
+    from domains.variation_credit_lab import VariationLab
+
+    lab = VariationLab(credit=True)
+    for seed in ("relation_vocabulary", "grid_navigation"):
+        lab.inner.load_seed_manifest(manifest_for(seed), lab.agent)
+    key = lab.concern("performance")
+    heads = ["test", "send", "judge", "gradient", "structure", "flip"]
+    assert lab.pick(key, heads) == "structural_edit"
+    op = next(n for n in lab.s.nodes("VariationOp")
+              if lab.s.node(n)["attrs"]["name"] == "structural_edit")
+    lab.s.set_attr(op, "priority", 999)
+    assert lab.pick(key, heads) == "threshold_shift"
+
+    axis = _axis(lab, key, heads)
+    result = rf.ground_concern(lab, [key])
+    assert result["served_by"] == "graph"
+    assert result["variation_op"] == "threshold_shift"
+    assert result["acting_variant"]["built"] is True
+    assert result["structural_variant"] is None
+    obs = lab.s.add_node("Obs", {})
+    wi = lab.s.add_node("WorldInstance", {"world_type": "Game", "name": "navigate"})
+    lab.s.set_attr(axis, "description", "try shifting a threshold")
+    lab.inner.add_edge_unchecked(lab.agent, "observed", obs)
+    lab.inner.add_edge_unchecked(obs, "minted", axis)
+    lab.inner.add_edge_unchecked(lab.agent, "knows", wi)
+    lab.inner.run_rules()
+    exp, = lab.inner.neighbours(axis, "tested_by")
+    delta, = lab.inner.neighbours(exp, "has_delta")
+    attrs = lab.s.node(delta)["attrs"]
+    assert attrs["concern_key"] == key
+    assert attrs["variation_op"] == "threshold_shift"
+    assert attrs["act_shift"] == 6.0 and "edit_op_kind" not in attrs
+
+    # Feed only a measured result. The judge, credit and next selection
+    # must be produced by the graph without the harness setting a verdict.
+    run = lab.s.add_node("Run", {"status": "done", "frames": 5, "score": -1})
+    lab.s.set_attr(exp, "status", "done")
+    lab.inner.add_edge_unchecked(exp, "produced", run)
+    lab.inner.run_rules()
+    lab.inner.run_rules()
+    assert lab.s.node(exp)["attrs"]["outcome"] == "refuted"
+    assert lab.credits() == {("threshold_shift", "performance"): (1, 0)}
+    assert lab.pick(key, heads) == "structural_edit"
+
+
 def test_full_combo_gradient_abstains_honestly_without_any_acting_rule():
     """No grid_navigation loaded -> no RuleSummary provenance exists -> the
     graph-native Argmax abstains, exactly like `_compose_acting_variant`
@@ -604,6 +650,9 @@ def test_full_combo_gradient_abstains_honestly_without_any_acting_rule():
 
     mint = {r["name"]: r for r in res["rules"]}["author_experiment_from_residual_" + tag]
     delta_attrs = mint["effects"][1][3]
+    assert delta_attrs["variant_abstained"] == 1.0
+    assert delta_attrs["variation_op"] == "threshold_shift"
+    assert "no RuleSummary" in delta_attrs["abstain_wall"]
     # un-fired template representation: Surface-wrapped, but decodes to "[]".
     assert json.loads(_surface_or_str(delta_attrs.get("add_rules"))) == []
     assert json.loads(_surface_or_str(delta_attrs.get("remove_rules"))) == []
