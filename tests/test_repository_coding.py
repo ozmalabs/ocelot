@@ -170,6 +170,8 @@ def test_path_and_input_boundaries(tmp_path):
     for invalid in (["x"], {1: ""}, {"a.py": b"wrong type"}):
         with pytest.raises(TypeError):
             coding.propose(REQUEST, invalid)
+        with pytest.raises(TypeError):
+            coding.discover("Check price", invalid)
 
 
 def test_engine_failures_are_explicit(tmp_path, monkeypatch):
@@ -533,6 +535,83 @@ def test_scoped_effects_lower_to_existing_edit_operations(native, ticket, name, 
     assert coding.discover(ticket, {name: after})["status"] == "already_satisfied"
 
 
+def test_world_retains_search_evidence_and_replays_the_lowered_plan(world, tmp_path):
+    from substrate_rs import NodeID
+
+    ticket = "Accept only explicit true for done in read."
+    source = "def read(msg):\n    if msg.get('done') is False:\n        return None\n"
+    inputs = {"transport.py": source, "other.py": "# read transport\nraise NeverExecuteThis()\n"}
+    result = world.discover_code_change(ticket, inputs)
+    assert result["status"] == "proposed" and result["instructions"] != ticket
+    assert [r["path"] for r in result["revisions"]] == ["transport.py"]
+    assert result["revisions"][0]["updated"] == source.replace("is False", "is not True")
+    assert inputs["transport.py"] == source
+    request = NodeID(result["request_id"])
+    search, = world.inner.neighbours(request, "investigates")
+    assert world.s.node(search)["attrs"]["corpus_sha256"] == result["corpus_sha256"]
+    assert {world.s.node(n)["attrs"]["path"] for n in world.inner.neighbours(request, "suggests")} == {
+        lead["path"] for lead in result["leads"]}
+    assert result["leads"]
+    checkpoint = tmp_path / "search.save"
+    world.save(checkpoint)
+    assert b"NeverExecuteThis" not in checkpoint.read_bytes()
+    restored = type(world).load(checkpoint)
+    try:
+        replay = restored.replay_code_change(result["request_id"], {"moved.py": source})
+        assert replay["status"] == "proposed"
+        assert replay["revisions"][0]["path"] == "moved.py"
+        assert not restored.inner.neighbours(NodeID(replay["request_id"]), "investigates")
+        parent = _observation(result, "before", ["stable"], ["missing"])
+        candidate = _observation(result, "after", ["stable", "missing"], [])
+        assert restored.record_code_checks(result["request_id"], parent=parent,
+                                           candidate=candidate)["status"] == "improved"
+        activity = coding.activity(restored)
+        assert activity["requests"] == 2 and activity["searches"] == activity["replays"] == 1
+        assert activity["reported_comparisons"]["improved"] == activity["without_reported_checks"] == 1
+    finally:
+        restored.close()
+
+
+def test_world_search_can_reuse_lessons_but_never_bind_a_lead_by_rank(world, tmp_path):
+    lesson, = world.propose_code_change(REQUEST, {"base.py": SOURCE})["lesson_ids"]
+    ticket = "Migrate invoice to net pricing in bill."
+    inputs = {"bill.py": SOURCE, "elsewhere.py": SOURCE}
+    ambiguous = world.discover_code_change(ticket, inputs, instructions=APPLY, lessons=[lesson])
+    assert ambiguous["leads"] and ambiguous["status"] == "needs_clarification"
+    assert "ambiguous" in ambiguous["reason"]
+    assert not ambiguous["patch"] and not ambiguous["revisions"]
+    with pytest.raises(ValueError, match="no unique proposal"):
+        world.replay_code_change(ambiguous["request_id"], {"bill.py": SOURCE})
+    inputs["elsewhere.py"] = "from bill import invoice\n"
+    bound = world.discover_code_change(ticket, inputs, instructions=APPLY, lessons=[lesson])
+    assert bound["status"] == "proposed" and bound["lesson_ids"] == [lesson]
+    assert bound["corpus_sha256"] != ambiguous["corpus_sha256"]
+    checkpoint = tmp_path / "search-with-lesson.save"
+    world.save(checkpoint)
+    restored = type(world).load(checkpoint)
+    try:
+        assert len(restored.s.nodes("CodeDemonstration")) == 1
+        replay = restored.replay_code_change(bound["request_id"], {"new.py": SOURCE})
+        assert replay["revisions"][0]["updated"] == EXPECTED
+        assert replay["lesson_ids"] == [lesson]
+        assert coding.activity(restored)["searches"] == 2
+        assert coding.activity(restored)["clarifications"] == 1
+    finally:
+        restored.close()
+
+
+def test_invalid_search_cannot_leave_a_partial_request(world):
+    lesson, = world.propose_code_change(REQUEST, {"base.py": SOURCE})["lesson_ids"]
+    before = coding.activity(world)
+    with pytest.raises(ValueError, match="instructions"):
+        world.discover_code_change("Find the invoice", {"a.py": SOURCE}, lessons=[lesson])
+    with pytest.raises(TypeError, match="ticket"):
+        world.discover_code_change(None, {"a.py": SOURCE})
+    with pytest.raises(ValueError):
+        world.discover_code_change(REQUEST, {"../outside.py": SOURCE})
+    assert coding.activity(world) == before and not world.s.nodes("CodeRepositorySearch")
+
+
 def test_block_lessons_transfer_by_reference_and_retain_no_unseen_source(world, tmp_path):
     lesson = {
         "language": "python",
@@ -851,7 +930,7 @@ def test_code_self_account_reads_only_bound_reported_comparisons(world, tmp_path
         reply = rf.reflect("code_capabilities", None, agent)
         stats = reply["report"]["repository_coding"]
         assert stats == {
-            "requests": 4, "replays": 2, "clarifications": 1, "proposals": 2,
+            "requests": 4, "searches": 0, "replays": 2, "clarifications": 1, "proposals": 2,
             "already_satisfied": 1, "without_reported_checks": 1,
             "reported_comparisons": {"improved": 1, "regressed": 0,
                                      "incomplete": 0, "preservation_only": 0},

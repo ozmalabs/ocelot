@@ -32,22 +32,27 @@ def plan_text(plan: dict) -> str:
     return "\n".join([*lines, *steps])
 
 
+def _snapshots(sources):
+    if not isinstance(sources, Mapping) or not all(
+            isinstance(path, str) and isinstance(source, str) for path, source in sources.items()):
+        raise TypeError("expected a mapping of paths to source text")
+    return [{"path": key, "text": value} for key, value in sources.items()]
+
+
 def propose(instructions: str, sources: Mapping[str, str]) -> dict:
     """Hand explicit UTF-8 snapshots to the local runner. Never execute the source."""
-    if not isinstance(instructions, str) or not isinstance(sources, Mapping) or not all(
-            isinstance(path, str) and isinstance(source, str) for path, source in sources.items()):
-        raise TypeError("expected an instruction string and a mapping of paths to source text")
-    return _run({
-        "instructions": instructions,
-        "sources": [{"path": key, "text": value} for key, value in sources.items()],
-    })
+    if not isinstance(instructions, str):
+        raise TypeError("expected an instruction string")
+    return _run({"instructions": instructions, "sources": _snapshots(sources)})
 
 
 def discover(ticket: str, sources: Mapping[str, str], *, instructions: str | None = None) -> dict:
     """Ask the native planner to find source bindings and preview a ticket."""
+    if not isinstance(ticket, str) or (instructions is not None and not isinstance(instructions, str)):
+        raise TypeError("expected a ticket and optional instructions as text")
     return _run({
         "ticket": ticket, "instructions": instructions,
-        "sources": [{"path": key, "text": value} for key, value in sources.items()],
+        "sources": _snapshots(sources),
     }, "--discover")
 
 
@@ -238,7 +243,7 @@ def activity(world) -> dict:
     sub = getattr(world, "s", world)
     owner = getattr(world, "agent", None)
     outcomes = dict.fromkeys(("improved", "preservation_only", "regressed", "incomplete"), 0)
-    report = {"requests": 0, "clarifications": 0, "replays": 0, "proposals": 0,
+    report = {"requests": 0, "searches": 0, "clarifications": 0, "replays": 0, "proposals": 0,
               "already_satisfied": 0, "without_reported_checks": 0,
               "reported_comparisons": outcomes}
     if owner is None:
@@ -254,6 +259,8 @@ def activity(world) -> dict:
     requests = set(linked(owner, "considered_code_change", "CodeChangeRequest"))
     report["requests"] = len(requests)
     for request in requests:
+        searches = linked(request, "investigates", "CodeRepositorySearch")
+        report["searches"] += int(len(searches) == 1)
         origins = linked(request, "replays", "CodeChangeRequest")
         report["replays"] += int(len(origins) == 1 and origins[0] in requests)
         proposals = linked(request, "proposes", "CodeProposal")

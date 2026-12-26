@@ -340,6 +340,8 @@ def run_code_capabilities(substrate, meta_arg: Optional[str] = None) -> dict[str
             return f"{n} {noun}" + ("" if n == 1 else "s")
 
         facts = [f"I handled {count('requests', 'repository request')}."]
+        if edits["searches"]:
+            facts.append(f"I searched supplied source files on {count('searches', 'request')}.")
         if edits["replays"]:
             facts.append(f"That included {count('replays', 'replay')}.")
         if edits["clarifications"]:

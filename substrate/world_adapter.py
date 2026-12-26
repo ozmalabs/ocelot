@@ -9111,6 +9111,31 @@ class WorldAdapter:
         result.update(repository_coding.attach(self, result, instructions, selected))
         return result
 
+    def discover_code_change(self, ticket, sources, *, instructions=None, lessons=()):
+        """Search supplied snapshots and retain the native search and proposal.
+
+        The caller supplies all source text. A ticket alone can yield leads
+        and a clarification. Pass explicit steps to use saved demonstrations.
+        Only the resolved edit plan can be replayed. Run discovery again to
+        search a new corpus. This interface never applies a patch.
+        """
+        from domains import repository_coding
+
+        selected = repository_coding.read_lessons(self, lessons)
+        prefix = "".join(line + "\n" for _, line in selected)
+        if selected:
+            if not isinstance(instructions, str) or not instructions.strip():
+                raise ValueError("supply edit instructions with saved lessons")
+            instructions = prefix + instructions
+        result = repository_coding.discover(ticket, sources, instructions=instructions)
+        # Discovery can lower a ticket into several operations and insert a
+        # matching-file scope. Preserve those exact bytes for the plan hash.
+        plan = result["instructions"] or ""
+        if plan and not plan.startswith(prefix):
+            raise ValueError("discovery changed the supplied lesson declarations")
+        result.update(repository_coding.attach(self, result, plan.removeprefix(prefix), selected))
+        return result
+
     def replay_code_change(self, request_id, sources):
         """Preview a prior complete plan on fresh, explicitly supplied sources.
 
