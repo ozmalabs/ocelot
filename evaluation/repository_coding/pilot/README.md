@@ -145,6 +145,45 @@ the recorded input hashes, observations, patches and verdicts independently.
 The [report tests](../../../tests/test_repository_coding_reports.py)
 recompute the counts without access to the sibling repositories.
 
+## The other five known contracts
+
+The [additional plans](remaining) use the existing contracts, including
+the AppImage cases, desktop edition picker and provider fixture. The
+Studio proposal creates an element at runtime. The HTML source stays at
+the parent revision. The [first attempts](../../reports/ocelot_coding_remaining_first_20261226.json)
+use the examples committed at `3972863b`.
+
+Use the current editor and the variables set at the start. Omitting
+`--work` only generates proposals. The command with `--work` also runs
+the trusted sibling tests and can use several GiB of Cargo build space.
+
+```bash
+python -m evaluation.repository_coding.pilot.remaining --siblings "$siblings" \
+  --work "$out/remaining" --report "$out/remaining.json"
+```
+
+To reproduce the [comparison](../../reports/ocelot_coding_remaining_matrix_20261226.json),
+retain both `3972863b` and `4b226a66` in this repository. The matrix
+reads each version of the instructions from Git. It runs no sibling
+applications. Each patch is compared to the exact bytes checked in
+[the supervised trial](../../reports/ocelot_coding_remaining_20261226.json).
+
+```bash
+GIT_LFS_SKIP_SMUDGE=1 git worktree add --detach "$out/initial" 3972863b
+(
+  set -e
+  cd "$out/initial"
+  unset PYTHONPATH
+  cargo build --locked --manifest-path runners/coding/Cargo.toml
+  python -m evaluation.repository_coding.pilot.remaining --siblings "$siblings" \
+    --report "$out/initial.json"
+)
+python -m evaluation.repository_coding.pilot.remaining_matrix --siblings "$siblings" \
+  --baseline-engine "$out/initial/runners/coding/target/debug/ocelot-code" \
+  --report "$out/matrix.json"
+git worktree remove "$out/initial"
+```
+
 ## Historical versions
 
 For the archived first responses, build the frozen code at a revision

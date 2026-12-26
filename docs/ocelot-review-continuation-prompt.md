@@ -52,6 +52,12 @@ controls `b4596632`. Keep these measurements distinct.
   changes. The original differed on 51 of those combined changes.
   The revised plan needed more instruction. This comparison concerns
   the Python transcript checker only.
+- The [other five plans](ocelot-coding-pilot.md#how-much-did-the-editor-contribute-on-the-other-five-tickets)
+  at `085db9a6` passed 31 checks on the original sources and again on
+  renamed variants. The first attempts completed only Studio. Changes
+  to the editor and three instructions account for the rest. In total
+  the ten supervised tickets fixed 31 failing checks and retained 37
+  passes. The 55 lessons were written after seeing solutions.
 
 ## Earlier work
 
@@ -128,10 +134,9 @@ available with `git show 42b4ca41:docs/ocelot-review-continuation-prompt.md`.
    observation can identify the missing step or the relevant variables
    without an instructor pointing at the condition. Preserve the first
    miss, the observations used for repair and a distinct final test.
-2. The remaining tasks are AppImage reservations and deltas, desktop
-   edition choice, restartable provider pagination and Studio traversal.
-   They need coordinated behaviors across states, declarations or
-   formats. Use [the contracts](../evaluation/repository_coding/pilot/contracts.json)
+2. Include the new [five cases](../evaluation/repository_coding/pilot/remaining)
+   in regression comparisons. All [ten contracts](../evaluation/repository_coding/pilot/contracts.json)
+   have been used to develop the operators. Use them
    for development only. Keep edit selection in the Rust graph under
    the [architecture rule](../CLAUDE.md#architecture-rule--the-agent-is-rust).
 3. Before the next independent comparison freeze the engine, sampling

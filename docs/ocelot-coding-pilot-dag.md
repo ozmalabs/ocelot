@@ -6,8 +6,8 @@ Plan recorded on 26 December 2026, starting at `6a3b1ae9`.
 [Replay](../evaluation/repository_coding/pilot/README.md)
 
 **Outcome.** The trial and development steps ran. The milestone remains
-open. Ocelot completed zero of ten requests unaided. Five supervised
-plans fixed 14 failing checks and preserved 23 existing passes.
+open. Ocelot completed zero of ten requests unaided. Two supervised
+groups of five plans fixed 31 failing checks and preserved 37 existing passes.
 A developer time comparison remains unmeasured.
 
 **Decision.** Can I give Ocelot a well-specified maintenance request and
@@ -414,3 +414,15 @@ variation. Test a duplicate file and a missing anchor separately, requiring
 a refusal with no partial patch. Check a second application. Rerun the
 earlier cases and keep all development numbers separate from the unaided
 and pre-reference results.
+
+### Coverage results
+
+The [initial responses](../evaluation/reports/ocelot_coding_remaining_first_20261226.json)
+at `3972863b` proposed the traversal change on both source versions.
+At `3fdf5873` and `9c782e5a` the editor gained exact multiline input
+matching and more precise scope checks. At `4b226a66` three instructor
+plans changed. The [comparison](ocelot-coding-pilot.md#how-much-did-the-editor-contribute-on-the-other-five-tickets)
+replayed all four combinations on both source versions. All five final
+plans passed the pinned checks. Studio's unchanged HTML was included in
+the source hashes. All ten negative tests stopped before release.
+The merge at `085db9a6` includes the [replay driver](../evaluation/repository_coding/pilot/remaining.py).

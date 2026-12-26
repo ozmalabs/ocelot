@@ -6,9 +6,11 @@
 
 **Ocelot completed 0 of 10 tickets from the request and repository alone.**
 It asked for clarification every time. With worked examples written after
-seeing the solutions, it could make five of the changes. The instructor
-supplied most of the new logic. Use it today for supervised edits where a
-reviewer can recognise a correct transformation and run the relevant tests.
+seeing the solutions, it could make all ten changes. The two supervised
+groups passed 68 selected checks, fixing 31 failures and retaining 37
+passes. The instructor supplied most of the new logic. Use it today for
+supervised edits where a reviewer can recognise a correct transformation
+and run the relevant tests.
 
 ## First proposals
 
@@ -40,25 +42,26 @@ trial. Finding a location solves only part of the problem.
 The table shows the best relevant rank in Ocelot's original repository
 search. The two check columns count the observations on the original parent.
 Both [control implementations][checks] fixed every initial failure and
-retained every passing check. The last column records later development.
-A dash means that no complete instructor plan was tested.
+retained every passing check. The last column records later development
+in the [first group][dependencies] and the [second group][remaining].
 
 | Repository and change | Rank | Failed | Passed | Supervised plan |
 | --- | ---: | ---: | ---: | --- |
-| OzmaOS · guest budget `c36b0018` | 2 | 5 | 3 | — |
-| OzmaOS · document deltas `70393ad5` | 9 | 1 | 1 | — |
+| OzmaOS · guest budget `c36b0018` | 2 | 5 | 3 | 8 passed |
+| OzmaOS · document deltas `70393ad5` | 9 | 1 | 1 | 2 passed |
 | SDK · mixed storage layouts `cf589cb9` | 1 | 7 | 7 | 14 passed |
 | SDK · unsaved browser layout `0a150e45` | 3 | 1 | 1 | 2 passed |
-| Ozma · edition picker `3569955f` | Outside top ten | 9 | 6 | — |
-| Ozma · discovery pagination `647b31d8` | 7 | 1 | 3 | — |
+| Ozma · edition picker `3569955f` | Outside top ten | 9 | 6 | 15 passed |
+| Ozma · discovery pagination `647b31d8` | 7 | 1 | 3 | 4 passed |
 | Studio · landmark import `8652db26` | 1 | 1 | 1 | 2 passed |
-| Studio · traversal summary `21a47bdf` | 1 | 1 | 1 | — |
+| Studio · traversal summary `21a47bdf` | 1 | 1 | 1 | 2 passed |
 | Ozagia · verifier status `cea510cb` | 2 | 4 | 13 | 17 passed |
 | Ozagia · fleet measurements `a94d40fd` | 1 | 1 | 1 | 2 passed |
-| **Total** | | **31** | **37** | **37 passed on five tasks** |
+| **Total** | | **31** | **37** | **68 passed on ten tasks** |
 
 Some rows count broad browser programs, others individual tests. The
-traversal change also needed an HTML file outside the editor's input.
+historical traversal change also edited an HTML file outside the editor's
+input. The instructed JavaScript creates the status element at runtime.
 All executions used local disposable archives. Generation ran no target
 program and kept no memory between tasks.
 
@@ -269,6 +272,47 @@ than the first plan. That cost matters when deciding whether to teach
 a rule. The SDK replay removed spaces from a blank line and reproduced
 the original 500 readings. All 39 selected checks still passed.
 
+## How much did the editor contribute on the other five tickets?
+
+For the [remaining plans][remaining-plans], the instructor adapted the
+known direct solutions into Python, JavaScript and Rust statement
+examples. Ocelot selected a file by declarations, bound the operands,
+applied the examples and rechecked the resulting source. The instructor
+supplied the algorithms, including the guest reservation policy, document
+encoding and recovery logic. The [first attempts][remaining-first] and
+[successful checks][remaining] are separate records.
+
+The [comparison][matrix] varied both the editor and the instructions.
+Each success required the entire patch to match the checked bytes.
+The same table holds on the five sources with changed local names.
+
+| Editor and instruction | Guest budget | Document history | Edition picker | Pagination | Traversal | Total |
+| --- | --- | --- | --- | --- | --- | ---: |
+| Original editor, first plans | Asked | Asked | Asked | Asked | Passed | 1/5 |
+| Original editor, revised plans | Asked | Asked | Passed | Asked | Passed | 2/5 |
+| Revised editor, first plans | Asked | Passed | Asked | Asked | Passed | 2/5 |
+| Revised editor, revised plans | Passed | Passed | Passed | Passed | Passed | 5/5 |
+
+The editor recognised an exact multiline Python string on the input
+side, distinguished keyword labels from variable uses and accounted
+for helper-local names. A helper still cannot hide a captured value.
+The instructor made three changes. For the guest budget, include the
+earlier assignment to the flag being updated. For the picker, keep the
+branch after the deleted check so the new state is recognisable. For
+pagination, choose a temporary that leaves an existing binding intact.
+
+The final 37 lessons produced 38 editing steps. The five patches fixed
+17 checks and retained 14 passes. Each renamed file yielded exactly
+the corresponding renamed output. Each second application required no
+edits. A duplicate file and a changed anchor for each plan produced ten
+refusals with no partial patch.
+
+These instructions took **27,195 bytes for 13,752 bytes of added source**.
+Only the steps would take 1,299 bytes on reuse, plus the lesson IDs.
+The two groups together used 55 lessons. The 68 passing checks establish
+supervised execution on these known tasks. They give no estimate of how
+often Ocelot will solve a fresh ticket or save an instructor time.
+
 ## Decision
 
 For repeated, well-specified edits, compare with a programmable structural
@@ -309,3 +353,7 @@ the lesson.
 [repair]: ../evaluation/repository_coding/pilot/repair/playback-lifecycle.json
 [guard-results]: ../evaluation/reports/ocelot_coding_guard_repair_20261226.json
 [joint]: ../evaluation/repository_coding/pilot/joint.py
+[remaining-plans]: ../evaluation/repository_coding/pilot/remaining
+[remaining-first]: ../evaluation/reports/ocelot_coding_remaining_first_20261226.json
+[remaining]: ../evaluation/reports/ocelot_coding_remaining_20261226.json
+[matrix]: ../evaluation/reports/ocelot_coding_remaining_matrix_20261226.json

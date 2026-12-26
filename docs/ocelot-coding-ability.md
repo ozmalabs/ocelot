@@ -10,10 +10,11 @@ missing logic, runs the checks and reviews the patch.
 
 In the [ten-ticket pilot](ocelot-coding-pilot.md), a relevant file appeared
 in Ocelot’s first ten leads nine times. **No ticket alone produced a
-patch.** Five instructor-written plans later passed all 37 selected checks
-on those five tasks. The direct Codex control knew the paths and test
-examples. Developer time savings and independent agent performance remain
-unmeasured.
+patch.** With 55 worked lessons across two development groups, the editor
+later passed all 68 selected checks on the ten tasks. The instructor knew
+the solutions. The [comparison of plans and editors](ocelot-coding-pilot.md#how-much-did-the-editor-contribute-on-the-other-five-tickets)
+shows where both needed changes. Developer time savings and independent
+agent performance remain unmeasured.
 
 For a practical comparison, start with a programmable refactoring tool
 such as [ast-grep](https://ast-grep.github.io/guide/rewrite-code.html).
@@ -232,8 +233,10 @@ The line number helps review the suggestion. The instruction matches
 the captured name, including after a line moves.
 
 * Choose `python`, `javascript` or `rust`. Give 1–16 statements per side
-  in at most 48 lines. Keep comments and multiline strings out of the
-  demonstrated code. The JSON file can be up to 64 KiB. Its compact
+  in at most 48 lines. Omit comments. A plain triple-quoted multiline
+  Python string is allowed only in `before` with explicit slots. Include
+  its exact content and indentation. Keep multiline strings out of
+  `after` and paired demonstrations. The JSON file can be up to 64 KiB. Its compact
   instructions still need to fit in 16 KiB and 64 lines.
 * Use `also` for consistent identifier renaming across two examples.
   Operators, literals and field names stay fixed. Alternatively, use
@@ -245,7 +248,10 @@ the captured name, including after a line moves.
 * A `block` marker in Python takes the place of a suite and must keep
   its indentation. Use `{ work; }` with `"carry":{"work":"block"}` for
   Rust or `"carry":{"work":"statement_block"}` for JavaScript. Only
-  identifiers can be used as `inputs` of other lessons.
+  identifiers can be used as `inputs` of other lessons. A new helper
+  exposes its name. Its local declarations stay inside it. Inspect
+  [the Rust example](../evaluation/repository_coding/pilot/remaining/document-deltas.json)
+  for two helpers connected to three changes at their call sites.
 * A match that would edit an `exclude` snippet blocks the rule. Check
   the emitted diff for name conflicts and unintended behavior. The
   parser checks source structure and simple reachability. It cannot
