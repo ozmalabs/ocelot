@@ -19034,10 +19034,9 @@ class WorldAdapter:
                     self.register_relation(t, "acts_on")
                 self.record_activity("act", touched)
                 gate = self._authorize_world_action(world, substrate, ctx, action)
-                if gate["decision"] != "commit" or not gate["authorized"]:
-                    self.cognitive_tick()
-                    continue
-                applied = self._apply_world_action_at_sink(world, substrate, ctx, action)
+                applied = None
+                if gate["decision"] == "commit" and gate["authorized"]:
+                    applied = self._apply_world_action_at_sink(world, substrate, ctx, action)
                 if applied is None:
                     self.cognitive_tick()
                     continue
