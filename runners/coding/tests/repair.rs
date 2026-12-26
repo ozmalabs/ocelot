@@ -1001,3 +1001,97 @@ fn a_boolean_return_expression_is_not_a_compound_condition() {
     .unwrap();
     refused(&out);
 }
+
+const FIELD_CALL: &str = "class Queue:\n    def receive(self, item):\n        return self.group.channel._stale_parser.parse(item)\n";
+const FIELD_ISSUE: &str =
+    "Queue.receive() should use the current parser instead of the stale parser.";
+const FIELD_EXAMPLE: &str =
+    "def render(record):\n    return record.stream.group.channel._current_parser.friendly\n";
+
+#[test]
+fn verify_a_named_field_substitution_from_a_live_sibling_and_preserve_the_example() {
+    let inputs = |text: &str, example: &str, path: &str| {
+        json!([
+            {"path":"pkg/incoming.py","text":text},
+            {"path":path,"text":example}
+        ])
+    };
+    let input = inputs(FIELD_CALL, FIELD_EXAMPLE, "pkg/output.py");
+    let out = ticket(FIELD_ISSUE, input.clone());
+    assert_eq!(
+        proposed(&out),
+        FIELD_CALL.replace("_stale_parser", "_current_parser")
+    );
+    let proof = out.proposal.native_graph["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|n| n["type"] == "CodeMemberBinding")
+        .unwrap();
+    assert_eq!(proof["attrs"]["path"], "pkg/output.py");
+    assert_eq!(proof["attrs"]["line"], "2");
+    assert_eq!(proof["attrs"]["receiver"], "self.group.channel");
+    for issue in [
+        FIELD_ISSUE.replace("should use", "should not use"),
+        FIELD_ISSUE.replace("Queue.", "Other."),
+        format!("{FIELD_ISSUE}\nUse an old entry instead of a valid entry."),
+    ] {
+        refused(&ticket(&issue, input.clone()));
+    }
+    for bad in [
+        inputs(FIELD_CALL, FIELD_EXAMPLE, "other/output.py"),
+        inputs(FIELD_CALL, FIELD_EXAMPLE, "pkg/test_output.py"),
+        inputs(
+            FIELD_CALL,
+            &FIELD_EXAMPLE.replace("group.", "feed."),
+            "pkg/output.py",
+        ),
+        inputs(
+            FIELD_CALL,
+            &format!("# {}", FIELD_EXAMPLE.replace('\n', " ")),
+            "pkg/output.py",
+        ),
+        inputs(
+            &FIELD_CALL.replace(
+                "return",
+                "parser = self.group.channel._stale_parser\n        return",
+            ),
+            FIELD_EXAMPLE,
+            "pkg/output.py",
+        ),
+    ] {
+        refused(&ticket(FIELD_ISSUE, bad));
+    }
+}
+
+#[test]
+fn member_changes_with_checks_still_require_failing_coverage() {
+    for line in [2, 3] {
+        let mut req = request(FIELD_CALL, 4);
+        req.ticket = FIELD_ISSUE.into();
+        req.sources[0].path = "pkg/lib.py".into();
+        req.sources.push(
+            serde_json::from_value(json!({"path":"pkg/helper.py","text":FIELD_EXAMPLE})).unwrap(),
+        );
+        let out = repair(req, |p| {
+            let mut obs = baseline(p, line);
+            for t in &mut obs.traces {
+                t.path = "pkg/lib.py".into();
+            }
+            if let Some(rev) = p.revision {
+                assert_eq!(line, 3);
+                assert!(rev.updated.as_ref().unwrap().contains("_current_parser"));
+                success(&mut obs);
+            }
+            Ok(obs)
+        })
+        .unwrap();
+        if line == 3 {
+            assert_eq!(out.proposal.status, "proposed");
+            assert_eq!(out.trials, 2);
+            assert_eq!(count(&out, "CodeMemberBinding"), 1);
+        } else {
+            refused(&out);
+        }
+    }
+}

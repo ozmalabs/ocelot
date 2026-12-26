@@ -11,6 +11,12 @@ use tree_sitter::Node;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
+    Member {
+        path: String,
+        line: usize,
+        receiver: String,
+        example: String,
+    },
     Call {
         caller: String,
         callee: String,

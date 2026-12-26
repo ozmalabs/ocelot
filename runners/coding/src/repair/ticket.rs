@@ -335,6 +335,8 @@ pub(super) fn preview(
         matches(ctx, pair, &paths)?
     } else if let Some(change) = contracts::from_examples(ctx, graph, &paths)? {
         vec![change]
+    } else if let Some(change) = super::member::bind(ctx, &paths)? {
+        vec![change]
     } else {
         let inferred = super::signals::direct(ctx, &paths)?;
         if inferred.is_empty() {
@@ -367,6 +369,12 @@ pub(super) fn constrain(
     let paths = paths(ctx)?;
     let edits = if let Some(pair) = requested.first() {
         matches(ctx, pair, &paths)?
+    } else if let Some(change) = super::member::bind(ctx, &paths)? {
+        // Both operands are independently verified source bindings.
+        // repair_candidates still requires a failing trace at this site.
+        changes.clear();
+        changes.push(change.clone());
+        vec![change]
     } else {
         // A reproducer can reach unrelated files. Explicit file scope
         // and directional requests still constrain those alternatives.

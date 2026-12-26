@@ -103,6 +103,23 @@ impl Evidence {
             );
             self.link(goal, "considers", alternative)?;
             match change.binding.as_deref() {
+                Some(Binding::Member {
+                    path,
+                    line,
+                    receiver,
+                    example,
+                }) => {
+                    let donor = self.node(
+                        "CodeMemberBinding",
+                        &[
+                            ("path", path),
+                            ("line", &line.to_string()),
+                            ("receiver", receiver),
+                            ("example", example),
+                        ],
+                    );
+                    self.link(alternative, "transfers", donor)?;
+                }
                 Some(Binding::Call {
                     caller,
                     callee,

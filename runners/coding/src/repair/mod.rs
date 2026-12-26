@@ -7,6 +7,7 @@ mod forward;
 pub(crate) use forward::Binding;
 mod intent;
 mod mapping;
+mod member;
 mod signals;
 mod suggestions;
 mod ticket;
