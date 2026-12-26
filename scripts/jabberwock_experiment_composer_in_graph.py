@@ -1,80 +1,17 @@
-"""jabberwock_experiment_composer_in_graph — drives the EXPERIMENT
-composer's graph-resident migration (seeds/composer_experiment_graph.json +
-`domains.reflective_faculty._route_experiment_composer`) end-to-end and
-prints the FINAL migration table.
+"""Exercise the graph experiment composer and compare executable rules.
 
-This is the twin of scripts/jabberwock_composers_in_graph.py (the cross-
-composer driver, which lists `experiment` as its own NOT_MIGRATED row) --
-that row is now stale; this script is the up-to-date, experiment-specific
-account.
-
-HISTORY (why there used to be 7 meta-rules, now 3): bare vary
-(test+vary+send+judge), embed (the judge-variant, +embed), and structure
-(the EditOp family, test+send+judge+structure+gradient) were each closed by
-their OWN exact-combo meta-rule in earlier commits, alongside 'mint alone'
-(test only) and 'full' (test+send+judge+gradient+adopt, the standing
-concern's own combo) -- five meta-rules, one per exact relation-set. A
-router-coverage-only fix then let judge/adopt fire independently for any
-no-'test' combo (vary/send/gradient/structure/embed are INERT without
-'test', so the Python oracle's own output for those combos is just judge-
-if-grounded + adopt-if-grounded). That left ONE documented residual: any
-'test'-ANCHORED PARTIAL combo outside those 5 exact shapes (e.g.
-test+send+judge+gradient with no 'adopt', bare test+judge with no send,
-test+judge+structure with no gradient) still fell through to Python, which
-genuinely authors content for them (a mint rule refined by whichever of
-judge/gradient/structure grounded) -- the SAME per-combo proliferation the
-no-test fix had already eliminated for judge/adopt, now closed the same
-way for MINT.
-
-THIS COMMIT closes it: the five per-combo mint meta-rules
-(compose_experiment_mint_graph / _full_graph / _vary_graph / _embed_graph /
-_structure_graph) are RETIRED. ONE parametric meta-rule
-(`compose_experiment_mint_parametric`) mints `author_experiment_from_
-residual_<tag>` for ANY 'test'-anchored grounded-relation combination,
-driven by six boolean flags carried on the triggering ComposeRequest --
-has_send/has_vary/has_judge/has_gradient/has_structure/has_embed (set by
-`_route_experiment_composer` from the grounded-relation set `rp`, one Attr
-read per flag, never a Python if/elif over rp itself). Design (see
-seeds/composer_experiment_graph.json's own top-level description for the
-full derivation): match/where/game select between two literal shapes (with
-wi / without wi) via one IfThenElse on has_send; the SeedDelta attrs dict's
-KEY SET (which genuinely differs by combination -- Python conditionally
-INSERTS keys, never leaves them present-but-empty) is resolved via nested
-IfThenElse over 15 distinctly-shaped MkDict leaves (vary-family x variant-
-family, matching the pre-existing per-branch key-presence conventions
-byte-for-byte); the HEAVY variant-family computation (the two-stage
-RuleSummary+EditOp Argmax and its RewriteTreeNodes/ListDrop/AttrKeyRanking/
-IndexAt+MkDict application chains, reused VERBATIM from the retired
-full_graph/structure_graph Term trees) is evaluated EXACTLY ONCE via a
-shared `Let` binding into a small internal result, not duplicated once per
-vary-family state.
-
-judge and adopt remain their OWN independent, unchanged meta-rules
-(compose_experiment_judge_graph / compose_experiment_adopt_graph) -- fired
-whenever 'judge'/'adopt' grounded and concatenated with the mint rule, the
-same shape the no-'test' family already established.
-
-RESULT: served_by='graph' for EVERY grounded-relation combination that
-authors anything. The ONLY genuine WALLS (both paths author nothing) are
-no-'test' combos with NEITHER judge NOR adopt grounded ({vary}, {send},
-{vary, send}, ...) -- the router honestly declines (returns None) so
-`ground_concern` falls through to `_compose_experiment_rule`'s own
-`grounded: False` wall, unchanged. NOTHING is left on Python that AUTHORS
-an experiment rule any more.
-
-Per CLAUDE.md: this script only does mechanical I/O -- install the seed,
-mint ComposeRequest triggers (direct seed-level probes) or drive the real
-production seam (induce_concern -> ground_concern, showing the `served_by`
-ledger live), tick, and read back what the graph itself composed. No
-decision logic here; the composer's decisions are graph data
-(seeds/composer_experiment_graph.json).
+The direct probe loads the graph-resident meta-rule and explicitly runs
+the graph-first cycle. The second check uses ground_concern and compares
+all authored rules against the fallback through the native canonical IR.
+The matrix covers judge, adoption, seed variation, threshold shifts,
+embedding and structural edits. Replay and other variation builders can
+still route through Python.
 
 Run: PYTHONPATH=runners/dsl/python:.:scripts python3 \\
     scripts/jabberwock_experiment_composer_in_graph.py
 """
 from __future__ import annotations
 
-import json
 import os
 import sys
 
@@ -85,11 +22,8 @@ for _p in (ROOT, os.path.join(ROOT, "runners", "dsl", "python"), os.path.join(RO
 
 from substrate.boot_core import boot_core
 from substrate.seed_loader import manifest_for
-from substrate.world_adapter import WorldAdapter
-from substrate.boot_all import load_all_seeds
+from substrate.rule_ir import rules_semantically_equal
 import domains.reflective_faculty as rf
-
-SEED_DIR = os.path.join(ROOT, "seeds")
 
 
 class _Agent:
@@ -191,12 +125,16 @@ def _probe_matrix_entry(preds, needs_grid):
         rf._ensure_acting_rule_provenance(ag.s, ag.inner)
         rf._ensure_edit_ops(ag.s)
     tag = "demo"
+    variation_op = rf._pick_variation_op(ag, preds, tag)
     flags = {
+        "requested_capability_keys": [tag],
+        "variation_op": variation_op or "",
+        "concern_key": tag,
         "has_send": 1.0 if "send" in preds else 0.0,
         "has_vary": 1.0 if "vary" in preds else 0.0,
         "has_judge": 1.0 if "judge" in preds else 0.0,
-        "has_gradient": 1.0 if "gradient" in preds else 0.0,
-        "has_structure": 1.0 if "structure" in preds else 0.0,
+        "has_gradient": 1.0 if variation_op == "threshold_shift" else 0.0,
+        "has_structure": 1.0 if variation_op == "structural_edit" else 0.0,
         "has_embed": 1.0 if "embed" in preds else 0.0,
         "residual_predicates": list(preds),
         "tag": tag, "composed": 0.0,
@@ -204,7 +142,7 @@ def _probe_matrix_entry(preds, needs_grid):
     cr = ag.s.add_node("ComposeRequest", flags)
     ag.inner.add_edge_unchecked(ag.agent, "wants_experiment_mint_parametric", cr)
     for _ in range(15):
-        p = ag.s.tick()
+        p = ag.s.tick_graph_then_struct()
         if isinstance(p, (int, float)) and p == 0:
             break
     live = {r.get("name") for r in ag.inner.export_rules() if isinstance(r, dict)}
@@ -212,9 +150,7 @@ def _probe_matrix_entry(preds, needs_grid):
 
 
 def _equivalence_check(preds, needs_grid):
-    """Compare the graph-minted rule against the Python oracle
-    (`_compose_experiment_rule`) for the identical grounded-relation input
-    -- the byte-level proof, not just presence."""
+    """Compare compiled clauses, including rules embedded in the SeedDelta."""
     tag = "eqv_" + "_".join(preds)
     rels = [(p, "X", "Y", "Z") for p in preds]
 
@@ -237,66 +173,17 @@ def _equivalence_check(preds, needs_grid):
     if set(graph_by_name) != set(oracle_by_name):
         return False, f"rule-name-set mismatch: {set(graph_by_name)} vs {set(oracle_by_name)}"
 
-    def _norm_match(m):
-        return sorted(tuple(e) for e in (m or []))
-
-    def _parse_json_strings(v):
-        if isinstance(v, str) and v[:1] in ("[", "{"):
-            try:
-                return _parse_json_strings(json.loads(v))
-            except Exception:
-                return v
-        if isinstance(v, dict):
-            return {k: _parse_json_strings(x) for k, x in v.items()}
-        if isinstance(v, list):
-            return [_parse_json_strings(x) for x in v]
-        return v
-
-    def _norm_effects(effects):
-        out = []
-        for e in (effects or []):
-            if isinstance(e, list) and len(e) == 4 and e[0] == "add_edge":
-                out.append(e + [{}])
-            else:
-                out.append(e)
-        return _parse_json_strings(out)
-
-    for name in oracle_by_name:
-        gr, orc = graph_by_name[name], oracle_by_name[name]
-        if _norm_match(gr["match"]) != _norm_match(orc["match"]):
-            return False, f"{name}: match mismatch"
-        if gr["where"] != orc["where"]:
-            return False, f"{name}: where mismatch"
-        ge, oe = _norm_effects(gr["effects"]), _norm_effects(orc["effects"])
-        if ge != oe:
-            # ONE known, PRE-EXISTING divergence (inherited from the retired
-            # structure_graph rule, not introduced by the parametric merge):
-            # when the EditOp Argmax picks a kind but the (op, rule) pairing
-            # is structurally INERT, the graph delta carries `edit_op_kind`
-            # (the router needs it to tell "inert" apart from "abstained
-            # entirely" -- see _route_experiment_composer's own kind-without-
-            # act_rule_varied signal) while the Python oracle's delta_attrs
-            # only ever gains `edit_op_kind` inside its `if built:` branch, so
-            # it stays absent on inert. Tolerate ONLY that single extra key,
-            # with add_rules/remove_rules otherwise identical -- never a
-            # silent pass on a genuine mismatch elsewhere in the dict.
-            try:
-                gd, od = ge[1][3], oe[1][3]
-                extra = set(gd) - set(od)
-                if (extra == {"edit_op_kind"} and gd.get("act_rule_varied") in (None, "")
-                        and all(gd[k] == od[k] for k in od)):
-                    continue
-            except Exception:
-                pass
-            return False, f"{name}: effects mismatch"
-    return True, "byte-identical (modulo add_edge canonicalization + JSON-string key order)"
+    for name, oracle_rule in oracle_by_name.items():
+        if not rules_semantically_equal(graph_by_name[name], oracle_rule):
+            return False, f"{name} has a different compiled rule body"
+    return True, "equivalent compiled rules"
 
 
 def main() -> int:
     print("=" * 100)
-    print("EXPERIMENT COMPOSER GRAPH MIGRATION — FINAL migration table")
+    print("Experiment composer checks")
     print("=" * 100)
-    header = f"{'branch':<62}{'graph-resident?':<17}{'equiv-verified'}"
+    header = f"{'branch':<62}{'graph-resident?':<17}{'compiled rules match'}"
     print(header)
     print("-" * len(header))
 
@@ -362,24 +249,8 @@ def main() -> int:
 
     print()
     print("=" * 100)
-    print(f"  {'PASS' if all_ok else 'FAIL'} -- FINAL migration table for `experiment`:")
-    print("    GRAPH-SERVED (mint purely from seeds/composer_experiment_graph.json's meta-rules):")
-    print("      EVERY 'test'-anchored grounded-relation combination -- ONE parametric meta-rule")
-    print("      (compose_experiment_mint_parametric) mints author_experiment_from_residual_<tag> for")
-    print("      any combination of send/vary/judge/gradient/structure/embed, driven by flags on the")
-    print("      triggering ComposeRequest, not five separate per-combo meta-rules any more.")
-    print("      no-'test' family: judge alone, adopt alone, judge+adopt, and any vary/send-decorated")
-    print("      variant of those -- vary/send/gradient/structure/embed are INERT without 'test' so the")
-    print("      router fires the judge and/or adopt meta-rule and drops them, reproducing the Python")
-    print("      oracle's output exactly (no new meta-rule needed).")
-    print("    HONEST WALLS (both paths author nothing -- router returns None, Python's own")
-    print("      grounded:False wall serves it): no-'test' combos with NEITHER judge NOR adopt")
-    print("      grounded ({vary}, {send}, {vary,send}, ...).")
-    print("    PYTHON RESIDUAL: NONE. Every grounded-relation combination that authors an experiment")
-    print("      rule is graph-served; `_compose_experiment_rule` remains live only as the oracle")
-    print("      tests/test_experiment_composer_graph.py compares against, and as the (unreachable in")
-    print("      practice) fallback `ground_concern` would use if the graph path ever failed to install.")
-    print("=" * 100)
+    print("PASS" if all_ok else "FAIL", "for the experiment branches listed above.")
+    print("Replay and other intervention families have separate fallback builders.")
     return 0 if all_ok else 1
 
 

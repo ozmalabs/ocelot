@@ -1183,6 +1183,7 @@ _EQUIV_MATRIX = [
     ("embed", ["test", "vary", "send", "judge", "embed"], True),
     ("structure_flip", ["test", "send", "judge", "structure", "gradient", "flip"], True),
     ("structure_swap", ["test", "send", "judge", "structure", "gradient", "swap"], True),
+    ("structure_drop", ["test", "send", "judge", "structure", "gradient", "drop"], True),
     ("structure_guard", ["test", "send", "judge", "structure", "gradient", "guard"], True),
     # --- the residual THIS migration closes: never minted by any exact
     #     per-combo meta-rule before, now graph-native via the flags ---

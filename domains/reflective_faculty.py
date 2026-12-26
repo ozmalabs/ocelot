@@ -5321,9 +5321,8 @@ def _compose_structural_variant(agent, keys, tag: str, *, rule_scope="acting") -
     except Exception as e:
         return {"built": False, "wall": f"edit-op pick failed: {type(e).__name__}: {e}"}
     if op_node is None or not sub0.has_node(op_node):
-        return {"built": False, "wall": (f"no APPLICABLE EditOp genuinely overlaps this axis's residual "
-                f"predicates (candidates restricted to {applicable_kinds!r} by structural applicability; "
-                "abstained — not a random pick)")}
+        return {"built": False, "applicable_kinds": applicable_kinds,
+                "wall": "abstained because no applicable EditOp matched the residual predicates"}
     kind = sub0.node(op_node)["attrs"].get("kind")
     new_name = rule_name + "_structvariant_" + tag
     edit_selection_wall = None
@@ -7900,8 +7899,8 @@ def _route_experiment_composer(agent, keys, rels, rp: set) -> Optional[dict]:
                                                 "pairing, not fabricated")}
             else:
                 structural_variant = {"built": False,
-                                       "wall": "the graph-native RuleSummary or EditOp Argmax abstained "
-                                               "(no genuine overlap) — an honest null, not a random pick"}
+                                       "wall": delta_attrs.get("abstain_wall")
+                                               or "the graph abstained before selecting an edit"}
         elif want_gradient and "judge" in rp:
             act_rule_varied = delta_attrs.get("act_rule_varied") or ""
             if act_rule_varied:

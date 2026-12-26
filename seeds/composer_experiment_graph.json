@@ -1,6 +1,6 @@
 {
  "id": "composer_experiment_graph",
- "version": "1.3.0",
+ "version": "1.3.1",
  "depends_on": [],
  "description": "Graph composer for experiment rules. The judge and adopt rules are independent. The mint rule binds an observation to an experiment and its SeedDelta. An external experiment must match the requesting keys and test/send predicates, unless both the author and the observation are independent of standing concerns and the observation asks for no other test. Conversation replays use their own composer. The variation_pick program selects the intervention. ComposeRequest carries that program's verdict, the first concern key for attribution, and the full key list for ownership. The shared xf binding computes the structural edit or threshold shift once. DictMerge records the chosen operation and concern for variation credit, including a failed attempt when no edit was built. The vary and embed branches retain their own seed skips and judge variants.",
  "nodes": [
@@ -1907,6 +1907,14 @@
                    {
                     "type": "Lit",
                     "value": null
+                   },
+                   {
+                    "type": "Lit",
+                    "value": "abstain_wall"
+                   },
+                   {
+                    "type": "Lit",
+                    "value": "abstained because no applicable EditOp matched the residual predicates"
                    }
                   ]
                  },
