@@ -57,6 +57,7 @@ Run:
 """
 from __future__ import annotations
 
+from functools import reduce
 import hashlib
 import json
 import math
@@ -273,9 +274,14 @@ def python_render_check(s, r: dict, held_out_rows: list) -> dict:
                 "gaps": out.get("render_gaps") or [],
                 "refusals": out.get("refusals") or [],
                 "exec_agree": None}
-    ns: dict = {"__builtins__": {}}
+    # Keep this trusted-fixture check in sync with the operations emitted by
+    # render_python_statements.json. A rendered Max must be evaluated against
+    # ProgEval, even when the interpreter did not intern a Python name for it.
+    ns: dict = {"__builtins__": {}, "abs": abs, "int": int, "len": len,
+                "max": max, "min": min, "sum": sum, "prod": math.prod,
+                "reduce": reduce, "enumerate": enumerate, "set": set}
     try:
-        exec(out["source"], ns)  # noqa: S102 — rendered by the graph, sandboxed
+        exec(out["source"], ns)  # noqa: S102 — trusted battery fixtures only
         fn = ns[out["name"]]
     except Exception as e:  # noqa: BLE001
         return {"render_ok": True, "exec_agree": False,

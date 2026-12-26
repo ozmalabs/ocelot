@@ -513,6 +513,15 @@ def test_p7_live_reverify_pinned_task_matches_stored_row(arm, tid):
     # is allowed to move, and only in the explainability-gaining direction.
     _keys = ("outcome", "status", "construction", "gap_reason",
              "enumerate_outcome", "attempts", "protocol")
+    if (arm, tid) == ("main_p7", "br_19_pick_or_boost"):
+        # The current enumerator produces the exact archived program directly.
+        # Pin both paths and require runnable Python as well as identical IR.
+        assert (stored["construction"], stored["attempts"]) == ("ck_prog_if_stmt_n1_q1", 3)
+        assert (live["construction"], live["attempts"]) == (None, 0)
+        assert live["ir"] == stored["ir"]
+        assert live["holdout"] == stored["holdout"]
+        assert live["python_render"]["exec_agree"] is True
+        _keys = ("outcome", "status", "gap_reason", "enumerate_outcome", "protocol")
     if (arm, tid) in _P7_KNOWN_GAP_REASON_DRIFT:
         assert live["outcome"] == stored["outcome"], (arm, tid, "outcome")
         assert live["gap_reason"] == _P7_KNOWN_GAP_REASON_DRIFT[(arm, tid)]
