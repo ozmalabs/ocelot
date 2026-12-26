@@ -318,10 +318,19 @@ pub(super) fn constrain(
     graph: &mut Evidence,
 ) -> Result<()> {
     let requested = pairs(ctx.ticket)?;
-    let Some(pair) = requested.first() else {
-        return Ok(());
+    let paths = paths(ctx)?;
+    let edits = if let Some(pair) = requested.first() {
+        matches(ctx, pair, &paths)?
+    } else {
+        // A reproducer can reach unrelated files. Explicit file scope
+        // and directional requests still constrain those alternatives.
+        changes.retain(|c| paths.binary_search(&c.path.as_str()).is_ok());
+        let grounded = super::intent::bind(ctx, &paths)?;
+        if grounded.is_empty() {
+            return Ok(());
+        }
+        grounded
     };
-    let edits = matches(ctx, pair, &paths(ctx)?)?;
     let [goal] = edits.as_slice() else {
         return Err("specify one live site for the requested replacement".into());
     };

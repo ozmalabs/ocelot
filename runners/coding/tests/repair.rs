@@ -867,3 +867,33 @@ fn qualify_a_nested_object_only_when_assembling_its_module_path() {
         }
     }
 }
+
+#[test]
+fn a_public_check_cannot_override_a_file_directive_or_named_direction() {
+    for issue in [
+        "Update missing.py",
+        "In other.py, fix the condition",
+        "In lib.py, make the boundary inclusive in accepts()",
+    ] {
+        let mut req = request(CODE, 24);
+        req.ticket = issue.to_owned();
+        req.sources
+            .push(serde_json::from_value(json!({"path":"other.py","text":CODE})).unwrap());
+        let out = repair(req, |p| {
+            let mut seen = baseline(p, 2);
+            if let Some(file) = p.revision {
+                assert!(issue.starts_with("In lib.py"));
+                assert_eq!(file.path, "lib.py");
+                assert!(file.updated.as_ref().unwrap().contains("age <= upper"));
+                // An inconsistent check would pass if the comparison were reversed.
+                if file.updated.as_ref().unwrap().contains("age > upper") {
+                    success(&mut seen);
+                }
+            }
+            Ok(seen)
+        })
+        .unwrap();
+        refused(&out);
+        assert_eq!(out.trials, usize::from(issue.starts_with("In lib.py")));
+    }
+}
