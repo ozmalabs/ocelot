@@ -129,6 +129,12 @@ def explain(graph):
         detail = f"  [requires {', '.join(map(str, needs))}]" if needs else ""
         print(f"  {positions[current]}. {nodes[file]['attrs']['path']}  "
               f"{nodes[current]['attrs']['instruction']}{detail}", file=sys.stderr)
+        for revision in edges[current, "reads"]:
+            for observation in edges[revision, "observed"]:
+                if nodes[observation]["type"] == "GuardRule":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Inferred {rule['name']} in the example  {rule['expression']}  "
+                          f"[checks passed {rule['checks']}]", file=sys.stderr)
     for node in nodes.values():
         if node["type"] == "CodeReschedule":
             attrs = node["attrs"]
@@ -146,7 +152,8 @@ def main(argv=None):
     instruction.add_argument("--instruction", action="append")
     instruction.add_argument("--instructions-file", type=Path)
     instruction.add_argument("--plan", type=Path, help="JSON file of block lessons and steps or goals")
-    parser.add_argument("--explain", action="store_true", help="show the native schedule and goal dependencies on stderr")
+    parser.add_argument("--explain", action="store_true",
+                        help="show the native schedule, dependencies and inferred conditions on stderr")
     parser.add_argument("--json", action="store_true")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--prepare", action="store_true", help="get Ozagia review pins")
