@@ -9,6 +9,7 @@ use substrate_rs::{
 };
 use tree_sitter::Node;
 
+mod exports;
 mod goals;
 mod repair;
 

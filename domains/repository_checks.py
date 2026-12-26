@@ -106,13 +106,16 @@ class UnittestChecks(Observer):
         super().__init__(sources, self.runner.read_bytes() + json.dumps(self.names).encode(), sorted(protected))
 
     def run(self, revision):
+        return self.measure(revision, trace=revision is None)
+
+    def measure(self, revision=None, *, trace=False):
         overlay = None
         if revision is not None:
             file = self.folder / "overlay.py"
             file.write_bytes(revision["updated"].encode())
             overlay = file, revision["path"]
         command = [*isolated(self.root, overlay), "--ro-bind", str(self.runner), "/check.py",
-                   "/usr/bin/python3", "-IBS", "/check.py", "trace" if revision is None else "run", *self.names]
+                   "/usr/bin/python3", "-IBS", "/check.py", "trace" if trace else "run", *self.names]
         with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
             try:
                 result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=out, stderr=err, timeout=8)

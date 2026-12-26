@@ -1,0 +1,44 @@
+{
+  "lessons": {
+    "verify_costs": {
+      "language": "python",
+      "before": "for axis in axes:\n    _count(getattr(cell.costs, axis))\nfixed = cell.roots, cell.costs.retained, cell.costs.cold_calls, cell.costs.cold_bytes",
+      "after": "for axis in axes:\n    _count(getattr(cell.costs, axis))\nif once:\n    validate(cell.costs, cell.context)\nfixed = cell.roots, cell.costs.retained, cell.costs.cold_calls, cell.costs.cold_bytes",
+      "vary": ["axis", "axes", "cell", "fixed"],
+      "inputs": {"once": "_evaluate.switch", "validate": "_check_traffic.name"}
+    },
+    "select_batch": {
+      "language": "python",
+      "before": "rows = []\nfor cache in sequence:\n    work",
+      "after": "rows = []\nfor cache in (sequence[:1] if once else sequence):\n    work",
+      "vary": ["cache", "sequence", "rows"],
+      "carry": {"work": "block"},
+      "inputs": {"once": "_evaluate.switch"}
+    },
+    "reuse_rows": {
+      "language": "python",
+      "before": "eligible = [row for row in rows if not row.excluded_by]",
+      "after": "if once:\n    saved_rows = tuple(rows)\n    for next_context in variants[1:]:\n        _require(snapshot() == initial, 'catalog changed between comparisons')\n        for source_row, cell in zip(saved_rows, supplied[next_context.cache], strict=True):\n            exclusions = tuple(key for key, cap in limits.items() if getattr(cell.costs, key) > cap)\n            rows.append(replace(source_row, measurement=cell, excluded_by=exclusions))\neligible = [row for row in rows if not row.excluded_by]",
+      "vary": ["eligible", "row", "rows"],
+      "inputs": {"once": "_evaluate.switch", "variants": "select_batch.sequence"}
+    },
+    "verify_completion": {
+      "language": "python",
+      "before": "return finish('complete' if eligible else 'infeasible', rows, frontier)",
+      "after": "if once:\n    _require(snapshot() == initial, 'catalog changed during comparison')\nreturn finish('complete' if eligible else 'infeasible', rows, frontier)",
+      "vary": ["eligible", "rows", "frontier"],
+      "inputs": {"once": "_evaluate.switch"}
+    }
+  },
+  "steps": [
+    "In file declaring compare_batches.",
+    "Extract check _require tagged `inconsistent measured traffic` as _check_traffic in compare_batches.",
+    "In file declaring compare_cache_contexts.",
+    "Import extracted _check_traffic from .ozmapack_batch_comparison after _layouts.",
+    "Split compare_cache_contexts as compare_cache_contexts_once via _evaluate switching reuse.",
+    "Apply verify_costs in _evaluate.",
+    "Apply select_batch in _evaluate.",
+    "Apply reuse_rows in _evaluate.",
+    "Apply verify_completion in _evaluate."
+  ]
+}

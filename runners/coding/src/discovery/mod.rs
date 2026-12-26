@@ -116,6 +116,7 @@ fn anchor<'a>(args: &[&'a str]) -> Option<&'a str> {
         | ["track", .., "in", function]
         | ["report", _, "of", "optional", .., "in", function]
         | ["fit", "return", "of", function, ..]
+        | ["split", function, ..]
         | ["extend", function, ..]
         | ["show", _, "on", _, "in", function, ..]
         | ["on" | "repair", "HTTP", _, "in", function, ..]

@@ -123,6 +123,7 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         | ["show", _, "on", _, "in", owner, ..]
         | ["expand", _, "before", "first", "click", "on", _, "in", owner, ..]
         | ["fit", "return", "of", owner, ..]
+        | ["split", owner, ..]
         | ["extend", owner, ..]
         | ["apply", _, "in", owner, ..]
         | ["achieve", .., "in", owner]
