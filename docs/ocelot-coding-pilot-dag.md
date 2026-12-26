@@ -1,0 +1,117 @@
+# From a ticket to a checked change
+
+Plan recorded on 26 December 2026, starting at `6a3b1ae9`.
+[Why measure this](ocelot-coding-research.md#the-next-useful-comparison)
+
+**Decision.** Can I give Ocelot a well-specified maintenance request and
+a repository revision and get a patch worth reviewing? The proposed
+milestone is five accepted first proposals out of ten, zero regressions
+in the selected checks, and a net saving in developer time across all ten.
+No estimate of human time savings is possible without a timed human
+comparison. Leave that dimension open if no such observations exist.
+
+```mermaid
+flowchart TD
+  A[Pin sources, sampling rules and limits] --> B[Search a committed repository]
+  A --> C[Define the comparison and record format]
+  B --> D[Check against old cases and adversarial examples]
+  C --> D
+  D --> E[Freeze the candidate before selecting tasks]
+  E --> F[Select two tickets per repository and seal their contracts]
+  F --> G[Record all first attempts without solutions]
+  G --> H[Reveal hints in stages]
+  G --> I[Validate the parent and upstream controls]
+  H --> J[Score checks, scope and interventions]
+  I --> J
+  J --> K[Repair a shared failure mode on development data]
+  K --> L[Verify transfer, run regression checks and publish]
+```
+
+## A–D · Build the instrument
+
+The [previous handoff](ocelot-review-continuation-prompt.md) records
+a supervised editor and the limits of its evidence. Keep the existing
+editor operations unchanged through the pilot. Add opt-in repository
+discovery, with the host transporting Git blobs from a pinned revision
+and Rust interpreting the request and binding candidates. Show the
+reader why a location is relevant even if the editor needs clarification.
+A high search score alone must never justify an edit. Preserve the
+explicit file interface and existing review boundary. Do not execute
+repository programs during generation.
+
+Use only earlier development cases and invented fixtures before the freeze.
+Exercise collisions, irrelevant mentions, unsupported requests, stale
+scope, malformed sources, negative examples and a second application.
+Measure discovery separately from the ability to edit. Store the candidate
+revision and exact inputs before reading any target implementation.
+
+## E–F · Select once
+
+At planning time none of the five repositories had an open GitHub issue.
+Use **historical ticket reconstructions**. These can test transfer to
+previously unscored changes. They cannot establish blind performance on
+independently submitted future tickets. The operator author has worked
+in these repositories before.
+
+| Repository | Frozen upstream tip | Commits since the last window |
+| --- | --- | ---: |
+| ozmaos | `79a23f6c` | 0 |
+| ozma-sdk | `cf589cb9` | 1 |
+| ozma | `d224dc25` | 11 |
+| ozmastudio | `834a5dec` | 0 |
+| ozagia | `bf25ddf6` | 0 |
+
+Scan first parents newest first. Exclude merges and changes already
+scored in the earlier reports (including the 25 subjects). Prefer changes
+to one existing Python, JavaScript, Rust, workflow or requirements file
+with up to 100 changed lines and separate executable checks. Choose
+the first eligible change and then one in a different source file, to
+sample different tasks. If a repository runs short, widen to two existing
+files and 250 changed lines, then allow the same file. Record any further
+exception. Exclude unrelated bundles, forbidden or live operations,
+environment-only changes and tasks without a reproducible offline
+behavior contract. Keep an exclusion log. Never replace a case because
+a contestant fails. Classify familiarity after selection.
+
+Use commit messages, the parent and, when needed, the changed tests
+or public documentation to write the task. Record that exposure.
+Name the behavior, relevant public interface and negative requirement.
+Withhold internal locations, edit instructions and solutions from the
+first prompt. Seal the tasks, allowed files and check plan before scoring.
+Read the historical implementation only after recording first responses.
+
+## G–J · Compare under one contract
+
+* Use the exact Git parent for each contestant, one proposed patch, a
+  ten-minute ceiling per task and no execution of the changed project
+  before submission. No solution or test feedback on a first attempt.
+  Record calls and elapsed times separately from setup, review and tests.
+* Compare an overlap script with the frozen editor, Ocelot with discovery,
+  and a direct coding pass by the current Codex session. The latter shares
+  the task author's context and is a feasibility control. It cannot
+  establish an independent head-to-head result. Keep its patches in
+  disposable snapshots and retain hashes and reproducible evidence.
+* Also give the script and editor the same bounded shortlist containing
+  the target. Count retrieval separately. Preserve clarifications and
+  wrong proposals. Then disclose the component, declaration, a concrete
+  example and finally supported explicit instructions, cumulatively.
+  Mark any impossible step and record what additional help was needed.
+  No changing the operator library or dropping a failed task.
+* Run the same pinned offline checks on parent, proposal and historical
+  change. A pass needs a failing check fixed, existing behavior preserved,
+  the requested effect and review constraints satisfied, and no unrelated
+  edits. Distinguish an invalid control or setup failure from a failed
+  assertion. Revert each separable edit where feasible and report which
+  observations distinguish it. Count an empty patch as unresolved.
+* Report all ten outcomes, rank of the relevant file, exact interventions,
+  runtime, retained state and limitations. No cross-ticket memory or
+  automated writes. No extrapolating from ten cases to a reliability rate.
+
+## K–L · Use the failures
+
+Choose a recurring missing capability, implement it in the Rust graph,
+and rerun the affected tasks as **development** evidence. Reserve
+additional examples or checks to challenge the improvement. Keep the
+frozen results, including misses. Run the bounded coding suite and a
+clean replay, update the guide and handoff, commit, merge and verify
+the remote. The autonomous worker rollout is a separate decision.
