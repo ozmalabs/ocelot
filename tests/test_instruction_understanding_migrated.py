@@ -199,23 +199,54 @@ def test_full_boot_recognises_a_route_bearing_imperative_but_not_a_declarative()
     assert declarative["comp_kind"] == "statement"
 
 
+def test_typed_imperative_keeps_its_kind_without_claiming_an_unknown_capability():
+    agent = _fresh()
+    message = agent.s.add_node("Message", {
+        "from": "interlocutor", "text": "Calibrate the sensor.",
+        "comp_kind": "instruction", "comp_predicate": "calibrate",
+        "sak_kind": "instruction", "sak_first_pos": "verb",
+    })
+    head = agent.s.add_node("Mention", {"text": "calibrate"})
+    agent.inner.add_edge_unchecked(agent.agent, "received", message)
+    agent.inner.add_edge_unchecked(message, "has_mention", head)
+    agent.tick()
+    assert agent.s.node(message)["attrs"]["comp_kind"] == "instruction"
+    assert not agent.s.nodes("InstructionHypothesis")
+    assert not agent.s.nodes("InstructionInterpretation")
+    assert not agent.inner.neighbours(agent.agent, "has_goal")
+
+    # Without a verb reading, even a request still needs a dictionary check.
+    agent.s.set_attr(message, "sak_first_pos", "by-position")
+    agent.tick()
+    assert agent.s.node(message)["attrs"]["comp_kind"] == "statement"
+    assert len(agent.s.nodes("InstructionHypothesis")) == 1
+
+
 def test_full_boot_hypothesises_unknown_initial_head_before_instruction_activation():
     agent = WorldAdapter(seeds=())
     load_all_seeds(agent)
 
-    reply = agent.converse("Calibrate the sensor.",
-                           speech_act=agent.classify_speech_act("Calibrate the sensor."))
+    # Use an actual lexical gap. The parser now recognises "calibrate" as a verb.
+    text = "Flargle the sensor."
+    agent.converse(text, speech_act=agent.classify_speech_act(text))
     request = [agent.s.node(n)["attrs"] for n in agent.s.nodes("TeacherRequest")
                if agent.s.node(n)["attrs"].get("question_kind") == "classify_instruction_head"]
     assert len(request) == 1
     assert request[0]["teacher_tier"] == "dictionary"
-    assert request[0]["question_predicate"] == "calibrate"
-    assert request[0]["question_content"] == "calibrate"
-    assert request[0]["instruction_context"] == "Calibrate the sensor."
+    assert request[0]["question_predicate"] == "flargle"
+    assert request[0]["question_content"] == "flargle"
+    assert request[0]["instruction_context"] == text
     message = agent.s.node(agent._last_turn_inbound)["attrs"]
     assert message["comp_kind"] == "statement", "a hypothesis is not activation"
-    assert "checking" in reply.lower()
-    assert reply.lower() != "noted"
+    assert message["sak_first_pos"] != "verb"
+    # Pending status is visible in the graph, but cannot stand in for a
+    # terminal response to an action.
+    pending, = [a for r in agent.agent_outbound_replies_to(agent._last_turn_inbound)
+                if (a := agent.s.node(r)["attrs"]).get("kind") == "instruction_pending"]
+    assert "checking" in pending["text"].lower()
+    assert agent.graph_turn_reply(agent._last_turn_inbound) != pending["text"]
+    assert not any(agent._last_turn_inbound in agent.inner.neighbours(g, "comprehends")
+                   for g in agent.inner.neighbours(agent.agent, "has_goal"))
 
 
 def test_dictionary_verb_evidence_promotes_a_held_unknown_head_with_full_context():
