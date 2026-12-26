@@ -23,11 +23,22 @@ fn walk(root: Node<'_>, mut visit: impl FnMut(Node<'_>)) {
     }
 }
 
-fn layout<'a>(src: &Source<'a>) -> Vec<(&'static str, &'a str)> {
+fn layout<'a>(src: &Source<'a>, filter: Option<(usize, usize)>) -> Vec<(&'static str, &'a str)> {
     let mut structure = vec![];
     walk(src.root(), |node| {
         let kind = node.kind();
         let anchor = match kind {
+            // The known mapping wrapper introduces two clauses scoped
+            // to its comprehension. Still check every original clause.
+            "for_in_clause" | "if_clause"
+                if filter.is_some()
+                    && node.parent().is_some_and(|p| {
+                        p.kind() == "dictionary_comprehension"
+                            && Some((p.start_byte(), p.end_byte())) == filter
+                    }) =>
+            {
+                return
+            }
             "function_definition" | "class_definition" => node.child_by_field_name("name"),
             "except_clause" => node.named_child(0).filter(|n| n.kind() != "block"),
             "assignment" | "augmented_assignment" | "for_statement" | "for_in_clause" => {
@@ -53,9 +64,12 @@ pub(super) fn check_shape(before: &Source<'_>, after: &Source<'_>, edit: &Change
     if before.text.contains('\r') && before.text.replace("\r\n", "").contains(['\r', '\n']) {
         return Err("mixed line endings".into());
     }
+    let filter = (edit.operation == "omit_missing_entries"
+        && edit.replacement == super::mapping::filter(&before.text[edit.start..edit.end]))
+    .then_some((edit.start, edit.start + edit.replacement.len()));
     if edit.replacement.contains(['\n', '\r', '\0'])
         || before.text[edit.start..edit.end].contains(['\n', '\r'])
-        || layout(before) != layout(after)
+        || layout(before, None) != layout(after, filter)
     {
         return Err("a repair must preserve statement structure, bindings and declarations".into());
     }
@@ -354,6 +368,9 @@ pub(super) fn enumerate(
             add("explicit_presence", &format!("{old} is not None"), 42);
         }
         match n.kind() {
+            "call" if words.omit_missing && super::mapping::producer(src, n) => {
+                add("omit_missing_entries", &super::mapping::filter(old), 135);
+            }
             "integer" => {
                 if let Ok(v) = old.parse::<i32>() {
                     if v.abs_diff(0) <= 4096 {

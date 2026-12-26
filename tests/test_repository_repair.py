@@ -223,6 +223,14 @@ class Regression(unittest.TestCase):
      "if value is None:", "result(0), 0", "result(None), -1"),
     ("def result(value):\n    return value['label']\n",
      "return value.get('label')", "result({}), None", "result({'label': 'Ada'}), 'Ada'"),
+    ("def result(value):\n    return dict(value)\n",
+     "dict(value).items() if value is not None",
+     "result({'spare': None, 'zero': 0}), {'zero': 0}",
+     "result({'flag': False, 'empty': ''}), {'flag': False, 'empty': ''}"),
+    ("import re\n\ndef result(value):\n    m = re.fullmatch('(?P<name>.+?)(?:=(?P<value>.*))?', value)\n"
+     "    return m.groupdict()\n",
+     "m.groupdict().items() if value is not None",
+     "result('a'), {'name': 'a'}", "result('a='), {'name': 'a', 'value': ''}"),
 ])
 def test_failing_observations_and_preserved_behavior(source, expected, broken, stable):
     checks = f"""from lib import result

@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct Vocabulary {
     weights: BTreeMap<String, i32>,
     failures: BTreeSet<String>,
+    pub omit_missing: bool,
 }
 
 fn tokens(s: &str) -> impl Iterator<Item = &str> {
@@ -77,7 +78,11 @@ impl Vocabulary {
             .filter_map(|msg| msg.split_once(": "))
             .map(|(kind, _)| kind.to_owned())
             .collect();
-        Self { weights, failures }
+        Self {
+            weights,
+            failures,
+            omit_missing: super::mapping::observed(&reading.diagnostics),
+        }
     }
 
     pub(super) fn observed(&self, kind: &str) -> bool {
