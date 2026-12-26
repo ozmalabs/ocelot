@@ -55,3 +55,35 @@ flowchart TD
 5. Repeat the affected checks with verified engine provenance. Account for
    unexercised paths, failures and explicitly excluded activities. Link the
    findings and reproducible commands from the main development guides.
+
+## Transfer to newer sibling changes
+
+The next check uses the 51 SDK commits after `2cbd663d` and ten Ozma
+commits after `ef19787c` available during the review. The sample contains
+two small supported-language changes. We read the diffs to choose them
+and write the requests. This is development work with known answers.
+
+```mermaid
+flowchart TD
+  A[Record parent snapshots and first requests] --> B[Check ordered workflow patterns]
+  A --> C[Trace counter writes and optional owner]
+  B --> D[Compare both trigger lists and the whole workflow]
+  C --> E[Run the unchanged SDK tests before and after]
+  D --> F[Repeat after restart and test refusals]
+  E --> F
+  F --> G[Retest earlier tasks and publish both attempts]
+```
+
+The [starting results](../evaluation/ocelot_utilisation/transfer_baseline.json)
+use `8f819607`. The Android workflow ranked first among leads from 2,474
+files and the SDK module ranked fifth from 952 files. Neither subject
+or guided request produced a patch. Even naming the workflow and issuing
+a watch command per entry stopped at the first wildcard.
+
+Keep the literal file boundary intact. Wildcards in workflow data grant no
+file access. Require a unique anchor, preserve order and test a competing
+workflow. For the SDK, use the named counter and optional owner in the
+parent source. Check disabled and cleared caches, transient occupancy
+and fresh handles. Keep the SDK documentation and new upstream tests
+outside the proposed production edit. Count the controls independently
+of the ability to reproduce historical bytes.
