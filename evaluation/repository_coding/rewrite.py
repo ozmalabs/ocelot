@@ -132,8 +132,12 @@ def editor(command, path, source, target):
         require(repeat["status"] == "already_satisfied", f"unstable edit in {path}")
     else:
         require(not result["patch"], "unexpected partial patch")
-    return {**judge(source, target, candidate), "response": result["status"],
-            "reason": result.get("reason")}
+    row = {**judge(source, target, candidate), "response": result["status"],
+           "reason": result.get("reason")}
+    if not row["exact"] and IMPORT in candidate and IMPORT in target:
+        row["import_position_only"] = (candidate.replace(IMPORT, "", 1)
+                                       == target.replace(IMPORT, "", 1))
+    return row
 
 
 def trial(binary, path, original, *, control=False):
