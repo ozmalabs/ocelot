@@ -628,3 +628,169 @@ fn labelled_jumps_require_the_named_destination_in_javascript() {
         &alternate.replace("emit(x);", "if (x) break outer;"),
     );
 }
+
+#[test]
+fn goals_require_the_minimal_shared_chain_in_either_declaration_order() {
+    let (producer, consumer) = record_then_emit();
+    let sibling = teach(
+        "audit",
+        json!({
+            "language":"python", "before":"log()", "after":"log(number)",
+            "inputs":{"number":"measure.size"}
+        }),
+    );
+    let source = "def flush():\n    records = fetch(customer)\n    report()\n    log()\n";
+    let result = "def flush():\n    records = fetch(customer)\n    size = len(records)\n    report(records, size)\n    log(size)\n";
+    for request in [
+        format!("{producer}\n{consumer}\n{sibling}\nAchieve emit and audit in flush."),
+        format!("Achieve audit and emit in flush.\n{sibling}\n{consumer}\n{producer}"),
+    ] {
+        change("m.py", source, &request, result);
+        let graph = run("m.py", source, &request).native_graph;
+        for (edge, expected) in [
+            ("plans", 3),
+            ("requests_step", 2),
+            ("depends_on_step", 2),
+            ("instantiates", 3),
+        ] {
+            assert_eq!(
+                graph["edges"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|e| e["type"] == edge)
+                    .count(),
+                expected
+            );
+        }
+    }
+}
+
+#[test]
+fn goals_refuse_ambiguous_absent_cyclic_or_unused_lessons_atomically() {
+    let (p, c) = record_then_emit();
+    let source = "def flush():\n    records = fetch(customer)\n    report()\n";
+    let run = "Achieve emit in flush.";
+    for (lessons, reason) in [
+        (c.clone(), "one block lesson for measure"),
+        (format!("{p}\n{p}\n{c}"), "one block lesson for measure"),
+        (c.replace("measure.", "emit."), "cyclic"),
+        (
+            format!(
+                "{}\n{c}",
+                c.replace("Teach emit", "Teach measure")
+                    .replace("measure.", "emit.")
+            ),
+            "cyclic",
+        ),
+        (
+            format!("{p}\n{c}\n{}", teach("extra", guard())),
+            "unused demonstration",
+        ),
+        (
+            format!("{p}\n{c}").replace("measure.row", "measure.unknown"),
+            "earlier binding",
+        ),
+    ] {
+        reject("m.py", source, &format!("{lessons}\n{run}"), reason);
+    }
+    reject(
+        "m.py",
+        source,
+        &format!("{p}\n{c}\nAchieve emit and emit."),
+        "duplicate selector",
+    );
+    reject(
+        "m.py",
+        source,
+        &format!("{p}\n{c}\nAchieve emit or measure in flush."),
+        "separate operands",
+    );
+    reject(
+        "m.py",
+        source,
+        "Teach v from \u{60}f(x)\u{60} to \u{60}g(x)\u{60} varying x.\nAchieve v in flush.",
+        "block lesson",
+    );
+}
+
+#[test]
+fn implicit_dependencies_cannot_escape_the_selected_function() {
+    let (p, c) = record_then_emit();
+    let source = "def loop():\n    records = fetch(customer)\n\ndef flush():\n    report()\n";
+    reject(
+        "m.py",
+        source,
+        &format!("{p}\n{c}\nAchieve emit in flush."),
+        "no matching statement",
+    );
+    let twice = source.replace(
+        "    report()",
+        "    records = fetch(customer)\n    report()",
+    );
+    reject(
+        "m.py",
+        &twice,
+        &format!("{p}\n{c}\nAchieve emit."),
+        "ambiguous",
+    );
+    change(
+        "m.py",
+        &twice,
+        &format!("{p}\n{c}\nAchieve emit in flush."),
+        &twice.replace("report()", "size = len(records)\n    report(records, size)"),
+    );
+}
+
+#[test]
+fn signatures_must_be_explicit_earlier_local_and_unambiguous() {
+    let declare = "Add parameter theme to render.";
+    let goal = format!(
+        "{}\nAchieve notify in render.",
+        teach(
+            "notify",
+            json!({"language":"javascript","before":"draw();","after":"draw(chosen);",
+            "inputs":{"chosen":"render.theme"}})
+        )
+    );
+    let source = "function render() {\n  draw();\n}\n";
+    change(
+        "ui.js",
+        source,
+        &format!("{declare}\n{goal}"),
+        "function render(theme) {\n  draw(theme);\n}\n",
+    );
+    reject(
+        "ui.js",
+        source,
+        &format!("{goal}\n{declare}"),
+        "one block lesson for render",
+    );
+    reject(
+        "ui.js",
+        source,
+        &format!("{declare}\n{declare}\n{goal}"),
+        "ambiguous producer",
+    );
+    reject(
+        "ui.js",
+        source,
+        &format!("{declare}\n{}\n{goal}", teach("render", guard())),
+        "ambiguous producer",
+    );
+    let result = propose(&Request {
+        instructions: format!("In one.js\n{declare}\nIn two.js\n{goal}"),
+        sources: ["one.js", "two.js"]
+            .into_iter()
+            .map(|p| Snapshot {
+                path: p.into(),
+                text: source.into(),
+            })
+            .collect(),
+    });
+    assert!(result.patch.is_empty() && result.revisions.is_empty());
+    assert!(result
+        .reason
+        .unwrap()
+        .contains("one block lesson for render"));
+}

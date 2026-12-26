@@ -116,6 +116,7 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         | ["fit", "return", "of", owner, ..]
         | ["extend", owner, ..]
         | ["apply", _, "in", owner, ..]
+        | ["achieve", .., "in", owner]
         | ["extract" | "derive", .., "in", owner] => function(owner),
         ["run", .., "alongside", peer, "in", "CI"]
         | ["run", .., "alongside", peer, "in", "CI", "requiring", "executable", _] => {

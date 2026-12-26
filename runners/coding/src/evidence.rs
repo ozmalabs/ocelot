@@ -9,6 +9,8 @@ use substrate_rs::{
 };
 use tree_sitter::Node;
 
+mod goals;
+
 pub(crate) struct Evidence {
     graph: TypedGraph,
     symbols: Interner,
@@ -166,15 +168,16 @@ impl Evidence {
         let lesson = self.node("CodeDemonstration", &attrs);
         self.link(self.request, "demonstrates", lesson)
     }
-    pub fn example(&mut self, name: &str) -> Result<String> {
+    fn demonstrations(&mut self, name: &str) -> Vec<NodeID> {
         let key = self.symbols.intern("name");
         let lookup = Value::Str(self.symbols.intern(name));
-        let demonstrations = self
-            .related(self.request, "demonstrates")
+        self.related(self.request, "demonstrates")
             .into_iter()
             .filter(|id| self.graph.node(*id).attrs.get(&key) == Some(&lookup))
-            .collect::<Vec<_>>();
-        let [lesson] = demonstrations[..] else {
+            .collect()
+    }
+    pub fn example(&mut self, name: &str) -> Result<String> {
+        let [lesson] = self.demonstrations(name)[..] else {
             return Err(format!("expected one example for {name}"));
         };
         self.link(lesson, "applies_to", self.step)?;
@@ -184,12 +187,23 @@ impl Evidence {
         };
         Ok(self.symbols.resolve(*text).to_owned())
     }
-    pub fn obligation(&mut self, source: NodeID, instruction: &str) -> Result<NodeID> {
+    fn draft(&mut self, source: NodeID, instruction: &str) -> Result<NodeID> {
+        if self.related(self.request, "requires").len() >= 64 {
+            return Err("at most 64 editing steps after expanding goals".into());
+        }
         let step = self.node("CodeObligation", &[("instruction", instruction)]);
         self.link(self.request, "requires", step)?;
         self.link(step, "targets", source)?;
+        Ok(step)
+    }
+    fn schedule(&mut self, step: NodeID) -> Result<()> {
         self.link(self.step, "next_obligation", step)?;
         self.step = step;
+        Ok(())
+    }
+    pub fn obligation(&mut self, source: NodeID, instruction: &str) -> Result<NodeID> {
+        let step = self.draft(source, instruction)?;
+        self.schedule(step)?;
         Ok(step)
     }
 
@@ -375,6 +389,21 @@ impl Evidence {
     }
 
     pub fn satisfy(&mut self, step: NodeID) -> Result<()> {
+        // A derived prerequisite must supply an actual operand again on
+        // the finished file. An unrelated earlier export cannot replace it.
+        for prerequisite in self.related(step, "depends_on_step") {
+            let [producer] = self.related(prerequisite, "rechecks")[..] else {
+                return Err("missing recheck of an earlier prerequisite".into());
+            };
+            let used = self.related(self.step, "uses_identifier");
+            if !self
+                .related(producer, "exports_identifier")
+                .iter()
+                .any(|id| used.contains(id))
+            {
+                return Err("a required step supplied no identifier".into());
+            }
+        }
         self.link(step, "satisfied_by", self.step)
     }
     pub fn edited(&mut self, source: NodeID) -> Result<()> {

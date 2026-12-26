@@ -169,6 +169,7 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
     let mut context = None;
     let mut located = Vec::new();
     let mut catalog = None;
+    let mut commands = Vec::new();
     for line in request
         .instructions
         .lines()
@@ -189,6 +190,11 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
                 continue;
             }
         }
+        commands.push((line, tokens));
+    }
+    // Declaration order is irrelevant. A goal can name a lesson before
+    // the examples that supply its inputs, but never a future edit.
+    for (line, tokens) in commands {
         let declarations =
             matches!(tokens.as_slice(), [k,f,d,..] if k=="in" && f=="file" && d=="declaring");
         if declarations
@@ -219,7 +225,7 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
                 continue;
             }
         }
-        if automatic {
+        let (source, binding) = if automatic {
             if catalog.is_none() {
                 catalog = Some(operations::Catalog::parse(&files)?);
             }
@@ -228,12 +234,22 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
                 .as_ref()
                 .ok_or("missing catalog")?
                 .locate(graph, lookup, false)?;
-            let step = graph.obligation(source, line)?;
-            graph.bind_selection(step, selector)?;
-            located.push((step, lookup));
+            (source, Some((selector, lookup)))
         } else {
             let source = selected.ok_or("specify the file with In <path> or In matching file")?;
-            graph.obligation(source, line)?;
+            (source, None)
+        };
+        let steps = if tokens.first().is_some_and(|word| word == "achieve") {
+            let args = tokens[1..].iter().map(String::as_str).collect::<Vec<_>>();
+            graph.achieve(source, line, &args)?
+        } else {
+            vec![graph.obligation(source, line)?]
+        };
+        if let Some((selector, lookup)) = binding {
+            for step in steps {
+                graph.bind_selection(step, selector)?;
+                located.push((step, lookup));
+            }
         }
         awaiting = false;
     }
