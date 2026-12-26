@@ -23,6 +23,8 @@
 //!   `source.future_manifold_effort` — optional dimensionless learned
 //!   normal-case and projected effort ratios. Domain adapters obtain the ratio
 //!   by dividing expenditure by a situated characteristic effort scale.
+//!   A matrix prediction may instead supply a flat vector of contributions
+//!   to the ratio, one per predicted row. The complete sum is compared.
 //!   Effort above the ideal is admissible only when
 //!   the candidate compresses represented time, width, or information loss.
 //!   The corresponding ideal/projected time and ideal width/information
@@ -121,6 +123,17 @@ fn nonnegative(value: &Value) -> Option<f64> {
     number(value).filter(|n| *n >= 0.0)
 }
 
+fn effort_sum(value: &Value, required_len: Option<usize>) -> Option<f64> {
+    let values = sequence(value)?;
+    if values.is_empty() || required_len.is_some_and(|len| len != values.len()) {
+        return None;
+    }
+    let total = values
+        .into_iter()
+        .try_fold(0.0, |total, amount| Some(total + nonnegative(amount)?))?;
+    total.is_finite().then_some(total)
+}
+
 fn scalar(graph: &TypedGraph, interner: &Interner, node: NodeID, key: &str) -> Option<f64> {
     number(attr(graph, interner, node, key)?)
 }
@@ -198,7 +211,7 @@ fn composed_plan_path(
     let effort_attr = interner.lookup("future_manifold_effort")?;
     let unit_attr = interner.lookup("intervention_unit")?;
     let expected_unit = match graph.node(candidate).attrs.get(&unit_attr)? {
-        Value::Str(unit) => *unit,
+        Value::Str(unit) if !interner.resolve(*unit).trim().is_empty() => *unit,
         _ => return None,
     };
 
@@ -253,20 +266,9 @@ fn composed_plan_path(
             return None;
         }
         crate::access_trace::note(2, transition.0, effort_attr.0, crate::access_trace::NO_ID);
-        let effort_values = sequence(graph.node(transition).attrs.get(&effort_attr)?)?;
-        let mut effort = 0.0;
-        let mut effort_valid = true;
-        for value in &effort_values {
-            let amount = number(value)?;
-            if amount < 0.0 || !amount.is_finite() {
-                effort_valid = false;
-                break;
-            }
-            effort += amount;
-        }
-        if !effort_valid || effort_values.is_empty() || !effort.is_finite() {
-            return None;
-        }
+        // A segment's physical intervention vector can describe several
+        // actuators and does not need one entry per time slice.
+        let effort = effort_sum(graph.node(transition).attrs.get(&effort_attr)?, None)?;
         segments.push((values, widths, duration, effort));
         cursor = parents[0];
     }
@@ -346,19 +348,30 @@ pub fn projection_field(
     if has_path && composed.is_none() {
         return Some(unsupported(name));
     }
-    let predicted = if let Some(path) = &composed {
-        path.values.clone()
-    } else {
-        matrix(graph, interner, candidate, "future_manifold_values")?
+    let input = |node, key| attr(graph, interner, node, key);
+    let values = input(candidate, "future_manifold_values");
+    let target = input(episode, "future_manifold_target");
+    let bounds = input(episode, "future_manifold_bounds");
+    if !has_path && values.is_none() && target.is_none() && bounds.is_none() {
+        return None;
+    }
+    // Once the generic contract is declared, a missing or malformed required
+    // matrix must not hand the same candidate to an unrelated domain model.
+    let (Some(predicted), Some(target), Some(bounds)) = (
+        match &composed {
+            Some(path) => Some(path.values.clone()),
+            None => values.and_then(parse_matrix),
+        },
+        target.and_then(parse_matrix),
+        bounds.and_then(parse_matrix),
+    ) else {
+        return Some(unsupported(name));
     };
-    let target = matrix(graph, interner, episode, "future_manifold_target")?;
-    let bounds = matrix(graph, interner, episode, "future_manifold_bounds")?;
     // Optional orientation of each manifold dimension.  Zero preserves the
     // original symmetric tube; +1 means that larger values preserve at least
     // as much future capacity, and -1 means that smaller values do.  This lets
     // a graph express a partial order (height/support versus load/time) without
     // inventing a scalar score or an arbitrary finite opposite bound.
-    let input = |node, key| attr(graph, interner, node, key);
     let Some(directions) = optional(input(episode, "future_manifold_directions"), parse_matrix)
     else {
         return Some(unsupported(name));
@@ -393,7 +406,15 @@ pub fn projection_field(
         Some(explicit_compression),
     ) = (
         read(policy, "future_manifold_physical_horizon"),
-        read(candidate, "future_manifold_effort"),
+        optional(
+            input(candidate, "future_manifold_effort"),
+            |value| match value {
+                Value::List(_) | Value::Tuple(_) if !has_path => {
+                    effort_sum(value, Some(predicted.len()))
+                }
+                _ => nonnegative(value),
+            },
+        ),
         read(episode, "future_manifold_ideal_effort"),
         read(policy, "future_manifold_ideal_effort_prior"),
         read(episode, "future_manifold_ideal_completion_time"),
@@ -1759,6 +1780,25 @@ mod feasible_selection_tests {
                     );
                 }
             }
+        }
+    }
+
+    #[test]
+    fn generic_effort_does_not_treat_bad_rows_as_an_absent_ratio() {
+        let (mut g, mut i, ep, pol, candidate, _) = containment_fixture(false);
+        set(&mut g, &mut i, ep, "future_manifold_ideal_effort", 1.0);
+        let key = i.intern("future_manifold_effort");
+        let snapshot = i.intern("snapshot");
+        for effort in [&[][..], &[0.0, 0.0], &[f64::INFINITY], &[f64::NAN], &[-0.5]] {
+            g.set_node_attr(candidate, key, value_list(effort));
+            let report = projection_field(&g, &i, ep, pol, candidate, None, snapshot).unwrap();
+            assert_eq!(sequence(&report).unwrap()[0], &Value::Float(0.0));
+            assert!(feasible_selection(&g, &mut i, ep, pol, &[candidate]).is_none());
+        }
+        for (effort, admitted) in [(0.25, true), (1.0, true), (1.25, false)] {
+            g.set_node_attr(candidate, key, value_list(&[effort]));
+            let selection = feasible_selection(&g, &mut i, ep, pol, &[candidate]).unwrap();
+            assert_eq!(!selection.selected.is_empty(), admitted);
         }
     }
 

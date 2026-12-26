@@ -218,6 +218,80 @@ def test_generic_projection_exposes_dimension_local_narrativium():
     assert _value(agent, ep, policy, source, "narrativium_retained_0") == 0.0
 
 
+def test_malformed_generic_matrix_does_not_release_a_motor_prediction():
+    agent, ep, policy, source = _bench()
+    try:
+        assert _value(agent, ep, policy, source, "support") == 1.0
+        agent.inner.set_attr(source, "intervention", 1.0)
+        for owner, key in ((source, "future_manifold_values"),
+                           (ep, "future_manifold_target"),
+                           (ep, "future_manifold_bounds")):
+            agent.inner.set_attr(owner, key, [["unknown"]])
+            assert _value(agent, ep, policy, source, "support") == 0.0, key
+            assert not agent.inner.evaluate(
+                _selection_term(), {"ep": ep, "po": policy, "candidates": [source]})
+            agent.inner.set_attr(owner, key, [[0.0]] * 16)
+        assert _value(agent, ep, policy, source, "support") == 1.0
+    finally:
+        agent.close()
+
+
+def test_generic_effort_vector_requires_a_valid_contribution_per_row():
+    agent = WorldAdapter(seeds=())
+    try:
+        ep = agent.s.add_node("Episode", {
+            "future_manifold_target": [[0.0], [0.0]],
+            "future_manifold_bounds": [[1.0], [1.0]],
+            "future_manifold_ideal_effort": 1.0,
+        })
+        policy = agent.s.add_node("Policy", {"future_manifold_projection_budget": 2})
+        source = agent.s.add_node("Candidate", {
+            "future_manifold_values": [[0.0], [0.0]], "intervention": 1.0,
+        })
+        bindings = {"ep": ep, "po": policy, "candidates": [source]}
+        assert _value(agent, ep, policy, source, "effort_supported") == 0.0
+        assert list(agent.inner.evaluate(_selection_term(), bindings)) == [source]
+        for effort, residual in (([0.25, 0.75], 0.0), ([1.0, 1.0], 1.0)):
+            agent.inner.set_attr(source, "future_manifold_effort", effort)
+            assert _value(agent, ep, policy, source, "effort_supported") == 1.0
+            assert _value(agent, ep, policy, source, "effort_residual") == residual
+            selected = list(agent.inner.evaluate(_selection_term(), bindings))
+            assert selected == ([source] if residual == 0.0 else [])
+        for effort in ([], [1], [0, 0, 0], [0, -1], [[0], [0]], [0, "missing"],
+                       [0, float("nan")], [float("inf"), 0], [1e308, 1e308]):
+            agent.inner.set_attr(source, "future_manifold_effort", effort)
+            assert _value(agent, ep, policy, source, "support") == 0.0, effort
+            assert not agent.inner.evaluate(_selection_term(), bindings), effort
+    finally:
+        agent.close()
+
+
+def test_widening_a_prediction_cannot_admit_an_escape():
+    agent = WorldAdapter(seeds=())
+    try:
+        ep = agent.s.add_node("Episode", {
+            "future_manifold_target": [[0.0]], "future_manifold_bounds": [[1.0]],
+        })
+        policy = agent.s.add_node("Policy", {"future_manifold_projection_budget": 1})
+        source = agent.s.add_node("Candidate", {"intervention": 1.0})
+        bindings = {"ep": ep, "po": policy, "candidates": [source]}
+        for direction, center in ((0, 2), (0, -2), (1, -2), (-1, 2), (0, 0)):
+            agent.inner.set_attr(ep, "future_manifold_directions", [[direction]])
+            agent.inner.set_attr(source, "future_manifold_values", [[center]])
+            for width in (0.0, 1.0, 2.0, 100.0):
+                agent.inner.set_attr(source, "future_manifold_widths", [[width]])
+                fits = not center and width <= 1.0
+                assert tuple(_value(agent, ep, policy, source, "snapshot"))[:3] == (
+                    1.0, 1.0, float(not fits))
+                assert list(agent.inner.evaluate(_selection_term(), bindings)) == (
+                    [source] if fits else [])
+        agent.inner.set_attr(policy, "future_manifold_resolved_dims", [[1, 1]])
+        assert _value(agent, ep, policy, source, "support") == 0.0
+        assert not agent.inner.evaluate(_selection_term(), bindings)
+    finally:
+        agent.close()
+
+
 def test_humanoid_projection_exposes_narrativium_by_humanoid_axis():
     agent, ep, policy, path, _ = _humanoid_path_bench([0.1], bound=1.0)
     assert _value(agent, ep, policy, path, "narrativium_reachable_dvx") == 1.0

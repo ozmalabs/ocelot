@@ -1,6 +1,6 @@
 {
  "_README": "The Rust source THIS tree's engine artifact was built from, by content. Written by scripts/engine_build.sh. Read by domains.engine_provenance.build_is_stale \u2014 never compare mtimes, a checkout rewrites them all.",
- "engine_sha256": "39e231ca4622cef957031a13995d3241d7cc97a3dd449954035642ac4d4a56f4",
+ "engine_sha256": "5aaf871e331bab82935acc57dc3e5490c4c43a538c254de28269c778f3ba8491",
  "files": {
   "runners/dsl/Cargo.toml": "c68b27e33c1ec15400c18a9536d600539573b4daaf270173a000580e37af3aef",
   "runners/dsl/src/access_trace.rs": "cc7e5cd15ccb70ecb9c0534b8b54e1e030cd0d78ac8961a96c2a98fb95cebf65",
@@ -46,9 +46,10 @@
   "runners/dsl/src/codec.rs": "ec7c3a570a717bc70769993aa7d98fd8e8dfa07a7b2ae8e7671c04a214ecb656",
   "runners/dsl/src/cognitive_cycle.rs": "41afdb52b6590715fcce099096fb7eaf98af8d871f913b210441890e45aabb59",
   "runners/dsl/src/cognitive_tasks.rs": "553958537c3700a60620a097b5f829ca8680a101cb7df49c9d274daa6ba2ea11",
-  "runners/dsl/src/conversation_tasks.rs": "282e956fed7103ff289da56fefe1d461087116a3e25a11dc2439cced4cb061c3",
+  "runners/dsl/src/conversation_tasks.rs": "2e1174aba5d88b510c48e3eeed12bf9a64272309de1f79b1660dfa110c72e550",
   "runners/dsl/src/cow_paged_vec.rs": "7a7a9c09ae1868e2104a25a3a6d4151ed23ab6b2423e24200da2fb835158e9db",
   "runners/dsl/src/cow_sharded_map.rs": "a9f487e4070e916699755b4cc754aa5b7c03c9632d93b0d12eecebba7b642af1",
+  "runners/dsl/src/curriculum.rs": "bd6df21e2ddb25f072b3b7a55622538bc0549ed19a6b402f13bdeb8525e111fb",
   "runners/dsl/src/deform_metric.rs": "92aa3fea2432a57916e571d31eeffca280ead18a092d9bf7aac8afa40078b917",
   "runners/dsl/src/effect_audit.rs": "8d861c66f2dafa217025238b8d5bfa6d9ddb99c39b9e9c67095e2fb9cd49a953",
   "runners/dsl/src/effort_dial.rs": "e3c384fecb409008f42d22f759797ae286d61df8423ef826bf7f2eaba4de73a6",
@@ -57,7 +58,7 @@
   "runners/dsl/src/fallback_trace.rs": "da254d9dfa0599d3e7396aef0290dd9ac8f4f735d5e4c9bd0e55641016465666",
   "runners/dsl/src/framebuffer.rs": "8431673f4b410b1d0aa58a15c60365f6e59b562584f00e536c928f18cb7acc7e",
   "runners/dsl/src/full_stack_integration.rs": "6d0d28f54bdec3c4cec0037d772691ea54c333f6f9b1ca59d6c9234168861a41",
-  "runners/dsl/src/future_manifold.rs": "c018bfb0ae20bce2e7fec001d994e74573c35bdb74ad2ac95b314a57537443d4",
+  "runners/dsl/src/future_manifold.rs": "f5c17b347d335c9006790e1a3dce7d21e9dc1b8853824f321c542dc7db329590",
   "runners/dsl/src/g5.rs": "fe630c1a3804cd07480c20df17f8d30088eed36d97962b46d86faa070e0ebace",
   "runners/dsl/src/gpu_me.rs": "caa645cac64bcc9459cdacc40b686ba08ec5e71f34926affcca6c41ceb95e873",
   "runners/dsl/src/grammar.rs": "aaf6f571bf8e8761584c7473d3fe3130c5a6e395bff7f2b63f1cdcf6046b73f6",
@@ -96,7 +97,7 @@
   "runners/dsl/src/l6_ashby_variety.rs": "428a858f1effba5b649b7f27abcde5e0ac87af455b68db18c244906803db5bfe",
   "runners/dsl/src/l6_cybernetic_feedback.rs": "fbee81353d518176123b4f1049bcb546f0e41ee7a17a14b6f6713944c63d3145",
   "runners/dsl/src/l6_essential_variables.rs": "d5e1ff20639976de85c29d0b7d76b1aa6b1378a074b662c0232c5c1b4ccec074",
-  "runners/dsl/src/lib.rs": "cc367032013356149ff9c87f3a6beb629c91d49abbb0d85e76723a512fe5ae5b",
+  "runners/dsl/src/lib.rs": "82b7a5853aead0b9353378b0bcd2fd84277ca3d99de5bdccd88107ec68a9ac4b",
   "runners/dsl/src/memory.rs": "6621c9d1d77394b09de30eb865bad7d1352824793386e33c452f05650097c0a4",
   "runners/dsl/src/motor_compose.rs": "057981a362653d9de6f249eb2da2674d473e247fd27f244875292d810ea8c8e2",
   "runners/dsl/src/net_forward.rs": "b99e8728d9b98e3137718e56bdfcefe1b37db4b359fa51f6e5f37fa7c9aebe73",
@@ -130,10 +131,10 @@
   "runners/dsl/src/synth_enumerate.rs": "f3ae5dd0b15f0fef1713fa92ccb563e4b573dd94b626f0bfed58413298ee6203",
   "runners/dsl/src/term.rs": "78938b88f75ff620eb0cf978952cf522b1710940b6ccedeb4ccde66c0560b7e9",
   "runners/dsl/src/term_variants.rs": "0cc8910d819dad58f68171c7d16dd6df8bea01ccd0368782b2806ecd413c688f",
-  "runners/dsl/src/tools.rs": "31bac6b4cb7a9fefb20667f5e1a9253c5be44aa42ed491ffb4571755aabf9b34",
+  "runners/dsl/src/tools.rs": "7dd5e081aea233a6bdb672ec13ced59810bdbe871e753eff02c8ae075f482a16",
   "runners/dsl/src/value.rs": "a345550c27549a36d5168449a04d8f0a7ff43beb31149e74463881108db9be26",
   "runners/dsl/src/vision_primitives.rs": "a8df38b3a4ce55bafeff5eeb0666f8664fac14e145a36d5be42898300c626cfa",
   "runners/dsl/src/wave_stencil.rs": "c41a9c67a084aad6d1131d64f61f74f5223acce1a0bcb91ddd552cd8f4294f5b"
  },
- "source_fingerprint": "c3e4a126b241f1e18e4fde727723256ccf12d06b5a3a0ebb860c0b5072506496"
+ "source_fingerprint": "a08e93fc46fa15aa8076b7343c9ec2f9f962ed8277717b066226b4f05dfbafed"
 }
