@@ -1,6 +1,6 @@
 {
   "id": "program_synthesis_grounding",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "depends_on": [
     "program_synthesis"
   ],
@@ -350,6 +350,105 @@
         ],
         "ordered": 0
       }
+    },
+    {
+      "local_id": 30,
+      "type": "SynthesisOperatorLexeme",
+      "attrs": {
+        "name": "SetMap",
+        "trigger_tokens": [
+          "UNIQUE",
+          "DISTINCT",
+          "DEDUPLICATED"
+        ]
+      }
+    },
+    {
+      "local_id": 31,
+      "type": "SynthesisOperatorLexeme",
+      "attrs": {
+        "name": "MapList",
+        "trigger_tokens": [
+          "PAIR",
+          "PAIRS",
+          "ROW",
+          "ROWS",
+          "GROUP",
+          "GROUPS",
+          "TUPLE",
+          "TUPLES",
+          "SUBLIST",
+          "SUBLISTS",
+          "LISTS"
+        ]
+      }
+    },
+    {
+      "local_id": 32,
+      "type": "SynthesisOperatorLexeme",
+      "attrs": {
+        "name": "SumList",
+        "trigger_tokens": [
+          "SUM",
+          "SUMS",
+          "TOTAL",
+          "TOTALS",
+          "ADD"
+        ]
+      }
+    },
+    {
+      "local_id": 33,
+      "type": "SynthesisOperatorLexeme",
+      "attrs": {
+        "name": "ProdList",
+        "trigger_tokens": [
+          "PRODUCT",
+          "PRODUCTS",
+          "MULTIPLY"
+        ]
+      }
+    },
+    {
+      "local_id": 34,
+      "type": "SynthesisOperatorLexeme",
+      "attrs": {
+        "name": "Abs",
+        "trigger_tokens": [
+          "ABSOLUTE",
+          "MAGNITUDE",
+          "MAGNITUDES"
+        ]
+      }
+    },
+    {
+      "local_id": 35,
+      "type": "SynthesisOperatorLexeme",
+      "attrs": {
+        "name": "MaxList",
+        "trigger_tokens": [
+          "MAXIMUM",
+          "MAX",
+          "LARGEST",
+          "GREATEST",
+          "HIGHEST",
+          "BIGGEST"
+        ]
+      }
+    },
+    {
+      "local_id": 36,
+      "type": "SynthesisOperatorLexeme",
+      "attrs": {
+        "name": "MinList",
+        "trigger_tokens": [
+          "MINIMUM",
+          "MIN",
+          "SMALLEST",
+          "LEAST",
+          "LOWEST"
+        ]
+      }
     }
   ],
   "edges": [
@@ -642,6 +741,76 @@
         "local": 29
       },
       "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_collection_lexeme",
+      "tgt": {
+        "local": 30
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_collection_lexeme",
+      "tgt": {
+        "local": 31
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_collection_lexeme",
+      "tgt": {
+        "local": 32
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_collection_lexeme",
+      "tgt": {
+        "local": 33
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_collection_lexeme",
+      "tgt": {
+        "local": 34
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_collection_lexeme",
+      "tgt": {
+        "local": 35
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_collection_lexeme",
+      "tgt": {
+        "local": 36
+      },
+      "attrs": {}
     }
   ],
   "productions": [
@@ -668,6 +837,18 @@
         "var": "t"
       },
       "provenance": "seed:program_synthesis_grounding:operator-lexeme"
+    },
+    {
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_synthesis_collection_lexeme",
+      "tgt": {
+        "type": "SynthesisOperatorLexeme",
+        "var": "t"
+      },
+      "provenance": "seed:program_synthesis_grounding:collection-lexeme"
     },
     {
       "src": {
@@ -2495,6 +2676,885 @@
           "message",
           "ps_enum_operator_shape",
           "sequence_position"
+        ],
+        [
+          "set_attr",
+          "message",
+          "ps_operator_shape_selected",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "ps_compose_collection_operators",
+      "area": "program_synthesis",
+      "latency_class": "background",
+      "match": [
+        [
+          "agent",
+          "received",
+          "message"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_write_request"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "message"
+                },
+                "key": "ps_operator_shape_selected"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_enum_ops"
+            },
+            "b": {
+              "type": "Lit",
+              "value": null
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_synthesis_operator_shape",
+                  "any_type": false
+                },
+                "var_name": "shape",
+                "predicate": {
+                  "type": "Gte",
+                  "a": {
+                    "type": "Count",
+                    "source": {
+                      "type": "Filter",
+                      "source": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "shape"
+                        },
+                        "key": "trigger_tokens"
+                      },
+                      "var_name": "shape_token",
+                      "predicate": {
+                        "type": "In",
+                        "member": {
+                          "type": "Var",
+                          "name": "shape_token"
+                        },
+                        "container": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "message"
+                          },
+                          "key": "ps_tokens"
+                        }
+                      }
+                    }
+                  },
+                  "b": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "shape"
+                    },
+                    "key": "minimum_trigger_matches"
+                  }
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "message"
+                },
+                "key": "ps_surface_tokens"
+              },
+              "var_name": "word",
+              "predicate": {
+                "type": "In",
+                "member": {
+                  "type": "Var",
+                  "name": "word"
+                },
+                "container": {
+                  "type": "Lit",
+                  "value": [
+                    "AVERAGE",
+                    "MEAN",
+                    "DIFFERENCE",
+                    "SUBTRACT",
+                    "DIVIDE",
+                    "QUOTIENT",
+                    "SQUARE",
+                    "SQUARES",
+                    "SQUARED",
+                    "ROOT",
+                    "MODULO",
+                    "ODD",
+                    "EVEN",
+                    "NEGATIVE",
+                    "POSITIVE",
+                    "FIRST",
+                    "LAST",
+                    "EXCEPT",
+                    "EXCLUDING",
+                    "IF",
+                    "WHEN",
+                    "INDEX",
+                    "POSITION",
+                    "ONCE",
+                    "FREQUENCY",
+                    "REPEATED",
+                    "SUBARRAY",
+                    "SUBSEQUENCE"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "type": "Let",
+            "name": "operators",
+            "value": {
+              "type": "MapList",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_synthesis_collection_lexeme",
+                  "any_type": false
+                },
+                "var_name": "op",
+                "predicate": {
+                  "type": "Exists",
+                  "source": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "op"
+                    },
+                    "key": "trigger_tokens"
+                  },
+                  "var_name": "cue",
+                  "predicate": {
+                    "type": "In",
+                    "member": {
+                      "type": "Var",
+                      "name": "cue"
+                    },
+                    "container": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "message"
+                      },
+                      "key": "ps_surface_tokens"
+                    }
+                  }
+                }
+              },
+              "var_name": "op",
+              "value": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "op"
+                },
+                "key": "name"
+              }
+            },
+            "body": {
+              "type": "And",
+              "items": [
+                {
+                  "type": "Not",
+                  "arg": {
+                    "type": "Eq",
+                    "a": {
+                      "type": "In",
+                      "member": {
+                        "type": "Lit",
+                        "value": "SumList"
+                      },
+                      "container": {
+                        "type": "Var",
+                        "name": "operators"
+                      }
+                    },
+                    "b": {
+                      "type": "In",
+                      "member": {
+                        "type": "Lit",
+                        "value": "ProdList"
+                      },
+                      "container": {
+                        "type": "Var",
+                        "name": "operators"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "Or",
+                  "items": [
+                    {
+                      "type": "And",
+                      "items": [
+                        {
+                          "type": "Eq",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "message"
+                            },
+                            "key": "ps_numeric_sequence_rows"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        {
+                          "type": "In",
+                          "member": {
+                            "type": "Lit",
+                            "value": "SetMap"
+                          },
+                          "container": {
+                            "type": "Var",
+                            "name": "operators"
+                          }
+                        },
+                        {
+                          "type": "Eq",
+                          "a": {
+                            "type": "Count",
+                            "source": {
+                              "type": "Var",
+                              "name": "operators"
+                            }
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 2
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "And",
+                      "items": [
+                        {
+                          "type": "Eq",
+                          "a": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "message"
+                            },
+                            "key": "ps_numeric_group_rows"
+                          },
+                          "b": {
+                            "type": "Lit",
+                            "value": 1
+                          }
+                        },
+                        {
+                          "type": "In",
+                          "member": {
+                            "type": "Lit",
+                            "value": "MapList"
+                          },
+                          "container": {
+                            "type": "Var",
+                            "name": "operators"
+                          }
+                        },
+                        {
+                          "type": "Not",
+                          "arg": {
+                            "type": "In",
+                            "member": {
+                              "type": "Lit",
+                              "value": "SetMap"
+                            },
+                            "container": {
+                              "type": "Var",
+                              "name": "operators"
+                            }
+                          }
+                        },
+                        {
+                          "type": "Not",
+                          "arg": {
+                            "type": "Eq",
+                            "a": {
+                              "type": "In",
+                              "member": {
+                                "type": "Lit",
+                                "value": "MaxList"
+                              },
+                              "container": {
+                                "type": "Var",
+                                "name": "operators"
+                              }
+                            },
+                            "b": {
+                              "type": "In",
+                              "member": {
+                                "type": "Lit",
+                                "value": "MinList"
+                              },
+                              "container": {
+                                "type": "Var",
+                                "name": "operators"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "Let",
+                          "name": "word",
+                          "value": {
+                            "type": "IndexAt",
+                            "seq": {
+                              "type": "FilterList",
+                              "source": {
+                                "type": "Attr",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "message"
+                                },
+                                "key": "ps_surface_tokens"
+                              },
+                              "var_name": "word",
+                              "predicate": {
+                                "type": "Exists",
+                                "source": {
+                                  "type": "Filter",
+                                  "source": {
+                                    "type": "Neighbours",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "agent"
+                                    },
+                                    "edge_type": "has_synthesis_collection_lexeme",
+                                    "any_type": false
+                                  },
+                                  "var_name": "op",
+                                  "predicate": {
+                                    "type": "Exists",
+                                    "source": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "op"
+                                      },
+                                      "key": "trigger_tokens"
+                                    },
+                                    "var_name": "cue",
+                                    "predicate": {
+                                      "type": "In",
+                                      "member": {
+                                        "type": "Var",
+                                        "name": "cue"
+                                      },
+                                      "container": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "message"
+                                        },
+                                        "key": "ps_surface_tokens"
+                                      }
+                                    }
+                                  }
+                                },
+                                "var_name": "lexeme",
+                                "predicate": {
+                                  "type": "And",
+                                  "items": [
+                                    {
+                                      "type": "In",
+                                      "member": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "lexeme"
+                                        },
+                                        "key": "name"
+                                      },
+                                      "container": {
+                                        "type": "Lit",
+                                        "value": [
+                                          "MinList",
+                                          "MaxList",
+                                          "Abs",
+                                          "SumList",
+                                          "ProdList"
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "type": "In",
+                                      "member": {
+                                        "type": "Var",
+                                        "name": "word"
+                                      },
+                                      "container": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "lexeme"
+                                        },
+                                        "key": "trigger_tokens"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "index": {
+                              "type": "Lit",
+                              "value": 0
+                            }
+                          },
+                          "body": {
+                            "type": "Exists",
+                            "source": {
+                              "type": "Filter",
+                              "source": {
+                                "type": "Neighbours",
+                                "node": {
+                                  "type": "Var",
+                                  "name": "agent"
+                                },
+                                "edge_type": "has_synthesis_collection_lexeme",
+                                "any_type": false
+                              },
+                              "var_name": "op",
+                              "predicate": {
+                                "type": "Exists",
+                                "source": {
+                                  "type": "Attr",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "op"
+                                  },
+                                  "key": "trigger_tokens"
+                                },
+                                "var_name": "cue",
+                                "predicate": {
+                                  "type": "In",
+                                  "member": {
+                                    "type": "Var",
+                                    "name": "cue"
+                                  },
+                                  "container": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "message"
+                                    },
+                                    "key": "ps_surface_tokens"
+                                  }
+                                }
+                              }
+                            },
+                            "var_name": "lexeme",
+                            "predicate": {
+                              "type": "And",
+                              "items": [
+                                {
+                                  "type": "In",
+                                  "member": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "lexeme"
+                                    },
+                                    "key": "name"
+                                  },
+                                  "container": {
+                                    "type": "Lit",
+                                    "value": [
+                                      "MaxList",
+                                      "MinList"
+                                    ]
+                                  }
+                                },
+                                {
+                                  "type": "In",
+                                  "member": {
+                                    "type": "Var",
+                                    "name": "word"
+                                  },
+                                  "container": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "lexeme"
+                                    },
+                                    "key": "trigger_tokens"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "Eq",
+                          "a": {
+                            "type": "In",
+                            "member": {
+                              "type": "Lit",
+                              "value": "Abs"
+                            },
+                            "container": {
+                              "type": "Var",
+                              "name": "operators"
+                            }
+                          },
+                          "b": {
+                            "type": "Let",
+                            "name": "word",
+                            "value": {
+                              "type": "IndexAt",
+                              "seq": {
+                                "type": "FilterList",
+                                "source": {
+                                  "type": "Attr",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "message"
+                                  },
+                                  "key": "ps_surface_tokens"
+                                },
+                                "var_name": "word",
+                                "predicate": {
+                                  "type": "Exists",
+                                  "source": {
+                                    "type": "Filter",
+                                    "source": {
+                                      "type": "Neighbours",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "agent"
+                                      },
+                                      "edge_type": "has_synthesis_collection_lexeme",
+                                      "any_type": false
+                                    },
+                                    "var_name": "op",
+                                    "predicate": {
+                                      "type": "Exists",
+                                      "source": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "op"
+                                        },
+                                        "key": "trigger_tokens"
+                                      },
+                                      "var_name": "cue",
+                                      "predicate": {
+                                        "type": "In",
+                                        "member": {
+                                          "type": "Var",
+                                          "name": "cue"
+                                        },
+                                        "container": {
+                                          "type": "Attr",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "message"
+                                          },
+                                          "key": "ps_surface_tokens"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "var_name": "lexeme",
+                                  "predicate": {
+                                    "type": "And",
+                                    "items": [
+                                      {
+                                        "type": "In",
+                                        "member": {
+                                          "type": "Attr",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "lexeme"
+                                          },
+                                          "key": "name"
+                                        },
+                                        "container": {
+                                          "type": "Lit",
+                                          "value": [
+                                            "MinList",
+                                            "MaxList",
+                                            "Abs",
+                                            "SumList",
+                                            "ProdList"
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "type": "In",
+                                        "member": {
+                                          "type": "Var",
+                                          "name": "word"
+                                        },
+                                        "container": {
+                                          "type": "Attr",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "lexeme"
+                                          },
+                                          "key": "trigger_tokens"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              "index": {
+                                "type": "Lit",
+                                "value": 1
+                              }
+                            },
+                            "body": {
+                              "type": "Exists",
+                              "source": {
+                                "type": "Filter",
+                                "source": {
+                                  "type": "Neighbours",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "agent"
+                                  },
+                                  "edge_type": "has_synthesis_collection_lexeme",
+                                  "any_type": false
+                                },
+                                "var_name": "op",
+                                "predicate": {
+                                  "type": "Exists",
+                                  "source": {
+                                    "type": "Attr",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "op"
+                                    },
+                                    "key": "trigger_tokens"
+                                  },
+                                  "var_name": "cue",
+                                  "predicate": {
+                                    "type": "In",
+                                    "member": {
+                                      "type": "Var",
+                                      "name": "cue"
+                                    },
+                                    "container": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "message"
+                                      },
+                                      "key": "ps_surface_tokens"
+                                    }
+                                  }
+                                }
+                              },
+                              "var_name": "lexeme",
+                              "predicate": {
+                                "type": "And",
+                                "items": [
+                                  {
+                                    "type": "In",
+                                    "member": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "lexeme"
+                                      },
+                                      "key": "name"
+                                    },
+                                    "container": {
+                                      "type": "Lit",
+                                      "value": [
+                                        "Abs"
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "type": "In",
+                                    "member": {
+                                      "type": "Var",
+                                      "name": "word"
+                                    },
+                                    "container": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "lexeme"
+                                      },
+                                      "key": "trigger_tokens"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "message",
+          "ps_enum_ops",
+          {
+            "__term__": {
+              "type": "MapList",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_synthesis_collection_lexeme",
+                  "any_type": false
+                },
+                "var_name": "op",
+                "predicate": {
+                  "type": "Exists",
+                  "source": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "op"
+                    },
+                    "key": "trigger_tokens"
+                  },
+                  "var_name": "cue",
+                  "predicate": {
+                    "type": "In",
+                    "member": {
+                      "type": "Var",
+                      "name": "cue"
+                    },
+                    "container": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "message"
+                      },
+                      "key": "ps_surface_tokens"
+                    }
+                  }
+                }
+              },
+              "var_name": "op",
+              "value": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "op"
+                },
+                "key": "name"
+              }
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "message",
+          "ps_enum_operator_shape",
+          "collection_reduction"
+        ],
+        [
+          "set_attr",
+          "message",
+          "ps_enum_composition",
+          "map_reduce"
+        ],
+        [
+          "set_attr",
+          "message",
+          "ps_enum_base_constants",
+          {
+            "__term__": {
+              "type": "Lit",
+              "value": []
+            }
+          }
         ],
         [
           "set_attr",

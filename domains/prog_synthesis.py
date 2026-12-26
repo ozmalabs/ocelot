@@ -448,6 +448,26 @@ def _numeric_sequence_rows(examples) -> bool:
     return bool(examples)
 
 
+def _numeric_group_rows(examples) -> bool:
+    """One nested sequence of numbers per row and a scalar result."""
+    groups_seen = False
+    for example in examples:
+        if isinstance(example, dict):
+            inputs, output = example["inputs"], example["expected"]
+        else:
+            inputs, output = example
+        if len(inputs) != 1 or not _numeric_scalar(output):
+            return False
+        groups, = inputs.values()
+        if not isinstance(groups, (list, tuple)):
+            return False
+        for group in groups:
+            if not isinstance(group, (list, tuple)) or not all(map(_numeric_scalar, group)):
+                return False
+            groups_seen |= bool(group)
+    return groups_seen
+
+
 def _examples_numeric_eligible(examples) -> bool:
     """Arc5 exact-first rung eligibility: EVERY example's expected value is
     a FLOAT (not merely numeric — see below) and every input is a numeric
@@ -519,6 +539,7 @@ def ingest_spec(sub, ag_node, text: str, examples=(), *,
         "ps_surface_tokens": _surface_tokens(text),
         "ps_numeric_rows": int(_numeric_rows(examples)),
         "ps_numeric_sequence_rows": int(_numeric_sequence_rows(examples)),
+        "ps_numeric_group_rows": int(_numeric_group_rows(examples)),
         "ps_skeleton": [[t] for t in tokens],
         # P7-A: a top-level request is depth 0 (in-frame integer); descent
         # sub-specs carry their Hole's depth (spawn_subgoal).
@@ -1461,12 +1482,15 @@ def run_enumerate(sub, ag_node, g) -> bool:
     # the held list into the existing Term contract.
     graph_ops = _plain(sub.node(msg)["attrs"].get("ps_enum_ops")) \
         if msg is not None else None
+    composition = None
     if graph_ops:
         # Explicit op selection (the NL classifier's own verdict) always
         # wins — unchanged, out of this rung's scope.
+        operators = [_text(op) for op in graph_ops]
+        composition = _text(sub.node(msg)["attrs"].get("ps_enum_composition"))
         spec["ops"] = {
             "type": "Lit",
-            "value": [_text(op) for op in graph_ops],
+            "value": {composition: operators} if composition else operators,
         }
         sub.set_attr(g, "ps_enum_gamma_ops_used", False)
     elif gamma_ops:
@@ -1550,6 +1574,8 @@ def run_enumerate(sub, ag_node, g) -> bool:
         sub.node(msg)["attrs"].get("ps_enum_operator_shape")
     ) if msg is not None else "")
     sub.set_attr(g, "ps_enum_ops", list(graph_ops or []))
+    if composition:
+        sub.set_attr(g, "ps_enum_composition", composition)
     sub.set_attr(
         g, "ps_enum_grounded_constants", active_grounded_quantities
     )

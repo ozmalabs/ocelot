@@ -600,3 +600,16 @@ def test_indentation_is_threaded_graph_side(sub):
         "            if i:\n"
         "                for j in i:\n"
         "                    t = j")
+
+
+def test_set_comprehension_preserves_uniqueness_and_checks_its_binder(sub):
+    expr = {"type": "MapSet", "source": _V("data"), "var_name": "x",
+            "value": {"type": "Abs", "arg": _V("x")}}
+    ir = {"type": "ProgSeq", "stmts": [_P("data"), _RET(expr)]}
+    emitted = _native_fn(sub, ir)
+    for data in ([], [0], [-2, 2, -2, 3]):
+        check = run_prog_eval(sub, ir, {"data": data})
+        assert check["halted"] and check["trap"] is None
+        assert emitted(data) == check["result"] == set(map(abs, data))
+    expr["var_name"] = "class"
+    assert render_program(sub, ir)["refusals"] == ["invalid_expression_binder:MapSet"]

@@ -24,6 +24,11 @@
 //!   spec targets now (generator.py's own int/float-only floor is
 //!   superseded here; see `SigVal`/`canon` below). Only the row SHAPE
 //!   is still validated.
+//! - A closed **ops** form, `{"map_reduce": [names...]}`, asks for one
+//!   composition using every named operation. It supports a reduction
+//!   over distinct values, or an extremum of per-group reductions with
+//!   optional magnitude. An omitted, excluded or unknown operation cannot
+//!   relax this contract. A plain inventory still allows any subset.
 //! - **ops** (optional) evaluates to a list of op-name strings — THE
 //!   OP-INVENTORY CONTRACT: the caller says which primitives may
 //!   compose (the held-Terms discipline). The kernel table is
@@ -3626,9 +3631,23 @@ pub(crate) fn eval_synth_enumerate(
             names.entry(*psym).or_insert_with(|| pname.clone());
         }
     }
+    let mut map_reduce_arity = None;
     let op_list: Vec<(String, OpKind)> = match ops_t {
         Some(t) => {
             let ov = evaluate(arena, t, env, ctx);
+            let ov = match ov {
+                Value::Dict(ref pairs) if pairs.len() == 1 => {
+                    let Some(ops) = dict_get(pairs, "map_reduce", ctx.interner) else {
+                        return finish(None, None, "invalid_examples", false, field, ctx.interner);
+                    };
+                    let Some(items) = items_of(&ops) else {
+                        return finish(None, None, "invalid_examples", false, field, ctx.interner);
+                    };
+                    map_reduce_arity = Some(items.len());
+                    ops
+                }
+                value => value,
+            };
             match &ov {
                 Value::None => default_ops
                     .iter()
@@ -3898,6 +3917,78 @@ pub(crate) fn eval_synth_enumerate(
                     _ => {}
                 }
             };
+        }
+
+        // A closed composition admits only complete expressions as
+        // candidates. In an open search an incidental literal, a plain
+        // reduction or a sort can fit every positive example and erase
+        // the requested magnitude or distinctness. Register through the
+        // normal path so exclusions, candidate and size budgets still hold.
+        if let Some(arity) = map_reduce_arity {
+            let mut ops: Vec<_> = op_list.iter().map(|(name, _)| name.as_str()).collect();
+            ops.sort_unstable();
+            let absolute = ops.first() == Some(&"Abs");
+            let body = if absolute { &ops[1..] } else { &ops[..] };
+            let plan = match body {
+                ["ProdList", "SetMap"] if !absolute => Some(("SetMap", None, "ProdList")),
+                ["SetMap", "SumList"] if !absolute => Some(("SetMap", None, "SumList")),
+                ["MapList", outer @ ("MaxList" | "MinList"), inner @ ("ProdList" | "SumList")]
+                    if spec_has_list_of_lists =>
+                {
+                    Some(("MapList", Some(*inner), *outer))
+                }
+                _ => None,
+            };
+            let Some((map, inner, outer)) = plan.filter(|_| ops.len() == arity) else {
+                return finish(
+                    Some(&search),
+                    None,
+                    "invalid_examples",
+                    false,
+                    field,
+                    ctx.interner,
+                );
+            };
+            // variable + map + (identity or group reduction) + optional
+            // projection + outer reduction with its own bound value.
+            let size = 1 + 1 + if inner.is_some() { 3 } else { 1 } + usize::from(absolute) + 2;
+            if size <= max_size {
+                for sym in var_order {
+                    let source = search.scratch.add(TermNode::Var { name: sym });
+                    let mut value = search.scratch.add(TermNode::Var { name: item_sym });
+                    if let Some(name) = inner {
+                        let node = build_list_unary(
+                            name,
+                            value,
+                            inner_sym,
+                            acc_sym,
+                            &mut search.scratch,
+                            &derived_names,
+                        );
+                        value = search.scratch.add(node);
+                        if absolute {
+                            value = search.scratch.add(TermNode::Abs { arg: value });
+                        }
+                    }
+                    let mapped = search.scratch.add(build_list_ho(
+                        map,
+                        source,
+                        value,
+                        item_sym,
+                        &derived_names,
+                    ));
+                    let reduction = build_list_unary(
+                        outer,
+                        mapped,
+                        item_sym,
+                        acc_sym,
+                        &mut search.scratch,
+                        &derived_names,
+                    );
+                    reg!(reduction, size);
+                }
+            }
+            return finish(Some(&search), None, "max_size", false, field, ctx.interner);
         }
 
         // size 1: leaves — vars first (first-appearance order), then consts.
@@ -5292,6 +5383,42 @@ mod tests {
         let ops = f.ops(&["Len", "FilterList"]);
         let out = f.run(ex, Some(ops), 9, 0);
         assert_eq!(dget(&out, "found"), Value::Bool(true));
+    }
+
+    #[test]
+    fn nested_map_combines_only_the_requested_reductions_within_budget() {
+        let mut f = Fixture::new();
+        let groups = |a: &[i64], b: &[i64]| {
+            Value::List(Arc::new(
+                [Fixture::tup(a), Fixture::tup(b)].into_iter().collect(),
+            ))
+        };
+        let examples = f.rows_val(&[
+            (&[("rows", groups(&[-3, 7], &[4, 2]))], Value::Int(21)),
+            (&[("rows", groups(&[1, 5], &[-2, 9]))], Value::Int(18)),
+            (&[("rows", groups(&[3, 4], &[1, 11]))], Value::Int(12)),
+        ]);
+        let compose = |ops| Value::Dict(Arc::from([(surf("map_reduce"), ops)]));
+        for omitted in ["Abs", "ProdList", "MaxList", "MapList", "unrecognised"] {
+            let names: Vec<_> = ["MapList", "ProdList", "Abs", "MaxList"]
+                .into_iter()
+                .filter(|op| *op != omitted)
+                .collect();
+            let mut names = names;
+            if omitted == "unrecognised" {
+                names.push("Bogus");
+            }
+            let ops = compose(f.ops(&names));
+            let out = f.run(examples.clone(), Some(ops), 8, 0);
+            assert_eq!(dget(&out, "found"), Value::Bool(false), "{omitted}");
+        }
+        let ops = compose(f.ops(&["MapList", "ProdList", "Abs", "MaxList"]));
+        let small = f.run(examples.clone(), Some(ops.clone()), 7, 0);
+        assert_eq!(dget(&small, "found"), Value::Bool(false));
+        let out = f.run(examples, Some(ops), 8, 0);
+        assert_eq!(dget(&out, "found"), Value::Bool(true));
+        assert_eq!(dget(&out, "size"), Value::Int(8));
+        assert_eq!(dget(&out, "tested"), Value::Int(1));
     }
 
     #[test]
