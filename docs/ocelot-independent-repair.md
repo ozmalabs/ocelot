@@ -187,3 +187,15 @@ tests for this cohort until all answers for their condition are sealed.
 Record setup errors. Report the two independent samples separately and
 keep the original decision visible, whatever the follow-up result. No
 machine run measures human effort.
+
+### Follow-up editor and constraints
+
+The follow-up revision is `e11d199f61da8a798c18a417d23dfa813337adb0`.
+Its local debug binary has SHA-256
+`d2df44d628c20e278f6b83fb0ce5cbb9f7ea757f3fa055378bdcc26d794e53c2`.
+The same binary replays the exposed sample. Compare its new unaided
+answers against both `77eb426b` and `906b3c0f` on identical bytes. Use
+the corrected observer for both public and held-out executions. Count
+an unavailable or already passing first check explicitly. Publish every
+case even when a parent or reference fails the strict rule. The remaining
+eligible cases beyond these two groups are outside this comparison.
