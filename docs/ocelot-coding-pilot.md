@@ -345,6 +345,23 @@ at `71a18da8` used the original ordered steps and no behavior comparisons.
 Growth was 110,080 bytes, 520 more than the earlier 109,560. The five
 older sets of lesson IDs still worked after loading the checkpoint.
 
+## Recheck on the merged editor
+
+On 27 December the merged editor at `349845c2` repeated all ten contracts
+against their pinned parents. Every ticket alone still yielded a request
+for clarification. With the same 55 worked lessons, the generated changes
+passed 68 selected project checks. Comparing with the parent observations
+gives 31 recovered failures and 37 preserved passes. The renamed variants
+also passed all 68 checks. The variants reuse the tasks and test suites.
+
+The [verification record](../evaluation/ocelot_utilisation/verification.json)
+includes the replay digests under `merged_coding`. In the separate
+checkpoint trial, teaching added 321,917 bytes. Repeating with lesson IDs
+added 248,751 bytes and repeating by request ID added 246,899 bytes. Both
+methods reproduced all ten checked variants. The five goal schedules and
+the two earlier repairs also reproduced their recorded case outcomes.
+See the [replay instructions](../evaluation/ocelot_utilisation/README.md#merged-editor).
+
 ## Decision
 
 For repeated, well-specified edits, compare with a programmable structural

@@ -78,6 +78,7 @@ def test_wide_regression_comparisons_keep_their_separate_input_conditions():
 
 def test_repository_replays_change_only_recorded_build_fields():
     checked = read("verification")
+    merged = checked["merged_coding"]
     assert set(checked["coding_replays"]) == {"repository_search", "later_changes", "status_repair"}
     for name, row in checked["coding_replays"].items():
         baseline = (DATA / f"{name}.json").read_bytes()
@@ -92,3 +93,41 @@ def test_repository_replays_change_only_recorded_build_fields():
         assert candidate["engine"] == read("measurement")["engine"]
         replay = (json.dumps(candidate, indent=2) + "\n").encode()
         assert hashlib.sha256(replay).hexdigest() == row["replayed_sha256"]
+        assert candidate["editor_sha256"] == merged["editor_sha256"]
+        candidate["revision"] = merged["revision"]
+        rerun = (json.dumps(candidate, indent=2) + "\n").encode()
+        assert hashlib.sha256(rerun).hexdigest() == merged["repository_trials"][name]
+
+
+def test_merged_editor_reproduces_pilot_cases_and_project_checks():
+    pilot = read("verification")["merged_coding"]["pilot"]
+    assert set(pilot) == {"replay", "remaining", "reuse", "goals", "guard_repair"}
+    results = {}
+    for name, row in pilot.items():
+        reference = DATA.parent / "reports" / f"ocelot_coding_{name}_20261226.json"
+        raw = reference.read_bytes()
+        assert hashlib.sha256(raw).hexdigest() == row["reference_sha256"]
+        cases = json.loads(raw)["cases"]
+        assert len(cases) == row["case_count"]
+        if name == "remaining":
+            for case in cases:
+                for variant in ("supervised", "renamed"):
+                    for run in ("parent", "checks"):
+                        del case[variant][run]["elapsed_seconds"]
+        canonical = json.dumps(cases, sort_keys=True, separators=(",", ":")).encode()
+        assert hashlib.sha256(canonical).hexdigest() == row["cases_sha256"]
+        results[name] = cases
+
+    first = results["replay"]
+    assert len(first) == 10 and all(row["ticket"] == "needs_clarification" for row in first)
+    for variant in ("supervised", "renamed"):
+        counts = {row["id"]: row[variant]["passed"] for row in first if variant in row}
+        for row in results["remaining"]:
+            assert row["id"] not in counts
+            assert row[variant]["comparison"]["status"] == "improved"
+            assert not row[variant]["checks"]["failed"]
+            counts[row["id"]] = len(row[variant]["checks"]["passed"])
+        assert set(counts) == set(results["reuse"]) == {row["id"] for row in first}
+        assert sum(counts.values()) == 68
+        for key, check in results["reuse"].items():
+            assert check["fixed"] + check["preserved"] == counts[key]

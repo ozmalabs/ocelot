@@ -111,6 +111,37 @@ supplies the expected outcomes. The collection check runs after the fixed
 split. Its synthetic inputs and the inspected tasks make it a regression
 test for the demonstrated changes, with no independent ticket credit.
 
+### Merged editor
+
+The `merged_coding` entry in [verification.json](verification.json) records
+the recheck at `349845c2`. The three repository trials exactly matched
+the `a28298a5` reports after substituting the new revision. The following
+five [pilot runs](../repository_coding/pilot/README.md) use the same
+editor and the original contracts. See the pilot guide for dependencies.
+The provider fixture runs `python3 -IB` with a cleared environment, so
+its Python packages must be installed in the environment selected by
+`PATH`. The initial run stopped on a missing `httpx` import. After
+correcting the disposable environment we reran the whole second group.
+
+```bash
+pilot=evaluation.repository_coding.pilot
+python -m "$pilot.replay" --check-work "$out/first" --report "$out/replay.json"
+python -m "$pilot.remaining" --work "$out/second" --report "$out/remaining.json"
+python -m "$pilot.goals" --report "$out/goals.json"
+python -m "$pilot.reuse" --report "$out/reuse.json"
+python -m "$pilot.guard_repair" --work "$out/repairs" --report "$out/guard_repair.json"
+```
+
+The first group reuses the recorded parent observations. The second runs
+both parents and candidates. Both run fresh candidate checks on original
+and renamed files. The goal and reuse checks compare proposals with known
+patches. The repair check reruns project tests and local observations.
+Each pilot entry records the original and replayed file hashes. The
+`cases_sha256` digest covers the replay's `cases` field with sorted keys
+and compact JSON separators, without a final newline. Only the elapsed
+times in `remaining` are removed. The [record test](../../tests/test_ocelot_utilisation_records.py)
+recomputes these digests from the earlier cases and checks the totals.
+
 ## Native and service checks
 
 ```bash

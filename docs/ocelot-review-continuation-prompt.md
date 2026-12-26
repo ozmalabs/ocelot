@@ -11,7 +11,10 @@ ways to tell whether an edit did useful work.
 ## Most recent review
 
 The [component review](ocelot-utilisation-review.md) covers the work from
-`7168d93e` through `b8109971`. The profile and editor replays used `a28298a5`.
+`7168d93e` through the merge at `349845c2`. The profile checks used
+`a28298a5`. The [merged editor](ocelot-coding-pilot.md#recheck-on-the-merged-editor)
+reproduced all ten guided changes and their renamed variants. Each set
+passed the same 68 checks. All ten tickets alone still needed clarification.
 Read the [verification record](../evaluation/ocelot_utilisation/README.md)
 before interpreting any totals. The coding suite passed 731 Python checks
 and 117 native editor checks. The separate engine run passed 945 unit and

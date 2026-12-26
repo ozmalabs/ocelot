@@ -13,7 +13,9 @@ in Ocelot’s first ten leads nine times. **No ticket alone produced a
 patch.** With 55 worked lessons across two development groups, the editor
 later passed all 68 selected checks on the ten tasks. The instructor knew
 the solutions. The [comparison of plans and editors](ocelot-coding-pilot.md#how-much-did-the-editor-contribute-on-the-other-five-tickets)
-shows where both needed changes. There is no measured time saving yet.
+shows where both needed changes. A [repeat on the merged editor](ocelot-coding-pilot.md#recheck-on-the-merged-editor)
+confirmed 31 failing checks recovered and 37 existing passes preserved.
+There is no measured time saving yet.
 In the [latest review](ocelot-utilisation-review.md), 13 short commit
 subjects all needed clarification. The reviewed editor reproduced the
 known guided proposals after a restart. A fresh, independently scored

@@ -278,6 +278,9 @@ compatible Chromium executable. The Studio and SDK checks run locally.
 The desktop control also needs Tk and `xvfb-run`. The AppImage controls
 need SquashFS tools and the offline Rust dependencies for their pinned
 commits. They use an inert runtime header, never a booted guest.
+The provider test launches `python3 -IB` with only `PATH` in its
+environment. Put the virtual environment's `bin` directory first on
+`PATH` and verify `python3 -IB -c 'import httpx, yarl'` there.
 
 The disposable Python environment also provided `wasmtime`, `httpx`,
 `yarl`, `pynacl`, `cryptography`, `pydantic`, `blake3` and `fastapi`,
