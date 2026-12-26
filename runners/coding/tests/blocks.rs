@@ -972,3 +972,206 @@ fn empty_demonstrated_lines_stay_empty_and_captured_whitespace_is_preserved() {
         &format!("{source}\r\n    def total(self):\r\n        return self.used\r\n"),
     );
 }
+
+fn threshold() -> Value {
+    json!({
+        "language":"python",
+        "before":"send(n)",
+        "after":"if permitted(n):\n    send(n)",
+        "vary":["n"],
+        "guards":{"permitted":{"examples":[[4,1],[5,0]],"checks":[[0,1],[6,0]]}}
+    })
+}
+
+const OUTBOX: &str = "def flush():\n    send(size)\n";
+
+#[test]
+fn fits_the_unique_inclusive_boundary_and_rebinds_the_operand() {
+    let mut lesson = threshold();
+    for (rows, test) in [
+        (lesson["guards"]["permitted"].clone(), "size <= 4"),
+        (
+            json!({"examples":[[-5,1],[-6,0]],"checks":[[-7,0],[0,1]]}),
+            "size >= -5",
+        ),
+    ] {
+        lesson["guards"]["permitted"] = rows;
+        let command = in_flush(lesson.clone());
+        change(
+            "box.py",
+            OUTBOX,
+            &command,
+            &format!("def flush():\n    if ({test}):\n        send(size)\n"),
+        );
+        let result = run("box.py", OUTBOX, &command);
+        for kind in ["GuardSearch", "GuardRule"] {
+            assert!(result.native_graph["nodes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|n| n["type"] == kind));
+        }
+    }
+}
+
+#[test]
+fn learns_ordered_differences_and_spread_without_relying_on_builtins() {
+    let source = "def flush(max, min, abs):\n    send(max, min, abs)\n";
+    let lesson = json!({
+        "language":"python",
+        "before":"send(a, b, c)",
+        "after":"if not late(a, b) or tight(a, b, c):\n    send(a, b, c)",
+        "vary":["a","b","c"],
+        "guards":{
+            "late":{"examples":[[5,0,1],[4,0,0],[8,3,1],[7,3,0]],"checks":[[-10,-15,1],[1,2,0]]},
+            "tight":{"examples":[[0,0,2,1],[1,0,3,0],[2,0,1,1],[0,3,1,0],[0,2,0,1],[3,1,0,0],
+                [0,1,2,1],[3,0,1,0],[1,2,0,1],[0,1,3,0],[2,1,0,1],[1,3,0,0]],
+                "checks":[[9,11,10,1],[11,8,8,0]]}
+        }
+    });
+    change("box.py", source, &in_flush(lesson),
+        "def flush(max, min, abs):\n    if not (max - min >= 5) or (-2 <= max - min <= 2 and -2 <= max - abs <= 2 and -2 <= min - abs <= 2):\n        send(max, min, abs)\n");
+}
+
+#[test]
+fn an_unlabeled_question_separates_bounds_even_when_checks_would_break_the_tie() {
+    for check in [json!([5, 0]), json!([5, 1]), json!([0, 1])] {
+        let mut lesson = threshold();
+        lesson["guards"]["permitted"] = json!({"examples":[[4,1],[6,0]],"checks":[check]});
+        let command = in_flush(lesson);
+        reject("box.py", OUTBOX, &command, "Should [5] be accepted?");
+        let graph = run("box.py", OUTBOX, &command).native_graph;
+        assert!(graph["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["type"] == "GuardQuestion"));
+        assert!(!graph["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["type"] == "GuardRule"));
+    }
+    let mut lesson = threshold();
+    lesson["after"] = json!("if permitted(n, m):\n    send(n)");
+    lesson["guards"]["permitted"] = json!({"examples":[[4,4,1],[5,5,0]],"checks":[[4,5,1]]});
+    reject("box.py", OUTBOX, &in_flush(lesson), "ambiguous guard");
+}
+
+#[test]
+fn counterexamples_or_malformed_observations_prevent_any_edit() {
+    for (rows, reason) in [
+        (
+            json!({"examples":[[4,1],[5,0]],"checks":[[0,0]]}),
+            "checks refute permitted at row 1",
+        ),
+        (
+            json!({"examples":[[4,1],[5,0],[6,1]],"checks":[[0,1]]}),
+            "no integer guard",
+        ),
+        (
+            json!({"examples":[[4,0],[5,0]],"checks":[[0,1]]}),
+            "both accepted and rejected",
+        ),
+        (
+            json!({"examples":[[4,1],[5,0]],"checks":[[4,1]]}),
+            "distinct rows",
+        ),
+        (
+            json!({"examples":[[4,1],[4,0]],"checks":[[5,0]]}),
+            "distinct rows",
+        ),
+        (
+            json!({"examples":[[4,1],[5,2]],"checks":[[0,1]]}),
+            "distinct rows",
+        ),
+        (
+            json!({"examples":[[4,1],[5,0]],"checks":[[0]]}),
+            "distinct rows",
+        ),
+        (
+            json!({"examples":[[4,1],[5,0]],"checks":[]}),
+            "separate checks",
+        ),
+        (
+            json!({"examples":[[4,1],[5,0]],"checks":[[0,1]], "extra":1}),
+            "invalid block example",
+        ),
+    ] {
+        let mut lesson = threshold();
+        lesson["guards"]["permitted"] = rows;
+        reject("box.py", OUTBOX, &in_flush(lesson), reason);
+    }
+}
+
+#[test]
+fn guard_markers_are_unique_calls_in_boolean_contexts_with_bare_operands() {
+    for (expression, reason) in [
+        ("permitted(n, n)", "distinct identifiers"),
+        ("permitted(3)", "distinct identifiers"),
+        ("permitted(size())", "distinct identifiers"),
+        ("permitted(n + 1)", "distinct identifiers"),
+        ("permitted(n, # note\n    )", "distinct identifiers"),
+        ("ready(permitted(n))", "direct call"),
+        ("permitted(n) == 0", "direct call"),
+        ("permitted(n) and permitted(n)", "ambiguous guard marker"),
+        ("x.permitted(n)", "direct call"),
+        ("unknown(n)", "no matching guard marker"),
+    ] {
+        let mut lesson = threshold();
+        lesson["after"] = json!(format!("if {expression}:\n    send(n)"));
+        reject("box.py", OUTBOX, &in_flush(lesson), reason);
+    }
+    let mut lesson = threshold();
+    lesson["before"] = json!("permitted(n)");
+    reject("box.py", OUTBOX, &in_flush(lesson), "must be new");
+    let mut lesson = threshold();
+    lesson["language"] = json!("javascript");
+    reject(
+        "box.js",
+        "function flush(){ send(size); }",
+        &in_flush(lesson),
+        "Python block",
+    );
+}
+
+#[test]
+fn guard_comparisons_use_exact_integer_arithmetic_and_reject_intermediate_overflow() {
+    let mut minimum = threshold();
+    minimum["guards"]["permitted"] =
+        json!({"examples":[[i64::MIN,1],[i64::MIN+1,0]],"checks":[[0,0]]});
+    change(
+        "box.py",
+        OUTBOX,
+        &in_flush(minimum),
+        "def flush():\n    if (size <= -9223372036854775808):\n        send(size)\n",
+    );
+    let mut lesson = threshold();
+    lesson["guards"]["permitted"] = json!({"examples":[[9007199254740992i64,1],[9007199254740993i64,0]],
+        "checks":[[9007199254740991i64,1],[i64::MAX,0]]});
+    change(
+        "box.py",
+        OUTBOX,
+        &in_flush(lesson),
+        "def flush():\n    if (size <= 9007199254740992):\n        send(size)\n",
+    );
+    let mut difference = json!({
+        "language":"python", "before":"send(n)", "after":"if permitted(n, minimum):\n    send(n)",
+        "vary":["n"], "guards":{"permitted":{
+            "examples":[[1,0,1],[0,0,0],[3,2,1],[2,2,0]],"checks":[[i64::MAX,-1,1]]
+        }}
+    });
+    reject(
+        "box.py",
+        OUTBOX,
+        &in_flush(difference.clone()),
+        "outside the signed 64-bit range",
+    );
+    difference["guards"]["permitted"]["checks"] = json!([[2, 0, 1]]);
+    reject(
+        "box.py",
+        "def flush():\n    send(minimum)\n",
+        &in_flush(difference),
+        "resolve to the same name",
+    );
+}

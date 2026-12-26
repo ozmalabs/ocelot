@@ -2,6 +2,7 @@ mod blocks;
 mod examples;
 mod fields;
 mod fit;
+mod guards;
 mod javascript;
 mod lifetime;
 mod lists;
