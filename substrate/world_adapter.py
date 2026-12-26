@@ -6685,7 +6685,16 @@ class WorldAdapter:
             # generic taught ResolvedQuery can happen to have the same focus
             # string, but a HeldAnswer linked to TopicGroundingEvidence is the
             # more direct support path for the selected topic.
-            if topic and self._has_topic_grounding_evidence(str(topic)):
+            grounded = bool(topic and self._has_topic_grounding_evidence(str(topic)))
+            if (topic and not grounded and getattr(comp, "kind", None) == "question"
+                    and (path == "know" or table_kind == "know")):
+                # A first question can precede any direct read of a learned
+                # relation. Index only a recoverable read of the selected
+                # subject before the graph chooses between repair and answer.
+                # The conversation bridge owns the sole public release.
+                self.answer_about(str(topic), release=False)
+                grounded = self._has_topic_grounding_evidence(str(topic))
+            if grounded:
                 return "candidate_grounded", (
                     "CommunicationInterpretation -> HeldAnswer -> "
                     "TopicGroundingEvidence")
