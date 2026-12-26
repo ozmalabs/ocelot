@@ -164,6 +164,48 @@ ARITHMETIC_LEXEMES = {
 }
 
 
+def sequence_rules():
+    """Keep order-sensitive projections distinct from reductions on values."""
+    def has(words):
+        return exists(A("message", "ps_surface_tokens"), "cue", in_(V("cue"), L(words)))
+
+    # Lists may be operands in a more complex computation. Keep the general
+    # grammar in that case. Index requests use first-witness, zero-based order.
+    outside = ["SUM", "PRODUCT", "AVERAGE", "DIFFERENCE", "TOTAL", "SQUARE", "SQUARED",
+               "SECOND", "THIRD", "TWO", "THREE", "N", "EVEN", "ODD", "POSITIVE",
+               "NEGATIVE", "GREATER", "LESS", "ABOVE", "BELOW", "IF", "WHEN",
+               "SORT", "SORTED", "REVERSE", "REVERSED", "DISTINCT", "UNIQUE",
+               "OCCURRENCE", "MATCHING", "EXCEPT", "REMOVE", "ONE", "1", "ONE-BASED"]
+    largest = ["MAXIMUM", "MAX", "LARGEST", "GREATEST", "HIGHEST", "BIGGEST"]
+    smallest = ["MINIMUM", "MIN", "SMALLEST", "LEAST", "LOWEST"]
+    position = ["POSITION", "INDEX", "OFFSET"]
+    endpoint = ["ITEM", "ELEMENT", "NUMBER", "VALUE", "ENTRY"]
+    for op, first, second, exclude in (
+        ("First", ["FIRST"], endpoint, ["LAST"] + position + largest + smallest),
+        ("LastElem", ["LAST"], endpoint, ["FIRST"] + position + largest + smallest),
+        ("IndexOfMax", position, largest, ["LAST"] + smallest),
+        ("IndexOfMin", position, smallest, ["LAST"] + largest),
+    ):
+        yield {
+            "name": "ps_sequence_" + op.lower(),
+            "area": "program_synthesis",
+            "latency_class": "background",
+            "match": [["agent", "received", "message"]],
+            "where": and_(
+                eq(A("message", "ps_write_request"), L(1)),
+                eq(A("message", "ps_numeric_sequence_rows"), L(1)),
+                not_(eq(A("message", "ps_operator_shape_selected"), L(1))),
+                eq(A("message", "ps_enum_ops"), L(None)),
+                has(first), has(second), not_(has(outside + exclude)),
+            ),
+            "effects": [
+                ["set_attr", "message", "ps_enum_ops", term(L([op]))],
+                ["set_attr", "message", "ps_enum_operator_shape", "sequence_position"],
+                ["set_attr", "message", "ps_operator_shape_selected", 1],
+            ],
+        }
+
+
 def arithmetic_rule():
     operations = filter_(
         neighbours("agent", "has_synthesis_operator_lexeme"), "op",
@@ -324,7 +366,7 @@ def manifest():
 
     return {
         "id": "program_synthesis_grounding",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "depends_on": ["program_synthesis"],
         "capability_keys": [
             "synthesis_quantity_grounding",
@@ -372,7 +414,7 @@ def manifest():
                 "provenance": "seed:program_synthesis_grounding:explicit-quantity",
             },
         ],
-        "rules": [quantity_rule, shape_rule, arithmetic_rule()],
+        "rules": [quantity_rule, shape_rule, arithmetic_rule(), *sequence_rules()],
         "reflexes": [],
     }
 

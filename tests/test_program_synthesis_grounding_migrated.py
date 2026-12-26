@@ -231,3 +231,48 @@ def test_explicit_inventory_precedes_scalar_composition():
     sub._inner.run_rules(400000)
     assert list(sub.node(message)["attrs"]["ps_enum_ops"]) == ["Plus"]
     assert not sub.node(message)["attrs"].get("ps_orbit_policy")
+
+
+@pytest.mark.parametrize(("phrase", "op", "expected"), [
+    ("first entry", "First", lambda xs: xs[0]),
+    ("last number", "LastElem", lambda xs: xs[-1]),
+    ("position of the greatest number", "IndexOfMax", lambda xs: xs.index(max(xs))),
+    ("index of the lowest value", "IndexOfMin", lambda xs: xs.index(min(xs))),
+])
+def test_order_sensitive_list_requests_survive_permutations_and_ties(phrase, op, expected):
+    from itertools import product
+    from domains import render_python
+
+    rows = [({"samples": xs}, expected(xs)) for xs in ([3, 4, 8], [5], [2, -3, 7])]
+    sub, _, _, result = solve(f"Write a function locate that returns the {phrase} in a list.", rows)
+    assert result["status"] == "accepted"
+    assert result["enumerate"]["operator_shape"] == "sequence_position"
+    assert result["enumerate"]["ops"] == [op]
+    render_python.install_python_statement_renderer(sub)
+    outcome = render_python.render_program(sub, result["program"])
+    assert outcome["ok"], outcome
+    scope = {"__builtins__": {"min": min, "max": max, "enumerate": enumerate, "len": len}}
+    exec(outcome["source"], scope)
+    emitted = scope[outcome["name"]]
+    for n in range(5):
+        for values in product((-2, 0, 5), repeat=n):
+            xs = list(values)
+            answer = expected(xs) if xs else None
+            assert eval_accepted(sub, result, {"samples": xs}) == answer
+            assert emitted(xs) == answer
+
+
+@pytest.mark.parametrize("phrase", [
+    "sum of the first two numbers",
+    "last position of the maximum number",
+    "first positive item",
+    "first and last number",
+    "index of the smallest number counting from one",
+    "difference between the index of the lowest and the index of the highest value",
+])
+def test_compound_sequence_queries_do_not_select_simple_projections(phrase):
+    sub, agent = boot()
+    message = ps.ingest_spec(sub, agent, "Write a function find that returns the " + phrase,
+                             [({"values": [7, 2, 4]}, 2)])
+    sub._inner.run_rules(400000)
+    assert not sub.node(message)["attrs"].get("ps_enum_ops")

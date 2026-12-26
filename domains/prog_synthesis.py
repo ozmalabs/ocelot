@@ -462,6 +462,21 @@ def _numeric_rows(examples) -> bool:
     return bool(examples)
 
 
+def _numeric_sequence_rows(examples) -> bool:
+    """Transcribe a single ordered sequence of numbers per row, preserving empty lists."""
+    for example in examples:
+        if isinstance(example, dict):
+            inputs, output = example["inputs"], example["expected"]
+        else:
+            inputs, output = example
+        if len(inputs) != 1 or (output is not None and not _numeric_scalar(output)):
+            return False
+        sequence, = inputs.values()
+        if not isinstance(sequence, (tuple, list)) or not all(map(_numeric_scalar, sequence)):
+            return False
+    return bool(examples)
+
+
 def _examples_numeric_eligible(examples) -> bool:
     """Arc5 exact-first rung eligibility: EVERY example's expected value is
     a FLOAT (not merely numeric — see below) and every input is a numeric
@@ -532,6 +547,7 @@ def ingest_spec(sub, ag_node, text: str, examples=(), *,
         "ps_tokens": tokens,
         "ps_surface_tokens": _surface_tokens(text),
         "ps_numeric_rows": int(_numeric_rows(examples)),
+        "ps_numeric_sequence_rows": int(_numeric_sequence_rows(examples)),
         "ps_skeleton": [[t] for t in tokens],
         # P7-A: a top-level request is depth 0 (in-frame integer); descent
         # sub-specs carry their Hole's depth (spawn_subgoal).
@@ -1864,6 +1880,12 @@ def _st_bound_names(sub, root) -> set:
             names.add(_text(attrs["var_name"]))
         if attrs.get("acc_name"):
             names.add(_text(attrs["acc_name"]))
+        # IndexedMap binds both the current element and its zero-based
+        # position. Neither is a free read in the reflected projection.
+        if t == "Term.IndexedMap":
+            for field in ("item_name", "index_name"):
+                if attrs.get(field):
+                    names.add(_text(attrs[field]))
         # PROGRAM_SYNTHESIS_ZIPWITH_FOLLOWON: `ZipWith` binds ITS OWN two
         # names (`a_name`/`b_name`, `reflect.rs`'s own ScalarSym fields --
         # a THIRD binder-field-naming convention alongside `var_name`/

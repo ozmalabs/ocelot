@@ -65,7 +65,7 @@ SEED_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
                          "seeds", "render_python_statements.json")
 
 SEED_ID = "render_python_statements"
-SEED_VERSION = "1.1.0"
+SEED_VERSION = "1.2.0"
 
 # --------------------------------------------------------------------------- #
 #  Term-JSON constructors (pure data builders — the emission dialect).
@@ -143,6 +143,7 @@ _PYTHON_HELPERS = {
     "Abs": "abs", "Count": "len", "Min": "min", "Max": "max",
     "MinOver": "min", "MaxOver": "max", "Sum": "sum",
     "Prod": "math.prod", "Fold": "functools.reduce",
+    "Argmax": "max", "Argmin": "min", "IndexAt": "len", "IndexedMap": "enumerate",
 }
 
 
@@ -264,6 +265,23 @@ def build_render_rules() -> List[Dict[str, Any]]:
     # Evaluate the sequence expression exactly once, including on empty input.
     rule("Last", CAT(S("(lambda seq: seq[-1] if seq else None)("),
                      _rch("seq"), S(")")), ["seq"])
+    rule("IndexAt",
+         CAT(S("(lambda seq, i: seq[i] if seq and -len(seq) <= i < len(seq) else None)("),
+             _rch("seq"), S(", "), _rch("index"), S(")")), ["seq", "index"])
+    rule("Vec",
+         CAT(S("("), JOIN(S(", "), _rendered_list("items")),
+             ITE(EQT(COUNTT(SLOT("items")), LIT(1)), S(","), S("")), S(")")),
+         ["items"])
+    rule("IndexedMap",
+         CAT(S("["), _rch("value"), S(" for "), SLOT("index_name"), S(", "),
+             SLOT("item_name"), S(" in enumerate("), _rch("source"), S(")]")),
+         ["source", "item_name", "index_name", "value"])
+    for head, function in (("Argmax", "max"), ("Argmin", "min")):
+        rule(head,
+             CAT(S(function + "("), _rch("source"), S(", key=lambda "), SLOT("var_name"),
+                 S(": "), _rch("value"), S(", default="),
+                 ITE(SLOT("default"), _rch("default"), S("None")), S(")")),
+             ["source", "var_name", "value", "default"])
     rule("IfThenElse",
          CAT(S("("), _rch("then"), S(" if "), _rch("cond"),
              S(" else "), _rch("other"), S(")")),
@@ -542,8 +560,10 @@ def renderability_refusals(ir) -> List[str]:
                 note("loopctl_kind_unknown:%s" % t.get("kind"))
             elif h == "ProgTupleUnpack" and not (t.get("targets") or []):
                 note("tuple_unpack_no_targets")
-            elif h in ("Sum", "Prod", "MinOver", "MaxOver", "MapList", "FilterList", "Fold"):
-                binders = [t.get("var_name")]
+            elif h in ("Sum", "Prod", "MinOver", "MaxOver", "MapList", "FilterList", "Fold",
+                       "Argmax", "Argmin", "IndexedMap"):
+                binders = ([t.get("index_name"), t.get("item_name")]
+                           if h == "IndexedMap" else [t.get("var_name")])
                 if h == "Fold":
                     binders.append(t.get("acc_name"))
                 if any(not isinstance(n, str) or not n.isidentifier() or keyword.iskeyword(n)
@@ -552,7 +572,7 @@ def renderability_refusals(ir) -> List[str]:
                 # Python evaluates a default argument even for a non-empty
                 # input. Keep the native lazy behavior for nontrivial defaults
                 # by declining to emit an eager expression.
-                if h in ("MinOver", "MaxOver") and t.get("default") is not None \
+                if h in ("MinOver", "MaxOver", "Argmax", "Argmin") and t.get("default") is not None \
                         and t["default"].get("type") != "Lit":
                     note("nonliteral_extremum_default:%s" % h)
             for v in t.values():
@@ -664,7 +684,7 @@ def _helper_prelude(agent, language, ir, name, synthesized):
                 bound.add(t.get("name"))
             if t.get("type") == "ProgTupleUnpack":
                 bound.update(t.get("targets") or [])
-            for key in ("var", "var_name", "acc_name"):
+            for key in ("var", "var_name", "acc_name", "item_name", "index_name"):
                 if isinstance(t.get(key), str):
                     bound.add(t[key])
             for child in t.values():

@@ -49,7 +49,7 @@ def python_check(sub, result, rows):
     """Execute only generated functions from the pinned synthetic fixture.
 
     This protocol differs from the historical battery's empty builtins.
-    It supplies the seven named builtins and the two standard library helpers.
+    It supplies eight named builtins and two standard library helpers.
     Use trusted local code only.
     """
     from domains import render_python
@@ -59,7 +59,7 @@ def python_check(sub, result, rows):
     output = render_python.render_program(sub, result["program"])
     if not output["ok"]:
         return "render_gap"
-    allowed = {f.__name__: f for f in (abs, int, len, min, max, range, sum)}
+    allowed = {f.__name__: f for f in (abs, enumerate, int, len, min, max, range, sum)}
     scope = {"__builtins__": {**allowed, "__import__": import_helper}}
     try:
         exec(output["source"], scope)
@@ -150,7 +150,7 @@ def run(root):
         "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         "engine_source": rust_source_fingerprint(str(root)),
         "fixtures": {key: sha for key, (_, sha) in FIXTURES.items()},
-        "protocol": "ocelot.synthesis.paired.v1",
+        "protocol": "ocelot.synthesis.paired.v2",
         "evaluator_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "mbpp_splits": splits,
         "training_exemplars": sorted(exemplars),

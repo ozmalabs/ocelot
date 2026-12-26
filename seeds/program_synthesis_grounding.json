@@ -1,6 +1,6 @@
 {
   "id": "program_synthesis_grounding",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "depends_on": [
     "program_synthesis"
   ],
@@ -1555,6 +1555,946 @@
               }
             }
           }
+        ],
+        [
+          "set_attr",
+          "message",
+          "ps_operator_shape_selected",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "ps_sequence_first",
+      "area": "program_synthesis",
+      "latency_class": "background",
+      "match": [
+        [
+          "agent",
+          "received",
+          "message"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_write_request"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_numeric_sequence_rows"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "message"
+                },
+                "key": "ps_operator_shape_selected"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_enum_ops"
+            },
+            "b": {
+              "type": "Lit",
+              "value": null
+            }
+          },
+          {
+            "type": "Exists",
+            "source": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_surface_tokens"
+            },
+            "var_name": "cue",
+            "predicate": {
+              "type": "In",
+              "member": {
+                "type": "Var",
+                "name": "cue"
+              },
+              "container": {
+                "type": "Lit",
+                "value": [
+                  "FIRST"
+                ]
+              }
+            }
+          },
+          {
+            "type": "Exists",
+            "source": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_surface_tokens"
+            },
+            "var_name": "cue",
+            "predicate": {
+              "type": "In",
+              "member": {
+                "type": "Var",
+                "name": "cue"
+              },
+              "container": {
+                "type": "Lit",
+                "value": [
+                  "ITEM",
+                  "ELEMENT",
+                  "NUMBER",
+                  "VALUE",
+                  "ENTRY"
+                ]
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "message"
+                },
+                "key": "ps_surface_tokens"
+              },
+              "var_name": "cue",
+              "predicate": {
+                "type": "In",
+                "member": {
+                  "type": "Var",
+                  "name": "cue"
+                },
+                "container": {
+                  "type": "Lit",
+                  "value": [
+                    "SUM",
+                    "PRODUCT",
+                    "AVERAGE",
+                    "DIFFERENCE",
+                    "TOTAL",
+                    "SQUARE",
+                    "SQUARED",
+                    "SECOND",
+                    "THIRD",
+                    "TWO",
+                    "THREE",
+                    "N",
+                    "EVEN",
+                    "ODD",
+                    "POSITIVE",
+                    "NEGATIVE",
+                    "GREATER",
+                    "LESS",
+                    "ABOVE",
+                    "BELOW",
+                    "IF",
+                    "WHEN",
+                    "SORT",
+                    "SORTED",
+                    "REVERSE",
+                    "REVERSED",
+                    "DISTINCT",
+                    "UNIQUE",
+                    "OCCURRENCE",
+                    "MATCHING",
+                    "EXCEPT",
+                    "REMOVE",
+                    "ONE",
+                    "1",
+                    "ONE-BASED",
+                    "LAST",
+                    "POSITION",
+                    "INDEX",
+                    "OFFSET",
+                    "MAXIMUM",
+                    "MAX",
+                    "LARGEST",
+                    "GREATEST",
+                    "HIGHEST",
+                    "BIGGEST",
+                    "MINIMUM",
+                    "MIN",
+                    "SMALLEST",
+                    "LEAST",
+                    "LOWEST"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "message",
+          "ps_enum_ops",
+          {
+            "__term__": {
+              "type": "Lit",
+              "value": [
+                "First"
+              ]
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "message",
+          "ps_enum_operator_shape",
+          "sequence_position"
+        ],
+        [
+          "set_attr",
+          "message",
+          "ps_operator_shape_selected",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "ps_sequence_lastelem",
+      "area": "program_synthesis",
+      "latency_class": "background",
+      "match": [
+        [
+          "agent",
+          "received",
+          "message"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_write_request"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_numeric_sequence_rows"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "message"
+                },
+                "key": "ps_operator_shape_selected"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_enum_ops"
+            },
+            "b": {
+              "type": "Lit",
+              "value": null
+            }
+          },
+          {
+            "type": "Exists",
+            "source": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_surface_tokens"
+            },
+            "var_name": "cue",
+            "predicate": {
+              "type": "In",
+              "member": {
+                "type": "Var",
+                "name": "cue"
+              },
+              "container": {
+                "type": "Lit",
+                "value": [
+                  "LAST"
+                ]
+              }
+            }
+          },
+          {
+            "type": "Exists",
+            "source": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_surface_tokens"
+            },
+            "var_name": "cue",
+            "predicate": {
+              "type": "In",
+              "member": {
+                "type": "Var",
+                "name": "cue"
+              },
+              "container": {
+                "type": "Lit",
+                "value": [
+                  "ITEM",
+                  "ELEMENT",
+                  "NUMBER",
+                  "VALUE",
+                  "ENTRY"
+                ]
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "message"
+                },
+                "key": "ps_surface_tokens"
+              },
+              "var_name": "cue",
+              "predicate": {
+                "type": "In",
+                "member": {
+                  "type": "Var",
+                  "name": "cue"
+                },
+                "container": {
+                  "type": "Lit",
+                  "value": [
+                    "SUM",
+                    "PRODUCT",
+                    "AVERAGE",
+                    "DIFFERENCE",
+                    "TOTAL",
+                    "SQUARE",
+                    "SQUARED",
+                    "SECOND",
+                    "THIRD",
+                    "TWO",
+                    "THREE",
+                    "N",
+                    "EVEN",
+                    "ODD",
+                    "POSITIVE",
+                    "NEGATIVE",
+                    "GREATER",
+                    "LESS",
+                    "ABOVE",
+                    "BELOW",
+                    "IF",
+                    "WHEN",
+                    "SORT",
+                    "SORTED",
+                    "REVERSE",
+                    "REVERSED",
+                    "DISTINCT",
+                    "UNIQUE",
+                    "OCCURRENCE",
+                    "MATCHING",
+                    "EXCEPT",
+                    "REMOVE",
+                    "ONE",
+                    "1",
+                    "ONE-BASED",
+                    "FIRST",
+                    "POSITION",
+                    "INDEX",
+                    "OFFSET",
+                    "MAXIMUM",
+                    "MAX",
+                    "LARGEST",
+                    "GREATEST",
+                    "HIGHEST",
+                    "BIGGEST",
+                    "MINIMUM",
+                    "MIN",
+                    "SMALLEST",
+                    "LEAST",
+                    "LOWEST"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "message",
+          "ps_enum_ops",
+          {
+            "__term__": {
+              "type": "Lit",
+              "value": [
+                "LastElem"
+              ]
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "message",
+          "ps_enum_operator_shape",
+          "sequence_position"
+        ],
+        [
+          "set_attr",
+          "message",
+          "ps_operator_shape_selected",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "ps_sequence_indexofmax",
+      "area": "program_synthesis",
+      "latency_class": "background",
+      "match": [
+        [
+          "agent",
+          "received",
+          "message"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_write_request"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_numeric_sequence_rows"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "message"
+                },
+                "key": "ps_operator_shape_selected"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_enum_ops"
+            },
+            "b": {
+              "type": "Lit",
+              "value": null
+            }
+          },
+          {
+            "type": "Exists",
+            "source": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_surface_tokens"
+            },
+            "var_name": "cue",
+            "predicate": {
+              "type": "In",
+              "member": {
+                "type": "Var",
+                "name": "cue"
+              },
+              "container": {
+                "type": "Lit",
+                "value": [
+                  "POSITION",
+                  "INDEX",
+                  "OFFSET"
+                ]
+              }
+            }
+          },
+          {
+            "type": "Exists",
+            "source": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_surface_tokens"
+            },
+            "var_name": "cue",
+            "predicate": {
+              "type": "In",
+              "member": {
+                "type": "Var",
+                "name": "cue"
+              },
+              "container": {
+                "type": "Lit",
+                "value": [
+                  "MAXIMUM",
+                  "MAX",
+                  "LARGEST",
+                  "GREATEST",
+                  "HIGHEST",
+                  "BIGGEST"
+                ]
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "message"
+                },
+                "key": "ps_surface_tokens"
+              },
+              "var_name": "cue",
+              "predicate": {
+                "type": "In",
+                "member": {
+                  "type": "Var",
+                  "name": "cue"
+                },
+                "container": {
+                  "type": "Lit",
+                  "value": [
+                    "SUM",
+                    "PRODUCT",
+                    "AVERAGE",
+                    "DIFFERENCE",
+                    "TOTAL",
+                    "SQUARE",
+                    "SQUARED",
+                    "SECOND",
+                    "THIRD",
+                    "TWO",
+                    "THREE",
+                    "N",
+                    "EVEN",
+                    "ODD",
+                    "POSITIVE",
+                    "NEGATIVE",
+                    "GREATER",
+                    "LESS",
+                    "ABOVE",
+                    "BELOW",
+                    "IF",
+                    "WHEN",
+                    "SORT",
+                    "SORTED",
+                    "REVERSE",
+                    "REVERSED",
+                    "DISTINCT",
+                    "UNIQUE",
+                    "OCCURRENCE",
+                    "MATCHING",
+                    "EXCEPT",
+                    "REMOVE",
+                    "ONE",
+                    "1",
+                    "ONE-BASED",
+                    "LAST",
+                    "MINIMUM",
+                    "MIN",
+                    "SMALLEST",
+                    "LEAST",
+                    "LOWEST"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "message",
+          "ps_enum_ops",
+          {
+            "__term__": {
+              "type": "Lit",
+              "value": [
+                "IndexOfMax"
+              ]
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "message",
+          "ps_enum_operator_shape",
+          "sequence_position"
+        ],
+        [
+          "set_attr",
+          "message",
+          "ps_operator_shape_selected",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "ps_sequence_indexofmin",
+      "area": "program_synthesis",
+      "latency_class": "background",
+      "match": [
+        [
+          "agent",
+          "received",
+          "message"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_write_request"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_numeric_sequence_rows"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "message"
+                },
+                "key": "ps_operator_shape_selected"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_enum_ops"
+            },
+            "b": {
+              "type": "Lit",
+              "value": null
+            }
+          },
+          {
+            "type": "Exists",
+            "source": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_surface_tokens"
+            },
+            "var_name": "cue",
+            "predicate": {
+              "type": "In",
+              "member": {
+                "type": "Var",
+                "name": "cue"
+              },
+              "container": {
+                "type": "Lit",
+                "value": [
+                  "POSITION",
+                  "INDEX",
+                  "OFFSET"
+                ]
+              }
+            }
+          },
+          {
+            "type": "Exists",
+            "source": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_surface_tokens"
+            },
+            "var_name": "cue",
+            "predicate": {
+              "type": "In",
+              "member": {
+                "type": "Var",
+                "name": "cue"
+              },
+              "container": {
+                "type": "Lit",
+                "value": [
+                  "MINIMUM",
+                  "MIN",
+                  "SMALLEST",
+                  "LEAST",
+                  "LOWEST"
+                ]
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "message"
+                },
+                "key": "ps_surface_tokens"
+              },
+              "var_name": "cue",
+              "predicate": {
+                "type": "In",
+                "member": {
+                  "type": "Var",
+                  "name": "cue"
+                },
+                "container": {
+                  "type": "Lit",
+                  "value": [
+                    "SUM",
+                    "PRODUCT",
+                    "AVERAGE",
+                    "DIFFERENCE",
+                    "TOTAL",
+                    "SQUARE",
+                    "SQUARED",
+                    "SECOND",
+                    "THIRD",
+                    "TWO",
+                    "THREE",
+                    "N",
+                    "EVEN",
+                    "ODD",
+                    "POSITIVE",
+                    "NEGATIVE",
+                    "GREATER",
+                    "LESS",
+                    "ABOVE",
+                    "BELOW",
+                    "IF",
+                    "WHEN",
+                    "SORT",
+                    "SORTED",
+                    "REVERSE",
+                    "REVERSED",
+                    "DISTINCT",
+                    "UNIQUE",
+                    "OCCURRENCE",
+                    "MATCHING",
+                    "EXCEPT",
+                    "REMOVE",
+                    "ONE",
+                    "1",
+                    "ONE-BASED",
+                    "LAST",
+                    "MAXIMUM",
+                    "MAX",
+                    "LARGEST",
+                    "GREATEST",
+                    "HIGHEST",
+                    "BIGGEST"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "message",
+          "ps_enum_ops",
+          {
+            "__term__": {
+              "type": "Lit",
+              "value": [
+                "IndexOfMin"
+              ]
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "message",
+          "ps_enum_operator_shape",
+          "sequence_position"
         ],
         [
           "set_attr",
