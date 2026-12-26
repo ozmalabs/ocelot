@@ -1,0 +1,930 @@
+{
+  "cases": [
+    {
+      "answers_sha256": "96f2f4b684068a0f48eb6c022377bd94ddfe914801fc7411efa6765a2eac6fc9",
+      "attempts": {
+        "assisted": {
+          "candidates": 508,
+          "milliseconds": 4104,
+          "operations": [
+            "membership_example"
+          ],
+          "outcomes": {
+            "baseline": 1,
+            "improved": 2,
+            "incomplete": 1
+          },
+          "patch_sha256": "3c02c1c424de82b63a04508e992cc8848d09be1da59b7446d74f429e0c958bb5",
+          "public_checks": "improved_twice",
+          "status": "proposed",
+          "trials": 3
+        },
+        "ticket": {
+          "candidates": 0,
+          "milliseconds": 165,
+          "operations": [],
+          "outcomes": {},
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "public_checks": "unmeasured",
+          "status": "needs_clarification",
+          "trials": 0
+        }
+      },
+      "controls_valid": true,
+      "corpus_sha256": "89c2dc153d9f1b85a2eb9ed9b449ab6b63ed0d2ff5e30b9cca6e7648fe7380df",
+      "fail_to_pass": 1,
+      "id": "django__django-13964",
+      "parent": {
+        "fixed": 0,
+        "methods": 37,
+        "methods_sha256": "a01c63d5829073a7cb364b4b7b304670fd293d18a672c8cd122bfdb0a98ab63f",
+        "outcome_sha256": "a6ff4bc2745f531faada02ad8b257991992e165b91e20701b745aa1e70277c9b",
+        "preserved": 36,
+        "regressed": 0,
+        "reproduced": 1,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "pass_to_pass": 36,
+      "public_suite_sha256": "3c49f23f3c2eb75d6e381ee1832f48fdd7ac5ba6e2403d2d133641b829795b71",
+      "reference": {
+        "fixed": 1,
+        "methods": 37,
+        "methods_sha256": "a01c63d5829073a7cb364b4b7b304670fd293d18a672c8cd122bfdb0a98ab63f",
+        "outcome_sha256": "db4eea6b4d41a978a8e16107f9a4fabc23971a80e65618712df28bbb05d316e7",
+        "preserved": 36,
+        "regressed": 0,
+        "reproduced": 0,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "runs": {
+        "assisted": {
+          "agreement": "identical",
+          "all_checks": true,
+          "outcome": {
+            "fixed": 1,
+            "methods": 37,
+            "methods_sha256": "a01c63d5829073a7cb364b4b7b304670fd293d18a672c8cd122bfdb0a98ab63f",
+            "outcome_sha256": "db4eea6b4d41a978a8e16107f9a4fabc23971a80e65618712df28bbb05d316e7",
+            "preserved": 36,
+            "regressed": 0,
+            "reproduced": 0,
+            "skipped": 0,
+            "status": "measured"
+          },
+          "relevant_file_rank": 2,
+          "status": "proposed"
+        },
+        "ticket": {
+          "relevant_file_rank": 2,
+          "status": "needs_clarification"
+        }
+      },
+      "suite_sha256": "627bc6e91cb0f7adb017c0c2cf2795958c30e35fb879a027c15f04db16f3c35d"
+    },
+    {
+      "answers_sha256": "29f68cc712ac72e1202a98948b3f88b7cf2e8c6b520222ddbb09ba7003e01909",
+      "attempts": {
+        "assisted": {
+          "candidates": 50,
+          "milliseconds": 3330,
+          "operations": [
+            "carry_import"
+          ],
+          "outcomes": {
+            "baseline": 1,
+            "improved": 2,
+            "incomplete": 2
+          },
+          "patch_sha256": "dc14bbec61c1c93ea61857c361341f3d969eeafa023c27d3564728fc7bc39a35",
+          "public_checks": "improved_twice",
+          "status": "proposed",
+          "trials": 4
+        },
+        "ticket": {
+          "candidates": 1,
+          "milliseconds": 222,
+          "operations": [
+            "carry_import"
+          ],
+          "outcomes": {},
+          "patch_sha256": "dc14bbec61c1c93ea61857c361341f3d969eeafa023c27d3564728fc7bc39a35",
+          "public_checks": "unmeasured",
+          "status": "proposed",
+          "trials": 0
+        }
+      },
+      "controls_valid": true,
+      "corpus_sha256": "e0a4bddda898a8fa2cf7a57b67d172260e4a15626df9a889aeb8b6cd05856a90",
+      "fail_to_pass": 1,
+      "id": "django__django-14580",
+      "parent": {
+        "fixed": 0,
+        "methods": 50,
+        "methods_sha256": "0ebad0f45938e2177407bae828b01d7ab7994bea3b9a1dfc4cd471139691bf3a",
+        "outcome_sha256": "c929771710cd57e348ac4734f08be9aee3f8bbd50c54874fd10d8ab475616c63",
+        "preserved": 49,
+        "regressed": 0,
+        "reproduced": 1,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "pass_to_pass": 49,
+      "public_suite_sha256": "3225d48cc320575042be1c14baf2c4a10b51278103308ff6bb863b62bd0a9ad7",
+      "reference": {
+        "fixed": 1,
+        "methods": 50,
+        "methods_sha256": "0ebad0f45938e2177407bae828b01d7ab7994bea3b9a1dfc4cd471139691bf3a",
+        "outcome_sha256": "a0ff185504f9d2336955696d9e4f8624021db2d01b37b1f2bf0ebf69258c057c",
+        "preserved": 49,
+        "regressed": 0,
+        "reproduced": 0,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "runs": {
+        "assisted": {
+          "agreement": "identical",
+          "all_checks": true,
+          "outcome": {
+            "fixed": 1,
+            "methods": 50,
+            "methods_sha256": "0ebad0f45938e2177407bae828b01d7ab7994bea3b9a1dfc4cd471139691bf3a",
+            "outcome_sha256": "a0ff185504f9d2336955696d9e4f8624021db2d01b37b1f2bf0ebf69258c057c",
+            "preserved": 49,
+            "regressed": 0,
+            "reproduced": 0,
+            "skipped": 0,
+            "status": "measured"
+          },
+          "relevant_file_rank": null,
+          "status": "proposed"
+        },
+        "ticket": {
+          "agreement": "identical",
+          "all_checks": true,
+          "outcome": {
+            "fixed": 1,
+            "methods": 50,
+            "methods_sha256": "0ebad0f45938e2177407bae828b01d7ab7994bea3b9a1dfc4cd471139691bf3a",
+            "outcome_sha256": "a0ff185504f9d2336955696d9e4f8624021db2d01b37b1f2bf0ebf69258c057c",
+            "preserved": 49,
+            "regressed": 0,
+            "reproduced": 0,
+            "skipped": 0,
+            "status": "measured"
+          },
+          "relevant_file_rank": null,
+          "status": "proposed"
+        }
+      },
+      "suite_sha256": "5eba63dc27ae1d1c6f8d29c6d0eec3fdaf211243620adfdfe3b105db51915967"
+    },
+    {
+      "answers_sha256": "43a52b2ead26735bbce5b43529991528f98c4b48e123847599f02468a7fd2aaf",
+      "attempts": {
+        "assisted": {
+          "candidates": 1,
+          "milliseconds": 3570,
+          "operations": [
+            "forward_context_option"
+          ],
+          "outcomes": {
+            "baseline": 1,
+            "improved": 2
+          },
+          "patch_sha256": "b8902182cc96a81fde52c15a2c4c27235d937347bee1eec31dc4c975986950b3",
+          "public_checks": "improved_twice",
+          "status": "proposed",
+          "trials": 2
+        },
+        "ticket": {
+          "candidates": 1,
+          "milliseconds": 153,
+          "operations": [
+            "ticket_replacement"
+          ],
+          "outcomes": {},
+          "patch_sha256": "b8902182cc96a81fde52c15a2c4c27235d937347bee1eec31dc4c975986950b3",
+          "public_checks": "unmeasured",
+          "status": "proposed",
+          "trials": 0
+        }
+      },
+      "controls_valid": true,
+      "corpus_sha256": "06f849c0857ea23892c28cbe75962691f1f5b7a6871c3cb5664dc304e0aaade3",
+      "fail_to_pass": 1,
+      "id": "django__django-11066",
+      "parent": {
+        "fixed": 0,
+        "methods": 4,
+        "methods_sha256": "9b635b3a2cc8f3a71ddaa4f3365cdf7f322c0bfd40d31acb8c8f23f044835b8c",
+        "outcome_sha256": "7f649b26195a4a961244dd202fb9b65f5de9b2eb1f454a2e40b0b204b88a7efa",
+        "preserved": 3,
+        "regressed": 0,
+        "reproduced": 1,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "pass_to_pass": 3,
+      "public_suite_sha256": "f6c20686e40c2109692a18142931db28e9f17ddc16881583474bca9afc95b893",
+      "reference": {
+        "fixed": 1,
+        "methods": 4,
+        "methods_sha256": "9b635b3a2cc8f3a71ddaa4f3365cdf7f322c0bfd40d31acb8c8f23f044835b8c",
+        "outcome_sha256": "d96e708f2058c307c63c09bc8ed52c4b9096c0a8b3800a06a84c63edec566ec3",
+        "preserved": 3,
+        "regressed": 0,
+        "reproduced": 0,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "runs": {
+        "assisted": {
+          "agreement": "identical",
+          "all_checks": true,
+          "outcome": {
+            "fixed": 1,
+            "methods": 4,
+            "methods_sha256": "9b635b3a2cc8f3a71ddaa4f3365cdf7f322c0bfd40d31acb8c8f23f044835b8c",
+            "outcome_sha256": "d96e708f2058c307c63c09bc8ed52c4b9096c0a8b3800a06a84c63edec566ec3",
+            "preserved": 3,
+            "regressed": 0,
+            "reproduced": 0,
+            "skipped": 0,
+            "status": "measured"
+          },
+          "relevant_file_rank": 1,
+          "status": "proposed"
+        },
+        "ticket": {
+          "agreement": "identical",
+          "all_checks": true,
+          "outcome": {
+            "fixed": 1,
+            "methods": 4,
+            "methods_sha256": "9b635b3a2cc8f3a71ddaa4f3365cdf7f322c0bfd40d31acb8c8f23f044835b8c",
+            "outcome_sha256": "d96e708f2058c307c63c09bc8ed52c4b9096c0a8b3800a06a84c63edec566ec3",
+            "preserved": 3,
+            "regressed": 0,
+            "reproduced": 0,
+            "skipped": 0,
+            "status": "measured"
+          },
+          "relevant_file_rank": 1,
+          "status": "proposed"
+        }
+      },
+      "suite_sha256": "a29f0e61d5cfa3196d0ee5ba59a2c9475ece747b8e239a72a22aa3716b3c7f78"
+    },
+    {
+      "answers_sha256": "7c0c4a8d136c29c5c87f71be811eec11c982e90919e30473d793673cd4ff4501",
+      "attempts": {
+        "assisted": {
+          "candidates": 1,
+          "milliseconds": 2243,
+          "operations": [
+            "forward_keyword"
+          ],
+          "outcomes": {
+            "baseline": 1,
+            "improved": 2
+          },
+          "patch_sha256": "7c5f2d506e2f9a3acd12d6066ffd2d15d0254cd9856082d8bddb9a0eff5556d7",
+          "public_checks": "improved_twice",
+          "status": "proposed",
+          "trials": 2
+        },
+        "ticket": {
+          "candidates": 1,
+          "milliseconds": 312,
+          "operations": [
+            "forward_keyword"
+          ],
+          "outcomes": {},
+          "patch_sha256": "7c5f2d506e2f9a3acd12d6066ffd2d15d0254cd9856082d8bddb9a0eff5556d7",
+          "public_checks": "unmeasured",
+          "status": "proposed",
+          "trials": 0
+        }
+      },
+      "controls_valid": true,
+      "corpus_sha256": "ffc7e8473f8fb2e7a5a7157ea6a3885c692969ae9c01b072821e389e61bc8de0",
+      "extra": {
+        "assisted": {
+          "failed": [],
+          "passed": [
+            "formatting.tests.Formatting.test_default",
+            "formatting.tests.Formatting.test_literal"
+          ]
+        },
+        "parent": {
+          "failed": [
+            "formatting.tests.Formatting.test_literal"
+          ],
+          "passed": [
+            "formatting.tests.Formatting.test_default"
+          ]
+        },
+        "reference": {
+          "failed": [],
+          "passed": [
+            "formatting.tests.Formatting.test_default",
+            "formatting.tests.Formatting.test_literal"
+          ]
+        },
+        "ticket": {
+          "failed": [],
+          "passed": [
+            "formatting.tests.Formatting.test_default",
+            "formatting.tests.Formatting.test_literal"
+          ]
+        }
+      },
+      "fail_to_pass": 1,
+      "id": "django__django-11119",
+      "parent": {
+        "fixed": 0,
+        "methods": 8,
+        "methods_sha256": "56faf417e527785ad3d05d5bcd47276d0839827318f69a3b30b862f6859115bc",
+        "outcome_sha256": "3e7b79f08477ab801a21a2a947fba687dbba780b4dba282efd29293653c2bf3a",
+        "preserved": 7,
+        "regressed": 0,
+        "reproduced": 1,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "pass_to_pass": 7,
+      "public_suite_sha256": "2cd6200ece8bb0989f777167082c41d6bc8f94d69f7644952d970fac0fb2e7c7",
+      "reference": {
+        "fixed": 1,
+        "methods": 8,
+        "methods_sha256": "56faf417e527785ad3d05d5bcd47276d0839827318f69a3b30b862f6859115bc",
+        "outcome_sha256": "9aa2dda395c9ef453d34e25008359c5b6b6c39bfee09f0ff141ae02573b07072",
+        "preserved": 7,
+        "regressed": 0,
+        "reproduced": 0,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "runs": {
+        "assisted": {
+          "agreement": "identical",
+          "all_checks": true,
+          "outcome": {
+            "fixed": 1,
+            "methods": 8,
+            "methods_sha256": "56faf417e527785ad3d05d5bcd47276d0839827318f69a3b30b862f6859115bc",
+            "outcome_sha256": "9aa2dda395c9ef453d34e25008359c5b6b6c39bfee09f0ff141ae02573b07072",
+            "preserved": 7,
+            "regressed": 0,
+            "reproduced": 0,
+            "skipped": 0,
+            "status": "measured"
+          },
+          "relevant_file_rank": 2,
+          "status": "proposed"
+        },
+        "ticket": {
+          "agreement": "identical",
+          "all_checks": true,
+          "outcome": {
+            "fixed": 1,
+            "methods": 8,
+            "methods_sha256": "56faf417e527785ad3d05d5bcd47276d0839827318f69a3b30b862f6859115bc",
+            "outcome_sha256": "9aa2dda395c9ef453d34e25008359c5b6b6c39bfee09f0ff141ae02573b07072",
+            "preserved": 7,
+            "regressed": 0,
+            "reproduced": 0,
+            "skipped": 0,
+            "status": "measured"
+          },
+          "relevant_file_rank": 2,
+          "status": "proposed"
+        }
+      },
+      "suite_sha256": "ec3470b70aa053f45f033e0e05f5badf5fde1a4a5c14137f9dec16f28bcbea4a"
+    },
+    {
+      "answers_sha256": "af9cbbae87d83fcd3c0f88fab7619968a6c89c30643c3c25c2d8eb3724583c42",
+      "attempts": {
+        "assisted": {
+          "candidates": 34,
+          "milliseconds": 2690,
+          "operations": [
+            "qualified_name"
+          ],
+          "outcomes": {
+            "baseline": 1,
+            "improved": 2,
+            "incomplete": 1
+          },
+          "patch_sha256": "2b3db54e7735ea85d1b051917179176bc5ecf8d940c5de293deb9d1148277962",
+          "public_checks": "improved_twice",
+          "status": "proposed",
+          "trials": 3
+        },
+        "ticket": {
+          "candidates": 0,
+          "milliseconds": 147,
+          "operations": [],
+          "outcomes": {},
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "public_checks": "unmeasured",
+          "status": "needs_clarification",
+          "trials": 0
+        }
+      },
+      "controls_valid": false,
+      "corpus_sha256": "4738c766f8d05ad8a05a47d561f101544bcf3c9a68c5f13628a3a246e8403eaa",
+      "fail_to_pass": 2,
+      "id": "django__django-12125",
+      "parent": {
+        "fixed": 1,
+        "methods": 47,
+        "methods_sha256": "5347c28af4e6bddb5613a60bfc2240b2fd94b6ff5ee6e1ea2faafec00d022fd0",
+        "outcome_sha256": "f500ce25068ecf7829b673c7de1fc868ff6e63115d12ea378177a532b64b5b9a",
+        "preserved": 45,
+        "regressed": 0,
+        "reproduced": 1,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "pass_to_pass": 45,
+      "public_suite_sha256": "18d00908a49f076c56943d9d9a8697d6b39600a1abb320c013e123e61413a2d4",
+      "reference": {
+        "fixed": 2,
+        "methods": 47,
+        "methods_sha256": "5347c28af4e6bddb5613a60bfc2240b2fd94b6ff5ee6e1ea2faafec00d022fd0",
+        "outcome_sha256": "fc0d16b6e37e4d65aa29b6b75cf830811f638fb2baca7110476b1b95d6cfb4ad",
+        "preserved": 45,
+        "regressed": 0,
+        "reproduced": 0,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "runs": {
+        "assisted": {
+          "agreement": "identical",
+          "all_checks": false,
+          "outcome": {
+            "fixed": 2,
+            "methods": 47,
+            "methods_sha256": "5347c28af4e6bddb5613a60bfc2240b2fd94b6ff5ee6e1ea2faafec00d022fd0",
+            "outcome_sha256": "fc0d16b6e37e4d65aa29b6b75cf830811f638fb2baca7110476b1b95d6cfb4ad",
+            "preserved": 45,
+            "regressed": 0,
+            "reproduced": 0,
+            "skipped": 0,
+            "status": "measured"
+          },
+          "relevant_file_rank": null,
+          "status": "proposed"
+        },
+        "ticket": {
+          "relevant_file_rank": null,
+          "status": "needs_clarification"
+        }
+      },
+      "suite_sha256": "8800dfc127e6e1b79f489fb253a925719a1771fede8fd9ef09650ca74a95558b"
+    },
+    {
+      "answers_sha256": "8234dca2562d00097794d9806eddd0d31cd44057004916de0575dc1c5739903f",
+      "attempts": {
+        "assisted": {
+          "candidates": 0,
+          "milliseconds": 877,
+          "operations": [],
+          "outcomes": {
+            "baseline": 1
+          },
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "public_checks": "unresolved",
+          "status": "needs_clarification",
+          "trials": 0
+        },
+        "ticket": {
+          "candidates": 0,
+          "milliseconds": 155,
+          "operations": [],
+          "outcomes": {},
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "public_checks": "unmeasured",
+          "status": "needs_clarification",
+          "trials": 0
+        }
+      },
+      "controls_valid": false,
+      "corpus_sha256": "9612e2d2f9c9c5e6ea4bd66bbd46aec7af8bd4207525e21a7b701e86f95d8bed",
+      "fail_to_pass": 2,
+      "id": "django__django-15098",
+      "parent": {
+        "fixed": 1,
+        "methods": 90,
+        "methods_sha256": "8bbe1a73ab27ef177d70fe9333df08832c6d6e4807683560c52f0c3002cfd4cb",
+        "outcome_sha256": "f30e160c13d905dc99596ff1b15891bef44f9550eaf071db6c448b9b63bf5289",
+        "preserved": 88,
+        "regressed": 0,
+        "reproduced": 1,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "pass_to_pass": 88,
+      "public_suite_sha256": "24d842e1424c6cd5c7028184696e8865c6704f713c8e9280a4f1a8e1845d8636",
+      "reference": {
+        "fixed": 2,
+        "methods": 90,
+        "methods_sha256": "8bbe1a73ab27ef177d70fe9333df08832c6d6e4807683560c52f0c3002cfd4cb",
+        "outcome_sha256": "9722fcd1655918d2e3ae6b25bf52186e5387d52fa06260538eab8ba00546adb8",
+        "preserved": 88,
+        "regressed": 0,
+        "reproduced": 0,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "runs": {
+        "assisted": {
+          "relevant_file_rank": null,
+          "status": "needs_clarification"
+        },
+        "ticket": {
+          "relevant_file_rank": null,
+          "status": "needs_clarification"
+        }
+      },
+      "suite_sha256": "f02b235f2570dc391cfae81f3df8476ba4341c1921438ebb87c756cd1a2af70d"
+    },
+    {
+      "answers_sha256": "9ec37523a4f92d125dacd41025809ed65ee29dd3e77c786cea37976199737a43",
+      "attempts": {
+        "assisted": {
+          "candidates": 463,
+          "milliseconds": 4060,
+          "operations": [
+            "separate_tokens"
+          ],
+          "outcomes": {
+            "baseline": 1,
+            "improved": 2,
+            "incomplete": 2
+          },
+          "patch_sha256": "1f57a553b29b2ecf81ef37a2c18ca4c4a93ad9dcddc3b4ad5f9ad2fff0469409",
+          "public_checks": "improved_twice",
+          "status": "proposed",
+          "trials": 4
+        },
+        "ticket": {
+          "candidates": 1,
+          "milliseconds": 189,
+          "operations": [
+            "separate_tokens"
+          ],
+          "outcomes": {},
+          "patch_sha256": "1f57a553b29b2ecf81ef37a2c18ca4c4a93ad9dcddc3b4ad5f9ad2fff0469409",
+          "public_checks": "unmeasured",
+          "status": "proposed",
+          "trials": 0
+        }
+      },
+      "controls_valid": true,
+      "corpus_sha256": "ea8acfb3c962a8c49ad44a1b94c7559306a815986a64b46c2182364b0585cec9",
+      "fail_to_pass": 1,
+      "id": "django__django-10880",
+      "parent": {
+        "fixed": 0,
+        "methods": 56,
+        "methods_sha256": "eed330fb98a5251fa6eb741c7fd0b925e62bf5c08d4a2a1ef2d7f97dffe9f7e2",
+        "outcome_sha256": "d6e3144061e068d8d6208a569973c183948ddc78c442d8966f8ed748c967821a",
+        "preserved": 55,
+        "regressed": 0,
+        "reproduced": 1,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "pass_to_pass": 55,
+      "public_suite_sha256": "1d38559c4c1b69798cc302eada700d1cd70cbd953acecce91c8fcedf46a501ca",
+      "reference": {
+        "fixed": 1,
+        "methods": 56,
+        "methods_sha256": "eed330fb98a5251fa6eb741c7fd0b925e62bf5c08d4a2a1ef2d7f97dffe9f7e2",
+        "outcome_sha256": "6484fb93170e0ab826966ae9e57abd9caa9f57eb839370306053e45b49b132b8",
+        "preserved": 55,
+        "regressed": 0,
+        "reproduced": 0,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "runs": {
+        "assisted": {
+          "agreement": "identical",
+          "all_checks": true,
+          "outcome": {
+            "fixed": 1,
+            "methods": 56,
+            "methods_sha256": "eed330fb98a5251fa6eb741c7fd0b925e62bf5c08d4a2a1ef2d7f97dffe9f7e2",
+            "outcome_sha256": "6484fb93170e0ab826966ae9e57abd9caa9f57eb839370306053e45b49b132b8",
+            "preserved": 55,
+            "regressed": 0,
+            "reproduced": 0,
+            "skipped": 0,
+            "status": "measured"
+          },
+          "relevant_file_rank": null,
+          "status": "proposed"
+        },
+        "ticket": {
+          "agreement": "identical",
+          "all_checks": true,
+          "outcome": {
+            "fixed": 1,
+            "methods": 56,
+            "methods_sha256": "eed330fb98a5251fa6eb741c7fd0b925e62bf5c08d4a2a1ef2d7f97dffe9f7e2",
+            "outcome_sha256": "6484fb93170e0ab826966ae9e57abd9caa9f57eb839370306053e45b49b132b8",
+            "preserved": 55,
+            "regressed": 0,
+            "reproduced": 0,
+            "skipped": 0,
+            "status": "measured"
+          },
+          "relevant_file_rank": null,
+          "status": "proposed"
+        }
+      },
+      "suite_sha256": "dffe0d0843d13027961035aa7d8761cad57c23dfe49c0e6e408f7ab65d80a9f5"
+    },
+    {
+      "answers_sha256": "57caa2833ef54acaf6ba0385328f8e80214494f53e5eb56455086572b8ff6ca6",
+      "attempts": {
+        "assisted": {
+          "candidates": 219,
+          "milliseconds": 4403,
+          "operations": [
+            "paired_builtin"
+          ],
+          "outcomes": {
+            "baseline": 1,
+            "improved": 2,
+            "incomplete": 3
+          },
+          "patch_sha256": "35b8095dce3c627b86be32dfda762eb401de8268c5f12e134842bf4610b818fd",
+          "public_checks": "improved_twice",
+          "status": "proposed",
+          "trials": 5
+        },
+        "ticket": {
+          "candidates": 0,
+          "milliseconds": 163,
+          "operations": [],
+          "outcomes": {},
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "public_checks": "unmeasured",
+          "status": "needs_clarification",
+          "trials": 0
+        }
+      },
+      "controls_valid": true,
+      "corpus_sha256": "dd5812f2f56c4225928519fe7684a9f5c4425c196ef30c4f3fcfcd53519af587",
+      "fail_to_pass": 1,
+      "id": "django__django-15863",
+      "parent": {
+        "fixed": 0,
+        "methods": 10,
+        "methods_sha256": "3ed19bed09264cf45c23135c77412044abfbd8575d83a4fde41177e49cf4d9d1",
+        "outcome_sha256": "713abbf8b6dc128d2e04a340272806b348d1dd92cb861a9347238e4cbe214a7e",
+        "preserved": 9,
+        "regressed": 0,
+        "reproduced": 1,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "pass_to_pass": 9,
+      "public_suite_sha256": "8446022b0ba09af7007bddc6a0946244855f24d7cbcc7707cbf227101fa2081c",
+      "reference": {
+        "fixed": 1,
+        "methods": 10,
+        "methods_sha256": "3ed19bed09264cf45c23135c77412044abfbd8575d83a4fde41177e49cf4d9d1",
+        "outcome_sha256": "05ee69604656d07a587d99e62a1769c579844c76ae53edd7dc641de000f3729c",
+        "preserved": 9,
+        "regressed": 0,
+        "reproduced": 0,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "runs": {
+        "assisted": {
+          "agreement": "identical",
+          "all_checks": true,
+          "outcome": {
+            "fixed": 1,
+            "methods": 10,
+            "methods_sha256": "3ed19bed09264cf45c23135c77412044abfbd8575d83a4fde41177e49cf4d9d1",
+            "outcome_sha256": "05ee69604656d07a587d99e62a1769c579844c76ae53edd7dc641de000f3729c",
+            "preserved": 9,
+            "regressed": 0,
+            "reproduced": 0,
+            "skipped": 0,
+            "status": "measured"
+          },
+          "relevant_file_rank": 2,
+          "status": "proposed"
+        },
+        "ticket": {
+          "relevant_file_rank": 2,
+          "status": "needs_clarification"
+        }
+      },
+      "suite_sha256": "69d7a4b7b7822829fa60f3592cd2cd21804393209e8ea9db6f093a7ba9bd589f"
+    },
+    {
+      "answers_sha256": "4048a2c63fb982eba3e2dc47e9eeff26cb8f782cba62903d9aaa335aae4cd3be",
+      "attempts": {
+        "assisted": {
+          "candidates": 438,
+          "milliseconds": 3895,
+          "operations": [
+            "empty_aggregate_default"
+          ],
+          "outcomes": {
+            "baseline": 1,
+            "improved": 2,
+            "incomplete": 1
+          },
+          "patch_sha256": "05803500f285878ecc9fa418b3dea25d5ef11567fb652931c328cb57eab7b541",
+          "public_checks": "improved_twice",
+          "status": "proposed",
+          "trials": 3
+        },
+        "ticket": {
+          "candidates": 1,
+          "milliseconds": 187,
+          "operations": [
+            "empty_aggregate_default"
+          ],
+          "outcomes": {},
+          "patch_sha256": "05803500f285878ecc9fa418b3dea25d5ef11567fb652931c328cb57eab7b541",
+          "public_checks": "unmeasured",
+          "status": "proposed",
+          "trials": 0
+        }
+      },
+      "controls_valid": true,
+      "corpus_sha256": "31192512fe29cb4910af114de94a73dff6f1b1b3c0d73e3a131e1e893a53c1eb",
+      "fail_to_pass": 1,
+      "id": "django__django-16255",
+      "parent": {
+        "fixed": 0,
+        "methods": 40,
+        "methods_sha256": "054d99e450728dce327ea8bc837b222038f83ce0f4787f4029e4423c58bc9ee4",
+        "outcome_sha256": "f47d72f8e668df56ad6cd1c7b44d129c3798a95aa7a3af5da948ea0d7da27909",
+        "preserved": 36,
+        "regressed": 0,
+        "reproduced": 1,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "pass_to_pass": 36,
+      "public_suite_sha256": "54363cf74ce26387702a0c9894a8d7468db0942982e6a6f352d814e7768480d3",
+      "reference": {
+        "fixed": 1,
+        "methods": 40,
+        "methods_sha256": "054d99e450728dce327ea8bc837b222038f83ce0f4787f4029e4423c58bc9ee4",
+        "outcome_sha256": "f873bce387f48841129849ad268df108a24bc7186a836224e46de3270b063520",
+        "preserved": 36,
+        "regressed": 0,
+        "reproduced": 0,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "runs": {
+        "assisted": {
+          "agreement": "identical",
+          "all_checks": true,
+          "outcome": {
+            "fixed": 1,
+            "methods": 40,
+            "methods_sha256": "054d99e450728dce327ea8bc837b222038f83ce0f4787f4029e4423c58bc9ee4",
+            "outcome_sha256": "f873bce387f48841129849ad268df108a24bc7186a836224e46de3270b063520",
+            "preserved": 36,
+            "regressed": 0,
+            "reproduced": 0,
+            "skipped": 0,
+            "status": "measured"
+          },
+          "relevant_file_rank": 3,
+          "status": "proposed"
+        },
+        "ticket": {
+          "agreement": "identical",
+          "all_checks": true,
+          "outcome": {
+            "fixed": 1,
+            "methods": 40,
+            "methods_sha256": "054d99e450728dce327ea8bc837b222038f83ce0f4787f4029e4423c58bc9ee4",
+            "outcome_sha256": "f873bce387f48841129849ad268df108a24bc7186a836224e46de3270b063520",
+            "preserved": 36,
+            "regressed": 0,
+            "reproduced": 0,
+            "skipped": 0,
+            "status": "measured"
+          },
+          "relevant_file_rank": 3,
+          "status": "proposed"
+        }
+      },
+      "suite_sha256": "19362afef20d6e31a6326fd42a4f4f0c9188fec10d4561efabdc8968b90a2606"
+    },
+    {
+      "answers_sha256": "b07d8c4215b3ad5fb8a790482f8ef7c2ffd06452051b939f34f86ef675b23d81",
+      "attempts": {
+        "assisted": {
+          "candidates": 491,
+          "milliseconds": 2654,
+          "operations": [
+            "omit_missing_entries"
+          ],
+          "outcomes": {
+            "baseline": 1,
+            "improved": 2,
+            "incomplete": 1
+          },
+          "patch_sha256": "71b77c66789f83e0cdac7bef016cf895db94e37eda9adde8f8ebb5b807c878ba",
+          "public_checks": "improved_twice",
+          "status": "proposed",
+          "trials": 3
+        },
+        "ticket": {
+          "candidates": 0,
+          "milliseconds": 134,
+          "operations": [],
+          "outcomes": {},
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "public_checks": "unmeasured",
+          "status": "needs_clarification",
+          "trials": 0
+        }
+      },
+      "controls_valid": false,
+      "corpus_sha256": "ddf9bea46da02e9136d4f725c8c36267a281e167351a2731cf5322703218a6a3",
+      "fail_to_pass": 3,
+      "id": "django__django-11477",
+      "parent": {
+        "fixed": 1,
+        "methods": 154,
+        "methods_sha256": "8e9f62031381565c1cbb56e55955a3b27d518cfe21d758294d384f27a9c98501",
+        "outcome_sha256": "2fee249a42a740ebecea040bb91ad6beddc009a037f5408f5d739bba0f970c4b",
+        "preserved": 151,
+        "regressed": 0,
+        "reproduced": 2,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "pass_to_pass": 151,
+      "public_suite_sha256": "865d8ef5a24868df873e51cdb108cdb4db98f0713cccf88df52b52f709eb730e",
+      "reference": {
+        "fixed": 3,
+        "methods": 154,
+        "methods_sha256": "8e9f62031381565c1cbb56e55955a3b27d518cfe21d758294d384f27a9c98501",
+        "outcome_sha256": "96c96b0eb78efd1599a030cca334c27755e0b3b424a6253b5def8591004c605d",
+        "preserved": 151,
+        "regressed": 0,
+        "reproduced": 0,
+        "skipped": 0,
+        "status": "measured"
+      },
+      "runs": {
+        "assisted": {
+          "agreement": "different_syntax",
+          "all_checks": false,
+          "outcome": {
+            "fixed": 3,
+            "methods": 154,
+            "methods_sha256": "8e9f62031381565c1cbb56e55955a3b27d518cfe21d758294d384f27a9c98501",
+            "outcome_sha256": "96c96b0eb78efd1599a030cca334c27755e0b3b424a6253b5def8591004c605d",
+            "preserved": 151,
+            "regressed": 0,
+            "reproduced": 0,
+            "skipped": 0,
+            "status": "measured"
+          },
+          "relevant_file_rank": 6,
+          "status": "proposed"
+        },
+        "ticket": {
+          "relevant_file_rank": 6,
+          "status": "needs_clarification"
+        }
+      },
+      "suite_sha256": "54e4b8ee8f5072e8730ece38442fa1beedc0cc676936cd991fdc8c8793f43a89"
+    }
+  ],
+  "config": {
+    "control_record_sha256": "2d4fdb022cb32030e6d4fd2b3ae3b4e3c6e1063da3e74ec29501911e812e16db",
+    "editor_revision": "e11d199f61da8a798c18a417d23dfa813337adb0",
+    "editor_sha256": "d2df44d628c20e278f6b83fb0ce5cbb9f7ea757f3fa055378bdcc26d794e53c2",
+    "extra_sha256": "3552723fe938435d036e07a74589808686c7b7a203ed0c50a09e766249118942",
+    "mode": "exposed_development",
+    "seconds": 600,
+    "trial_budget": 256
+  }
+}

@@ -199,3 +199,25 @@ the corrected observer for both public and held-out executions. Count
 an unavailable or already passing first check explicitly. Publish every
 case even when a parent or reference fails the strict rule. The remaining
 eligible cases beyond these two groups are outside this comparison.
+
+### Development replay
+
+The [exposed replay](../evaluation/reports/ocelot_repair_20261227/development.json)
+checks the same ten inputs, test inventory, parent and reference outcomes
+as the corrected first grading. The follow-up binary used the tickets
+and the first failing method again, after the operator authors had seen
+the answers. The following counts describe reproduction on known cases.
+
+| Condition | Proposed | Exact upstream source | Credited | Fixed on credited cases | Preserved on credited cases |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ticket | 5 | 5 | 5/10 | 5 | 150 |
+| Ticket plus public check | 9 | 8 | 7/10 | 7 | 195 |
+
+Both revisions for 11119 passed both additional formatting checks. The
+assisted edit for 13964 now obtains a predicate from a related method in
+the same class. It preserves all 36 existing passes. In the three cases
+with invalid controls, 12125 matched upstream with a reproducer, 11477
+used different local names for the same dictionary comprehension and
+15098 had no proposal. The editor lacks a grounded operation for changing
+the cardinality of the repeated pattern in that last request. All three
+remain uncredited. A single case can include several labelled failures.
