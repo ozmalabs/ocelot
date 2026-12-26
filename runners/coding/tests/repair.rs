@@ -1159,3 +1159,99 @@ fn use_the_exact_recursive_slot_and_require_coverage_at_both_ends() {
         }
     }
 }
+
+#[test]
+fn resolve_an_inherited_signature_only_along_unique_local_paths() {
+    let shared="class Base:\n    def save(self, item, *, compact=False):\n        return emit(item, compact)\n";
+    let wrapper="class Printer(Base):\n    def display(self, item, compact=False):\n        return self.save(item)\n";
+    let issue = "Forward compact from display to save";
+    assert_eq!(
+        proposed(&preview(issue, &format!("{shared}{wrapper}"))),
+        format!("{shared}{wrapper}").replace("self.save(item)", "self.save(item, compact=compact)")
+    );
+    for code in [
+        wrapper.to_string(),
+        format!(
+            "{shared}{}{}",
+            shared.replace("Base", "Other"),
+            wrapper.replace("(Base)", "(Base, Other)")
+        ),
+        format!("{shared}{}", wrapper.replace("(Base)", "(Base, External)")),
+        format!("{shared}{}", wrapper.replace("(Base)", "(factory(Base))")),
+        format!("{shared}Base = foreign\n{wrapper}"),
+        format!(
+            "{shared}{}",
+            wrapper.replace("    def display", "    save = custom\n    def display")
+        ),
+    ] {
+        refused(&preview(issue, &code));
+    }
+}
+
+const JOINER:&str="class Batch:\n    mergeable = True\n    def combine(self, peer):\n        if not isinstance(peer, Batch):\n            raise TypeError(peer)\n        return Batch(self.total + peer.total)\n    def __add__(self, other):\n        return self.combine(other)\n";
+const PARTNER:&str="from lib import Batch\nclass Enabled:\n    mergeable = True\nclass Join:\n    def __add__(self, right):\n        if getattr(self, 'mergeable', False) and getattr(right, 'mergeable', False):\n            return Batch(self) + Batch(right)\nclass Bag(Enabled, Join):\n    pass\n";
+
+fn combine(issue: &str, local: &str, peer: &str, frame: usize) -> Outcome {
+    let mut input = request(local, 8);
+    input.ticket = issue.to_owned();
+    input
+        .sources
+        .push(serde_json::from_value(json!({"path":"units.py","text":peer})).unwrap());
+    repair(input, |p| {
+        let mut r = baseline(p, 4);
+        r.traces.retain(|t| t.check == "limit");
+        if p.phase == "parent" {
+            r.traces[0].frames = vec![frame];
+            r.traces[0].lines.push(5);
+            r.diagnostics.insert(
+                "limit".into(),
+                "TypeError: <units.Bag object at 0xaa>".into(),
+            );
+        }
+        if let Some(file) = p.revision {
+            if file
+                .updated
+                .as_ref()
+                .unwrap()
+                .contains("getattr(peer, 'mergeable', False) is True")
+            {
+                success(&mut r);
+            }
+        }
+        Ok(r)
+    })
+    .unwrap()
+}
+
+#[test]
+fn require_a_matching_operation_and_guarded_capability_on_both_classes() {
+    let issue = "Batch + Bag should work in either order";
+    let out = combine(issue, JOINER, PARTNER, 5);
+    assert_eq!(out.proposal.status, "proposed", "{:?}", out.proposal.reason);
+    assert_eq!(count(&out, "CodeOperatorProtocol"), 1);
+    assert!(out
+        .proposal
+        .patch
+        .contains("not (isinstance(peer, Batch) or getattr(peer, 'mergeable', False) is True)"));
+    for other in [
+        PARTNER.replace("from lib", "from unrelated"),
+        format!("{PARTNER}\nBatch = alternative\n"),
+        PARTNER.replace("mergeable = True", "mergeable = 1"),
+        PARTNER.replace("and getattr", "or getattr"),
+        PARTNER.replace("getattr(right", "getattr(other"),
+        PARTNER.replace(" + Batch", " * Batch"),
+        PARTNER.replace("Enabled, Join", "Enabled, Join, Unknown"),
+        PARTNER.replace("    pass", "    mergeable = False"),
+        PARTNER.replace("Batch(right)", "Batch(self)"),
+    ] {
+        refused(&combine(issue, JOINER, &other, 5));
+    }
+    refused(&combine("Batch + Bag reports an error", JOINER, PARTNER, 5));
+    refused(&combine(
+        issue,
+        &JOINER.replace("mergeable = True", "mergeable = False"),
+        PARTNER,
+        5,
+    ));
+    refused(&combine(issue, JOINER, PARTNER, 4));
+}

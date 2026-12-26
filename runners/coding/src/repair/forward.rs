@@ -11,6 +11,13 @@ use tree_sitter::Node;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
+    Protocol {
+        path: String,
+        line: usize,
+        method: String,
+        flag: String,
+        operand: String,
+    },
     Member {
         path: String,
         line: usize,
@@ -298,16 +305,8 @@ fn resolve(
     {
         return None;
     }
-    let members = children(class.child_by_field_name("body")?);
-    let mut methods = members.into_iter().filter(|n| {
-        src.is(
-            n.child_by_field_name("definition").unwrap_or(*n),
-            "name",
-            name,
-        )
-    });
-    let method = methods.next()?;
-    if methods.next().is_some() || method.kind() != "function_definition" {
+    let method = super::hierarchy::member(src, class, name)?;
+    if method.kind() != "function_definition" {
         return None;
     }
     let mut found = declaration(path, src, method)?;

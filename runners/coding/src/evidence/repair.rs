@@ -103,6 +103,25 @@ impl Evidence {
             );
             self.link(goal, "considers", alternative)?;
             match change.binding.as_deref() {
+                Some(Binding::Protocol {
+                    path,
+                    line,
+                    method,
+                    flag,
+                    operand,
+                }) => {
+                    let example = self.node(
+                        "CodeOperatorProtocol",
+                        &[
+                            ("path", path),
+                            ("line", &line.to_string()),
+                            ("method", method),
+                            ("flag", flag),
+                            ("operand", operand),
+                        ],
+                    );
+                    self.link(alternative, "transfers", example)?;
+                }
                 Some(Binding::Member {
                     path,
                     line,

@@ -359,3 +359,60 @@ class Output(unittest.TestCase):
     resolved = answer(methods)
     assert resolved["public_checks"] == "improved_twice", resolved.get("reason")
     assert resolved["revisions"][0]["updated"] == source.replace("return self.previous", "return self.current")
+
+
+@native
+@guest
+def test_symmetric_multiplication_keeps_rejecting_objects_without_the_marker():
+    qty = """class Amount:
+    scalable = True
+
+    def __init__(self, value):
+        self.value = getattr(value, 'value', value)
+
+    def combine(self, factor):
+        if not isinstance(factor, Amount):
+            raise TypeError(factor)
+        return self.value * factor.value
+
+    def __mul__(self, other):
+        return self.combine(other)
+"""
+    factor = """from qty import Amount
+
+class Scale:
+    def __mul__(self, right):
+        if getattr(self, 'scalable', False) and getattr(right, 'scalable', False):
+            return Amount(self) * Amount(right)
+        raise TypeError(right)
+
+class Factor(Scale):
+    scalable = True
+    value = 3
+"""
+    tests = """import unittest
+from qty import Amount
+from factors import Factor
+
+class Multiply(unittest.TestCase):
+    def test_product(self):
+        self.assertEqual(Amount(4) * Factor(), 12)
+
+    def test_other_order(self):
+        self.assertEqual(Factor() * Amount(7), 21)
+
+    def test_wrong_type(self):
+        class Wrong:
+            scalable = 'yes'
+            value = 5
+        with self.assertRaises(TypeError):
+            Amount(8) * Wrong()
+"""
+    files = {"qty.py": qty, "factors.py": factor, "tests.py": tests}
+    with unittest_checks(files, ["tests.Multiply.test_product"]) as checks:
+        result = coding.repair("Amount * Factor should work in both orders.", files, checks=checks)
+    assert result["public_checks"] == "improved_twice", result.get("reason")
+    assert result["revisions"][0]["path"] == "qty.py"
+    with unittest_checks(files, ["tests.Multiply.test_" + k for k in ("product", "other_order", "wrong_type")]) as all_tests:
+        assert all_tests.measure()["failed"] == ["tests.Multiply.test_product"]
+        assert not all_tests.measure(result["revisions"][0])["failed"]
