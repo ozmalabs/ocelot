@@ -262,6 +262,14 @@ def test_seed_file_equals_builder_output():
     assert load_seed(SEED_PATH) == build_seed()
 
 
+def test_fraction_literal_keeps_both_operands_under_exponentiation(sub):
+    ratio = {"type": "Lit", "value": {"__rational__": [-3, 4]}}
+    power = {"type": "Pow", "a": ratio, "b": {"type": "Lit", "value": 2}}
+    assert render_ir(sub, ratio) == "(-3 / 4)"
+    source = render_ir(sub, power)
+    assert eval(source, {"__builtins__": {}}) == 9 / 16
+
+
 def test_seed_covers_every_p1_variant_and_the_expression_closure():
     heads = {r["head"] for r in load_seed()["render_rules"]}
     missing = {"Prog" + v for v in P1_VARIANT_SET} - heads

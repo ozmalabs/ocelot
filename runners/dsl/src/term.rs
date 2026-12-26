@@ -12286,8 +12286,8 @@ fn evaluate_inner(arena: &TermArena, idx: TermIdx, env: &mut Env, ctx: &mut Eval
     }
 }
 
-/// Faithful Python `repr()` of a SCALAR Value — `None`/`Bool`/`Int`/
-/// `Float`/`Str`, the only kinds a `Lit` node's value ever holds. Any
+/// Python expression for a scalar Value — `None`/`Bool`/`Int`/
+/// `Rational`/`Float`/`Str`. Any
 /// other Value (Node/Tuple/Set/Dict/Surface) returns `None` — an honest
 /// render gap, never an approximation. Strings prefer single quotes
 /// (switching to double quotes iff the text holds a `'` and no `"`),
@@ -12307,6 +12307,10 @@ fn python_repr(v: &Value, interner: &Interner) -> Option<String> {
             }
         }
         Value::Int(n) => n.to_string(),
+        // Python has no fraction literal. Keep both exact operands in the
+        // emitted expression, with a single conversion to Python's true
+        // division at execution. Parentheses protect powers and unary signs.
+        Value::Rational(n, d) if *d > 0 => format!("({n} / {d})"),
         Value::Float(f) => {
             if f.is_nan() {
                 "float('nan')".to_string()
@@ -15722,6 +15726,16 @@ mod tests {
     use super::*;
     use crate::graph::TypedGraph;
     use crate::sym::Interner;
+
+    #[test]
+    fn python_literal_keeps_the_operands_of_an_exact_ratio() {
+        let interner = Interner::new();
+        assert_eq!(
+            python_repr(&Value::Rational(-7, 3), &interner).as_deref(),
+            Some("(-7 / 3)")
+        );
+        assert_eq!(python_repr(&Value::Rational(1, 0), &interner), None);
+    }
 
     #[test]
     fn arena_round_trip() {
