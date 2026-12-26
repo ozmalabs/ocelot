@@ -1,5 +1,7 @@
 # Ocelot review implementation DAG
 
+**Historical plan.** The edit-stage notes below describe the checkout before the native rebuild. See the [26 December validation report](ocelot-review-validation-2026-12-26.md) for measured results and the [current handoff](ocelot-review-continuation-prompt.md) for the coding work.
+
 Source: [25 December review](ocelot-review-2026-12-25.md). Each box in the first wave has one writer. Edges into integration are interface checks, so producers and consumers can work concurrently. No deploy, live repair, historical score refresh or native artifact publication is part of the edit stage.
 
 ```mermaid
