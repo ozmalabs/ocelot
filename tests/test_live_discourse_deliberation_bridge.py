@@ -214,9 +214,15 @@ def test_unanswered_reason_question_selects_learning_not_user_repair():
     assert attrs["cognitive_disposition"] == "learn"
     assert attrs["cognitive_goal"] == "answer_or_learn"
     assert attrs["arbitration_basis"] == "missing_causal_relation_evidence"
-    # A `learn` disposition is not itself evidence of a cause. Until a native
-    # causal path and production commitment exist, release must fail closed.
-    assert reply == "ERROR: no communicative response could be generated."
+    # Missing evidence permits a request for context. It never commits a
+    # causal answer, even when that request itself was released.
+    trace = agent.reply_turn_trace(int(mid.value))
+    assert trace["answer_commitment"] is None
+    assert trace["production_release"]["parse_back_mode"] == "conversation_action_graph"
+    assert trace["production_release"]["semantic_intent"] == "request"
+    assert trace["production_release"]["semantic_event"] == "repair"
+    assert "information" in reply.lower()
+    assert not agent._relation_has_causal_evidence(mid)
 
 
 def test_async_ingress_materializes_neutral_evidence_for_native_arbitration():

@@ -20,6 +20,7 @@ CONVERSATION_SEED_ANCHORS = frozenset({
     "communication_causal_retrieval",
     "communication_causal_identity_binding",
     "communication_causal_evidence_promotion",
+    "communication_concepts",
     "communication_correction_reply",
     "communication_intent_arbitration",
     "communication_reported_content_recall",
@@ -146,6 +147,7 @@ CONVERSATION_RUNTIME_MODULES = (
     "domains.conversation_action",
     "domains.conversation_deliberation",
     "domains.dataset_root",
+    "domains.dialogue_relation_learning",
     "domains.discourse_state",
     "domains.earned_augmentation",
     "domains.fetch_dispatch",
@@ -164,7 +166,12 @@ CONVERSATION_RUNTIME_MODULES = (
     "domains.language_world",
     "domains.language_faculty_ops",
     "domains.learning_safety",
+    "domains.local_cue_category_learning",
+    "domains.local_lesson_learning",
+    "domains.local_relation_learning",
+    "domains.local_role_scope_learning",
     "domains.many_settings_recognizer",
+    "domains.meta_shape",
     "domains.morphology_reference",
     "domains.native_fusion",
     "domains.omniglot_world",
@@ -178,6 +185,7 @@ CONVERSATION_RUNTIME_MODULES = (
     "domains.runtime_design",
     "domains.scattering_feature",
     "domains.seed_registry",
+    "domains.self_account",
     "domains.self_extend",
     "domains.self_extend_rust",
     "domains.self_modification",
@@ -187,10 +195,14 @@ CONVERSATION_RUNTIME_MODULES = (
     "domains.shape_tube",
     "domains.system_model",
     "domains.teach",
+    "domains.teacher_construction_replay",
+    "domains.tom_meta_shape",
     "domains.topic_grounding",
     "domains.upload_text_read",
+    "domains.vocabulary_base",
     "domains.wiktionary_reference",
     "domains.wordnet_membership",
+    "domains.wordnet_table",
     "domains.wordplay",
 )
 
@@ -242,8 +254,10 @@ def load_conversation_seed_profile(agent, seed_dir=None, *, content_keys=(),
     )
     if report.get("selection_complete") and not report.get("failed"):
         report["runtime_modules_warmed"] = list(_prewarm_conversation_runtime())
+        from domains import vocabulary_base
         from domains.situation_conversation import warm_observation_resources
         from domains.wordnet_membership import warm_index
+        vocabulary_base.warm_index(agent)
         report["wordnet_index_ready"] = warm_index()
         report["situation_resources"] = warm_observation_resources(agent)
         resolution = (report.get("selection") or {}).get(

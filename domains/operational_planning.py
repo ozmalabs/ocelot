@@ -73,7 +73,6 @@ from typing import Any, Callable, Optional
 
 from domains.reflective_faculty import _load_program, _agent_root_node, _ensure_seed_chain
 from domains import instruction_reading as ir
-from domains.wiktionary_reference import english_pos_fallback_scope
 
 # the EXISTING object capabilities — imported to BIND (not reimplement).
 from domains import wikipedia_consumption as wc
@@ -453,7 +452,6 @@ def _find_ifthen(agent, toks: list) -> Optional[tuple]:
     return None
 
 
-@english_pos_fallback_scope(missing_slab_only=True)
 def _split_verb_headed_and(agent, toks: list) -> list[list]:
     """Split a coordinate segment on 'and' — but ONLY where the 'and' joins TWO
     VERB-HEADED clauses (the graph verb-head Term on each side's lead). So

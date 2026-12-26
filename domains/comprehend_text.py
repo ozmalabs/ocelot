@@ -299,6 +299,12 @@ def _capture_meta_arg(entry: dict, text: str) -> Optional[str]:
 
 def _first_element(frame: dict) -> Optional[dict]:
     els = frame.get("elements") or []
+    # A coordinating lead and adverb precede the next clause. The native
+    # kind rules need that clause's head, including in the signal-only path.
+    if (len(els) >= 3 and els[0]["pos"] == "conjunction"
+            and els[1]["pos"] == "adv" and els[2]["pos"] == "verb"
+            and _clean_action_surface(els[0]).casefold() in _cg._COORDINATORS):
+        return els[2]
     return els[0] if els else None
 
 
@@ -1101,7 +1107,7 @@ def _language_adapter_evidence(agent: Any, frame: Optional[dict], rel: Optional[
                               if first_verb_index is not None else elements)
         for preceding in reversed(preceding_elements):
             if (preceding.get("role") != "function"
-                    or preceding.get("pos") not in {"auxiliary", "aux"}):
+                    or preceding.get("pos") not in {"auxiliary", "aux", "negated_auxiliary"}):
                 continue
             candidate_surface = str(preceding.get("surface") or "").strip(
                 ".,;:?!").lower()
@@ -1608,7 +1614,9 @@ def _language_adapter_evidence(agent: Any, frame: Optional[dict], rel: Optional[
             # content element after a conjunction is another action head;
             # following content remains that clause's target.
             for i, element in enumerate(elements):
-                if element.get("pos") == "conjunction":
+                if (element.get("pos") == "conjunction"
+                        and _clean_action_surface(element).casefold()
+                        not in _TEMPORAL_CONDITION_CONNECTORS):
                     following = next((j for j in content_indices if j > i), None)
                     if following is not None and _ir.is_verb_headed(
                             str(elements[following].get("surface") or "")

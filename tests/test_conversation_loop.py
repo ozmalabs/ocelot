@@ -61,8 +61,25 @@ def test_greeting_round_trip(agent):
 
 
 def test_statement_acknowledged(agent):
-    assert agent.converse("the sky is blue", "statement") == \
-        "ERROR: no communicative response could be generated."
+    reply = agent.converse("the sky is blue", "statement")
+    inbound = agent._last_turn_inbound
+    interpretation = agent.s.node(inbound)["attrs"]["communication_interpretation_id"]
+    attrs = agent.s.node(interpretation)["attrs"]
+    assert attrs["parsed_relation_status"] == "selected_parse_unverified"
+    assert attrs["arbitration_basis"] == "unresolved_turn_assertion_receipt"
+    assert attrs["receipt_selected_by_rule"] == "neutral_receipt"
+    assert reply == "I heard you."
+    trace = agent.reply_turn_trace(int(inbound.value))
+    assert trace["production_release"]["semantic_intent"] == "acknowledge_receipt_without_endorsement"
+    assert trace["answer_commitment"] is None
+    assert not agent.inner.neighbours(inbound, "asserted_as_fact")
+    # The learned surface alone has no authority to pass the transport gate.
+    agent.inner.set_attr(interpretation, "receipt_selected_by_rule", "")
+    try:
+        assert agent._checked_turn_reply(inbound, reply) == \
+            "ERROR: no communicative response could be generated."
+    finally:
+        agent.inner.set_attr(interpretation, "receipt_selected_by_rule", "neutral_receipt")
 
 
 def test_answer_is_terminal(agent):

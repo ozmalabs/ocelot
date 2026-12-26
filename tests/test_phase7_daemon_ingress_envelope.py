@@ -678,6 +678,15 @@ def test_full_connected_daemon_replay_terminalizes_with_offline_retrieval():
         "reported_content_recall_graph"
     assert source_recall["production_receipts"][0]["parse_back_mode"] == \
         "conversation_reported_content_graph"
+    uncertain = observations["correction_uncertain"]
+    assert uncertain["cognitive_disposition"] == "repair"
+    assert uncertain["interpretation"]["arbitration_basis"] == \
+        "uncertain_continuing_common_ground_event"
+    assert uncertain["communication_route"] == "ask_back"
+    assert not uncertain["explicit_error"]
+    assert uncertain["turn"]["answer_commitment"] is None
+    assert {row["id"] for row in observations.values() if row["explicit_error"]} == {
+        "response_yes", "error_signal", "error_empty"}
 
 
 def test_dispatch_requires_configured_run_directory(monkeypatch, tmp_path):

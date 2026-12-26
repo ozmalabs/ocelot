@@ -3259,6 +3259,74 @@ def _wikt_dom(low: str) -> Optional[str]:
     return ps[0] if ps else None
 
 
+def _clause_slot_readings(element: dict) -> list:
+    """Check a content word's possible roles in a constrained clause slot."""
+    from .wiktionary_reference import english_pos_fallback_scope
+    with english_pos_fallback_scope(missing_slab_only=True):
+        return _wikt_posset(element["surface"].lower().strip(".,;:?!"))
+
+
+def _resolve_clause_slots(elements: list[dict]) -> None:
+    """Recover open-class readings in slots constrained by the surrounding grammar."""
+    in_nominal = False
+    for i, item in enumerate(elements):
+        before = elements[i - 1]["pos"] if i else None
+        after = elements[i + 1]["pos"] if i + 1 < len(elements) else None
+        if (item["pos"] == "adv" and before == "determiner" and after == "noun"
+                and "adj" in _clause_slot_readings(item)):
+            item["pos"] = "adj"
+        elif (item["pos"] == "pronoun" and before == "preposition"
+              and "adv" in _clause_slot_readings(item)):
+            item["role"], item["pos"] = "content", "adv"
+        elif (before in ("auxiliary", "negated_auxiliary", "aux")
+              and (item["role"] == "gap"
+                   or (item["role"] == "content" and item["pos"] in ("noun", "adj")
+                       and after in ("pronoun", "determiner")))):
+            if "verb" in _clause_slot_readings(item):
+                item["role"], item["pos"] = "content", "verb"
+        elif (item["role"] == "gap" and after == "determiner"
+              and (i == 0 or before == "conjunction"
+                   or (i > 1 and before == "adv"
+                       and elements[i - 2]["pos"] == "conjunction"))
+              and "verb" in _clause_slot_readings(item)):
+            item["role"], item["pos"] = "content", "verb"
+        elif (item["role"] == "gap" and in_nominal
+              and "noun" in _clause_slot_readings(item)):
+            item["role"], item["pos"] = "content", "noun"
+        in_nominal = item["pos"] == "determiner" or (in_nominal and item["pos"] == "adj")
+
+    # A finite predicate after a subordinate subject can have a dominant
+    # nominal tag. Require a clause marker, a determiner-headed subject and
+    # a verb reading. A bare prepositional object supplies no such evidence.
+    for i, marker in enumerate(elements[:-3]):
+        subject, candidate = elements[i + 2:i + 4]
+        if (elements[i + 1]["pos"] != "determiner" or not _is_nominal(subject)
+                or candidate["pos"] != "noun"):
+            continue
+        complement = (i > 0 and elements[i - 1]["pos"] == "verb"
+                      and marker["surface"].lower().strip(".,;:?!") == "that"
+                      and i + 4 < len(elements) and _is_nominal(elements[i + 4]))
+        subordinate = (marker["pos"] == "conjunction"
+                       and marker["surface"].lower().strip(".,;:?!") not in _COORDINATORS)
+        if (complement or subordinate) and "verb" in _clause_slot_readings(candidate):
+            candidate["pos"] = "verb"
+
+    # A determiner and subject followed by another determiner delimit
+    # the predicate in a report. In a wh question the auxiliary precedes
+    # the same subject and the verb can end the clause.
+    for i, subject in enumerate(elements[1:-1], 1):
+        if elements[i - 1]["pos"] != "determiner" or not _is_nominal(subject):
+            continue
+        candidate = elements[i + 1]
+        has_object = (i == 1 and i + 2 < len(elements)
+                      and elements[i + 2]["pos"] == "determiner")
+        inverted = (i > 1 and elements[i - 2]["pos"] in ("auxiliary", "aux")
+                    and i + 2 == len(elements))
+        if (candidate["pos"] == "noun" and (has_object or inverted)
+                and "verb" in _clause_slot_readings(candidate)):
+            candidate["pos"] = "verb"
+
+
 def _typed_modal_word(substrate: Any, low: str) -> bool:
     """Read graph modal metadata when a surface has a content-POS homograph."""
     if substrate is None:
@@ -3439,7 +3507,7 @@ def parse_with_gaps(text: str, substrate: Any = None) -> dict:
     gaps are first-class objects the agent grounds and reasons over — not a wall handed back to a human."""
     toks = [t for t in text.replace("?", " ?").split() if t and t != "?"]
     lows = [t.lower().strip("?.!,;:") for t in toks]
-    elements, focus, gaps, prev, prev_low = [], None, [], None, None
+    elements, focus, prev, prev_low = [], None, None, None
     for i, t in enumerate(toks):
         low = lows[i]
         nxt = lows[i + 1] if i + 1 < len(lows) else None
@@ -3459,8 +3527,7 @@ def parse_with_gaps(text: str, substrate: Any = None) -> dict:
             prev_low = low
         if role == "focus" and focus is None:
             focus = pos
-        elif role in ("content", "gap"):
-            gaps.append({"surface": t, "pos": pos})
+    _resolve_clause_slots(elements)
     # In an auxiliary-inversion polar question, keep a determiner-headed
     # object NP intact after the matrix verb. Local POS dominance can otherwise
     # turn its final noun/verb homograph into a second predicate ("Should we
@@ -3469,6 +3536,20 @@ def parse_with_gaps(text: str, substrate: Any = None) -> dict:
     if (text.strip().endswith("?") and elements
             and elements[0].get("role") == "function"
             and elements[0].get("pos") in ("auxiliary", "aux", "copula")):
+        # A pronoun fills the inverted subject slot. A lexical verb can
+        # close the clause or introduce an object, adjunct or condition.
+        # A final adverb modifies the predicate and is not an object.
+        if (len(elements) >= 3 and elements[0]["pos"] in ("auxiliary", "aux")
+                and elements[1]["pos"] == "pronoun"
+                and elements[2]["role"] in ("content", "gap")
+                and "verb" in _clause_slot_readings(elements[2])):
+            if len(elements) == 3 or elements[3]["pos"] in (
+                    "determiner", "pronoun", "preposition", "conjunction"):
+                elements[2].update(role="content", pos="verb")
+            elif (len(elements) == 4 and elements[3]["role"] == "content"
+                  and "adv" in _clause_slot_readings(elements[3])):
+                elements[2].update(role="content", pos="verb")
+                elements[3]["pos"] = "adv"
         first_verb = next((i for i, item in enumerate(elements[1:], 1)
                            if item.get("role") == "content"
                            and item.get("pos") == "verb"), None)
@@ -3477,24 +3558,16 @@ def parse_with_gaps(text: str, substrate: Any = None) -> dict:
                                if elements[i].get("role") == "function"
                                and elements[i].get("pos") == "determiner"), None)
             if determiner is not None:
-                for index in range(determiner + 1, len(elements)):
+                end = next((i for i in range(determiner + 1, len(elements))
+                            if elements[i]["role"] != "content"), len(elements))
+                for index in range(end - 1, determiner, -1):
                     item = elements[index]
-                    if item.get("role") != "content":
-                        continue
-                    options = _wikt_posset(str(item.get("surface") or "")
-                                           .strip(".,;:?!").lower())
-                    if item.get("pos") == "verb" and "noun" in options:
+                    if (item.get("pos") in ("noun", "verb")
+                            and "noun" in _clause_slot_readings(item)):
                         item["pos"] = "noun"
-                        previous = next((elements[j] for j in range(index - 1,
-                                          determiner, -1)
-                                         if elements[j].get("role") == "content"),
-                                        None)
-                        if previous is not None:
-                            previous_options = _wikt_posset(
-                                str(previous.get("surface") or "")
-                                .strip(".,;:?!").lower())
-                            if "adj" in previous_options:
-                                previous["pos"] = "adj"
+                        if (index > determiner + 1
+                                and "adj" in _clause_slot_readings(elements[index - 1])):
+                            elements[index - 1]["pos"] = "adj"
                         break
     # A wh-selection clause can end with an adverb that scopes the event
     # rather than filling the predicate's object slot ("Which rule fired
@@ -3503,6 +3576,15 @@ def parse_with_gaps(text: str, substrate: Any = None) -> dict:
     # event-selection relation. The downstream graph still needs actual
     # event-history evidence before it can answer.
     if focus == "selection":
+        # A selected nominal followed by a finite copula fills its subject
+        # slot. An ambiguous participle here must not replace the predicate
+        # of the enclosing clause.
+        for i, item in enumerate(elements[1:-1], 1):
+            if (elements[i - 1]["pos"] == "selection"
+                    and item["role"] == "content" and item["pos"] == "verb"
+                    and elements[i + 1]["pos"] == "copula"
+                    and "noun" in _clause_slot_readings(item)):
+                item["pos"] = "noun"
         selected_nominal = next((i for i, item in enumerate(elements)
                                  if item.get("role") == "content"
                                  and item.get("pos") == "noun"), None)
