@@ -1580,3 +1580,100 @@ fn pin_whole_instructions_only_after_every_demonstration_contributed_an_edit() {
         }
     }
 }
+
+const TRIGGERS: &str = r#"name: Tunnel
+on:
+  push:
+    paths:
+      - "**/*.txt"
+      - "checks/old.rs"
+      - "end"
+  pull_request:
+    paths:
+      - checks/old.rs
+jobs:
+  paths:
+    - "checks/old.rs"
+"#;
+const PATTERN_GROUP: &str =
+    "Watch patterns checks/speed_*.rs and tools/new.js after checks/old.rs on push and pull_request.";
+
+#[test]
+fn explicit_trigger_patterns_keep_order_quoting_and_the_literal_file_boundary() {
+    let expected = TRIGGERS
+        .replace(
+            "      - \"checks/old.rs\"",
+            "      - \"checks/old.rs\"\n      - \"checks/speed_*.rs\"\n      - \"tools/new.js\"",
+        )
+        .replace(
+            "      - checks/old.rs",
+            "      - checks/old.rs\n      - 'checks/speed_*.rs'\n      - 'tools/new.js'",
+        );
+    for eol in ["\n", "\r\n"] {
+        assert_eq!(
+            change("ci.yaml", &TRIGGERS.replace('\n', eol), PATTERN_GROUP),
+            expected.replace('\n', eol)
+        );
+    }
+    let partial = TRIGGERS.replace(
+        "      - checks/old.rs",
+        "      - checks/old.rs\n      - 'checks/speed_*.rs'\n      - 'tools/new.js'",
+    );
+    assert_eq!(change("ci.yaml", &partial, PATTERN_GROUP), expected);
+    refuse("Watch checks/speed_*.rs on push.", &[("ci.yaml", TRIGGERS)]);
+    refuse(PATTERN_GROUP, &[("checks/f*.yaml", TRIGGERS)]);
+    // The existing literal-only command can still name a file called patterns.
+    assert!(change("ci.yaml", TRIGGERS, "Watch patterns on push.").contains("- 'patterns'"));
+}
+
+#[test]
+fn decline_broad_or_conflicting_patterns_without_partial_workflow_edits() {
+    for invalid in [
+        "../bad",
+        "checks/**.rs",
+        "checks/*",
+        "*/tests/ok",
+        "checks/*.rs",
+        "tools/*x.js",
+        "bad+name",
+        "!something",
+        "*",
+        "**",
+        ".git/f*.rs",
+        "d*/a.rs",
+        "tools/new.js",
+        "checks/old.rs",
+        "a*/b",
+        "x'y",
+        "x?y",
+        "abc\\x",
+    ] {
+        refuse(
+            &PATTERN_GROUP.replace("checks/speed_*.rs", invalid),
+            &[("ci.yaml", TRIGGERS)],
+        );
+    }
+    for changed in [
+        TRIGGERS.replace("  push:", "  push:\n    paths-ignore: ['skip']"),
+        TRIGGERS.replace("      - checks/old.rs", "      - checks/new.rs"),
+        TRIGGERS.replace(
+            "      - checks/old.rs",
+            "      - checks/old.rs\n      - checks/old.rs",
+        ),
+        TRIGGERS.replace(
+            "      - checks/old.rs",
+            "      - tools/new.js\n      - checks/old.rs",
+        ),
+        TRIGGERS.replace(
+            "      - checks/old.rs",
+            "      - checks/old.rs\n      - 'checks/speed_*.rs'",
+        ),
+        TRIGGERS.replace("\"end\"", "'!tools/new.js'"),
+        TRIGGERS.replace("\"end\"", "*files"),
+        TRIGGERS.replace("\"end\"", "[tools/new.js]"),
+        TRIGGERS.replace("\"end\"", "&key tools/new.js"),
+        TRIGGERS.replace("\"end\"", "true"),
+    ] {
+        refuse(PATTERN_GROUP, &[("ci.yaml", &changed)]);
+    }
+}

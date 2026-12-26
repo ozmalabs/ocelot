@@ -129,6 +129,7 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
             Ok(edits)
         }
         ["watch", path, "on", events @ ..] => lists::watch(src, graph, path, &conjunction(events)?),
+        ["watch", "patterns", args @ ..] => lists::watch_patterns(src, graph, args),
         ["run", paths @ .., "alongside", peer, "in", "CI"] => {
             run_tests(src, graph, paths, peer, None)
         }

@@ -104,6 +104,57 @@ pub(super) fn watch(
     events: &[&str],
 ) -> Result<Vec<Edit>> {
     crate::check_path(path)?;
+    update_paths(src, graph, &[path], None, events)
+}
+
+/// Patterns are data in a trigger list only. Never expand them into inputs,
+/// filenames, or test commands. Accept one star inside a filename, with a
+/// fixed directory, prefix and suffix. Refuse negation and recursive scope.
+fn check_pattern(pattern: &str) -> Result<()> {
+    if pattern.contains('+') {
+        return Err("expected literal path components or one filename wildcard".into());
+    }
+    if let Some((prefix, suffix)) = pattern.split_once('*') {
+        if prefix.is_empty() || prefix.ends_with('/') || suffix.is_empty() || suffix.contains('/') {
+            return Err("bound the wildcard to part of a filename".into());
+        }
+        crate::check_path(&format!("{prefix}x{suffix}"))
+    } else {
+        crate::check_path(pattern)
+    }
+}
+
+pub(super) fn watch_patterns(
+    src: &Source<'_>,
+    graph: &mut Evidence,
+    args: &[&str],
+) -> Result<Vec<Edit>> {
+    let split = args
+        .iter()
+        .position(|w| *w == "after")
+        .ok_or("name a preceding path")?;
+    let patterns = super::conjunction(&args[..split])?;
+    let [anchor, "on", triggers @ ..] = &args[split + 1..] else {
+        return Err("expected a preceding path and trigger events".into());
+    };
+    crate::check_path(anchor)?;
+    if anchor.contains('+') || patterns.contains(anchor) || patterns.len() > 64 {
+        return Err("supply a literal anchor and at most 64 distinct patterns".into());
+    }
+    for pattern in &patterns {
+        check_pattern(pattern)?;
+    }
+    let events = super::conjunction(triggers)?;
+    update_paths(src, graph, &patterns, Some(anchor), &events)
+}
+
+fn update_paths(
+    src: &Source<'_>,
+    graph: &mut Evidence,
+    requested: &[&str],
+    after: Option<&str>,
+    events: &[&str],
+) -> Result<Vec<Edit>> {
     let doc = graph.one("workflow document", nodes(src.root(), "document"))?;
     let root = graph.one(
         "workflow body",
@@ -116,6 +167,15 @@ pub(super) fn watch(
     for event in events {
         identifier(event)?;
         let trigger = mapping_value(src, graph, triggers, event)?;
+        if after.is_some()
+            && children(trigger)
+                .into_iter()
+                .filter(|m| m.kind() == "block_mapping")
+                .flat_map(children)
+                .any(|pair| key(src, pair) == Some("paths-ignore"))
+        {
+            return Err(format!("conflicting paths-ignore filter on {event}"));
+        }
         let paths = mapping_value(src, graph, trigger, "paths")?;
         let seq = graph.one(
             "paths sequence",
@@ -128,7 +188,7 @@ pub(super) fn watch(
             .filter(|n| n.kind() == "block_sequence_item")
             .collect::<Vec<_>>();
         let first = items.first().ok_or("need a block list of workflow paths")?;
-        let mut present = 0;
+        let mut values = Vec::new();
         for item in &items {
             let row = children(*item);
             let [value] = row.as_slice() else {
@@ -139,15 +199,71 @@ pub(super) fn watch(
             if entry.starts_with('!') || raw.contains(['\\', '\n']) {
                 return Err("check ordering of negated or escaped workflow paths".into());
             }
-            present += usize::from(entry == path);
+            if after.is_some() {
+                let scalar = matches!(children(*value).as_slice(),
+                    [v] if matches!(v.kind(), "double_quote_scalar" | "single_quote_scalar") ||
+                        v.kind() == "plain_scalar" && v.named_child(0).is_some_and(|n| n.kind() == "string_scalar"));
+                if !scalar || entry.is_empty() || src.get(*item).contains('\n') {
+                    return Err("expected one scalar string per workflow path".into());
+                }
+            }
+            values.push(entry);
         }
-        match present {
-            0 => edits.push(Edit::insert(
-                first.start_byte(),
-                format!("- '{path}'\n{}", src.indent(*first)?),
-            )),
-            1 => {}
-            _ => return Err(format!("{event} already has duplicate entries")),
+        let present = values
+            .iter()
+            .filter(|entry| requested.contains(entry))
+            .count();
+        if let Some(anchor) = after {
+            let peer = graph.one(
+                &format!("path {anchor} on {event}"),
+                items
+                    .iter()
+                    .zip(&values)
+                    .filter(|(_, v)| **v == anchor)
+                    .map(|(n, _)| *n),
+            )?;
+            let start = values
+                .iter()
+                .position(|v| *v == anchor)
+                .ok_or("missing anchor")?
+                + 1;
+            if present == 0 {
+                src.line(peer)?;
+                let indent = src.indent(peer)?;
+                let quote = if src.get(children(peer)[0]).starts_with('"') {
+                    '"'
+                } else {
+                    '\''
+                };
+                let lines = requested
+                    .iter()
+                    .map(|p| format!("\n{indent}- {quote}{p}{quote}"))
+                    .collect::<String>();
+                edits.push(Edit::insert(peer.end_byte(), lines));
+            } else if present != requested.len() || !values[start..].starts_with(requested) {
+                return Err(format!(
+                    "incomplete, duplicated or misplaced trigger group on {event}"
+                ));
+            }
+            graph.observe(
+                "CodeWorkflowPatternGroup",
+                &[
+                    ("event", event),
+                    ("after", anchor),
+                    ("patterns", &requested.len().to_string()),
+                    ("state", if present == 0 { "absent" } else { "present" }),
+                ],
+            )?;
+        } else {
+            let path = requested[0];
+            match present {
+                0 => edits.push(Edit::insert(
+                    first.start_byte(),
+                    format!("- '{path}'\n{}", src.indent(*first)?),
+                )),
+                1 => {}
+                _ => return Err(format!("{event} already has duplicate entries")),
+            }
         }
     }
     Ok(edits)
