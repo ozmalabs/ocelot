@@ -114,3 +114,34 @@ def test_unbuildable_faculty_opens_meta_faculty_self_modification_plan():
     )
     assert len(plans) == 1
     assert agent.s.node(plans[0])["attrs"]["status"] == "active"
+
+
+def test_a_bound_observed_only_once_cannot_be_installed_as_a_faculty():
+    for cue in ("", " at seven"):
+        agent = WorldAdapter(seeds=("faculty_autogenesis",))
+        need = agent.s.add_node("FacultyNeed", {
+            "status": "requested", "kind": "limit", "program_name": "adjust",
+            "request": "write a function adjust that transforms a number" + cue,
+            "order_n": 1, "output_authority": 0, "integer_native": 1,
+        })
+        _edge(agent, agent.agent, "has_faculty_need", need)
+        for ordinal, (x, expected) in enumerate(((-2, -2), (5, 5), (22, 7))):
+            example = agent.s.add_node("FacultyExample", {
+                "ordinal": ordinal, "inputs_json": json.dumps({"x": x}),
+                "expected": expected, "output_authority": 0, "integer_native": 1,
+            })
+            _edge(agent, need, "has_faculty_example", example)
+
+        faculty_autogenesis.pump(agent)
+        message, = agent.inner.neighbours(need, "has_faculty_synthesis_message")
+        goal, = agent.s.in_neighbours(message, "about_message")
+        held = agent.inner.neighbours(agent.agent, "holds_faculty")
+        assert agent.inner.neighbours(need, "installed_faculty") == held
+        if cue:
+            assert len(held) == 1
+            assert agent.s.node(need)["attrs"]["status"] == "installed"
+            assert not agent.inner.neighbours(need, "has_meta_faculty_gap")
+        else:
+            assert not held
+            assert agent.s.node(goal)["attrs"]["ps_gap_reason"] == "unconfirmed_output_bound"
+            assert len(agent.inner.neighbours(need, "has_meta_faculty_gap")) == 1
