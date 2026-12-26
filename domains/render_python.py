@@ -57,6 +57,7 @@ mis-rendered.
 from __future__ import annotations
 
 import json
+import keyword
 import os
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -64,7 +65,7 @@ SEED_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
                          "seeds", "render_python_statements.json")
 
 SEED_ID = "render_python_statements"
-SEED_VERSION = "1.0.0"
+SEED_VERSION = "1.1.0"
 
 # --------------------------------------------------------------------------- #
 #  Term-JSON constructors (pure data builders — the emission dialect).
@@ -135,6 +136,16 @@ def _rendered_list(field):
     return MAPL(SLOT(field), "__p", _sh(R(VART("__p"))))
 
 
+# These are part of the Python surface vocabulary of the graph rules.
+# Builtins require no prelude. Other helpers are imported inside the
+# generated function only when a rule actually needs them.
+_PYTHON_HELPERS = {
+    "Abs": "abs", "Count": "len", "Min": "min", "Max": "max",
+    "MinOver": "min", "MaxOver": "max", "Sum": "sum",
+    "Prod": "math.prod", "Fold": "functools.reduce",
+}
+
+
 # ProgAugAssign op -> surface (the ProgEval native aug set, P1 §3 / P2 _AUGOP).
 AUG_OPS = (("add", "+="), ("sub", "-="), ("mult", "*="), ("div", "/="),
            ("floordiv", "//="), ("mod", "%="), ("pow", "**="),
@@ -182,8 +193,11 @@ def build_render_rules() -> List[Dict[str, Any]]:
     rules: List[Dict[str, Any]] = []
 
     def rule(head, template, binding_pattern):
-        rules.append({"head": head, "binding_pattern": list(binding_pattern),
-                      "template": template})
+        spec = {"head": head, "binding_pattern": list(binding_pattern),
+                "template": template}
+        if head in _PYTHON_HELPERS:
+            spec["python_helper"] = _PYTHON_HELPERS[head]
+        rules.append(spec)
 
     # ---- expression grain (the P2 IR expression closure) -------------------
     rule("Lit", CAT({"type": "LitRepr", "value": SLOT("value")}), ["value"])
@@ -191,14 +205,64 @@ def build_render_rules() -> List[Dict[str, Any]]:
     for head, op in (("Eq", " == "), ("Gt", " > "), ("Gte", " >= "),
                      ("Lt", " < "), ("Lte", " <= "), ("Mod", " % "),
                      ("Minus", " - "), ("Pow", " ** "), ("Div", " / ")):
-        rule(head, CAT(S("("), _rch("a"), S(op), _rch("b"), S(")")),
-             ["a", "b"])
+        template = CAT(S("("), _rch("a"), S(op), _rch("b"), S(")"))
+        # A program minted by synthesis is checked under ProgEval's total
+        # numeric operators. Re-emitting an imported Python program must
+        # preserve Python's original / and % semantics, including exceptions.
+        # Bind both operands once, outside the scope of the lambda's names.
+        if head == "Div":
+            template = ITE(SLOT("synthesized"),
+                           CAT(S("(lambda x, y: x / y if y else 0.0)("),
+                               _rch("a"), S(", "), _rch("b"), S(")")),
+                           template)
+        elif head == "Mod":
+            template = ITE(SLOT("synthesized"),
+                           CAT(S("(lambda x, y: x % abs(y) if y else 0)(int("),
+                               _rch("a"), S("), int("), _rch("b"), S("))")),
+                           template)
+        rule(head, template, ["a", "b"])
     for head, op in (("Plus", " + "), ("Times", " * "),
                      ("And", " and "), ("Or", " or ")):
         rule(head, CAT(S("("), JOIN(S(op), _rendered_list("items")), S(")")),
              ["items"])
     rule("Not", CAT(S("(not "), _rch("arg"), S(")")), ["arg"])
     rule("Neg", CAT(S("(-"), _rch("arg"), S(")")), ["arg"])
+    # Last(empty) returns None. ProgEval coerces absence to numeric zero
+    # for absolute value. Keep ordinary Python's abs unchanged otherwise.
+    rule("Abs", CAT(S("abs("), _rch("arg"),
+                    ITE(SLOT("synthesized"), S(" or 0"), S("")), S(")")), ["arg"])
+    rule("Count", CAT(S("len("), _rch("source"), S(")")), ["source"])
+    for head in ("Min", "Max"):
+        # A single scalar is not an iterable. Preserve the native zero for
+        # the empty set of operands and the singleton value as well.
+        rule(head, ITE(SLOT("items"),
+                       CAT(S(_PYTHON_HELPERS[head] + "(["), JOIN(S(", "), _rendered_list("items")),
+                           S("])")), S("0")), ["items"])
+    for head in ("Sum", "Prod", "MinOver", "MaxOver"):
+        over = head in ("MinOver", "MaxOver")
+        function = _PYTHON_HELPERS[head].split(".")[-1]
+        rule(head,
+             CAT(S(function + "(("), _rch("value"), S(" for "), SLOT("var_name"),
+                 S(" in "), _rch("source"), S(")"),
+                 CAT(S(", default="), ITE(SLOT("default"), _rch("default"), S("0")))
+                 if over else S(""), S(")")),
+             ["source", "var_name", "value"] + (["default"] if over else []))
+    rule("Fold",
+         CAT(S("reduce(lambda "), SLOT("acc_name"), S(", "), SLOT("var_name"),
+             S(": "), _rch("body"), S(", "), _rch("source"), S(", "),
+             _rch("init"), S(")")),
+         ["source", "var_name", "acc_name", "init", "body"])
+    rule("MapList",
+         CAT(S("["), _rch("value"), S(" for "), SLOT("var_name"),
+             S(" in "), _rch("source"), S("]")),
+         ["source", "var_name", "value"])
+    rule("FilterList",
+         CAT(S("["), SLOT("var_name"), S(" for "), SLOT("var_name"),
+             S(" in "), _rch("source"), S(" if "), _rch("predicate"), S("]")),
+         ["source", "var_name", "predicate"])
+    # Evaluate the sequence expression exactly once, including on empty input.
+    rule("Last", CAT(S("(lambda seq: seq[-1] if seq else None)("),
+                     _rch("seq"), S(")")), ["seq"])
     rule("IfThenElse",
          CAT(S("("), _rch("then"), S(" if "), _rch("cond"),
              S(" else "), _rch("other"), S(")")),
@@ -410,6 +474,8 @@ def install_python_statement_renderer(agent, *, language: str = "python",
                               "binding_pattern": tuple(spec["binding_pattern"]),
                               "priority": 0,
                               "provenance": "seed:%s" % SEED_ID})
+        if "python_helper" in spec:
+            store.set_attr(rid, "python_helper", spec["python_helper"])
         troot = native.add_term_subgraph(spec["template"])
         native.add_edge_unchecked(rid, "template", troot)
         native.add_edge_unchecked(lang, "has_rule", rid)
@@ -475,6 +541,19 @@ def renderability_refusals(ir) -> List[str]:
                 note("loopctl_kind_unknown:%s" % t.get("kind"))
             elif h == "ProgTupleUnpack" and not (t.get("targets") or []):
                 note("tuple_unpack_no_targets")
+            elif h in ("Sum", "Prod", "MinOver", "MaxOver", "MapList", "FilterList", "Fold"):
+                binders = [t.get("var_name")]
+                if h == "Fold":
+                    binders.append(t.get("acc_name"))
+                if any(not isinstance(n, str) or not n.isidentifier() or keyword.iskeyword(n)
+                       for n in binders) or len(set(binders)) != len(binders):
+                    note("invalid_expression_binder:%s" % h)
+                # Python evaluates a default argument even for a non-empty
+                # input. Keep the native lazy behavior for nontrivial defaults
+                # by declining to emit an eager expression.
+                if h in ("MinOver", "MaxOver") and t.get("default") is not None \
+                        and t["default"].get("type") != "Lit":
+                    note("nonliteral_extremum_default:%s" % h)
             for v in t.values():
                 walk(v)
         elif isinstance(t, (list, tuple)):
@@ -520,7 +599,8 @@ def render_gap_check(agent, ir, *, language: str = "python") -> List[str]:
 # --------------------------------------------------------------------------- #
 #  The render walker — graph renders every surface; Python only scaffolds.
 # --------------------------------------------------------------------------- #
-def render_ir(agent, ir, *, language: str = "python", indent: str = ""):
+def render_ir(agent, ir, *, language: str = "python", indent: str = "",
+              synthesized: bool = False):
     """One IR subtree -> its surface via the Rust Render engine over the
     graph-resident rules. `indent` seeds the graph-side indent binding
     (the statement contract: first line unindented, deeper lines carry
@@ -533,20 +613,20 @@ def render_ir(agent, ir, *, language: str = "python", indent: str = ""):
     out = native.evaluate(
         {"type": "Render", "term": {"type": "Var", "name": "src"},
          "lang": {"type": "Var", "name": "render_lang"}},
-        {"src": root, "render_lang": lang, "indent": indent})
+        {"src": root, "render_lang": lang, "indent": indent, "synthesized": synthesized})
     if isinstance(out, bytes):
         out = out.decode("utf-8", "replace")
     return out
 
 
-def _program_ir(agent, program) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
-    """(ir_json, name) from any accepted-Program spelling: an IR dict, a
+def _program_ir(agent, program) -> Tuple[Optional[Dict[str, Any]], Optional[str], bool]:
+    """(ir_json, name, synthesized) from any accepted-Program spelling: an IR dict, a
     Term-JSON string, or a Program{name, program} node id (the P4 accept
     convention — `program` is the hub-IR Term-JSON string)."""
     if isinstance(program, dict):
-        return program, None
+        return program, None, False
     if isinstance(program, str):
-        return json.loads(program), None
+        return json.loads(program), None, False
     store, _ = _store_native(agent)
     attrs = store.node(program)["attrs"]
     raw = attrs.get("program")
@@ -555,7 +635,52 @@ def _program_ir(agent, program) -> Tuple[Optional[Dict[str, Any]], Optional[str]
     name = attrs.get("name")
     if isinstance(name, bytes):
         name = name.decode("utf-8", "replace")
-    return (json.loads(raw) if raw else None), name
+    return (json.loads(raw) if raw else None), name, attrs.get("provenance") == "program_synthesis"
+
+
+def _helper_prelude(agent, language, ir, name, synthesized):
+    """Read the dependencies of the installed rules, checking name capture."""
+    store, native = _store_native(agent)
+    lang = _language_node(store, language)
+    needed = set()
+    for head in _ir_heads(ir):
+        if synthesized and head == "Mod":
+            needed.update(("abs", "int"))
+        rules = _rules_for(store, native, lang, head)
+        if rules:
+            helper = store.node(rules[0])["attrs"].get("python_helper")
+            if helper:
+                if helper != _PYTHON_HELPERS.get(head):
+                    return [], ["unknown_python_helper:%s" % head]
+                needed.add(helper)
+    if not needed:
+        return [], []
+    bound = {name}
+
+    def visit(t):
+        if isinstance(t, dict):
+            if t.get("type") in ("ProgDefFnParam", "ProgAssignVar", "ProgAugAssign", "Var"):
+                bound.add(t.get("name"))
+            if t.get("type") == "ProgTupleUnpack":
+                bound.update(t.get("targets") or [])
+            for key in ("var", "var_name", "acc_name"):
+                if isinstance(t.get(key), str):
+                    bound.add(t[key])
+            for child in t.values():
+                visit(child)
+        elif isinstance(t, (tuple, list)):
+            for child in t:
+                visit(child)
+
+    visit(ir)
+    lines = []
+    for helper in sorted(needed):
+        module, _, symbol = helper.rpartition(".")
+        if symbol in bound:
+            return [], ["shadowed_python_helper:%s" % symbol]
+        if module:
+            lines.append("    from %s import %s" % (module, symbol))
+    return lines, []
 
 
 def render_program(agent, program, *, name: Optional[str] = None,
@@ -567,7 +692,7 @@ def render_program(agent, program, *, name: Optional[str] = None,
     join params with ', ', place the docstring, prefix the base indent.
     Honest outcomes: {"ok": True, "source"} |
     {"ok": False, "render_gaps": [...]} | {"ok": False, "refusals": [...]}."""
-    ir, prog_name = _program_ir(agent, program)
+    ir, prog_name, synthesized = _program_ir(agent, program)
     if name is None:
         name = prog_name or "fn"
     if not isinstance(ir, dict) or ir.get("type") != "ProgSeq":
@@ -601,8 +726,12 @@ def render_program(agent, program, *, name: Optional[str] = None,
     lines = ["def %s(%s):" % (name, ", ".join(param_surfaces))]
     if docstring:
         lines.append('    """%s"""' % docstring)
+    imports, refusals = _helper_prelude(agent, language, ir, name, synthesized)
+    if refusals:
+        return {"ok": False, "refusals": refusals}
+    lines.extend(imports)
     body_ir = {"type": "ProgSeq", "stmts": stmts}
-    body = render_ir(agent, body_ir, language=language, indent="    ")
+    body = render_ir(agent, body_ir, language=language, indent="    ", synthesized=synthesized)
     if body is None:
         return {"ok": False, "refusals": ["body_render_none"]}
     if stmts or not docstring:

@@ -270,6 +270,71 @@ def test_fraction_literal_keeps_both_operands_under_exponentiation(sub):
     assert eval(source, {"__builtins__": {}}) == 9 / 16
 
 
+def _native_fn(sub, ir):
+    node = sub.add_node("Program", {"name": "check", "program": json.dumps(ir),
+                                    "provenance": "program_synthesis"})
+    result = render_program(sub, node)
+    assert result["ok"], result
+    return exec_def(result["source"], "check")
+
+
+@pytest.mark.parametrize("operator", ["Div", "Mod"])
+def test_synthesized_arithmetic_and_imported_python_have_distinct_contracts(sub, operator):
+    ir = {"type": "ProgSeq", "stmts": [_P("x"), _P("y"),
+          _RET({"type": operator, "a": _V("x"), "b": _V("y")})]}
+    native = _native_fn(sub, ir)
+    plain = exec_def(render_program(sub, ir)["source"], "fn")
+    for x, y in ((2, 0), (0, 0), (7, -3), (-7, 3), (7.25, 2.5)):
+        check = run_prog_eval(sub, ir, {"x": x, "y": y})
+        assert check["halted"] and check["trap"] is None
+        assert native(x, y) == pytest.approx(check["result"])
+        if y:
+            assert plain(x, y) == (x / y if operator == "Div" else x % y)
+        else:
+            with pytest.raises(ZeroDivisionError):
+                plain(x, y)
+
+
+@pytest.mark.parametrize("head", ["MinOver", "MaxOver", "Sum", "Prod", "MapList"])
+def test_mapped_reductions_on_empty_and_nonempty_inputs(sub, head):
+    expression = {"type": head, "source": _V("data"), "var_name": "x",
+                  "value": {"type": "Abs", "arg": _V("x")}}
+    if head.endswith("Over"):
+        expression["default"] = _L(81)
+    ir = {"type": "ProgSeq", "stmts": [_P("data"), _RET(expression)]}
+    native = _native_fn(sub, ir)
+    for data in ([], [0], [-3, 5, -2]):
+        check = run_prog_eval(sub, ir, {"data": data})
+        assert check["halted"] and check["trap"] is None
+        assert native(data) == check["result"]
+
+
+def test_fold_binds_items_in_order_and_last_evaluates_empty_filter(sub):
+    filtered = {"type": "FilterList", "source": _V("data"), "var_name": "item",
+                "predicate": {"type": "Lt", "a": _V("item"), "b": _L(0)}}
+    fold = {"type": "Fold", "source": filtered, "var_name": "digit",
+            "acc_name": "total", "init": _L(0), "body": {
+                "type": "Plus", "items": [
+                    {"type": "Times", "items": [_V("total"), _L(10)]}, _V("digit")]}}
+    for expr in (fold, {"type": "Abs", "arg": {"type": "Last", "seq": filtered}},
+                 {"type": "Count", "source": filtered}):
+        ir = {"type": "ProgSeq", "stmts": [_P("data"), _RET(expr)]}
+        native = _native_fn(sub, ir)
+        for data in ([], [1, 2, 3], [-3, 5, -2]):
+            check = run_prog_eval(sub, ir, {"data": data})
+            assert check["halted"] and check["trap"] is None
+            assert native(data) == check["result"]
+
+
+def test_helper_shadow_and_unspellable_binders_refuse_instead_of_capturing(sub):
+    ir = {"type": "ProgSeq", "stmts": [
+        _P("abs"), _RET({"type": "Abs", "arg": _V("abs")})]}
+    assert render_program(sub, ir)["refusals"] == ["shadowed_python_helper:abs"]
+    ir["stmts"][-1] = _RET({"type": "Sum", "source": _V("abs"),
+                             "var_name": "class", "value": _V("class")})
+    assert render_program(sub, ir)["refusals"] == ["invalid_expression_binder:Sum"]
+
+
 def test_seed_covers_every_p1_variant_and_the_expression_closure():
     heads = {r["head"] for r in load_seed()["render_rules"]}
     missing = {"Prog" + v for v in P1_VARIANT_SET} - heads
