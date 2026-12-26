@@ -70,7 +70,7 @@ impl Rows {
 
 // Check the spelling and precedence of both source revisions directly
 // from the parsed Python. Intermediate overflow is outside this contract.
-fn read_integer(
+pub(super) fn read_integer(
     s: &Source<'_>,
     expr: Node<'_>,
     names: &[&str],
@@ -96,7 +96,14 @@ fn read_integer(
                 .parse()
                 .map_err(|_| "expected a signed 64-bit decimal integer".into())
         }
-        "unary_operator" if s.is(expr, "operator", "-") => read("argument")?.checked_neg(),
+        "unary_operator" if s.is(expr, "operator", "-") => {
+            // The magnitude of i64::MIN alone is outside the range.
+            let arg = field(expr, "argument")?;
+            if arg.kind() == "integer" && s.get(arg) == "9223372036854775808" {
+                return Ok(i64::MIN);
+            }
+            read("argument")?.checked_neg()
+        }
         "binary_operator" => {
             let (a, b) = (read("left")?, read("right")?);
             match s.get(field(expr, "operator")?) {

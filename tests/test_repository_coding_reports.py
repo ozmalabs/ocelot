@@ -643,3 +643,128 @@ def test_derived_goals_keep_failures_and_match_the_executed_source_bytes():
             else:
                 assert old == new and new["retries"] == 0
     assert totals == Counter(steps=569, full=8090, requested=11, goals=7, planned=21, dependencies=12, omissions=10)
+
+
+def test_subsequent_subjects_count_only_eligible_modified_targets():
+    from evaluation.repository_coding.pilot import arrivals
+    from evaluation.repository_coding.run import digest
+
+    sealed, scored = report("arrivals"), report("arrivals_locations")
+    assert scored["driver_sha256"] == sealed["driver_sha256"] == digest(Path(arrivals.__file__).read_bytes())
+    assert scored["sealed_sha256"] == digest(arrivals.SEALED.read_bytes())
+    assert Counter(r["repo"] for r in sealed["cases"]) == {"ozma-sdk": 14, "ozma": 5}
+    assert len({r["commit"] for r in sealed["cases"]}) == 19
+    for answer, score in zip(sealed["cases"], scored["cases"], strict=True):
+        assert answer["commit"] == score["commit"]
+        assert not answer["patch"] and answer["status"] == "needs_clarification"
+        assert len(answer["leads"]) <= 10
+        assert score["implementation"]["modified"] == [
+            p for p in score["eligible"]["modified"] if not arrivals.is_test(p)]
+        for field in ["eligible", "implementation"]:
+            row = score[field]
+            assert row["overlap"] == (answer["overlap"] in row["modified"])
+            assert row["rank"] == next((i for i, p in enumerate(answer["leads"], 1)
+                                        if p in row["modified"]), None)
+    for field, counts in [("eligible", (13, 6, 10, 5)), ("implementation", (12, 6, 9, 5))]:
+        rows = [r[field] for r in scored["cases"] if r[field]["modified"]]
+        assert (len(rows), sum(r["rank"] == 1 for r in rows),
+                sum(r["rank"] is not None for r in rows), sum(r["overlap"] for r in rows)) == counts
+
+
+def test_first_arrival_proposals_keep_scope_and_failures_before_the_repair():
+    from evaluation.repository_coding.pilot import arrival_checks as a, arrival_probes, guard_repair
+    from evaluation.repository_coding.run import digest
+
+    parents, plans, checks, probes = (report("arrivals_" + n) for n in ("parents", "plans", "checks", "probes"))
+    for run in (parents, plans, checks):
+        assert run["subjects_sha256"] == digest(a.SEALED.read_bytes())
+        assert run["driver_sha256"] == digest(Path(a.__file__).read_bytes())
+        assert run["engine_sha256"] == report("arrivals")["engine_sha256"]
+    assert checks["sealed_sha256"] == probes["plans_sha256"] == digest(arrival_probes.PLANS.read_bytes())
+    assert probes["driver_sha256"] == digest(Path(arrival_probes.__file__).read_bytes())
+    repaired = report("guard_repair")
+    assert repaired["inputs"][str(guard_repair.CHECKS.relative_to(ROOT))] == digest(guard_repair.CHECKS.read_bytes())
+    for p, sha in repaired["inputs"].items():
+        assert digest((ROOT / p).read_bytes()) == sha
+    assert repaired["engine_sha256"] != checks["engine_sha256"]
+    counts = {"cache-traffic": (15, 15), "playback-lifecycle": (1, 8)}
+    for spec, baseline, prediction, run, retry in zip(
+            a.CASES, parents["cases"], plans["cases"], checks["cases"], repaired["cases"], strict=True):
+        case = a.task(spec)
+        assert case == baseline["contract"] == prediction["contract"] == run["contract"]
+        name, path = case["id"], case["path"]
+        assert (retry["id"], retry["source"], retry["parent"], retry["reference"]) == (
+            name, path, case["parent"], case["commit"])
+        parent = run["parent"]
+        assert parent == baseline["parent"]
+        first, = prediction["attempts"]
+        trial, = run["trials"]
+        assert trial["plan"] == first["plan"]
+        assert retry["first_sha256"] == first["after"] == probes[name]["sources"]["candidate"]
+        assert probes[name]["sources"]["historical"] == run["reference"]["sources"][path]
+        assert check_transition(parent, run["reference"], run["reference_comparison"]) == counts[name]
+        for row, proposal, plan, scored in (
+            (first, first, a.HERE / "arrivals" / first["plan"], trial),
+            (retry, retry["proposal"], a.HERE / retry["plan"], retry),
+        ):
+            assert row["plan_sha256"] == digest(plan.read_bytes())
+            assert row["instruction_bytes"] == len(a.coding.plan_text(json.loads(plan.read_bytes())).encode())
+            assert proposal["status"] == "proposed" and row["repeated"] == "already_satisfied"
+            assert proposal["corpus_sha256"] == case["corpus_sha256"]
+            assert proposal["changed"] == [path]
+            assert digest(row["patch"].encode()) == proposal["patch_sha256"]
+            assert scored["checks"]["sources"] == {path: row["after"]}
+            assert scored["checks"]["suite_sha256"] == parent["suite_sha256"] == run["reference"]["suite_sha256"]
+            assert check_transition(parent, scored["checks"], scored["comparison"]) == counts[name]
+    assert [row["attempts"][0]["instruction_bytes"] for row in plans["cases"]] == [1456, 3487]
+    assert [row["instruction_bytes"] for row in repaired["cases"]] == [1456, 4509]
+    before, after = probes["cache-traffic"], repaired["cases"][0]["traffic"]
+    assert after == {**before["candidate"], "changed_blank_lines": 1}
+    assert before["candidate"] == before["historical"]
+    assert after["snapshots"] == 500 and after["mismatches"] == 0
+
+
+def test_playback_discrepancies_and_repair_are_distinct_from_supervised_labels():
+    from evaluation.repository_coding.pilot import guard_repair as g
+    from evaluation.repository_coding.run import digest
+
+    first = report("arrivals_probes")["playback-lifecycle"]
+    repaired = report("guard_repair")["cases"][1]
+    plan = json.loads(g.REPAIR.read_bytes())
+    guards = plan["lessons"]["validate"]["guards"]
+    rules = {r["name"]: r for r in repaired["rules"]}
+    assert rules.keys() == guards.keys() and len(rules) == 4
+    for name, spec in guards.items():
+        rule = rules[name]
+        assert (int(rule["examples"]), int(rule["checks"])) == (len(spec["examples"]), len(spec["checks"]))
+        assert rule["surviving"] == "1" and rule["expression"] in repaired["patch"]
+    observations = repaired["ablations"]
+    assert json.loads(observations["question"]["arguments"]) == [800, 650]
+    assert guards["advanced"]["examples"][-1] == observations["reference_answer"] == [800, 650, 1]
+    assert observations["flipped_check"]["group"] == "checks"
+    assert observations["flipped_check"]["expression"] == rules["advanced"]["expression"]
+    singles = dict(g.probes.transcripts())
+    control = singles.pop("control")
+    samples = {"single": singles, "joint": dict(g.joint.transcripts())}
+    for group in ("examples", "checks"):
+        samples[group] = {f"{group}.{name}.{i}": g.expand(name, row[:-1])
+                          for name, spec in guards.items() for i, row in enumerate(spec[group])}
+    assert len({control} | {raw for group in samples.values() for raw in group.values()}) == 1590
+    expected = {"single": (1042, 421, 7, 19), "joint": (512, 66, 3, 48),
+                "examples": (26, 13, 1, 7), "checks": (9, 4, 0, 2)}
+    for group, data in repaired["variations"].items():
+        assert data["inputs_sha256"] == digest(b"".join(samples[group].values()))
+        assert data["count"] == len(samples[group])
+        hashes = data["verdicts_sha256"]
+        assert hashes["first"] != hashes["repaired"] == hashes["historical"]
+        assert not any(data["repaired"].values())
+        a, b = data["first"]["accepted_only_here"], data["first"]["accepted_only_by_reference"]
+        assert set(a).isdisjoint(b) and set(a + b) <= samples[group].keys()
+        assert (data["count"], data["accepted_by_reference"], len(a), len(b)) == expected[group]
+        if group == "single":
+            assert first["only_accept"] == {**dict.fromkeys(a, "candidate"), **dict.fromkeys(b, "historical")}
+            assert first["both_accept"] + len(b) == data["accepted_by_reference"]
+            assert first["mutations"] == data["count"] == first["both_accept"] + first["both_reject"] + len(a + b)
+            assert Counter(key.split("[")[0] for key in a + b) == {"pause": 2, "restore": 23, "resumed": 1}
+    assert set(repaired["variations"]) == samples.keys()
+    assert repaired["variations"]["joint"]["inputs_sha256"] == g.JOINT

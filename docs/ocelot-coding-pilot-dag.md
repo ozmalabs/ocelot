@@ -357,3 +357,6 @@ position together, seek position, playback position and first resumed
 frame. Generate values near their limits as well as within them. Freeze
 the exact inputs before checking the revised plans. This measures
 agreement with a known reference and includes no new blind tickets.
+
+The [512 combined inputs](../evaluation/repository_coding/pilot/joint.py) were fixed at a concatenated SHA-256 of
+`dc83f3e0fc77aa69c20db9fdcdcb061fa0ccf498c9f42a9e226a18a38ce13240`.

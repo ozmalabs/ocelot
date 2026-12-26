@@ -27,6 +27,8 @@ struct Lesson {
     #[serde(default)]
     inputs: BTreeMap<String, String>,
     #[serde(default)]
+    guards: BTreeMap<String, super::guards::Guard>,
+    #[serde(default)]
     also: Option<Pair>,
     #[serde(default)]
     exclude: Vec<String>,
@@ -367,14 +369,27 @@ impl<'a> Pattern<'a> {
         let end = self.items.last().unwrap().end_byte();
         let mut output = String::new();
         let mut pos = start;
-        let newline = format!("\n{indent}");
+        // Only indent the following line when there is code on it. A
+        // marker may be the very next token after a newline. A carried
+        // value itself must never be trimmed or reindented.
+        let literal = |out: &mut String, mut text: &str| {
+            while let Some((line, rest)) = text.split_once('\n') {
+                out.push_str(line);
+                out.push('\n');
+                if !rest.starts_with('\n') {
+                    out.push_str(indent);
+                }
+                text = rest;
+            }
+            out.push_str(text);
+        };
         for &(n, key) in self.markers.values() {
             let value = &values[key];
-            output.push_str(&self.source.text[pos..n.start_byte()].replace('\n', &newline));
+            literal(&mut output, &self.source.text[pos..n.start_byte()]);
             output.push_str(value);
             pos = n.end_byte();
         }
-        output.push_str(&self.source.text[pos..end].replace('\n', &newline));
+        literal(&mut output, &self.source.text[pos..end]);
         output
     }
 }
@@ -578,6 +593,35 @@ pub(super) fn apply(
     let old = snippet(&lesson.before, lang)?;
     let new = snippet(&lesson.after, lang)?;
     let a = Source::parse(path, &old)?;
+    let mut guard_operands = Vec::new();
+    let new = if lesson.guards.is_empty() {
+        new
+    } else {
+        if lang != Language::Python || lesson.also.is_some() {
+            return Err("use guards in a Python block with explicit slots".into());
+        }
+        for key in lesson.guards.keys() {
+            if lesson.vary.contains(key)
+                || lesson.carry.contains_key(key)
+                || lesson.inputs.contains_key(key)
+                || nodes(a.root(), "identifier").any(|n| a.get(n) == key)
+            {
+                return Err(format!(
+                    "guard marker {key} must be new and distinct from slots"
+                ));
+            }
+        }
+        let (rendered, operands) = super::guards::fill(graph, &new, &lesson.guards)?;
+        if operands
+            .iter()
+            .flatten()
+            .any(|arg| lesson.carry.contains_key(arg))
+        {
+            return Err("a guard cannot use a carried subtree".into());
+        }
+        guard_operands = operands;
+        rendered
+    };
     let b = Source::parse(path, &new)?;
     validate(&mut lesson, &a, &b)?;
     for reference in lesson.inputs.values_mut() {
@@ -707,6 +751,15 @@ pub(super) fn apply(
     let mut edits = Vec::new();
     for site in sites {
         site.check(src, &input, &output)?;
+        for args in &guard_operands {
+            let resolved: BTreeSet<_> = args
+                .iter()
+                .map(|key| site.values.get(key).unwrap_or(key))
+                .collect();
+            if resolved.len() != args.len() {
+                return Err("distinct guard inputs resolve to the same name".into());
+            }
+        }
         if !site.complete {
             let indent = src.indent(site.first)?;
             let end = site.last.end_byte();

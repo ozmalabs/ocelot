@@ -1,0 +1,117 @@
+{
+  "lessons": {
+    "validate": {
+      "language": "python",
+      "before": "def verify_subtitle(value: bytes) -> None:\n    impl",
+      "after": "def verify_subtitle(value: bytes) -> None:\n    impl\n\ndef verify_lifecycle(value: bytes) -> None:\n    timeline = re.fullmatch(\n        rb'before=(\\d+(?:,\\d+){4});pause=(\\d+,\\d+,\\d+);return=(\\d+(?:,\\d+){4});'\n        rb'restore=(\\d+(?:,\\d+){3});resumed=(\\d+(?:,\\d+){4});'\n        rb'green=(\\d+(?:,\\d+){4});blue=(\\d+(?:,\\d+){4});stop=ok;release=ok', value)\n    if not timeline:\n        raise ValueError('malformed lifecycle evidence')\n    start, interval, back, saved, resumed, green_frame, blue_frame = timeline.groups()\n    paused_at, covered, delay = map(int, interval.split(b','))\n    position, parcel, sought, landed = map(int, saved.split(b','))\n    if not (delay >= 600 and paused_at <= 3950 and abs(covered - paused_at) <= 120):\n        raise ValueError('playback advanced while covered')\n    if not (position == parcel and storable(position)\n            and close_enough(position, sought, landed)):\n        raise ValueError('incorrect restored position')\n    back_ms = int(back.split(b',')[0])\n    resumed_ms = int(resumed.split(b',')[0])\n    if not advanced(back_ms, covered):\n        raise ValueError('no visible advance on return')\n    if not fresh(resumed_ms, sought, landed):\n        raise ValueError('no visible advance on resume')\n    frames = ((start, 0, 500, min(3500, paused_at)), (back, 0, 0, min(3500, position)),\n              (resumed, 0, 0, 3900),\n              (green_frame, 1, 6200, 7700), (blue_frame, 2, 8300, 11500))\n    previous_count = 1\n    for stage_id, (frame, component, lo, hi) in enumerate(frames):\n        moment, count, *colors = map(int, frame.split(b','))\n        if stage_id == 2:\n            previous_count = 1\n        peak = colors.pop(component)\n        if not (lo <= moment <= hi and count > previous_count and 90 <= peak <= 255\n                and peak >= max(colors) + 60):\n            raise ValueError('invalid lifecycle frame timing, update count or color')\n        previous_count = count",
+      "carry": {
+        "impl": "block"
+      },
+      "guards": {
+        "storable": {
+          "examples": [
+            [3950, 1],
+            [3951, 0]
+          ],
+          "checks": [
+            [3930, 1],
+            [3970, 0]
+          ]
+        },
+        "advanced": {
+          "examples": [
+            [801, 650, 1],
+            [799, 650, 0],
+            [1049, 900, 0],
+            [800, 650, 1]
+          ],
+          "checks": [
+            [900, 650, 1],
+            [980, 850, 0]
+          ]
+        },
+        "close_enough": {
+          "examples": [
+            [1250, 1000, 1125, 1],
+            [1251, 1000, 1125, 0],
+            [1250, 1125, 1000, 1],
+            [1251, 1125, 1000, 0],
+            [1000, 1250, 1125, 1],
+            [1000, 1251, 1125, 0],
+            [1125, 1250, 1000, 1],
+            [1125, 1251, 1000, 0],
+            [1000, 1125, 1250, 1],
+            [1000, 1125, 1251, 0],
+            [1125, 1000, 1250, 1],
+            [1125, 1000, 1251, 0]
+          ],
+          "checks": [
+            [940, 900, 920, 1],
+            [1250, 1501, 1500, 0],
+            [1200, 965, 1340, 0]
+          ]
+        },
+        "fresh": {
+          "examples": [
+            [1150, 1000, 900, 1],
+            [1149, 1000, 900, 0],
+            [1150, 900, 1000, 1],
+            [1149, 900, 1000, 0],
+            [1270, 1100, 1120, 1],
+            [1269, 1100, 1120, 0],
+            [1250, 1100, 1000, 1],
+            [1249, 1100, 1000, 0]
+          ],
+          "checks": [
+            [1070, 900, 920, 1],
+            [1069, 920, 900, 0]
+          ]
+        }
+      }
+    },
+    "pending": {
+      "language": "python",
+      "before": "if subtitle:\n    pending = {b'subtitle', b'evidence'}",
+      "after": "if subtitle:\n    pending = {b'subtitle', b'evidence'}\nif enabled:\n    pending = {b'lifecycle', b'evidence'}",
+      "inputs": {
+        "enabled": "verify.lifecycle"
+      }
+    },
+    "dispatch": {
+      "language": "python",
+      "before": "if subtitle:\n    verify_subtitle(value)\nelif audio:\n    verify_audio(value)\nelse:\n    verify_video(value)",
+      "after": "if enabled:\n    inspect(value)\nelif subtitle:\n    verify_subtitle(value)\nelif audio:\n    verify_audio(value)\nelse:\n    verify_video(value)",
+      "inputs": {
+        "enabled": "verify.lifecycle",
+        "inspect": "validate.verify_lifecycle"
+      }
+    },
+    "flag": {
+      "language": "python",
+      "before": "modes.add_argument('--subtitle', action='store_true')",
+      "after": "modes.add_argument('--subtitle', action='store_true')\nmodes.add_argument('--lifecycle', action='store_true')",
+      "vary": [
+        "modes"
+      ]
+    },
+    "forward": {
+      "language": "python",
+      "before": "verify(sys.stdin.buffer.read(), args.exit_code, video=args.video, audio=args.audio, subtitle=args.subtitle)",
+      "after": "verify(sys.stdin.buffer.read(), args.exit_code, video=args.video, audio=args.audio,\n       subtitle=args.subtitle, lifecycle=args.lifecycle)"
+    },
+    "summary": {
+      "language": "python",
+      "before": "message\nreturn 0",
+      "after": "if args.lifecycle:\n    print('LifecycleInstrumentation: pause, resume and restoration passed')\nelse:\n    message\nreturn 0",
+      "carry": {
+        "message": "call"
+      }
+    }
+  },
+  "steps": [
+    "In file declaring verify_subtitle and verify_video.",
+    "Add keyword lifecycle default False to verify.",
+    "Achieve pending and dispatch.",
+    "Achieve flag and forward and summary in main."
+  ]
+}

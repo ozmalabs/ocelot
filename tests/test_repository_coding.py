@@ -701,3 +701,40 @@ def test_cli_explains_the_native_order_and_retry_without_changing_the_diff(nativ
         "  Retried step 2 at position 3 (changed carried body).",
     ]
     assert (tmp_path / "file.py").read_text() == source
+
+
+def test_cli_explains_fitted_condition_and_world_rebinds_it_after_a_refusal(world, tmp_path, capsys):
+    text = "def label():\n    ship(weight)\n"
+    (tmp_path / "file.py").write_text(text)
+    rows = {"examples": [[4, 1], [6, 0]], "checks": [[7, 0], [0, 1]]}
+    lesson = {"language": "python", "before": "ship(x)", "after": "if fits(x):\n    ship(x)",
+              "vary": ["x"], "guards": {"fits": rows}}
+    plan = {"lessons": {"limit": lesson}, "steps": ["Achieve limit in label."]}
+    omitted = world.propose_code_change(coding.plan_text(plan), {"file.py": text})
+    assert omitted["status"] == "needs_clarification"
+    assert not omitted["patch"] and not omitted["lesson_ids"]
+    assert "Should [5] be accepted?" in omitted["reason"]
+    assert len(list(world.s.nodes("GuardQuestion"))) == 1
+    refused, = world.s.nodes("CodeDemonstration")
+    with pytest.raises(ValueError, match="unverified code demonstration"):
+        coding.read_lessons(world, [int(refused.value)])
+
+    rows["examples"].append([5, 0])
+    path = tmp_path / "plan.json"
+    path.write_text(json.dumps(plan))
+    assert cli.main(["--root", str(tmp_path), "--file", "file.py", "--plan", str(path), "--explain"]) == 0
+    preview = capsys.readouterr()
+    assert preview.err.splitlines() == [
+        "  1. file.py  Apply limit in label.",
+        "     Inferred fits in the example  x <= 4  [checks passed 2]",
+    ]
+    assert "if (weight <= 4)" in preview.out
+    assert (tmp_path / "file.py").read_text() == text
+    taught = world.propose_code_change(coding.plan_text(plan), {"file.py": text})
+    assert len(taught["lesson_ids"]) == 1
+    again = world.propose_code_change("Achieve limit in label.", {"other.py": text.replace("weight", "length")},
+                                       lessons=taught["lesson_ids"])
+    assert again["status"] == "proposed" and "if (length <= 4)" in again["patch"]
+    assert again["lesson_ids"] == taught["lesson_ids"]
+    assert {int(n.value) for n in world.s.nodes("CodeDemonstration")} == {
+        int(refused.value), *taught["lesson_ids"]}

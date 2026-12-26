@@ -1,0 +1,390 @@
+{
+  "schema": "ocelot.guard_repair.v1",
+  "scope": "Development after reading both references. The instructor supplies the surrounding code, field groups and labels. The native editor chooses relations and thresholds.",
+  "engine_sha256": "bc00cd41259f048d6c04cd439c0d49f18cbe1e5b0ddca90bd7eb451c5ae3101a",
+  "editor_inputs_sha256": "d5bd98697507e726b4bb1d294d0aeb087acc9debbcee8cdfcfee49c7303a249c",
+  "inputs": {
+    "evaluation/reports/ocelot_coding_arrivals_plans_20261226.json": "b706e5ada5be667de15f1516da7739cbe5f5e7f5c12cc75b17e6613e414d73f4",
+    "evaluation/reports/ocelot_coding_arrivals_probes_20261226.json": "8ab4238d4739b4adc755eaaf08f36b280e9f4f00baebe4ecb44ca2daff51f1d1",
+    "evaluation/reports/ocelot_coding_arrivals_checks_20261226.json": "d797a7805c4121d7ae4f85b350288cf8f9b9a885f18ee2d2e28ac7ed3417a694",
+    "evaluation/repository_coding/pilot/guard_repair.py": "bb6fcfe699faeea37b8ee9fdcba930f8b8c3736e1bc9ccf2402c4254de21c2c8",
+    "evaluation/repository_coding/pilot/joint.py": "3239455da449bc7a719422309f38df1274190828e06a2103e0826230c232f856",
+    "evaluation/repository_coding/pilot/arrival_probes.py": "c45d0c06913c471c9cc2645d494ab02ed97bb304121a1a7da51ad627fd438e7d",
+    "evaluation/repository_coding/pilot/arrival_checks.py": "871fd7d6cef41e7a78f786862c30b12268e44f23d261e8a2bb0d5927a9541894",
+    "evaluation/repository_coding/pilot/development.py": "18a39f7e5325da7b0ba5c751802e7b1f40c6aa59205e691ec186d5b19b00cd77",
+    "evaluation/repository_coding/pilot/checks.py": "4a1df71f98c1454a8fef71a8bdf3ccddc90b29e498c0674598ed02ac7c33659f"
+  },
+  "cases": [
+    {
+      "id": "cache-traffic",
+      "parent": "4da2408ffb01ef791ccf3eaa1730127eae3c3a04",
+      "reference": "2cbd663de9bc7a1fe59cf932258a979a23b4da38",
+      "source": "python/ozma_sdk/ozmapack.py",
+      "first_sha256": "eb61f18a738f1368a3e409b349b0097d4253cd678e0c63437819eb2ac64d9a01",
+      "plan": "arrivals/cache-traffic.1.json",
+      "plan_sha256": "bebca0c574b33397b8f65d4a94a5d261c3549e7df2af6b40520bcd9d9b94c74a",
+      "instruction_bytes": 1456,
+      "proposal": {
+        "status": "proposed",
+        "reason": null,
+        "corpus_sha256": "92139d80a1f16af069ea1a26c6cf5501c9b6b07b82cbc9c3fc36786138a79891",
+        "changed": [
+          "python/ozma_sdk/ozmapack.py"
+        ],
+        "patch_sha256": "9ada91b6f03fe4771303caa849d6b5905f7d67c045687e1c3aabe9144ffee4a0"
+      },
+      "patch": "--- a/python/ozma_sdk/ozmapack.py\n+++ b/python/ozma_sdk/ozmapack.py\n@@ -90,6 +90,8 @@\n         self.limit = max_bytes\n         self.entries = OrderedDict()\n         self.used = 0\n+        self.provider_bytes = 0\n+        self.cached_leaf_bytes = 0\n         self.busy = False\n         self.counts = dict(hits=0, misses=0, bypasses=0, fetches=0, admissions=0, evictions=0, errors=0)\n \n@@ -128,12 +130,15 @@\n                     raise ValueError('corrupt cached leaf')\n                 self.entries.move_to_end(key)\n                 self.counts['hits'] += 1\n+                self.cached_leaf_bytes += len(raw)\n                 return raw\n             if allow_cache and not eligible:\n                 self.discard(key)\n             self.counts['misses' if eligible else 'bypasses'] += 1\n             self.counts['fetches'] += 1\n             raw = origin(key)\n+            if type(raw) is bytes:\n+                self.provider_bytes += len(raw)\n             _require(type(raw) is bytes and len(raw) <= CHUNK, 'invalid shared block')\n             if height:\n                 return raw  # The caller validates branch structure; never retain it.\n@@ -472,6 +477,13 @@\n         \"\"\"Snapshot of counters and resident leaf IDs from least to most recently used.\"\"\"\n         return self._thin_cache.info() if self._thin_cache is not None else None\n \n+    def block_cache_traffic(self):\n+        \"\"\"Return lifetime bytes received from the provider and served from cache.\"\"\"\n+        if self._thin_cache is None:\n+            return None\n+        return dict(provider_bytes=self._thin_cache.provider_bytes,\n+                    cached_leaf_bytes=self._thin_cache.cached_leaf_bytes)\n+\n     def evict_block(self, key):\n         \"\"\"Drop one cached leaf, returning whether it was resident.\"\"\"\n         return self._thin_cache is not None and self._thin_cache.discard(key)\n",
+      "after": "e1ba34d21ef8c944a7a8c756741fd00a232b744c2fe8e0607e3aef460102e207",
+      "repeated": "already_satisfied",
+      "checks": {
+        "suite_sha256": "b10f20cc91b23e70c9996c17f4eb3946a906fc04bd5f233a95f7734b86807807",
+        "tests": {
+          "conformance/suites/python/test_ozmapack_cache.py": "55460081e57acb88b3898bc1f952afa245cc5784136ad81cbf1beef09934d2db",
+          "conformance/suites/python/test_ozmapack_cache_traffic.py": "813fca47846bb02558932c20542ce1048b8b4914364e0070b17360d470e76886"
+        },
+        "sources": {
+          "python/ozma_sdk/ozmapack.py": "e1ba34d21ef8c944a7a8c756741fd00a232b744c2fe8e0607e3aef460102e207"
+        },
+        "passed": [
+          "conformance.suites.python.test_ozmapack_cache.test_cached_corruption_fails_closed",
+          "conformance.suites.python.test_ozmapack_cache.test_callback_errors_never_fall_back",
+          "conformance.suites.python.test_ozmapack_cache.test_duplicates_history_and_local_boundary",
+          "conformance.suites.python.test_ozmapack_cache.test_invalid_origin_never_admitted[mutable]",
+          "conformance.suites.python.test_ozmapack_cache.test_invalid_origin_never_admitted[oversized]",
+          "conformance.suites.python.test_ozmapack_cache.test_invalid_origin_never_admitted[short]",
+          "conformance.suites.python.test_ozmapack_cache.test_invalid_origin_never_admitted[wrong-content]",
+          "conformance.suites.python.test_ozmapack_cache.test_isolation_and_origin_replacement",
+          "conformance.suites.python.test_ozmapack_cache.test_live_revocation_and_missing_origin",
+          "conformance.suites.python.test_ozmapack_cache.test_local_data_stays_local",
+          "conformance.suites.python.test_ozmapack_cache.test_lru_quota_clear_and_bypass",
+          "conformance.suites.python.test_ozmapack_cache.test_multiple_victims_and_failed_admission",
+          "conformance.suites.python.test_ozmapack_cache.test_page_and_stream_boundaries",
+          "conformance.suites.python.test_ozmapack_cache.test_verify_and_standalone_require_origin",
+          "conformance.suites.python.test_ozmapack_cache.test_zero_disabled_and_invalid_policy",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_bypass[0-True]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_bypass[3-True]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_bypass[4-False]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_corrupt_cached_value_not_counted",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_denials_exceptions_and_failed_range",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_external_branch_counts_provider_bytes_only",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_partial_ranges_snapshot_and_lifetime",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_policy_exceptions_on_warm_leaf[admit]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_policy_exceptions_on_warm_leaf[authorize]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_rejected_response_counts_only_exact_bytes[mutable]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_rejected_response_counts_only_exact_bytes[none]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_rejected_response_counts_only_exact_bytes[oversize]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_rejected_response_counts_only_exact_bytes[short]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_rejected_response_counts_only_exact_bytes[wrong-content]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_verify_and_hydrate_bypass_warm_cache"
+        ],
+        "failed": []
+      },
+      "comparison": {
+        "status": "improved",
+        "fixed": [
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_bypass[0-True]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_bypass[3-True]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_bypass[4-False]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_corrupt_cached_value_not_counted",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_denials_exceptions_and_failed_range",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_external_branch_counts_provider_bytes_only",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_partial_ranges_snapshot_and_lifetime",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_policy_exceptions_on_warm_leaf[admit]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_policy_exceptions_on_warm_leaf[authorize]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_rejected_response_counts_only_exact_bytes[mutable]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_rejected_response_counts_only_exact_bytes[none]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_rejected_response_counts_only_exact_bytes[oversize]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_rejected_response_counts_only_exact_bytes[short]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_rejected_response_counts_only_exact_bytes[wrong-content]",
+          "conformance.suites.python.test_ozmapack_cache_traffic.test_verify_and_hydrate_bypass_warm_cache"
+        ],
+        "preserved": 15,
+        "regressed": [],
+        "still_failing": []
+      },
+      "traffic": {
+        "changed_blank_lines": 1,
+        "snapshots": 500,
+        "trace_sha256": "5d242dc752052c56ced7f404f455dfca3d46996fb9bf5e5f527e32d7eeebf9c2",
+        "mismatches": 0
+      }
+    },
+    {
+      "id": "playback-lifecycle",
+      "parent": "7848477838b9b256d4094540e8c8fd4f10dcd710",
+      "reference": "ffdf465e2485833d2c7a25fb76a58f95d1ac72bf",
+      "source": "scripts/check_library_instrumentation.py",
+      "first_sha256": "6151e68b007661e7bd92163da660c77817fbc6af5b12c26c4d4b067a3045ca12",
+      "plan": "repair/playback-lifecycle.json",
+      "plan_sha256": "0ebdc493a1724c6689e68f75b080fb82cb737519849342f9dc951dae754414f6",
+      "instruction_bytes": 4509,
+      "ablations": {
+        "question": {
+          "reason": "scripts/check_library_instrumentation.py: ambiguous guard advanced. Should [800, 650] be accepted?",
+          "arguments": "[800, 650]",
+          "name": "advanced"
+        },
+        "reference_answer": [
+          800,
+          650,
+          1
+        ],
+        "flipped_check": {
+          "reason": "scripts/check_library_instrumentation.py: checks refute advanced at row 1",
+          "expression": "back_ms - covered >= 150",
+          "group": "checks",
+          "index": "0",
+          "name": "advanced"
+        }
+      },
+      "proposal": {
+        "status": "proposed",
+        "reason": null,
+        "corpus_sha256": "4815cbc7a604f1f47bff3f9e7ed68c859b657ce655dceb68d58a08e4a87b782b",
+        "changed": [
+          "scripts/check_library_instrumentation.py"
+        ],
+        "patch_sha256": "8da8595372483694285789c222fd9e44a60817b6ef464b653c346eea87320ded"
+      },
+      "patch": "--- a/scripts/check_library_instrumentation.py\n+++ b/scripts/check_library_instrumentation.py\n@@ -63,8 +63,44 @@\n     if min(pixels, pixels2) < 40 or width < 15 or width2 * 2 <= width * 3:\n         raise ValueError('missing or unchanged subtitle glyphs')\n \n+def verify_lifecycle(value: bytes) -> None:\n+    timeline = re.fullmatch(\n+        rb'before=(\\d+(?:,\\d+){4});pause=(\\d+,\\d+,\\d+);return=(\\d+(?:,\\d+){4});'\n+        rb'restore=(\\d+(?:,\\d+){3});resumed=(\\d+(?:,\\d+){4});'\n+        rb'green=(\\d+(?:,\\d+){4});blue=(\\d+(?:,\\d+){4});stop=ok;release=ok', value)\n+    if not timeline:\n+        raise ValueError('malformed lifecycle evidence')\n+    start, interval, back, saved, resumed, green_frame, blue_frame = timeline.groups()\n+    paused_at, covered, delay = map(int, interval.split(b','))\n+    position, parcel, sought, landed = map(int, saved.split(b','))\n+    if not (delay >= 600 and paused_at <= 3950 and abs(covered - paused_at) <= 120):\n+        raise ValueError('playback advanced while covered')\n+    if not (position == parcel and (position <= 3950)\n+            and (-250 <= position - sought <= 250 and -250 <= position - landed <= 250 and -250 <= sought - landed <= 250)):\n+        raise ValueError('incorrect restored position')\n+    back_ms = int(back.split(b',')[0])\n+    resumed_ms = int(resumed.split(b',')[0])\n+    if not (back_ms - covered >= 150):\n+        raise ValueError('no visible advance on return')\n+    if not (resumed_ms - sought >= 150 and resumed_ms - landed >= 150):\n+        raise ValueError('no visible advance on resume')\n+    frames = ((start, 0, 500, min(3500, paused_at)), (back, 0, 0, min(3500, position)),\n+              (resumed, 0, 0, 3900),\n+              (green_frame, 1, 6200, 7700), (blue_frame, 2, 8300, 11500))\n+    previous_count = 1\n+    for stage_id, (frame, component, lo, hi) in enumerate(frames):\n+        moment, count, *colors = map(int, frame.split(b','))\n+        if stage_id == 2:\n+            previous_count = 1\n+        peak = colors.pop(component)\n+        if not (lo <= moment <= hi and count > previous_count and 90 <= peak <= 255\n+                and peak >= max(colors) + 60):\n+            raise ValueError('invalid lifecycle frame timing, update count or color')\n+        previous_count = count\n+\n def verify(output: bytes, exit_code: int, *, video: bool = False, audio: bool = False,\n-           subtitle: bool = False) -> None:\n+           subtitle: bool = False,\n+           lifecycle=False) -> None:\n     \"\"\"Require a completed producer and exactly the harness's final bundle and code.\"\"\"\n     if exit_code != 0:\n         raise ValueError(f\"instrumentation command exited with status {exit_code}\")\n@@ -74,6 +110,8 @@\n         pending = {b'audio', b'evidence'}\n     if subtitle:\n         pending = {b'subtitle', b'evidence'}\n+    if lifecycle:\n+        pending = {b'lifecycle', b'evidence'}\n     finished = False\n     for number, line in enumerate(output.replace(b\"\\r\\n\", b\"\\n\").split(b\"\\n\"), 1):\n         if not line:\n@@ -94,7 +132,9 @@\n         if key not in pending:\n             raise ValueError(f\"duplicate or unknown result at line {number}\")\n         if key == b'evidence':\n-            if subtitle:\n+            if lifecycle:\n+                verify_lifecycle(value)\n+            elif subtitle:\n                 verify_subtitle(value)\n             elif audio:\n                 verify_audio(value)\n@@ -117,13 +157,18 @@\n     mode.add_argument('--video', action='store_true')\n     mode.add_argument('--audio', action='store_true')\n     mode.add_argument('--subtitle', action='store_true')\n+    mode.add_argument('--lifecycle', action='store_true')\n     args = parser.parse_args()\n     try:\n-        verify(sys.stdin.buffer.read(), args.exit_code, video=args.video, audio=args.audio, subtitle=args.subtitle)\n+        verify(sys.stdin.buffer.read(), args.exit_code, video=args.video, audio=args.audio,\n+               subtitle=args.subtitle, lifecycle=args.lifecycle)\n     except ValueError as error:\n         print(f\"LibraryInstrumentation: {error}\", file=sys.stderr)\n         return 1\n-    print('SubtitleInstrumentation: visible cues and deselection passed' if args.subtitle else\n+    if args.lifecycle:\n+        print('LifecycleInstrumentation: pause, resume and restoration passed')\n+    else:\n+        print('SubtitleInstrumentation: visible cues and deselection passed' if args.subtitle else\n           'AudioInstrumentation: track selection and seek passed' if args.audio else\n           'VideoInstrumentation: decoded frames and controls passed' if args.video else\n           'LibraryInstrumentation: 360dp and 840dp passed; finish code -1')\n",
+      "after": "87dfcfdd8bdbb6fa5f8ae4e10ae4ff1047ae573de33391d34b52706657bd2345",
+      "repeated": "already_satisfied",
+      "checks": {
+        "suite_sha256": "3339eea932d9c6c975c65dfddb7db91862365d0bfefdab8f201eadeab150f9b9",
+        "tests": {
+          "tests/unit/test_library_instrumentation.py": "f32a4723db004d55d919ee8507ce21126efe064db6739c2287394b9ebcb0fd9f"
+        },
+        "sources": {
+          "scripts/check_library_instrumentation.py": "87dfcfdd8bdbb6fa5f8ae4e10ae4ff1047ae573de33391d34b52706657bd2345"
+        },
+        "passed": [
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_audio_selection_and_seek",
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_crash_timeout_and_failure_are_fatal",
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_exact_values_and_finish_code",
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_incomplete_or_mixed_runs",
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_lifecycle_recreation",
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_producer_status_required_even_with_complete_output",
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_subtitle_rendering_and_disable",
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_success_in_either_bundle_order",
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_video_evidence"
+        ],
+        "failed": []
+      },
+      "comparison": {
+        "status": "improved",
+        "fixed": [
+          "tests.unit.test_library_instrumentation.LibraryInstrumentationTest.test_lifecycle_recreation"
+        ],
+        "preserved": 8,
+        "regressed": [],
+        "still_failing": []
+      },
+      "rules": [
+        {
+          "arguments": "back_ms,covered",
+          "examples": "4",
+          "name": "advanced",
+          "relations": "7",
+          "surviving": "1",
+          "checks": "2",
+          "expression": "back_ms - covered >= 150"
+        },
+        {
+          "arguments": "position,sought,landed",
+          "examples": "12",
+          "name": "close_enough",
+          "relations": "22",
+          "surviving": "1",
+          "checks": "3",
+          "expression": "-250 <= position - sought <= 250 and -250 <= position - landed <= 250 and -250 <= sought - landed <= 250"
+        },
+        {
+          "arguments": "resumed_ms,sought,landed",
+          "examples": "8",
+          "name": "fresh",
+          "relations": "22",
+          "surviving": "1",
+          "checks": "2",
+          "expression": "resumed_ms - sought >= 150 and resumed_ms - landed >= 150"
+        },
+        {
+          "arguments": "position",
+          "examples": "2",
+          "name": "storable",
+          "relations": "2",
+          "surviving": "1",
+          "checks": "2",
+          "expression": "position <= 3950"
+        }
+      ],
+      "variations": {
+        "single": {
+          "count": 1042,
+          "accepted_by_reference": 421,
+          "inputs_sha256": "87e31b4c412e058773813844702cdae4f4ced2fb220d61d2f25aeeb3229b0be8",
+          "verdicts_sha256": {
+            "first": "cf8aa31e497a405cfcf12aa911a8821a4211b7ee839163da825479caad8b2656",
+            "historical": "cbc7a4c123f7a25a4f76982434993180b86ddc550c97999d22e3c67ee7c8605c",
+            "repaired": "cbc7a4c123f7a25a4f76982434993180b86ddc550c97999d22e3c67ee7c8605c"
+          },
+          "first": {
+            "accepted_only_here": [
+              "restore[2]=1000",
+              "restore[2]=1019",
+              "restore[2]=1020",
+              "restore[2]=1021",
+              "restore[2]=1049",
+              "restore[2]=1050",
+              "restore[2]=1051"
+            ],
+            "accepted_only_by_reference": [
+              "pause[0]=769",
+              "pause[0]=770",
+              "restore[2]=700",
+              "restore[2]=749",
+              "restore[2]=750",
+              "restore[2]=751",
+              "restore[2]=779",
+              "restore[2]=780",
+              "restore[2]=781",
+              "restore[2]=800",
+              "restore[3]=720",
+              "restore[3]=750",
+              "restore[3]=769",
+              "restore[3]=770",
+              "restore[3]=771",
+              "restore[3]=799",
+              "restore[3]=800",
+              "restore[3]=801",
+              "resumed[0]=1070"
+            ]
+          },
+          "repaired": {
+            "accepted_only_here": [],
+            "accepted_only_by_reference": []
+          }
+        },
+        "joint": {
+          "count": 512,
+          "accepted_by_reference": 66,
+          "inputs_sha256": "dc83f3e0fc77aa69c20db9fdcdcb061fa0ccf498c9f42a9e226a18a38ce13240",
+          "verdicts_sha256": {
+            "first": "071e815ef998ab87ed4bc230c3228adb8ab828ec4782e8598f31feacbd607539",
+            "historical": "bcfda3021932f014ab7d12cb6e648c69768a489727cd482343ea121b6a972764",
+            "repaired": "bcfda3021932f014ab7d12cb6e648c69768a489727cd482343ea121b6a972764"
+          },
+          "first": {
+            "accepted_only_here": [
+              "282",
+              "456",
+              "509"
+            ],
+            "accepted_only_by_reference": [
+              "16",
+              "24",
+              "25",
+              "28",
+              "36",
+              "56",
+              "62",
+              "81",
+              "83",
+              "90",
+              "116",
+              "121",
+              "127",
+              "135",
+              "144",
+              "147",
+              "166",
+              "182",
+              "198",
+              "203",
+              "209",
+              "224",
+              "228",
+              "238",
+              "257",
+              "266",
+              "274",
+              "280",
+              "303",
+              "310",
+              "321",
+              "335",
+              "351",
+              "352",
+              "386",
+              "413",
+              "414",
+              "420",
+              "431",
+              "444",
+              "446",
+              "448",
+              "455",
+              "476",
+              "479",
+              "485",
+              "492",
+              "498"
+            ]
+          },
+          "repaired": {
+            "accepted_only_here": [],
+            "accepted_only_by_reference": []
+          }
+        },
+        "examples": {
+          "count": 26,
+          "accepted_by_reference": 13,
+          "inputs_sha256": "ca4fb7ecf438b6b4f8fb4ca3a81bfc573f9281afae00ec62397200fb56198b29",
+          "verdicts_sha256": {
+            "first": "b30076d26637a9ec9b29e8c2c417b3aeb7a63f5a27ab016f213c849e0216aec9",
+            "historical": "ccd61905df5112937abf578511e936e0cb7336de83534135830540c4c99272b1",
+            "repaired": "ccd61905df5112937abf578511e936e0cb7336de83534135830540c4c99272b1"
+          },
+          "first": {
+            "accepted_only_here": [
+              "examples.fresh.7"
+            ],
+            "accepted_only_by_reference": [
+              "examples.storable.0",
+              "examples.close_enough.0",
+              "examples.close_enough.2",
+              "examples.close_enough.4",
+              "examples.close_enough.6",
+              "examples.close_enough.8",
+              "examples.close_enough.10"
+            ]
+          },
+          "repaired": {
+            "accepted_only_here": [],
+            "accepted_only_by_reference": []
+          }
+        },
+        "checks": {
+          "count": 9,
+          "accepted_by_reference": 4,
+          "inputs_sha256": "46413a692aea90c011f9216be2b3685456adb22f81ffd61dae38484f1debf1c9",
+          "verdicts_sha256": {
+            "first": "528ff1c46ab37b477ab22af7af9a7b645d6836c1e5718b89a80575c88db5a3b9",
+            "historical": "b129ea3efcae1cf7f3a1c8ef4679a2b47ead5e313ed7b99a61dee1db5efd9c80",
+            "repaired": "b129ea3efcae1cf7f3a1c8ef4679a2b47ead5e313ed7b99a61dee1db5efd9c80"
+          },
+          "first": {
+            "accepted_only_here": [],
+            "accepted_only_by_reference": [
+              "checks.storable.0",
+              "checks.fresh.0"
+            ]
+          },
+          "repaired": {
+            "accepted_only_here": [],
+            "accepted_only_by_reference": []
+          }
+        }
+      }
+    }
+  ]
+}
