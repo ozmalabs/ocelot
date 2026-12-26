@@ -79,6 +79,27 @@ def test_greeting_intent_expects_greeting_back():
     assert _names(wa, wa.intent_of(mid), "expects_response") == ["greeting"]
 
 
+def test_acknowledgment_does_not_acquire_a_reply_obligation_on_restart(tmp_path):
+    from contextlib import closing
+    from substrate.boot_core import load_seeds_into
+
+    path = tmp_path / "session"
+    with closing(WorldAdapter(seeds=())) as wa:
+        load_seeds_into(wa.s, wa.agent, ["intent"])
+        ack = wa.s.add_node("Concept", {"name": "acknowledgment"})
+        for _ in range(4):
+            first = wa.s.add_node("Concept", {})
+            wa.inner.add_edge_unchecked(first, "expects_response", ack)
+        intents = [wa.s.add_node("Intent", {}) for _ in range(32)]
+        for intent in intents:
+            wa.inner.add_edge_unchecked(intent, "speech_act", ack)
+        wa.save(path)
+    with closing(WorldAdapter.load(path)) as restored:
+        restored.inner.run_rules()
+        for intent in intents:
+            assert not restored.inner.neighbours(intent, "expects_response")
+
+
 # --- unknown speaker ----------------------------------------------------
 
 def test_unknown_speaker_when_no_claim_on_record():
