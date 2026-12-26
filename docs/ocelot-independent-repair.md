@@ -221,3 +221,62 @@ used different local names for the same dictionary comprehension and
 15098 had no proposal. The editor lacks a grounded operation for changing
 the cardinality of the repeated pattern in that last request. All three
 remain uncredited. A single case can include several labelled failures.
+
+## Follow-up result
+
+The [disjoint selection and seals](../evaluation/reports/ocelot_repair_followup_20261227)
+are fixed. All three editors ranked the relevant file in their first ten
+on all ten tickets and ranked it first five times. **All thirty unaided
+answers requested clarification.** Better file location did not produce
+a patch.
+
+The [assisted run](../evaluation/reports/ocelot_repair_followup_20261227/assisted.json)
+spent 885 candidate trials including confirmations. Its ten calls took
+635.136 seconds summed across workers, excluding checkout and setup.
+Four proposals passed their public check twice. Four searches withheld
+a proposal, three of them after 255 trials without enough budget for
+a further trial and confirmation. Two public checks were unavailable.
+
+| Issue | What happened after the public pass | Review |
+| --- | --- | --- |
+| 14017 | Replaced `not isinstance(...)` with `isinstance(...) is None`. Passed all 149 listed checks. | [An unrelated operand was accepted](../evaluation/reports/ocelot_repair_followup_20261227/counterexample.json). Both parent and reference reject it. |
+| 11133 | Bypassed the content conversion. | 14 regressions. The 3.10 reference also failed its new test. |
+| 13109 | Tested whether a Boolean method returned `None`, bypassing validation. | Two regressions. |
+| 16485 | Replaced a calculated precision with an unrelated setting. | Seven regressions. |
+
+The [original grading](../evaluation/reports/ocelot_repair_followup_20261227/grade.json)
+established valid controls on eight of ten. On nine measurable parents
+it reproduced 14 labelled failures and 724 passes in 744 test methods.
+The reference fixed 13. The first public label on 15987 resolved to
+two methods, which blocked public execution. Grading accounted for both
+methods. The older checkout for 7530 could not import its dependencies
+on 3.10. All ten tickets stay in the denominator.
+
+**Decision.** The follow-up scored zero accepted first proposals in each
+condition. Neither the independence target nor the preservation target
+was met. There are no measured developer times. The [paired timing
+protocol](../evaluation/repository_coding/repair/README.md#measuring-developer-time)
+is ready for a prospective study, with fresh tasks and volunteers.
+
+### Response to the misses
+
+Everything inspected so far is now development data. Retain both original
+measurements. Avoid further sampling from this subset. The next engineering
+work addresses three observable weaknesses.
+
+1. Recheck environment failures separately. Preserve the original public
+   inventory and receipts. Use the independent counterexamples whenever
+   the same inputs are replayed.
+2. Require evidence for an edit that can bypass validation or discard a
+   computed value. [Research on filtering during patch search](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESEM.2026.77)
+   highlights both cost and lost correct fixes. Keep counts of proposals,
+   trial costs and abstentions. Rerun the working cases. Exercise false
+   positives and useful edits on unrelated source with renamed bindings.
+3. Bind a directional request to actual code, including natural names of
+   fields, continuations of a conditional expression and missing arguments.
+   Let developers supply a new distinguishing input on the same saved
+   request. [Research on evolving behavioral constraints](https://arxiv.org/abs/2604.04580)
+   and [regression recovery](https://arxiv.org/abs/2612.41320) motivates
+   rechecking each replacement against the original failure and preserved
+   behavior. Keep all changes as reviewable proposals. A correct abstention
+   still counts as zero repairs.
