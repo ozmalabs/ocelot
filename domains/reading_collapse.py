@@ -1830,7 +1830,11 @@ def _clean_head(surface: str, language: str = "en") -> str:
         p = cq._pos(t, language)
         if "noun" in p or not p:
             seen_noun = True
-        if seen_noun and cq._function_of(t, language) == "preposition":
+        # The event reader already holds this closed class in the graph.
+        # Retain the same phrase boundary when the POS slab is absent.
+        function = cq._function_of(t, language)
+        if i and seen_noun and (function == "preposition" or (
+                language == "en" and not function and t.lower() in _PP_PREPS)):
             core = core[:i]
             break
     if not core:
