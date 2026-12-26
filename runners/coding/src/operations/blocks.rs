@@ -78,7 +78,7 @@ fn language(name: &str) -> Result<(&'static str, Language, &'static str)> {
     }
 }
 
-fn statements<'s>(source: &'s Source<'_>) -> Result<Vec<Node<'s>>> {
+fn statements<'s>(source: &'s Source<'_>, read_only: bool) -> Result<Vec<Node<'s>>> {
     let root = if source.language == Language::Rust {
         let nodes = children(source.root());
         let [function] = nodes.as_slice() else {
@@ -100,7 +100,15 @@ fn statements<'s>(source: &'s Source<'_>) -> Result<Vec<Node<'s>>> {
             "raw_string_literal",
         ]
         .iter()
-        .any(|k| nodes(root, k).any(|n| source.get(n).contains('\n')))
+        .any(|k| {
+            nodes(root, k).any(|n| {
+                let value = source.get(n);
+                value.contains('\n')
+                    && !(read_only
+                        && source.language == Language::Python
+                        && (value.starts_with("'''") || value.starts_with("\"\"\"")))
+            })
+        })
     {
         return Err("use 1–16 statements without comments or multiline string literals".into());
     }
@@ -132,7 +140,7 @@ fn infer(
     example: &Source<'_>,
     aliases: &mut Bindings,
 ) -> Result<()> {
-    let other = statements(example)?;
+    let other = statements(example, false)?;
     let error =
         "the second example must demonstrate the same change with consistent renamed operands";
     if items.len() != other.len() {
@@ -160,9 +168,13 @@ fn infer(
     Ok(())
 }
 
-fn validate(lesson: &mut Lesson, a: &Source<'_>, b: &Source<'_>) -> Result<()> {
-    let input = statements(a)?;
-    let output = statements(b)?;
+fn validate<'s>(
+    lesson: &mut Lesson,
+    a: &'s Source<'_>,
+    b: &'s Source<'_>,
+) -> Result<[Vec<Node<'s>>; 2]> {
+    let input = statements(a, lesson.also.is_none())?;
+    let output = statements(b, false)?;
     let (path, lang, _) = language(&lesson.language)?;
     if let Some(other) = &lesson.also {
         if !lesson.vary.is_empty() || !lesson.carry.is_empty() {
@@ -235,7 +247,7 @@ fn validate(lesson: &mut Lesson, a: &Source<'_>, b: &Source<'_>) -> Result<()> {
             }
         }
     }
-    Ok(())
+    Ok([input, output])
 }
 
 struct Pattern<'a> {
@@ -248,8 +260,7 @@ struct Pattern<'a> {
 }
 
 impl<'a> Pattern<'a> {
-    fn new(source: &'a Source<'a>, lesson: &'a Lesson) -> Result<Self> {
-        let items = statements(source)?;
+    fn new(source: &'a Source<'a>, lesson: &'a Lesson, items: Vec<Node<'a>>) -> Result<Self> {
         let mut markers = BTreeMap::new();
         for n in items
             .iter()
@@ -349,6 +360,12 @@ impl<'a> Pattern<'a> {
                 }
             }
             if a.kind_id() != b.kind_id() || a.child_count() != b.child_count() {
+                return None;
+            }
+            // The Python grammar may expose escapes as children and omit
+            // the surrounding text from its leaves. Whitespace and content
+            // inside a literal are data, including on continuation lines.
+            if a.kind() == "string_content" && self.source.get(a) != src.get(b) {
                 return None;
             }
             if a.child_count() == 0 {
@@ -623,12 +640,12 @@ pub(super) fn apply(
         rendered
     };
     let b = Source::parse(path, &new)?;
-    validate(&mut lesson, &a, &b)?;
+    let [before, after] = validate(&mut lesson, &a, &b)?;
     for reference in lesson.inputs.values_mut() {
         *reference = graph.identifier_from(reference)?;
     }
-    let input = Pattern::new(&a, &lesson)?;
-    let output = Pattern::new(&b, &lesson)?;
+    let input = Pattern::new(&a, &lesson, before)?;
+    let output = Pattern::new(&b, &lesson, after)?;
     if lang == Language::Python {
         for &(n, key) in input.markers.values().filter(|(n, _)| n.kind() == "block") {
             let (other, _) = output

@@ -1175,3 +1175,33 @@ fn guard_comparisons_use_exact_integer_arithmetic_and_reject_intermediate_overfl
         "resolve to the same name",
     );
 }
+
+#[test]
+fn a_plain_multiline_python_literal_can_only_be_an_exact_input_anchor() {
+    let before = "send('''first\\n\n        second''')";
+    let after = "send('replacement')";
+    let rule = |a: &str, b: &str| in_flush(json!({"language":"python","before":a,"after":b}));
+    let source = format!("def flush():\n    {before}\n");
+    change(
+        "io.py",
+        &source,
+        &rule(before, after),
+        &source.replace(before, after),
+    );
+    for drift in [
+        "earlier\\n\n        second",
+        "first\\n\n        other",
+        "first\\n\n     second",
+    ] {
+        reject(
+            "io.py",
+            &format!("def flush():\n    send('''{drift}''')\n"),
+            &rule(before, after),
+            "no matching",
+        );
+    }
+    let one = format!("def flush():\n    {after}\n");
+    reject("io.py", &one, &rule(after, before), "multiline");
+    let dynamic = "send(f'''{x}\n        second''')";
+    reject("io.py", &one, &rule(dynamic, after), "multiline");
+}
