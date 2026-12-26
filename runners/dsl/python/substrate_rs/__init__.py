@@ -906,6 +906,10 @@ class Substrate:
         result = self._inner.edge_attrs(src, edge_type, tgt)
         return None if result is None else dict(result)
 
+    def edge_pairs(self, edge_type: str) -> list[tuple[NodeID, NodeID]]:
+        """Return a snapshot of the source and target IDs of one relation."""
+        return self._inner.edge_pairs(edge_type)
+
     def incident_edges(self, nid: NodeID) -> list[dict[str, Any]]:
         """Return exact incoming/outgoing edge facts in O(degree(nid))."""
         return self._inner.incident_edges(nid)

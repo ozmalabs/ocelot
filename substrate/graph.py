@@ -129,30 +129,9 @@ class TypedGraph:
         # they construct — same underlying store, multiple Python
         # views.
         self._inner = inner if inner is not None else _RustSubstrate()
-        # Python-side index of edges written via THIS TypedGraph
-        # (i.e. via `_insert_edge` / `_delete_edge`). The graph-
-        # rewrite engine uses `_edges.values()` for the no-endpoint-
-        # bound match path; the Rust store doesn't expose an "all
-        # edges with their types" iterator, so we mirror writes here.
-        # Edges written directly to the Rust store by audio / speech
-        # / video facilities (e.g. AcousticSign.denotes) are NOT in
-        # this index, but they ARE visible via `neighbours(...)` /
-        # `out_edges(..., edge_type)` queries when one endpoint is
-        # known — which covers every other Rule match path.
+        # Preserve mutable attribute dictionaries for legacy callers. All
+        # membership and enumeration comes from the shared native graph.
         self._index_edges: dict[EdgeKey, Edge] = {}
-        self._index_by_type: dict[str, set[EdgeKey]] = {}
-        # Per-endpoint edge-type indices: source/target NodeID value ->
-        # {edge_type: count}. Maintained alongside `_index_by_type` on every
-        # `_insert_edge` / `_delete_edge` / `_delete_node`. Lets the
-        # `edge_type=None` slow path of out_edges/in_edges enumerate the
-        # edge types incident to ONE node in O(distinct_types_on_node)
-        # instead of scanning every edge of every type (the previous
-        # `any(k.src == nid for k in keys)` per type was O(all_edges) per
-        # node — quadratic when every node is walked, e.g. ARC's dense grid).
-        # Counts (not a bare set) so a type drops only when its LAST edge on
-        # that node is removed — behaviour-identical to the membership scan.
-        self._out_types_by_node: dict[int, dict[str, int]] = {}
-        self._in_types_by_node: dict[int, dict[str, int]] = {}
         # Per-node shadow (keyed by id value) for attr values substrate_rs can't
         # serialise — Python functions/closures the agent stores in node.attrs.
         self._py_attrs: dict[int, dict] = {}
@@ -196,21 +175,10 @@ class TypedGraph:
                     attrs=_WriteThroughAttrs(self._inner, nid, merged, py))
 
     def edge(self, key: EdgeKey) -> Edge:
-        """The inner substrate doesn't expose per-edge attrs as a
-        first-class object yet — we build the Edge wrapper from the
-        EdgeKey alone. Edge attrs are not used by the agent today;
-        if they become load-bearing later, this returns an empty
-        dict that callers can extend."""
-        if not self._inner.has_edge(key.src, key.edge_type, key.tgt):
+        """Return an edge from the shared store, including its attributes."""
+        if not self.has_edge(key.src, key.edge_type, key.tgt):
             raise KeyError(key)
-        # Edge attrs live ONLY in the Python `_index_edges` (substrate_rs stores
-        # but doesn't expose per-edge attrs). Return the LIVE attrs dict so the
-        # agent's `edge(k).attrs[x] = v` (e.g. production-index renumbering)
-        # persists — and is then visible to out_edges' `_edge_attrs`.
-        indexed = self._index_edges.get(key)
-        if indexed is not None:
-            return Edge(key=key, attrs=indexed.attrs)
-        return Edge(key=key, attrs={})
+        return Edge(key=key, attrs=self._edge_attrs(key))
 
     def has_node(self, nid: NodeID) -> bool:
         return self._inner.has_node(nid)
@@ -234,126 +202,45 @@ class TypedGraph:
 
     def out_edges(self, nid: NodeID,
                   edge_type: str | None = None) -> Iterator[Edge]:
-        # The Rust substrate's `neighbours` returns NodeIDs. To
-        # reconstruct Edge objects with EdgeKey.edge_type, we either
-        # need the edge type (passed in) or we walk every edge type
-        # used in the graph. The all-types case is rare on the agent
-        # hot path — falls back to enumerating known edge types per
-        # node via the diagnostic helper.
-        if edge_type is not None:
-            for tgt in tuple(self._inner.neighbours(nid, edge_type)):
+        if edge_type is None:
+            yield from self._incident(nid, "src")
+        else:
+            for tgt in self._inner.neighbours(nid, edge_type):
                 key = EdgeKey(nid, edge_type, tgt)
-                yield Edge(key=key, attrs=self._edge_attrs(key))
-            return
-        # All-types: enumerate every type the inner store reports for
-        # this source node. The cost is O(distinct_edge_types) per
-        # call; callers that want a hot-path iteration pass an
-        # edge_type filter.
-        seen: set[str] = set()
-        for et in self._all_out_edge_types(nid):
-            if et in seen:
-                continue
-            seen.add(et)
-            for tgt in tuple(self._inner.neighbours(nid, et)):
-                key = EdgeKey(nid, et, tgt)
                 yield Edge(key=key, attrs=self._edge_attrs(key))
 
     def in_edges(self, nid: NodeID,
                  edge_type: str | None = None) -> Iterator[Edge]:
-        if edge_type is not None:
-            for src in tuple(self._inner.in_neighbours(nid, edge_type)):
+        if edge_type is None:
+            yield from self._incident(nid, "tgt")
+        else:
+            for src in self._inner.in_neighbours(nid, edge_type):
                 key = EdgeKey(src, edge_type, nid)
                 yield Edge(key=key, attrs=self._edge_attrs(key))
-            return
-        seen: set[str] = set()
-        for et in self._all_in_edge_types(nid):
-            if et in seen:
-                continue
-            seen.add(et)
-            for src in tuple(self._inner.in_neighbours(nid, et)):
-                key = EdgeKey(src, et, nid)
-                yield Edge(key=key, attrs=self._edge_attrs(key))
 
-    def _edge_attrs(self, key: "EdgeKey") -> dict:
-        """The LIVE edge attrs from the per-edge index `_insert_edge` maintains
-        (substrate_rs stores but doesn't expose edge attrs, so this is the sole
-        source of truth). Returned by reference so the agent's
-        `for e in out_edges(...): e.attrs[x] = v` (e.g. goal-priority update)
-        persists, matching the old live-Python-graph semantics. `{}` (throwaway)
-        for edges not tracked in the index."""
+    def _incident(self, nid: NodeID, end: str) -> Iterator[Edge]:
+        for row in self._inner.incident_edges(nid):
+            if row[end] == nid.value:
+                key = EdgeKey(NodeID(row["src"]), row["type"], NodeID(row["tgt"]))
+                yield Edge(key=key, attrs=self._edge_attrs(key, row["attrs"]))
+
+    def _edge_attrs(self, key: EdgeKey, snapshot: dict | None = None) -> dict:
+        """Keep legacy in-place edits visible in this view. Read attributes
+        written by another adapter from the native edge snapshot."""
         indexed = self._index_edges.get(key)
-        return indexed.attrs if indexed is not None else {}
+        if indexed is not None:
+            return indexed.attrs
+        if snapshot is not None:
+            return snapshot
+        return self._inner.edge_attrs(key.src, key.edge_type, key.tgt) or {}
+
+    def edge_pairs(self, edge_type: str) -> list[tuple[NodeID, NodeID]]:
+        return self._inner.edge_pairs(edge_type)
 
     def neighbours(self, nid: NodeID,
                    edge_type: str | None = None) -> Iterator[NodeID]:
         for tgt in tuple(self._inner.neighbours(nid, edge_type)):
             yield tgt
-
-    def _all_out_edge_types(self, nid: NodeID) -> Iterator[str]:
-        """Best-effort enumeration of every edge type leaving `nid`.
-        Used only by the `edge_type=None` slow path of out_edges /
-        in_edges. The inner substrate doesn't expose this directly,
-        so we read the per-node edge-type set from the grammar's
-        productions (Γ tells us every admissible edge type out of
-        a given node-type, which is a superset of what's present).
-        Callers that need exact behaviour should pass an edge_type."""
-        try:
-            inner = self._inner._inner if hasattr(self._inner, "_inner") \
-                else self._inner
-            grammar = inner.grammar_to_json() if hasattr(
-                inner, "grammar_to_json") else {}
-            n = self._inner.node(nid)
-            if n is None:
-                return
-            ntype = n["type"]
-            seen: set[str] = set()
-            for prod in grammar.get("productions", []):
-                if prod.get("src", {}).get("type") == ntype:
-                    et = prod.get("edge_type")
-                    if et and et not in seen:
-                        seen.add(et)
-                        yield et
-        except Exception:
-            seen = locals().get("seen", set())
-        # Edges inserted via `_insert_edge` (unchecked) may have NO grammar
-        # production — notably the `child.*` term-structure edges from
-        # term_to_subgraph. The grammar enumeration misses those, so also yield
-        # every inserted out-edge type for THIS node from the per-source
-        # edge-type index (O(distinct_types_on_node), not O(all_edges)). The
-        # index is the same source of truth `_insert_edge` maintains; the
-        # set of types yielded is identical to the previous
-        # `any(k.src == nid for k in keys)` membership scan.
-        for et in self._out_types_by_node.get(nid.value, ()):
-            if et not in seen:
-                seen.add(et)
-                yield et
-
-    def _all_in_edge_types(self, nid: NodeID) -> Iterator[str]:
-        try:
-            inner = self._inner._inner if hasattr(self._inner, "_inner") \
-                else self._inner
-            grammar = inner.grammar_to_json() if hasattr(
-                inner, "grammar_to_json") else {}
-            n = self._inner.node(nid)
-            if n is None:
-                return
-            ntype = n["type"]
-            seen: set[str] = set()
-            for prod in grammar.get("productions", []):
-                if prod.get("tgt", {}).get("type") == ntype:
-                    et = prod.get("edge_type")
-                    if et and et not in seen:
-                        seen.add(et)
-                        yield et
-        except Exception:
-            seen = locals().get("seen", set())
-        # Mirror of _all_out_edge_types: include inserted in-edge types the
-        # grammar enumeration misses (unchecked edges with no production),
-        # read from the per-target edge-type index (O(distinct_types_on_node)).
-        for et in self._in_types_by_node.get(nid.value, ()):
-            if et not in seen:
-                seen.add(et)
-                yield et
 
     # --- internal mutation (callers: Π in primitives.py, reflection
     # in dsl.py — both bypass admissibility, gated externally) ---
@@ -384,61 +271,19 @@ class TypedGraph:
             else self._inner
         inner.add_edge_unchecked(src, edge_type, tgt, attrs)
         key = EdgeKey(src, edge_type, tgt)
-        is_new = key not in self._index_edges
         self._index_edges[key] = Edge(key=key, attrs=dict(attrs or {}))
-        self._index_by_type.setdefault(edge_type, set()).add(key)
-        if is_new:
-            self._endpoint_index_add(key)
         return key
-
-    def _endpoint_index_add(self, key: "EdgeKey") -> None:
-        ob = self._out_types_by_node.setdefault(key.src.value, {})
-        ob[key.edge_type] = ob.get(key.edge_type, 0) + 1
-        ib = self._in_types_by_node.setdefault(key.tgt.value, {})
-        ib[key.edge_type] = ib.get(key.edge_type, 0) + 1
-
-    def _endpoint_index_remove(self, key: "EdgeKey") -> None:
-        ob = self._out_types_by_node.get(key.src.value)
-        if ob is not None:
-            n = ob.get(key.edge_type, 0) - 1
-            if n <= 0:
-                ob.pop(key.edge_type, None)
-                if not ob:
-                    self._out_types_by_node.pop(key.src.value, None)
-            else:
-                ob[key.edge_type] = n
-        ib = self._in_types_by_node.get(key.tgt.value)
-        if ib is not None:
-            n = ib.get(key.edge_type, 0) - 1
-            if n <= 0:
-                ib.pop(key.edge_type, None)
-                if not ib:
-                    self._in_types_by_node.pop(key.tgt.value, None)
-            else:
-                ib[key.edge_type] = n
 
     def _delete_edge(self, key: EdgeKey) -> None:
         self._inner.remove_edge(key.src, key.edge_type, key.tgt)
-        existed = self._index_edges.pop(key, None) is not None
-        bucket = self._index_by_type.get(key.edge_type)
-        if bucket is not None:
-            bucket.discard(key)
-        if existed:
-            self._endpoint_index_remove(key)
+        self._index_edges.pop(key, None)
 
     def _delete_node(self, nid: NodeID) -> None:
-        # The inner substrate's remove_node also drops incident edges
-        # from the Rust store; mirror that on the Python index so we
-        # don't leak EdgeKeys whose endpoints are gone.
-        stale: list[EdgeKey] = [k for k in self._index_edges
-                                if k.src == nid or k.tgt == nid]
-        for key in stale:
-            if self._index_edges.pop(key, None) is not None:
-                self._endpoint_index_remove(key)
-            bucket = self._index_by_type.get(key.edge_type)
-            if bucket is not None:
-                bucket.discard(key)
+        for row in self._inner.incident_edges(nid):
+            key = EdgeKey(NodeID(row["src"]), row["type"], NodeID(row["tgt"]))
+            self._index_edges.pop(key, None)
         self._inner.remove_node(nid)
+        self._py_attrs.pop(nid.value, None)
 
     def _set_attr(self, nid: NodeID, key: str, value: Any) -> None:
         self._inner.set_attr(nid, key, value)
@@ -472,19 +317,11 @@ class TypedGraph:
 
     @property
     def _edges(self) -> dict[EdgeKey, Edge]:
-        """Edges written via THIS TypedGraph's `_insert_edge`. Used by
-        graph_rewrite.py's no-endpoint-bound match path. Does not
-        include edges written directly to the underlying Rust store
-        by other facilities (audio / speech / video); those are
-        visible via `neighbours(...)` queries when one endpoint is
-        known, which the matcher reaches for whenever it can."""
+        """Mutable compatibility records for writes made through this view."""
         return self._index_edges
 
     def edges_of_type(self, edge_type: str) -> Iterator[Edge]:
-        """Iterate every edge of `edge_type` from the agent's index.
-        Faster than `_edges.values() if e.key.edge_type == et` —
-        avoids the predicate filter."""
-        for key in tuple(self._index_by_type.get(edge_type, ())):
-            edge = self._index_edges.get(key)
-            if edge is not None:
-                yield edge
+        """Iterate a complete relation even when another view wrote it."""
+        for src, tgt in self.edge_pairs(edge_type):
+            key = EdgeKey(src, edge_type, tgt)
+            yield Edge(key=key, attrs=self._edge_attrs(key))

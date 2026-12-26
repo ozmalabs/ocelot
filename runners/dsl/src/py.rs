@@ -2956,6 +2956,23 @@ impl PySubstrate {
         Ok(Some(result))
     }
 
+    /// Snapshot one native relation, including writes made by other views.
+    fn edge_pairs(&self, edge_type: &str) -> Vec<(PyNodeID, PyNodeID)> {
+        let inner = self.inner.lock().expect("substrate mutex poisoned");
+        let Some(et) = inner.interner.lookup(edge_type) else {
+            return Vec::new();
+        };
+        inner
+            .graph
+            .edges_by_type(et)
+            .iter()
+            .map(|&idx| {
+                let edge = inner.graph.edge(idx);
+                (PyNodeID::from_node(edge.src), PyNodeID::from_node(edge.tgt))
+            })
+            .collect()
+    }
+
     /// Return every incoming and outgoing edge incident to `nid`, including
     /// exact attributes. This is an O(degree(nid)) read used by deletion
     /// before-image checks; callers that need the full graph should use
@@ -2974,7 +2991,8 @@ impl PySubstrate {
         }
         let mut edge_ids = inner.graph.out_edges_slice(node, None).to_vec();
         for idx in inner.graph.in_edges_slice(node, None) {
-            if !edge_ids.contains(idx) {
+            // Only self-loops occur in both adjacency lists.
+            if inner.graph.edge(*idx).src != node {
                 edge_ids.push(*idx);
             }
         }

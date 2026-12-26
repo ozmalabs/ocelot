@@ -84,13 +84,11 @@ def graph_to_dict(g: TypedGraph) -> dict:
 def graph_from_dict(d: dict) -> TypedGraph:
     """Rebuild a TypedGraph from :func:`graph_to_dict`, PRESERVING node ids (the
     native `graph_from_dict` does) so NodeIDs stored elsewhere (the agent's index
-    dicts, agent_root/gamma_root) stay valid. Also rebuilds the Python edge-attr
-    index — substrate_rs stores edge attrs but exposes them only via this dict,
-    so `out_edges`/`edge()` read them from `_index_edges`."""
+    dicts, agent_root/gamma_root) stay valid. Restore mutable per-view edge
+    dictionaries for compatibility with legacy in-place edits."""
     g = TypedGraph()
     _native_substrate(g).graph_from_dict(d)
     for ed in d.get("edges", []):
         key = EdgeKey(NodeID(ed["src"]), ed["type"], NodeID(ed["tgt"]))
         g._index_edges[key] = Edge(key=key, attrs=dict(ed.get("attrs", {})))
-        g._index_by_type.setdefault(ed["type"], set()).add(key)
     return g
