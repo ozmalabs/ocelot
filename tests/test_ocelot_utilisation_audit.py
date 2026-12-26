@@ -65,6 +65,24 @@ def test_missing_entry_service_and_broken_or_missing_replacement_are_reported(tm
     assert [replacement, "SyntaxError", 1] in audit.inventory(tmp_path)["python"]["parse_errors"]
 
 
+def test_identifies_checkout_literals_in_transitive_service_and_agent_helpers(tmp_path):
+    path = "'/tmp/old/internal/research/experiments/gamma-substrate'"
+    _track(tmp_path, {
+        "scripts/ocelot_api.py": "from scripts import helper",
+        "scripts/helper.py": f"ROOT = {path}",
+        "scripts/optional.py": f"ROOT = {path}",
+        "scripts/service.py": "import scripts.helper",
+        "deploy/demo.service": "[Service]\nExecStart=/usr/bin/python -m scripts.service",
+    })
+    details = {}
+    found = audit.inventory(tmp_path, details=details)["python"]["legacy_checkout_literals"]
+    assert found["files"] == 2
+    assert found["agent_or_service"] == ["scripts/helper.py"]
+    assert found["possible_paths_overlap"]["service_entry"] == 1
+    assert details["scripts/optional.py"]["legacy_checkout_literal"]
+    assert "agent_and_api" in details["scripts/helper.py"]["possible_from"]
+
+
 def test_nested_rust_modules_include_tables_and_separate_stale_copies(tmp_path):
     prefix = "runners/toy/"
     _track(tmp_path, {prefix + path: text for path, text in {
@@ -79,3 +97,114 @@ def test_nested_rust_modules_include_tables_and_separate_stale_copies(tmp_path):
     crate = audit.inventory(tmp_path)["rust"]["runners/toy"]
     assert crate["entry_files"] == 2 and crate["declared_path"] == 5
     assert crate["no_declaration_path"] == [prefix + "copy/examples/sample.rs"]
+
+
+def test_import_groups_and_optional_test_consumers_are_traced_without_running_them():
+    import ast
+
+    tree = ast.parse("""
+RUNTIME = ("domains.reader", "domains.agent")
+UNUSED = ("domains.spare",)
+for module in RUNTIME:
+    import_module(module)
+for module in UNUSED:
+    log(module)
+reader = pytest.importorskip("substrate_rs.models")
+""")
+    assert set(audit.import_names(tree, "scripts/launch.py")) == {
+        "domains.reader", "domains.agent", "substrate_rs.models"}
+
+
+def test_activity_tracks_native_slots_even_if_names_are_shared():
+    from scripts import measure_ocelot_utilisation as measure
+
+    slots = [("shared", 13, 7, 0), ("shared", 8, 4, 1), ("other", 0, 0, 0)]
+    details = {}
+    result = measure.activity(slots, {0: "reader", 1: "writer"}, details)
+    assert result["processed_slots"] == 2 and result["processed_providers"] == 2
+    assert result["progressing_slots"] == 1
+    assert result["progressing_providers"] == ["writer"]
+    assert result["progress_without_receipt"] == []
+    assert details["probed_slots"][1]["provider"] == "writer"
+    assert measure.activity(slots, {1: ""})["progress_without_receipt"] == ["shared"]
+
+
+def test_only_explicitly_separate_installers_excuse_an_unresolved_dependency(tmp_path):
+    from scripts import measure_ocelot_utilisation as measure
+
+    (tmp_path / "external.json").write_text('{"id":"external","self_load_only":true}')
+    (tmp_path / "other.json").write_text('{"id":"wrong","self_load_only":true}')
+    (tmp_path / "invalid.json").write_text("{")
+    boot = {"selected": 1, "rule_slots": 1, "missing": [], "unexpected": [],
+            "unattributed_slots": []}
+    report = {"unresolved_dependencies": [("host", "external")]}
+    checked = measure.loader_summary(report, tmp_path)
+    assert checked["on_demand_dependencies"] == [("host", "external")]
+    assert not measure.failures({"boot": boot, "loader": checked})
+    missing = [("host", key) for key in ("absent", "invalid", "other")]
+    report["unresolved_dependencies"].extend(missing)
+    checked = measure.loader_summary(report, tmp_path)
+    assert checked["unresolved_dependencies"] == missing
+    checked["unresolved_content_references"] = ["unsupported"]
+    checked["unresolved_relations"] = 2
+    checked["selection_complete"] = False
+    errors = measure.failures({"boot": dict(boot, unattributed_slots=[0]), "loader": checked,
+                               "activity": {"passed": True, "progressing_slots": 0,
+                                            "progress_without_receipt": ["shared"]}})
+    assert set(errors) == {"unresolved_dependencies", "unresolved_content_references",
+                           "unresolved_relations", "incomplete_selection", "unattributed_slots",
+                           "probe", "progress_without_receipt"}
+
+
+def test_execution_inventory_distinguishes_an_import_from_a_call_and_rejects_bad_runs(tmp_path):
+    import json
+    import pytest
+
+    _track(tmp_path, {"domains/caller.py": "import domains.other", "domains/other.py": ""})
+    path = tmp_path / "probe.json"
+    data = {"schema": "ocelot.utilisation.calls.v1", "commit": "11" * 20,
+            "exit": 0, "suites": ["tests/test_caller.py"], "called": ["domains/caller.py"]}
+    path.write_text(json.dumps(data))
+    details = {}
+    result = audit.inventory(tmp_path, details=details, calls=[path])
+    assert result["execution"]["entered"] == 1
+    assert result["execution"]["without_observed_python_call"] == ["domains/other.py"]
+    assert details["domains/caller.py"]["called_in"] == ["probe"]
+    assert "called_in" not in details["domains/other.py"]
+    for change in ({"exit": 1}, {"called": ["outside.py"]}, {"suites": []}):
+        path.write_text(json.dumps(dict(data, **change)))
+        with pytest.raises(ValueError):
+            audit.inventory(tmp_path, calls=[path])
+
+
+def test_optional_tracer_records_only_function_execution_and_releases_monitor(tmp_path):
+    import sys
+    import pytest
+    from scripts.trace_ocelot_tests import CallRecorder
+
+    if not hasattr(sys, "monitoring"):
+        pytest.skip("Python 3.12+ only")
+    recorder = CallRecorder(tmp_path / "calls.json")
+    recorder.prefix = str(tmp_path) + "/"
+    try:
+        recorder.pytest_runtest_logstart("tests/demo.py::test_run", None)
+        tool = recorder.tool
+        namespace = {}
+        for name in ("domains/unused.py", "domains/used.py"):
+            exec(compile("def run(): return 1", str(tmp_path / name), "exec"), namespace)
+        assert not recorder.entered
+        assert namespace["run"]() == 1
+        assert recorder.entered == {"domains/used.py"}
+    finally:
+        recorder.close()
+    assert sys.monitoring.get_tool(tool) is None
+
+
+def test_measurement_cannot_pass_when_a_post_install_provider_failed(tmp_path):
+    from scripts import measure_ocelot_utilisation as measure
+
+    loader = measure.loader_summary({"self_model_failed": "program inventory failed"}, tmp_path)
+    result = {"boot": {"missing": [], "unexpected": [], "unattributed_slots": [],
+                       "selected": 1, "rule_slots": 1}, "loader": loader,
+              "repeat": {"passed": False}}
+    assert measure.failures(result) == ["provider_errors", "repeat"]

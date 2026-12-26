@@ -79,6 +79,15 @@ def import_names(tree, path):
     here = module(path).split(".")
     if not path.endswith("/__init__.py"):
         here.pop()
+    # Boot profiles preload groups of modules in a simple loop. Only
+    # follow literal group members when the loop actually imports them.
+    groups = {
+        node.targets[0].id: node.value.elts
+        for node in tree.body
+        if isinstance(node, ast.Assign) and len(node.targets) == 1
+        and isinstance(node.targets[0], ast.Name)
+        and isinstance(node.value, (ast.Tuple, ast.List))
+    }
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -90,10 +99,22 @@ def import_names(tree, path):
                 yield base
             for alias in node.names:
                 yield ".".join(filter(None, (base, alias.name)))
+        elif (isinstance(node, ast.For) and isinstance(node.target, ast.Name)
+              and isinstance(node.iter, ast.Name) and node.iter.id in groups):
+            for call in ast.walk(node):
+                if (isinstance(call, ast.Call) and call.args
+                        and isinstance(call.args[0], ast.Name)
+                        and call.args[0].id == node.target.id
+                        and (getattr(call.func, "id", None) or getattr(call.func, "attr", None))
+                        in {"import_module", "__import__"}):
+                    for item in groups[node.iter.id]:
+                        if isinstance(item, ast.Constant) and isinstance(item.value, str):
+                            yield item.value
+                    break
         elif isinstance(node, ast.Call) and node.args:
             method = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
             name = node.args[0]
-            if (method in {"import_module", "__import__"}
+            if (method in {"import_module", "__import__", "importorskip"}
                     and isinstance(name, ast.Constant) and isinstance(name.value, str)):
                 if name.value.startswith(".") and method == "import_module":
                     if len(node.args) < 2:
@@ -148,6 +169,7 @@ def python_inventory(root, files, entries, details):
     errors = []
     superseded = {}
     runnable = set()
+    legacy = set()
     for p in paths:
         replacement = SUPERSEDED.get(p)
         if replacement:
@@ -166,6 +188,11 @@ def python_inventory(root, files, entries, details):
             continue
         if has_main(tree):
             runnable.add(p)
+        if any(isinstance(node, ast.Constant) and isinstance(node.value, str)
+               and node.value.startswith("/")
+               and "internal/research/experiments/gamma-substrate" in node.value
+               for node in ast.walk(tree)):
+            legacy.add(p)
         deps = set()
         # A dotted import also executes the parent packages' __init__.py.
         for name in [module(p), *import_names(tree, p)]:
@@ -193,20 +220,26 @@ def python_inventory(root, files, entries, details):
         "standalone": runnable & libs,
         "verification": {p for p in paths if role(p) == "verification"},
     }
-    by_group = {k: reach(edges, roots) & libs for k, roots in groups.items()}
+    by_group = {k: reach(edges, roots) for k, roots in groups.items()}
     usage = {p: [k for k, found in by_group.items() if p in found] for p in sorted(libs)}
     if details is not None:
         for path, imports in edges.items():
             details[path]["imports"] = sorted(imports)
-        for path, uses in usage.items():
-            details[path]["possible_from"] = uses
+            details[path]["possible_from"] = [k for k, found in by_group.items() if path in found]
+            if path in legacy:
+                details[path]["legacy_checkout_literal"] = True
     return {
         "python_files": len(python), "parsed": len(edges),
         "archive_fixture_or_draft": len(skipped), "parse_errors": errors,
         "superseded_analyzers": superseded,
         "local_import_links": sum(map(len, edges.values())),
         "runtime_modules": len(libs),
-        "possible_paths_overlap": {k: len(v) for k, v in by_group.items()},
+        "possible_paths_overlap": {k: len(v & libs) for k, v in by_group.items()},
+        "legacy_checkout_literals": {
+            "files": len(legacy),
+            "possible_paths_overlap": {k: len(v & legacy) for k, v in by_group.items()},
+            "agent_or_service": sorted(legacy & (by_group["agent_and_api"] | by_group["service_entry"])),
+        },
         "first_matching_group": dict(Counter(v[0] if v else "no_path" for v in usage.values())),
         "test_only": [p for p, uses in usage.items() if uses == ["verification"]],
         "no_static_path": [p for p, uses in usage.items() if not uses],
@@ -288,12 +321,39 @@ def rust_inventory(root, paths, details):
     return crates
 
 
-def inventory(root=ROOT, *, details=None):
+def execution_inventory(reports, files, details):
+    libraries = {p for p in files if p.startswith(LIBRARIES) and p.endswith(".py")}
+    calls = defaultdict(set)
+    runs = {}
+    for report in reports:
+        data = json.loads(report.read_bytes())
+        if data.get("schema") != "ocelot.utilisation.calls.v1" or data.get("exit") != 0:
+            raise ValueError(f"expected a completed successful Ocelot call report from {report}")
+        found = set(data["called"])
+        if found - libraries:
+            raise ValueError(f"untracked runtime files in {report}")
+        if report.stem in runs or not data["suites"]:
+            raise ValueError(f"duplicate or empty test run in {report}")
+        runs[report.stem] = {
+            "commit": data["commit"], "suites": data["suites"], "entered": len(found),
+        }
+        for path in found:
+            calls[path].add(report.stem)
+    if details is not None:
+        for path, labels in calls.items():
+            details[path]["called_in"] = sorted(labels)
+    return {
+        "successful_runs": runs, "entered": len(calls),
+        "without_observed_python_call": sorted(libraries - calls.keys()),
+    }
+
+
+def inventory(root=ROOT, *, details=None, calls=()):
     files = tracked(root)
     if details is not None:
         details.update({p: {"role": role(p)} for p in files})
     deploy = deployment_inventory(root, set(files))
-    return {
+    result = {
         "schema": "ocelot.utilisation.inventory.v1",
         "tracked_files": len(files),
         "path_list_sha256": sha256("\n".join(files).encode()).hexdigest(),
@@ -303,19 +363,25 @@ def inventory(root=ROOT, *, details=None):
         "python": python_inventory(root, files, set(deploy["commands"].values()), details),
         "rust": rust_inventory(root, set(files), details),
     }
+    if calls:
+        result["execution"] = execution_inventory(calls, files, details)
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--details", type=Path, help="Also write the per-file roles and links")
+    parser.add_argument("--calls", nargs="+", type=Path,
+                        help="Include successful runs from scripts.trace_ocelot_tests")
     args = parser.parse_args()
     details = {} if args.details else None
-    result = inventory(details=details)
+    result = inventory(details=details, calls=args.calls)
     if details is not None:
         args.details.write_text(json.dumps(details, indent=2, sort_keys=True) + "\n")
     print(json.dumps(result, indent=2, sort_keys=True))
     return int(bool(result["deployment"]["unresolved"] or result["python"]["parse_errors"]
-                    or result["python"]["missing_agent_entries"]))
+                    or result["python"]["missing_agent_entries"]
+                    or result["python"]["legacy_checkout_literals"]["agent_or_service"]))
 
 
 if __name__ == "__main__":
