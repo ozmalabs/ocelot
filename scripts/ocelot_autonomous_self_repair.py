@@ -2509,6 +2509,34 @@ def _application_nodes(agent: Any, key: str) -> list[dict]:
     return rows
 
 
+def _verify_application_graph(agent: Any, intent: dict) -> dict:
+    expected = {
+        "status": "applied", "provenance": "autonomous_self_repair_application",
+        "parent_checkpoint_sha": intent["pre_apply_sha256"],
+        "rule_sha256": intent.get("rule_sha256"),
+        "validation_manifest_sha": intent.get("validation_manifest_sha"),
+    }
+    rows = _application_nodes(agent, intent["repair_key"])
+    if len(rows) != 1 or any(rows[0].get(k) != v for k, v in expected.items()):
+        raise RollbackFailed("worker graph repair provenance mismatch")
+    return rows[0]
+
+
+def _active_receipt(paths: Paths, wpaths: worker_mod.Paths) -> dict:
+    if not paths.applied.is_file() or paths.applied.is_symlink():
+        raise StaleBase("missing application receipt")
+    try:
+        applied = json.loads(paths.applied.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise StaleBase("invalid application receipt") from exc
+    if (not isinstance(applied, dict) or applied.get("status") != "applied"
+            or applied.get("schema") != APPLIED_SCHEMA
+            or applied.get("worker_state") != str(wpaths.root)
+            or applied.get("repair_state") != str(paths.root)):
+        raise StaleBase("no matching active application for this worker")
+    return applied
+
+
 def _worker_receipt(paths: Paths, wpaths: worker_mod.Paths, worker: dict,
                     agent: Any) -> dict:
     """Reconstruct only from the original committed application generation."""
@@ -2531,15 +2559,7 @@ def _worker_receipt(paths: Paths, wpaths: worker_mod.Paths, worker: dict,
         snaps = [s for s in worker["snapshots"] if s.get("generation") == generation]
         if not digest or len(snaps) != 1 or snaps[0].get("sha256") != digest:
             raise RollbackFailed("worker repair snapshot mismatch")
-    expected = {
-        "status": "applied", "provenance": "autonomous_self_repair_application",
-        "parent_checkpoint_sha": intent["pre_apply_sha256"],
-        "rule_sha256": intent.get("rule_sha256"),
-        "validation_manifest_sha": intent.get("validation_manifest_sha"),
-    }
-    rows = _application_nodes(agent, intent["repair_key"])
-    if len(rows) != 1 or any(rows[0].get(k) != v for k, v in expected.items()):
-        raise RollbackFailed("worker graph repair provenance mismatch")
+    _verify_application_graph(agent, intent)
     return {**intent, "operation_id": _sha_obj(intent), "status": "applied",
             "post_apply_sha256": worker["checkpoint_sha256"]}
 
@@ -2563,7 +2583,8 @@ def apply_to_worker(config: Config, *, repair_key: str,
     Requires fresh base (worker checkpoint sha == candidate parent sha),
     refuses under STOP, takes the worker writer lease, preserves cursor /
     ledger / validation cases / counters, and records pre-apply snapshot
-    generation for reversible rollback without losing new evidence.
+    generation for immediate rollback. Later intake requires withdrawal
+    or replay on the advanced graph.
     """
     paths = Paths(config.state)
     worker_root = Path(config.worker_state).expanduser().resolve()
@@ -2604,7 +2625,8 @@ def apply_to_worker(config: Config, *, repair_key: str,
                 worker_mod._validate_commit_manifest(wmanifest)
                 # Already-applied detection (idempotent read of active graph).
                 wagent = worker_mod._verify_checkpoint(
-                    wpaths, wmanifest, load=True)
+                    wpaths, wmanifest, load=True,
+                    max_checkpoint_bytes=config.max_worker_checkpoint_bytes)
                 rule = _validate_generated_rule(
                     repair.get("rule_json"))
                 installed = asr.installed_mapping_rows(agent, repair_key)
@@ -2687,15 +2709,19 @@ def apply_to_worker(config: Config, *, repair_key: str,
                     phase="repair_application", cursor=intent["cursor_preserved"],
                     ledger=wmanifest.get("ledger") or {},
                     validation_cases=list(wmanifest.get("validation_cases") or []),
-                    counters=counters, config=worker_mod.Config(state=wpaths.root),
+                    counters=counters, config=worker_mod.Config(
+                        state=wpaths.root, max_checkpoint_bytes=config.max_worker_checkpoint_bytes),
                     label=f"autonomous_self_repair:{_sha_obj(intent)}")
                 with contextlib.closing(worker_mod._verify_checkpoint(
-                        wpaths, new_manifest, load=True)) as verified:
+                        wpaths, new_manifest, load=True,
+                        max_checkpoint_bytes=config.max_worker_checkpoint_bytes)) as verified:
                     applied = _worker_receipt(paths, wpaths, new_manifest, verified)
                 _publish_receipt(paths, manifest, applied)
                 return applied
             except worker_mod.StopFlagged as exc:
                 raise StopFlagged(str(exc)) from exc
+            except worker_mod.LimitExceeded as exc:
+                raise LimitExceeded(str(exc)) from exc
             finally:
                 if wagent is not None:
                     with contextlib.suppress(Exception):
@@ -2707,7 +2733,7 @@ def apply_to_worker(config: Config, *, repair_key: str,
 
 
 def _recover_worker_rollback(paths: Paths, wpaths: worker_mod.Paths,
-                             worker: dict, applied: dict) -> dict:
+                             worker: dict, applied: dict, max_checkpoint_bytes: int) -> dict:
     """Complete secondary writes after native rollback already committed."""
     intent = worker.get("self_repair_intent")
     rollback = worker.get("rollback") or {}
@@ -2728,7 +2754,8 @@ def _recover_worker_rollback(paths: Paths, wpaths: worker_mod.Paths,
                        and s.get("label") == f"autonomous_self_repair:{_sha_obj(intent)}"
                        for s in worker["snapshots"])):
         raise StaleBase("worker rollback does not match repair application")
-    worker_mod._verify_checkpoint(wpaths, worker, load=False)
+    worker_mod._verify_checkpoint(wpaths, worker, load=False,
+                                  max_checkpoint_bytes=max_checkpoint_bytes)
     return {**applied, "status": "rolled_back", "rolled_back_at": rollback["at"],
             "rollback_generation": worker["generation"],
             "rollback_sha256": worker["checkpoint_sha256"],
@@ -2746,23 +2773,17 @@ def rollback_worker(config: Config, *, reason: str = "") -> dict:
         with WriterLease(paths):
             _check_worker_stop(paths, wpaths)
             manifest = _load_commit(paths)
-            if not manifest or not paths.applied.is_file() or paths.applied.is_symlink():
-                raise RollbackFailed("no worker application record to roll back")
-            try:
-                applied = json.loads(paths.applied.read_text(encoding="utf-8"))
-            except (OSError, ValueError) as exc:
-                raise RollbackFailed("invalid application record") from exc
-            if (not isinstance(applied, dict) or applied.get("status") != "applied"
-                    or applied.get("worker_state") != str(worker_root)
-                    or applied.get("repair_state") != str(paths.root)):
-                raise RollbackFailed("no matching active application for this worker")
+            if not manifest:
+                raise RollbackFailed("missing repair commit")
+            applied = _active_receipt(paths, wpaths)
             with worker_mod.WriterLease(wpaths):
                 _check_worker_stop(paths, wpaths)
                 worker = worker_mod._load_commit(wpaths)
                 if not worker:
                     raise RollbackFailed("missing worker commit")
                 if worker.get("phase") == "rollback":
-                    recovered = _recover_worker_rollback(paths, wpaths, worker, applied)
+                    recovered = _recover_worker_rollback(
+                        paths, wpaths, worker, applied, config.max_worker_checkpoint_bytes)
                     if manifest.get("applied") not in (applied, recovered):
                         raise RollbackFailed("repair manifest does not match rollback")
                     _publish_receipt(paths, manifest, recovered)
@@ -2771,7 +2792,8 @@ def rollback_worker(config: Config, *, reason: str = "") -> dict:
                 if applied != manifest.get("applied"):
                     raise RollbackFailed("repair manifest does not match receipt")
                 with contextlib.closing(worker_mod._verify_checkpoint(
-                        wpaths, worker, load=True)) as agent:
+                        wpaths, worker, load=True,
+                        max_checkpoint_bytes=config.max_worker_checkpoint_bytes)) as agent:
                     if _worker_receipt(paths, wpaths, worker, agent) != applied:
                         raise RollbackFailed("application receipt differs from worker")
             # rollback_state takes its own non-reentrant lease. Its three
@@ -2782,7 +2804,9 @@ def rollback_worker(config: Config, *, reason: str = "") -> dict:
                 expected_current_generation=applied["post_apply_generation"],
                 expected_current_sha256=applied["post_apply_sha256"],
                 expected_target_sha256=applied["pre_apply_sha256"],
-                config=worker_mod.Config(state=wpaths.root), reason=reason)
+                config=worker_mod.Config(
+                    state=wpaths.root, max_checkpoint_bytes=config.max_worker_checkpoint_bytes),
+                reason=reason)
             _publish_receipt(paths, manifest, {
                 **applied, "status": "rolled_back", "rolled_back_at": result["rollback"]["at"],
                 "rollback_generation": result["new_generation"],
@@ -2791,6 +2815,8 @@ def rollback_worker(config: Config, *, reason: str = "") -> dict:
             })
     except worker_mod.LeaseHeld as exc:
         raise LeaseHeld(str(exc)) from exc
+    except worker_mod.LimitExceeded as exc:
+        raise LimitExceeded(str(exc)) from exc
     except (worker_mod.RollbackFailed, worker_mod.StateCorrupt) as exc:
         raise RollbackFailed(str(exc)) from exc
     except worker_mod.StopFlagged as exc:
@@ -2814,67 +2840,98 @@ def worker_control(config: Config, *, action: str,
     worker_root = Path(config.worker_state).expanduser().resolve()
     if paths.stop.exists() or (worker_root / "STOP").exists():
         raise StopFlagged("STOP flag present; refusing worker control")
-    wpaths = worker_mod.Paths(worker_root)
-    try:
-        wlease = worker_mod.WriterLease(wpaths)
-        wlease.acquire()
-    except worker_mod.LeaseHeld as exc:
-        raise LeaseHeld(str(exc)) from exc
-    try:
-        wmanifest = worker_mod._load_commit(wpaths)
-        if wmanifest is None:
-            raise StateCorrupt("no committed worker state")
-        worker_mod._validate_commit_manifest(wmanifest)
-        wagent = worker_mod._verify_checkpoint(wpaths, wmanifest, load=True)
+    wpaths = _RepairWorkerPaths(worker_root, paths)
+    _active_receipt(paths, wpaths)  # no lease files in a wrongly selected root
+    with WriterLease(paths):
+        applied = _active_receipt(paths, wpaths)
+        if (applied.get("repair_key") != repair_key
+                or (_load_commit(paths) or {}).get("applied") != applied):
+            raise StaleBase("worker control differs from the committed receipt")
         try:
-            wanted = "withdrawn" if action == "withdraw" else "adopted"
-            changed = 0
-            for node in list(wagent.s.nodes("DerivedAnswerMapping")):
-                if not wagent.s.has_node(node):
-                    continue
-                attrs = wagent.s.node(node).get("attrs") or {}
-                if str(attrs.get("repair_key") or "") != str(repair_key):
-                    continue
-                if str(attrs.get("status") or "") != wanted:
-                    wagent.inner.set_attr(node, "status", wanted)
-                    changed += 1
-            if changed == 0:
-                raise RepairError(
-                    "no installed repair mappings need this control change")
-            counters = dict(wmanifest.get("counters") or {})
-            counters["commits"] = int(counters.get("commits") or 0) + 1
-            new_manifest = worker_mod._commit_generation(
-                wagent, wpaths, wmanifest,
-                phase=("repair_withdraw" if action == "withdraw"
-                       else "repair_restore"),
-                cursor=dict(wmanifest.get("cursor") or {}),
-                ledger=wmanifest.get("ledger") or {},
-                validation_cases=list(
-                    wmanifest.get("validation_cases") or []),
-                counters=counters,
-                config=worker_mod.Config(state=wpaths.root),
-                label=f"worker_control_{action}:{repair_key[:40]}")
-            verify_agent = worker_mod._verify_checkpoint(
-                wpaths, new_manifest, load=True)
-            verify_agent.close()
-            return {
-                "schema": APPLIED_SCHEMA,
-                "version": CONTRACT_VERSION,
-                "status": f"worker_{action}",
-                "worker_state": str(worker_root),
-                "repair_key": repair_key,
-                "changed_mappings": changed,
-                "new_generation": int(new_manifest.get("generation") or 0),
-                "new_checkpoint_sha256": str(
-                    new_manifest.get("checkpoint_sha256") or ""),
-                "reason": str(reason or "")[:200],
-                "evidence_preserved": True,
-            }
-        finally:
-            with contextlib.suppress(Exception):
-                wagent.close()
-    finally:
-        wlease.release()
+            with worker_mod.WriterLease(wpaths):
+                _check_worker_stop(paths, wpaths)
+                worker = worker_mod._load_commit(wpaths)
+                if not worker:
+                    raise StateCorrupt("no committed worker state")
+                intent = worker.get("self_repair_intent")
+                # Selective withdrawal preserves later intake. It still needs
+                # the exact operation and installed rule in this worker.
+                if (not isinstance(intent, dict)
+                        or applied.get("operation_id") != _sha_obj(intent)
+                        or any(applied.get(k) != v for k, v in intent.items())
+                        or type(intent.get("post_apply_generation")) is not int
+                        or worker["generation"] < intent["post_apply_generation"]):
+                    raise StaleBase("worker control application mismatch")
+                with contextlib.closing(worker_mod._verify_checkpoint(
+                        wpaths, worker, load=True,
+                        max_checkpoint_bytes=config.max_worker_checkpoint_bytes)) as agent:
+                    if (worker["generation"] == intent["post_apply_generation"]
+                            and _worker_receipt(paths, wpaths, worker, agent) != applied):
+                        raise StaleBase("worker control receipt mismatch")
+                    application = _verify_application_graph(agent, intent)
+                    return _control_mappings(
+                        wpaths, worker, agent, application, action, repair_key, reason,
+                        max_checkpoint_bytes=config.max_worker_checkpoint_bytes)
+        except worker_mod.LeaseHeld as exc:
+            raise LeaseHeld(str(exc)) from exc
+        except worker_mod.StopFlagged as exc:
+            raise StopFlagged(str(exc)) from exc
+        except worker_mod.StateCorrupt as exc:
+            raise StateCorrupt(str(exc)) from exc
+        except worker_mod.LimitExceeded as exc:
+            raise LimitExceeded(str(exc)) from exc
+
+
+def _control_mappings(wpaths: worker_mod.Paths, wmanifest: dict, wagent: Any,
+                      application: dict, action: str, repair_key: str, reason: str,
+                      *, max_checkpoint_bytes: int) -> dict:
+    """Publish a mapping-only change while holding both writer leases."""
+    wanted = "withdrawn" if action == "withdraw" else "adopted"
+    changed = matched = 0
+    for node in list(wagent.s.nodes("DerivedAnswerMapping")):
+        if not wagent.s.has_node(node):
+            continue
+        attrs = wagent.s.node(node).get("attrs") or {}
+        if str(attrs.get("repair_key") or "") != str(repair_key):
+            continue
+        matched += 1
+        if str(attrs.get("status") or "") != wanted:
+            wagent.inner.set_attr(node, "status", wanted)
+            changed += 1
+    if not matched or matched != application.get("mapping_count"):
+        raise StaleBase("installed mapping count differs from application")
+    if changed == 0:
+        raise RepairError(
+            "no installed repair mappings need this control change")
+    counters = dict(wmanifest.get("counters") or {})
+    counters["commits"] = int(counters.get("commits") or 0) + 1
+    new_manifest = worker_mod._commit_generation(
+        wagent, wpaths, wmanifest,
+        phase=("repair_withdraw" if action == "withdraw"
+               else "repair_restore"),
+        cursor=dict(wmanifest.get("cursor") or {}),
+        ledger=wmanifest.get("ledger") or {},
+        validation_cases=list(
+            wmanifest.get("validation_cases") or []),
+        counters=counters,
+        config=worker_mod.Config(state=wpaths.root, max_checkpoint_bytes=max_checkpoint_bytes),
+        label=f"worker_control_{action}:{repair_key[:40]}")
+    verify_agent = worker_mod._verify_checkpoint(
+        wpaths, new_manifest, load=True, max_checkpoint_bytes=max_checkpoint_bytes)
+    verify_agent.close()
+    return {
+        "schema": APPLIED_SCHEMA,
+        "version": CONTRACT_VERSION,
+        "status": f"worker_{action}",
+        "worker_state": str(wpaths.root),
+        "repair_key": repair_key,
+        "changed_mappings": changed,
+        "new_generation": int(new_manifest.get("generation") or 0),
+        "new_checkpoint_sha256": str(
+            new_manifest.get("checkpoint_sha256") or ""),
+        "reason": str(reason or "")[:200],
+        "evidence_preserved": True,
+    }
 
 
 # ---------------------------------------------------------------------------

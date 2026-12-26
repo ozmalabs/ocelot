@@ -148,8 +148,15 @@ PYTHONPATH=runners/dsl/python:. python3 \
     --state "$REPAIR" --worker-state "$WORKER" \
     --repair-key <REPAIR_KEY> --reason "reviewed rollout"
 
-# 8. Reversible worker changes without losing new evidence:
-#    withdraw/restore maps to a new worker generation preserving cursor/ledger.
+# 8a. Immediate rollback is available only at the original applied generation.
+#     It verifies both checkpoint hashes and publishes the parent as a new
+#     generation. Skip this command when taking the selective path in 8b.
+PYTHONPATH=runners/dsl/python:. python3 \
+  scripts/ocelot_autonomous_self_repair.py rollback-worker \
+    --state "$REPAIR" --worker-state "$WORKER" --reason "reviewed rollback"
+
+# 8b. After intake or other worker changes, selectively withdraw or restore
+#     the mappings on the current graph. Each operation advances the worker.
 PYTHONPATH=runners/dsl/python:. python3 \
   scripts/ocelot_autonomous_self_repair.py worker-control \
     --state "$REPAIR" --worker-state "$WORKER" \
@@ -158,13 +165,6 @@ PYTHONPATH=runners/dsl/python:. python3 \
   scripts/ocelot_autonomous_self_repair.py worker-control \
     --state "$REPAIR" --worker-state "$WORKER" \
     --action restore --repair-key <REPAIR_KEY>
-#    Restore the validated pre-apply checkpoint as a new generation while
-#    retaining the worker's current evidence cursor/ledger:
-PYTHONPATH=runners/dsl/python:. python3 \
-  scripts/ocelot_independent_worker.py run --state "$WORKER" --once  # optional soak check
-PYTHONPATH=runners/dsl/python:. python3 \
-  scripts/ocelot_autonomous_self_repair.py rollback-worker \
-    --state "$REPAIR" --worker-state "$WORKER" --reason "reviewed rollback"
 
 # 9. Install the user timer only after review (not enabled here):
 mkdir -p ~/.config/systemd/user
@@ -194,14 +194,16 @@ systemctl --user list-timers ocelot-autonomous-self-repair.timer
   `3`.  Bounds (`--max-nodes`, `--max-checkpoint-bytes`, `--max-validation-cases`,
   `--max-forks-per-cycle`, `--max-snapshots`, `--max-contrast-traces`) exit
   `5` without publishing.  Stale worker base on `apply-worker` exits `6`.
-- Fresh-base check: `apply-worker` requires the worker's current checkpoint
-  sha to equal the candidate's validated `parent_checkpoint_sha`; if the
-  worker advanced, it refuses and asks for a fresh self-repair cycle on the
-  new base.  Candidate files carry verified parent snapshot/provenance.
-- Rollback without losing evidence: `rollback-worker` uses the worker's
-  verified snapshot rollback (restores pre-apply checkpoint bytes as a new
-  generation while preserving the current cursor/ledger/validation cases);
-  module `rollback` restores a retained repair generation and keeps counters.
+- `apply-worker` verifies the worker root, parent generation, checkpoint
+  digest and candidate provenance under the repair and worker writer leases,
+  acquired in that order. Regenerate legacy candidates lacking identity.
+- `rollback-worker` requires the applied generation and digest recorded in
+  the active receipt, and verifies the target before publication. Once the
+  worker advances, use `worker-control` to withdraw the receipt's mappings
+  on the current graph or replay on a new base. This preserves new learning,
+  cursor, ledger and validation cases. A copied worker needs its own
+  validation. Repair-state `rollback` restores a retained repair generation
+  and keeps counters. It leaves the worker unchanged.
 - Duplicate suppression: deterministic input digest/run key, terminal run
   skip with zero forks/commits, graph-key dedup for diagnoses, observations,
   contrast cases, mappings, proposals, scores, adoptions and rejections.

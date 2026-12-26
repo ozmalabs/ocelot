@@ -34,6 +34,9 @@ class TinyGraph:
     def node(self, i):
         return {"attrs": self.rows[i][1]}
 
+    def set_attr(self, i, name, value):
+        self.rows[i][1][name] = value
+
     def has_node(self, i):
         return i in range(len(self.rows))
 
@@ -160,6 +163,51 @@ def test_identity_stop_and_leases(pair, tmp_path):
             repair.rollback_worker(config)
         stop.unlink()
     assert w.commit.read_bytes() == (other / "commit.json").read_bytes()
+
+
+def test_withdrawal_requires_the_original_repair_and_worker(pair, tmp_path):
+    config, p, w = pair
+    receipt = repair.apply_to_worker(config, repair_key="abc")
+    clone = shutil.copytree(w.root, tmp_path / "worker-copy")
+    wrong = repair.Config(state=config.state, worker_state=str(clone))
+    before = w.commit.read_bytes()
+    with pytest.raises(repair.StaleBase):
+        repair.worker_control(wrong, action="withdraw", repair_key="abc")
+    assert (clone / "commit.json").read_bytes() == before
+    for lease in (repair.WriterLease(p), worker.WriterLease(w)):
+        with lease, pytest.raises(repair.LeaseHeld):
+            repair.worker_control(config, action="withdraw", repair_key="abc")
+    repair._atomic_write_json(p.applied, dict(receipt, operation_id="wrong"))
+    with pytest.raises(repair.StaleBase):
+        repair.worker_control(config, action="withdraw", repair_key="abc")
+    assert w.commit.read_bytes() == before
+    repair._atomic_write_json(p.applied, receipt)
+    for action in ("withdraw", "restore"):
+        result = repair.worker_control(config, action=action, repair_key="abc")
+        assert result["changed_mappings"] == 1
+    with pytest.raises(repair.StaleBase):
+        repair.rollback_worker(config)
+
+
+@pytest.mark.parametrize("operation", ["apply", "withdraw", "rollback"])
+def test_worker_budget_is_enforced_before_publication(pair, operation):
+    config, p, w = pair
+    if operation != "apply":
+        repair.apply_to_worker(config, repair_key="abc")
+    before = w.commit.read_bytes()
+    head = worker._load_commit(w)
+    # Apply and withdrawal grow the checkpoint. Rollback must also reject
+    # an oversized current graph before accepting its smaller parent.
+    config.max_worker_checkpoint_bytes = head["checkpoint_bytes"] - int(operation == "rollback")
+    with pytest.raises(repair.LimitExceeded):
+        if operation == "apply":
+            repair.apply_to_worker(config, repair_key="abc")
+        elif operation == "withdraw":
+            repair.worker_control(config, action="withdraw", repair_key="abc")
+        else:
+            repair.rollback_worker(config)
+    assert w.commit.read_bytes() == before
+    assert p.applied.exists() == (operation != "apply")
 
 
 @pytest.mark.parametrize("field", ["pre_apply_sha256", "post_apply_sha256",

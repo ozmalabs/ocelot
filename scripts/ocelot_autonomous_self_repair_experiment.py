@@ -11,8 +11,8 @@ module states, and disposable forks inside them.  Runs:
   * selective withdrawal / restoration and candidate reload;
   * disjoint frozen sealed probes (never read by the module) on parent,
     candidate, wrong, withdrawn and restored arms;
-  * operator apply-worker / worker-control / rollback-worker on a disposable
-    worker copy with new-evidence preservation;
+  * immediate rollback and selective withdrawal after new evidence on
+    separately validated disposable workers;
   * duplicate suppression, STOP (own + worker), stale-base refusal,
     corrupt-state fail-closed, lease exclusion, bounds, repair rollback,
     and crash/restart recovery.
@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+from dataclasses import replace
 import fcntl
 import hashlib
 import json
@@ -731,7 +732,43 @@ def main(argv: list[str] | None = None) -> int:
               all(v["reply_present"]
                   for v in applied_worker_turns.values()),
               applied_worker_turns)
-        # Duplicate apply detection / stale-base checked separately below.
+        # Rollback is valid only on the exact generation that was applied.
+        # Use another independently validated parent so neither receipt nor
+        # worker identity has to be redirected for the control arm.
+        immediate_root = root / "worker_immediate"
+        immediate_parent = _copy_worker(LIVE_WORKER, immediate_root)
+        immediate_cfg = replace(cfg, state=str(root / "repair_immediate"),
+                                worker_state=str(immediate_root))
+        immediate_code, immediate = sr.run_cycle(immediate_cfg)
+        immediate_candidate = immediate["run"]["candidate"]
+        check("immediate_rollback_candidate_replayed",
+              immediate_code == 0 and immediate_candidate.get("verified")
+              and immediate_candidate["parent_checkpoint_sha"]
+              == immediate_parent["checkpoint_sha256"])
+        immediate_apply = sr.apply_to_worker(
+            immediate_cfg, repair_key=immediate_candidate["repair_key"],
+            reason="immediate rollback control")
+        rb_worker = sr.rollback_worker(immediate_cfg, reason="disposable trial rollback")
+        worker_after_rb = worker_mod._load_commit(worker_mod.Paths(immediate_root))
+        check("rollback_worker_restores_parent_and_preserves_evidence",
+              rb_worker.get("status") == "rolled_back"
+              and rb_worker["rollback"]["new_checkpoint_sha256"]
+              == worker_after_rb["checkpoint_sha256"] == immediate_parent["checkpoint_sha256"]
+              and worker_after_rb["generation"] == immediate_parent["generation"] + 2
+              and all(worker_after_rb[k] == immediate_parent[k]
+                      for k in ("cursor", "ledger", "validation_cases")))
+        # Restoring identical bytes advances the generation. This isolates
+        # the generation guard from the worker-path and checkpoint guards.
+        generation_refused = False
+        try:
+            sr.apply_to_worker(immediate_cfg, repair_key=immediate_candidate["repair_key"],
+                               reason="stale generation with matching bytes")
+        except sr.StaleBase:
+            generation_refused = True
+        check("fresh_base_stale_refused",
+              generation_refused
+              and worker_mod._load_commit(worker_mod.Paths(immediate_root)) == worker_after_rb)
+
         wc_withdraw = sr.worker_control(
             cfg, action="withdraw", repair_key=repair_key,
             reason="disposable trial")
@@ -765,7 +802,8 @@ def main(argv: list[str] | None = None) -> int:
         check("worker_restored_answers_again",
               bool(str(reply_r or "").strip()))
 
-        # New evidence after apply, then rollback-worker preserving evidence.
+        # Intake advances the graph. A byte rollback here would erase learned
+        # state while retaining its cursor. Only withdraw the installed mappings.
         inbox_dir = worker_copy / "inbox"
         inbox_dir.mkdir(parents=True, exist_ok=True)
         payload = {"text": "Hello.", "speaker": "trial-producer",
@@ -803,23 +841,24 @@ def main(argv: list[str] | None = None) -> int:
                   "applied")),
               {"rc": worker_run.returncode,
                "cursor": worker_after_evidence.get("cursor")})
-        rb_worker = sr.rollback_worker(cfg, reason="disposable trial rollback")
-        worker_after_rb = json.loads(
-            (worker_copy / "commit.json").read_text(encoding="utf-8"))
-        check("rollback_worker_restores_parent_and_preserves_evidence",
-              rb_worker.get("status") == "rolled_back"
-              and rb_worker.get("rollback", {}).get(
-                  "new_checkpoint_sha256")
-              == parent_snapshot["checkpoint_sha256"]
-              and worker_after_rb.get("cursor")
-              == worker_after_evidence.get("cursor")
-              and (worker_after_rb.get("ledger") or {}).get("applied")
-              == (worker_after_evidence.get("ledger") or {}).get("applied"),
-              {"rollback_sha": rb_worker.get("rollback", {}).get(
-                  "new_checkpoint_sha256"),
-               "cursor_preserved": worker_after_rb.get("cursor")})
+        advanced_refused = False
+        try:
+            sr.rollback_worker(cfg, reason="must not rewind intake")
+        except sr.StaleBase:
+            advanced_refused = True
+        advanced_paths = worker_mod.Paths(worker_copy)
+        check("rollback_worker_refuses_advanced_intake",
+              advanced_refused and worker_mod._load_commit(advanced_paths) == worker_after_evidence)
+        selective = sr.worker_control(cfg, action="withdraw", repair_key=repair_key,
+                                      reason="preserve later evidence")
+        after_withdrawal = worker_mod._load_commit(advanced_paths)
+        check("advanced_withdrawal_preserves_new_evidence",
+              selective["changed_mappings"] > 0
+              and after_withdrawal["generation"] == worker_after_evidence["generation"] + 1
+              and all(after_withdrawal[k] == worker_after_evidence[k]
+                      for k in ("cursor", "ledger", "validation_cases", "graph")))
 
-        # Fresh-base refusal on an advanced worker copy.
+        # Identity refusal on an advanced worker copy.
         stale_worker = root / "worker_stale"
         _copy_worker(LIVE_WORKER, stale_worker)
         wpaths_stale = worker_mod.Paths(stale_worker)
@@ -845,8 +884,7 @@ def main(argv: list[str] | None = None) -> int:
             with contextlib.suppress(Exception):
                 wagent_stale.close()
 
-        # Restore repair state was rolled back by rollback-worker? No: repair
-        # graph still adopted; candidate exists; apply on stale base fails.
+        # A candidate bound to the original root cannot move to this copy.
         stale_cfg = sr.Config(
             state=str(state), curiosity_state=str(curiosity_copy),
             worker_state=str(stale_worker),
@@ -859,7 +897,7 @@ def main(argv: list[str] | None = None) -> int:
             stale_refused = True
         except sr.RepairError:
             stale_refused = False
-        check("fresh_base_stale_refused", stale_refused)
+        check("advanced_worker_copy_refused", stale_refused)
 
         # STOP own + worker fail-closed (no state change).
         stop_state = root / "state_stop"
@@ -968,14 +1006,18 @@ def main(argv: list[str] | None = None) -> int:
               and not (rollback_copy / "candidate/checkpoint.save").exists(),
               {"new_generation": rb_result.get("new_generation")})
 
-        # Crash/restart recovery with fault injection in a child process.
+        # Restart must replay an eligible diagnosis. The advanced worker
+        # already contains a withdrawn copy of this repair, so use a fresh
+        # copy of the original parent for both sides of the interruption.
+        fault_worker = root / "worker_fault"
+        _copy_worker(LIVE_WORKER, fault_worker)
         fault_state = root / "state_fault"
         sr.initialize_state(
             sr.Paths(fault_state), sr.Config(state=str(fault_state)))
         fault_proc = _run_fault_child([
             "run", "--state", str(fault_state),
             "--curiosity-state", str(curiosity_copy),
-            "--worker-state", str(worker_copy),
+            "--worker-state", str(fault_worker),
             "--validation-manifest", str(VALIDATION_MANIFEST),
             "--max-contrast-traces", "2", "--max-forks-per-cycle", "128",
             "--fault", "after_validation_before_commit", "--once"],
@@ -991,7 +1033,7 @@ def main(argv: list[str] | None = None) -> int:
         recovery_cfg = sr.Config(
             state=str(fault_state),
             curiosity_state=str(curiosity_copy),
-            worker_state=str(worker_copy),
+            worker_state=str(fault_worker),
             validation_manifest=str(VALIDATION_MANIFEST),
             max_contrast_traces=2, max_forks_per_cycle=128)
         recovery_code, recovery_summary = sr.run_cycle(recovery_cfg)
@@ -1155,9 +1197,14 @@ def main(argv: list[str] | None = None) -> int:
                 "withdraw": wc_withdraw,
                 "restore": wc_restore,
                 "evidence_cursor": worker_after_evidence.get("cursor"),
+                "immediate_apply": immediate_apply,
                 "rollback": rb_worker,
                 "cursor_after_rollback": worker_after_rb.get("cursor"),
-                "fresh_base_stale_refused": stale_refused,
+                "advanced_rollback_refused": advanced_refused,
+                "advanced_withdrawal": selective,
+                "cursor_after_withdrawal": after_withdrawal["cursor"],
+                "fresh_base_stale_refused": generation_refused,
+                "advanced_worker_copy_refused": stale_refused,
             },
             "fault_stop_rollback": {
                 "own_stop": {"exit": stop_code},
@@ -1196,10 +1243,9 @@ def main(argv: list[str] | None = None) -> int:
                 "Live rollout to the production daemon or Qwen worker is not "
                 "performed: the service unit is added but not enabled, and "
                 "worker apply/rollback are explicit operator commands only.",
-                "Rollback of the worker restores the validated parent "
-                "checkpoint bytes as a new generation while preserving the "
-                "current evidence cursor/ledger; it does not undo external "
-                "append-only logs.",
+                "Rollback requires the original application generation. "
+                "After further intake, selective withdrawal preserves the "
+                "advanced worker graph, evidence cursor and ledger.",
                 "Repair state rollback to a snapshot before adoption removes "
                 "the module candidate files; it does not roll back a worker "
                 "to which the repair was already applied (use rollback-worker).",
