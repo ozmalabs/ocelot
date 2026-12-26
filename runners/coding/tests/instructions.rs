@@ -1287,3 +1287,45 @@ fn direct_lifetimes_preserve_enter_values_and_refuse_shadowing() {
         refuse(instruction, &[("context.py", &bad)]);
     }
 }
+
+#[test]
+fn standalone_scope_keeps_compound_and_already_wrapped_contexts_unchanged() {
+    let plain = "def read(k):\n    with ports.open(k) as port:\n        return port.read()\n";
+    let other = r#"
+def pair(a,b):
+    with ports.open(a) as left, ports.open(b) as right:
+        copy(left, right)
+
+def capture(key):
+    from contextlib import closing
+    with closing(ports.open(key)) as stream:
+        return stream.tell()
+"#;
+    let command = "Close standalone handles from ports.open after use.";
+    let source = format!("{plain}{other}");
+    let changed = change("io.py", &source, command);
+    assert!(changed.ends_with(other));
+    assert_eq!(changed.matches("_managed_port").count(), 2);
+    refuse(
+        "Close direct handles from ports.open after use.",
+        &[("io.py", &source)],
+    );
+    refuse(command, &[("io.py", other)]);
+    let automatic = format!("In matching file\n{command}");
+    let matched = run(&automatic, &[("a.py", other), ("b.py", plain)]);
+    assert_eq!(matched.status, "proposed", "{:?}", matched.reason);
+    assert!(matched.revisions[0].updated.is_none());
+    assert!(matched.revisions[1].updated.is_some());
+    for bad in [
+        source.replace("contextlib", "custom"),
+        source.replace("read(k)", "read(k, closing)"),
+        source.replace("read(k)", "read(k, _managed_port)"),
+        source.replace(
+            "from contextlib import closing",
+            "from contextlib import closing as unused",
+        ),
+        changed.replace("_managed_port as port", "unrelated as port"),
+    ] {
+        refuse(command, &[("io.py", &bad)]);
+    }
+}
