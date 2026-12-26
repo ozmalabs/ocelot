@@ -425,9 +425,15 @@ impl Evidence {
         let node = self.node("CodeClarification", &[("reason", reason)]);
         self.link(self.request, "needs_clarification", node)
     }
-    pub fn release(&mut self, patch: &str, files: &[crate::Revision]) -> Result<()> {
+    pub fn release(
+        &mut self,
+        instructions: &str,
+        patch: &str,
+        files: &[crate::Revision],
+    ) -> Result<()> {
+        let examples = self.related(self.request, "demonstrates");
         let mut demonstrated = vec![];
-        for lesson in self.related(self.request, "demonstrates") {
+        for &lesson in &examples {
             let uses = self.related(lesson, "applies_to");
             if uses.is_empty() {
                 return Err("unused demonstration".into());
@@ -453,14 +459,22 @@ impl Evidence {
             }
             revisions.push(completed[0]);
         }
-        let proposal = self.node(
-            "CodeProposal",
-            &[
-                ("patch_sha256", &crate::sha(patch)),
-                ("structural_checks", "satisfied"),
-                ("behavioral_checks", "unmeasured"),
-            ],
-        );
+        let patch_hash = crate::sha(patch);
+        let mut attrs = vec![
+            ("patch_sha256", patch_hash.as_str()),
+            ("structural_checks", "satisfied"),
+            ("behavioral_checks", "unmeasured"),
+        ];
+        // Replaying a whole plan must not sneak an already-satisfied
+        // example past the individual demonstration rule above.
+        let (plan_hash, count);
+        if !patch.is_empty() && demonstrated.len() == examples.len() {
+            plan_hash = crate::sha(instructions);
+            count = examples.len().to_string();
+            attrs.push(("plan_sha256", &plan_hash));
+            attrs.push(("plan_lessons", &count));
+        }
+        let proposal = self.node("CodeProposal", &attrs);
         for revision in revisions {
             self.link(proposal, "rechecked_against", revision)?;
         }

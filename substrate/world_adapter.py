@@ -9084,6 +9084,20 @@ class WorldAdapter:
         result.update(repository_coding.attach(self, result, instructions, selected))
         return result
 
+    def replay_code_change(self, request_id, sources):
+        """Preview a prior complete plan on fresh, explicitly supplied sources.
+
+        A world-local request ID selects instructions only. The native editor
+        binds every site again. Test observations stay on the prior proposal.
+        """
+        from domains import repository_coding
+
+        origin, instructions, lessons = repository_coding.read_plan(self, request_id)
+        result = repository_coding.propose(instructions, sources)
+        result.update(repository_coding.attach(self, result, "", lessons, origin=origin))
+        result["replayed_from"] = int(origin.value)
+        return result
+
     def record_code_checks(self, request_id, *, parent, candidate):
         """Record reported test observations for the exact proposed snapshots.
 

@@ -311,7 +311,7 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
                 .to_string(),
         );
     }
-    graph.release(&patch, &revisions)?;
+    graph.release(&request.instructions, &patch, &revisions)?;
     Ok((patch, revisions))
 }
 

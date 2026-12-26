@@ -426,3 +426,30 @@ replayed all four combinations on both source versions. All five final
 plans passed the pinned checks. Studio's unchanged HTML was included in
 the source hashes. All ten negative tests stopped before release.
 The merge at `085db9a6` includes the [replay driver](../evaluation/repository_coding/pilot/remaining.py).
+
+## Reusing a complete instruction
+
+At `fac2dff5` reuse takes 55 lesson IDs plus 1,868 bytes of step
+instructions across the two groups when using goals for the original
+five. Test whether one explicit prior request ID per case can recover
+that plan without copying old source bindings, a prior test outcome or
+write permission. Scope this to the existing world adapter and explicit
+source snapshots. Do not choose a task or apply a patch automatically.
+
+```mermaid
+flowchart LR
+  BA[Bind the original instructions to a proposed change] --> BB[Resolve one explicit handle]
+  BB --> BC[Plan from fresh source and record separate evidence]
+  BC --> BD[Save and load all ten examples]
+  BD --> BE[Compare renamed results, refusals and checkpoint growth]
+```
+
+Only offer whole-request reuse for a nonempty proposal where every
+lesson made a checked edit. An already satisfied demonstration alone
+is insufficient. Verify the original declarations, instruction order
+and provenance. Refuse changed or incomplete references. After restart
+compare the old and new interfaces on identical renamed sources, record
+the cost of the stored evidence and try all ten missing anchors. Reuse
+no stored source text and carry no behavioral assessment to another
+proposal. Preserve the original lesson-ID interface and document what
+happens to old checkpoints.

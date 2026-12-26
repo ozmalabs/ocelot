@@ -85,20 +85,25 @@ def compare(proposal: dict, parent: dict, candidate: dict) -> dict:
                     proposal["revisions"], parent, candidate)
 
 
-def record_checks(world, request_id: int, parent: dict, candidate: dict) -> dict:
-    """Read the stored proposal pins and attach a comparison once per observation."""
+def _request_proposal(world, request_id: int):
     from substrate_rs import NodeID
 
     if type(request_id) is not int or not 0 <= request_id < 2**32:
         raise ValueError("expected a world-local request ID")
     request = NodeID(request_id)
     if (not world.s.has_node(request)
+            or world.s.node(request)["type"] != "CodeChangeRequest"
             or not world.inner.has_edge(world.agent, "considered_code_change", request)):
         raise ValueError("unknown coding request")
     proposals = list(world.inner.neighbours(request, "proposes"))
-    if len(proposals) != 1:
+    if len(proposals) != 1 or world.s.node(proposals[0])["type"] != "CodeProposal":
         raise ValueError("this request has no unique proposal")
-    proposal = proposals[0]
+    return request, proposals[0]
+
+
+def record_checks(world, request_id: int, parent: dict, candidate: dict) -> dict:
+    """Read the stored proposal pins and attach a comparison once per observation."""
+    _, proposal = _request_proposal(world, request_id)
     revisions = [world.s.node(n)["attrs"] for n in world.inner.neighbours(proposal, "covers_revision")]
     result = _compare(world.s.node(proposal)["attrs"]["patch_sha256"],
                       revisions, parent, candidate)
@@ -149,7 +154,46 @@ def read_lessons(world, ids):
     return found
 
 
-def attach(world, result: dict, instructions: str, lessons=()) -> dict:
+def read_plan(world, request_id: int):
+    """Resolve an explicit handle to the original, native-pinned instruction bytes."""
+    graph = world.inner
+    request, proposal = _request_proposal(world, request_id)
+    proof = world.s.node(proposal)["attrs"]
+    expected = proof.get("plan_sha256")
+    if not expected:
+        raise ValueError("no reusable whole plan on this request")
+    # Replays refer directly to the original request. Never walk a chain
+    # of arbitrary instructions or recover bindings from an earlier file.
+    origins = list(graph.neighbours(request, "replays"))
+    if origins:
+        if len(origins) != 1:
+            raise ValueError("ambiguous plan origin")
+        request, proposal = _request_proposal(world, int(origins[0].value))
+        if (world.s.node(proposal)["attrs"].get("plan_sha256") != expected
+                or list(graph.neighbours(request, "replays"))):
+            raise ValueError("unverified plan origin")
+    attrs = world.s.node(request)["attrs"]
+    text = attrs.get("instructions")
+    used = [int(n.value) for n in graph.neighbours(request, "uses_demonstration")]
+    local = [int(n.value) for n in graph.neighbours(request, "demonstrates")]
+    try:
+        ordered = json.loads(attrs.get("lesson_order", "[]"))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("invalid plan references") from exc
+    if (not isinstance(text, str) or not isinstance(ordered, list)
+            or not all(type(i) is int for i in ordered) or sorted(ordered) != sorted(used)
+            or proof.get("plan_lessons") != str(len(local) + len(used))):
+        raise ValueError("incomplete plan references")
+    lessons = read_lessons(world, [*ordered, *local])
+    # Inline lessons are already in the request text. Restore only the
+    # declarations whose IDs were supplied separately to the initial call.
+    full = "\n".join([*(line for _, line in lessons[:len(ordered)]), text])
+    if hashlib.sha256(full.encode()).hexdigest() != expected:
+        raise ValueError("changed plan instructions")
+    return request, full, lessons
+
+
+def attach(world, result: dict, instructions: str, lessons=(), *, origin=None) -> dict:
     """Import the runner's evidence. Reuse a cited declaration by reference."""
     graph = result["native_graph"]
     known = {text: lesson for lesson, text in lessons}
@@ -163,6 +207,8 @@ def attach(world, result: dict, instructions: str, lessons=()) -> dict:
         else:
             if kind == "CodeChangeRequest":
                 attrs = {**attrs, "instructions": instructions}
+                if lessons and origin is None:
+                    attrs["lesson_order"] = json.dumps([int(n.value) for n, _ in lessons])
             nodes[key] = world.s.add_node(kind, attrs)
 
     demonstrated = []
@@ -177,4 +223,6 @@ def attach(world, result: dict, instructions: str, lessons=()) -> dict:
         world.inner.add_edge_unchecked(nodes[a], rel, nodes[b])
     request, = (nodes[n["id"]] for n in graph["nodes"] if n["type"] == "CodeChangeRequest")
     world.inner.add_edge_unchecked(world.agent, "considered_code_change", request)
+    if origin is not None:
+        world.inner.add_edge_unchecked(request, "replays", origin)
     return {"request_id": int(request.value), "lesson_ids": demonstrated}
