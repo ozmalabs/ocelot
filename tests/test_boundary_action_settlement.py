@@ -82,3 +82,51 @@ def test_empty_or_fully_blocked_choices_cannot_erase_an_existing_action(game):
     agent.inner.remove_node(up)
     agent.inner.remove_node(down)
     assert settle(agent, world) == "stay"
+
+
+def test_reached_avatar_gives_navigation_the_only_action_writer(game):
+    agent, world, actions = game
+    navigation = manifest_for("grid_navigation")
+    hop = next(rule for rule in navigation["rules"] if rule["name"] == "hop_descend_gradient")
+    agent.inner.add_rule(hop)
+    agent.inner.set_attr(world, "forced_action", "Left")
+    agent.inner.set_attr(world, "babble_stamp", 3)
+    agent.inner.set_attr(world, "flood_epoch", 3)
+    for i in (0, 1):
+        cell = agent.s.add_node("Cell", {"is_avatar_cell": float(i == 0),
+            "_adist": i, "_dist": 1-i, "_epoch": 3, "row": 2, "col": 2+i})
+        agent.inner.add_edge_unchecked(world, "reached", cell)
+    assert settle(agent, world) == "Right"
+    # A boundary projection would choose Down. The reached cell still wins.
+    region = agent.s.add_node("Region", {"cy": 1, "cx": 2, "respond_votes": 2})
+    agent.inner.add_edge_unchecked(world, "has_region", region)
+    agent.inner.set_attr(world, "frame", 4)
+    assert settle(agent, world) == "Right"
+    agent.inner.set_attr(world, "nav_mode", "pocket_escape")
+    agent.inner.set_attr(world, "chosen_action", "escape")
+    assert settle(agent, world) == "escape"
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("remove", ["remove_edge", "remove_edge_unchecked"])
+def test_a_changed_cell_remains_floor_until_its_last_floor_membership_is_lost(reverse, remove):
+    agent = WorldAdapter(seeds=())
+    rules = manifest_for("arc3_navigation")["rules"]
+    for rule in (reversed(rules) if reverse else rules):
+        if rule["name"] in {"mark_floor_as_location", "unmark_non_floor"}:
+            agent.inner.add_rule(rule)
+    world = agent.s.add_node("WorldInstance", {"frame": 2, "max_region_count": 50})
+    change = agent.s.add_node("CellChange", {"frame": 2})
+    cell = agent.s.add_node("Cell", {"world_type": "Cell"})
+    floor = agent.s.add_node("Region", {"count": 50})
+    detail = agent.s.add_node("Region", {"count": 1})
+    for src, edge, target in ((world, "has_cell", cell), (world, "has_change", change),
+                              (change, "at_cell", cell), (cell, "within", floor),
+                              (cell, "within", detail)):
+        agent.inner.add_edge_unchecked(src, edge, target)
+    settle(agent, world)
+    assert agent.s.node(cell)["attrs"]["world_type"] == "SpatialLocation"
+    assert getattr(agent.inner, remove)(cell, "within", floor)
+    settle(agent, world)
+    assert agent.s.node(cell)["attrs"]["world_type"] == "Cell"
+    assert not getattr(agent.inner, remove)(cell, "within", floor)

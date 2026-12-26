@@ -4227,11 +4227,14 @@ impl PySubstrate {
         let Some(et) = inner.interner.lookup(edge_type) else {
             return Ok(false);
         };
-        let removed = if let Some(idx) = inner.graph.edge_idx(src.to_node(), et, tgt.to_node()) {
-            inner.graph.delete_edge(idx).is_some()
-        } else {
-            false
-        };
+        // Unchecked edges share the same readers and match caches as
+        // checked edges. Route deletion through the substrate so negated
+        // existence tests are reconsidered after the last edge disappears.
+        let removed = inner.remove_edge(EdgeKey {
+            src: src.to_node(),
+            edge_type: et,
+            tgt: tgt.to_node(),
+        });
         if removed {
             self.fire_hook(
                 py,
