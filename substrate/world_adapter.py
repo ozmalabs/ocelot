@@ -387,10 +387,7 @@ class WorldAdapter:
         self._triple_count: dict = {}        # (src_type, edge_type, tgt_type) -> count
         self._triple_to_rel: dict = {}       # triple key -> rel_id (dedup)
         self.current_goal_wi = None   # the single current-goal pointer
-        self._action_frontier_ema: dict = {}  # action -> EMA of post-action freshening
-        self._action_failure_ema: dict = {}
-        self._action_boredom_ema: dict = {}
-        self._action_stat_nodes: dict = {}    # action -> ActionStat NodeID (running sums)
+        self._action_stat_nodes: dict = {}    # action -> ActionStat NodeID (sums and EMAs)
         # per-(observed_type, action_kind) exploration counters (ActionTypeStat).
         self._action_type_stat_nodes: dict = {}  # (type_name, action_kind) -> NodeID
         self._storage_mmap = None             # long-term store handle (non-serialisable I/O)
@@ -17475,6 +17472,7 @@ class WorldAdapter:
         wa._mirrored_edge_types = set(blob.get("mirrored_edge_types", []))
         wa._sensed_types = set(blob.get("sensed_types", []))
         wa._restore_observation_index(blob.get("observed_attributes"))
+        wa._restore_action_indexes()
         saved_profile_state = blob.get("conversation_seed_profile_state")
         if (isinstance(saved_profile_state, dict)
                 and saved_profile_state.get("schema")
@@ -17564,8 +17562,6 @@ class WorldAdapter:
                     }.issubset(loaded_seed_ids)
                 except Exception:
                     pass
-        # vision I/O fields — never persisted; restored to unbuilt state (the
-        # cortex rebuilds lazily on the next update_vision()).
         wa._reindex_semiotic_definitions()   # rebuild computable defs from graph
         # `load()` bypasses `__init__` (`cls.__new__`), so the Wave 2 shadow-read
         # flag is never set by the constructor here — default OFF, exactly the
@@ -17592,8 +17588,9 @@ class WorldAdapter:
         if records is not None:
             for kind, key, raw_node, values in records:
                 node = srs.NodeID(raw_node)
-                attrs = self.s.node(node)["attrs"]
-                if (self.s.node(node)["type"] != "Attribute" or attrs.get("type_name") != kind
+                record = self.s.node(node)
+                attrs = record["attrs"]
+                if (record["type"] != "Attribute" or attrs.get("type_name") != kind
                         or attrs.get("attr_name") != key):
                     raise ValueError("observation index does not match the saved Attribute")
                 self._attributes[kind, key] = node
@@ -17611,6 +17608,29 @@ class WorldAdapter:
                         self._attr_values.setdefault((kind, key), set()).add(value)
         self._seen = {(kind, key, v) for (kind, key), values in self._attr_values.items()
                       for v in values}
+
+    def _restore_action_indexes(self):
+        """Reattach the adapter to existing graph records without replaying actions."""
+        for node in self.s.nodes("ActionStat"):
+            action = self.s.node(node)["attrs"].get("action")
+            if isinstance(action, str):
+                self._action_stat_nodes[action] = node
+        for node in self.s.nodes("AnticipationWindow"):
+            name = self.s.node(node)["attrs"].get("name")
+            if isinstance(name, str):
+                self._anticipation_windows[name] = node
+        for node in self.inner.neighbours(self.agent, "tracks_action_type"):
+            record = self.s.node(node)
+            attrs = record["attrs"]
+            if record["type"] == "ActionTypeStat" and "type_name" in attrs and "action_kind" in attrs:
+                self._action_type_stat_nodes[attrs["type_name"], attrs["action_kind"]] = node
+        for node in self.inner.neighbours(self.agent, "manages_resource"):
+            record = self.s.node(node)
+            if record["type"] == "Resource" and "attr_name" in record["attrs"]:
+                self._resource_nodes[record["attrs"]["attr_name"]] = node
+        for event in self._event_log:
+            self._event_clock = max(self._event_clock, event["timestamp"])
+            self.record_activity(event["kind"], event["body_types"])
 
     def _instance_edge_counters(self, wi) -> dict:
         """Derive the per-instance ``in_<edge>`` / ``out_<edge>`` participation
@@ -18449,7 +18469,8 @@ class WorldAdapter:
                 self._attributes[akey] = att
             aa = self.s.node(att)["attrs"]
             self.inner.set_attr(att, "observed_count", int(aa.get("observed_count", 0)) + 1)
-            self.inner.set_attr(att, "distinct_count", len(known))
+            # Legacy checkpoints retain the count but only the latest values.
+            self.inner.set_attr(att, "distinct_count", max(aa.get("distinct_count", 0), len(known)))
             if new_vals:
                 self.inner.set_attr(att, "saturation_count", 0)
             else:
@@ -18532,30 +18553,25 @@ class WorldAdapter:
         node (n / novelty_sum / failure_sum / boredom_sum) + EMAs of each signal
         (frontier / failure / boredom). The agent's predictive-curiosity +
         boredom drives read these — mechanical outcome bookkeeping."""
-        stat = self._action_stat_nodes.get(action)
-        if stat is None:
-            stat = self.s.add_node("ActionStat", {
-                "action": action, "n": 0, "novelty_sum": 0,
-                "failure_sum": 0.0, "boredom_sum": 0})
-            self._action_stat_nodes[action] = stat
+        stat = self._ensure_action_stat(action)
         a = self.s.node(stat)["attrs"]
         self.inner.set_attr(stat, "n", int(a.get("n", 0)) + 1)
         self.inner.set_attr(stat, "novelty_sum", a.get("novelty_sum", 0) + novelty_delta)
         self.inner.set_attr(stat, "failure_sum", a.get("failure_sum", 0) + failure_delta)
         self.inner.set_attr(stat, "boredom_sum", a.get("boredom_sum", 0) + boredom_delta)
-        for ema, val in ((self._action_frontier_ema, frontier_after),
-                         (self._action_failure_ema, failure_delta),
-                         (self._action_boredom_ema, boredom_delta)):
-            ema[action] = (1 - alpha) * ema.get(action, float(val)) + alpha * float(val)
+        for key, val in (("frontier_ema", frontier_after),
+                         ("failure_ema", failure_delta),
+                         ("boredom_ema", boredom_delta)):
+            self.inner.set_attr(stat, key, (1 - alpha) * a.get(key, float(val)) + alpha * float(val))
 
     def action_frontier_estimate(self, action: str) -> float:
-        return self._action_frontier_ema.get(action, 0.0)
+        return self.action_stat(action).get("frontier_ema", 0.0)
 
     def action_failure_estimate(self, action: str) -> float:
-        return self._action_failure_ema.get(action, 0.0)
+        return self.action_stat(action).get("failure_ema", 0.0)
 
     def action_boredom_estimate(self, action: str) -> float:
-        return self._action_boredom_ema.get(action, 0.0)
+        return self.action_stat(action).get("boredom_ema", 0.0)
 
     def action_stat(self, action: str) -> dict:
         stat = self._action_stat_nodes.get(action)

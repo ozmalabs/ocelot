@@ -132,7 +132,9 @@ def test_a_changed_cell_remains_floor_until_its_last_floor_membership_is_lost(re
     assert not getattr(agent.inner, remove)(cell, "within", floor)
 
 
-def test_navigation_and_perception_share_cells_through_reclassification_and_restore(tmp_path):
+@pytest.mark.parametrize("legacy", [False, True])
+def test_navigation_and_perception_share_cells_through_reclassification_and_restore(tmp_path, legacy):
+    import json
     from contextlib import closing
     from scripts import arc_run
     from worlds.arc import ArcWorld
@@ -153,8 +155,14 @@ def test_navigation_and_perception_share_cells_through_reclassification_and_rest
                 agent.inner.set_attr(node, "world_type", "SpatialLocation")
         assert arc_run._cell_index(agent) is positions
         assert arc_run._understanding(agent)["loci"] == 57
+        attributes = dict(agent._attributes)
+        counter = attributes["Cell", "value"]
         agent.save(path)
 
+    if legacy:
+        blob = json.loads(path.read_text())
+        del blob["observed_attributes"]
+        path.write_text(json.dumps(blob))
     with closing(WorldAdapter.load(path)) as restored:
         cells = arc_run._cell_index(restored)
         assert cells == positions
@@ -164,10 +172,17 @@ def test_navigation_and_perception_share_cells_through_reclassification_and_rest
         assert len(reached) == 59
         assert (cells[5, 1].value, 1) in reached
         assert cells[3, 3] not in restored.inner.neighbours(game_node, "reached")
+        assert restored._attributes == attributes
+        assert ("Cell", "value", 3) in restored._seen
+        before = restored.s.node(counter)["attrs"]
         observation, _ = board.apply(("Up",))
         restored.perceive_frame(observation)
         assert restored.grid_cell_index() == positions
         assert restored.s.node(cells[5, 1])["attrs"]["value"] == 3
+        assert restored._attributes["Cell", "value"] == counter
+        after = restored.s.node(counter)["attrs"]
+        assert after["observed_count"] == before["observed_count"] + 1
+        assert after["distinct_count"] == before["distinct_count"]
 
 
 def test_navigation_corner_evidence_respects_surface_and_observed_traversal():
