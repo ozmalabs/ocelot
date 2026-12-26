@@ -191,6 +191,7 @@ impl Evidence {
                         "reverse_operator" | "negate_condition" | "remove_negation"
                         | "boolean_literal" => "polarity_change_needs_passing_coverage",
                         "call_absence" | "call_presence" => "call_result_needs_passing_coverage",
+                        "change_accumulation" => "accumulator_needs_passing_coverage",
                         "compound_presence" => "compound_condition_needs_passing_coverage",
                         "local_operand" | "instance_field" | "sibling_attribute" => {
                             "substitution_needs_passing_coverage"

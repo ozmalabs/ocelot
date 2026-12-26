@@ -405,6 +405,7 @@ pub(super) fn enumerate(
         {
             for (index, op) in operators(old).iter().enumerate() {
                 let operation = match (old, *op) {
+                    ("+=" | "-=" | "*=", _) => "change_accumulation",
                     ("is" | "is not" | "in" | "not in", _)
                     | ("==", "!=")
                     | ("!=", "==")

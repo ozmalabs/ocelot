@@ -1255,3 +1255,36 @@ fn require_a_matching_operation_and_guarded_capability_on_both_classes() {
     ));
     refused(&combine(issue, JOINER, PARTNER, 4));
 }
+
+#[test]
+fn do_not_reverse_state_updates_on_one_failing_path_without_a_control_or_direction() {
+    let code = "def adjust(total, cost):\n    total += cost\n    return total\n";
+    for (direct, covered) in [(false, false), (true, false), (false, true)] {
+        let mut r = request(code, 12);
+        r.ticket = if direct {
+            "Replace `total += cost` with `total -= cost`."
+        } else {
+            "The balance is incorrect."
+        }
+        .into();
+        let out = repair(r, |p| {
+            let mut obs = baseline(p, 2);
+            if !covered {
+                obs.traces.retain(|t| t.check == "limit");
+            }
+            if let Some(file) = p.revision {
+                if file.updated.as_ref().unwrap().contains("total -= cost") {
+                    assert!(direct || covered);
+                    success(&mut obs);
+                }
+            }
+            Ok(obs)
+        })
+        .unwrap();
+        if direct || covered {
+            assert_eq!(out.proposal.status, "proposed", "{:?}", out.proposal.reason);
+        } else {
+            assert!(refused(&out).contains("passing check"));
+        }
+    }
+}
