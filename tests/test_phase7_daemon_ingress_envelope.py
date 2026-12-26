@@ -685,8 +685,14 @@ def test_full_connected_daemon_replay_terminalizes_with_offline_retrieval():
     assert uncertain["communication_route"] == "ask_back"
     assert not uncertain["explicit_error"]
     assert uncertain["turn"]["answer_commitment"] is None
+    # The phase 0 corpus and the relation-sensitive inability policy agree.
+    # A response reporting inability is an error, a standalone one is blocked.
+    refusal = observations["refusal"]
+    assert refusal["interpretation"]["arbitration_basis"] == "typed_inability_response"
+    assert refusal["interpretation"]["communicative_force"] == "refusal"
+    assert refusal["cognitive_disposition"] == "error"
     assert {row["id"] for row in observations.values() if row["explicit_error"]} == {
-        "response_yes", "error_signal", "error_empty"}
+        "refusal", "response_yes", "error_signal", "error_empty"}
 
 
 def test_dispatch_requires_configured_run_directory(monkeypatch, tmp_path):
