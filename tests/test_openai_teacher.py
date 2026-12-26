@@ -79,9 +79,16 @@ def _shadow():
     }
 
 
-def test_terra_request_is_stateless_structured_and_secret_free():
+@pytest.fixture
+def fake_session(monkeypatch):
+    """Exercise the request path only with the in-memory transport."""
+    monkeypatch.delenv("OZMA_NO_LLM", raising=False)
+    return _Session
+
+
+def test_terra_request_is_stateless_structured_and_secret_free(fake_session):
     secret = "sk-test-secret-must-not-leak"
-    session = _Session(_lesson())
+    session = fake_session(_lesson())
     evidence = OpenAITeacher(api_key=secret, session=session).ask(_question())
 
     assert isinstance(evidence, TeacherEvidence)
@@ -105,8 +112,8 @@ def test_schema_rejects_answer_or_other_uncontracted_model_fields():
         TeacherEvidence.from_mapping(_lesson(candidate_frames=[{"name": "x", "slots": [], "extra": "bad"}]))
 
 
-def test_interpretation_shadow_is_structured_evidence_not_an_answer():
-    session = _Session(_shadow())
+def test_interpretation_shadow_is_structured_evidence_not_an_answer(fake_session):
+    session = fake_session(_shadow())
     evidence = OpenAITeacher(api_key="not-a-real-key", session=session).interpret({
         "utterance": "What are your capabilities to operate different body plans?",
         "local_interpretation": {"dispatch_path": "wordplay", "topic": "plans"},
@@ -136,8 +143,8 @@ def test_environment_key_precedes_repository_env_and_neither_is_logged(tmp_path,
     assert capsys.readouterr().out == ""
 
 
-def test_model_sentinel_is_evidence_not_a_teaching_payload_or_user_output():
-    session = _Session(_lesson())
+def test_model_sentinel_is_evidence_not_a_teaching_payload_or_user_output(fake_session):
+    session = fake_session(_lesson())
     teacher = OpenAITeacher(api_key="not-a-real-key", session=session)
     evidence = teacher.ask(_question())
     assert not hasattr(evidence, "answer")
@@ -148,8 +155,8 @@ def test_model_sentinel_is_evidence_not_a_teaching_payload_or_user_output():
     assert len(session.calls) == 1, "the legacy callable self-teacher path cannot dispatch Terra"
 
 
-def test_incomplete_response_is_not_accepted_as_teacher_evidence():
-    session = _Session(_lesson(), status="incomplete")
+def test_incomplete_response_is_not_accepted_as_teacher_evidence(fake_session):
+    session = fake_session(_lesson(), status="incomplete")
     teacher = OpenAITeacher(api_key="not-a-real-key", session=session)
     with pytest.raises(RuntimeError, match="not completed"):
         teacher.ask(_question())
