@@ -1127,3 +1127,59 @@ fn preflight_binds_an_export_before_the_selected_tests() {
         &[("active.yaml", &input)],
     );
 }
+
+#[test]
+fn narrow_a_named_dependency_without_changing_its_version() {
+    let contents = "# data\nGeo.Lite[db]>=2.0,<4  # optional\ncache\n";
+    let task = "Limit geo_lite to Windows.";
+    assert_eq!(
+        change("desktop/requirements.txt", contents, task),
+        contents.replace("<4", "<4; sys_platform == \"win32\"")
+    );
+    assert_eq!(
+        change("requirements.txt", "cache\n", "Limit cache to macOS."),
+        "cache; sys_platform == \"darwin\"\n"
+    );
+    for other in [
+        "geo-lite; python_version > '3.8'\n",
+        "geo-lite\nGeo.Lite\n",
+        "geo-lite @ https://example.org/path\n",
+        "other[geo-lite]\n",
+    ] {
+        refuse(task, &[("requirements.txt", other)]);
+    }
+    refuse(task, &[("notes.txt", contents)]);
+    refuse("Limit cache to win32!.", &[("requirements.txt", contents)]);
+}
+
+#[test]
+fn watch_all_supplied_inputs_and_restrict_the_package_in_one_proposal() {
+    let cmd =
+        "In matching file\nLimit capture to Linux.\nWatch supplied files on push and pull_request.";
+    let files = [
+        ("smoke.yml", TEST_CI),
+        ("app/requirements.txt", "capture>=3\n"),
+    ];
+    let res = run(cmd, &files);
+    assert_eq!(res.status, "proposed", "{:?}", res.reason);
+    assert_eq!(links(&res, "watches_input"), 4);
+    assert_eq!(
+        res.revisions[0].updated.as_deref(),
+        Some("capture>=3; sys_platform == \"linux\"\n")
+    );
+    for path in ["smoke.yml", "app/requirements.txt"] {
+        assert_eq!(
+            res.revisions[1]
+                .updated
+                .as_ref()
+                .unwrap()
+                .matches(path)
+                .count(),
+            2
+        );
+    }
+    refuse(
+        cmd,
+        &[files[0], files[1], ("config/requirements.txt", "Capture\n")],
+    );
+}

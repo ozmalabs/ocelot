@@ -1,6 +1,6 @@
 //! Resolve the named enclosing declaration independently of editability.
 //! A file with a conflicting definition must still participate in a tie.
-use super::{conjunction, fields, language, lists, optional};
+use super::{conjunction, fields, language, lists, optional, requirements};
 use crate::{evidence::Evidence, source::*, Snapshot};
 use std::collections::BTreeMap;
 use substrate_rs::graph::NodeID;
@@ -47,11 +47,12 @@ fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
             Language::Python => "function_definition",
             Language::JavaScript => "function_declaration",
             Language::Rust => "function_item",
-            Language::Yaml => return false,
+            Language::Yaml | Language::Requirements => return false,
         };
         named(kind, owner)
     };
     Ok(match args {
+        ["limit", package, "to", _] => requirements::find(s, package)?.next().is_some(),
         ["keep" | "share", .., "in", class] => {
             named("class_definition", class)
         }

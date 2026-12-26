@@ -2,6 +2,58 @@
 use std::ops::Range;
 use tree_sitter::{Node, Parser, Tree};
 
+// The requirements grammar requires a closing newline and can absorb the
+// space before a trailing comment into an environment marker. Keep the
+// original byte coordinates, including on lines after a UTF-8 comment.
+fn requirements_tree(parser: &mut Parser, text: &str) -> Result<Tree> {
+    use tree_sitter::{Point, Range};
+    let terminated;
+    let input = if text.ends_with('\n') {
+        text
+    } else {
+        terminated = format!("{text}\n");
+        &terminated
+    };
+    let mut ranges = vec![];
+    let mut offset = 0;
+    let mut start_byte = 0;
+    let mut start_point = Point::new(0, 0);
+    for (row, line) in input.split_terminator('\n').enumerate() {
+        let comment = line
+            .as_bytes()
+            .windows(2)
+            .position(|p| p[0].is_ascii_whitespace() && p[1] == b'#');
+        let end = line[..comment.unwrap_or(line.len())]
+            .trim_end_matches([' ', '\t'])
+            .len();
+        if end < line.len() {
+            if start_byte < offset + end {
+                ranges.push(Range {
+                    start_byte,
+                    start_point,
+                    end_byte: offset + end,
+                    end_point: Point::new(row, end),
+                });
+            }
+            start_byte = offset + line.len();
+            start_point = Point::new(row, line.len());
+        }
+        offset += line.len() + 1;
+    }
+    ranges.push(Range {
+        start_byte,
+        start_point,
+        end_byte: input.len(),
+        end_point: Point::new(input.lines().count(), 0),
+    });
+    parser
+        .set_included_ranges(&ranges)
+        .map_err(|e| e.to_string())?;
+    parser
+        .parse(input, None)
+        .ok_or_else(|| "could not parse requirements".into())
+}
+
 pub(crate) type Result<T> = std::result::Result<T, String>;
 
 pub(crate) struct Source<'s> {
@@ -16,6 +68,7 @@ pub(crate) enum Language {
     JavaScript,
     Rust,
     Yaml,
+    Requirements,
 }
 
 /// Walk without recursion, preserving sibling order. Limit every search to
@@ -88,15 +141,22 @@ impl<'s> Source<'s> {
             Some("js" | "mjs" | "cjs") => (Language::JavaScript, tree_sitter_javascript::LANGUAGE),
             Some("rs") => (Language::Rust, tree_sitter_rust::LANGUAGE),
             Some("yml" | "yaml") => (Language::Yaml, tree_sitter_yaml::LANGUAGE),
+            Some("txt") if path.rsplit('/').next() == Some("requirements.txt") => {
+                (Language::Requirements, tree_sitter_requirements::LANGUAGE)
+            }
             _ => return Err(format!("unsupported source language in {path}")),
         };
         let mut parser = Parser::new();
         parser
             .set_language(&grammar.into())
             .map_err(|e| e.to_string())?;
-        let tree = parser
-            .parse(text, None)
-            .ok_or("source could not be parsed")?;
+        let tree = if language == Language::Requirements {
+            requirements_tree(&mut parser, text)?
+        } else {
+            parser
+                .parse(text, None)
+                .ok_or("source could not be parsed")?
+        };
         if tree.root_node().has_error() {
             return Err(format!("syntax error in {path}"));
         }

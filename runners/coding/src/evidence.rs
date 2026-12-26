@@ -87,7 +87,7 @@ impl Evidence {
         Ok(id)
     }
 
-    pub fn supplied_tests(&mut self) -> Result<Vec<String>> {
+    pub fn supplied_paths(&mut self, tests_only: bool) -> Result<Vec<String>> {
         let key = self.symbols.intern("path");
         let mut tests = Vec::new();
         for file in self.related(self.request, "has_source") {
@@ -95,11 +95,19 @@ impl Evidence {
                 return Err("missing source path".into());
             };
             let path = self.symbols.resolve(*value);
-            if path.ends_with(".yml") || path.ends_with(".yaml") {
+            if tests_only && (path.ends_with(".yml") || path.ends_with(".yaml")) {
                 continue;
             }
             tests.push(path.to_owned());
-            self.link(self.step, "includes_test", file)?;
+            self.link(
+                self.step,
+                if tests_only {
+                    "includes_test"
+                } else {
+                    "watches_input"
+                },
+                file,
+            )?;
         }
         if tests.is_empty() {
             return Err("supply at least one Python test file".into());

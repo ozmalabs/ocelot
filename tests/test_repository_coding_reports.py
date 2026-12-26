@@ -172,3 +172,17 @@ def test_later_ci_case_separates_first_proposal_and_explicit_acceptance():
     assert row["other_settings_preserved"]
     assert row["local_run"]["modules"] == [row["case"]["peer"], *row["case"]["tests"]]
     assert len(row["local_run"]["passed"]) == 13
+
+
+def test_android_frozen_triggers_and_later_requirement_are_independent():
+    row = report("android")
+    trials = row["outcomes"]
+    original, frozen = trials["parent"], trials["frozen_triggers"]
+    assert len(original["passed"]) == 3 and len(original["failed"]) == 6
+    assert len(frozen["passed"]) == 7
+    assert frozen["failed"] == trials["without_marker"]["failed"]
+    assert sorted(frozen["failed"] + trials["without_triggers"]["failed"]) == original["failed"]
+    assert not trials["explicit"]["failed"]
+    assert trials["explicit"]["passed"] == trials["reference"]["passed"]
+    probe, = (p for p in report("followup")["partial_probes"] if p["commit"] == row["commit"])
+    assert probe["output_sha256"] == frozen["sources"][probe["path"]]

@@ -19,7 +19,7 @@ def source_path(root: Path, name: str) -> Path:
     """Only ordinary files named relative to the requested workspace."""
     if (not name or Path(name).is_absolute() or name != Path(name).as_posix()
             or any(part.lower() in ("..", ".", ".git", ".ozagia") for part in name.split("/"))
-            or Path(name).suffix not in SUFFIXES):
+            or (Path(name).suffix not in SUFFIXES and Path(name).name != "requirements.txt")):
         raise ValueError(f"expected a relative source path, got {name!r}")
     path = root / name
     if (path.resolve(strict=True) != path or not path.is_file()
@@ -62,7 +62,8 @@ def edit(root, script, *, write=False):
     source_path(root, file)
     if owned(root, file):
         raise CodeEditError("graph-owned files require Ozagia's native graph editor")
-    src = txn.read_source(root, file, suffixes=SUFFIXES, max_bytes=MAX_BYTES, error_cls=CodeEditError)
+    suffixes = (*SUFFIXES, ".txt") if Path(file).name == "requirements.txt" else SUFFIXES
+    src = txn.read_source(root, file, suffixes=suffixes, max_bytes=MAX_BYTES, error_cls=CodeEditError)
     txn.check_base(src, script.get("base_sha256"), CodeEditError)
     proposal = propose(ops[0]["instructions"], {file: src.raw.decode("utf-8")})
     if proposal["status"] == "needs_clarification":

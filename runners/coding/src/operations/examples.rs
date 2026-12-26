@@ -175,7 +175,9 @@ pub(super) fn apply(
         Language::Python => ("example.py", "function_definition", "", ""),
         Language::JavaScript => ("example.js", "function_declaration", "", ""),
         Language::Rust => ("example.rs", "function_item", "fn example() { ", "; }"),
-        Language::Yaml => return Err("examples require Python, JavaScript or Rust".into()),
+        Language::Yaml | Language::Requirements => {
+            return Err("examples require Python, JavaScript or Rust".into())
+        }
     };
     let old = format!("{head}{before}{tail}");
     let new = format!("{head}{after}{tail}");

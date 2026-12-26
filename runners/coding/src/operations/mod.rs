@@ -9,6 +9,7 @@ mod methods;
 mod optional;
 mod python;
 mod report;
+mod requirements;
 mod rust;
 mod view;
 use crate::{
@@ -24,6 +25,7 @@ fn language(args: &[&str]) -> Option<Language> {
             | "keep" | "extract",
         ) => Language::Python,
         Some("watch" | "run") => Language::Yaml,
+        Some("limit") => Language::Requirements,
         Some("derive") => Language::Rust,
         _ => return None,
     })
@@ -68,23 +70,21 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         ["include", item, "after", previous, "in", call, "for", owner] => {
             lists::mention(src, graph, owner, call, previous, item)
         }
+        ["limit", package, "to", platform] => requirements::limit(src, graph, package, platform),
+        ["watch", "supplied", "files", "on", events @ ..] => {
+            let triggers = conjunction(events)?;
+            let mut edits = vec![];
+            for path in graph.supplied_paths(false)? {
+                edits.extend(lists::watch(src, graph, &path, &triggers)?);
+            }
+            Ok(edits)
+        }
         ["watch", path, "on", events @ ..] => lists::watch(src, graph, path, &conjunction(events)?),
-        ["run", "supplied", "tests", "alongside", peer, "in", "CI"] => {
-            let tests = graph.supplied_tests()?;
-            let paths = tests.iter().map(String::as_str).collect::<Vec<_>>();
-            lists::alongside(src, graph, &paths, peer, None)
-        }
-        ["run", "supplied", "tests", "alongside", peer, "in", "CI", "requiring", "executable", variable] =>
-        {
-            let tests = graph.supplied_tests()?;
-            let paths = tests.iter().map(String::as_str).collect::<Vec<_>>();
-            lists::alongside(src, graph, &paths, peer, Some(variable))
-        }
         ["run", paths @ .., "alongside", peer, "in", "CI"] => {
-            lists::alongside(src, graph, &conjunction(paths)?, peer, None)
+            run_tests(src, graph, paths, peer, None)
         }
         ["run", paths @ .., "alongside", peer, "in", "CI", "requiring", "executable", variable] => {
-            lists::alongside(src, graph, &conjunction(paths)?, peer, Some(variable))
+            run_tests(src, graph, paths, peer, Some(variable))
         }
         ["require", "one", key, "per", expected, "in", function, "for", collections @ ..] => {
             python::cardinality(
@@ -185,6 +185,23 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
             Err("unsupported instruction. Specify an operation, named context and operands".into())
         }
     }
+}
+
+fn run_tests(
+    src: &Source<'_>,
+    graph: &mut Evidence,
+    paths: &[&str],
+    peer: &str,
+    executable: Option<&str>,
+) -> Result<Vec<Edit>> {
+    let supplied;
+    let tests = if paths == ["supplied", "tests"] {
+        supplied = graph.supplied_paths(true)?;
+        supplied.iter().map(String::as_str).collect()
+    } else {
+        conjunction(paths)?
+    };
+    lists::alongside(src, graph, &tests, peer, executable)
 }
 
 fn conjunction<'a>(args: &[&'a str]) -> Result<Vec<&'a str>> {

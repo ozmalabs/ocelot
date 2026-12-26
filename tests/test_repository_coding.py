@@ -352,3 +352,25 @@ console.log(JSON.stringify(results));
     assert observe(revised) == ["Slow down.", "", "Slow down.", ""]
     missing_argument = revised.replace("draw(rows, limited)", "draw(rows)")
     assert observe(missing_argument) == [""] * 4
+
+
+def test_requirements_review_preserves_source_bytes_and_marker_meaning(ozagia, tmp_path):
+    from packaging.requirements import Requirement
+
+    path = tmp_path / "requirements.txt"
+    original = "# éclair\r\nzlib-alt  # shared\r\n  Input.Data[db]>=1.2,<2  # local".encode()
+    path.write_bytes(original)
+    # Ozagia's generic extension router only dispatches third-party engines
+    # for .py. The CLI uses the governed preview and review for every type.
+    task = "Limit input_data to Linux."
+    prepared = cli.reviewed_edit(tmp_path, path.name, task)
+    assert not prepared["applied"] and path.read_bytes() == original
+    applied = cli.reviewed_edit(tmp_path, path.name, task, base_sha256=prepared["base_sha256"],
+                                review=prepared["review"], apply=True)
+    assert applied["verified"] and (tmp_path / applied["backup"]).read_bytes() == original
+    assert path.read_bytes() == original.replace(b"<2", b'<2; sys_platform == "linux"')
+    req = Requirement(path.read_text().splitlines()[-1].split("#")[0])
+    assert req.extras == {"db"} and "1.8" in req.specifier and "2" not in req.specifier
+    assert req.marker.evaluate({"sys_platform": "linux"})
+    assert not req.marker.evaluate({"sys_platform": "darwin"})
+    assert cli.preview(tmp_path, [path.name], task)["status"] == "already_satisfied"
