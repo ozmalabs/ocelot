@@ -73,6 +73,37 @@ pub(super) fn check_shape(before: &Source<'_>, after: &Source<'_>, edit: &Change
     {
         return Err("a repair must preserve statement structure, bindings and declarations".into());
     }
+    if nodes(after.root(), "comparison_operator").any(|cmp| {
+        if cmp.end_byte() <= edit.start
+            || cmp.start_byte() >= edit.start + edit.replacement.len()
+            || cmp.child_count() != 3
+            || !cmp
+                .child(1)
+                .is_some_and(|op| matches!(after.get(op), "is" | "is not"))
+        {
+            return false;
+        }
+        let parts = children(cmp);
+        parts.iter().any(|part| part.kind() == "none")
+            && parts.iter().any(|part| {
+                let part = crate::source::ungroup(*part);
+                part.kind() == "call"
+                    && part.child_by_field_name("function").is_some_and(|f| {
+                        matches!(
+                            after.get(f),
+                            "isinstance"
+                                | "issubclass"
+                                | "hasattr"
+                                | "callable"
+                                | "all"
+                                | "any"
+                                | "bool"
+                        ) && builtin(after, after.get(f))
+                    })
+            })
+    }) {
+        return Err("a Boolean builtin cannot return None".into());
+    }
     for (src, end) in [
         (before, edit.end),
         (after, edit.start + edit.replacement.len()),
@@ -205,6 +236,8 @@ fn qualified_name(
 struct Scope<'a> {
     names: BTreeMap<&'a str, usize>,
     properties: BTreeMap<&'a str, BTreeSet<&'a str>>,
+    assigned: BTreeSet<&'a str>,
+    reads: BTreeMap<&'a str, usize>,
 }
 
 fn bindings<'a>(src: &Source<'a>, scope: Node<'_>) -> Scope<'a> {
@@ -245,6 +278,11 @@ fn bindings<'a>(src: &Source<'a>, scope: Node<'_>) -> Scope<'a> {
                 ) && parent.child_by_field_name("name") == Some(node)
             {
                 result.names.entry(src.get(node)).or_insert(node.end_byte());
+                if parent.kind() == "assignment" {
+                    result.assigned.insert(src.get(node));
+                }
+            } else if local(node) && replaceable(node) {
+                *result.reads.entry(src.get(node)).or_default() += 1;
             }
         }
     });
@@ -365,7 +403,15 @@ pub(super) fn enumerate(
         if parent.is_some_and(|p| p.child_by_field_name("condition") == Some(n))
             && matches!(n.kind(), "identifier" | "attribute" | "subscript" | "call")
         {
-            add("explicit_presence", &format!("{old} is not None"), 42);
+            add(
+                if n.kind() == "call" {
+                    "call_presence"
+                } else {
+                    "explicit_presence"
+                },
+                &format!("{old} is not None"),
+                42,
+            );
         }
         match n.kind() {
             "call" if words.omit_missing && super::mapping::producer(src, n) => {
@@ -387,7 +433,15 @@ pub(super) fn enumerate(
                         arg.kind(),
                         "identifier" | "attribute" | "subscript" | "call"
                     ) {
-                        add("explicit_absence", &format!("{} is None", src.get(arg)), 43);
+                        add(
+                            if arg.kind() == "call" {
+                                "call_absence"
+                            } else {
+                                "explicit_absence"
+                            },
+                            &format!("{} is None", src.get(arg)),
+                            43,
+                        );
                     }
                     add("remove_negation", src.get(arg), 44);
                 }
@@ -438,8 +492,13 @@ pub(super) fn enumerate(
                         add("paired_builtin", other, rank);
                     }
                 } else if local(n) && scope.names.get(old).is_some_and(|at| *at < n.start_byte()) {
+                    // A local swap must not silently discard the only
+                    // consumer of a value computed in this function.
+                    let discarded =
+                        scope.assigned.contains(old) && scope.reads.get(old) == Some(&1);
                     for (&name, &at) in scope.names.iter().take(64) {
                         if at < n.start_byte()
+                            && !discarded
                             && !matches!(name, "self" | "cls" | "_")
                             && !matches!(old, "self" | "cls")
                         {

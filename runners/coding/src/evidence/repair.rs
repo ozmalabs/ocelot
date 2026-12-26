@@ -149,13 +149,21 @@ impl Evidence {
                 // Flipping a general condition can hide the symptom at
                 // its consumer. Require a previously passing execution
                 // at this very site or an explicit before/after request.
-                if matches!(
-                    change.operation,
-                    "reverse_operator" | "negate_condition" | "remove_negation" | "boolean_literal"
-                ) && !self.has("requires_effect")
-                    && self.repair_attr(site, "passing_checks")? == "0"
+                if !self.has("requires_effect") && self.repair_attr(site, "passing_checks")? == "0"
                 {
-                    self.repair_reject(alternative, "polarity_change_needs_passing_coverage")?;
+                    let reason = match change.operation {
+                        "reverse_operator" | "negate_condition" | "remove_negation"
+                        | "boolean_literal" => "polarity_change_needs_passing_coverage",
+                        "call_absence" | "call_presence" => "call_result_needs_passing_coverage",
+                        "local_operand" | "instance_field" | "sibling_attribute" => {
+                            "substitution_needs_passing_coverage"
+                        }
+                        _ => continue,
+                    };
+                    self.repair_reject(alternative, reason)?;
+                    if self.related(goal, "needs_control").is_empty() {
+                        self.link(goal, "needs_control", site)?;
+                    }
                 }
             }
         }
@@ -388,6 +396,11 @@ impl Evidence {
             group.push((node, index, trials.len()));
         }
         if group.is_empty() {
+            if let [site] = self.related(goal, "needs_control")[..] {
+                let path = self.repair_attr(site, "path")?.to_owned();
+                let line = self.repair_attr(site, "line")?;
+                return Err(format!("no supported repair passed. Include a passing check that exercises {path}:{line} alongside the failing check"));
+            }
             return Err("no supported edit resolved the failure. Supply a smaller reproduction or an example".into());
         }
         if budget == 0 {

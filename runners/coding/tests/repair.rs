@@ -897,3 +897,63 @@ fn a_public_check_cannot_override_a_file_directive_or_named_direction() {
         assert_eq!(out.trials, usize::from(issue.starts_with("In lib.py")));
     }
 }
+
+#[test]
+fn refuse_none_tests_for_nonnullable_predicates() {
+    for expr in [
+        "isinstance(row, Order)",
+        "hasattr(row, 'owner')",
+        "bool(row)",
+        "all(row)",
+    ] {
+        let code = format!("def approved(row):\n    if not {expr}:\n        raise TypeError(row)\n    return row\n");
+        refused(&preview(
+            &format!("Replace `not {expr}` with `{expr} is None`."),
+            &code,
+        ));
+        let out = repair(request(&code, 24), |p| {
+            if let Some(rev) = p.revision {
+                assert!(!rev.updated.as_ref().unwrap().contains(" is None"));
+            }
+            Ok(baseline(p, 2))
+        })
+        .unwrap();
+        refused(&out);
+    }
+}
+
+#[test]
+fn a_computed_value_must_keep_a_consumer_when_changing_operands() {
+    for code in [
+        "def dump(raw):\n    packed = encode(raw)\n    return [packed]\n",
+        "def pack(text, enabled):\n    size = measure(text)\n    return emit(length=size)\n",
+    ] {
+        let out = repair(request(code, 24), |p| {
+            let rev = p.revision;
+            assert!(rev.is_none(), "discarded the only use of an assignment");
+            Ok(baseline(p, 3))
+        })
+        .unwrap();
+        refused(&out);
+    }
+}
+
+#[test]
+fn require_a_relevant_control_before_altering_the_interpretation_of_a_call() {
+    let code = "def check(record):\n    if not record.exists():\n        raise ValueError(record)\n    return record\n";
+    let out = repair(request(code, 8), |p| {
+        let mut r = baseline(p, 2);
+        r.traces.retain(|t| t.check == "limit");
+        if let Some(rev) = p.revision {
+            assert!(!rev.updated.as_ref().unwrap().contains("exists() is None"));
+        }
+        Ok(r)
+    })
+    .unwrap();
+    assert!(refused(&out).contains("passing check that exercises lib.py:2"));
+    assert!(out.proposal.native_graph["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|n| n["attrs"]["reason"] == "call_result_needs_passing_coverage"));
+}
