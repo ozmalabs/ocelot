@@ -709,6 +709,14 @@ def _action_argument_analysis(elements: list, first_index: int,
         if role == "function" and pos in {
                 "preposition", "postposition", "complementizer", "particle"}:
             break
+        # A second pronoun can introduce the embedded subject ("tell him
+        # we agree"). A determiner begins the next noun phrase ("give her
+        # the report"). Neither belongs to the leading argument. Keep a
+        # possessive followed directly by its noun in the same phrase.
+        if (i == first_index + 2 and role == "function"
+                and pos in {"pronoun", "determiner"}
+                and elements[i - 1].get("pos") == "pronoun"):
+            break
         if role == "function" and pos == "conjunction":
             j = i + 1
             while (j < len(elements)

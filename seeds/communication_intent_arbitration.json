@@ -1,6 +1,6 @@
 {
   "id": "communication_intent_arbitration",
-  "version": "1.4.17",
+  "version": "1.4.18",
   "depends_on": ["intent"],
   "capability_keys": ["communication_intent_arbitration"],
   "description": "Phase 1 graph-native force/goal arbitration over language-neutral communication_evidence.v1. The language adapter supplies evidence categories; these rules derive communicative force and cognitive goal without treating grammatical kind, word order, or lexical form as the force. This is a deliberately small evidence policy, not a surface acknowledgement policy.",
@@ -1761,7 +1761,7 @@
     },
     {
       "name": "arbitrate_unresolved_turn_compatible_information_request_as_repair",
-      "comment": "A complete response-compatible information request with unresolved grounding and no selected disposition remains a native repair. A graph-linked predicate may have already selected a learning request; this fallback never grants answer authority.",
+      "comment": "This generic fallback can run before the task plan is minted. Exclude the same bounded tasks recognized by conversation_reply. Explicit action and reference repairs stay authoritative.",
       "match": [["agent", "holds_interpretation", "i"]],
       "where": {"type": "And", "items": [
         {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "i"}, "key": "schema"}, "b": {"type": "Lit", "value": "communication_interpretation.v1"}},
@@ -1771,6 +1771,15 @@
         {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "i"}, "key": "interaction_mode"}, "b": {"type": "Lit", "value": "turn_compatible"}},
         {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "i"}, "key": "authority_status"}, "b": {"type": "Lit", "value": "not_applicable"}},
         {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "i"}, "key": "anaphor"}, "b": {"type": "Lit", "value": 0}},
+        {"type": "Not", "arg": {"type": "Exists",
+          "source": {"type": "Neighbours", "node": {"type": "Var", "name": "i"}, "edge_type": "interprets"},
+          "var_name": "turn", "predicate": {
+            "type": "Eq", "a": {"type": "UseTool", "tool": "conversation_task_match", "args": [
+              {"type": "Attr", "node": {"type": "Var", "name": "turn"}, "key": "text"},
+              {"type": "Attr", "node": {"type": "Pick", "source": {"type": "Neighbours", "node": {"type": "Var", "name": "turn"}, "edge_type": "follows_turn"}}, "key": "text"}
+            ]}, "b": {"type": "Lit", "value": true}
+          }
+        }},
         {"type": "Or", "items": [
           {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "i"}, "key": "grounding_status"}, "b": {"type": "Lit", "value": "unresolved"}},
           {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "i"}, "key": "grounding_status"}, "b": {"type": "Lit", "value": "unknown"}}

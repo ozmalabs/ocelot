@@ -2107,7 +2107,7 @@ class WorldAdapter:
                           and self.s.has_node(interpretation_id) else {})
         if (interpretation.get("evidence_force") == "refusal"
                 or interpretation.get("cognitive_disposition") in {
-                    "defer", "reject"}):
+                    "defer", "reject", "repair"}):
             return None
         acts = list(self.inner.neighbours(inbound, "has_speech_act"))
         if not any(self.s.has_node(act)
@@ -2117,7 +2117,9 @@ class WorldAdapter:
         # Never replace an answer already committed by a stronger faculty.
         existing = self.graph_turn_reply(inbound)
         if existing and existing.strip().lower() != _CONVERSATION_ERROR_SURFACE.lower():
-            return existing
+            # A pending topic answer can already have a draft Message. This
+            # recall path has no authority to release that other faculty's text.
+            return None
 
         previous_rows = list(self.inner.neighbours(inbound, "follows_turn"))
         if len(previous_rows) != 1:
@@ -12086,8 +12088,8 @@ class WorldAdapter:
         if mid is None or not self.s.has_node(mid):
             return None
         if any(mid in self.responds_to(reply)
-               and self.s.node(reply)["attrs"].get("terminal_outcome")
-               == "explicit_error"
+               and self.s.node(reply)["attrs"].get("terminal_outcome") == "explicit_error"
+               and self.s.node(reply)["attrs"].get("floor") != 1.0
                for reply in self.agent_outbound_replies_to(mid)):
             return None
         goal = next((node for node in self.inner.neighbours(
@@ -12746,6 +12748,12 @@ class WorldAdapter:
         if task_reply is not None:
             self._bind_live_goals_and_deliberation(mid)
             return task_reply
+        # The situation rules already bound this reply to the exact turn.
+        # Use the daemon's readback before a generic floor overwrites it.
+        if self.s.node(mid)["attrs"].get("situation_reply_plan") == "graph_situation_model":
+            situation_reply = self._release_local_relation_graph_reply(mid)
+            if situation_reply is not None:
+                return situation_reply
         # The graph-selected dialogue relation faculty can author its answer
         # plan during the ordinary comprehension pass. Release that plan at
         # the turn boundary before generic topic handling consumes the slot.

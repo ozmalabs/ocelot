@@ -3300,6 +3300,10 @@ def _pos_token(low: str, prev: Optional[str], nxt: Optional[str] = None,
     if low == "that":                                     # demonstrative / relativizer / determiner — by context
         nps = _wikt_posset(nxt) if nxt else []
         ndom = nps[0] if nps else None
+        if not ndom and nxt and prev in ("noun", "pronoun"):
+            from . import vocabulary_base
+            if (vocabulary_base.lookup(nxt, substrate) or {}).get("pos") == "pronoun":
+                return ("function", "complementizer")
         # RELATIVIZER first: after a nominal, "that" heading a clause whose next word CAN be a verb (or is a
         # subject pronoun/verb) is a relativizer — "a thing that moves", "the wall that you hit". This must
         # beat the determiner reading, because a noun/verb-ambiguous head like "moves" has noun as its
@@ -3440,6 +3444,15 @@ def parse_with_gaps(text: str, substrate: Any = None) -> dict:
         low = lows[i]
         nxt = lows[i + 1] if i + 1 < len(lows) else None
         role, pos = _pos_token(low, prev, nxt, prev_low, substrate)
+        # In a two-word verb + pronoun clause the Brown majority tag alone
+        # can hide a lexical verb ("Close it."). Require both the object POS
+        # and an attested verb reading. A detached adverb keeps its tag.
+        if (i == 0 and len(toks) == 2 and pos == "adv" and t.isalpha()
+                and _pos_token(nxt, pos, substrate=substrate) == ("function", "pronoun")):
+            from . import wordnet_table
+            if wordnet_table.available() and any(
+                    sense.startswith(low + ".v.") for sense in wordnet_table.synsets(low)):
+                pos = "verb"
         elements.append({"surface": t, "role": role, "pos": pos})
         if role in ("content", "function"):
             prev = pos

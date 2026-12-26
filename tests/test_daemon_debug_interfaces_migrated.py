@@ -666,7 +666,7 @@ def test_daemon_turn_releases_native_selected_action_repair():
 
     reply = agent.release_graph_selected_response(inbound)
 
-    assert reply == "I don't know 'it' — what does it mean?"
+    assert reply == "What do you mean by 'it'?"
     assert agent.graph_turn_reply(inbound) == reply
     receipts = [
         agent.s.node(node)["attrs"]
@@ -677,6 +677,10 @@ def test_daemon_turn_releases_native_selected_action_repair():
     assert len(receipts) == 1
     assert receipts[0]["status"] == "released"
     assert receipts[0]["turn_message_id"] == int(inbound.value)
+    assert receipts[0]["surface"] == reply
+    assert receipts[0]["semantic_event"] == "repair"
+    assert receipts[0]["semantic_intent"] == "request"
+    assert "it" in receipts[0]["semantic_content"]
 
 
 @pytest.mark.parametrize(
@@ -702,9 +706,15 @@ def test_daemon_turn_releases_graph_selected_world_action_floor(
     agent.comprehend()
     reply = agent.release_graph_selected_response(inbound)
 
-    assert reply and expected_action in reply.lower()
+    predicate, patient = expected_action.split()
+    assert reply and text.lower().rstrip(".") in reply.lower()
     assert "no world or faculty" in reply.lower()
     assert agent.graph_turn_reply(inbound) == reply
+    goal, = [agent.s.node(node)["attrs"] for node in agent.inner.neighbours(
+        agent.agent, "has_goal") if inbound in agent.inner.neighbours(node, "comprehends")
+        and agent.s.node(node)["attrs"].get("kind") == "instruction"]
+    assert (goal["predicate"], goal["object"]) == (predicate, patient)
+    assert goal["status"] == "active" and not goal.get("outcome")
     receipts = [
         agent.s.node(node)["attrs"]
         for node in agent.s.nodes("ProductionGateReceipt")
@@ -715,6 +725,8 @@ def test_daemon_turn_releases_graph_selected_world_action_floor(
     assert receipts[0]["status"] == "released"
     assert receipts[0]["turn_message_id"] == int(inbound.value)
     assert receipts[0]["surface"] == reply
+    assert receipts[0]["semantic_event"] == predicate
+    assert patient in receipts[0]["semantic_content"]
 
 
 @pytest.mark.parametrize(

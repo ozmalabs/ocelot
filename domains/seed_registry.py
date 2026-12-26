@@ -300,7 +300,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="communication_intent_arbitration", version="1.4.17",
+    id="communication_intent_arbitration", version="1.4.18",
     depends_on=("intent",),
     installer=_installer_from_manifest("communication_intent_arbitration"),
     description="Typed communication intent arbitration and discourse-local "
