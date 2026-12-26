@@ -208,3 +208,24 @@ def test_measurement_cannot_pass_when_a_post_install_provider_failed(tmp_path):
                        "selected": 1, "rule_slots": 1}, "loader": loader,
               "repeat": {"passed": False}}
     assert measure.failures(result) == ["provider_errors", "repeat"]
+
+
+def test_coding_probe_requires_executable_results_beyond_the_examples(monkeypatch):
+    from contextlib import closing
+    from domains import prog_synthesis
+    from scripts import measure_ocelot_utilisation as measure
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=())) as world:
+        measure.coding_readers(world)
+        result = measure.probe_coding(world)
+        assert result["area_round_trip"] and result["passed"]
+        assert result["verified"] == result["held_out"] == 3
+
+        # The label "accepted" alone supplies no executable evidence.
+        monkeypatch.setattr(prog_synthesis, "synthesize_from_request",
+                            lambda *args: {"status": "accepted",
+                                           "program": world.s.add_node("Program", {})})
+        invalid = measure.probe_coding(world)
+        assert invalid["area_round_trip"]
+        assert not invalid["passed"] and invalid["verified"] == 0

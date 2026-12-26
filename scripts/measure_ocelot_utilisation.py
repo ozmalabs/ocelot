@@ -21,7 +21,14 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 CONVERSATION = ("conversation", "extended_conversation", "after_readers")
-PROFILES = ("core", "cognition", *CONVERSATION, "bulk")
+CODING = ("coding", "after_coding_readers")
+CODING_SEEDS = (
+    "code_constructions", "code_write_constructions", "write_shape_predication",
+    "code_write_gap", "program_synthesis", "program_synthesis_grounding",
+    "code_write_request_cues", "exact_families", "program_synthesis_opgrammar",
+    "mbpp_exemplars",
+)
+PROFILES = ("core", "cognition", "chat", *CONVERSATION, *CODING, "bulk")
 TESTS = ("tests/test_boot_utilisation.py", "tests/test_seed_installation.py",
          "tests/test_profile_readers.py", "tests/test_engine_provenance_migrated.py",
          "tests/test_repository_coding.py", "tests/test_ocelot_api_process.py")
@@ -177,17 +184,34 @@ def failures(result):
     return errors
 
 
-def repeat_load(world, profile, selected, first):
-    """Allow exactly one new observation of the load, without new payload."""
+def coding_readers(world):
+    from domains import code_reading, code_writing, code_write_growth, prog_synthesis
+    code_reading.ensure_codebook(world)
+    code_writing.ensure_write_codebook(world)
+    code_write_growth.ensure_growth_rules(world)
+    prog_synthesis.ensure_program_synthesis(world.s, world.inner, world.agent, load_bigrams=False)
+
+
+def load_selection(world, profile):
     from substrate.boot_all import load_all_seeds
     from substrate.boot_profiles import load_conversation_seed_profile
+    if profile == "bulk":
+        return load_all_seeds(world)
+    if profile in CODING:
+        report = load_all_seeds(world, seed_ids=CODING_SEEDS)
+        coding_readers(world)
+        return report
+    return load_conversation_seed_profile(world, content_keys=("hello",))
+
+
+def repeat_load(world, profile, selected, first):
+    """Allow exactly one new observation of the load, without new payload."""
 
     def observations():
         return set(world.inner.neighbours(world.agent, "observed_boot"))
 
     previous = observations()
-    report = (load_all_seeds(world) if profile == "bulk"
-              else load_conversation_seed_profile(world, content_keys=("hello",)))
+    report = load_selection(world, profile)
     observed = observations() - previous
     complete = [n for n in observed if world.s.node(n)["type"] == "BootCycle"
                 and world.s.node(n)["attrs"].get("status") == "complete"]
@@ -203,11 +227,48 @@ def repeat_load(world, profile, selected, first):
     }
 
 
+def probe_coding(world):
+    """Read and write a function, then solve a separate task from examples."""
+    from domains import code_reading, code_writing, prog_synthesis
+
+    source = "def area(width, height):\n    return width * height\n"
+    written = code_writing.write_read_function(world, source, "area")
+    read = (code_reading.read_function(world, written["source"], "area")
+            if written.get("ok") else {})
+    round_trip = bool(read.get("term")) and all(
+        world.inner.evaluate(read["term"], {"width": w, "height": h}) == w * h
+        for w, h in ((3, 7), (0, 5), (12, 2)))
+
+    examples = [({"a": a, "b": b}, a + b) for a, b in ((1, 2), (4, 5), (0, 0))]
+    attempt = prog_synthesis.synthesize_from_request(
+        world.s, world.agent, "write a function combine that yields the sum of a and b",
+        examples)
+    program = attempt.get("program")
+    roots = world.s.neighbours(program, "ir_subgraph") if program is not None else []
+    held_out = [(-7, 5), (0, 31), (9, 0)]
+    verified = 0
+    if len(roots) == 1:
+        evaluator = {"type": "ProgEval", "prog": {"type": "Var", "name": "p"},
+                     "env": {"type": "Var", "name": "e"}, "oracles": None,
+                     "fuel": 10000, "field": ""}
+        for a, b in held_out:
+            out = world.inner.evaluate(evaluator, {"e": {"a": a, "b": b}, "p": roots[0]})
+            if out["halted"] and out["trap"] is None and out["result"] == a + b:
+                verified += 1
+    return {"probe": "coding", "area_round_trip": round_trip,
+            "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
+            "examples": len(examples), "held_out": len(held_out), "verified": verified,
+            "passed": round_trip and attempt.get("status") == "accepted"
+            and verified == len(held_out)}
+
+
 def probe(world, profile, details):
     from substrate.seed_installation import rule_slot_owners
     inner = world.inner
     inner.reset_rule_costs()
-    if profile in ("core", "cognition"):
+    if profile in CODING:
+        outcome = probe_coding(world)
+    elif profile in ("core", "cognition"):
         node = inner.add_node("GoalRequest", {"label": "compare samples", "priority": 2.0})
         inner.add_edge_unchecked(world.agent, "goal_request", node)
         steps = inner.run_rules(max_steps=1000)
@@ -220,8 +281,9 @@ def probe(world, profile, details):
     else:
         from substrate.boot_profiles import prepass_conversation_turn
         signal = "Hello."
-        prepass_conversation_turn(world, signal)
-        reply = world.converse(signal, speech_act=world.classify_speech_act(signal))
+        if profile in CONVERSATION:
+            prepass_conversation_turn(world, signal)
+        reply = world.converse(signal)
         receipts = [world.s.node(n)["attrs"] for n in world.s.nodes("ProductionGateReceipt")]
         released = [r for r in receipts if r.get("status") == "released"
                     and r.get("surface") == reply and r.get("semantic_event") == "greeting"]
@@ -234,13 +296,16 @@ def probe(world, profile, details):
 
 def measure(profile, details=None):
     from substrate.boot_core import CORE_SEEDS, load_seeds_into
-    from substrate.boot_all import load_all_seeds
     from substrate.boot_profiles import (
-        COGNITION_ON_SEEDS, boot_cognition_on, load_conversation_seed_profile,
+        CHAT_SEEDS, COGNITION_ON_SEEDS, boot_cognition_on,
     )
     from substrate.world_adapter import WorldAdapter
 
-    if profile == "cognition":
+    if profile == "chat":
+        from scripts import jabberwock_daemon as daemon
+        with tempfile.TemporaryDirectory() as directory:
+            world, _ = daemon.boot(Path(directory), "chat", strict_profile=True)
+    elif profile == "cognition":
         world = boot_cognition_on()
     elif profile in ("core", "extended_conversation", "after_readers"):
         world = WorldAdapter()
@@ -263,19 +328,29 @@ def measure(profile, details=None):
                     "stage": label, "rule_slots": len(names), "attributed": attributed,
                     "passed": len(set(names)) == len(names) == attributed,
                 })
-        if profile in ("core", "cognition"):
+        if profile == "chat":
+            selected = manifest_closure(CORE_SEEDS + CHAT_SEEDS) | {"cognitive_scheduler"}
+            first = installation(world, selected)
+            with tempfile.TemporaryDirectory() as directory:
+                daemon.checkpoint(world, Path(directory), keep=2)
+                restored, source = daemon.boot(Path(directory), "chat", strict_profile=True)
+                with contextlib.closing(restored):
+                    result["restored_and_reused"] = (
+                        source == "checkpoint" and first == installation(restored, selected))
+        elif profile in ("core", "cognition"):
             requested = CORE_SEEDS + (COGNITION_ON_SEEDS if profile == "cognition" else ())
             selected = manifest_closure(requested)
             first = installation(world, selected)
             load_seeds_into(world.s, world.agent, requested)
             result["repeat_identical"] = first == installation(world, selected)
         else:
-            report = (load_all_seeds(world) if profile == "bulk"
-                      else load_conversation_seed_profile(world, content_keys=("hello",)))
+            if profile == "after_coding_readers":
+                coding_readers(world)
+            report = load_selection(world, profile)
             selection = report.get("selection", {})
             selected = set(selection.get("selected_seed_ids", report.get("order", ())))
             result["loader"] = loader_summary(report, ROOT / "seeds")
-            if profile != "bulk":
+            if profile in CONVERSATION:
                 result["local_resources"] = {
                     "wordnet_index": report.get("wordnet_index_ready"),
                     "situation": report.get("situation_resources"),
@@ -329,11 +404,12 @@ def run(profiles, details_path):
             report["profiles"][profile] = data["result"]
             details[profile] = data["details"]
     rows = report["profiles"]
-    compared = [rows[p]["boot"] for p in CONVERSATION if p in rows]
-    if len(compared) > 1:
-        keys = ("manifest_set_sha256", "rule_names_sha256", "nodes", "edges")
-        report["conversation_installations_agree"] = all(
-            boot[k] == compared[0][k] for k in keys for boot in compared[1:])
+    for name, family in (("conversation", CONVERSATION), ("coding", CODING)):
+        compared = [rows[p]["boot"] for p in family if p in rows]
+        if len(compared) > 1:
+            keys = ("manifest_set_sha256", "rule_names_sha256", "nodes", "edges")
+            report[f"{name}_installations_agree"] = all(
+                boot[k] == compared[0][k] for k in keys for boot in compared[1:])
     if details_path:
         details_path.write_text(json.dumps(details, indent=2, sort_keys=True) + "\n")
     return report
@@ -359,7 +435,8 @@ def main():
     report = run(args.profiles, args.details)
     print(json.dumps(report, indent=2, sort_keys=True))
     return int(not (all(r["passed"] for r in report["profiles"].values())
-                    and report.get("conversation_installations_agree", True)))
+                    and report.get("conversation_installations_agree", True)
+                    and report.get("coding_installations_agree", True)))
 
 
 if __name__ == "__main__":
