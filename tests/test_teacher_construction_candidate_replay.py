@@ -237,3 +237,109 @@ def test_changed_witness_can_be_remeasured_without_reusing_a_stale_validation(me
         assert agent.s.node(lesson)["attrs"]["status"] == "adopted"
     finally:
         agent.close()
+
+
+def _construction(agent, operation, *, owner=None):
+    node = agent.s.add_node("LearnedInstructionConstruction", {
+        "status": "adopted", "operation": operation,
+    })
+    agent.inner.add_edge_unchecked(
+        owner if owner is not None else agent.agent, "holds_learned_instruction_construction", node)
+    return node
+
+
+def test_only_a_retained_construction_can_select_and_reuse_a_turn(adapter):
+    other = adapter.s.add_node("Agent", {})
+    prompt = replay._evidence_disagreement_cases()[1]["prompt"]
+    _construction(adapter, replay.BULK_CONVERSATION_OPERATION, owner=other)
+    _construction(adapter, replay._EVIDENCE_DISAGREEMENT_OPERATION, owner=other)
+    message = adapter.add_inbound(prompt)
+    assert replay.record_bulk_conversation_route(adapter, message) is None
+    _construction(adapter, replay.BULK_CONVERSATION_OPERATION)
+    route = replay.record_bulk_conversation_route(adapter, message)
+    assert replay._EVIDENCE_DISAGREEMENT_OPERATION not in (
+        adapter.s.node(route)["attrs"]["intent_families"])
+
+    evidence = _construction(adapter, replay._EVIDENCE_DISAGREEMENT_OPERATION)
+    message = adapter.add_inbound(prompt)
+    route = replay.record_bulk_conversation_route(adapter, message)
+    assert replay._EVIDENCE_DISAGREEMENT_OPERATION in (
+        adapter.s.node(route)["attrs"]["intent_families"])
+    assert replay.record_bulk_conversation_route(adapter, message) == route
+    adapter.inner.remove_edge(adapter.agent, "holds_learned_instruction_construction", evidence)
+    assert replay.record_bulk_conversation_route(adapter, message) is None
+    assert adapter.inner.neighbours(message, "has_bulk_conversation_route") == [route]
+
+
+def test_held_source_comparison_releases_one_message_and_survives_reload(adapter, tmp_path):
+    _construction(adapter, replay.BULK_CONVERSATION_OPERATION)
+    _construction(adapter, replay._EVIDENCE_DISAGREEMENT_OPERATION)
+    case = replay._evidence_disagreement_cases()[1]
+    mid = adapter.ingest_turn(case["prompt"], speech_act="question")
+    adapter.tick()
+    reply = adapter.release_graph_selected_response(mid)
+    assert reply and adapter.graph_turn_reply(mid) == reply
+    assert adapter.graph_turn_reply_outcome(mid) == "reply_ready"
+    assert adapter.release_graph_selected_response(mid) == reply
+    message, = adapter.agent_outbound_replies_to(mid)
+    record, = adapter.inner.neighbours(mid, "has_source_claim_comparison")
+    assert adapter.inner.neighbours(record, "supports_reply") == [message]
+    assert replay._matches_case(case, {"receipt": adapter.s.node(record)["attrs"], "reply": reply})
+
+    path = tmp_path / "comparison.save"
+    adapter.save(path)
+    resumed = WorldAdapter.load(path)
+    try:
+        assert resumed.graph_turn_reply(mid) == reply
+        assert resumed.graph_turn_reply_outcome(mid) == "reply_ready"
+        gate, = resumed.inner.in_neighbours(message, "releases")
+        resumed.inner.remove_edge(gate, "releases", message)
+        assert resumed.graph_turn_reply(mid) is None
+        assert resumed.release_graph_selected_response(mid) is None
+        resumed.inner.add_edge_unchecked(gate, "releases", message)
+        assert resumed.graph_turn_reply(mid) == reply
+        resumed.inner.remove_edge(record, "supports_reply", message)
+        assert resumed.graph_turn_reply(mid) is None
+    finally:
+        resumed.close()
+
+
+def test_cutting_the_link_withdraws_sentence_splitting(adapter):
+    text = ("Write identity(x) in Python so it returns x unchanged. "
+            "Write double_value(y) in Python so it returns twice y.")
+    operation = _construction(adapter, replay.CODE_CLAUSE_BOUNDARY_OPERATION)
+    _construction(adapter, replay.BULK_CONVERSATION_OPERATION)
+    message = adapter.add_inbound(text)
+    route = replay.record_bulk_conversation_route(adapter, message)
+    assert adapter.s.node(route)["attrs"]["code_request_count"] == 2
+    assert len(replay._code_request_clauses(text, adapter)) == 2
+    adapter.inner.remove_edge(adapter.agent, "holds_learned_instruction_construction", operation)
+    assert len(replay._code_request_clauses(text, adapter)) == 1
+    assert replay.record_bulk_conversation_route(adapter, message) is None
+
+
+@pytest.mark.parametrize("evidence_first", [True, False])
+def test_compound_comparison_records_both_answers_in_request_order(adapter, evidence_first):
+    _construction(adapter, replay.BULK_CONVERSATION_OPERATION)
+    _construction(adapter, replay._EVIDENCE_DISAGREEMENT_OPERATION)
+    claims = replay._evidence_disagreement_cases()[1]["prompt"]
+    calculation = "What is 2 + 3?"
+    prompt = (f"{claims} Also, {calculation}" if evidence_first
+              else f"{calculation} {claims}")
+    mid = adapter.ingest_turn(prompt, speech_act="question")
+    adapter.tick()
+    reply = adapter.release_graph_selected_response(mid)
+    assert adapter.graph_turn_reply(mid) == reply
+    assert adapter.graph_turn_reply_outcome(mid) == "reply_ready"
+    route, = adapter.inner.neighbours(mid, "has_bulk_conversation_route")
+    record, = adapter.inner.neighbours(mid, "has_source_claim_comparison")
+    output, = adapter.inner.neighbours(record, "supports_reply")
+    assert adapter.s.node(output)["attrs"]["text"] == reply
+    attrs = adapter.s.node(route)["attrs"]
+    assert attrs["all_subtasks_have_explicit_outcome"]
+    outcomes = sorted(attrs["subask_outcomes"], key=lambda row: row["ordinal"])
+    families = [replay._EVIDENCE_DISAGREEMENT_OPERATION, "arithmetic_question"]
+    assert [row["family"] for row in outcomes] == (families if evidence_first else families[::-1])
+    assert all(row["status"] == "answered" and row["reply"] for row in outcomes)
+    assert reply.index(outcomes[0]["reply"]) < reply.index(outcomes[1]["reply"])
+    assert "2 + 3 = 5" in reply and "supported by the supplied source" in reply

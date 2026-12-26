@@ -1395,16 +1395,8 @@ def satisfiable_reply(agent, comp, inbound=None) -> dict:
     d = comp.dispatch or {}
     target = d.get("target")
     if target == "self_curriculum":
-        from domains.teacher_construction_replay import SELF_CURRICULUM_OPERATION
-        retained = [n for n in agent.s.nodes("LearnedInstructionConstruction")
-                    if agent.inner.has_node(n)
-                    and agent.s.node(n)["attrs"].get("status") == "adopted"
-                    and agent.s.node(n)["attrs"].get("operation")
-                    == SELF_CURRICULUM_OPERATION]
-        # Revisions of one retained operation coexist as history. Use the most
-        # recently adopted version for the live consumer after replay, while
-        # preserving earlier evidence and lineage in the graph.
-        construction = max(retained, key=lambda n: int(n.value)) if retained else None
+        from domains.teacher_construction_replay import SELF_CURRICULUM_OPERATION, held_construction
+        construction = held_construction(agent, SELF_CURRICULUM_OPERATION)
         # Before the first witness, this same path is the bounded bootstrap
         # mechanism that assembles the initial teacher request. It is explicitly
         # reported as provisional; later turns are backed by the retained graph

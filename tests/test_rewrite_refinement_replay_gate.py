@@ -27,10 +27,12 @@ def _matched_copy(prior_reply):
     adapter = WorldAdapter(seeds=())
     for operation in (BULK_CONVERSATION_OPERATION,
                       _GROUNDED_DIALOGUE_CONTEXT_OPERATION):
-        adapter.s.add_node("LearnedInstructionConstruction", {
+        construction = adapter.s.add_node("LearnedInstructionConstruction", {
             "status": "adopted", "operation": operation,
             "name": operation, "pattern": "independently replayed",
         })
+        adapter.inner.add_edge_unchecked(
+            adapter.agent, "holds_learned_instruction_construction", construction)
     prior_user = adapter.add_inbound(ORIGINAL)
     prior_assistant = adapter.add_outbound(
         prior_reply, source="agent", inbound=prior_user)

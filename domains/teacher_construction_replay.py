@@ -92,19 +92,28 @@ _CODE_CLAUSE_SENTENCE_BOUNDARY = (
 )
 
 
+def held_construction(adapter, *operations):
+    """Read the latest retained revision belonging to this agent.
+
+    Withdrawn, unattached and other agents' history stays visible in the
+    graph without selecting a live consumer.
+    """
+    if adapter is None:
+        return None
+    matches = []
+    for node in adapter.inner.neighbours(
+            adapter.agent, "holds_learned_instruction_construction"):
+        record = adapter.s.node(node)
+        if (record["type"] == "LearnedInstructionConstruction"
+                and record["attrs"].get("status") == "adopted"
+                and record["attrs"].get("operation") in operations):
+            matches.append(node)
+    return max(matches, key=lambda node: int(node.value), default=None)
+
+
 def _code_clause_boundary_enabled(adapter: Any) -> bool:
     """Return whether a replayed construction enables sentence-boundary splits."""
-    if adapter is None:
-        return False
-    try:
-        return any(
-            adapter.s.has_node(node)
-            and adapter.s.node(node)["attrs"].get("status") == "adopted"
-            and adapter.s.node(node)["attrs"].get("operation")
-            == CODE_CLAUSE_BOUNDARY_OPERATION
-            for node in adapter.s.nodes("LearnedInstructionConstruction"))
-    except Exception:
-        return False
+    return held_construction(adapter, CODE_CLAUSE_BOUNDARY_OPERATION) is not None
 
 
 def _code_request_clauses(text: str, adapter: Any = None, *,
@@ -177,17 +186,7 @@ _SELF_CURRICULUM_WORDPLAY_BOUNDARY_WORDPLAY_CASES = (
 
 def _self_curriculum_wordplay_boundary_enabled(adapter: Any) -> bool:
     """Return whether a replayed construction enables the bounded boundary."""
-    if adapter is None:
-        return False
-    try:
-        return any(
-            adapter.s.has_node(node)
-            and adapter.s.node(node)["attrs"].get("status") == "adopted"
-            and adapter.s.node(node)["attrs"].get("operation")
-            == SELF_CURRICULUM_WORDPLAY_BOUNDARY_OPERATION
-            for node in adapter.s.nodes("LearnedInstructionConstruction"))
-    except Exception:
-        return False
+    return held_construction(adapter, SELF_CURRICULUM_WORDPLAY_BOUNDARY_OPERATION) is not None
 
 
 def _is_self_curriculum_wordplay_boundary_request(text: Any) -> bool:
@@ -305,18 +304,14 @@ def _prior_dialogue_texts(adapter: Any, message: Any,
     return prior
 
 
+def _dialogue_context_provider(adapter: Any):
+    return held_construction(
+        adapter, _GROUNDED_DIALOGUE_CONTEXT_OPERATION,
+        _CONTEXT_FACT_LOOKUP_OPERATION, _PREFERENCE_UPDATE_OPERATION)
+
+
 def _grounded_dialogue_context_enabled(adapter: Any) -> bool:
-    if adapter is None:
-        return False
-    return any(
-        adapter.s.has_node(node)
-        and adapter.s.node(node)["attrs"].get("status") == "adopted"
-        and adapter.s.node(node)["attrs"].get("operation") in {
-            _GROUNDED_DIALOGUE_CONTEXT_OPERATION,
-            _CONTEXT_FACT_LOOKUP_OPERATION,
-            _PREFERENCE_UPDATE_OPERATION,
-        }
-        for node in adapter.s.nodes("LearnedInstructionConstruction"))
+    return _dialogue_context_provider(adapter) is not None
 
 
 def enumerate_bulk_conversation_subtasks(adapter: Any, message: Any,
@@ -368,6 +363,14 @@ def enumerate_bulk_conversation_subtasks(adapter: Any, message: Any,
         tasks.append({"family": "temporal_relation_query",
                       "request": normalized, "position": match.start(),
                       "sentence": sentence, "status": "recognized"})
+
+    if held_construction(adapter, _EVIDENCE_DISAGREEMENT_OPERATION) is not None:
+        from domains.conversation_evidence import evidence_disagreement_span
+        span = evidence_disagreement_span(text)
+        if span is not None:
+            start, end = span
+            tasks.append({"family": _EVIDENCE_DISAGREEMENT_OPERATION,
+                          "request": text[start:end], "position": start, "status": "recognized"})
 
     for match in _ARITHMETIC_REQUEST_RE.finditer(text):
         expression = match.group(1).strip()
@@ -1389,18 +1392,32 @@ def record_bulk_conversation_route(adapter: Any, message: Any) -> Any | None:
     not invent an answer or override native arbitration. Production release
     still belongs to the selected consumer and its normal evidence gate.
     """
-    construction = next((node for node in adapter.s.nodes(
-        "LearnedInstructionConstruction") if adapter.s.has_node(node)
-        and adapter.s.node(node)["attrs"].get("status") == "adopted"
-        and adapter.s.node(node)["attrs"].get("operation")
-        == BULK_CONVERSATION_OPERATION), None)
+    construction = held_construction(adapter, BULK_CONVERSATION_OPERATION)
     if construction is None or not adapter.s.has_node(message):
         return None
     existing = next((node for node in adapter.inner.neighbours(
         message, "has_bulk_conversation_route") if adapter.s.has_node(node)
         and adapter.s.node(node)["attrs"].get("operation")
         == BULK_CONVERSATION_OPERATION), None)
+    evidence = held_construction(adapter, _EVIDENCE_DISAGREEMENT_OPERATION)
+    # A cached turn can also carry extra code clauses or prior dialogue
+    # supplied by optional lessons. Preserve the exact policy dependencies.
+    policies = {provider for provider in (
+        held_construction(adapter, CODE_CLAUSE_BOUNDARY_OPERATION),
+        _dialogue_context_provider(adapter),
+    ) if provider is not None}
     if existing is not None:
+        # Keep the original route for audit, but never execute an old
+        # selection on behalf of a detached or replaced provider.
+        if existing not in adapter.inner.neighbours(construction, "routed_conversation_turn"):
+            return None
+        if set(adapter.inner.neighbours(existing, "uses_routing_policy")) != policies:
+            return None
+        families = adapter.s.node(existing)["attrs"].get("intent_families") or ()
+        if _EVIDENCE_DISAGREEMENT_OPERATION in families and (
+                evidence is None or existing not in adapter.inner.neighbours(
+                    evidence, "routed_conversation_turn")):
+            return None
         return existing
     attrs = adapter.s.node(message)["attrs"]
     intent = str(attrs.get("comp_intent") or "")
@@ -1408,14 +1425,7 @@ def record_bulk_conversation_route(adapter: Any, message: Any) -> Any | None:
     enumeration = enumerate_bulk_conversation_subtasks(adapter, message, text)
     enumerated_subtasks = list(enumeration.get("subtasks") or [])
     families = []
-    evidence_operation_adopted = any(
-        adapter.s.node(node)["attrs"].get("status") == "adopted"
-        and adapter.s.node(node)["attrs"].get("operation")
-        == _EVIDENCE_DISAGREEMENT_OPERATION
-        for node in adapter.s.nodes("LearnedInstructionConstruction")
-        if adapter.s.has_node(node)
-    )
-    if evidence_operation_adopted:
+    if evidence is not None:
         from domains.conversation_evidence import is_evidence_disagreement_request
         if is_evidence_disagreement_request(text):
             families.append("conversation_evidence_disagreement")
@@ -1517,6 +1527,10 @@ def record_bulk_conversation_route(adapter: Any, message: Any) -> Any | None:
         message, "has_bulk_conversation_route", route)
     adapter.inner.add_edge_unchecked(
         construction, "routed_conversation_turn", route)
+    for provider in sorted(policies, key=lambda node: node.value):
+        adapter.inner.add_edge_unchecked(route, "uses_routing_policy", provider)
+    if _EVIDENCE_DISAGREEMENT_OPERATION in families:
+        adapter.inner.add_edge_unchecked(evidence, "routed_conversation_turn", route)
     return route
 
 
@@ -1656,7 +1670,9 @@ def _probe_turn(load, path, body, prompt, phase):
                 receipt = branch.s.node(receipts[0])["attrs"]
             fired = (route == "graph_selected_conversation_evidence_disagreement"
                      and receipt.get("operation") == body["operation"]
-                     and receipt.get("reply") == reply)
+                     and receipt.get("reply") == reply
+                     and branch.graph_turn_reply(mid) == reply
+                     and branch.graph_turn_reply_outcome(mid) == "reply_ready")
         return {"reply": reply, "route": route, "fired": bool(reply and fired),
                 "receipt": receipt}
     finally:

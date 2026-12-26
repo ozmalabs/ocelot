@@ -50,10 +50,12 @@ def test_adopted_preference_lesson_activates_graph_owned_dialogue_consumer():
     try:
         for operation in (BULK_CONVERSATION_OPERATION,
                           _PREFERENCE_UPDATE_OPERATION):
-            adapter.s.add_node("LearnedInstructionConstruction", {
+            construction = adapter.s.add_node("LearnedInstructionConstruction", {
                 "status": "adopted", "operation": operation,
                 "name": operation, "pattern": "independently replayed",
             })
+            adapter.inner.add_edge_unchecked(
+                adapter.agent, "holds_learned_instruction_construction", construction)
         adapter.add_inbound(
             "Compare bus ($7, 65 minutes) and train ($12, 30 minutes). "
             "Recommend the cheaper option.")

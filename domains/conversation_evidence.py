@@ -145,14 +145,24 @@ def compare_source_claim(text: str) -> dict[str, Any]:
             "reply": reply}
 
 
+def evidence_disagreement_span(text: str) -> tuple[int, int] | None:
+    """Locate one explicit comparison among the other asks in a turn."""
+    text = str(text or "")
+    question = re.search(r"\b(?:supported|match|consistent|right)\b", text, re.IGNORECASE)
+    source = _SOURCE_LABEL.search(text)
+    claim = _CLAIM_LABEL.search(text)
+    if not (question and source and claim and _source_text(text) and _competing_claim(text)):
+        return None
+    start = min(source.start(), claim.start(), question.start())
+    last = max(source.end(), claim.end(), question.end())
+    end = re.search(r"[.!?;\n]", text[last:])
+    return start, last + end.end() if end else len(text)
+
+
 def is_evidence_disagreement_request(text: str) -> bool:
     """Recognize only explicit source/claim questions this operation serves."""
-    if not re.search(r"\b(?:supported|match|consistent|right)\b",
-                     str(text or ""), re.IGNORECASE):
-        return False
-    source = _source_text(text)
-    claim = _competing_claim(text)
-    return bool(source and claim)
+    return evidence_disagreement_span(text) is not None
 
 
-__all__ = ["compare_source_claim", "is_evidence_disagreement_request"]
+__all__ = ["compare_source_claim", "evidence_disagreement_span",
+           "is_evidence_disagreement_request"]

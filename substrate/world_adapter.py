@@ -10024,6 +10024,8 @@ class WorldAdapter:
         if mid is None or not self.s.has_node(mid):
             return None
         message_attrs = self.s.node(mid)["attrs"]
+        if message_attrs.get("communication_route") == "graph_selected_conversation_evidence_disagreement":
+            return self._read_source_claim_reply(mid)
         if message_attrs.get("communication_route") == \
                 "compound_bulk_faculty_composition":
             surface = str(message_attrs.get("turn_reply_surface") or "").strip()
@@ -10310,6 +10312,7 @@ class WorldAdapter:
                 "bulk_conversation_intent_preservation",
                 "compound_bulk_faculty_composition",
                 "graph_selected_code_generation",
+                "graph_selected_conversation_evidence_disagreement",
                 "graph_native_conversation_task"}
             and self.graph_turn_reply(mid) is not None)
         if attrs.get("communication_route") == "situation_model_graph":
@@ -10934,20 +10937,44 @@ class WorldAdapter:
             "status": str(result.get("status") or "insufficient"),
             "source_text": str(result.get("source") or "")[:2000],
             "claim_text": str(result.get("claim") or "")[:1000],
-            "reply": str(result.get("reply") or "")[:2000],
+            "reply": str(result.get("reply") or ""),
             "outcome_source": "explicit_source_claim_value_comparison",
         }
         receipt = self.s.add_node("SourceClaimComparisonReceipt", attrs)
         self.inner.add_edge_unchecked(mid, "has_source_claim_comparison", receipt)
-        try:
-            if reply is not None and self.s.has_node(reply):
-                self.inner.add_edge_unchecked(receipt, "supports_reply", reply)
-        except (TypeError, ValueError):
-            # Production release APIs may return the surface string rather
-            # than its graph Message; the inbound receipt still records the
-            # exact operation and reply text in either case.
-            pass
+        self.inner.add_edge_unchecked(receipt, "about_goal", result["goal"])
+        if reply is not None:
+            self.inner.add_edge_unchecked(receipt, "supports_reply", reply)
         return receipt
+
+    def _read_source_claim_reply(self, mid):
+        """Require one comparison, its outbound Message and the same gate release."""
+        records = self.inner.neighbours(mid, "has_source_claim_comparison")
+        if len(records) != 1:
+            return None
+        record = self.s.node(records[0])
+        goals = self.inner.neighbours(records[0], "about_goal")
+        replies = self.inner.neighbours(records[0], "supports_reply")
+        surface = self.s.node(mid)["attrs"].get("turn_reply_surface")
+        if (record["type"] != "SourceClaimComparisonReceipt" or not surface
+                or record["attrs"].get("reply") != surface
+                or len(goals) != 1 or len(replies) != 1
+                or mid not in self.inner.neighbours(goals[0], "comprehends")
+                or replies[0] not in self.agent_outbound_replies_to(mid)
+                or self.s.node(replies[0])["attrs"].get("text") != surface):
+            return None
+        for gate in self.inner.in_neighbours(mid, "for_message"):
+            node = self.s.node(gate)
+            attrs = node["attrs"]
+            if (node["type"] == "ProductionGateReceipt"
+                    and attrs.get("status") == "released"
+                    and attrs.get("turn_message_id") == mid.value
+                    and attrs.get("parse_back_mode") == "conversation_action_graph"
+                    and attrs.get("surface") == surface):
+                released = self.inner.neighbours(gate, "releases")
+                if goals[0] in released and replies[0] in released:
+                    return surface
+        return None
 
     def _execute_source_claim_comparison(self, mid, text):
         """Run the adopted bounded operation and bind it to a graph Goal."""
@@ -10977,6 +11004,7 @@ class WorldAdapter:
         """
         components = []
         component_messages = []
+        comparison = None
         inbound_text = str(self.s.node(mid)["attrs"].get("text") or "")
         family_set = set(families)
 
@@ -11134,7 +11162,7 @@ class WorldAdapter:
             try:
                 result = self._execute_source_claim_comparison(mid, inbound_text)
                 components.append(("Evidence comparison", result["reply"]))
-                self._record_source_claim_comparison(mid, result)
+                comparison = self._record_source_claim_comparison(mid, result)
             except Exception as exc:
                 self.inner.set_attr(
                     mid, "source_claim_comparison_error",
@@ -11207,6 +11235,8 @@ class WorldAdapter:
                 return "unsupported_subtask"
             if folded.startswith("source evidence"):
                 return "source_evidence_question"
+            if folded == "evidence comparison":
+                return "conversation_evidence_disagreement"
             if folded.startswith("statement"):
                 return "declarative_assertion"
             return ""
@@ -11226,6 +11256,8 @@ class WorldAdapter:
         rendered = "\n".join(f"{label}: {answer}" for label, answer in components)
         composition = self.add_outbound(
             rendered, kind="compound_response", source="agent", inbound=mid)
+        if comparison is not None:
+            self.inner.add_edge_unchecked(comparison, "supports_reply", composition)
         self.inner.set_attr(
             composition, "compound_response_plan",
             "per_subask_faculty_composition.v1")
@@ -11285,6 +11317,11 @@ class WorldAdapter:
                 reply = next((answer for label, answer in components
                               if label == "Temporal question"), "")
                 status = "answered" if reply and "could not" not in reply.casefold() else "explicitly_unresolved"
+            elif family == "conversation_evidence_disagreement":
+                reply = components_by_label.get("Evidence comparison", "")
+                if (comparison is not None and reply
+                        and self.s.node(comparison)["attrs"]["status"] in {"supported", "contradicted"}):
+                    status = "answered"
             elif family == "unsupported_subtask":
                 reply = next((answer for label, answer in components
                               if label.startswith("Unsupported ask")
@@ -11345,6 +11382,8 @@ class WorldAdapter:
         # the real socket/service path uses Jabberwock's recorded intent and
         # the same production gate as synchronous turns.
         inbound_attrs = self.s.node(mid)["attrs"]
+        if inbound_attrs.get("communication_route") == "graph_selected_conversation_evidence_disagreement":
+            return self._read_source_claim_reply(mid)
         lesson_reply = self._release_selected_code_lesson(mid)
         if lesson_reply is not None:
             return lesson_reply
@@ -11380,8 +11419,15 @@ class WorldAdapter:
                     discourse_scope=self._live_discourse_reference_scope(mid, None))
                 released = self._release_conversation_action_reply(
                     mid, comp, result, surface)
-                self._record_source_claim_comparison(mid, result, released)
-                if released is not None:
+                reply = (self._synchronize_conversation_action_reply(
+                    mid, result["goal"], released) if released is not None else None)
+                self._record_source_claim_comparison(mid, result, reply)
+                if reply is not None:
+                    for other in self.agent_outbound_replies_to(mid):
+                        if other != reply:
+                            self.inner.set_attr(other, "turn_reply_suppressed", True)
+                            self.inner.set_attr(other, "turn_reply_suppression_reason",
+                                                "released_source_claim_comparison")
                     self.inner.set_attr(
                         mid, "communication_route",
                         "graph_selected_conversation_evidence_disagreement")
