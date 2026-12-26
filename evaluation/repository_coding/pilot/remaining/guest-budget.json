@@ -50,12 +50,13 @@
     },
     "defer": {
       "language": "python",
-      "before": "cleanup = cleanup or db.execute('SELECT 1 FROM document_epochs WHERE id=? AND retired IS NOT NULL',\n                                (key,)).fetchone()",
-      "after": "cleanup = cleanup or db.execute('SELECT 1 FROM document_epochs WHERE id=? AND retired IS NOT NULL',\n                                (key,)).fetchone()\nif db.execute('SELECT 1 FROM running').fetchone():\n    compact = cleanup = False",
+      "before": "compact = keep and document_state(db, key)['latest'] - base > keep\ncleanup = db.execute('SELECT 1 FROM retired_stores WHERE id=?', (key,)).fetchone()\ncleanup = cleanup or db.execute('SELECT 1 FROM document_keys WHERE id=? AND retired_base IS NOT NULL',\n                                (key,)).fetchone()\ncleanup = cleanup or db.execute('SELECT 1 FROM document_epochs WHERE id=? AND retired IS NOT NULL',\n                                (key,)).fetchone()",
+      "after": "compact = keep and document_state(db, key)['latest'] - base > keep\ncleanup = db.execute('SELECT 1 FROM retired_stores WHERE id=?', (key,)).fetchone()\ncleanup = cleanup or db.execute('SELECT 1 FROM document_keys WHERE id=? AND retired_base IS NOT NULL',\n                                (key,)).fetchone()\ncleanup = cleanup or db.execute('SELECT 1 FROM document_epochs WHERE id=? AND retired IS NOT NULL',\n                                (key,)).fetchone()\nif db.execute('SELECT 1 FROM running').fetchone():\n    compact = cleanup = False",
       "vary": [
         "cleanup",
         "db",
-        "key"
+        "key",
+        "compact"
       ]
     },
     "observe": {

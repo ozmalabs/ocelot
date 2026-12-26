@@ -30,8 +30,11 @@
     },
     "replace_old_check": {
       "language": "python",
-      "before": "requested_edition = str(request.get(\"edition_id\", \"\"))\nif (\n    self.work_var.get().strip() != requested_work\n    or self.edition_var.get().strip() != requested_edition\n):\n    self.selected_offer = None\n    self.offer_var.set(\"Selection changed. Select the new exact edition to load tracks.\")\n    self._invalidate_tracks(\n        \"Select result discarded because the exact edition selection changed.\"\n    )\n    self.error_var.set(\n        \"Stale select result discarded: the work/edition selection changed while the request was in flight.\"\n    )\n    self.activity_var.set(\n        \"Stale exact-edition result ignored; no offer or tracks were applied.\"\n    )\n    return",
-      "after": "requested_edition = str(request.get(\"edition_id\", \"\"))"
+      "before": "requested_edition = str(request.get(\"edition_id\", \"\"))\nif (\n    self.work_var.get().strip() != requested_work\n    or self.edition_var.get().strip() != requested_edition\n):\n    self.selected_offer = None\n    self.offer_var.set(\"Selection changed. Select the new exact edition to load tracks.\")\n    self._invalidate_tracks(\n        \"Select result discarded because the exact edition selection changed.\"\n    )\n    self.error_var.set(\n        \"Stale select result discarded: the work/edition selection changed while the request was in flight.\"\n    )\n    self.activity_var.set(\n        \"Stale exact-edition result ignored; no offer or tracks were applied.\"\n    )\n    return\nif offer is None:\n    missing_offer",
+      "after": "requested_edition = str(request.get(\"edition_id\", \"\"))\nif offer is None:\n    missing_offer",
+      "carry": {
+        "missing_offer": "block"
+      }
     },
     "select_row": {
       "language": "python",
