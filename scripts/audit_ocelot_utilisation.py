@@ -25,6 +25,7 @@ LIBRARIES = ("domains/", "domains_rs/", "worlds/", "substrate/",
              "runners/dsl/python/substrate_rs/")
 ENTRIES = ("substrate/world_adapter.py", "scripts/ocelot_api.py",
            "scripts/jabberwock_daemon.py", "scripts/ocelot_independent_worker.py")
+CODING_CLI = "scripts/ocelot_code.py"
 # Both research protocols have published amendments. Keep the original
 # sources visible, separately from the analyzers intended to run today.
 SUPERSEDED = {
@@ -158,7 +159,7 @@ def reach(edges, roots):
     return seen
 
 
-def python_inventory(root, files, entries, details):
+def python_inventory(root, files, entries, details, *, execution=None):
     python = [p for p in files if p.endswith(".py")]
     skipped = [p for p in python if role(p) in {
         "draft_or_experiment", "report_or_snapshot", "documentation_and_contracts"}
@@ -212,6 +213,7 @@ def python_inventory(root, files, entries, details):
     libs = {p for p in paths if p.startswith(LIBRARIES)}
     groups = {
         "agent_and_api": set(ENTRIES) & set(paths),
+        "coding_cli": {CODING_CLI} & set(paths),
         "service_entry": entries & set(paths),
         "tool_or_scenario": {p for p in paths if role(p) in {
             "script_or_script_data", "tools", "demos", "viz", "services", "simulators"}},
@@ -221,6 +223,15 @@ def python_inventory(root, files, entries, details):
         "verification": {p for p in paths if role(p) == "verification"},
     }
     by_group = {k: reach(edges, roots) for k, roots in groups.items()}
+    if execution is not None:
+        # Suite-level traces show that a module was exercised somewhere in
+        # the run. They cannot attribute that call to a particular entry.
+        unseen = set(execution["without_observed_python_call"])
+        execution["overlap_with_possible_paths"] = {
+            group: {"reachable": len(found & libs),
+                    "entered_during_tests": len((found & libs) - unseen)}
+            for group, found in by_group.items()
+        }
     usage = {p: [k for k, found in by_group.items() if p in found] for p in sorted(libs)}
     if details is not None:
         for path, imports in edges.items():
@@ -243,7 +254,7 @@ def python_inventory(root, files, entries, details):
         "first_matching_group": dict(Counter(v[0] if v else "no_path" for v in usage.values())),
         "test_only": [p for p, uses in usage.items() if uses == ["verification"]],
         "no_static_path": [p for p, uses in usage.items() if not uses],
-        "entry_paths": sorted(groups["agent_and_api"] | groups["service_entry"]),
+        "entry_paths": sorted(groups["agent_and_api"] | groups["service_entry"] | groups["coding_cli"]),
         "missing_agent_entries": sorted(set(ENTRIES) - set(paths)),
     }
 
@@ -353,6 +364,7 @@ def inventory(root=ROOT, *, details=None, calls=()):
     if details is not None:
         details.update({p: {"role": role(p)} for p in files})
     deploy = deployment_inventory(root, set(files))
+    execution = execution_inventory(calls, files, details) if calls else None
     result = {
         "schema": "ocelot.utilisation.inventory.v1",
         "tracked_files": len(files),
@@ -360,11 +372,12 @@ def inventory(root=ROOT, *, details=None, calls=()):
         "top_level": dict(Counter(p.split("/")[0] if "/" in p else "." for p in files)),
         "roles": dict(Counter(map(role, files))),
         "deployment": deploy,
-        "python": python_inventory(root, files, set(deploy["commands"].values()), details),
+        "python": python_inventory(root, files, set(deploy["commands"].values()), details,
+                                   execution=execution),
         "rust": rust_inventory(root, set(files), details),
     }
-    if calls:
-        result["execution"] = execution_inventory(calls, files, details)
+    if execution is not None:
+        result["execution"] = execution
     return result
 
 

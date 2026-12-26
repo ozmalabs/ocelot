@@ -160,7 +160,9 @@ def test_execution_inventory_distinguishes_an_import_from_a_call_and_rejects_bad
     import json
     import pytest
 
-    _track(tmp_path, {"domains/caller.py": "import domains.other", "domains/other.py": ""})
+    _track(tmp_path, {audit.CODING_CLI: "import domains.caller",
+                      "scripts/ocelot_api.py": "import domains.other",
+                      "domains/caller.py": "import domains.other", "domains/other.py": ""})
     path = tmp_path / "probe.json"
     data = {"schema": "ocelot.utilisation.calls.v1", "commit": "11" * 20,
             "exit": 0, "suites": ["tests/test_caller.py"], "called": ["domains/caller.py"]}
@@ -169,6 +171,10 @@ def test_execution_inventory_distinguishes_an_import_from_a_call_and_rejects_bad
     result = audit.inventory(tmp_path, details=details, calls=[path])
     assert result["execution"]["entered"] == 1
     assert result["execution"]["without_observed_python_call"] == ["domains/other.py"]
+    overlap = result["execution"]["overlap_with_possible_paths"]
+    assert overlap["coding_cli"] == {"reachable": 2, "entered_during_tests": 1}
+    assert overlap["agent_and_api"] == {"reachable": 1, "entered_during_tests": 0}
+    assert audit.inventory(tmp_path, calls=[path]) == result
     assert details["domains/caller.py"]["called_in"] == ["probe"]
     assert "called_in" not in details["domains/other.py"]
     for change in ({"exit": 1}, {"called": ["outside.py"]}, {"suites": []}):
