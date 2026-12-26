@@ -1,7 +1,7 @@
 """Shared Game providers must reach a fixed point without erasing a probe."""
 import pytest
 
-from substrate.seed_loader import manifest_for
+from substrate.seed_loader import manifest_for, raw_manifest_for
 from substrate.world_adapter import WorldAdapter
 
 
@@ -130,3 +130,94 @@ def test_a_changed_cell_remains_floor_until_its_last_floor_membership_is_lost(re
     settle(agent, world)
     assert agent.s.node(cell)["attrs"]["world_type"] == "Cell"
     assert not getattr(agent.inner, remove)(cell, "within", floor)
+
+
+def test_navigation_and_perception_share_cells_through_reclassification_and_restore(tmp_path):
+    from contextlib import closing
+    from scripts import arc_run
+    from worlds.arc import ArcWorld
+    from arc3_env import NavigateEnv
+
+    pytest.importorskip("numpy")
+    path = tmp_path / "board.json"
+    board = ArcWorld(NavigateEnv())
+    with closing(WorldAdapter(seeds=())) as agent:
+        observation, _ = board.reset()
+        agent.perceive_frame(observation)
+        positions = agent.grid_cell_index()
+        assert set(positions) == {(row, col) for row in range(8) for col in range(8)}
+        game_node = arc_run._game_node(agent)
+        agent.inner.set_attr(game_node, "ground", 0)
+        for node in positions.values():
+            if agent.s.node(node)["attrs"]["value"] == 0:
+                agent.inner.set_attr(node, "world_type", "SpatialLocation")
+        assert arc_run._cell_index(agent) is positions
+        assert arc_run._understanding(agent)["loci"] == 57
+        agent.save(path)
+
+    with closing(WorldAdapter.load(path)) as restored:
+        cells = arc_run._cell_index(restored)
+        assert cells == positions
+        game_node = arc_run._game_node(restored)
+        reached = restored.inner.slide_flood(
+            cells[6, 1].value, 1, 1, 1, [5], 40, 2, game_node.value, True, "_adist")
+        assert len(reached) == 59
+        assert (cells[5, 1].value, 1) in reached
+        assert cells[3, 3] not in restored.inner.neighbours(game_node, "reached")
+        observation, _ = board.apply(("Up",))
+        restored.perceive_frame(observation)
+        assert restored.grid_cell_index() == positions
+        assert restored.s.node(cells[5, 1])["attrs"]["value"] == 3
+
+
+def test_navigation_corner_evidence_respects_surface_and_observed_traversal():
+    from types import SimpleNamespace
+    from scripts import arc_run
+
+    pytest.importorskip("numpy")
+    agent = SimpleNamespace(_last_grid=[[0, 0, 0], [0, 3, 5], [5, 4, 0]])
+    assert arc_run._wall_values(agent, 0, 3) == [5]
+    agent._last_grid = [[7, 7, 7], [0, 3, 5], [5, 0, 0]]
+    assert arc_run._wall_values(agent, 0, 3) == [5, 7]
+    agent._spatial = {"surface_val": 7}
+    assert arc_run._wall_values(agent, 0, 3) == [0, 5]
+    agent._spatial = {"passable_vals": {7, 5}}
+    assert arc_run._wall_values(agent, 0, 3) == []
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_feature_distance_and_commitment_converge_after_visit_or_abandonment(reverse):
+    from contextlib import closing
+    from scripts.build_graphnative_nav import update_manifest
+
+    with closing(WorldAdapter(seeds=())) as agent:
+        navigation = raw_manifest_for("feature_navigation")
+        before = [rule.copy() for rule in navigation["rules"]]
+        update_manifest(navigation)
+        assert navigation["rules"] == before
+        selected = [r for r in before + manifest_for("grid_navigation")["rules"]
+                    if r["name"] in {"stamp_feature_reach_dist", "commit_feature_goal", "release_goal"}]
+        assert len(selected) == 3
+        for rule in reversed(selected) if reverse else selected:
+            agent.inner.add_rule(rule)
+        game_node = agent.s.add_node("WorldInstance", {"world_type": "Game"})
+        target = agent.s.add_node("Feature", {"cy": 2, "cx": 4.5, "is_nav_target": 1.0})
+        agent.inner.add_edge_unchecked(game_node, "has_feature", target)
+        cells = []
+        for col, dist in [(0, 1), (4, 3), (5, 6)]:
+            cell = agent.s.add_node("WorldInstance", {"row": 2, "col": col, "_adist": dist})
+            agent.inner.add_edge_unchecked(game_node, "reached", cell)
+            cells.append(cell)
+        agent.inner.set_attr(cells[2], "abandoned", 1.0)
+        settle(agent, game_node)
+        assert agent.s.node(target)["attrs"]["reach_dist"] == 3
+        assert list(agent.inner.neighbours(game_node, "committed_goal")) == [cells[1]]
+        agent.inner.set_attr(cells[1], "visited", 1.0)
+        settle(agent, game_node)
+        assert not list(agent.inner.neighbours(game_node, "committed_goal"))
+        agent.inner.remove_edge_unchecked(game_node, "reached", cells[1])
+        settle(agent, game_node)
+        assert agent.s.node(target)["attrs"]["reach_dist"] == 6
+        agent.inner.remove_edge_unchecked(game_node, "reached", cells[2])
+        settle(agent, game_node)
+        assert agent.s.node(target)["attrs"]["reach_dist"] == 1_000_000

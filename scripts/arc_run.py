@@ -105,19 +105,8 @@ def _emit_avatar_motion(agent, game, prev_grid, now_grid, dr, dc, max_slide=14) 
 
 
 def _cell_index(agent):
-    """(row,col) -> Cell node AND id -> Cell node, built ONCE (the grid is static) — mechanical perception
-    indexes so the avatar-cell / slide-neighbour / reached-cell lookups are O(1), keeping the nav in µs."""
-    idx = getattr(agent, "_cellidx", None)
-    if idx is None:
-        idx = {}; byid = {}
-        S = agent.s
-        for c in S.nodes("WorldInstance"):
-            a = S.node(c)["attrs"]
-            if a.get("world_type") == "Cell":
-                idx[(int(a["row"]), int(a["col"]))] = c
-                byid[int(str(c).lstrip("#"))] = c
-        agent._cellidx = idx; agent._cellbyid = byid
-    return idx
+    """Use the same stable board positions as the visual tracker."""
+    return agent.grid_cell_index()
 
 
 def _avatar_cell(agent, acy, acx, ground):
@@ -166,9 +155,11 @@ def _avatar_footprint(agent, acy, acx):
 
 
 def _wall_values(agent, ground, av_val):
-    """The world's BARRIER values: the play border (corner cell) + the dominant structural value (most
-    common value that is neither floor nor the avatar's own value). Everything else (floor, features,
-    the avatar's body) is walkable. Mechanical perception of which values block, derived not hardcoded."""
+    """Estimate barriers from the corner and the most common structural value.
+
+    A board can have an open perimeter. The native flood checks grid bounds
+    independently of the colour of the cells along its edge.
+    """
     import numpy as np
     g = np.asarray(agent._last_grid)
     border = int(g[0, 0])
@@ -176,20 +167,15 @@ def _wall_values(agent, ground, av_val):
     cand = {int(v): int(c) for v, c in zip(vals, cnts) if int(v) not in (ground, av_val, border)}
     wall = max(cand, key=cand.get) if cand else border
     walls = {border, wall}
-    # FLOOR IS THE SURFACE I STAND ON, NOT THE COMMON COLOUR (prediction_minus_observation: predicted floor =
-    # most-common, observed = the colour under my body; the error corrects it). When the avatar's surface
-    # (the ring its body sits in, measured in spatial_sense) is NOT the global mode `ground`, the common colour
-    # is the VOID, not the floor: make it a wall and free the surface. When surface == ground (ordinary
-    # floor-games), this is skipped and the heuristic is unchanged.
-    surface = getattr(agent, "_spatial", {}).get("surface_val") if hasattr(agent, "_spatial") else None
-    if surface is not None and int(surface) != ground:
+    spatial = getattr(agent, "_spatial", {})
+    surface = spatial.get("surface_val")
+    floor = ground if surface is None else int(surface)
+    if floor != ground:
         walls.add(ground)
-        walls.discard(int(surface))
-    # LEARN PASSABILITY FROM MOTION (prediction_minus_observation): any value the avatar has demonstrably
-    # moved THROUGH is passable, however the static heuristic guessed — the observation corrects the guess.
-    # The border always blocks (never walk off the world).
-    learned = getattr(agent, "_spatial", {}).get("passable_vals", set()) if hasattr(agent, "_spatial") else set()
-    walls = (walls - {int(v) for v in learned}) | {border}
+    # Preserve the measured surface, avatar footprint and observed movement
+    # even when one of those values occurs in the top-left corner.
+    walls.difference_update((floor, av_val))
+    walls.difference_update(int(v) for v in spatial.get("passable_vals", ()))
     return sorted(walls)
 
 
@@ -283,8 +269,7 @@ def _understanding(agent) -> dict:
     g = next((S.node(n)["attrs"] for n in S.nodes("WorldInstance")
               if S.node(n)["attrs"].get("world_type") == "Game"), {})
     ground = g.get("ground")
-    cells = [S.node(c)["attrs"] for c in S.nodes("WorldInstance")
-             if S.node(c)["attrs"].get("world_type") == "Cell"]
+    cells = [S.node(c)["attrs"] for c in _cell_index(agent).values()]
     floor = [a for a in cells if a.get("value") == ground]
     slide = next((S.node(m)["attrs"].get("slide") for m in S.nodes("AvatarMotion")), None)
     return {"has_avatar": av is not None,

@@ -348,6 +348,11 @@ class WorldAdapter:
         self._conversation_lock = serialized_native._lock
         self.s._inner = serialized_native
         self.inner = serialized_native
+        self._init_adapter_state()
+        self._seed_scalar_policies(_DEFAULT_SCALAR_POLICIES)
+
+    def _init_adapter_state(self):
+        """Initialize I/O bookkeeping without seeding or altering a restored graph."""
         # adapter-side I/O index: (world_type, world_id) -> WorldInstance NodeID.
         # This is the world↔graph mapping (an I/O concern), not agent state.
         self._instances: dict = {}
@@ -401,7 +406,6 @@ class WorldAdapter:
         self._theorem_candidate_holds: dict = {}
         self._promoted_candidates: set = set()
         self._theorem_promotions: int = 0
-        self._seed_scalar_policies(_DEFAULT_SCALAR_POLICIES)
         # map-planning I/O bookkeeping (locus + transition counts)
         self.current_locus_wi = None
         self.last_locus_wi = None
@@ -17260,6 +17264,10 @@ class WorldAdapter:
             "mirrored_edge_types": sorted(self._mirrored_edge_types),
             "sensed_types": sorted(self._sensed_types),
         }
+        if self._attributes:
+            blob["observed_attributes"] = [
+                [kind, key, node.value, sorted(self._attr_values.get((kind, key), ()), key=repr)]
+                for (kind, key), node in sorted(self._attributes.items()) if self.s.has_node(node)]
         if getattr(self, "_preserve_rule_match_order", False):
             blob["preserve_rule_match_order"] = True
         # The connected conversation profile's candidate/provider state is
@@ -17360,6 +17368,7 @@ class WorldAdapter:
         with open(path) as f:
             blob = json.load(f)
         wa = cls.__new__(cls)
+        wa._init_adapter_state()
         wa._trusted_adequacy_provider_keys = dict(
             trusted_adequacy_provider_keys or {})
         if require_authenticated_code_examples is None:
@@ -17455,9 +17464,6 @@ class WorldAdapter:
         wa._instances = {(t, wid): srs.NodeID(v)
                          for t, wid, v in blob.get("instances", [])}
         wa._concepts = {name: srs.NodeID(v) for name, v in blob.get("concepts", [])}
-        wa._discourse_store = None  # lazily rehydrate from the restored graph
-        wa._concept_name_index_ready = False
-        wa._outbound_message_index_ready = False
         # (SHAPE_AUDIT.md §4.2 fix) restore the recursive-concept index the same
         # way `_concepts` is restored above — `.get(..., [])` so an OLD
         # checkpoint (saved before this fix, with no "recursive_concepts" key)
@@ -17468,6 +17474,7 @@ class WorldAdapter:
         wa._body_types = {t: srs.NodeID(v) for t, v in blob.get("body_types", [])}
         wa._mirrored_edge_types = set(blob.get("mirrored_edge_types", []))
         wa._sensed_types = set(blob.get("sensed_types", []))
+        wa._restore_observation_index(blob.get("observed_attributes"))
         saved_profile_state = blob.get("conversation_seed_profile_state")
         if (isinstance(saved_profile_state, dict)
                 and saved_profile_state.get("schema")
@@ -17559,24 +17566,6 @@ class WorldAdapter:
                     pass
         # vision I/O fields — never persisted; restored to unbuilt state (the
         # cortex rebuilds lazily on the next update_vision()).
-        wa._eye = None
-        wa._upload_eye = None
-        wa._vision_substrate = None
-        wa._vision_projection = []
-        wa._shape_nodes = []
-        wa._motion_depth_nodes = []
-        wa._vision_motion_nodes = []
-        wa._vision_salience_nodes = []
-        wa._vision_held_residual_nodes = []
-        wa._vision_foveal_exposure_nodes = []
-        wa._vision_foveal_tile_nodes = []
-        wa._vision_illumination_nodes = []
-        wa._vision_photon_counts = None
-        wa._vision_layout_signature = None
-        wa._vision_peripheral_layout_signature = None
-        wa._vision_peripheral_layout = None
-        wa._taught_lookup = {}   # memoised teacher answers are session-local
-        wa._semiotic_definitions = {}
         wa._reindex_semiotic_definitions()   # rebuild computable defs from graph
         # `load()` bypasses `__init__` (`cls.__new__`), so the Wave 2 shadow-read
         # flag is never set by the constructor here — default OFF, exactly the
@@ -17591,6 +17580,37 @@ class WorldAdapter:
         return wa
 
     # --- insight: type-level promotion + category discovery (generalization) --
+
+    def _restore_observation_index(self, records):
+        """Reattach counters to the original attributes after a restart.
+
+        Older snapshots only retain each instance's latest values. Reuse
+        their existing counters and recover just the values still visible.
+        """
+        import substrate_rs as srs
+
+        if records is not None:
+            for kind, key, raw_node, values in records:
+                node = srs.NodeID(raw_node)
+                attrs = self.s.node(node)["attrs"]
+                if (self.s.node(node)["type"] != "Attribute" or attrs.get("type_name") != kind
+                        or attrs.get("attr_name") != key):
+                    raise ValueError("observation index does not match the saved Attribute")
+                self._attributes[kind, key] = node
+                self._attr_values[kind, key] = set(values)
+        elif self._instances:
+            for node in self.s.nodes("Attribute"):
+                attrs = self.s.node(node)["attrs"]
+                if "type_name" in attrs and "attr_name" in attrs:
+                    self._attributes[attrs["type_name"], attrs["attr_name"]] = node
+            for (kind, _), node in self._instances.items():
+                if not self.s.has_node(node):
+                    continue
+                for key, value in self.s.node(node)["attrs"].items():
+                    if (kind, key) in self._attributes and isinstance(value, _SCALAR):
+                        self._attr_values.setdefault((kind, key), set()).add(value)
+        self._seen = {(kind, key, v) for (kind, key), values in self._attr_values.items()
+                      for v in values}
 
     def _instance_edge_counters(self, wi) -> dict:
         """Derive the per-instance ``in_<edge>`` / ``out_<edge>`` participation
@@ -20159,6 +20179,10 @@ class WorldAdapter:
         game = games[0] if games else None
         frame = float(self.s.node(game)["attrs"].get("frame", 0)) if game else 0.0
         if game is not None:
+            if frame == 0:
+                # Reset frames supply the full lattice. Subsequent frames
+                # carry only changed positions.
+                self._cell_index = None
             # THE EYE SEGMENTS AND TRACKS — every frame, natively. Connected-component
             # labelling (cv2, ~ms) + cross-frame identity (cell-overlap match to last
             # frame) are done HERE, in the eye, not as O(cells) graph rules (the old
@@ -20173,6 +20197,35 @@ class WorldAdapter:
             self._perceive_regions(game)
         self.tick()
 
+    def grid_cell_index(self):
+        """Share the board's position index across perception and navigation.
+
+        A Cell can become a SpatialLocation and later revert. Its identity
+        and coordinates are stable through both classifications. Rebuild
+        from either on restore, even before the next frame arrives.
+        """
+        cells = getattr(self, "_cell_index", None)
+        if cells is not None:
+            return cells
+        cells = {}
+        grid = getattr(self, "_last_grid", None)
+        height = len(grid) if grid is not None else 0
+        width = len(grid[0]) if height else 0
+        for node in self.s.nodes("WorldInstance"):
+            attrs = self.s.node(node)["attrs"]
+            if (attrs.get("world_type") not in ("Cell", "SpatialLocation")
+                    or attrs.get("row") is None or attrs.get("col") is None):
+                continue
+            row, col = int(attrs["row"]), int(attrs["col"])
+            if height and not (0 <= row < height and 0 <= col < width):
+                continue
+            cells[row, col] = node
+        if cells:
+            self._cell_index = cells
+            self._cell_dims = (max(row for row, _ in cells) + 1,
+                               max(col for _, col in cells) + 1)
+        return cells
+
     def _perceive_regions(self, game) -> None:
         """The eye: segment the grid (cv2 connected-components) AND track identity
         across frames (match each new component to last frame's region by cell-overlap),
@@ -20184,22 +20237,10 @@ class WorldAdapter:
         no component. O(changed), not O(cells). Mechanical perception I/O — figure/ground
         meaning, occlusion, agency are the agent's graph rules over these Regions."""
         import numpy as np
-        # Cell POSITIONS are stable -> build the (r,c)->node index ONCE and cache it.
-        cells = getattr(self, "_cell_index", None)
+        cells = self.grid_cell_index()
         grid = getattr(self, "_last_grid", None)
-        if cells is None or getattr(self, "_cell_dims", None) is None:
-            cells = {}; maxr = maxc = -1
-            for nid in self.s.nodes("WorldInstance"):
-                a = self.s.node(nid)["attrs"]
-                if a.get("world_type") != "Cell":
-                    continue
-                r, c = int(a["row"]), int(a["col"])
-                cells[(r, c)] = nid
-                maxr = max(maxr, r); maxc = max(maxc, c)
-            if not cells:
-                return
-            self._cell_index = cells
-            self._cell_dims = (maxr + 1, maxc + 1)
+        if not cells:
+            return
         H, W = self._cell_dims
         # cell VALUES come from the world's raw grid (handed over by build_world), not
         # from re-reading the substrate node-by-node every frame.
