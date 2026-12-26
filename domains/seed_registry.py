@@ -1951,7 +1951,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="instruction_understanding", version="1.26.0",
+    id="instruction_understanding", version="1.27.0",
     depends_on=("intent",),
     installer=_installer_from_manifest("instruction_understanding"),
     description="Graph-native instruction lifecycle: candidate interpretation, "
