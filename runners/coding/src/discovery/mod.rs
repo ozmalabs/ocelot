@@ -140,6 +140,10 @@ fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Res
     }
     let mut found = None;
     let required = anchor(args);
+    let class = match args {
+        ["track", .., "in", name] | ["report", _, "of", "optional", .., "in", name] => Some(*name),
+        _ => None,
+    };
     // A dictionary in a test double can have the same key and method
     // name. The source binding must be present even after the edit.
     let operand = match args {
@@ -153,6 +157,12 @@ fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Res
         let lang = Language::of(&file.path)?;
         if operations::language(args).is_some_and(|wanted| wanted != lang)
             || required.is_some_and(|s| !file.text.contains(s))
+            // An import or call alone cannot declare a Python class. Keep
+            // possible continuations for parsing, including malformed ones.
+            || class.is_some_and(|name| !file.text.match_indices("class").any(|(pos, token)| {
+                let tail = file.text[pos + token.len()..].trim_start();
+                tail.starts_with(name) || tail.starts_with('\\')
+            }))
             || operand.is_some_and(|s| !file.text.contains(s))
             || context.is_some_and(|names| names.iter().step_by(2).any(|n| !file.text.contains(n)))
             || (context.is_some() || args.first() == Some(&"apply") || scoped_goal)

@@ -307,3 +307,33 @@ fn final_recheck_detects_new_contexts_emerging_across_scopes() {
         "ambiguous source",
     );
 }
+
+#[test]
+fn class_search_distinguishes_calls_from_definitions_and_keeps_uncertain_competitors() {
+    let text = "class Queue:\n    def __init__(self):\n        self.count = 0\n    def put(self):\n        self.count += 1\n";
+    let goal = "Track maximum of count after += as high in Queue.";
+    let file = ("data.py", text);
+    let import = "from data import Queue\nclass Example:\n    def make(self):\n        self.count = Queue(\n";
+    let one = trial("Track a queue", Some(goal), &[file, ("other.py", import)]);
+    assert_eq!(one.proposal.status, "proposed", "{:?}", one.proposal.reason);
+    assert_eq!(one.proposal.revisions[0].path, "data.py");
+    for broken in [
+        "class Queue:\n    ???",
+        "class   Queue(\n",
+        "class \\\n   Queue(\n",
+    ] {
+        blocked(
+            trial("Track a queue", Some(goal), &[file, ("other.py", broken)]),
+            "syntax error",
+        );
+    }
+    let competitor = text.replace("class Queue", "class   Queue");
+    blocked(
+        trial(
+            "Track a queue",
+            Some(goal),
+            &[file, ("also.py", &competitor)],
+        ),
+        "ambiguous source",
+    );
+}
