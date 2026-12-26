@@ -14,6 +14,7 @@ pub(crate) struct Binding {
     pub caller: String,
     pub callee: String,
     pub parameter: String,
+    pub argument: String,
     pub declaration: String,
     pub line: usize,
 }
@@ -69,14 +70,20 @@ fn declaration(path: &str, src: &Source<'_>, f: Node<'_>) -> Option<Declaration>
     })
 }
 
-type Functions = BTreeMap<String, Option<Declaration>>;
-fn insert(map: &mut Functions, key: &str, value: Option<Declaration>) {
+#[derive(Clone)]
+enum Definition {
+    Local(Declaration),
+    Import(String, String),
+}
+
+type Functions = BTreeMap<String, Option<Definition>>;
+fn insert(map: &mut Functions, key: &str, value: Option<Definition>) {
     map.entry(key.to_owned())
         .and_modify(|entry| *entry = None)
         .or_insert(value);
 }
 
-fn definitions(path: &str, src: &Source<'_>) -> Functions {
+fn definitions(ctx: &Context<'_>, path: &str, src: &Source<'_>) -> Functions {
     let mut map = Functions::new();
     for node in children(src.root()) {
         match node.kind() {
@@ -85,10 +92,30 @@ fn definitions(path: &str, src: &Source<'_>) -> Functions {
                 if let Some(name) = f.child_by_field_name("name") {
                     let value = if node.kind() == "function_definition" {
                         declaration(path, src, f)
+                    } else if node.kind() == "class_definition" {
+                        constructor(path, src, f)
                     } else {
                         None
                     };
-                    insert(&mut map, src.get(name), value);
+                    insert(&mut map, src.get(name), value.map(Definition::Local));
+                }
+            }
+            "import_from_statement" => {
+                let Some(module) = node.child_by_field_name("module_name") else {
+                    continue;
+                };
+                let target = import_path(ctx, path, src.get(module));
+                for member in children(node).into_iter().filter(|&n| n != module) {
+                    let name = src.get(member.child_by_field_name("name").unwrap_or(member));
+                    let key = src.get(member.child_by_field_name("alias").unwrap_or(member));
+                    if member.kind() == "wildcard_import" {
+                        return Functions::new();
+                    }
+                    insert(
+                        &mut map,
+                        key,
+                        target.map(|p| Definition::Import(p.to_owned(), name.to_owned())),
+                    );
                 }
             }
             "expression_statement" => {
@@ -152,40 +179,92 @@ pub(super) struct Catalog {
 }
 
 impl Catalog {
-    fn imports(&mut self, ctx: &Context<'_>, path: &str, src: &Source<'_>, map: &mut Functions) {
-        for import in children(src.root())
-            .into_iter()
-            .filter(|n| n.kind() == "import_from_statement")
-        {
-            let Some(module) = import.child_by_field_name("module_name") else {
-                continue;
-            };
-            let target = import_path(ctx, path, src.get(module));
-            if let Some(library) = target.filter(|&s| !self.libraries.contains_key(s)) {
-                let text = ctx.files[library];
-                if self.bytes + text.len() <= 8 << 20 && self.libraries.len() < 128 {
-                    self.bytes += text.len();
-                    let exports = Source::snapshot(library, text)
-                        .map(|s| definitions(library, &s))
-                        .unwrap_or_default();
-                    self.libraries.insert(library.to_owned(), exports);
+    /// Follow explicit re-exports only along the actual call's binding.
+    /// Reject cycles, ambiguous names and unresolved wildcards.
+    fn lookup(&mut self, ctx: &Context<'_>, map: &Functions, key: &str) -> Option<Declaration> {
+        let mut current = map.get(key)?.clone()?;
+        let mut visited = BTreeSet::new();
+        for _ in 0..=4 {
+            match current {
+                Definition::Local(value) => return Some(value),
+                Definition::Import(library, target) => {
+                    if !visited.insert((library.clone(), target.clone())) {
+                        return None;
+                    }
+                    if !self.libraries.contains_key(&library) {
+                        let text = ctx.files[library.as_str()];
+                        if self.bytes + text.len() > 16 << 20 || self.libraries.len() >= 256 {
+                            return None;
+                        }
+                        self.bytes += text.len();
+                        let exports = Source::snapshot(&library, text)
+                            .map(|s| definitions(ctx, &library, &s))
+                            .unwrap_or_default();
+                        self.libraries.insert(library.clone(), exports);
+                    }
+                    current = self.libraries.get(&library)?.get(&target)?.clone()?;
                 }
             }
-            for n in children(import).into_iter().filter(|&n| n != module) {
-                let name = src.get(n.child_by_field_name("name").unwrap_or(n));
-                let key = src.get(n.child_by_field_name("alias").unwrap_or(n));
-                let decl = target
-                    .and_then(|p| self.libraries.get(p))
-                    .and_then(|m| m.get(name))
-                    .cloned()
-                    .flatten();
-                insert(map, key, decl);
-            }
         }
+        None
     }
 }
 
+fn initializer<'t>(src: &Source<'_>, class: Node<'t>) -> Option<Node<'t>> {
+    let members = children(class.child_by_field_name("body")?);
+    let mut methods = members.into_iter().filter(|&n| {
+        src.is(
+            n.child_by_field_name("definition").unwrap_or(n),
+            "name",
+            "__init__",
+        )
+    });
+    let method = methods.next()?;
+    if methods.next().is_some() || method.kind() != "function_definition" {
+        return None;
+    }
+    Some(method)
+}
+
+fn constructor(path: &str, src: &Source<'_>, class: Node<'_>) -> Option<Declaration> {
+    let init = initializer(src, class)?;
+    let mut d = declaration(path, src, init)?;
+    if d.params.first()?.name != "self" {
+        return None;
+    }
+    d.params.remove(0);
+    d.name = src.get(class.child_by_field_name("name")?).to_owned();
+    Some(d)
+}
+
+fn stored_option(src: &Source<'_>, owner: Node<'_>, option: &str) -> Option<String> {
+    let class = enclosing(owner, "class_definition")?;
+    if owner.parent()? != class.child_by_field_name("body")?
+        || !parameters(src, owner)?
+            .first()
+            .is_some_and(|p| p.name == "self")
+    {
+        return None;
+    }
+    let init = initializer(src, class)?;
+    if init == owner || !parameters(src, init)?.iter().any(|p| p.name == option) {
+        return None;
+    }
+    let field = format!("self.{option}");
+    let mut writers = nodes(class, "assignment").filter(|&n| src.is(n, "left", &field));
+    let stored = writers.next()?;
+    if writers.next().is_some()
+        || !src.is(stored, "right", option)
+        || stored.parent()?.parent()? != init.child_by_field_name("body")?
+    {
+        return None;
+    }
+    Some(field)
+}
+
 fn resolve(
+    ctx: &Context<'_>,
+    catalog: &mut Catalog,
     src: &Source<'_>,
     path: &str,
     caller: Node<'_>,
@@ -193,7 +272,7 @@ fn resolve(
     map: &Functions,
 ) -> Option<Declaration> {
     if callee.kind() == "identifier" {
-        return map.get(src.get(callee)).cloned().flatten();
+        return catalog.lookup(ctx, map, src.get(callee));
     }
     if callee.kind() != "attribute" || !src.is(callee, "object", "self") {
         return None;
@@ -288,6 +367,71 @@ fn shadowed(src: &Source<'_>, scope: Node<'_>, name: &str) -> bool {
     })
 }
 
+/// A call under a context manager can drop an explicit option that is
+/// still in scope. Reuse only complete keyword bindings from its header,
+/// with a simple local value that is unchanged at the call site.
+fn contextual(
+    src: &Source<'_>,
+    call: Node<'_>,
+    owner: Node<'_>,
+    args: Node<'_>,
+) -> Vec<(String, String)> {
+    let Some(context) = enclosing(call, "with_statement") else {
+        return vec![];
+    };
+    let Some(body) = context.child_by_field_name("body") else {
+        return vec![];
+    };
+    let Some(header) = context.named_child(0).filter(|n| n.kind() == "with_clause") else {
+        return vec![];
+    };
+    if enclosing(context, "function_definition") != Some(owner)
+        || body.start_byte() > call.start_byte()
+        || !call
+            .child_by_field_name("function")
+            .is_some_and(|f| f.kind() == "attribute")
+        || nodes(header, "as_pattern").next().is_some()
+    {
+        return vec![];
+    }
+    let supplied = children(args);
+    if !supplied.iter().all(|a| a.kind() == "keyword_argument") {
+        return vec![];
+    }
+    let mut values = vec![];
+    for keyword in nodes(header, "keyword_argument") {
+        let (Some(key), Some(value)) = (
+            keyword.child_by_field_name("name"),
+            keyword.child_by_field_name("value"),
+        ) else {
+            continue;
+        };
+        if value.kind() != "identifier"
+            || key.kind() != "identifier"
+            || enclosing(keyword, "call")
+                .and_then(|c| enclosing(c, "call"))
+                .is_some()
+        {
+            continue;
+        }
+        let (key, value) = (src.get(key), src.get(value));
+        if supplied.iter().any(|&a| src.is(a, "name", key))
+            || nodes(body, "identifier").any(|n| {
+                n.start_byte() < call.start_byte()
+                    && src.get(n) == value
+                    && n.parent()
+                        .is_some_and(|p| p.child_by_field_name("left") == Some(n))
+            })
+        {
+            continue;
+        }
+        let rest = &src.get(args)[1..];
+        let sep = if supplied.is_empty() { "" } else { ", " };
+        values.push((format!("({key}={value}{sep}{rest}"), key.to_owned()));
+    }
+    values
+}
+
 pub(super) fn enumerate(
     ctx: &Context<'_>,
     catalog: &mut Catalog,
@@ -340,12 +484,22 @@ pub(super) fn enumerate(
         if count > 1024 {
             return Err("too many possible forwarding sites".into());
         }
-        let map = signatures.get_or_insert_with(|| {
-            let mut map = definitions(path, src);
-            catalog.imports(ctx, path, src, &mut map);
-            map
-        });
-        let Some(target) = resolve(src, path, owner, callee, map) else {
+        if let Some((_, v)) = observed {
+            for (replacement, key) in contextual(src, call, owner, args) {
+                out.push(Change {
+                    path: path.to_owned(),
+                    line,
+                    start: args.start_byte(),
+                    end: args.end_byte(),
+                    replacement,
+                    operation: "forward_context_option",
+                    priority: active[&line] + 42 + v.relevance(&key),
+                    binding: None,
+                });
+            }
+        }
+        let map = signatures.get_or_insert_with(|| definitions(ctx, path, src));
+        let Some(target) = resolve(ctx, catalog, src, path, owner, callee, map) else {
             continue;
         };
         let Some(inputs) = parameters(src, owner) else {
@@ -360,11 +514,14 @@ pub(super) fn enumerate(
         };
         for parameter in free {
             let opt = parameter.name.as_str();
-            if !inputs.iter().any(|p| p.name == opt)
-                || matches!(opt, "self" | "cls" | "_")
-                || shadowed(src, owner, opt)
-                || opt.len() > 80
-            {
+            let argument = if inputs.iter().any(|p| p.name == opt) {
+                opt.to_owned()
+            } else if let Some(field) = stored_option(src, owner, opt) {
+                field
+            } else {
+                continue;
+            };
+            if matches!(opt, "self" | "cls" | "_") || shadowed(src, owner, opt) || opt.len() > 80 {
                 continue;
             }
             if observed.is_none()
@@ -381,9 +538,16 @@ pub(super) fn enumerate(
             } else {
                 ", "
             };
-            let replacement = format!("{content}{sep}{opt}={opt})");
+            let replacement = format!("{content}{sep}{opt}={argument})");
             let priority = observed.map_or(0, |(_, v)| {
-                active[&line] + if parameter.required { 95 } else { 38 } + 3 * v.relevance(opt)
+                active[&line]
+                    + if parameter.required { 95 } else { 38 }
+                    + 3 * v.relevance(opt)
+                    + if words.contains(opt) && words.contains(name) {
+                        90
+                    } else {
+                        0
+                    }
             });
             out.push(Change {
                 path: path.to_owned(),
@@ -397,6 +561,7 @@ pub(super) fn enumerate(
                     caller: name.to_owned(),
                     callee: target.name.clone(),
                     parameter: opt.to_owned(),
+                    argument,
                     declaration: target.path.clone(),
                     line: target.line,
                 })),

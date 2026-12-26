@@ -15,6 +15,21 @@ enum Effect {
 
 fn requested(ticket: &str) -> Result<Option<Effect>> {
     let prose = ticket.replace('`', "").to_lowercase();
+    let heading = prose.lines().next().unwrap_or_default();
+    if [
+        "should honor ",
+        "should honour ",
+        "should respect ",
+        "should propagate ",
+    ]
+    .iter()
+    .any(|cue| heading.contains(cue))
+        && !heading
+            .split_whitespace()
+            .any(|w| matches!(w, "not" | "never" | "don't" | "avoid"))
+    {
+        return Ok(Some(Effect::Forward));
+    }
     let words: BTreeSet<_> = prose
         .split(|c: char| !c.is_alphanumeric() && c != '\'')
         .collect();

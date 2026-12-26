@@ -49,6 +49,41 @@ fn wording(line: &str) -> Option<Pair<'_>> {
 
 fn pairs(ticket: &str) -> Result<BTreeSet<Pair<'_>>> {
     let mut found = BTreeSet::new();
+    // Some authoring systems put each code span on its own line. Keep
+    // order and require an explicit directional separator between them.
+    let spans = ticket
+        .lines()
+        .map(|line| line.trim().trim_matches('`'))
+        .filter(|line| {
+            !line.is_empty() && !matches!(*line, "{{{" | "}}}" | "{{{#!python" | "python")
+        })
+        .collect::<Vec<_>>();
+    for window in spans.windows(3) {
+        let [old, separator, new] = window else {
+            continue;
+        };
+        if matches!(
+            separator
+                .trim_end_matches(':')
+                .to_ascii_lowercase()
+                .as_str(),
+            "should be"
+                | "should read"
+                | "should become"
+                | "should be replaced by"
+                | "should be changed to"
+                | "->"
+                | "→"
+        ) && old.contains(['(', '[', '=', '.', ' '])
+            && new.contains(['(', '[', '=', '.', ' '])
+        {
+            found.insert(Pair {
+                old,
+                new,
+                whole_line: true,
+            });
+        }
+    }
     let mut minus: Option<&str> = None;
     let mut unmatched = false;
     let mut hunks = 0;
@@ -101,11 +136,24 @@ fn paths<'a>(ctx: &'a Context<'_>) -> Result<Vec<&'a str>> {
         {
             headers.insert(file);
         } else if !line.starts_with("diff --git ") {
-            for word in line.split(|c: char| !c.is_ascii_alphanumeric() && !"_./-".contains(c)) {
+            // A filename in the background narrative, a traceback or a
+            // link is not an instruction to change that file. A scope
+            // directive takes precedence even if the file is absent.
+            let mut words = line
+                .split(|c: char| !c.is_ascii_alphanumeric() && !"_./-".contains(c))
+                .filter(|w| !w.is_empty());
+            let mut prefix = String::new();
+            for (index, word) in words.by_ref().enumerate() {
                 let name = word.trim_end_matches('.');
-                if name.ends_with(".py") && !name.starts_with('/') {
+                let directive = index == 0
+                    || matches!(
+                        prefix.as_str(),
+                        "in" | "update" | "edit" | "change" | "fix" | "modify" | "file" | "path"
+                    );
+                if directive && name.ends_with(".py") && !name.starts_with('/') {
                     named.insert(name.strip_prefix("./").unwrap_or(name));
                 }
+                prefix = word.to_ascii_lowercase();
             }
         }
     }

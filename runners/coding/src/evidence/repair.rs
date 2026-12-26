@@ -109,6 +109,7 @@ impl Evidence {
                         ("caller", &b.caller),
                         ("callee", &b.callee),
                         ("parameter", &b.parameter),
+                        ("argument", &b.argument),
                         ("path", &b.declaration),
                         ("line", &b.line.to_string()),
                     ],

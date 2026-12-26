@@ -501,3 +501,105 @@ fn previous_experiments_cannot_supply_a_repeated_observation() {
     .unwrap();
     assert!(refused(&second).contains("match"));
 }
+
+const RENDER_CALLER:&str="from .bridge import Output\n\nclass View:\n    def __init__(self, compact=True):\n        self.compact = compact\n\n    def show_item(self, value):\n        return Output(value)\n";
+const DEST:&str="class Emitter:\n    def __init__(self, value, *, compact=False):\n        self.value = value\n        self.compact = compact\n";
+
+fn option(caller: &str, bridge: &str, dest: &str) -> Outcome {
+    ticket(
+        "View.show_item should honor the compact attribute\nAn Output is created without using it.",
+        json!([{"path":"views/view.py","text":caller},{"path":"views/bridge.py","text":bridge},{"path":"views/emit.py","text":dest}]),
+    )
+}
+
+#[test]
+fn follow_an_explicit_alias_to_a_constructor_without_evaluating_modules() {
+    let bridge = "from .emit import Emitter as Output\n";
+    let out = option(RENDER_CALLER, bridge, DEST);
+    assert_eq!(
+        proposed(&out),
+        RENDER_CALLER.replace("Output(value)", "Output(value, compact=self.compact)")
+    );
+    let binding = out.proposal.native_graph["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|n| n["type"] == "CodeCallBinding")
+        .unwrap();
+    assert_eq!(binding["attrs"]["path"], "views/emit.py");
+    assert_eq!(binding["attrs"]["argument"], "self.compact");
+    for invalid in [
+        "from .emit import *\n",
+        "from .bridge import Output\n",
+        "from .absent import Emitter as Output\n",
+        "from .emit import Emitter as Output\nOutput = another\n",
+    ] {
+        refused(&option(RENDER_CALLER, invalid, DEST));
+    }
+    for invalid in [
+        RENDER_CALLER.replace("= compact\n", "= False\n"),
+        RENDER_CALLER.replace("= compact\n", "= compact\n        self.compact = False\n"),
+        RENDER_CALLER.replace(
+            "return Output(value)",
+            "return Output(value, compact=False)",
+        ),
+    ] {
+        refused(&option(&invalid, bridge, DEST));
+    }
+    refused(&option(
+        RENDER_CALLER,
+        bridge,
+        &DEST.replace("compact=False", "abbreviate=False"),
+    ));
+}
+
+#[test]
+fn accept_an_explicit_statement_pair_beside_background_files_but_obey_scopes() {
+    let source = "def push(record, channel):\n    with route(channel=channel):\n        record.send(kind='post')\n";
+    let pair = "record.send(kind='post')\nshould be\nrecord.send(channel=channel, kind='post')";
+    let input =
+        json!([{"path":"pkg/service.py","text":source},{"path":"main.py","text":"# example\n"}]);
+    let res = ticket(
+        &format!("We used the main.py program to demonstrate this.\n{pair}"),
+        input.clone(),
+    );
+    assert_eq!(
+        proposed(&res),
+        source.replace("send(kind=", "send(channel=channel, kind=")
+    );
+    refused(&ticket(&format!("In main.py\n{pair}"), input.clone()));
+    refused(&ticket(
+        &format!("In nonexistent.py\n{pair}"),
+        input.clone(),
+    ));
+    refused(&ticket(
+        &format!("{pair}\nold(one)\nshould be\nnew(one)"),
+        input,
+    ));
+}
+
+#[test]
+fn only_reuse_a_live_keyword_from_the_surrounding_context_manager() {
+    let code="def export(item, style):\n    with options(style=style):\n        item.write(lines=True)\n";
+    for text in [
+        code.to_owned(),
+        code.replace("style=style", "style=other"),
+        code.replace("item.write", "style = None\n        item.write"),
+    ] {
+        let mut r = request(&text, 8);
+        r.ticket = "item.write(lines=True)\nshould be\nitem.write(style=style, lines=True)".into();
+        let out = repair(r, |p| {
+            let mut res = baseline(p, text.lines().count());
+            if p.revision.is_some() {
+                success(&mut res);
+            }
+            Ok(res)
+        })
+        .unwrap();
+        if text == code {
+            assert_eq!(out.proposal.status, "proposed");
+        } else {
+            refused(&out);
+        }
+    }
+}
