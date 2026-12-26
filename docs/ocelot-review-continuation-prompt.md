@@ -45,6 +45,22 @@ a change did useful work.
   after refinement. These are variants of one transformation. Freeze
   the next comparison before choosing another task family.
 
+## Final integration checks
+
+The [integration record](../evaluation/reports/ocelot_integrated_validation_20261226.json) gives the commands,
+source hashes, outcomes and revisions for the merged builds. The rebuilt
+library matched the committed bytes. All 133 input hashes matched.
+The 220 focused review checks and the four original groups reproduced
+the same individual outcomes as `011ff667`. The five mismatches compare
+older evidence to changed source files. The worker's rollout hold stands.
+
+The combined coding run passed 644 checks across program synthesis,
+reading, writing, replay, the repository editor, report consistency and
+Ozagia integration. The 50 native editor checks and 88 selected Rust engine
+checks passed. The two dispatch tests passed with and without Python.
+Groups overlap. The [separate 19-module sweep](ocelot-coding-ability.md#wider-regression-checks)
+still has failures, including eleven with the historical inputs available.
+
 ## Continue from a clean checkout
 
 ```bash
