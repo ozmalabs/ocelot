@@ -110,7 +110,8 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         ["on", "HTTP", _, "in", owner, .., "beside", element, "using", _] => {
             function(owner) && named("variable_declarator", element)
         }
-        ["show", _, "on", _, "in", owner, ..]
+        ["add", "parameter" | "keyword", .., "to", owner]
+        | ["show", _, "on", _, "in", owner, ..]
         | ["expand", _, "before", "first", "click", "on", _, "in", owner, ..]
         | ["fit", "return", "of", owner, ..]
         | ["extend", owner, ..]

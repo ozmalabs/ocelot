@@ -9,6 +9,7 @@ mod location;
 pub(crate) use location::{declares, Catalog};
 mod methods;
 mod optional;
+mod parameters;
 mod python;
 mod report;
 mod requirements;
@@ -20,6 +21,11 @@ use crate::{
 };
 
 pub(crate) fn language(args: &[&str]) -> Option<Language> {
+    match args {
+        ["add", "keyword", ..] => return Some(Language::Python),
+        ["add", "parameter", ..] => return Some(Language::JavaScript),
+        _ => {}
+    }
     Some(match args.first().copied() {
         Some("on" | "include" | "announce" | "forward") => Language::JavaScript,
         Some(
@@ -38,6 +44,12 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         return Err("instruction incompatible with the source language".into());
     }
     match args {
+        ["add", "keyword", name, "default", value, "to", function] => {
+            parameters::add(src, graph, function, name, Some(value))
+        }
+        ["add", "parameter", name, "to", function] => {
+            parameters::add(src, graph, function, name, None)
+        }
         ["close", "handles", "from", acquire, "after", "use"] => {
             lifetime::close(src, graph, acquire)
         }

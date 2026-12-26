@@ -1329,3 +1329,66 @@ def capture(key):
         refuse(command, &[("io.py", &bad)]);
     }
 }
+
+#[test]
+fn append_parameters_preserves_positional_and_keyword_boundaries() {
+    for (old, expected) in [
+        ("", "*, trace=False"),
+        ("src, dst", "src, dst, *, trace=False"),
+        ("src, /, flag=1", "src, /, flag=1, *, trace=False"),
+        ("src, *, old=False,", "src, *, old=False, trace=False,"),
+        ("src, *items", "src, *items, trace=False"),
+        (
+            "\n    src, *, old=None,\n",
+            "\n    src, *, old=None,\n    trace=False,\n",
+        ),
+    ] {
+        let program = |p: &str| format!("def open_doc({p}):\n    return obj.trace\n");
+        let result = change(
+            "x.py",
+            &program(old),
+            "Add keyword trace default False to open_doc.",
+        );
+        assert_eq!(result, program(expected));
+    }
+    let js = "function compose(a,b,) {\n  return a.trace(b);\n}\n";
+    assert_eq!(
+        change("x.js", js, "Add parameter trace to compose."),
+        js.replace("b,)", "b, trace,)")
+    );
+}
+
+#[test]
+fn refuses_conflicting_signatures_or_non_constant_defaults() {
+    for arg in [
+        "trace",
+        "*, trace=True",
+        "trace=False",
+        "**rest",
+        "*, trace: int",
+    ] {
+        let src = format!("def generate({arg}):\n    pass\n");
+        refuse(
+            "Add keyword trace default False to generate.",
+            &[("g.py", &src)],
+        );
+    }
+    for value in ["tick()", "f'{read()}'", "True,other=2", "()", "[]"] {
+        refuse(
+            &format!("Add keyword flag default {value} to generate."),
+            &[("g.py", "def generate():\n    pass\n")],
+        );
+    }
+    for js in [
+        "function render(...rest) {}",
+        "function render(flag, b) {}",
+        "function render() { return flag; }",
+        "function render(a) { const flag = 0; }",
+    ] {
+        refuse("Add parameter flag to render.", &[("a.js", js)]);
+    }
+    refuse(
+        "Add keyword flag default None to render.",
+        &[("a.py", "def render():\n    return flag\n")],
+    );
+}

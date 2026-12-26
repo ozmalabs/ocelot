@@ -103,7 +103,8 @@ fn effect(line: &str) -> Result<String> {
 // whether the desired rewrite would succeed in this particular file.
 fn anchor<'a>(args: &[&'a str]) -> Option<&'a str> {
     match args {
-        ["require", "explicit", "true", "for", _, "in", function, ..]
+        ["add", "parameter" | "keyword", .., "to", function]
+        | ["require", "explicit", "true", "for", _, "in", function, ..]
         | ["let", _, "handle", _, "in", function, ..]
         | ["let", _, "handle", _, "after", _, "in", function, ..]
         | ["require", "one", _, "per", _, "in", function, ..]
