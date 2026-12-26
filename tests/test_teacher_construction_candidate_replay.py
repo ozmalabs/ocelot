@@ -109,3 +109,131 @@ def test_native_preemption_cannot_certify_retrieval(adapter, monkeypatch):
     assert all(row["actual"]["route"] == "graph_native_conversation_task"
                and not row["actual"]["fired"] for row in adapter.s.node(blocker)["attrs"]["cases"])
     assert not adapter.inner.neighbours(lesson, "has_construction_witness")
+
+
+@pytest.fixture(scope="module")
+def measured_checkpoint(tmp_path_factory):
+    """One real measured witness, before either validation or retention."""
+    path = tmp_path_factory.mktemp("measured") / "witness.save"
+    agent = WorldAdapter(seeds=())
+    try:
+        agent.inner.load_seed_manifest(manifest_for("instruction_understanding"), agent.agent)
+        lesson, _ = stage(agent, RIGHT, "ordering")
+        task = agent.s.add_node("Task", {"status": "pending"})
+        agent.inner.add_edge_unchecked(lesson, "requires_replay", task)
+        assert replay.evaluate_pending(agent) == 1
+        assert replay.evaluate_pending(agent) == 0
+        agent.save(path)
+        return path
+    finally:
+        agent.close()
+
+
+def _ready_for_adoption(agent, lesson):
+    interpretation = agent.s.add_node("InstructionInterpretation", {"status": "pending"})
+    check = agent.s.add_node("UnderstandingCheck", {"status": "pending"})
+    agent.inner.add_edge_unchecked(lesson, "teaches_interpretation", interpretation)
+    agent.inner.add_edge_unchecked(interpretation, "has_understanding_check", check)
+    agent.inner.run_rules(100)
+    return check
+
+
+@pytest.mark.parametrize("validated", [False, True], ids=["before_validation", "before_adoption"])
+@pytest.mark.parametrize("change", [
+    None, "replay_key", "compiled_body", "operation", "connective", "cases_digest",
+    "candidate_digest", "parent_digest", "lesson_id", "proposal_id", "compiler_version",
+    "controls_preserved", "candidate_operation", "candidate_bindings", "candidate_pattern",
+    "other_proposal", "other_witness", "legacy", "program", "acquired_behavior",
+    "replay_kind", "verification_policy",
+])
+def test_adoption_rechecks_the_measured_contract_after_reload(measured_checkpoint, validated, change):
+    agent = WorldAdapter.load(measured_checkpoint)
+    try:
+        inner = agent.inner
+        lesson, = agent.s.nodes("LessonCandidate")
+        proposal, = agent.s.nodes("TeacherConstructionCandidate")
+        witness, = inner.neighbours(lesson, "has_construction_witness")
+        if validated:
+            inner.run_rules(100)
+            validation, = inner.neighbours(lesson, "validated_by")
+            assert list(inner.neighbours(validation, "verified_witness")) == [witness]
+        if change == "other_proposal":
+            evidence, = inner.neighbours(lesson, "grounded_in_evidence")
+            other = agent.s.add_node("TeacherConstructionCandidate", agent.s.node(proposal)["attrs"])
+            inner.add_edge_unchecked(evidence, "proposes_construction", other)
+        elif change == "other_witness":
+            other = agent.s.add_node("IndependentConstructionReplayWitness", agent.s.node(witness)["attrs"])
+            inner.add_edge_unchecked(lesson, "has_construction_witness", other)
+        elif change == "legacy":
+            binding, = inner.neighbours(witness, "has_replay_contract")
+            inner.remove_edge(witness, "has_replay_contract", binding)
+        elif change == "program":
+            program = agent.s.add_node("Program", {})
+            inner.add_edge_unchecked(proposal, "realizes_as_program", program)
+        elif change in {"candidate_operation", "candidate_bindings", "candidate_pattern"}:
+            inner.set_attr(proposal, change.removeprefix("candidate_"),
+                           {"source": "claim"} if change == "candidate_bindings" else "changed")
+        elif change:
+            value = {"compiled_body": {"operation": "changed"}, "controls_preserved": False,
+                     "lesson_id": 1, "proposal_id": 2, "acquired_behavior": True}.get(change, "changed")
+            inner.set_attr(witness, change, value)
+        check = _ready_for_adoption(agent, lesson)
+        learned = list(inner.neighbours(proposal, "realizes_as"))
+        if change:
+            assert not learned
+            assert not list(inner.neighbours(agent.agent, "holds_learned_instruction_construction"))
+            assert agent.s.node(lesson)["attrs"]["status"] == "staged"
+            assert agent.s.node(check)["attrs"]["status"] == "pending"
+            if not validated:
+                assert not list(inner.neighbours(lesson, "validated_by"))
+        else:
+            construction, = learned
+            assert agent.s.node(construction)["attrs"] == agent.s.node(witness)["attrs"]["compiled_body"]
+            assert agent.s.node(lesson)["attrs"]["status"] == "adopted"
+            assert agent.s.node(check)["attrs"]["status"] == "verified"
+    finally:
+        agent.close()
+
+
+@pytest.mark.parametrize("field", [
+    "validation_kind", "replay_key", "evaluator_id", "passed_cases", "total_cases", "witness_link",
+])
+def test_partial_or_relabelled_validation_cannot_adopt_the_lesson(measured_checkpoint, field):
+    agent = WorldAdapter.load(measured_checkpoint)
+    try:
+        lesson, = agent.s.nodes("LessonCandidate")
+        agent.inner.run_rules(100)
+        validation, = agent.inner.neighbours(lesson, "validated_by")
+        if field == "witness_link":
+            witness, = agent.inner.neighbours(validation, "verified_witness")
+            agent.inner.remove_edge(validation, "verified_witness", witness)
+        else:
+            value = 0 if field.endswith("_cases") else "unrelated"
+            agent.inner.set_attr(validation, field, value)
+        check = _ready_for_adoption(agent, lesson)
+        assert agent.s.node(lesson)["attrs"]["status"] == "staged"
+        assert agent.s.node(check)["attrs"]["status"] == "pending"
+        assert not list(agent.s.nodes("LearnedInstructionConstruction"))
+    finally:
+        agent.close()
+
+
+def test_changed_witness_can_be_remeasured_without_reusing_a_stale_validation(measured_checkpoint):
+    agent = WorldAdapter.load(measured_checkpoint)
+    try:
+        inner = agent.inner
+        lesson, = agent.s.nodes("LessonCandidate")
+        old, = inner.neighbours(lesson, "has_construction_witness")
+        inner.run_rules(100)
+        prior, = inner.neighbours(lesson, "validated_by")
+        inner.set_attr(old, "operation", "unrelated")
+        assert replay.evaluate_pending(agent) == 1
+        new, = inner.neighbours(lesson, "has_construction_witness")
+        assert old != new and agent.s.has_node(old) and agent.s.has_node(prior)
+        assert not list(inner.neighbours(lesson, "validated_by"))
+        _ready_for_adoption(agent, lesson)
+        validation, = inner.neighbours(lesson, "validated_by")
+        assert list(inner.neighbours(validation, "verified_witness")) == [new]
+        assert agent.s.node(lesson)["attrs"]["status"] == "adopted"
+    finally:
+        agent.close()

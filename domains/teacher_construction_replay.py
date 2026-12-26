@@ -40,7 +40,7 @@ SELF_CURRICULUM_WORDPLAY_BOUNDARY_OPERATION = (
     "route_self_curriculum_selection_before_wordplay")
 SELF_CURRICULUM_WORDPLAY_BOUNDARY_MARKER = (
     "self_curriculum_wordplay_boundary_contract")
-REPLAY_COMPILER_VERSION = "teacher_construction_replay.v2"
+REPLAY_COMPILER_VERSION = "teacher_construction_replay.v3"
 BULK_CONVERSATION_OPERATION = "bulk_conversational_intent_preservation"
 CODE_CLAUSE_BOUNDARY_OPERATION = "extend_code_clause_sentence_boundary"
 RETRY_DELAY_SECONDS = 60.0
@@ -1715,6 +1715,40 @@ def _measure_delta(adapter, body, cases, control):
                          "control_turns": controls, "controls_preserved": preserved}
 
 
+def _contract_record(proposal_attrs, witness_attrs):
+    """Snapshot the compiler inputs and adoption evidence, excluding telemetry.
+
+    These are the fields read by the two independent construction rules in
+    instruction_understanding. A graph tick can occur after a reload or an
+    edit, without another call to evaluate_pending.
+    """
+    return {
+        "candidate": {key: proposal_attrs.get(key) for key in (
+            "name", "pattern", "operation", "operation_id", "rule", "bindings")},
+        "result": {key: witness_attrs.get(key) for key in (
+            "compiler_version", "evaluator_id", "proposal_id", "lesson_id", "evidence_id",
+            "candidate_digest", "compiled_body_digest", "cases_digest", "parent_digest",
+            "contract_key", "replay_key", "compiled_body", "operation", "connective",
+            "outcome", "passed_cases", "total_cases", "controls_preserved", "candidate_name",
+            "candidate_pattern", "verification_policy", "replay_kind", "acquired_behavior")},
+    }
+
+
+def _bound_replay(adapter, lesson, evidence, proposal, witness, expected):
+    contracts = list(adapter.inner.neighbours(witness, "has_replay_contract"))
+    if len(contracts) != 1:
+        return False
+    contract, = contracts
+    record = adapter.s.node(contract)
+    return (record["type"] == "ConstructionReplayContract"
+            and record["attrs"] == expected
+            and list(adapter.inner.in_neighbours(contract, "has_replay_contract")) == [witness]
+            and all(list(adapter.inner.neighbours(contract, edge)) == [owner]
+                    for edge, owner in (("replayed_lesson", lesson),
+                                        ("replayed_evidence", evidence),
+                                        ("replayed_proposal", proposal))))
+
+
 def evaluate_pending(adapter: Any) -> int:
     """Record one independent held-out replay for each eligible staged lesson."""
     created = 0
@@ -1787,8 +1821,15 @@ def evaluate_pending(adapter: Any) -> int:
                              or not old_attrs.get("parent_digest")
                              or old_attrs.get("replay_key") != _digest([key, old_attrs["parent_digest"]])
                              or any(old_attrs.get(k) != v for k, v in identity.items())
-                             or _digest(old_attrs.get("compiled_body")) != identity["compiled_body_digest"])):
+                             or _digest(old_attrs.get("compiled_body")) != identity["compiled_body_digest"]
+                             or not _bound_replay(adapter, lesson, evidence, proposal, old,
+                                                  _contract_record(pa, old_attrs)))):
                     adapter.inner.remove_edge(lesson, "has_construction_witness", old)
+                    for validation in list(adapter.inner.neighbours(lesson, "validated_by")):
+                        record = adapter.s.node(validation)["attrs"]
+                        if (record.get("validation_kind") == "independent_teacher_construction"
+                                or old in adapter.inner.neighbours(validation, "verified_witness")):
+                            adapter.inner.remove_edge(lesson, "validated_by", validation)
             if contract is None:
                 # Legacy recognizers locate existing faculties by topic. None
                 # of their standalone diagnostics executes the proposed body.
@@ -1865,7 +1906,7 @@ def evaluate_pending(adapter: Any) -> int:
                 continue
             _resolve_replay_blockers(adapter, proposal, evaluator_id)
             outcome = "passed" if passed == len(results) else "failed"
-            witness = adapter.s.add_node("IndependentConstructionReplayWitness", {
+            witness_attrs = {
                 **details,
                 "verification_policy": "independent_witness",
                 "connective": body["connective"],
@@ -1879,7 +1920,14 @@ def evaluate_pending(adapter: Any) -> int:
                 "failure_reason": (None if outcome == "passed"
                                    else "candidate_semantics_failed_heldout_replay"),
                 "counterexamples": [item for item in results if not item["passed"]],
-            })
+            }
+            witness = adapter.s.add_node("IndependentConstructionReplayWitness", witness_attrs)
+            binding = adapter.s.add_node("ConstructionReplayContract",
+                                         _contract_record(pa, witness_attrs))
+            for edge, owner in (("replayed_lesson", lesson), ("replayed_evidence", evidence),
+                                ("replayed_proposal", proposal)):
+                adapter.inner.add_edge_unchecked(binding, edge, owner)
+            adapter.inner.add_edge_unchecked(witness, "has_replay_contract", binding)
             adapter.inner.add_edge_unchecked(proposal, "has_independent_witness", witness)
             if not linked:
                 adapter.inner.add_edge_unchecked(lesson, "tests_construction_proposal", proposal)
