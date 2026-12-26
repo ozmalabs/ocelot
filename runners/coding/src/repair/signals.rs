@@ -10,6 +10,7 @@ pub(super) struct Signals<'a> {
     empty: Vec<&'static str>,
     joins: BTreeSet<&'a str>,
     absent: Option<&'a str>,
+    metadata: bool,
     ticket: &'a str,
 }
 
@@ -101,12 +102,18 @@ impl<'a> Signals<'a> {
             empty,
             joins,
             absent,
+            metadata: !negated
+                && (super::metadata::reported(ticket)
+                    || observation.is_some_and(|o| {
+                        o.diagnostics.values().any(|s| super::metadata::reported(s))
+                    })),
             ticket,
         }
     }
 
     fn possible(&self, text: &str) -> bool {
         self.empty.iter().any(|name| text.contains(name))
+            || self.metadata && text.contains("partial(") && text.contains("wraps")
             || self.joins.iter().any(|name| text.contains(name))
             || self
                 .absent
@@ -195,6 +202,13 @@ impl<'a> Signals<'a> {
                 if self.joins.contains(word) {
                     let quote = &literal[..1];
                     offer(*token, format!("{quote}{word} {quote}"), "separate_tokens");
+                }
+            }
+        }
+        if self.metadata && super::metadata::imports(src) {
+            for call in nodes(src.root(), "call") {
+                if let Some(replacement) = super::metadata::wrapper(src, call) {
+                    offer(call, replacement, "preserve_callable_metadata");
                 }
             }
         }
@@ -309,7 +323,7 @@ fn import_slot<'t>(src: &Source<'_>, record: Node<'t>, name: &str) -> Option<Nod
 
 pub(super) fn direct(ctx: &Context<'_>, paths: &[&str]) -> Result<Vec<Change>> {
     let cues = Signals::new(ctx.ticket, None);
-    if cues.empty.is_empty() && cues.joins.is_empty() && cues.absent.is_none() {
+    if cues.empty.is_empty() && cues.joins.is_empty() && cues.absent.is_none() && !cues.metadata {
         return Ok(vec![]);
     }
     let mut changes = vec![];
@@ -323,6 +337,7 @@ pub(super) fn direct(ctx: &Context<'_>, paths: &[&str]) -> Result<Vec<Change>> {
             text.lines()
                 .any(|l| l.contains(w) && !l.trim().is_empty() && ctx.ticket.contains(l.trim()))
         }) && !cues.joins.iter().any(|n| text.contains(*n))
+            && !(cues.metadata && text.contains("partial(") && text.contains("wraps"))
             && !cues.absent.is_some_and(|w| {
                 text.contains(&format!("{w}.")) && text.contains("imports") && text.contains("[]")
             })

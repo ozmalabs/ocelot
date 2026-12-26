@@ -8,6 +8,7 @@ mod hierarchy;
 mod intent;
 mod mapping;
 mod member;
+mod metadata;
 mod protocol;
 mod signals;
 mod suggestions;

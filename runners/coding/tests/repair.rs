@@ -1334,3 +1334,33 @@ fn check_membership_against_the_input_only_if_a_filtered_list_tracks_remaining_v
         }
     }
 }
+
+#[test]
+fn keep_partial_application_metadata_only_with_existing_functors_and_a_live_function() {
+    let code = "from functools import partial, wraps\n\ndef later(fn, arg):\n    return partial(fn, arg)\n";
+    let issue = "Preserve the function name of the partial";
+    let fixed = code.replace(
+        "return partial(fn, arg)",
+        "return wraps(fn)(partial(fn, arg))",
+    );
+    assert_eq!(proposed(&preview(issue, code)), fixed);
+    refused(&preview(
+        "Do not preserve function metadata on the partial",
+        code,
+    ));
+    for bad in [
+        fixed,
+        code.replace("functools", "other"),
+        code.replace("partial, wraps", "partial"),
+        code.replace("partial, wraps", "partial, arbitrary as wraps"),
+        code.replace("later(fn, arg)", "later(fn, arg, wraps)"),
+        code.replace("    return", "    fn = override\n    return"),
+        code.replace("partial(fn", "partial(other"),
+        code.replace(
+            "return partial(fn, arg)",
+            "p = partial(fn, arg)\n    update_wrapper(p, fn)\n    return p",
+        ),
+    ] {
+        refused(&preview(issue, &bad));
+    }
+}
