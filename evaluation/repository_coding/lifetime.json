@@ -1,0 +1,19 @@
+{
+  "case": "ozma-handles",
+  "repo": "ozma",
+  "commit": "a959d555346f37ae74a7f55caf067035c23f1ddf",
+  "parent": "132ea3ea34e08816b410337dde42911685eaad6d",
+  "path": "controller/jellyfin_compat.py",
+  "tests": "tests/unit/controller/test_jellyfin_compat.py",
+  "subject": "Close Jellyfin compatibility database handles after transactions and setup errors",
+  "instructions": ["In matching file", "Close handles from sqlite3.connect after use."],
+  "original_sha256": "fc69a917a2ae4a72a20434d9d13e9f819da25bedc9f7f32a92b5c628b3038b93",
+  "proposal_sha256": "a8f6e7ce778aa1add0b6e868bb16c0376b87955f84a0b772aa6b9f4217c94124",
+  "scope": "The subject, two parent files and their paths informed a new resource operation. The old editor at 763ac0f2 requested clarification for both instructions and title. The first proposal was recorded before inspecting the reference patch or running its new tests.",
+  "expectations": [
+    "Preserve all 20 with statements at their original call sites.",
+    "After successful setup, a normal exit commits and an exceptional exit rolls back.",
+    "Close the handle exactly once after setup failure, transaction failure or success.",
+    "Preserve all five parent test results and pass any new tests."
+  ]
+}

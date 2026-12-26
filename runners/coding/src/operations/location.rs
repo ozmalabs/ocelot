@@ -1,6 +1,6 @@
 //! Resolve the named enclosing declaration independently of editability.
 //! A file with a conflicting definition must still participate in a tie.
-use super::{conjunction, fields, language, lists, optional, requirements};
+use super::{conjunction, fields, language, lifetime, lists, optional, requirements};
 use crate::{evidence::Evidence, source::*, Snapshot};
 use std::collections::BTreeMap;
 use substrate_rs::graph::NodeID;
@@ -52,6 +52,9 @@ fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         named(kind, owner)
     };
     Ok(match args {
+        ["close", "handles", "from", acquire, "after", "use"] => {
+            lifetime::acquisitions(s, acquire).next().is_some()
+        }
         ["limit", package, "to", _] => requirements::find(s, package)?.next().is_some(),
         ["keep" | "share", .., "in", class] => {
             named("class_definition", class)
