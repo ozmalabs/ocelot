@@ -157,3 +157,32 @@ together. Keep the following measures separate.
    scored changes out. Record the selection and every outcome, including
    the case where no suitable historical example exists. Do not use the
    third edit to choose the demonstration or tune a first proposal.
+
+### Frozen transfer sample
+
+At `36b05faf`, a block rule can infer renamed identifiers from two
+worked examples. Can it produce an edit at a third real site? Freeze
+that build before screening any groups. These are **edits to existing
+statements**, a deliberately narrower question than ticket completion.
+
+* Scan the five pinned first-parent histories in full, newest first,
+  excluding merges, roots and previously evaluated commits. Use modified
+  Python, JavaScript and Rust files, including tests. Exclude generated,
+  dependency and vendored paths, non-text inputs, files over 4 MiB
+  and large changes over 5,000 changed lines in these formats.
+* Within each revision, group zero-context Git hunks by language and the
+  removed lines after masking identifier-shaped words and normalising
+  whitespace. Use 1–16 nonempty removed lines with a single leading
+  indentation level after dedenting the first line. Pick the first
+  three distinct old snippets in Git order per group. Give only the first
+  two replacements to Rust. Require it to infer one rule and reproduce both
+  examples exactly as isolated snippets. Do not inspect the third replacement
+  to admit a rule. Preserve screening counts, including rejected groups.
+* Take the first five admitted groups per repository, at most one per
+  commit. Report exhaustion. Record all proposals before scoring. Try the
+  third snippet and its original full file separately with `Adapt` and
+  no position, count, file search or further teaching. A correct result
+  reproduces the third replacement exactly. For a whole file require all
+  bytes outside that one hunk to stay unchanged. Record withheld edits to
+  other sites separately. This tests transfer to another edit in the same
+  change. It supplies relevant examples and measures no runtime behavior.
