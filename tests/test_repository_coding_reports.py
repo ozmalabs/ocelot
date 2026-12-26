@@ -8,9 +8,12 @@ from evaluation.repository_coding import synthesis
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def report_path(name):
+    return ROOT / "evaluation" / "reports" / f"ocelot_coding_{name}_20261226.json"
+
+
 def report(name):
-    path = ROOT / "evaluation" / "reports" / f"ocelot_coding_{name}_20261226.json"
-    return json.loads(path.read_bytes())
+    return json.loads(report_path(name).read_bytes())
 
 
 def check_transition(parent, amended, comparison):
@@ -570,6 +573,10 @@ def test_clean_replay_bound_each_checked_candidate_to_its_historical_trial():
             totals[key] += fresh[key]["passed"]
         assert fresh["drift"] == fresh["conflict"] == "needs_clarification"
     assert totals == Counter(supervised=37, renamed=37)
+    reruns = report("validation")["reports"]
+    assert set(reruns) == {"replay", "goals", "guard_repair", "remaining", "remaining_matrix", "reuse"}
+    for name, run in reruns.items():
+        assert run["reference_sha256"] == digest(report_path(name).read_bytes())
 
 
 def test_retention_preserves_the_inputs_and_reuses_new_and_old_lessons():
@@ -598,6 +605,21 @@ def test_retention_preserves_the_inputs_and_reuses_new_and_old_lessons():
         len(line.encode()) - 1 for r in plans for line in r["supervised"]["patch"].splitlines(keepends=True)
         if line.startswith("+") and not line.startswith("+++ ")
     )
+    repeated = report("retention_replay")
+    validation = report("validation")
+    assert repeated["current_revision"] == validation["revision"]
+    assert repeated["after"]["engine_sha256"] == validation["debug_editor_sha256"]
+    assert validation["retention_replay_sha256"] == digest(report_path("retention_replay").read_bytes())
+    assert repeated["after"]["engine_sha256"] != after["engine_sha256"]
+    assert repeated == {
+        **run,
+        "current_revision": repeated["current_revision"],
+        "after": {
+            **after,
+            "engine_sha256": repeated["after"]["engine_sha256"],
+            "added_checkpoint_bytes": after["added_checkpoint_bytes"] + 520,
+        },
+    }
 
 
 def test_derived_goals_keep_failures_and_match_the_executed_source_bytes():

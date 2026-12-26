@@ -453,3 +453,20 @@ the cost of the stored evidence and try all ten missing anchors. Reuse
 no stored source text and carry no behavioral assessment to another
 proposal. Preserve the original lesson-ID interface and document what
 happens to old checkpoints.
+
+### Reuse results
+
+The protocol was recorded at `be3b854b`. At `23bc576b` the native editor
+began recording the full instruction digest and lesson count on qualifying
+proposals. The world adapter resolves a request to the original instructions
+and asks the editor to plan again. The [trial](../evaluation/repository_coding/pilot/reuse.py)
+at `e77e73ae` and [report](../evaluation/reports/ocelot_coding_reuse_20261226.json)
+at `d71b6e91` were merged at `71a18da8`.
+
+Both methods reproduced all ten renamed patches from a restored world.
+One request ID per plan was sufficient. All ten changed anchors stopped
+the replay. The [cost comparison](ocelot-coding-pilot.md#reusing-a-complete-request)
+includes newly recorded behavior observations for each preview. In a
+separate migration check, five requests saved at `3972863b` lacked the
+new record and were refused. Reusing the saved lesson IDs and steps once
+gave five new request IDs that each replayed successfully.

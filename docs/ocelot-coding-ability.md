@@ -373,14 +373,12 @@ remain previews. The Ozagia generic dispatcher routes third-party engines
 for Python. The CLI calls Ozagia's governed dispatcher directly for the
 other supported formats. Graph-owned files require their native editor.
 
-For interactive reuse, pass explicit lesson IDs in the same world or a
-checkpoint restored from that world. A successful edit can retain a
-demonstration. A failed or already satisfied request cannot teach one.
-The runner reads the demonstration again from its original instruction
-when a lesson is reused. It keeps values for identifiers requested by
-other steps and checks a digest of all captured operands. The
-[checkpoint trial](ocelot-coding-pilot.md#what-did-the-plans-cost)
-reused the same lessons on sources with different local names.
+To repeat the same instructions on fresh source, pass the original
+request ID to `world.replay_code_change`. To change the instructions,
+pass individual lesson IDs to `world.propose_code_change`. Both kinds of
+ID belong to the same world and survive saving and loading it. In this
+example the second invoice uses a different variable. The third preview
+uses the same demonstration in a different function and language.
 
 ```python
 from substrate.world_adapter import WorldAdapter
@@ -392,6 +390,11 @@ try:
         "Apply charge in invoice.",
         {"bill.py": "def invoice(order):\n    return price(order)\n"},
     )
+    repeated = world.replay_code_change(
+        change["request_id"],
+        {"renewal.py": "def invoice(line):\n    return price(line)\n"},
+    )
+    print(repeated["patch"])
     other = world.propose_code_change(
         "Apply charge in quote.",
         {"web.mjs": "function quote(part) { return price(part); }\n"},
@@ -401,6 +404,22 @@ try:
 finally:
     world.close()
 ```
+
+The [replay trial](ocelot-coding-pilot.md#reusing-a-complete-request)
+used a new snapshot for each preview. The editor binds the names again,
+rechecks the resulting source and returns a new `request_id`. The
+`replayed_from` field points back to the original request even when
+repeating a replay. Neither test observations nor write approval carry
+over. Check each new patch in its own project.
+
+Only a nonempty, structurally checked proposal in which every
+demonstration contributed an edit can supply a whole request. The
+editor records the instruction digest and lesson count on the proposal.
+Changed or incomplete references and old requests without that record
+cannot be replayed as a unit. With an older checkpoint, reuse individual
+lessons with the desired steps once. A new qualifying proposal gives
+you a reusable request ID. The [checkpoint trial](ocelot-coding-pilot.md#what-did-the-plans-cost)
+tests lesson reuse across versions.
 
 `world.record_code_checks(change["request_id"], parent=before, candidate=after)`
 takes host observations. Each contains `suite_sha256`, `sources` mapping
@@ -631,6 +650,12 @@ Rust inputs, rebuild with `bash scripts/engine_build.sh` first.
 ```bash
 bash evaluation/repository_coding/check.sh
 ```
+
+The [clean run at `71a18da8`](../evaluation/reports/ocelot_coding_validation_20261226.json)
+passed 101 native editor tests and 675 selected Python tests. A separate
+release build passed the same 101 native tests. The [pilot reproduction
+guide](../evaluation/repository_coding/pilot/README.md) covers the six
+report comparisons and the checkpoint measurements.
 
 For a shorter pass, filter the Python checks. The Rust editor tests run
 in both commands.

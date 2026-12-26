@@ -73,6 +73,23 @@ checkpoints and uses the saved lessons on the renamed files. The test
 requires identical patches to the archived renamed trials and checks
 that the number of lessons has stayed the same.
 
+For the [ten-request comparison](reuse.py), use the current editor and
+the Python substrate library. This reads local Git objects, saves one
+world and loads it twice. It compares the renamed proposals with the
+checked patches, verifies that prior assessments did not transfer and
+tests ten changed anchors. It attaches recorded observations for
+identical outputs without running sibling programs.
+
+```bash
+PYTHONPATH="$PWD:$PWD/runners/dsl/python" OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1 \
+  python -m evaluation.repository_coding.pilot.reuse --siblings "$siblings" \
+    --report "$out/reuse.json"
+```
+
+Use the [interactive example](../../../docs/ocelot-coding-ability.md#review-reuse-and-test)
+to repeat a request or select individual lessons. Checkpoints predating
+whole-request replay still support their original lesson IDs.
+
 ## Planning from required results
 
 Run the same five cases with the [shorter requests](goals.json) and

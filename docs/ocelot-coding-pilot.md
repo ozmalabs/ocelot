@@ -313,6 +313,38 @@ The two groups together used 55 lessons. The 68 passing checks establish
 supervised execution on these known tasks. They give no estimate of how
 often Ocelot will solve a fresh ticket or save an instructor time.
 
+## Reusing a complete request
+
+The [ten-plan trial](../evaluation/reports/ocelot_coding_reuse_20261226.json)
+started with one empty world. Teaching all ten plans took **35,285 bytes**
+of instructions, including 55 worked lessons. We used named goals for the
+first five. Saving the plans, proposals and ten behavior comparisons added
+349,215 bytes to the checkpoint.
+
+We restored that checkpoint twice. Each run supplied the same ten files
+with local names changed and made one new proposal per file. The
+[request ID interface](ocelot-coding-ability.md#review-reuse-and-test)
+reused the instructions and bound them to the supplied source.
+
+| Input in addition to the files | Patches matching the checked versions | Growth after ten proposals and ten new comparisons |
+| --- | ---: | ---: |
+| 55 lesson IDs and 1,868 bytes of steps | 10/10 | 275,092 bytes |
+| 10 request IDs | 10/10 | 273,300 bytes |
+
+The new interface saved 1,792 bytes across those ten repeats. Its main
+benefit is that the caller can repeat a plan without reconstructing the
+steps. Changing a required anchor in each file led to ten requests for
+clarification with no partial patches. No replay inherited a test result.
+The trial attached previously observed outcomes only after verifying the
+exact patches and source hashes. It ran no sibling applications. The
+separate behavior runs above checked those patches.
+
+Saving the extra evidence also has a cost. A [repeat of the earlier
+five-plan measurement](../evaluation/reports/ocelot_coding_retention_replay_20261226.json)
+at `71a18da8` used the original ordered steps and no behavior comparisons.
+Growth was 110,080 bytes, 520 more than the earlier 109,560. The five
+older sets of lesson IDs still worked after loading the checkpoint.
+
 ## Decision
 
 For repeated, well-specified edits, compare with a programmable structural

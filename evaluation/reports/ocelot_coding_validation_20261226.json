@@ -1,0 +1,89 @@
+{
+  "schema": "ocelot.coding_validation.v1",
+  "date": "2026-12-26",
+  "revision": "71a18da8f0632a91876cdf79e5e07827eca15034",
+  "scope": "Clean checkout, coding checks and pinned development tasks. Debug and release ran the same native cases. No device, live state or model. Candidate checks were executed on temporary archives for replay, guard_repair and remaining. The replay driver used archived parent observations. Reuse checked archived outputs without executing sibling programs.",
+  "toolchain": {
+    "python": "Python 3.14.10",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "substrate_sha256": "6738ef95876e384a3ff93361b880a2990b4da39c6e10e5e8d06a24fd19b2c734",
+  "debug_editor_sha256": "e9135756eb8f0de0faaad514db322af6897a749a5cbe4de233c9bb56e8f34df7",
+  "coding_checks": {
+    "command": "bash evaluation/repository_coding/check.sh",
+    "script_sha256": "b7c7587071573d6eb782116e9a553aed05ddc0a53530bbbad461887ebf3d4b15",
+    "native_debug_passed": 101,
+    "python_passed": 675,
+    "python_seconds": 431.34,
+    "release_command": "cargo test --release --locked --offline -j3 --manifest-path runners/coding/Cargo.toml",
+    "native_release_passed": 101
+  },
+  "comparison": "Each key names a module in evaluation.repository_coding.pilot and the corresponding ocelot_coding_<key>_20261226.json. Hashes cover unmodified report files. Differences list every changed JSON field, with * for a list index. All other fields matched. Executable hashes and elapsed times may vary between runs.",
+  "reports": {
+    "replay": {
+      "reference_sha256": "eb46dc1724f1514d3babe72e13fd2af92470838eee636380d8d6881ee45333f6",
+      "rerun_sha256": "5ca9c132793d96dec434080d7ac44b5b3339ce63335ef1e2cf5f2b7cb97a0190",
+      "differences": [
+        "engine_sha256",
+        "inputs.domains/repository_coding.py",
+        "inputs.runners/coding/src/discovery/mod.rs",
+        "inputs.runners/coding/src/evidence.rs",
+        "inputs.runners/coding/src/evidence/goals.rs",
+        "inputs.runners/coding/src/lib.rs",
+        "inputs.runners/coding/src/operations/blocks.rs",
+        "inputs.runners/coding/src/operations/examples.rs",
+        "inputs.runners/coding/src/operations/fit.rs",
+        "inputs.runners/coding/src/operations/guards.rs",
+        "inputs.runners/coding/src/operations/location.rs",
+        "inputs.runners/coding/src/operations/mod.rs",
+        "inputs.runners/coding/src/source.rs",
+        "revision"
+      ]
+    },
+    "goals": {
+      "reference_sha256": "12f867cbdad55cea085d3d2390986a6fe264e7e33c2388760f8115e67e22fd31",
+      "rerun_sha256": "e6d14dac0d165dcc99cb9ba10db12c5c298bbc52d72317a12dbe2f27f9d838da",
+      "differences": [
+        "engine_sha256",
+        "revision"
+      ]
+    },
+    "guard_repair": {
+      "reference_sha256": "df630af3a0015b4a691b7a9da2172856e41532e46ece308510fefeae5a36b745",
+      "rerun_sha256": "83baa103b4bc317e973be0126dc88a42ee59808047248f31135069c867f108ba",
+      "differences": [
+        "editor_inputs_sha256",
+        "engine_sha256"
+      ]
+    },
+    "remaining": {
+      "reference_sha256": "753f40403b36794cc9850232e9f851ecb7f9545126d7b9620883eb6fa5c0780f",
+      "rerun_sha256": "6428cc8a226a5936a1aa16c306308248232018ca31073d61c1a45d9616dc09c5",
+      "differences": [
+        "cases.*.renamed.checks.elapsed_seconds",
+        "cases.*.renamed.parent.elapsed_seconds",
+        "cases.*.supervised.checks.elapsed_seconds",
+        "cases.*.supervised.parent.elapsed_seconds",
+        "editor_inputs_sha256",
+        "engine_sha256",
+        "revision"
+      ]
+    },
+    "remaining_matrix": {
+      "reference_sha256": "45bc012c4a7deebf57a0e0db33339763e8e2098d73b324ac4b1af14ae0bbe78d",
+      "rerun_sha256": "c5273ab3c75823501de3ace442075a39c79af3c24a82b1d0e35b73d52befffe4",
+      "differences": [
+        "current_sha256"
+      ]
+    },
+    "reuse": {
+      "reference_sha256": "c42e7e675553fded2ec10470f972d8b1db774677e13bed2641b1123c7d0d2326",
+      "rerun_sha256": "3571175d3fd2b4779d578589a0e4e530b55de381b51174d8dd782b363d3aeead",
+      "differences": [
+        "engine_sha256",
+        "revision"
+      ]
+    }
+  },
+  "retention_replay_sha256": "bafe0ef28a970eaa697390a3555150e04d57ff556725362b8b178a8e96b6a331"
+}

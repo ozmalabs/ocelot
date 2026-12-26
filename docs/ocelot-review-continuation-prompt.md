@@ -1,10 +1,12 @@
 # Ocelot handoff, 26 December 2026
 
-**Current goal** — Give Ocelot enough context to propose a real change, then
-check the result against the requested behavior. Start with the
-[coding guide](ocelot-coding-ability.md) for examples and measured limits.
-The [research review](ocelot-coding-research.md) explains how to tell whether
-a change did useful work.
+**Current status** — Ocelot can repeat supervised edits across all five
+repositories. With 55 worked lessons it made all ten requested changes
+and passed 68 selected checks. Without guidance it completed zero of ten.
+The next challenge is to infer a missing step from an observed failure
+with less code from the instructor. See the [coding guide](ocelot-coding-ability.md)
+for examples and the [research review](ocelot-coding-research.md) for
+ways to tell whether an edit did useful work.
 
 ## Repository coding pilot
 
@@ -29,11 +31,8 @@ controls `b4596632`. Keep these measurements distinct.
   When shown two real edits it reproduced eight third edits in isolation
   and zero in the full file. With location help or a reframed expression
   seven entire files matched. The other parent had invalid indentation.
-- The clean checkout at `cae8b245` passed 76 native editor tests and
-  659 selected Python tests. Its [replay](../evaluation/reports/ocelot_coding_replay_20261226.json)
-  verified all ten ticket responses, the five assisted patches and
-  their renamed variants. A separate clean build at `b4596632` reproduced
-  all deterministic fields of the original 40 search responses.
+- A clean build at `b4596632` reproduced all deterministic fields of
+  the original 40 search responses.
 - At `23c00e6c`, [named goals](ocelot-coding-pilot.md#can-ocelot-plan-the-steps)
   recovered seven implicit lessons and scheduled all 21 operations on
   both original and renamed sources. One carried body needed a retry.
@@ -58,6 +57,18 @@ controls `b4596632`. Keep these measurements distinct.
   to the editor and three instructions account for the rest. In total
   the ten supervised tickets fixed 31 failing checks and retained 37
   passes. The 55 lessons were written after seeing solutions.
+- At `71a18da8` a [saved request](ocelot-coding-ability.md#review-reuse-and-test)
+  can repeat a complete plan on new files after a restart. Ten IDs
+  replaced 55 lesson IDs and 1,868 bytes of steps. The [trial](ocelot-coding-pilot.md#reusing-a-complete-request)
+  reproduced all ten renamed patches and withheld all ten with missing
+  anchors. Old checkpoints still accept individual lesson IDs. Recheck
+  every new proposal before using it.
+
+The [clean checkout at `71a18da8`](../evaluation/reports/ocelot_coding_validation_20261226.json)
+passed 101 native editor tests in both debug and release builds and 675
+selected Python tests. Six report comparisons agreed on all proposals,
+named checks and refusals. The record lists the differing source and
+executable hashes, revision fields and elapsed times.
 
 ## Earlier work
 
@@ -134,10 +145,9 @@ available with `git show 42b4ca41:docs/ocelot-review-continuation-prompt.md`.
    observation can identify the missing step or the relevant variables
    without an instructor pointing at the condition. Preserve the first
    miss, the observations used for repair and a distinct final test.
-2. Include the new [five cases](../evaluation/repository_coding/pilot/remaining)
-   in regression comparisons. All [ten contracts](../evaluation/repository_coding/pilot/contracts.json)
-   have been used to develop the operators. Use them
-   for development only. Keep edit selection in the Rust graph under
+2. Keep all [ten contracts](../evaluation/repository_coding/pilot/contracts.json)
+   as regression cases. All ten have been used to develop the operators.
+   Keep edit selection in the Rust graph under
    the [architecture rule](../CLAUDE.md#architecture-rule--the-agent-is-rust).
 3. Before the next independent comparison freeze the engine, sampling
    and budget. Use new tickets with a separate author. Measure time
