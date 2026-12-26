@@ -393,6 +393,10 @@ def test_full_acting_variant_loop_offline(tmp_path, offline_experiments):
     result_v = json.loads(open(os.path.join(run_dir_v, "result.json")).read())
     assert result_c.get("removed_rules") == []
     assert result_v.get("removed_rules") == ["hop_descend_gradient"]
+    # The unmodified snapshot must still solve the offline board. Two
+    # failed runs can give different moves without exercising navigation.
+    assert result_c["boot_mode"] == result_v["boot_mode"] == "snapshot"
+    assert result_c["won"] is True, result_c
 
     def _actions(run_dir):
         p = os.path.join(run_dir, "trace.jsonl")

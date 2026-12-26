@@ -21,6 +21,10 @@ import os
 import pytest
 
 
+def pytest_configure(config):
+    config.addinivalue_line("markers", "slow: exercise a long-running integration or benchmark")
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _disable_real_seed_persistence():
     """Session-scoped, autouse: block every default/real-dir teach() write for
