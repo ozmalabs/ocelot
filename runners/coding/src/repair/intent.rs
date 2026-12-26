@@ -92,6 +92,8 @@ fn requested(ticket: &str) -> Result<Option<Effect>> {
         ("max", "min", "minimum"),
         ("any", "all", "all values"),
         ("all", "any", "any value"),
+        ("str", "repr", "debug representation"),
+        ("repr", "str", "display string"),
     ] {
         if [
             format!("use {to}("),
@@ -145,6 +147,9 @@ fn targets<'a>(
                 changes.push((op, new.to_owned()));
             }
             Effect::Builtin(from, to) if src.is(n, "function", from) => {
+                if matches!(from, "str" | "repr") && !super::edits::unary(n) {
+                    continue;
+                }
                 // A local binding would change the meaning of the replacement.
                 if ![from, to]
                     .iter()

@@ -792,3 +792,78 @@ fn propagate_a_real_import_through_a_generator_record_only_if_it_is_consumed() {
     refused(&preview(&format!("Don't add imports. {issue}"), code));
     refused(&preview("NameError: name 'draw' is not defined", code));
 }
+
+#[test]
+fn respect_builtin_arity_and_bindings_in_both_search_modes() {
+    let issue = "Use str in display()";
+    let code = "def display(piece):\n    return repr(piece)\n";
+    let expected = code.replace("repr", "str");
+    assert_eq!(proposed(&preview(issue, code)), expected);
+    assert_eq!(proposed(&preview("Use repr in display()", &expected)), code);
+    for item in [
+        code.to_owned(),
+        code.replace("repr(piece)", "repr(*piece)"),
+        code.replace("repr(piece)", "repr(piece, True)"),
+        code.replace("display(piece)", "display(piece, repr)"),
+        format!("str = decorate\n{code}"),
+        format!("from helpers import repr\n{code}"),
+    ] {
+        if item != code {
+            refused(&preview(issue, &item));
+        }
+        let mut r = request(&item, 8);
+        r.ticket = "Incorrect conversion of input to a display string".into();
+        let out = repair(r, |p| {
+            let mut observed = baseline(p, item.lines().count());
+            if let Some(file) = p.revision {
+                if file.updated.as_ref().unwrap().contains("return str(") {
+                    assert_eq!(item, code);
+                    success(&mut observed);
+                }
+            }
+            Ok(observed)
+        })
+        .unwrap();
+        if item == code {
+            assert_eq!(out.proposal.status, "proposed");
+            assert!(out.proposal.patch.contains("return str(piece)"));
+        } else {
+            refused(&out);
+        }
+    }
+}
+
+#[test]
+fn qualify_a_nested_object_only_when_assembling_its_module_path() {
+    let issue = "The path of a nested object loses the outer class";
+    let code = "def path(t):\n    return (t.__module__, t.__name__)\n";
+    for (ticket, text) in [
+        (issue, code.to_owned()),
+        (issue, code.replace("t.__module__", "host.__module__")),
+        (issue, code.replace("t.__module__, ", "")),
+        ("Show an object name", code.to_owned()),
+    ] {
+        let mut req = request(&text, 8);
+        req.ticket = ticket.to_owned();
+        let out = repair(req, |p| {
+            let mut seen = baseline(p, 2);
+            if let Some(file) = p.revision {
+                if file.updated.as_ref().unwrap().contains(".__qualname__") {
+                    assert_eq!((&*text, ticket), (code, issue));
+                    success(&mut seen);
+                }
+            }
+            Ok(seen)
+        })
+        .unwrap();
+        if (text.as_str(), ticket) == (code, issue) {
+            assert_eq!(out.proposal.status, "proposed");
+            assert!(out
+                .proposal
+                .patch
+                .contains("(t.__module__, t.__qualname__)"));
+        } else {
+            refused(&out);
+        }
+    }
+}

@@ -155,6 +155,38 @@ pub(super) fn builtin(src: &Source<'_>, name: &str) -> bool {
             })
 }
 
+pub(super) fn unary(call: Node<'_>) -> bool {
+    call.child_by_field_name("arguments")
+        .filter(|args| args.kind() == "argument_list")
+        .is_some_and(|args| {
+            matches!(children(args).as_slice(), [a] if !matches!(a.kind(),
+            "list_splat" | "dictionary_splat" | "keyword_argument" | "comment"))
+        })
+}
+
+fn qualified_name(
+    src: &Source<'_>,
+    function: Node<'_>,
+    attr: Node<'_>,
+    words: &Vocabulary,
+) -> bool {
+    let Some(value) = attr.child_by_field_name("object") else {
+        return false;
+    };
+    if !matches!(value.kind(), "identifier" | "attribute")
+        || !["inner", "nested", "qualified", "__qualname__"]
+            .iter()
+            .any(|word| words.mentions(word))
+    {
+        return false;
+    }
+    nodes(function, "attribute").any(|usage| {
+        enclosing(usage, "function_definition") == Some(function)
+            && src.is(usage, "object", src.get(value))
+            && src.is(usage, "attribute", "__module__")
+    })
+}
+
 #[derive(Default)]
 struct Scope<'a> {
     names: BTreeMap<&'a str, usize>,
@@ -359,6 +391,8 @@ pub(super) fn enumerate(
                         "any" => "all",
                         "list" => "set",
                         "set" => "list",
+                        "repr" if unary(p) => "str",
+                        "str" if unary(p) => "repr",
                         _ => "",
                     };
                     if !other.is_empty()
@@ -366,7 +400,25 @@ pub(super) fn enumerate(
                             .into_iter()
                             .all(|name| *builtins.entry(name).or_insert_with(|| builtin(src, name)))
                     {
-                        add("paired_builtin", other, 42);
+                        let rank = if matches!(old, "str" | "repr") {
+                            if [
+                                "precision",
+                                "representation",
+                                "conversion",
+                                "repr",
+                                "quotes",
+                            ]
+                            .iter()
+                            .any(|s| words.mentions(s))
+                            {
+                                97
+                            } else {
+                                22
+                            }
+                        } else {
+                            42
+                        };
+                        add("paired_builtin", other, rank);
                     }
                 } else if local(n) && scope.names.get(old).is_some_and(|at| *at < n.start_byte()) {
                     for (&name, &at) in scope.names.iter().take(64) {
@@ -378,6 +430,9 @@ pub(super) fn enumerate(
                         }
                     }
                 } else if p.kind() == "attribute" && p.child_by_field_name("attribute") == Some(n) {
+                    if old == "__name__" && qualified_name(src, function, p, words) {
+                        add("qualified_name", "__qualname__", 112);
+                    }
                     if src.is(p, "object", "self")
                         && !p
                             .parent()

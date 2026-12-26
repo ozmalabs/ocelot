@@ -84,6 +84,10 @@ impl Vocabulary {
         self.failures.contains(kind)
     }
 
+    pub(super) fn mentions(&self, word: &str) -> bool {
+        self.weights.contains_key(word)
+    }
+
     pub(super) fn relevance(&self, text: &str) -> i32 {
         tokens(text)
             .take(96)
