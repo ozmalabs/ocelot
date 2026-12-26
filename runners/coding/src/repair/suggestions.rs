@@ -225,6 +225,7 @@ fn from_snippet(ctx: &Context<'_>, paths: &[&str], lines: &[&str]) -> Result<Vec
                 budget -= 1;
                 let start = begin + raw.len() - raw.trim_start().len();
                 let change = Change {
+                    binding: None,
                     path: path.to_owned(),
                     line: row + 1,
                     start,

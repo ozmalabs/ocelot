@@ -102,6 +102,19 @@ impl Evidence {
                 ],
             );
             self.link(goal, "considers", alternative)?;
+            if let Some(b) = &change.binding {
+                let declaration = self.node(
+                    "CodeCallBinding",
+                    &[
+                        ("caller", &b.caller),
+                        ("callee", &b.callee),
+                        ("parameter", &b.parameter),
+                        ("path", &b.declaration),
+                        ("line", &b.line.to_string()),
+                    ],
+                );
+                self.link(alternative, "forwards_to", declaration)?;
+            }
             if let Some(&site) = sites.get(&(change.path.as_str(), change.line)) {
                 self.link(alternative, "at_site", site)?;
             }

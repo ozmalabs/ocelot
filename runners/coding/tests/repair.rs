@@ -386,3 +386,74 @@ fn assertion_examples_are_data_and_the_last_one_can_veto_a_fit() {
         refused(&preview(&format!("{examples}{check}"), text));
     }
 }
+
+const WRAPPER: &str = "from .emit import deliver as send\n\ndef display(item, *, compact=False):\n    return send(item)\n";
+const CALLEE: &str =
+    "def deliver(item, *, compact: bool = False):\n    return item if compact else str(item)\n";
+const FORWARD: &str = "Forward the compact option from display to deliver.";
+
+fn forwarding(wrapper: &str, callee: &str) -> Outcome {
+    ticket(
+        FORWARD,
+        json!([{"path":"pkg/entry.py","text":wrapper},{"path":"pkg/emit.py","text":callee}]),
+    )
+}
+
+#[test]
+fn connect_a_dropped_option_to_a_unique_signature_in_a_second_module() {
+    let outcome = forwarding(WRAPPER, CALLEE);
+    assert_eq!(
+        proposed(&outcome),
+        WRAPPER.replace("send(item)", "send(item, compact=compact)")
+    );
+    let nodes = outcome.proposal.native_graph["nodes"].as_array().unwrap();
+    let proof = &nodes
+        .iter()
+        .find(|n| n["type"] == "CodeCallBinding")
+        .unwrap()["attrs"];
+    assert_eq!(proof["caller"], "display");
+    assert_eq!(proof["callee"], "deliver");
+    assert_eq!(proof["path"], "pkg/emit.py");
+    assert_eq!(proof["parameter"], "compact");
+    let local = format!(
+        "{CALLEE}\n{}",
+        WRAPPER
+            .replace("from .emit import deliver as send\n", "")
+            .replace("send(", "deliver(")
+    );
+    assert!(proposed(&preview(FORWARD, &local)).contains("deliver(item, compact=compact)"));
+    let method = "class Renderer:\n    def display(self, item, compact):\n        return self.deliver(item)\n    def deliver(self, item, *, compact):\n        return item if compact else str(item)\n";
+    assert_eq!(
+        proposed(&preview(FORWARD, method)),
+        method.replace("self.deliver(item)", "self.deliver(item, compact=compact)")
+    );
+}
+
+#[test]
+fn do_not_guess_when_forwarding_is_redundant_shadowed_or_ambiguous() {
+    for source in [
+        WRAPPER.replace("send(item)", "send(item, compact=True)"),
+        WRAPPER.replace("send(item)", "send(item, **options)"),
+        WRAPPER.replace("send(item)", "send(item) or send(item)"),
+        WRAPPER.replace("    return", "    send = replacement\n    return"),
+        WRAPPER.replace("    return", "    compact = False\n    return"),
+        WRAPPER.replace(".emit", ".other"),
+        WRAPPER.replace("compact=False", "brief=False"),
+        WRAPPER.replace("send(item)", "send(item, compact)"),
+    ] {
+        refused(&forwarding(&source, CALLEE));
+    }
+    for callee in [
+        CALLEE.replace("compact", "concise"),
+        CALLEE.repeat(2),
+        CALLEE.replace("*, compact", "*, missing, second, compact"),
+        CALLEE.replace("def ", "@decorate\ndef "),
+        format!("{CALLEE}\ndeliver = override\n"),
+    ] {
+        refused(&forwarding(WRAPPER, &callee));
+    }
+    refused(&ticket(
+        "Propagate compact",
+        json!([{"path":"lib.py","text":CALLEE}]),
+    ));
+}

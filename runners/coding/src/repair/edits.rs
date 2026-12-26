@@ -187,7 +187,7 @@ fn bindings<'a>(src: &Source<'a>, scope: Node<'_>) -> Scope<'a> {
     result
 }
 
-fn replaceable(n: Node<'_>) -> bool {
+pub(super) fn replaceable(n: Node<'_>) -> bool {
     let mut node = n;
     while let Some(parent) = node.parent() {
         match parent.kind() {
@@ -245,6 +245,7 @@ pub(super) fn enumerate(
                 return;
             }
             local_edits.push(Change {
+                binding: None,
                 path: path.to_owned(),
                 line,
                 start: n.start_byte(),

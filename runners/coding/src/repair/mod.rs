@@ -2,6 +2,8 @@
 //! The caller may observe a specified snapshot but cannot choose a replacement.
 mod contracts;
 mod edits;
+mod forward;
+pub(crate) use forward::Binding;
 mod intent;
 mod suggestions;
 mod ticket;
@@ -89,6 +91,7 @@ pub struct Outcome {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct Change {
+    pub binding: Option<Box<Binding>>,
     pub path: String,
     pub line: usize,
     pub start: usize,

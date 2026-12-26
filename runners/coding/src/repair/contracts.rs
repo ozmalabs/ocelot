@@ -93,6 +93,7 @@ pub(super) fn from_examples(
         .find(|n| n.start_byte() <= edit.range.start && n.end_byte() >= edit.range.end)
         .ok_or("expected a bound return expression")?;
     Ok(Some(Change {
+        binding: None,
         path: path.to_owned(),
         line: row.start_position().row + 1,
         start: edit.range.start,

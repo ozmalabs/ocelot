@@ -186,6 +186,7 @@ fn matches(ctx: &Context<'_>, pair: &Pair<'_>, paths: &[&str]) -> Result<Vec<Cha
                     }
                     remaining = remaining.checked_sub(1).ok_or("too many candidate sites")?;
                     let edit = Change {
+                        binding: None,
                         path: path.to_owned(),
                         line: row + 1,
                         start,

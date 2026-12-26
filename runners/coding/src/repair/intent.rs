@@ -7,6 +7,7 @@ use tree_sitter::Node;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Effect {
+    Forward,
     Boundary(bool),
     Builtin(&'static str, &'static str),
     Absent,
@@ -37,13 +38,33 @@ fn requested(ticket: &str) -> Result<Option<Effect>> {
     let mut effects = vec![];
     let has = |phrase: &str| prose.contains(phrase);
     let directive = [
-        "make", "use", "should", "must", "allow", "keep", "change", "return", "select", "treat",
-        "test", "check", "choose",
+        "make",
+        "use",
+        "should",
+        "must",
+        "allow",
+        "keep",
+        "change",
+        "return",
+        "select",
+        "treat",
+        "test",
+        "check",
+        "choose",
+        "forward",
+        "propagate",
+        "pass",
     ]
     .iter()
     .any(|w| words.contains(w));
     if !directive {
         return Ok(None);
+    }
+    if words.contains("forward")
+        || words.contains("propagate")
+        || words.contains("pass") && words.contains("to")
+    {
+        effects.push(Effect::Forward);
     }
     if words.contains("inclusive") || has("include the endpoint") || has("include the boundary") {
         effects.push(Effect::Boundary(true));
@@ -87,6 +108,7 @@ fn targets<'a>(
 ) -> Result<Vec<(Node<'a>, String)>> {
     let mut changes = vec![];
     let kind = match effect {
+        Effect::Forward => return Err("forwarding needs a call site".into()),
         Effect::Boundary(_) => "comparison_operator",
         Effect::Builtin(_, _) => "call",
         Effect::Absent => "if_statement",
@@ -140,6 +162,9 @@ pub(super) fn bind(ctx: &Context<'_>, paths: &[&str]) -> Result<Vec<Change>> {
     let Some(effect) = requested(ctx.ticket)? else {
         return Ok(vec![]);
     };
+    if effect == Effect::Forward {
+        return super::forward::requested(ctx, paths);
+    }
     let words: BTreeSet<_> = ctx
         .ticket
         .split(|c: char| !c.is_alphanumeric() && c != '_')
@@ -172,6 +197,7 @@ pub(super) fn bind(ctx: &Context<'_>, paths: &[&str]) -> Result<Vec<Change>> {
             }
             for (n, replacement) in targets(&src, f, effect)? {
                 let edit = Change {
+                    binding: None,
                     path: path.to_owned(),
                     line: n.start_position().row + 1,
                     start: n.start_byte(),

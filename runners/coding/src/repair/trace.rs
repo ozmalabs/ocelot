@@ -205,6 +205,7 @@ pub(super) fn derive(ctx: &Context<'_>, reading: &Reading, leads: &[Lead]) -> Re
         }
     }
     let mut changes = Vec::new();
+    let mut catalog = super::forward::Catalog::default();
     for (path, mut sites) in by_file {
         let Ok(src) = Source::snapshot(path, ctx.files[path]) else {
             continue;
@@ -226,6 +227,14 @@ pub(super) fn derive(ctx: &Context<'_>, reading: &Reading, leads: &[Lead]) -> Re
             }
         }
         edits::enumerate(path, &src, &sites, &words, &mut changes);
+        super::forward::enumerate(
+            ctx,
+            &mut catalog,
+            path,
+            &src,
+            Some((&sites, &words)),
+            &mut changes,
+        )?;
     }
     changes.sort_by(|a, b| {
         b.priority

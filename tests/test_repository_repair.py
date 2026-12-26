@@ -178,3 +178,37 @@ def test_callback_exception_does_not_leave_a_hung_native_process():
         tests.run = abort
         with pytest.raises(RuntimeError, match="observer stopped"):
             coding.repair(TICKET, INPUTS, checks=tests)
+
+
+@native
+@guest
+def test_trace_finds_cross_module_option_without_an_instruction():
+    sources = {
+        "display/__init__.py": "",
+        "display/encode.py": """def render(record, *, uppercase=False):
+    return record.upper() if uppercase else record
+""",
+        "display/entry.py": """from .encode import render as write
+
+def export(record, uppercase=False):
+    return write(record)
+""",
+        "checks.py": """import unittest
+from display.entry import export
+
+class Regression(unittest.TestCase):
+    def test_option(self):
+        self.assertEqual(export("MiXeD", True), "MIXED")
+
+    def test_default(self):
+        self.assertEqual(export("MiXeD"), "MiXeD")
+""",
+    }
+    methods = ["checks.Regression.test_option", "checks.Regression.test_default"]
+    with unittest_checks(sources, methods) as tests:
+        result = coding.repair("Case selection lost during export", sources, checks=tests)
+    assert result["status"] == "proposed", result.get("reason")
+    file, = result["revisions"]
+    assert file["path"] == "display/entry.py"
+    assert "return write(record, uppercase=uppercase)" in file["updated"]
+    assert result["public_checks"] == "improved_twice"
