@@ -1,0 +1,129 @@
+{
+  "lessons": {
+    "migration": {
+      "language": "python",
+      "before": "db.execute('''CREATE TABLE IF NOT EXISTS running (\n            slot INTEGER PRIMARY KEY CHECK(slot=1), id TEXT NOT NULL, revision INTEGER NOT NULL,\n            token TEXT NOT NULL)''')",
+      "after": "if not db.execute(\"SELECT 1 FROM sqlite_master WHERE type='table' AND name='guest_budget'\").fetchone():\n    db.execute('CREATE TABLE guest_budget(epoch INTEGER NOT NULL, slots INTEGER CHECK(slots BETWEEN 1 AND 4))')\n    db.execute('INSERT INTO guest_budget VALUES (0,1)')\n    migrate = db.execute(\"SELECT 1 FROM sqlite_master WHERE type='table' AND name='running'\").fetchone()\n    if migrate:\n        db.execute('ALTER TABLE running RENAME TO previous_guest')\n    db.execute('CREATE TABLE running (slot INTEGER PRIMARY KEY CHECK(slot BETWEEN 1 AND 4), id TEXT NOT NULL UNIQUE, revision INTEGER NOT NULL, token TEXT NOT NULL UNIQUE)')\n    if migrate:\n        db.execute('INSERT INTO running SELECT slot,id,revision,token FROM previous_guest')\n        db.execute('DROP TABLE previous_guest')",
+      "vary": [
+        "db"
+      ]
+    },
+    "accounting": {
+      "language": "python",
+      "before": "def private_settings(db, key):\n    body",
+      "after": "def _usage(db):\n    epoch, slots = db.execute('SELECT epoch,slots FROM guest_budget').fetchone()\n    guests = [dict(r) for r in db.execute('SELECT slot,id,revision FROM running ORDER BY slot')]\n    used = len(guests)\n    return dict(epoch=epoch, slots=slots, used=used, guests=guests, available=slots-used,\n                memory_mib=512*used, cpu_millis=1000*used, max_memory_mib=slots*512, max_cpu_millis=slots*1000)\n\n\ndef budget(root):\n    with catalog(root) as db:\n        return _usage(db)\n\n\ndef set_budget(root, epoch, slots):\n    if type(slots) is not int or not 1 <= slots <= 4:\n        raise ValueError('invalid guest budget')\n    with catalog(root) as db:\n        current = _usage(db)\n        if current['used']:\n            raise RuntimeError('catalog busy')\n        if type(epoch) is not int or epoch != current['epoch']:\n            raise ValueError('stale budget epoch')\n        db.execute('UPDATE guest_budget SET epoch=epoch+1,slots=?', (slots,))\n        return _usage(db)\n\n\ndef private_settings(db, key):\n    body",
+      "carry": {
+        "body": "block"
+      }
+    },
+    "each": {
+      "language": "python",
+      "before": "\"\"\"Release exactly one confirmed stop. Missing evidence never frees a slot.\"\"\"",
+      "after": "\"\"\"Inspect each confirmed stop independently, keeping unconfirmed slots.\"\"\"\nif expected_token is None:\n    with catalog(root) as db:\n        tokens = [r[0] for r in db.execute('SELECT token FROM running ORDER BY slot')]\n    results = set()\n    error = None\n    for run in tokens:\n        try:\n            results.add(recover(root, run))\n        except (OSError, RuntimeError, ValueError) as exc:\n            error = error or exc\n    if error:\n        raise error\n    return 'held' if 'held' in results else 'released' if 'released' in results else 'idle'"
+    },
+    "hold": {
+      "language": "python",
+      "before": "held = db.execute('SELECT * FROM running WHERE slot=1').fetchone()",
+      "after": "held = db.execute('SELECT * FROM running WHERE token=?', (expected_token,)).fetchone()",
+      "vary": [
+        "held",
+        "db"
+      ]
+    },
+    "release": {
+      "language": "python",
+      "before": "db.execute('DELETE FROM running WHERE slot=1 AND token=?', (token,))",
+      "after": "db.execute('DELETE FROM running WHERE token=?', (token,))",
+      "vary": [
+        "db",
+        "token"
+      ]
+    },
+    "writers": {
+      "language": "python",
+      "before": "if entry['file_version'] != version:\n    raise ValueError('stale owner version')",
+      "after": "if entry['file_version'] != version:\n    raise ValueError('stale owner version')\nif db.execute('SELECT 1 FROM running WHERE id=?', (entry['owner'],)).fetchone():\n    raise RuntimeError('owner is running')",
+      "vary": [
+        "entry",
+        "version"
+      ]
+    },
+    "defer": {
+      "language": "python",
+      "before": "compact = keep and document_state(db, key)['latest'] - base > keep\ncleanup = db.execute('SELECT 1 FROM retired_stores WHERE id=?', (key,)).fetchone()\ncleanup = cleanup or db.execute('SELECT 1 FROM document_keys WHERE id=? AND retired_base IS NOT NULL',\n                                (key,)).fetchone()\ncleanup = cleanup or db.execute('SELECT 1 FROM document_epochs WHERE id=? AND retired IS NOT NULL',\n                                (key,)).fetchone()",
+      "after": "compact = keep and document_state(db, key)['latest'] - base > keep\ncleanup = db.execute('SELECT 1 FROM retired_stores WHERE id=?', (key,)).fetchone()\ncleanup = cleanup or db.execute('SELECT 1 FROM document_keys WHERE id=? AND retired_base IS NOT NULL',\n                                (key,)).fetchone()\ncleanup = cleanup or db.execute('SELECT 1 FROM document_epochs WHERE id=? AND retired IS NOT NULL',\n                                (key,)).fetchone()\nif db.execute('SELECT 1 FROM running').fetchone():\n    compact = cleanup = False",
+      "vary": [
+        "cleanup",
+        "db",
+        "key",
+        "compact"
+      ]
+    },
+    "observe": {
+      "language": "python",
+      "before": "row = selected(db, key, revision)\nsnapshot = private_settings(db, key)",
+      "after": "row = selected(db, key, revision)\nadmission = _usage(db)['epoch']\nsnapshot = private_settings(db, key)",
+      "vary": [
+        "db",
+        "key",
+        "revision",
+        "snapshot"
+      ],
+      "inputs": {
+        "_usage": "accounting._usage"
+      }
+    },
+    "reserve": {
+      "language": "python",
+      "before": "if db.execute('SELECT 1 FROM running').fetchone():\n    raise RuntimeError('catalog guest budget occupied')\ndb.execute('INSERT INTO running VALUES (1,?,?,?)', (key, revision, token))",
+      "after": "usage = _usage(db)\nif usage['epoch'] != admission:\n    raise RuntimeError('guest budget changed during staging')\nif any(g['id'] == key for g in usage['guests']):\n    raise RuntimeError('installation already in use')\noccupied = {g['slot'] for g in usage['guests']}\nslot = next((n for n in range(1, usage['slots']+1) if n not in occupied), None)\nif slot is None:\n    raise RuntimeError('catalog guest budget occupied')\ndb.execute('INSERT INTO running VALUES (?,?,?,?)', (slot, key, revision, token))",
+      "vary": [
+        "db",
+        "key",
+        "revision",
+        "token"
+      ],
+      "inputs": {
+        "admission": "observe.admission",
+        "_usage": "accounting._usage"
+      }
+    },
+    "parsers": {
+      "language": "python",
+      "before": "commands.add_parser('retained')",
+      "after": "commands.add_parser('budget')\nchange = commands.add_parser('set-budget')\nchange.add_argument('epoch', type=int)\nchange.add_argument('slots', type=int)\ncommands.add_parser('retained')",
+      "vary": [
+        "commands"
+      ]
+    },
+    "commands": {
+      "language": "python",
+      "before": "actions = defaults",
+      "after": "actions = defaults\nactions.update({'budget': budget, 'set-budget': set_budget})",
+      "vary": [
+        "actions"
+      ],
+      "carry": {
+        "defaults": "dictionary"
+      },
+      "inputs": {
+        "budget": "accounting.budget",
+        "set_budget": "accounting.set_budget"
+      }
+    }
+  },
+  "steps": [
+    "In file declaring recover and save_shared and launch.",
+    "Apply migration in catalog.",
+    "Adapt accounting.",
+    "Apply each in recover.",
+    "Apply hold in recover.",
+    "Apply release in recover.",
+    "Apply writers in save_shared.",
+    "Apply defer in launch.",
+    "Apply observe in launch.",
+    "Apply reserve in reserve.",
+    "Adapt parsers.",
+    "Adapt commands where actions is lifecycle."
+  ]
+}

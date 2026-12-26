@@ -1,0 +1,76 @@
+{
+  "lessons": {
+    "hashlib": {
+      "language": "rust",
+      "before": "use ozmad::qemu_workload_backend::{reconcile_installation, QemuVmArtifact};",
+      "after": "use ozmad::qemu_workload_backend::{reconcile_installation, QemuVmArtifact};\nuse sha2::{Digest, Sha256};"
+    },
+    "read": {
+      "language": "rust",
+      "before": "fn store_error(e: ozmad::ozmafs::StoreError) -> std::io::Error { body; }",
+      "after": "fn read_revision(\n    store: &LocalItemStore,\n    owner: &str,\n    revision: u64,\n) -> Result<Vec<u8>, Box<dyn std::error::Error>> {\n    let data = store\n        .get(owner, \"documents\", Some(revision))\n        .map_err(store_error)?\n        .bytes;\n    let result = if data.starts_with(DELTA) {\n        if data.len() < 48 || data.len() > MAX_SNAPSHOT || revision == 0 || revision % 16 == 1 {\n            return Err(\"invalid document delta\".into());\n        }\n        let number = |at: usize| u32::from_le_bytes(data[at..at + 4].try_into().unwrap()) as usize;\n        let (left, right, size) = (number(4), number(8), number(12));\n        let base = read_revision(store, owner, revision - 1)?;\n        if size > MAX_SNAPSHOT\n            || left > base.len()\n            || right > base.len() - left\n            || size != left + right + data.len() - 48\n        {\n            return Err(\"invalid document delta lengths\".into());\n        }\n        let mut out = base[..left].to_vec();\n        out.extend_from_slice(&data[48..]);\n        out.extend_from_slice(&base[base.len() - right..]);\n        if Sha256::digest(&out)[..] != data[16..48] {\n            return Err(\"invalid reconstructed snapshot\".into());\n        }\n        out\n    } else {\n        data\n    };\n    if !valid_snapshot(&result) {\n        return Err(\"invalid stored documents\".into());\n    }\n    Ok(result)\n}\n\nfn store_error(e: ozmad::ozmafs::StoreError) -> std::io::Error { body; }",
+      "carry": {
+        "body": "block"
+      }
+    },
+    "encode": {
+      "language": "rust",
+      "before": "fn documents(serial: &[u8]) -> Option<Vec<u8>> { body; }",
+      "after": "fn documents(serial: &[u8]) -> Option<Vec<u8>> { body; }\n\nconst DELTA: &[u8; 4] = b\"\\0DM1\";\n\nfn encode_change(base: &[u8], next: &[u8]) -> Vec<u8> {\n    let prefix = base.iter().zip(next).take_while(|(a, b)| a == b).count();\n    let suffix = base[prefix..]\n        .iter()\n        .rev()\n        .zip(next[prefix..].iter().rev())\n        .take_while(|(a, b)| a == b)\n        .count();\n    if prefix + suffix <= 48 {\n        return next.to_owned();\n    }\n    let mut result = DELTA.to_vec();\n    for n in [prefix, suffix, next.len()] {\n        result.extend_from_slice(&(n as u32).to_le_bytes());\n    }\n    result.extend_from_slice(&Sha256::digest(next));\n    result.extend_from_slice(&next[prefix..next.len() - suffix]);\n    result\n}",
+      "carry": {
+        "body": "block"
+      }
+    },
+    "history": {
+      "language": "rust",
+      "before": "let page = store\n    .committed_feed(owner, revision, 64)\n    .map_err(store_error)?;",
+      "after": "let mut page = store\n    .committed_feed(owner, revision, 64)\n    .map_err(store_error)?;\nfor entry in &mut page.entries {\n    let snapshot = read_revision(&store, owner, entry.revision)?;\n    entry.bytes = snapshot.len() as u64;\n    entry.digest = format!(\"{:x}\", Sha256::digest(&snapshot));\n}",
+      "vary": [
+        "page",
+        "store",
+        "owner",
+        "revision"
+      ],
+      "inputs": {
+        "read_revision": "read.read_revision"
+      }
+    },
+    "restore": {
+      "language": "rust",
+      "before": "let value = store\n    .get(owner, \"documents\", Some(revision))\n    .map_err(store_error)?;\nif !valid_snapshot(&value.bytes) {\n    return Err(\"invalid stored documents\".into());\n}\nstd::io::stdout().write_all(&value.bytes)?;",
+      "after": "std::io::stdout().write_all(&read_revision(&store, owner, revision)?)?;",
+      "vary": [
+        "store",
+        "owner",
+        "revision"
+      ],
+      "inputs": {
+        "read_revision": "read.read_revision"
+      }
+    },
+    "publish": {
+      "language": "rust",
+      "before": "let receipt = store\n    .put(owner, \"documents\", request, revision, &snapshot)\n    .map_err(store_error)?;",
+      "after": "if revision % 16 != 0 {\n    snapshot = encode_change(&read_revision(&store, owner, revision)?, &snapshot);\n}\nlet receipt = store\n    .put(owner, \"documents\", request, revision, &snapshot)\n    .map_err(store_error)?;",
+      "vary": [
+        "store",
+        "owner",
+        "revision",
+        "snapshot"
+      ],
+      "inputs": {
+        "read_revision": "read.read_revision",
+        "encode_change": "encode.encode_change"
+      }
+    }
+  },
+  "steps": [
+    "In file declaring documents and store_error and valid_snapshot.",
+    "Adapt hashlib.",
+    "Adapt read.",
+    "Adapt encode.",
+    "Apply history in main.",
+    "Apply restore in main.",
+    "Apply publish in main."
+  ]
+}

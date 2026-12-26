@@ -1,0 +1,235 @@
+{
+  "schema": "ocelot.coding_remaining.v1",
+  "revision": "3972863b07fbb430447edf0dec780d9716d552a6",
+  "scope": "Supervised development on known solutions. Full eligible parents, one selected source each. The Studio status element is created by JavaScript. HTML stays unchanged.",
+  "engine_sha256": "bc00cd41259f048d6c04cd439c0d49f18cbe1e5b0ddca90bd7eb451c5ae3101a",
+  "editor_inputs_sha256": "d5bd98697507e726b4bb1d294d0aeb087acc9debbcee8cdfcfee49c7303a249c",
+  "inputs": {
+    "evaluation/repository_coding/pilot/remaining.py": "44ea440debab65678cccd7f59eb03898588f89cb4d072818a986c874a450354f",
+    "evaluation/repository_coding/pilot/contracts.json": "caa95190f4b7b73ca06b4bf511c90afcf39eaf9b477c0ff6e69b067c8bdaed21",
+    "evaluation/reports/ocelot_coding_ticket_checks_20261226.json": "08ff7e236a6f2d1060f48288e292b01b812645d39c2346fd93336930ebd9e700",
+    "evaluation/repository_coding/pilot/development.py": "18a39f7e5325da7b0ba5c751802e7b1f40c6aa59205e691ec186d5b19b00cd77",
+    "evaluation/repository_coding/pilot/goals.py": "d75bd878e685a2e3635a3045957931e2fead110bf67f64c307730ba334470c29"
+  },
+  "executed": false,
+  "cases": [
+    {
+      "id": "guest-budget",
+      "parent": "6f355e10b06a99faa74ee6491b54301fc62a0def",
+      "path": "scripts/appimage_catalog.py",
+      "plan_sha256": "b83aac30d329866cf6929ee3d9d8c38e938ad6f0d2aeb0d42a4825a87486834c",
+      "instruction_bytes": 6432,
+      "lessons": 11,
+      "conflict": {
+        "status": "needs_clarification",
+        "reason": "ambiguous source: other/scripts/appimage_catalog.py, scripts/appimage_catalog.py. Specify In <path>",
+        "corpus_sha256": "7ebc4967cfcee7b848763f38ad2a4b0c49248bd0184f8162f1f7f47d2cf60ba8",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "drift": {
+        "status": "needs_clarification",
+        "reason": "scripts/appimage_catalog.py: use 1\u201316 statements without comments or multiline string literals",
+        "corpus_sha256": "0737f8930bee9b2ba4b7b4c4b1b6c7df7daa1cb849f25159652d1dc8a66a02aa",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "supervised": {
+        "status": "needs_clarification",
+        "reason": "scripts/appimage_catalog.py: use 1\u201316 statements without comments or multiline string literals",
+        "corpus_sha256": "8df34877d3102caff9f663138941bee366ceeeb6904d94c1edc85dc04d7431f3",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "renamed": {
+        "status": "needs_clarification",
+        "reason": "scripts/appimage_catalog.py: use 1\u201316 statements without comments or multiline string literals",
+        "corpus_sha256": "95528ce84a42d1f08299ad2078e925a1b73fb345ad64d9bc6efeda1b13f884b8",
+        "changed": [],
+        "patch_sha256": null
+      }
+    },
+    {
+      "id": "document-deltas",
+      "parent": "cef406dde3ae4d8006c3db878a8b5ad4d05ff4da",
+      "path": "core/ozmad/examples/appimage-guest.rs",
+      "plan_sha256": "476d5a05a362172da849709bbdafef34a2bbae03bbb5f489d266074f8d1e0cb3",
+      "instruction_bytes": 4508,
+      "lessons": 6,
+      "conflict": {
+        "status": "needs_clarification",
+        "reason": "ambiguous source: core/ozmad/examples/appimage-guest.rs, other/core/ozmad/examples/appimage-guest.rs. Specify In <path>",
+        "corpus_sha256": "dc195e8f6bf68595cea05bdd4cc0920e9bd386f309bc99c504c9452f82235ceb",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "drift": {
+        "status": "needs_clarification",
+        "reason": "core/ozmad/examples/appimage-guest.rs: new binding data conflicts with the surrounding scope",
+        "corpus_sha256": "b4587e1a4935c8eeb13bcd56c6787443f8ac7db073581293eddfaa57fca23bb4",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "supervised": {
+        "status": "needs_clarification",
+        "reason": "core/ozmad/examples/appimage-guest.rs: new binding data conflicts with the surrounding scope",
+        "corpus_sha256": "20966a76afe17f72506c48c7bb5a19d3e0deb2c08b3ad351c2172b11fc35a1d4",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "renamed": {
+        "status": "needs_clarification",
+        "reason": "core/ozmad/examples/appimage-guest.rs: new binding data conflicts with the surrounding scope",
+        "corpus_sha256": "0fb048a58b0946da178b0a7289afc2a1ea7f8cf1c108dedf47c576d431c6ecf4",
+        "changed": [],
+        "patch_sha256": null
+      }
+    },
+    {
+      "id": "edition-picker",
+      "parent": "359271de8a3fcf1196f90b75c693d468e5616ac2",
+      "path": "ozma-media-desktop/ozma_media_desktop/app.py",
+      "plan_sha256": "34f3beea3697b0c6194a8d5e1b18a753b841085b593c5e6593119c5e7479e1e5",
+      "instruction_bytes": 5251,
+      "lessons": 8,
+      "conflict": {
+        "status": "needs_clarification",
+        "reason": "ambiguous source: other/ozma-media-desktop/ozma_media_desktop/app.py, ozma-media-desktop/ozma_media_desktop/app.py. Specify In <path>",
+        "corpus_sha256": "d0341bbd675f0e631cd23e9ea8d8748c2c5c953698c46c6dad58e423baee73f7",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "drift": {
+        "status": "needs_clarification",
+        "reason": "ozma-media-desktop/ozma_media_desktop/app.py: no matching statement sequence for editing",
+        "corpus_sha256": "e01280b20057e4221427cb6898a9a3a4105ca2b92adc4bdb54d199e92869a4cc",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "supervised": {
+        "status": "needs_clarification",
+        "reason": "ozma-media-desktop/ozma_media_desktop/app.py: ambiguous statement sequence for replace_old_check at lines 1591 and 1591",
+        "corpus_sha256": "f4f3cf96cc37037f7e90cc72d9392a7682ad30c97f00c8854c3f3f65224e4e75",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "renamed": {
+        "status": "needs_clarification",
+        "reason": "ozma-media-desktop/ozma_media_desktop/app.py: ambiguous statement sequence for replace_old_check at lines 1591 and 1591",
+        "corpus_sha256": "107a21eb94901df3d8667f0517a7a77b7fbb9bfea04956c2e0baf8a82a64c726",
+        "changed": [],
+        "patch_sha256": null
+      }
+    },
+    {
+      "id": "discovery-pages",
+      "parent": "e3e2c68f5f87234f075be61bc07a9073be16ca5d",
+      "path": "ozma-media-parity/scripts/provider_sync_fixture.py",
+      "plan_sha256": "6b1cb5ff23f4ae9f5d5aa2229cc7ae1b9fe1f5420784a2395f3f9e99751d5960",
+      "instruction_bytes": 7290,
+      "lessons": 6,
+      "conflict": {
+        "status": "needs_clarification",
+        "reason": "ambiguous source: other/ozma-media-parity/scripts/provider_sync_fixture.py, ozma-media-parity/scripts/provider_sync_fixture.py. Specify In <path>",
+        "corpus_sha256": "69785dc22372db854442ed87070cf1f0f48b3053e36867d9228e05fc60a74860",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "drift": {
+        "status": "needs_clarification",
+        "reason": "ozma-media-parity/scripts/provider_sync_fixture.py: no matching statement sequence for window",
+        "corpus_sha256": "540c4c9f3ca997875521351f198ec3f9f2c484538b85e1958ca34dd92a14566f",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "supervised": {
+        "status": "needs_clarification",
+        "reason": "ozma-media-parity/scripts/provider_sync_fixture.py: new binding limit conflicts with the surrounding scope",
+        "corpus_sha256": "d08b55b1a644756fbac653b66f7511e6a65aaa747e4767c63c1d6b13a68c8bf0",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "renamed": {
+        "status": "needs_clarification",
+        "reason": "ozma-media-parity/scripts/provider_sync_fixture.py: new binding limit conflicts with the surrounding scope",
+        "corpus_sha256": "c8c095c6ea7c94813f871fbb9491ddfdf77798278f997bb5bfaca458cb0e6848",
+        "changed": [],
+        "patch_sha256": null
+      }
+    },
+    {
+      "id": "traversal-summary",
+      "parent": "8652db26bd9452c1a1e45843fb1191deb78508d1",
+      "path": "graph/studio/studio.mjs",
+      "plan_sha256": "e3dc1529a467fc4346dfc4c137941bb9a9d0820c6c5d53d35f2ae5bbbf34f313",
+      "instruction_bytes": 2954,
+      "lessons": 6,
+      "conflict": {
+        "status": "needs_clarification",
+        "reason": "ambiguous source: graph/studio/studio.mjs, other/graph/studio/studio.mjs. Specify In <path>",
+        "corpus_sha256": "915d5b6d8dc7b3fcc7815d1f594eb5ef4b2525b1dedcc408d86ff04e913146bf",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "drift": {
+        "status": "needs_clarification",
+        "reason": "graph/studio/studio.mjs: no matching statement sequence for totals",
+        "corpus_sha256": "10db59011c9618fb2c00556453c04c2cf1c987866ceca34414214e4af0badefa",
+        "changed": [],
+        "patch_sha256": null
+      },
+      "supervised": {
+        "status": "proposed",
+        "reason": null,
+        "corpus_sha256": "871a0a481e3780574ca622d700cd0b3accafb1ecaf407dd1b8a69a0a726b8e13",
+        "changed": [
+          "graph/studio/studio.mjs"
+        ],
+        "patch_sha256": "45df2dbe253d4bd2b78f5e1e0e19e13e8eb05c8f89db7c5292e00ea40cc3102f",
+        "after": "cf72a0027ff8e4738b86d86e04407fe94fb2d8154aa6b48c8c0be95c6fb80f76",
+        "patch": "--- a/graph/studio/studio.mjs\n+++ b/graph/studio/studio.mjs\n@@ -246,12 +246,23 @@\n   }\n }\n function inspect() {\n+  const counts=new Map();\n+  for(const v of visits)for(const key of new Set([v.source,v.target])){\n+    const row=counts.get(key)??{total:0,gaps:0};\n+    row.total++;if(v.missingPredecessors)row.gaps++;\n+    counts.set(key,row);\n+  }\n+  function summary(key) {\n+    const row=counts.get(key);\n+    if(!row)return '';\n+    return `${partial?'Partial':'Complete'} traversal \u00b7 ${row.total} supplied visit${row.total===1?'':'s'} \u00b7 ${row.gaps} with missing predecessors`;\n+  }\n   const node=scene?.marks.find(m=>m.node.id===selected)?.node;\n   if(!node) selected='';\n   historyChart(node);resources();el('pin').disabled=!node;\n   el('locate').disabled=!node;\n   el('enterRegion').disabled=!regionView?.members?.has(selected);\n-  el('inspector').textContent=node ? [node.label,node.kind,node.state,node.group,\n+  el('inspector').textContent=node ? [node.label,node.kind,node.state,node.group,summary(node.id),\n     `${scene.links.filter(l=>l.edge.source===selected||l.edge.target===selected).length} links`].filter(Boolean).join(' \u00b7 ') : 'Select a record to inspect it.';\n   const query=el('search').value.trim().toLowerCase();\n   if(node?.metrics)el('inspector').textContent+=` \u00b7 ${node.metrics.running} running / ${node.metrics.queued} queued / ${node.metrics.attempts} attempts`;\n@@ -260,11 +271,23 @@\n   const records=el('records'); records.replaceChildren();\n   for(const {node:n} of list.slice(0,100)) {\n     const button=document.createElement('button'); button.type='button';\n-    button.textContent=[n.label,n.state].filter(Boolean).join(' \u00b7 '); button.setAttribute('aria-pressed',String(n.id===selected));\n+    button.textContent=[n.label,n.state,summary(n.id)].filter(Boolean).join(' \u00b7 '); button.setAttribute('aria-pressed',String(n.id===selected));\n     button.onclick=()=>{selected=n.id;inspect();draw();records.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});};\n     records.append(button);\n   }\n-  if(list.length>100) records.append(`Showing 100 of ${list.length}. Narrow the search.`);\n+  let panel=el('recordSummary');\n+  if(!panel) {\n+    panel=document.createElement('div');\n+    panel.id='recordSummary';\n+    panel.setAttribute('role','status');\n+    records.before(panel);\n+  }\n+  const shown=Math.min(list.length,100), filtered=(scene?.marks.length??0)-list.length;\n+  panel.textContent=scene?[\n+    `${shown} of ${list.length} shown`,\n+    list.length>shown?`${list.length-shown} omitted by list limit`:'',\n+    filtered?`${filtered} filtered out`:''\n+  ].filter(Boolean).join(' \u00b7 '):'';\n }\n function render() {\n   primaryPick=secondaryPick=undefined;\n@@ -513,6 +536,7 @@\n const visitSelect=el('visit'), visitLayer=el('visitEdge');\n function resetVisits(snapshot){\n   visitRequest++;visitSnapshot=snapshot;visits=[];partial=false;\n+  inspect();\n   visitSelect.replaceChildren();el('visitInfo').textContent='';\n   el('visitPanel').hidden=visitLayer.hidden=true;visitLayer.width=1;\n }\n@@ -558,7 +582,7 @@\n     const text=await file.text();\n     if(request!==visitRequest)return;\n     const bound=bindTraversal(visitSnapshot,parseUniqueJson(text));\n-    visits=bound.visits;partial=!bound.complete;\n+    visits=bound.visits;partial=!bound.complete;inspect();\n     if(!visits.length){status(partial?'Partial traversal: no visits supplied. Evidence incomplete.':'Traversal contains no visits.');return;}\n     for(const v of visits)visitSelect.add(new Option(`${v.id} \u00b7 ${v.basis} \u00b7 ${v.phase}`+(v.missingPredecessors?' \u00b7 unknown gap':'')));\n     el('visitPanel').hidden=false;chooseVisit(0);visitSelect.focus();\n",
+        "schedule": {
+          "order": [
+            "Apply totals in inspect.",
+            "Apply counts in inspect.",
+            "Apply inspector in inspect.",
+            "Apply row in inspect.",
+            "Apply reset in resetVisits.",
+            "Adapt bind."
+          ],
+          "goals": 1,
+          "requested": 3,
+          "dependencies": 2,
+          "retries": 0
+        },
+        "repeated": "already_satisfied"
+      },
+      "renamed": {
+        "status": "proposed",
+        "reason": null,
+        "corpus_sha256": "97f7e5426f7fd06f391e4c5e7455cf35fa04ce318ada22549ab2449d0eb45474",
+        "changed": [
+          "graph/studio/studio.mjs"
+        ],
+        "patch_sha256": "5d91e3459a55e2a4859e28e329ecb382d270079f0b7503295d8fbe9ba7e04a08",
+        "after": "c83aadaab74f7f443fb5af6a450747d3aaf4cc7e7bf0c458abe4ccc0a5001afe",
+        "patch": "--- a/graph/studio/studio.mjs\n+++ b/graph/studio/studio.mjs\n@@ -246,12 +246,23 @@\n   }\n }\n function inspect() {\n+  const counts=new Map();\n+  for(const v of visits)for(const key of new Set([v.source,v.target])){\n+    const row=counts.get(key)??{total:0,gaps:0};\n+    row.total++;if(v.missingPredecessors)row.gaps++;\n+    counts.set(key,row);\n+  }\n+  function summary(key) {\n+    const row=counts.get(key);\n+    if(!row)return '';\n+    return `${partial?'Partial':'Complete'} traversal \u00b7 ${row.total} supplied visit${row.total===1?'':'s'} \u00b7 ${row.gaps} with missing predecessors`;\n+  }\n   const node=scene?.marks.find(m=>m.node.id===selected)?.node;\n   if(!node) selected='';\n   historyChart(node);resources();el('pin').disabled=!node;\n   el('locate').disabled=!node;\n   el('enterRegion').disabled=!regionView?.members?.has(selected);\n-  el('inspector').textContent=node ? [node.label,node.kind,node.state,node.group,\n+  el('inspector').textContent=node ? [node.label,node.kind,node.state,node.group,summary(node.id),\n     `${scene.links.filter(l=>l.edge.source===selected||l.edge.target===selected).length} links`].filter(Boolean).join(' \u00b7 ') : 'Select a record to inspect it.';\n   const query=el('search').value.trim().toLowerCase();\n   if(node?.metrics)el('inspector').textContent+=` \u00b7 ${node.metrics.running} running / ${node.metrics.queued} queued / ${node.metrics.attempts} attempts`;\n@@ -260,11 +271,23 @@\n   const records=el('records'); records.replaceChildren();\n   for(const {node:n} of list.slice(0,100)) {\n     const button=document.createElement('button'); button.type='button';\n-    button.textContent=[n.label,n.state].filter(Boolean).join(' \u00b7 '); button.setAttribute('aria-pressed',String(n.id===selected));\n+    button.textContent=[n.label,n.state,summary(n.id)].filter(Boolean).join(' \u00b7 '); button.setAttribute('aria-pressed',String(n.id===selected));\n     button.onclick=()=>{selected=n.id;inspect();draw();records.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});};\n     records.append(button);\n   }\n-  if(list.length>100) records.append(`Showing 100 of ${list.length}. Narrow the search.`);\n+  let panel=el('recordSummary');\n+  if(!panel) {\n+    panel=document.createElement('div');\n+    panel.id='recordSummary';\n+    panel.setAttribute('role','status');\n+    records.before(panel);\n+  }\n+  const shown=Math.min(list.length,100), filtered=(scene?.marks.length??0)-list.length;\n+  panel.textContent=scene?[\n+    `${shown} of ${list.length} shown`,\n+    list.length>shown?`${list.length-shown} omitted by list limit`:'',\n+    filtered?`${filtered} filtered out`:''\n+  ].filter(Boolean).join(' \u00b7 '):'';\n }\n function render() {\n   primaryPick=secondaryPick=undefined;\n@@ -513,6 +536,7 @@\n const visitSelect=el('visit'), visitLayer=el('visitEdge');\n function resetVisits(snapshot){\n   visitRequest++;visitSnapshot=snapshot;visits=[];partial=false;\n+  inspect();\n   visitSelect.replaceChildren();el('visitInfo').textContent='';\n   el('visitPanel').hidden=visitLayer.hidden=true;visitLayer.width=1;\n }\n@@ -558,7 +582,7 @@\n     const text=await file.text();\n     if(request!==visitRequest)return;\n     const visited=bindTraversal(visitSnapshot,parseUniqueJson(text));\n-    visits=visited.visits;partial=!visited.complete;\n+    visits=visited.visits;partial=!visited.complete;inspect();\n     if(!visits.length){status(partial?'Partial traversal: no visits supplied. Evidence incomplete.':'Traversal contains no visits.');return;}\n     for(const v of visits)visitSelect.add(new Option(`${v.id} \u00b7 ${v.basis} \u00b7 ${v.phase}`+(v.missingPredecessors?' \u00b7 unknown gap':'')));\n     el('visitPanel').hidden=false;chooseVisit(0);visitSelect.focus();\n",
+        "schedule": {
+          "order": [
+            "Apply totals in inspect.",
+            "Apply counts in inspect.",
+            "Apply inspector in inspect.",
+            "Apply row in inspect.",
+            "Apply reset in resetVisits.",
+            "Adapt bind."
+          ],
+          "goals": 1,
+          "requested": 3,
+          "dependencies": 2,
+          "retries": 0
+        },
+        "repeated": "already_satisfied"
+      }
+    }
+  ]
+}

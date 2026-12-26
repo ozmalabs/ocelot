@@ -1175,3 +1175,163 @@ fn guard_comparisons_use_exact_integer_arithmetic_and_reject_intermediate_overfl
         "resolve to the same name",
     );
 }
+
+#[test]
+fn a_plain_multiline_python_literal_can_only_be_an_exact_input_anchor() {
+    let before = "send('''first\\n\n        second''')";
+    let after = "send('replacement')";
+    let rule = |a: &str, b: &str| in_flush(json!({"language":"python","before":a,"after":b}));
+    let source = format!("def flush():\n    {before}\n");
+    change(
+        "io.py",
+        &source,
+        &rule(before, after),
+        &source.replace(before, after),
+    );
+    for drift in [
+        "earlier\\n\n        second",
+        "first\\n\n        other",
+        "first\\n\n     second",
+    ] {
+        reject(
+            "io.py",
+            &format!("def flush():\n    send('''{drift}''')\n"),
+            &rule(before, after),
+            "no matching",
+        );
+    }
+    let one = format!("def flush():\n    {after}\n");
+    reject("io.py", &one, &rule(after, before), "multiline");
+    let dynamic = "send(f'''{x}\n        second''')";
+    reject("io.py", &one, &rule(dynamic, after), "multiline");
+}
+
+#[test]
+fn keyword_and_field_names_are_not_uses_of_a_new_local() {
+    let lesson = in_flush(json!({"language":"python","before":"send(limit=1)",
+        "after":"limit = config.limit\nsend(limit=limit)"}));
+    let source = "def flush():\n    send(limit=1)\n";
+    change(
+        "io.py",
+        source,
+        &lesson,
+        "def flush():\n    limit = config.limit\n    send(limit=limit)\n",
+    );
+    let field = "def flush():\n    use(context.limit)\n    send(limit=1)\n";
+    change(
+        "io.py",
+        field,
+        &lesson,
+        &field.replace(
+            "send(limit=1)",
+            "limit = config.limit\n    send(limit=limit)",
+        ),
+    );
+    for extra in [
+        "read(limit)",
+        "read(cap=limit)",
+        "limit.start()",
+        "def limit(): pass",
+    ] {
+        reject(
+            "io.py",
+            &format!("def flush():\n    {extra}\n    send(limit=1)\n"),
+            &lesson,
+            "conflicts",
+        );
+    }
+}
+
+#[test]
+fn a_wholly_demonstrated_helper_owns_its_locals_and_exports_only_its_name() {
+    let rules = |reference: &str| {
+        let first = teach(
+            "make",
+            json!({"language":"python","before":"def reuse():\n    work",
+            "after":"def helper(key):\n    result = read(key)\n    return result\n\ndef reuse():\n    work",
+            "carry":{"work":"block"}}),
+        );
+        let second = teach(
+            "use_it",
+            json!({"language":"python","before":"report()",
+            "after":"report(callback)","inputs":{"callback":reference}}),
+        );
+        format!("{first}\n{second}\nAchieve use_it.")
+    };
+    let source = "def reuse():\n    result = get()\n    return result\n\nreport()\n";
+    change(
+        "h.py",
+        source,
+        &rules("make.helper"),
+        &format!(
+            "def helper(key):\n    result = read(key)\n    return result\n\n{}",
+            source.replace("report()", "report(helper)")
+        ),
+    );
+    for name in ["make.key", "make.result"] {
+        reject("h.py", source, &rules(name), "earlier binding");
+    }
+    reject(
+        "h.py",
+        &format!("def helper(row): return row\n\n{source}"),
+        &rules("make.helper"),
+        "conflicts",
+    );
+}
+
+#[test]
+fn nested_bindings_still_protect_renamed_references_and_carried_code() {
+    let rule = in_flush(json!({"language":"python","before":"send(item)",
+        "after":"def helper(data):\n    return item + data\nsend(item)","vary":["item"]}));
+    reject(
+        "io.py",
+        "def flush():\n    send(data)\n",
+        &rule,
+        "conflicts",
+    );
+    let carried = in_flush(json!({"language":"python","before":"if ready:\n    work",
+        "after":"def helper(data):\n    work","carry":{"work":"block"}}));
+    reject(
+        "io.py",
+        "def flush():\n    if ready:\n        write(data)\n",
+        &carried,
+        "conflicts",
+    );
+    let rust = in_flush(json!({"language":"rust","before":"emit(row);",
+        "after":"if good { let seen = row; record(seen); }\nemit(row);","vary":["row"]}));
+    let source = "fn flush() {\n    let seen = 0;\n    emit(item);\n}\n";
+    change(
+        "io.rs",
+        source,
+        &rust,
+        &source.replace(
+            "emit(item);",
+            "if good { let seen = item; record(seen); }\n    emit(item);",
+        ),
+    );
+    reject(
+        "io.rs",
+        &source.replace("emit(item)", "emit(seen)"),
+        &rust,
+        "conflicts",
+    );
+}
+
+#[test]
+fn local_parameter_cannot_hide_a_resolved_name_from_another_scope() {
+    let producer = teach(
+        "origin",
+        json!({"language":"python","before":"load()","after":"available = load()"}),
+    );
+    let consumer = teach(
+        "wrap",
+        json!({"language":"python","before":"send()",
+        "after":"def amount(available):\n    return available + prior\nsend()",
+        "inputs":{"prior":"origin.available"}}),
+    );
+    let request = format!("{producer}\n{consumer}\nAdapt origin.\nApply wrap in flush.");
+    let source = "load()\n\ndef flush():\n    send()\n";
+    reject("io.py", source, &request, "new binding available conflicts");
+    change("io.py",source,&request.replace("amount(available)","amount(extra)").replace("available + prior","extra + prior"),
+        "available = load()\n\ndef flush():\n    def amount(extra):\n        return extra + available\n    send()\n");
+}
