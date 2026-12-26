@@ -1,4 +1,4 @@
-"""Replay the exposed first sample, including the independent formatting control."""
+"""Replay either exposed sample against the unchanged control inventory."""
 from concurrent.futures import ThreadPoolExecutor
 from copy import copy
 import json
@@ -12,15 +12,20 @@ from .grade import grade_case
 from .seal import BUDGET, TIMEOUT, attempt, pinned, reproduction, summarize
 from .select_cases import sha
 
-RECORDS = Path(__file__).resolve().parents[2] / "reports/ocelot_repair_20261227"
+REPORTS = Path(__file__).resolve().parents[2] / "reports"
+SAMPLES = {
+    "ocelot_repair_20261227": ("regrade.json", countercheck.ISSUE),
+    "ocelot_repair_followup_20261227": ("grade.json", countercheck.COMBINE),
+}
 
 
 def exposed(folder):
     inputs = list(public(folder))
-    expected = json.loads((RECORDS / "selection.json").read_bytes())["cases"]
-    if [row for row, _ in inputs] != expected:
-        raise ValueError("development replay requires the original exposed sample")
-    return inputs
+    for group, (grade, extra) in SAMPLES.items():
+        root = REPORTS / group
+        if [row for row, _ in inputs] == json.loads((root / "selection.json").read_bytes())["cases"]:
+            return inputs, (root / grade).read_bytes(), extra
+    raise ValueError("development replay requires an exposed sample")
 
 
 def verify_controls(before, after):
@@ -30,13 +35,12 @@ def verify_controls(before, after):
 
 
 def replay(args):
-    inputs = exposed(args.public)
+    inputs, history, extra = exposed(args.public)
     lookup = pinned(args.parquet, [r for r, _ in inputs])
-    history = (RECORDS / "regrade.json").read_bytes()
     controls = {r["id"]: r for r in json.loads(history)["cases"]}
     config = dict(mode="exposed_development", editor_revision=args.revision,
                   editor_sha256=sha(args.editor.read_bytes()), seconds=TIMEOUT, trial_budget=BUDGET,
-                  control_record_sha256=sha(history), extra_sha256=sha(countercheck.EXTRA.encode()))
+                  control_record_sha256=sha(history), extra_sha256=sha(countercheck.control(extra)[1].encode()))
     output = args.output
     scratch = output.with_name(output.name + ".private")
     scratch.mkdir(exist_ok=False, parents=True)
@@ -60,7 +64,7 @@ def replay(args):
         record["public_suite_sha256"] = suite.suite_sha256
         record["attempts"] = {k: summarize(v) for k, v in submitted.items()}
         record["answers_sha256"] = write(scratch / f"{identity}.answers.json", submitted)
-        if identity == countercheck.ISSUE:
+        if identity == extra:
             revisions = {k: v["answer"]["revisions"][0] for k, v in submitted.items()
                          if v["answer"]["status"] == "proposed"}
             with checkout(args.repo, row["base"], scratch) as tree:
