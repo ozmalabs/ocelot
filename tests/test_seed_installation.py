@@ -146,6 +146,31 @@ def test_invalid_file_is_visible_and_selected_rejection_precedes_mutation(empty,
     assert report["failed"][0].startswith("broken:JSONDecodeError")
 
 
+def test_empty_content_selection_can_be_expanded_to_a_full_install(empty, tmp_path):
+    write_seed(tmp_path, "words", selective_content_keys=True, nodes=[
+        {"local_id": 0, "type": "Microtheory", "attrs": {"name": "vocabulary"}},
+        {"local_id": 1, "type": "Concept", "attrs": {"name": "a"}},
+        {"local_id": 2, "type": "Concept",
+         "attrs": {"name": "route", "instruction_route": "request"}},
+    ], edges=[{"src": {"local": 0}, "type": "has_concept", "tgt": {"local": i}}
+              for i in (1, 2)])
+    initial = load_all_seeds(empty, tmp_path, seed_ids=["words"], content_keys=())
+    assert initial["failed"] == []
+    route, = empty.s.nodes("Concept")
+    assert empty.s.node(route)["attrs"]["name"] == "route"
+    assert "words" not in installed_seeds(empty.s)
+    scaffold, = empty.s.nodes("Microtheory")
+    assert list(empty.inner.neighbours(scaffold, "has_concept")) == [route]
+    for _ in range(2):
+        complete = load_all_seeds(empty, tmp_path, seed_ids=["words"])
+        assert complete["failed"] == []
+        assert "words" in installed_seeds(empty.s)
+        assert list(empty.s.nodes("Microtheory")) == [scaffold]
+        words = list(empty.s.nodes("Concept"))
+        assert route in words and len(words) == 2
+        assert set(empty.inner.neighbours(scaffold, "has_concept")) == set(words)
+
+
 def test_selective_loading_preserves_scaffold_and_cannot_mask_a_changed_entry(empty, tmp_path):
     nodes = [
         {"local_id": 0, "type": "Microtheory", "attrs": {"name": "vocabulary"}},

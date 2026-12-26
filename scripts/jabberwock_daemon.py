@@ -1121,8 +1121,8 @@ def _reconcile_seed_capkeys(adapter: WorldAdapter, *,
         if allowed is not None and str(sid) not in allowed:
             continue
         try:
-            _mint_seed_summary(adapter, sid, d, frozen=frozen)
-            added += _backfill_seed_capkeys(adapter, sid, d)
+            summary = _mint_seed_summary(adapter, sid, d, frozen=frozen)
+            added += _backfill_seed_capkeys(adapter, summary, d)
         except Exception:  # noqa: BLE001 -- one bad seed shouldn't block the rest
             continue
     return added

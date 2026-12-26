@@ -1586,7 +1586,9 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
     anchors and their declared/content dependency closure. Scoped references
     select exact typed names only within the explicitly named seed, preventing
     lexical keys from selecting unrelated same-named providers. An incomplete
-    closure is rejected before boot graph mutation.
+    closure is rejected before boot graph mutation. For selective manifests
+    an explicit empty ``content_keys`` requests only the routing scaffold.
+    Omitting the argument keeps a seed-only or full-corpus load complete.
 
     ``track_content_node_provenance`` is an opt-in evaluation/readback aid. It
     retains native local-to-global node identities for declared content in the
@@ -1808,7 +1810,7 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
             source_manifest = dict(d)
             scoped_refs = requested_scoped_content_refs.get(sid)
             if (d.pop("selective_content_keys", False)
-                    and (requested_content_keys or scoped_refs)):
+                    and (content_keys is not None or scoped_refs is not None)):
                 original_nodes = d.get("nodes") or []
                 original_concepts = d.get("concepts") or []
                 selected_nodes = []
@@ -1851,16 +1853,13 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                     and (node.get("attrs") or {}).get("instruction_route")
                     and node.get("local_id") is not None
                 }
-                selected_node_ids = {
-                    str(node.get("local_id")) for node in selected_nodes
-                    if isinstance(node, dict) and node.get("local_id") is not None
-                }
                 selected_nodes.extend(
                     node for node in original_nodes
                     if isinstance(node, dict)
                     and str(node.get("local_id")) in route_local_ids
-                    and str(node.get("local_id")) not in selected_node_ids
+                    and str(node.get("local_id")) not in content_local_ids
                 )
+                selected_node_ids = content_local_ids | route_local_ids
                 # Retain Microtheory scaffolding that owns selected concepts,
                 # plus its declared parent chain. These nodes carry grouping
                 # and inherited-rule context, not unrelated content; omitting
@@ -1873,7 +1872,7 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                         continue
                     src, tgt = edge.get("src"), edge.get("tgt")
                     if (isinstance(src, dict) and isinstance(tgt, dict)
-                            and str(tgt.get("local")) in content_local_ids
+                            and str(tgt.get("local")) in selected_node_ids
                             and src.get("local") is not None):
                         parent_id = str(src["local"])
                         parent_node = local_nodes.get(parent_id)
@@ -1899,11 +1898,10 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                                 scaffold_local_ids.add(ancestor_id)
                                 pending_scaffolds.append(ancestor_id)
                 selected_nodes.extend(
-                    local_nodes[local_id] for local_id in sorted(scaffold_local_ids)
+                    local_nodes[local_id] for local_id in sorted(scaffold_local_ids - selected_node_ids)
                     if local_id in local_nodes
                 )
-                retained_local_ids = (content_local_ids | scaffold_local_ids
-                                      | route_local_ids)
+                retained_local_ids = selected_node_ids | scaffold_local_ids
                 if "nodes" in d or original_nodes:
                     d["nodes"] = selected_nodes
                 # A native manifest's local edge references are scoped to its
