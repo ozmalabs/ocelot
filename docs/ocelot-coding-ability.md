@@ -2,25 +2,27 @@
 
 26 December 2026
 
-Ocelot can propose **supervised changes to supplied files**. It can follow a
-named declaration across a shortlist, adapt a demonstrated expression, fit
-a small arithmetic function to examples and modify a test workflow. A person
-still chooses the scope, translates the task into supported operations,
-runs the checks and decides whether to apply the patch.
+Ocelot can search a committed repository and propose a supervised edit.
+It can follow named declarations, adapt worked examples, thread a captured
+identifier through a plan, fit small arithmetic functions and modify test
+workflows. A person supplies the missing logic, runs the checks and reviews
+the patch.
 
-The closest practical comparison is a programmable refactoring tool such
-as [ast-grep](https://ast-grep.github.io/guide/rewrite-code.html). Our
-[comparison on 61 files](#comparison-with-ast-grep) shows how much the
-precise rule matters. A repository agent such as
-[SWE-agent](https://swe-agent.com/latest/) tackles a different question.
-Given a ticket, can it discover the relevant files, decide what to
-change, check the result and recover from failed attempts? In a
-[second sample of 25 commits](../evaluation/reports/ocelot_coding_followup_20261226.json),
-the frozen editor proposed **no patch from a commit subject alone**. Eighteen
-subjects had a supported modified file and all needed clarification. Seven
-had no eligible file. Commit subjects omit context, so this measures the
-limits of that input format. We have no direct comparison to a general
-coding agent or evidence of developer time saved.
+In the [ten-ticket pilot](ocelot-coding-pilot.md), a relevant file appeared
+in Ocelot’s first ten leads nine times. **No ticket alone produced a
+patch.** Five instructor-written plans later passed all 37 selected checks
+on those five tasks. The direct Codex control knew the paths and test
+examples. Developer time savings and independent agent performance remain
+unmeasured.
+
+For a practical comparison, start with a programmable refactoring tool
+such as [ast-grep](https://ast-grep.github.io/guide/rewrite-code.html).
+The [comparison on 61 files](#comparison-with-ast-grep) shows how much
+the precise rule matters. A repository agent such as
+[SWE-agent](https://swe-agent.com/latest/) is a useful comparison for
+the longer task of choosing a change, checking it and recovering from
+failures. The [earlier subject trial](../evaluation/reports/ocelot_coding_followup_20261226.json)
+documents a simpler input condition on 25 commits.
 
 ## Try a change
 
@@ -158,6 +160,102 @@ broader `direct` form asks for clarification when it encounters an
 unsupported combination. Both require a named binding and decline to
 overwrite an existing temporary or a shadowed `closing` import.
 
+## Teach a sequence of statements
+
+A JSON plan groups worked examples under `lessons` and ordered instructions
+under `steps`. The same `--plan` file works with `--file` or `--ticket`.
+In this example, the first lesson learns which names change across two
+examples. The second uses the name the first lesson found. Run this
+after building the editor.
+
+```bash
+work=$(mktemp -d)
+printf 'def send(key):\n    entry = fetch(key)\n    report()\n' > "$work/send.py"
+cat > "$work/plan.json" <<'JSON'
+{
+  "lessons": {
+    "measure": {
+      "language": "python",
+      "before": "row = fetch(index)",
+      "after": "row = fetch(index)\nsize = len(row)",
+      "also": {
+        "before": "data = fetch(name)",
+        "after": "data = fetch(name)\nsize = len(data)"
+      },
+      "exclude": ["row = fetch(None)"]
+    },
+    "publish": {
+      "language": "python",
+      "before": "report()",
+      "after": "report(value, length)",
+      "inputs": {"value": "measure.row", "length": "measure.size"}
+    }
+  },
+  "steps": ["Apply measure in send.", "Apply publish in send."]
+}
+JSON
+python scripts/ocelot_code.py --root "$work" --file send.py --plan "$work/plan.json"
+```
+
+The diff should contain `size = len(entry)` and `report(entry, size)`.
+The second lesson can only get `measure.row` and `measure.size` from a
+single preceding site in this file. Ocelot repeats the lookup on the
+final source. This checks the identifier spelling at both sites. The
+instructor still needs to establish that the first statement runs before
+the second and that both refer to the same value at runtime.
+
+| To do this | Supply |
+| --- | --- |
+| Select a file by its declarations | `In file declaring exercise and check_events.` |
+| Restrict evaluation to one named function and exclude nested functions | `Apply measure in send.` |
+| Match once anywhere in the file, including an anonymous callback | `Adapt measure.` |
+| Pick one binding from the choices after an ambiguous match | `Adapt measure where row is entry.` |
+| Require an exact count including completed sites | `Adapt measure to 2 matches.` |
+| Add a Python keyword with a constant default | `Add keyword layout default 'stream' to put.` |
+| Append a JavaScript parameter | `Add parameter preference to layoutChoice.` |
+
+The last two operations change only the declaration. Specify the uses
+and callers separately. The plan can cite a parameter as `put.layout`.
+Use `Adapt` inside an explicit file scope for repository searches.
+An ambiguous request can display up to eight unique identifier choices.
+The line number helps review the suggestion. The instruction matches
+the captured name, including after a line moves.
+
+* Choose `python`, `javascript` or `rust`. Give 1–16 statements per side
+  in at most 48 lines. Keep comments and multiline strings out of the
+  demonstrated code. The JSON file can be up to 64 KiB. Its compact
+  instructions still need to fit in 16 KiB and 64 lines.
+* Use `also` for consistent identifier renaming across two examples.
+  Operators, literals and field names stay fixed. Alternatively, use
+  `vary` to specify variable names and `carry` for a subtree that occurs
+  once on each side. For example, `"carry":{"payload":"dictionary"}`
+  lets `emit(payload)` match `emit({'rows': body})`. The matched dictionary
+  stays byte-for-byte intact. The [matcher](../runners/coding/src/operations/blocks.rs)
+  lists the allowed node types.
+* A `block` marker in Python takes the place of a suite and must keep
+  its indentation. Use `{ work; }` with `"carry":{"work":"block"}` for
+  Rust or `"carry":{"work":"statement_block"}` for JavaScript. Only
+  identifiers can be used as `inputs` of other lessons.
+* A match that would edit an `exclude` snippet blocks the rule. Check
+  the emitted diff for name conflicts and unintended behavior. The
+  parser checks source structure and simple reachability. It cannot
+  prove runtime correctness or check every language rule.
+
+For a real example, this command previews four linked changes without
+reading the Ozagia working tree.
+
+```bash
+python scripts/ocelot_code.py --root ../ozagia --revision 15d0c7eaa \
+  --ticket 'Report per-round fleet and event projection metrics and check sequence continuity.' \
+  --plan evaluation/repository_coding/pilot/linked/projection-metrics.json
+```
+
+The [other four plans](../evaluation/repository_coding/pilot/linked)
+show how to teach a browser fallback, workspace restore, paged storage
+and a bounded verification display. These examples include substantial
+implementation guidance. The [results](ocelot-coding-pilot.md) record
+what happened when we removed that guidance.
+
 ## Review, reuse and test
 
 A proposal has structural evidence only. To write one file with Ozagia
@@ -253,7 +351,7 @@ search was refined after examining its first four failures.
 | Same operations, declaration and operand matching in the same files | 10/11 |
 
 Eight workflows could match one trigger request. Naming the file resolved
-the tie. This exercise leaves repository-wide retrieval untested.
+the tie. This first comparison was limited to shortlists.
 
 In a [repository-wide development replay](../evaluation/reports/ocelot_coding_discovery_20261226.json),
 the same explicit operations without file scopes reproduced ten of the
@@ -468,7 +566,7 @@ python evaluation/repository_coding/synthesis.py --root "$new" \
   --before "$out/old.json" --report "$out/pair.json"
 ```
 
-See [the research review](ocelot-coding-research.md) for the next comparison
+See the [ticket pilot](ocelot-coding-pilot.md) for the repository results
 and [the validation report](ocelot-review-validation-2026-12-26.md) for the
 independent worker's rollout hold. These coding results leave the full
 conversation checkpoint limit unresolved.

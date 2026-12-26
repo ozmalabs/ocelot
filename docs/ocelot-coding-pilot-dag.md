@@ -1,7 +1,14 @@
 # From a ticket to a checked change
 
 Plan recorded on 26 December 2026, starting at `6a3b1ae9`.
-[Why measure this](ocelot-coding-research.md#the-next-useful-comparison)
+[Why measure this](ocelot-coding-research.md#the-next-useful-comparison) ·
+[Results and limits](ocelot-coding-pilot.md) ·
+[Replay](../evaluation/repository_coding/pilot/README.md)
+
+**Outcome.** The trial and development steps ran. The milestone remains
+open. Ocelot completed zero of ten requests unaided. Five supervised
+plans fixed 14 failing checks and preserved 23 existing passes.
+A developer time comparison remains unmeasured.
 
 **Decision.** Can I give Ocelot a well-specified maintenance request and
 a repository revision and get a patch worth reviewing? The proposed
@@ -29,8 +36,8 @@ flowchart TD
 
 ## A–D · Build the instrument
 
-The [previous handoff](ocelot-review-continuation-prompt.md) records
-a supervised editor and the limits of its evidence. Keep the existing
+The starting revision recorded a supervised editor and the limits of
+its evidence. Keep the existing
 editor operations unchanged through the pilot. Add opt-in repository
 discovery, with the host transporting Git blobs from a pinned revision
 and Rust interpreting the request and binding candidates. Show the
@@ -186,3 +193,20 @@ statements**, a deliberately narrower question than ticket completion.
   bytes outside that one hunk to stay unchanged. Record withheld edits to
   other sites separately. This tests transfer to another edit in the same
   change. It supplies relevant examples and measures no runtime behavior.
+
+## Execution record
+
+| Steps | Checkpoint | Observed outcome |
+| --- | --- | --- |
+| A–E | `24a0de21`, `9da74ba9` | Froze search and the original operations after reproducing ten of eleven earlier changes from full eligible parents |
+| F–G | `6fb266a7`, `09c563c6` | Sealed the ten contracts and initial responses before examining upstream implementations |
+| H–J | `b4596632` | Ran parent, direct and historical checks, the guidance ladder, 57 hunk withdrawals and two supplemental probes |
+| K | `ad598a26` through `37809fca` | Added statement examples, scoped file selection, signatures and carried bodies |
+| K | `9722dae7`, `36b05faf`, `3d2f30e7` | Preserved two failures on renamed variants, fixed the declared dependencies and distinguished a missing continuity check |
+| L | `1e3e8d73`, `f852f638` | Scored eight real third sites, all exact in isolation and zero exact in the whole file |
+| L | `cf41eed6`, `cae8b245` | Added explicit binding choices and an indentation check. Seven assisted file edits were exact. The other parent was invalid Python |
+| L | [Clean replay](../evaluation/reports/ocelot_coding_replay_20261226.json) | Repeated the original file cases, tickets, assisted transfers, five plans and five renamed variants. All selected candidate checks passed |
+
+The [handoff](ocelot-review-continuation-prompt.md) records integration
+checks and the remaining questions. Keep the first response, the assisted
+result and the historical control as separate observations.

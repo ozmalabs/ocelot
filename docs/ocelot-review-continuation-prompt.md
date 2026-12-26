@@ -6,7 +6,36 @@ check the result against the requested behavior. Start with the
 The [research review](ocelot-coding-research.md) explains how to tell whether
 a change did useful work.
 
-## What changed
+## Repository coding pilot
+
+Read the [executed DAG](ocelot-coding-pilot-dag.md), the
+[results](ocelot-coding-pilot.md) and the [reproduction guide](../evaluation/repository_coding/pilot/README.md).
+The baseline is `9da74ba9`, first submissions `09c563c6` and scored
+controls `b4596632`. Keep these measurements distinct.
+
+- Ten historical tickets from the five sibling repositories produced
+  **zero complete proposals** without guidance. Nine had a relevant
+  file among ten leads. Explicit fragments fixed no failing checks.
+  The direct Codex pass and historical controls each passed 68 selected
+  checks. The author of the direct pass already knew the tests and paths.
+- Five [linked JSON plans](../evaluation/repository_coding/pilot/linked)
+  written after seeing the answers passed all 37 selected checks. The
+  first versions failed two changed-name variants. Explicit links
+  between steps fixed those. Removing a continuity check exposed a
+  weakness in the original suite. A new probe now detects that omission.
+- The editor can learn from positive and negative examples, carry
+  surrounding code through a change, recheck identifier dependencies,
+  add keyword or trailing parameters and ask for a particular binding.
+  When shown two real edits it reproduced eight third edits in isolation
+  and zero in the full file. With location help or a reframed expression
+  seven entire files matched. The other parent had invalid indentation.
+- The clean checkout at `cae8b245` passed 76 native editor tests and
+  659 selected Python tests. Its [replay](../evaluation/reports/ocelot_coding_replay_20261226.json)
+  verified all ten ticket responses, the five assisted patches and
+  their renamed variants. A separate clean build at `b4596632` reproduced
+  all deterministic fields of the original 40 search responses.
+
+## Earlier work
 
 - The [25 December review](ocelot-review-2026-12-25.md) recorded 18 failures.
   The [implementation plan](ocelot-review-implementation-dag.md) is historical.
@@ -43,9 +72,9 @@ a change did useful work.
   the first editor matched 58 of 61 files exactly. The scoped instruction
   and guarded ast-grep rule each matched all 61 expected syntax trees
   after refinement. These are variants of one transformation. Freeze
-  the next comparison before choosing another task family.
+  each new comparison before choosing another task family.
 
-## Final integration checks
+## Earlier integration checks at `6a3b1ae9`
 
 The [integration record](../evaluation/reports/ocelot_integrated_validation_20261226.json) gives the commands,
 source hashes, outcomes and revisions for the merged builds. The rebuilt
@@ -54,7 +83,7 @@ The 220 focused review checks and the four original groups reproduced
 the same individual outcomes as `011ff667`. The five mismatches compare
 older evidence to changed source files. The worker's rollout hold stands.
 
-The combined coding run passed 644 checks across program synthesis,
+That combined coding run passed 644 checks across program synthesis,
 reading, writing, replay, the repository editor, report consistency and
 Ozagia integration. The 50 native editor checks and 88 selected Rust engine
 checks passed. The two dispatch tests passed with and without Python.
@@ -77,19 +106,26 @@ available with `git show 42b4ca41:docs/ocelot-review-continuation-prompt.md`.
 
 ## What would demonstrate more progress
 
-1. Freeze Ocelot before selecting an unfamiliar change. The last measured
-   tips were `ozmaos` at `79a23f6`, `ozma-sdk` at `36e4bd0`, `ozma` at
-   `origin/main` revision `61e05374`, `ozmastudio` at `834a5de` and
-   `ozagia` at `bf25ddf6`. The [previous window](../evaluation/repository_coding/followup.py)
-   pins both ends. Ozma had local-only work and an edited lockfile.
-   Use a detached snapshot of its fetched history.
-2. Record the task, limits and success conditions before examining the
-   target patch. Try the outcome alone, then add one instruction at a
-   time. Preserve unsuccessful attempts and identify when an operator
-   was added. Keep decisions in the Rust engine and graph under the
-   [architecture rule](../CLAUDE.md#architecture-rule--the-agent-is-rust).
-3. Run the same checks on parent and proposal. Include a case where behavior
-   must stay unchanged. Withdraw each instruction separately. Reserve a
-   final check unseen during repair and report which inputs discriminate
-   between plausible solutions. Preserve earlier reports with their
-   original source revisions.
+1. Reduce the cost of the instruction. The five assisted plans required
+   18 lessons, 21 edits and 14 dependency references. Use a previously
+   unseen change to check whether the agent can infer an omitted step
+   from independently supplied observations. Preserve the first miss,
+   the observations used for repair and a distinct final test.
+2. The remaining tasks are AppImage reservations and deltas, desktop
+   edition choice, restartable provider pagination and Studio traversal.
+   They need coordinated behaviors across states, declarations or
+   formats. Use [the contracts](../evaluation/repository_coding/pilot/contracts.json)
+   for development only. Keep edit selection in the Rust graph under
+   the [architecture rule](../CLAUDE.md#architecture-rule--the-agent-is-rust).
+3. Before the next independent comparison freeze the engine, sampling
+   and budget. Use new tickets with a separate author. Measure time
+   spent supplying instructions, testing and correcting errors. The
+   proposed milestone remains five accepted first proposals out of ten,
+   no new failures and an overall developer time saving. That last
+   measure has no human observations yet.
+
+The last pinned tips are `79a23f6c` for OzmaOS, `cf589cb9` for the SDK,
+`d224dc25` for Ozma, `834a5dec` for Studio and `bf25ddf6` for Ozagia.
+The Ozma working branch has local-only work and an edited lockfile.
+Use the fetched history for that repository. Nothing in the pilot
+authorizes live execution or a change to the autonomous worker rollout.

@@ -128,6 +128,13 @@ exercises before discarding an edit.
 
 ## The next useful comparison
 
+The [first pilot](ocelot-coding-pilot.md) has now run the historical
+version of this comparison. The [execution plan](ocelot-coding-pilot-dag.md)
+records what was frozen before sampling. No unassisted ticket produced
+a patch. Five supervised plans passed after the solutions were known.
+An independent task author and a timed human comparison remain open.
+The proposal below describes the criteria used to design that pilot.
+
 Use [the ast-grep comparison](ocelot-coding-ability.md#comparison-with-ast-grep)
 as a baseline for repeated syntax changes. Ocelot first
 declined three files with eligible edits. A single ast-grep pattern
@@ -254,3 +261,28 @@ and scope during skill updates. [FeatureArc](https://arxiv.org/abs/2610.37434)
 tests later requirements against the agent’s own earlier work. Carry the
 first patch forward and rerun earlier acceptance checks. Report retrospective
 cases where the operator author saw the target separately from blind trials.
+
+
+## What the pilot added to the review
+
+Two observations refine the proposed definition of a well-formed change.
+
+1. **A dependency needs an identity.** The initial plans outlived a
+   second application but failed two renamed-source tests. An earlier
+   step captured the value under a different name while the later
+   step still used the demonstration’s spelling. The [linked run](../evaluation/reports/ocelot_coding_dependencies_20261226.json)
+   checked each declared identifier against the earlier step in two
+   passes. Ten of 21 single-step withdrawals then stopped at a missing
+   prerequisite. A blocked edit establishes a dependency in the plan.
+   It leaves the behavior of that partial program unmeasured.
+2. **A passing suite can miss a requested effect.** Removing the
+   continuity check left every original measurement green. Shifting
+   all event numbers to simulate clipping preserved a valid stream.
+   Changing only the final number then [distinguished the omission](../evaluation/reports/ocelot_coding_continuity_20261226.json).
+   For the next repair experiment, record an input that distinguishes
+   the proposed behavior from a plausible, incomplete solution before
+   fitting the repair.
+
+The [third-site experiment](ocelot-coding-pilot.md#can-two-examples-teach-a-third-edit)
+also separates learning a replacement from selecting its scope. Keep
+both costs when measuring a developer’s complete workflow.
