@@ -151,6 +151,16 @@ test calls and changes to retained state. Compare the combined instruction
 and review time with a developer making the same change directly. A
 faster author can still cost the reviewer more time.
 
+For a first pilot, take two previously unseen, well-specified maintenance
+tickets from each of the five repositories. Include both familiar and
+unfamiliar edits. Agree on the task selection and time budget up front.
+One proposed milestone is five of ten accepted patches with just the
+ticket and the repository, no operator changes and no regressions. Count
+the time spent getting help and correcting failed attempts across all ten
+tasks. The assisted workflow should also save developer time overall.
+Ten tasks can reveal concrete failure modes. A reliable estimate of the
+success rate would require more trials.
+
 [SWE-Gate](https://arxiv.org/abs/2609.04167) found that 221 of 644 repairs
 passing functional checks still missed review constraints. In the SDK
 trial Ocelot initially selected all three new tests but omitted a fixture
