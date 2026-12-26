@@ -20,7 +20,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PROFILES = ("core", "cognition", "conversation", "extended_conversation", "bulk")
+CONVERSATION = ("conversation", "extended_conversation", "after_readers")
+PROFILES = ("core", "cognition", *CONVERSATION, "bulk")
 TESTS = ("tests/test_boot_utilisation.py", "tests/test_seed_installation.py",
          "tests/test_profile_readers.py", "tests/test_engine_provenance_migrated.py",
          "tests/test_repository_coding.py", "tests/test_ocelot_api_process.py")
@@ -74,6 +75,7 @@ def installation(world, expected, details=None):
     counts = Counter(names)
     return {
         "selected": len(expected), "installed": len(records),
+        "receipt_edges": len(world.s.neighbours(world.agent, "has_seed_install")),
         "missing": sorted(set(expected) - set(records)),
         "unexpected": sorted(set(records) - set(expected)),
         "modes": dict(Counter(provider["mode"] for provider in providers.values())),
@@ -151,6 +153,10 @@ def failures(result):
     errors = [key for key in ("missing", "unexpected", "unattributed_slots") if boot[key]]
     if not boot["selected"] or not boot["rule_slots"]:
         errors.append("empty_installation")
+    if boot.get("receipt_edges") != boot.get("installed"):
+        errors.append("receipt_count")
+    if any(not stage["passed"] for stage in result.get("reader_boots", [])):
+        errors.append("reader_boots")
     errors.extend(key for key in (
         "failed", "provider_errors", "unresolved", "unresolved_dependencies", "unresolved_content_references",
         "unresolved_relations", "rules_skipped", "frozen_closure_error",
@@ -236,12 +242,27 @@ def measure(profile, details=None):
 
     if profile == "cognition":
         world = boot_cognition_on()
-    elif profile in ("core", "extended_conversation"):
+    elif profile in ("core", "extended_conversation", "after_readers"):
         world = WorldAdapter()
     else:
         world = WorldAdapter(seeds=())
     with contextlib.closing(world):
         result = {}
+        if profile == "after_readers":
+            from domains.reflective_faculty import _ensure_shape_decode_loop
+            from substrate.seed_installation import rule_slot_owners
+            result["reader_boots"] = []
+            for label, load in (
+                    ("comprehension", world._ensure_comprehension_seeds),
+                    ("shape_decode", lambda: _ensure_shape_decode_loop(
+                        world.s, world.inner, world.agent))):
+                load()
+                names = world.inner.rule_names()
+                attributed = len(rule_slot_owners(world.s, names))
+                result["reader_boots"].append({
+                    "stage": label, "rule_slots": len(names), "attributed": attributed,
+                    "passed": len(set(names)) == len(names) == attributed,
+                })
         if profile in ("core", "cognition"):
             requested = CORE_SEEDS + (COGNITION_ON_SEEDS if profile == "cognition" else ())
             selected = manifest_closure(requested)
@@ -308,11 +329,11 @@ def run(profiles, details_path):
             report["profiles"][profile] = data["result"]
             details[profile] = data["details"]
     rows = report["profiles"]
-    if "conversation" in rows and "extended_conversation" in rows:
-        keys = ("manifest_set_sha256", "rule_names_sha256")
+    compared = [rows[p]["boot"] for p in CONVERSATION if p in rows]
+    if len(compared) > 1:
+        keys = ("manifest_set_sha256", "rule_names_sha256", "nodes", "edges")
         report["conversation_installations_agree"] = all(
-            rows["conversation"]["boot"][k] == rows["extended_conversation"]["boot"][k]
-            for k in keys)
+            boot[k] == compared[0][k] for k in keys for boot in compared[1:])
     if details_path:
         details_path.write_text(json.dumps(details, indent=2, sort_keys=True) + "\n")
     return report

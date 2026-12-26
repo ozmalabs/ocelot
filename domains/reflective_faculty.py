@@ -1243,27 +1243,8 @@ def _ensure_vision_grain_policy(sub, native, ag_node):
 
 
 def _ensure_shape_decode_loop(sub, native, ag_node):
-    """Idempotently load the `shape_decode_loop` seed (+ its declared deps) onto
-    `sub`, guarded by a graph-resident `Seed{id}` node OR a `SeedSummary
-    {seed_id}` node (`_installed_seed_ids` — Wave 3 fix: a `load_all_seeds`
-    full boot already installed these under the SeedSummary convention, so
-    both markers must be checked or this re-installs a duplicate copy) — the
-    SAME idempotency pattern `substrate.boot_core.load_seeds_into` uses (a
-    seed whose marker node already exists is skipped), applied directly via
-    `manifest_for` + `load_seed_manifest` (per the design note) rather than
-    the full seed REGISTRY, since these seeds are not yet registered there.
-    Mechanical seed I/O — admissible world-adapter work, not a decision. Also
-    mechanically defaults `agent.codebook_epoch` to 0 the first time it's
-    touched (closes the loop's re-decode gate; a default init, not a
-    decision)."""
-    from substrate.seed_loader import manifest_for
-    have = _installed_seed_ids(sub)
-    for sid in _SHAPE_DECODE_LOOP_SEEDS:
-        if sid in have:
-            continue
-        native.load_seed_manifest(manifest_for(sid), ag_node)
-        sub.add_node("Seed", {"id": sid, "version": "1.0.0"})
-        have.add(sid)
+    """Load the shape vocabulary and decoder once and initialise the epoch."""
+    _ensure_seed_chain(sub, native, ag_node, _SHAPE_DECODE_LOOP_SEEDS)
     if ag_node is not None:
         at = sub.node(ag_node)["attrs"]
         if at.get("codebook_epoch") is None:
@@ -8288,27 +8269,9 @@ _COMPOSER_REGISTRY = {
 
 
 def _ensure_seed_chain(sub, native, ag_node, seed_ids):
-    """Idempotently load each of `seed_ids` (in order) onto `sub`, guarded by a
-    graph-resident `Seed{id}` node OR a `SeedSummary{seed_id}` node per seed
-    (`_installed_seed_ids` — Wave 3 fix: a `load_all_seeds` full boot already
-    installs e.g. `literary_analysis_driving`'s closure under the SeedSummary
-    convention with no `Seed` node, so checking only `Seed` re-installed a
-    full duplicate copy of the reading-flow rule family on this function's
-    first post-boot call — measured: la_* rules 18->36 on `run_reading_flow`'s
-    first call via `_ensure_seed_chain(..., ("literary_analysis_driving",))`)
-    — same idempotency pattern as `_ensure_shape_decode_loop` /
-    `substrate.boot_core.load_seeds_into`. Shared by every seeded-Program
-    consumer in this module (composer_dispatch, escalation_rungs, ...) AND by
-    `domains.reading_drive.run_reading_flow`. Mechanical seed I/O, not a
-    decision."""
-    from substrate.seed_loader import manifest_for
-    have = _installed_seed_ids(sub)
-    for sid in seed_ids:
-        if sid in have:
-            continue
-        native.load_seed_manifest(manifest_for(sid), ag_node)
-        sub.add_node("Seed", {"id": sid, "version": "1.0.0"})
-        have.add(sid)
+    """Install the reader's ordered selection through the shared boot resolver."""
+    from substrate.boot_core import ensure_native_seeds
+    ensure_native_seeds(sub, ag_node, seed_ids, include_dependencies=False)
 
 
 def _pick_composer(sub, native, ag_node, heads) -> Optional[str]:

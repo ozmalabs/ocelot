@@ -424,3 +424,30 @@ def test_on_demand_lookup_is_agent_scoped_and_ignores_catalogue_entries(empty):
         assert ensure_native_seeds(empty.s, agent, [sid])[sid] > 0
         assert ensure_native_seeds(empty.s, agent, [sid]) == {}
     assert agent_installs(empty.s, empty.agent)[sid] != agent_installs(empty.s, other)[sid]
+
+
+def test_late_conversation_profile_reuses_minimal_language_and_reading_providers(empty):
+    from domains.reflective_faculty import _ensure_shape_decode_loop
+    from substrate.boot_profiles import load_conversation_seed_profile
+    from substrate.seed_installation import rule_slot_owners
+
+    empty._ensure_comprehension_seeds()
+    _ensure_shape_decode_loop(empty.s, empty.inner, empty.agent)
+    before = agent_installs(empty.s, empty.agent)
+    assert "jabberwock_creator" not in before
+    assert {"speech_act_classify", "communication_intent_arbitration", "self_processes",
+            "movement_affordances", "inference_affordances", "shape_decode_loop"} <= before.keys()
+    accounts = {empty.s.node(n)["attrs"]["name"]: empty.s.node(n)["attrs"]["account"]
+                for n in empty.s.neighbours(empty.agent, "holds_capability")}
+    assert {"embodied_dance", "spatial_inference", "spatial_navigation"} <= accounts.keys()
+    assert "can't dance" in accounts["embodied_dance"]
+    assert "modeled" in accounts["spatial_navigation"]
+    report = load_conversation_seed_profile(empty, content_keys=("hello",))
+    assert not report["failed"]
+    assert before.keys() <= set(report["reused_seed_ids"])
+    records = agent_installs(empty.s, empty.agent)
+    assert all(records[sid] == node for sid, node in before.items())
+    assert len(records) == len(empty.s.neighbours(empty.agent, "has_seed_install"))
+    names = empty.inner.rule_names()
+    assert len(names) == len(set(names)) == len(rule_slot_owners(empty.s, names))
+    assert len(empty.s.nodes("HeldCapability")) == len(accounts)

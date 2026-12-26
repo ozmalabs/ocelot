@@ -5007,32 +5007,16 @@ class WorldAdapter:
     # lives here -- that is the comprehend_instruction seed's rule.
 
     def _ensure_comprehension_seeds(self):
-        """Idempotently install the comprehend_instruction seed (the graph rule
-        that decides read/comprehend instructions). Robust across boot paths:
-        a full boot loads it via load_all_seeds' glob, a minimal boot via here;
-        we guard on the rule already being present (by name) so neither path
-        double-installs it (which would double-fire and duplicate replies)."""
+        """Load only the conversation providers selected for the minimal path."""
         if getattr(self, "_comprehension_seed_loaded", False):
             return
-        # Compiled native rules are not guaranteed to be materialized as graph
-        # Rule nodes. Probe the substrate's exact-name prefix index instead of
-        # treating absent wrapper nodes as absent rules; otherwise a connected
-        # profile silently reloads the same manifests on the first utterance.
-        # Never export the full rule corpus at this cold path.
-        selective_export = getattr(self.inner, "export_rules_prefix", None)
-        if selective_export is None:
-            try:
-                names = {
-                    self.s.node(rule)["attrs"].get("name")
-                    for rule in self.s.nodes("Rule")
-                    if self.s.has_node(rule)
-                }
-            except Exception:  # noqa: BLE001 -- if we can't read rules, try the load
-                names = set()
-        else:
-            names = set()
-        # (seed id, a rule name it defines) — load each only if absent, so
-        # neither the full-boot glob nor a minimal boot double-installs.
+        from substrate.boot_core import ensure_native_seeds
+
+        # Old checkpoints may already have a live, locally revised rule
+        # without an install receipt. Preserve those definitions and disabled
+        # slots. Reading names needs no serialization of rule bodies.
+        names = set(self.inner.rule_names())
+        requested = []
         for seed_id, probe_rule in (
             ("speech_act_classify", "sak_kind_question"),
             # Typed interaction evidence (overlap/partial, explicit failure,
@@ -5092,51 +5076,24 @@ class WorldAdapter:
             ("interlocutor_trust", "creator_self_report_reliability"),
         ):
             if probe_rule not in names:
-                if selective_export is not None:
-                    try:
-                        if any(
-                                rule.get("name") == probe_rule
-                                and rule.get("active")
-                                for rule in selective_export(probe_rule)
-                                if isinstance(rule, dict)):
-                            names.add(probe_rule)
-                            continue
-                    except Exception:  # noqa: BLE001 -- preserve fallback loader
-                        pass
-                try:
-                    from substrate.seed_loader import manifest_for
-                    self.inner.load_seed_manifest(manifest_for(seed_id), self.agent)
-                except Exception:  # noqa: BLE001 -- absence just means the Python fallback handles it
-                    pass
-        if not any(self.s.node(n)["attrs"].get("name") == "spatial_inference"
-                   for n in self.s.nodes("HeldCapability")):
-            try:
-                from substrate.seed_loader import manifest_for
-                self.inner.load_seed_manifest(manifest_for("inference_affordances"), self.agent)
-            except Exception:  # noqa: BLE001
-                pass
-        if not list(self.s.nodes("HeldCapability")):
-            try:
-                from substrate.seed_loader import manifest_for
-                self.inner.load_seed_manifest(manifest_for("movement_affordances"), self.agent)
-            except Exception:  # noqa: BLE001
-                pass
-        # interlocutor_shapes ships NODES only (no executable rule), so it
-        # can't use the probe-rule idiom above -- guarded the same way as the
-        # HeldCapability seeds just above: install once, by presence.
+                requested.append(seed_id)
+
+        if not self.inner.neighbours(self.agent, "holds_self_process"):
+            requested.append("self_processes")
+        capabilities = {self.s.node(n)["attrs"].get("name")
+                        for n in self.s.nodes("HeldCapability")}
+        # Inference and movement provide different capabilities. Loading
+        # one must not prevent the other from becoming available.
+        if not capabilities.intersection(("spatial_navigation", "embodied_dance")):
+            requested.append("movement_affordances")
+        if "spatial_inference" not in capabilities:
+            requested.append("inference_affordances")
         if not any(self.s.node(n)["attrs"].get("name") == "default_uncalibrated"
                    for n in self.s.nodes("InterlocutorShape")):
-            try:
-                from substrate.seed_loader import manifest_for
-                self.inner.load_seed_manifest(manifest_for("interlocutor_shapes"), self.agent)
-            except Exception:  # noqa: BLE001
-                pass
-        if not list(self.inner.neighbours(self.agent, "holds_self_process")):
-            try:
-                from substrate.seed_loader import manifest_for
-                self.inner.load_seed_manifest(manifest_for("self_processes"), self.agent)
-            except Exception:  # noqa: BLE001
-                pass
+            requested.append("interlocutor_shapes")
+        # This is an ordered subset. Following all references would also
+        # install a creator identity, a lexicon and unrelated topic readers.
+        ensure_native_seeds(self.s, self.agent, requested, include_dependencies=False)
         # Instruction-route verb Concepts are seed DATA the instruction rules
         # read (comprehend_instruction v2.0.0 / conversation_self_concern
         # v2.1.0 / conversation_self_reply v1.2.0). A resumed checkpoint that

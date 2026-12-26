@@ -114,7 +114,7 @@ def _manifest(sid):
     return data
 
 
-def _install(s, agent, requested):
+def _install(s, agent, requested, *, include_dependencies=True):
     """Resolve the manifest closure before mutation, sharing installs by agent."""
     inner = getattr(s, "_inner", s)
     order, seen, visiting = [], set(), set()
@@ -129,8 +129,9 @@ def _install(s, agent, requested):
         if sid in seen:
             return
         visiting.add(sid)
-        for dep in data.get("depends_on", ()):
-            visit(dep)
+        if include_dependencies:
+            for dep in data.get("depends_on", ()):
+                visit(dep)
         visiting.remove(sid)
         seen.add(sid)
         order.append((sid, data))
@@ -211,18 +212,19 @@ def _available(s, agent, sid):
     return False
 
 
-def ensure_native_seeds(s, agent, seed_ids):
+def ensure_native_seeds(s, agent, seed_ids, *, include_dependencies=True):
     """Report newly requested manifests and their native node counts.
 
-    Agent-backed installs use the same dependency and receipt checks as
-    boot. Standalone readers also support an unowned scratch substrate.
+    Agent-backed installs share the boot resolver. A bounded profile
+    can provide an explicit sequence without also loading every reference
+    of each manifest. Standalone readers may use an unowned substrate.
     """
     missing = [sid for sid in dict.fromkeys(seed_ids) if not _available(s, agent, sid)]
     if not missing:
         return {}
     inner = getattr(s, "_inner", s)
     if agent is not None and hasattr(inner, "load_seed_manifest"):
-        receipts = load_seeds_into(s, agent, missing)
+        receipts = _install(s, agent, missing, include_dependencies=include_dependencies)
         return {sid: len(json.loads(s.node(receipts[sid])["attrs"]["installed_nodes"]))
                 for sid in missing}
     loaded = {}
