@@ -36,20 +36,11 @@ drive every decision.
 """
 from __future__ import annotations
 
-import json as _json
 import math
-import pathlib as _pathlib
 from dataclasses import dataclass, field
 from typing import Any
 
-_SEED_DIR = _pathlib.Path(__file__).resolve().parent.parent / "seeds"
-
-
-def _manifest_for(seed_id: str) -> dict:
-    """Read seeds/<id>.json (pure file I/O); the Rust runtime's
-    ``Substrate.load_seed_manifest`` does the graph mutation. Replaces
-    the legacy ``substrate.seed_loader.manifest_for``."""
-    return _json.loads((_SEED_DIR / f"{seed_id}.json").read_text())
+from substrate.boot_core import load_seeds_into
 
 
 @dataclass
@@ -69,19 +60,17 @@ class TranscodingPipeline:
     # --- attach -----------------------------------------------------
 
     def attach(self, sub) -> None:
-        """Load the video + transcoding seeds onto a bare substrate.
-        Idempotent: a seed already present (productions + default
-        ladder rungs already there) is a no-op via the loader's
-        own idempotence."""
-        for seed_id in ("video", "transcoding"):
-            try:
-                sub.load_seed_manifest(_manifest_for(seed_id))
-            except Exception:
-                # Idempotent re-attach: duplicate productions raise
-                # under the hood; the seed nodes themselves are
-                # additive but we don't re-mint the default ladder
-                # — check before adding.
-                pass
+        """Install the video dependency and the dispatch rules once per graph."""
+        roots = sub.nodes("TranscodingPipeline")
+        if len(roots) > 1:
+            raise ValueError("ambiguous transcoding pipeline root")
+        root = roots[0] if roots else sub.add_node("TranscodingPipeline", {})
+        load_seeds_into(sub, root, ["transcoding"])
+
+    @staticmethod
+    def dispatch(sub) -> int:
+        """Run graph-resident dispatch rules before structural consumers."""
+        return sub.tick_graph_then_struct()
 
     # --- ingest -----------------------------------------------------
 
@@ -174,11 +163,7 @@ class TranscodingPipeline:
         TranscodeJobs whose `primitive` attr has been set and run
         the named Rust primitive. Output planes land in self._planes,
         job status flips to 'done'. Returns the count executed."""
-        # Fire the substrate's tick — runs every graph-resident Rule
-        # to fixed point. For transcoding that includes the
-        # dispatch_<kind> Rules; for an agent that also includes the
-        # intent / referent-resolution / response-goal Rules.
-        sub.tick()
+        self.dispatch(sub)
 
         executed = 0
         for job in list(sub.nodes("TranscodeJob")):
