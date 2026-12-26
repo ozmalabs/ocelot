@@ -212,3 +212,78 @@ class Regression(unittest.TestCase):
     assert file["path"] == "display/entry.py"
     assert "return write(record, uppercase=uppercase)" in file["updated"]
     assert result["public_checks"] == "improved_twice"
+
+
+@native
+@guest
+@pytest.mark.parametrize("source, expected, broken, stable", [
+    ("def result(value):\n    return value or 99\n",
+     "return value if value is not None else 99", "result(0), 0", "result(None), 99"),
+    ("def result(value):\n    if not value:\n        return -1\n    return value\n",
+     "if value is None:", "result(0), 0", "result(None), -1"),
+    ("def result(value):\n    return value['label']\n",
+     "return value.get('label')", "result({}), None", "result({'label': 'Ada'}), 'Ada'"),
+])
+def test_failing_observations_and_preserved_behavior(source, expected, broken, stable):
+    checks = f"""from lib import result
+import unittest
+
+class Outcome(unittest.TestCase):
+    def test_new(self):
+        self.assertEqual({broken})
+
+    def test_existing(self):
+        self.assertEqual({stable})
+"""
+    inputs = {"lib.py": source, "checks.py": checks}
+    with unittest_checks(inputs, ["checks.Outcome.test_new", "checks.Outcome.test_existing"]) as tests:
+        result = coding.repair("The reported result is wrong", inputs, checks=tests)
+    assert result["public_checks"] == "improved_twice", result.get("reason")
+    assert expected in result["revisions"][0]["updated"]
+
+
+@native
+@guest
+def test_challenge_a_passing_caller_change_with_the_callee_and_request_a_distinguishing_check():
+    source = """class Record:
+    def __init__(self, old, new):
+        self.previous = old
+        self.current = new
+
+    def display(self):
+        return self.previous
+
+def result(x):
+    return Record(0, x).display()
+"""
+    checks = """from lib import result, Record
+import unittest
+
+class Output(unittest.TestCase):
+    def test_new(self):
+        self.assertEqual(result(19), 19)
+
+    def test_existing(self):
+        self.assertEqual(result(0), 0)
+
+    def test_method(self):
+        self.assertEqual(Record(2, 7).display(), 7)
+
+    def test_fields(self):
+        self.assertEqual(Record(2, 7).previous, 2)
+"""
+    inputs = {"lib.py": source, "checks.py": checks}
+    methods = ["checks.Output.test_" + method for method in ["new", "existing", "method", "fields"]]
+
+    def answer(selected):
+        with unittest_checks(inputs, selected) as tests:
+            return coding.repair("The reported result is wrong", inputs, checks=tests)
+
+    ambiguous = answer(methods[:2])
+    assert ambiguous["status"] == "needs_clarification"
+    assert "different sites" in ambiguous["reason"]
+    assert not ambiguous["patch"]
+    assert any(e["type"] == "challenged_by" for e in ambiguous["native_graph"]["edges"])
+    resolved = answer(methods)
+    assert resolved["public_checks"] == "improved_twice", resolved.get("reason")
+    assert resolved["revisions"][0]["updated"] == source.replace("return self.previous", "return self.current")

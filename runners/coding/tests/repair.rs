@@ -457,3 +457,47 @@ fn do_not_guess_when_forwarding_is_redundant_shadowed_or_ambiguous() {
         json!([{"path":"lib.py","text":CALLEE}]),
     ));
 }
+
+#[test]
+fn requested_effect_must_match_an_independently_generated_safe_operation() {
+    let mut input = request(CODE, 8);
+    input.ticket = "Replace `age < upper` with `age > upper`.".into();
+    let result = repair(input, |p| {
+        let mut r = baseline(p, 2);
+        if let Some(revision) = p.revision {
+            assert!(revision.updated.as_ref().unwrap().contains("age > upper"));
+            success(&mut r);
+        }
+        Ok(r)
+    })
+    .unwrap();
+    assert_eq!(result.proposal.status, "proposed");
+    assert_eq!(count(&result, "CodeRepairConstraint"), 1);
+    assert_eq!(count(&result, "CodeRepairCandidate"), 1);
+    let mut input = request(CODE, 8);
+    input.ticket = "Replace `age < upper` with `external(age, upper)`.".into();
+    let result = repair(input, |p| {
+        assert!(p.revision.is_none());
+        Ok(baseline(p, 2))
+    })
+    .unwrap();
+    assert!(refused(&result).contains("supported"));
+}
+
+#[test]
+fn previous_experiments_cannot_supply_a_repeated_observation() {
+    let mut recorded = None;
+    let _ = repair(request(CODE, 2), |p| {
+        if p.phase == "parent" {
+            recorded = Some(baseline(p, 2));
+        }
+        Ok(baseline(p, 2))
+    })
+    .unwrap();
+    let second = repair(request(CODE, 2), |p| {
+        assert_eq!(p.phase, "parent");
+        Ok(recorded.take().unwrap())
+    })
+    .unwrap();
+    assert!(refused(&second).contains("match"));
+}

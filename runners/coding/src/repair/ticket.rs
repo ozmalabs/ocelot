@@ -234,3 +234,54 @@ pub(super) fn preview(
     };
     release(ctx, graph, id, &changes[index])
 }
+
+/// A test may distinguish sites, but passing it does not grant permission
+/// to substitute a different effect. Compare bytes against independently
+/// generated syntax edits, never execute an expression from a ticket.
+pub(super) fn constrain(
+    ctx: &Context<'_>,
+    changes: &mut Vec<Change>,
+    graph: &mut Evidence,
+) -> Result<()> {
+    let requested = pairs(ctx.ticket)?;
+    let Some(pair) = requested.first() else {
+        return Ok(());
+    };
+    let edits = matches(ctx, pair, &paths(ctx)?)?;
+    let [goal] = edits.as_slice() else {
+        return Err("specify one live site for the requested replacement".into());
+    };
+    let (patch, _) = ctx.materialize(goal)?;
+    graph.record(
+        "requires_effect",
+        "CodeRepairConstraint",
+        &[
+            ("path", &goal.path),
+            ("line", &goal.line.to_string()),
+            ("patch_sha256", &crate::sha(&patch)),
+        ],
+    )?;
+    changes.retain(|c| {
+        if c.path != goal.path || c.line != goal.line {
+            return false;
+        }
+        let text = ctx.files[goal.path.as_str()];
+        let start = goal.start.min(c.start);
+        let end = goal.end.max(c.end);
+        let value = |e: &Change| {
+            format!(
+                "{}{}{}",
+                &text[start..e.start],
+                e.replacement,
+                &text[e.end..end]
+            )
+        };
+        value(goal) == value(c)
+    });
+    if changes.is_empty() {
+        return Err(
+            "the specified replacement is not a supported edit of a failing execution".into(),
+        );
+    }
+    Ok(())
+}

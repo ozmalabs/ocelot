@@ -4,7 +4,10 @@ use super::{edits, Change, Context, Lead, Reading, Result};
 use crate::source::{enclosing, Source};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) struct Vocabulary(BTreeMap<String, i32>);
+pub(super) struct Vocabulary {
+    weights: BTreeMap<String, i32>,
+    failures: BTreeSet<String>,
+}
 
 fn tokens(s: &str) -> impl Iterator<Item = &str> {
     s.split(|c: char| !c.is_alphanumeric() && c != '_')
@@ -68,7 +71,17 @@ impl Vocabulary {
                 }
             }
         }
-        Self(weights)
+        let failures = reading
+            .diagnostics
+            .values()
+            .filter_map(|msg| msg.split_once(": "))
+            .map(|(kind, _)| kind.to_owned())
+            .collect();
+        Self { weights, failures }
+    }
+
+    pub(super) fn observed(&self, kind: &str) -> bool {
+        self.failures.contains(kind)
     }
 
     pub(super) fn relevance(&self, text: &str) -> i32 {
@@ -76,7 +89,12 @@ impl Vocabulary {
             .take(96)
             .collect::<BTreeSet<_>>()
             .into_iter()
-            .map(|t| self.0.get(&t.to_ascii_lowercase()).copied().unwrap_or(0))
+            .map(|t| {
+                self.weights
+                    .get(&t.to_ascii_lowercase())
+                    .copied()
+                    .unwrap_or(0)
+            })
             .sum::<i32>()
             .min(48)
     }

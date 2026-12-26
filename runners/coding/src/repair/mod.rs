@@ -20,6 +20,7 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use similar::TextDiff;
 use std::collections::{BTreeMap, BTreeSet};
+use std::hash::BuildHasher;
 use substrate_rs::graph::NodeID;
 
 #[derive(Deserialize)]
@@ -188,6 +189,9 @@ impl Reading {
             }
             return Ok(());
         }
+        if probe.revision.is_some() && (!self.traces.is_empty() || !self.diagnostics.is_empty()) {
+            return Err("only the parent check may supply coverage or diagnostics".into());
+        }
         assessment::outcomes(&self.named("", ""))?;
         Ok(())
     }
@@ -198,6 +202,7 @@ struct Experiment<'a, F> {
     checks: &'a Checks,
     observe: F,
     trial: usize,
+    run_id: u64,
 }
 
 impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
@@ -206,7 +211,8 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             self.trial += 1;
         }
         let token = sha(&format!(
-            "{}:{}:{}:{}:{}:{}",
+            "{}:{}:{}:{}:{}:{}:{}",
+            self.run_id,
             self.ctx.corpus,
             sha(self.ctx.ticket),
             self.checks.suite_sha256,
@@ -240,7 +246,8 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         if parent.failed.is_empty() {
             return Err("no failing public check on this snapshot".into());
         }
-        let changes = trace::derive(self.ctx, &parent, leads)?;
+        let mut changes = trace::derive(self.ctx, &parent, leads)?;
+        ticket::constrain(self.ctx, &mut changes, graph)?;
         graph.repair_candidates(goal, &changes, Some(&parent))?;
         loop {
             let action = graph.next_repair(goal)?;
@@ -348,6 +355,9 @@ where
             checks,
             observe,
             trial: 0,
+            // Identical inputs in another experiment still need fresh
+            // observations. This value never influences candidate order.
+            run_id: std::hash::RandomState::new().hash_one(&corpus),
         };
         let result = run.run(&mut graph, goal, &leads);
         trials = run.trial;

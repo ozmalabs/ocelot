@@ -223,6 +223,90 @@ impl Evidence {
         Ok(digest)
     }
 
+    fn coverage_at(&mut self, site: NodeID) -> Result<(usize, usize, bool)> {
+        let mut count = |key| {
+            self.repair_attr(site, key)?
+                .parse::<usize>()
+                .map_err(|_| "invalid coverage count".to_owned())
+        };
+        Ok((
+            count("failing_checks")?,
+            count("passing_checks")?,
+            count("failure_frames")? > 0,
+        ))
+    }
+
+    /// A lexical preference can favour the caller over the actual fault in
+    /// a callee. Once an edit passes, challenge it with the strongest group
+    /// on other sites that have at least as much execution evidence.
+    fn challenge(
+        &mut self,
+        goal: NodeID,
+        winner: NodeID,
+        remaining: usize,
+    ) -> Result<Option<Action>> {
+        let [site] = self.related(winner, "at_site")[..] else {
+            return Err("a tested repair must identify a site".into());
+        };
+        let mut pending = self.related(winner, "challenged_by");
+        if pending.is_empty() {
+            let (fails, passes, stack) = self.coverage_at(site)?;
+            let mut high = i32::MIN;
+            for node in self.related(goal, "considers") {
+                if !self.related(node, "measured_by").is_empty()
+                    || !self.related(node, "rejected_by").is_empty()
+                {
+                    continue;
+                }
+                let [other] = self.related(node, "at_site")[..] else {
+                    continue;
+                };
+                if site == other {
+                    continue;
+                }
+                let (bad, good, frame) = self.coverage_at(other)?;
+                if bad < fails || good > passes || stack && !frame {
+                    continue;
+                }
+                let score = self
+                    .repair_attr(node, "priority")?
+                    .parse::<i32>()
+                    .map_err(|_| "invalid priority")?;
+                if score > high {
+                    pending.clear();
+                    high = score;
+                }
+                if score == high {
+                    pending.push(node);
+                }
+            }
+            for &other in &pending {
+                self.link(winner, "challenged_by", other)?;
+            }
+        }
+        let mut next = None;
+        for node in pending {
+            if !self.related(node, "rejected_by").is_empty() {
+                continue;
+            }
+            if !self.related(node, "measured_by").is_empty() {
+                return Err(
+                    "repairs at different sites both pass. Add a check that distinguishes them"
+                        .into(),
+                );
+            }
+            let index = self
+                .repair_attr(node, "index")?
+                .parse()
+                .map_err(|_| "invalid index")?;
+            next.get_or_insert(Action::Try(node, index));
+        }
+        if next.is_some() && remaining < 2 {
+            return Err("repair budget exhausted before testing the competing site".into());
+        }
+        Ok(next)
+    }
+
     /// Search the highest remaining priority group. Do not let order of
     /// files, alternatives or results break a tie between viable repairs.
     pub(crate) fn next_repair(&mut self, goal: NodeID) -> Result<Action> {
@@ -289,7 +373,9 @@ impl Evidence {
             return Ok(Action::Try(id, index));
         }
         match group[..] {
-            [(id, index, 1)] if remaining > 0 => Ok(Action::Confirm(id, index)),
+            [(id, index, 1)] if remaining > 0 => Ok(self
+                .challenge(goal, id, remaining)?
+                .unwrap_or(Action::Confirm(id, index))),
             [(id, index, 2)] => Ok(Action::Release(id, index)),
             _ => Err("no single confirmed repair within budget".into()),
         }

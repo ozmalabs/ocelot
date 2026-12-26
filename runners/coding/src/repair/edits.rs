@@ -4,7 +4,7 @@ use super::{
     trace::{Site, Vocabulary},
     Change, Result,
 };
-use crate::source::{children, enclosing, Source};
+use crate::source::{children, enclosing, nodes, Source};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
@@ -195,6 +195,7 @@ pub(super) fn replaceable(n: Node<'_>) -> bool {
             | "parameters"
             | "assert_statement"
             | "raise_statement"
+            | "delete_statement"
             | "string"
             | "decorator"
             | "import_statement"
@@ -212,6 +213,20 @@ pub(super) fn replaceable(n: Node<'_>) -> bool {
     false
 }
 
+/// A field assigned on the same instance is a possible operand even if
+/// the current method never otherwise reads it. Do not import fields from
+/// neighbouring or nested classes.
+fn instance_fields<'a>(src: &Source<'a>, class: Node<'_>) -> BTreeSet<&'a str> {
+    nodes(class, "assignment")
+        .filter(|&a| enclosing(a, "class_definition") == Some(class))
+        .filter_map(|a| a.child_by_field_name("left"))
+        .filter(|&lhs| lhs.kind() == "attribute" && src.is(lhs, "object", "self"))
+        .filter_map(|a| a.child_by_field_name("attribute"))
+        .map(|name| src.get(name))
+        .filter(|s| !s.starts_with("__"))
+        .collect()
+}
+
 pub(super) fn enumerate(
     path: &str,
     src: &Source<'_>,
@@ -224,6 +239,7 @@ pub(super) fn enumerate(
         .map(|s| (s.line, s.priority))
         .collect::<BTreeMap<_, _>>();
     let mut scopes = BTreeMap::new();
+    let mut fields = BTreeMap::new();
     let mut local_edits = Vec::new();
     walk(src.root(), |n| {
         let line = n.start_position().row + 1;
@@ -271,6 +287,11 @@ pub(super) fn enumerate(
             }
             return;
         }
+        if parent.is_some_and(|p| p.child_by_field_name("condition") == Some(n))
+            && matches!(n.kind(), "identifier" | "attribute" | "subscript" | "call")
+        {
+            add("explicit_presence", &format!("{old} is not None"), 42);
+        }
         match n.kind() {
             "integer" => {
                 if let Ok(v) = old.parse::<i32>() {
@@ -284,6 +305,12 @@ pub(super) fn enumerate(
             "false" => add("boolean_literal", "True", 38),
             "not_operator" => {
                 if let Some(arg) = n.child_by_field_name("argument") {
+                    if matches!(
+                        arg.kind(),
+                        "identifier" | "attribute" | "subscript" | "call"
+                    ) {
+                        add("explicit_absence", &format!("{} is None", src.get(arg)), 43);
+                    }
                     add("remove_negation", src.get(arg), 44);
                 }
             }
@@ -318,6 +345,20 @@ pub(super) fn enumerate(
                         }
                     }
                 } else if p.kind() == "attribute" && p.child_by_field_name("attribute") == Some(n) {
+                    if src.is(p, "object", "self")
+                        && !p
+                            .parent()
+                            .is_some_and(|g| g.child_by_field_name("function") == Some(p))
+                    {
+                        if let Some(class) = enclosing(function, "class_definition") {
+                            let attrs = fields
+                                .entry(class.start_byte())
+                                .or_insert_with(|| instance_fields(src, class));
+                            for &attr in attrs.iter().take(64) {
+                                add("instance_field", attr, 26 + 2 * words.relevance(attr));
+                            }
+                        }
+                    }
                     if let Some(attrs) = p
                         .child_by_field_name("object")
                         .and_then(|o| scope.properties.get(src.get(o)))
@@ -340,6 +381,46 @@ pub(super) fn enumerate(
                 {
                     add("index_boundary", &format!("{old} + 1"), 29);
                     add("index_boundary", &format!("{old} - 1"), 29);
+                }
+            }
+            "boolean_operator" if src.is(n, "operator", "or") => {
+                if let (Some(a), Some(b)) = (
+                    n.child_by_field_name("left"),
+                    n.child_by_field_name("right"),
+                ) {
+                    // Only repeat the read of a bare name. Calls and other
+                    // expressions can have side effects on a second read.
+                    if a.kind() == "identifier" {
+                        let name = src.get(a);
+                        let expr = format!("{name} if {name} is not None else {}", src.get(b));
+                        if parent.is_some_and(|p| {
+                            matches!(
+                                p.kind(),
+                                "return_statement" | "assignment" | "argument_list"
+                            )
+                        }) {
+                            add("explicit_fallback", &expr, 46);
+                        } else {
+                            add("explicit_fallback", &format!("({expr})"), 46);
+                        }
+                    }
+                }
+            }
+            "subscript" if words.observed("KeyError") => {
+                if let (Some(o), Some(k)) = (
+                    n.child_by_field_name("value"),
+                    n.child_by_field_name("subscript"),
+                ) {
+                    if n.named_child_count() == 2
+                        && matches!(o.kind(), "identifier" | "attribute")
+                        && matches!(k.kind(), "identifier" | "string")
+                    {
+                        add(
+                            "optional_lookup",
+                            &format!("{}.get({})", src.get(o), src.get(k)),
+                            48,
+                        );
+                    }
                 }
             }
             "binary_operator" => {
