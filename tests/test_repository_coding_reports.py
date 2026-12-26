@@ -598,3 +598,48 @@ def test_retention_preserves_the_inputs_and_reuses_new_and_old_lessons():
         len(line.encode()) - 1 for r in plans for line in r["supervised"]["patch"].splitlines(keepends=True)
         if line.startswith("+") and not line.startswith("+++ ")
     )
+
+
+def test_derived_goals_keep_failures_and_match_the_executed_source_bytes():
+    from evaluation.repository_coding.pilot import goals
+    from evaluation.repository_coding.run import digest
+
+    first, second = report("goals_first"), report("goals")
+    assert first["engine_sha256"] != second["engine_sha256"]
+    for batch in (first, second):
+        assert batch["driver_sha256"] == digest(Path(goals.__file__).read_bytes())
+        assert batch["requests_sha256"] == digest(goals.GOALS.read_bytes())
+        assert batch["evidence_sha256"] == digest(goals.EVIDENCE.read_bytes())
+    requests = json.loads(goals.GOALS.read_bytes())
+    totals = Counter()
+    linked = [r for r in report("dependencies")["cases"] if "supervised" in r]
+    for before, after, recorded in zip(first["cases"], second["cases"], linked, strict=True):
+        name = recorded["id"]
+        assert name == before["id"] == after["id"]
+        plan = json.loads((goals.LINKED / f"{name}.json").read_bytes())
+        plan["steps"] = requests[name]
+        for row in [before, after]:
+            assert row["steps_bytes"] == len("\n".join(plan["steps"]).encode())
+            assert row["instruction_bytes"] == len(goals.coding.plan_text(plan).encode())
+            assert row["collision"] == row["drift"] == "needs_clarification"
+            assert row["withheld"] == {key: "needs_clarification" for key, _ in goals.omissions(plan)}
+        primary = after["supervised"]
+        totals.update(steps=after["steps_bytes"], full=after["instruction_bytes"],
+                      requested=primary["requested"], goals=primary["goals"], planned=len(primary["order"]),
+                      dependencies=primary["dependencies"], omissions=len(after["withheld"]))
+        assert len(primary["order"]) == recorded["editing_steps"]
+        assert primary["order"] == after["renamed"]["order"]
+        for tag in ["supervised", "renamed"]:
+            old, new = before[tag], after[tag]
+            assert old["reverse_same"] and new["reverse_same"]
+            assert new["exact"] and new["repeated"] == "already_satisfied"
+            assert new["patch_sha256"] == recorded[tag]["patch_sha256"]
+            assert [new["after"]] == list(recorded[tag]["checks"]["sources"].values())
+            if name == "interrupted-verification":
+                assert old["status"] == "needs_clarification" and not old["exact"]
+                assert "changed the captured operands" in old["reason"]
+                assert new["order"] == old["order"][:1] + old["order"][2:] + old["order"][1:2]
+                assert old["retries"] == 0 and new["retries"] == 1
+            else:
+                assert old == new and new["retries"] == 0
+    assert totals == Counter(steps=569, full=8090, requested=11, goals=7, planned=21, dependencies=12, omissions=10)
