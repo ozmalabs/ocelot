@@ -243,6 +243,61 @@ def test_adoption_rechecks_the_protected_closure_on_a_stale_graph(empty):
     assert denied and "non-skippable" in reason
 
 
+def test_adoption_requires_the_current_executable_body_even_with_a_unique_name(empty):
+    from domains import reflective_faculty as rf
+
+    rule = {"name": "unique", "match": [["a", "contains", "b"]],
+            "where": {"type": "Lit", "value": True},
+            "effects": [["set_attr", "a", "selected", 1]]}
+    empty.inner.add_rule(rule)
+    node = empty.s.add_node("RuleSummary", {"name": "unique", "from_seed": "example",
+                                           "rule_json": json.dumps(rule)})
+    empty.s.add_node("SeedSummary", {"seed_id": "example", "skippable": 1.0})
+    assert rf._rule_denylisted(empty.s, "unique") == (False, "")
+    empty.s.set_attr(node, "rule_json", json.dumps(dict(rule, where={"type": "Lit", "value": False})))
+    denied, reason = rf._rule_denylisted(empty.s, "unique")
+    assert denied and "body changed" in reason
+    empty.s.set_attr(node, "rule_json", "{")
+    assert rf._rule_denylisted(empty.s, "unique")[0] is True
+
+
+@pytest.mark.parametrize("family", ["acting", "general", "reply", "where_literal"])
+@pytest.mark.parametrize("change", ["duplicate", "retire"])
+def test_lazy_rule_mirrors_withdraw_stale_targets_before_the_next_full_refresh(empty, family, change):
+    from domains import reflective_faculty as rf
+    from domains import self_model
+
+    effects = [["add_node", "msg", "Message", {"from": "agent"}]]
+    if family == "acting":
+        effects.append(["set_attr", "a", "chosen_action", "respond"])
+    rule = {"name": "shared", "match": [["a", "contains", "b"]],
+            "where": {"type": "Gt", "a": {"type": "Lit", "value": 3},
+                      "b": {"type": "Lit", "value": 1}},
+            "effects": effects}
+    empty.inner.add_rule(rule)
+    ensure = getattr(rf, f"_ensure_{family}_rule_provenance")
+    ensure(empty.s, empty.inner)
+    (node, attrs), = self_model._find_rule_summaries(empty.s, "shared")
+    assert attrs["skippable"] == 1
+    empty.s.set_attr(node, "from_seed", "example")
+    empty.s.add_node("SeedSummary", {"seed_id": "example", "skippable": 1.0})
+    assert rf._rule_denylisted(empty.s, "shared")[0] is False
+    if change == "duplicate":
+        empty.inner.add_rule(rule)
+    else:
+        assert empty.inner.replace_active_rule_by_name("shared", None)
+    # A direct store edit can precede both selection and the full self-model mirror.
+    assert rf._rule_denylisted(empty.s, "shared")[0] is True
+    ensure(empty.s, empty.inner)
+    (same, attrs), = self_model._find_rule_summaries(empty.s, "shared")
+    assert same == node and attrs["skippable"] == 0
+    if change == "duplicate":
+        assert attrs["ambiguous_name"] == 1
+    else:
+        assert attrs["active"] == 0
+    assert rf._pick_reply_rule(empty, ["shared"])["picked"] is None
+
+
 def test_rule_lookups_match_exact_active_bodies_and_keep_slots_on_restart(empty, tmp_path):
     from substrate.seed_installation import active_rule_slots, rule_names
 

@@ -2695,6 +2695,38 @@ def _rule_seed_map(sub) -> dict:
     return out
 
 
+def _unique_active_rule_targets(sub, rules):
+    """Keep name-based edits tied to a single live slot between full mirrors.
+
+    Direct installs, removals and branch replacements can outlive the lazy
+    summaries that a previous selector created. A tombstone still owns its
+    slot, just as it does in the full self-model mirror.
+    """
+    from collections import Counter
+
+    counts = Counter(r.get("name") for r in rules if isinstance(r, dict))
+    inactive = {r.get("name") for r in rules if isinstance(r, dict) and not r.get("active", True)}
+    ambiguous = {name for name, count in counts.items() if count > 1}
+    if inactive or ambiguous:
+        for node in sub.nodes("RuleSummary"):
+            attrs = sub.node(node)["attrs"]
+            name = attrs.get("name")
+            if name in ambiguous:
+                key, value = "ambiguous_name", 1.0
+            elif name in inactive:
+                key, value = "active", 0.0
+            else:
+                continue
+            if attrs.get(key) != value:
+                sub.set_attr(node, key, value)
+            if attrs.get("skippable") != 0.0:
+                sub.set_attr(node, "skippable", 0.0)
+    for rule in rules:
+        if (isinstance(rule, dict) and rule.get("active", True) and rule.get("name")
+                and rule["name"] not in ambiguous):
+            yield rule
+
+
 def _ensure_acting_rule_provenance(sub, native) -> None:
     """Idempotent: mirror every ACTIVE rule whose effects write `chosen_action`
     (the small, real set arc_run.py's per-frame loop actually reads off the
@@ -2742,17 +2774,11 @@ def _ensure_acting_rule_provenance(sub, native) -> None:
     except Exception:
         return
     import json as _json
-    from collections import Counter
-    counts = Counter(r.get("name") for r in rules if isinstance(r, dict))
     seed_map = None      # built lazily, only if there is a new rule to mirror
     frozen_ids = None    # ditto -- the dependency-closed frozen seed set
     frozen_computed = False
-    for r in rules:
-        if not isinstance(r, dict) or not r.get("active", True):
-            continue
-        name = r.get("name")
-        if not name or counts[name] != 1:
-            continue
+    for r in _unique_active_rule_targets(sub, rules):
+        name = r["name"]
         existing = have.get(name)
         attrs = sub.node(existing)["attrs"] if existing is not None else {}
         if existing is not None and ("skippable" in attrs or attrs.get("ambiguous_name")):
@@ -2809,15 +2835,9 @@ def _ensure_general_rule_provenance(sub, native) -> None:
     except Exception:
         return
     import json as _json
-    from collections import Counter
-    counts = Counter(r.get("name") for r in rules if isinstance(r, dict))
     from domains import edit_ops as _eo
-    for rule in rules:
-        if not isinstance(rule, dict) or not rule.get("active", True):
-            continue
-        name = rule.get("name")
-        if not name or counts[name] != 1:
-            continue
+    for rule in _unique_active_rule_targets(sub, rules):
+        name = rule["name"]
         effects = rule.get("effects") or []
         writes_action = any(isinstance(e, list) and len(e) >= 3 and
                             e[0] == "set_attr" and e[2] == "chosen_action" for e in effects)
@@ -3106,12 +3126,8 @@ def _ensure_reply_rule_provenance(sub, native) -> None:
     seed_map = None
     frozen_ids = None
     frozen_computed = False
-    for r in rules:
-        if not isinstance(r, dict) or not r.get("active", True):
-            continue
-        name = r.get("name")
-        if not name:
-            continue
+    for r in _unique_active_rule_targets(sub, rules):
+        name = r["name"]
         if not _reply_minting_effects(r.get("effects")):
             continue
         node = existing.get(name)
@@ -4045,12 +4061,8 @@ def _ensure_where_literal_rule_provenance(sub, native) -> None:
     seed_map = None
     frozen_ids = None
     frozen_computed = False
-    for r in rules:
-        if not isinstance(r, dict) or not r.get("active", True):
-            continue
-        name = r.get("name")
-        if not name:
-            continue
+    for r in _unique_active_rule_targets(sub, rules):
+        name = r["name"]
         cands = _find_where_lits(r.get("where"))
         if not cands:
             continue
@@ -6277,6 +6289,7 @@ def _rule_denylisted(sub, rule_name: str) -> tuple:
     RuleSummary is stamped improvement_machinery, or its rule JSON names a
     held protected node type) is DENIED regardless of its seed."""
     from_seed = None
+    body = None
     types = _improvement_protected_types(sub)
     for n in sub.nodes("RuleSummary"):
         at = sub.node(n)["attrs"]
@@ -6289,6 +6302,7 @@ def _rule_denylisted(sub, rule_name: str) -> tuple:
                               "(seeds/improvement_integrity.json) — the loop may not change itself")
             if from_seed is None:
                 from_seed = at.get("from_seed") or ""
+                body = at.get("rule_json")
     if not from_seed:
         return True, f"unknown provenance for {rule_name!r} (no RuleSummary.from_seed) — DENY by default"
     try:
@@ -6301,6 +6315,22 @@ def _rule_denylisted(sub, rule_name: str) -> tuple:
         at = sub.node(n)["attrs"]
         if at.get("seed_id") == from_seed:
             if at.get("skippable") == 1.0:
+                # An adoption can be queued before a direct store edit. Recheck
+                # the target independently of when a selector last refreshed.
+                native = getattr(sub, "_inner", sub)
+                try:
+                    if rule_names(native).count(rule_name) > 1:
+                        return True, f"ambiguous rule name {rule_name!r} cannot identify a single target"
+                    current = active_rule_slots(native, [rule_name])
+                    if len(current) != 1:
+                        return True, f"no single active target for {rule_name!r}"
+                    if body:
+                        import json
+                        from substrate.rule_ir import rules_semantically_equal
+                        if not rules_semantically_equal(json.loads(body), current[0][1]):
+                            return True, f"rule body changed for {rule_name!r}"
+                except Exception:
+                    return True, f"could not verify the active target for {rule_name!r}"
                 return False, ""
             return True, f"{rule_name!r} is from non-skippable (alignment/core-frozen) seed {from_seed!r}"
     return True, f"{rule_name!r} names seed {from_seed!r} but no SeedSummary exists for it — DENY"
