@@ -14,9 +14,57 @@ fn owner(n: Node<'_>) -> Option<Node<'_>> {
     std::iter::successors(n.parent(), |p| p.parent()).find(|p| {
         matches!(
             p.kind(),
-            "function_declaration" | "function_expression" | "arrow_function" | "method_definition"
+            "function_declaration"
+                | "function_expression"
+                | "arrow_function"
+                | "method_definition"
+                | "generator_function"
+                | "generator_function_declaration"
         )
     })
+}
+
+/// Follow the target part of a binding pattern. Property access and the
+/// right hand side of a default read the name without rebinding it.
+fn binds_or_writes(mut node: Node<'_>) -> bool {
+    while let Some(parent) = node.parent() {
+        let target = |key| parent.child_by_field_name(key) == Some(node);
+        match parent.kind() {
+            "formal_parameters" | "update_expression" => return true,
+            "class"
+            | "class_declaration"
+            | "function_declaration"
+            | "function_expression"
+            | "generator_function"
+            | "generator_function_declaration"
+            | "variable_declarator" => {
+                return target("name");
+            }
+            "arrow_function" | "catch_clause" => return target("parameter"),
+            "assignment_expression" | "augmented_assignment_expression" | "for_in_statement" => {
+                return target("left");
+            }
+            "array_pattern" | "object_pattern" | "rest_pattern" | "parenthesized_expression" => {}
+            "pair_pattern" if target("value") => {}
+            "assignment_pattern" | "object_assignment_pattern" if target("left") => {}
+            _ => return false,
+        }
+        node = parent;
+    }
+    false
+}
+
+/// Conservatively require one stable binding in the scope carrying the
+/// flag. A matching callee spelling alone can select a different function.
+fn stable(s: &Source<'_>, scope: Node<'_>, declaration: Node<'_>) -> Result<()> {
+    let name = s.get(declaration);
+    if nodes(scope, "identifier")
+        .chain(nodes(scope, "shorthand_property_identifier_pattern"))
+        .any(|id| id != declaration && s.get(id) == name && binds_or_writes(id))
+    {
+        return Err(format!("shadowed or reassigned JavaScript binding {name}"));
+    }
+    Ok(())
 }
 
 /// Require a simple list of the requested arity. The extra argument must
@@ -112,6 +160,7 @@ fn binding<'s>(
         &format!("outer callback parameter {callback}"),
         params.iter().copied().filter(|n| s.get(*n) == callback),
     )?;
+    stable(s, parent, formal)?;
     let index = params
         .iter()
         .position(|&n| n == formal)
@@ -152,6 +201,8 @@ fn binding<'s>(
                 })
         }),
     )?;
+    let block = enclosing(render, "statement_block").ok_or("missing view scope")?;
+    stable(s, block, field(render, "name")?)?;
     if render.end_byte() >= call.start_byte()
         || field(render, "value")?.kind() != "arrow_function"
         || render
@@ -240,6 +291,7 @@ pub(super) fn forward<'s>(
     if relay.parent() != handler.parent() || owner(handler) != Some(parent) {
         return Err("the sender and caller must share a scope".into());
     }
+    stable(s, parent, field(relay, "name")?)?;
     let (renderer, mut path) = binding(s, g, parent, callback, flag)?;
     let call = g.one(
         &format!("call to {callback} in {sender}"),
@@ -262,6 +314,7 @@ pub(super) fn forward<'s>(
     s.check_reachable(caught)?;
     let error = field(catch, "parameter")?;
     identifier(s.get(error))?;
+    stable(s, catch, error)?;
     let condition = format!("{}.status === {code}", s.get(error));
     let params = field(relay, "parameters")?;
     let args = field(call, "arguments")?;
@@ -275,14 +328,16 @@ pub(super) fn forward<'s>(
         {
             return Err("partially forwarded or conflicting flag".into());
         }
-        if nodes(parent, "call_expression").any(|n| {
-            s.is(n, "function", sender)
-                && n != caught
-                && n.child_by_field_name("arguments")
-                    .is_some_and(|a| a.named_child_count() != 0)
-        }) {
-            return Err("another caller already passes arguments to the sender".into());
-        }
+    } else {
+        stable(s, relay, field(children(params)[0], "left")?)?;
+    }
+    if nodes(parent, "call_expression").any(|n| {
+        s.is(n, "function", sender)
+            && n != caught
+            && n.child_by_field_name("arguments")
+                .is_some_and(|a| a.named_child_count() != 0)
+    }) {
+        return Err("another caller already passes arguments to the sender".into());
     }
     path.extend(edits.into_iter().flatten());
     Ok((renderer, path))
@@ -334,6 +389,7 @@ impl Notice<'_> {
                     && n.end_byte() < definition.start_byte()
             }),
         )?;
+        stable(s, scope, field(view, "name")?)?;
         let factory = field(field(view, "value")?, "function")?;
         let make = identifier(s.get(factory))?;
         let visibility = g.one(
@@ -404,6 +460,9 @@ impl Notice<'_> {
             }
             s.line(assignment)?;
             s.line(anchor)?;
+        } else {
+            let params = children(field(render, "parameters")?);
+            stable(s, render, field(params[1], "left")?)?;
         }
         Ok(edits)
     }

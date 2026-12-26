@@ -403,6 +403,42 @@ fn unrelated_calls_or_collisions_do_not_supply_a_flag() {
     refuse(&FLAG.replace("429", "999"), &[("f.js", JS)]);
 }
 
+#[test]
+fn callback_and_view_bindings_must_survive_local_shadowing_and_assignment_checks() {
+    let command = format!("{FLAG}\n{NOTICE}");
+    for input in [
+        JS.replace("hide() { render", "hide() { const render = other; render"),
+        JS.replace(
+            "hide() { render",
+            "hide() { const { render } = other; render",
+        ),
+        JS.replace("hide() { render", "hide() { let [render] = other; render"),
+        JS.replace("function load()", "function load(hide)"),
+        JS.replace("catch (error)", "catch (hide)"),
+        JS.replace("{ hide(); }", "{ let hide = other; hide(); }"),
+        JS.replace("{ hide(); }", "{ error = previous; hide(); }"),
+        JS.replace("function hide", "render = other;\n  function hide"),
+        JS.replace(
+            "function hide",
+            "({ sink: render } = other);\n  function hide",
+        ),
+        JS.replace("cards.hidden", "const cards = other;\n    cards.hidden"),
+        JS.replace("cards.hidden", "let { cards } = state;\n    cards.hidden"),
+    ] {
+        refuse(&command, &[("view.js", &input)]);
+    }
+    // Reading a callback or writing a property does not rebind its name.
+    let working = JS.replace("function hide", "record(render);\n  function hide");
+    let done = change("view.js", &working, &command);
+    for changed in [
+        done.replace("if (offline) hide()", "if (offline) hide(true)"),
+        done.replace("render([], busy)", "busy = false; render([], busy)"),
+        done.replace("cards.hidden", "busy = false;\n    cards.hidden"),
+    ] {
+        refuse(&command, &[("view.js", &changed)]);
+    }
+}
+
 const REPORT: &str = r#"def quota(conn, who):
     return 3
 
