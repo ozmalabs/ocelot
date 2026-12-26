@@ -645,7 +645,7 @@ def test_snake_case_and_case_fold_eval(sub):
 def test_snake_case_surface_is_usable_in_set_attr_and_templates(sub):
     """The §6.3 fallback made TRUE: a Computed set_attr stores the
     Surface(Text) as a usable string attr (graph-resident Rule, fired
-    via tick — the rule_minting_dialect finding-4 precedent), and the
+    via the graph-rule plan), and the
     render-template combinator (Cat) accepts Surface input."""
     s = sub
     anchor = s.add_node("Anchor", {})
@@ -658,7 +658,8 @@ def test_snake_case_surface_is_usable_in_set_attr_and_templates(sub):
         "effect": [["set_attr", "tg", "ident",
                     {"__term__": {"type": "SnakeCase", "text": L("Total Cost")}}]],
     })
-    s.tick()
+    # A bare Substrate's default tick runs only registered struct rules.
+    assert s.tick_graph_then_struct() == 1
     got = s.node(probe)["attrs"].get("ident")
     assert got == "total_cost", f"set_attr must store a usable string, got {got!r}"
 
