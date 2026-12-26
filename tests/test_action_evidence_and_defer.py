@@ -721,3 +721,43 @@ def test_unknown_turn_compatible_information_request_selects_learning_not_answer
         social_attrs["communication_interpretation_id"])["attrs"]
     assert social_interpretation.get("cognitive_disposition") != "learn"
     assert social.s.nodes("InformationLearningRequest") == []
+
+
+@pytest.mark.parametrize("targets", [
+    ("reading", "writing"), ("reasoning", "understanding"), ("navigation", "planning"),
+])
+def test_coordinated_nominal_readings_require_target_selection(targets):
+    agent = WorldAdapter(seeds=())
+    try:
+        command = f"Improve {targets[0]} and {targets[1]}."
+        parsed = comprehend_text(agent, command, kind="instruction")
+        evidence = parsed.dispatch["language_evidence"]
+        assert evidence["repair_evidence"] == "ambiguous_action_target"
+        assert evidence["action_target_alternatives"] == list(targets)
+        assert "action_sequence" not in evidence
+        assert not parsed.dispatch["object"]
+        command = "Open the hatch and wait."
+        sequence = comprehend_text(agent, command, kind="instruction")
+        assert sequence.dispatch["language_evidence"]["action_sequence"] == ["Open", "wait"]
+    finally:
+        agent.close()
+
+
+def test_deictic_source_requires_the_native_inline_code_witness():
+    agent = WorldAdapter(seeds=())
+    try:
+        def evidence(text):
+            parsed = comprehend_text(agent, text, kind="instruction")
+            return parsed.dispatch["language_evidence"]
+
+        supplied = evidence("Debug this Python function: def last_item(items): "
+                            "return items[len(items)]")
+        assert supplied["referent_status"] == "supported"
+        assert supplied["resolved_reference_evidence"] == "current_turn_inline_code_and_instruction"
+        for text in ("Debug this Python function.",
+                     "Debug this Python function: more information soon."):
+            absent = evidence(text)
+            assert absent["referent_status"] == "unresolved"
+            assert "resolved_reference_evidence" not in absent
+    finally:
+        agent.close()
