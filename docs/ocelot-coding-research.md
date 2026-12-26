@@ -265,7 +265,7 @@ cases where the operator author saw the target separately from blind trials.
 
 ## What the pilot added to the review
 
-Two observations refine the proposed definition of a well-formed change.
+Three observations refine the proposed definition of a well-formed change.
 
 1. **A dependency needs an identity.** The initial plans outlived a
    second application but failed two renamed-source tests. An earlier
@@ -282,6 +282,15 @@ Two observations refine the proposed definition of a well-formed change.
    For the next repair experiment, record an input that distinguishes
    the proposed behavior from a plausible, incomplete solution before
    fitting the repair.
+3. **Separate evidence for rechecking from a value needed later.**
+   Only 26 of 136 exported identifiers in the five plans fed another
+   operation. A digest of all captured operands still checks local
+   agreement on the final source. Recording names only for declared
+   inputs removed 110 nodes and 110 edges. The [checkpoint trial](../evaluation/reports/ocelot_coding_retention_20261226.json)
+   measured 14.2% less growth while preserving all ten patches and
+   reuse across the change. This is a reduction in stored evidence
+   for these plans. It does not establish lower total memory use or
+   more capable reasoning.
 
 The [third-site experiment](ocelot-coding-pilot.md#can-two-examples-teach-a-third-edit)
 also separates learning a replacement from selecting its scope. Keep

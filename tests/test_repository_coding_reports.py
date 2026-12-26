@@ -570,3 +570,31 @@ def test_clean_replay_bound_each_checked_candidate_to_its_historical_trial():
             totals[key] += fresh[key]["passed"]
         assert fresh["drift"] == fresh["conflict"] == "needs_clarification"
     assert totals == Counter(supervised=37, renamed=37)
+
+
+def test_retention_preserves_the_inputs_and_reuses_new_and_old_lessons():
+    from evaluation.repository_coding.pilot import retention
+    from evaluation.repository_coding.run import digest
+
+    run = report("retention")
+    assert run["driver_sha256"] == digest(Path(retention.__file__).read_bytes())
+    assert run["evidence_sha256"] == digest(retention.EVIDENCE.read_bytes())
+    assert run["declared_baseline_revision"] == retention.BASELINE
+    before, after = run["before"], run["after"]
+    assert before["engine_sha256"] != after["engine_sha256"]
+    plans = [r for r in report("dependencies")["cases"] if "supervised" in r]
+    assert run["from_old"] == run["from_new"] == [r["id"] for r in plans]
+    assert before["lessons"] == after["lessons"] == sum(r["lessons"] for r in plans)
+    assert before["consumed"] == after["consumed"] == after["identifiers"] == 26
+    saved = before["identifiers"] - after["identifiers"]
+    assert saved == before["nodes"] - after["nodes"] == before["edges"] - after["edges"] == 110
+    assert before["added_checkpoint_bytes"] - after["added_checkpoint_bytes"] == 18161
+    assert run["supplied"]["full_bytes"] == sum(r["instruction_bytes"] for r in plans)
+    assert run["supplied"]["steps_bytes"] == sum(
+        len("\n".join(json.loads((retention.LINKED / (r["id"] + ".json")).read_bytes())["steps"]).encode())
+        for r in plans
+    )
+    assert run["supplied"]["added_source_bytes"] == sum(
+        len(line.encode()) - 1 for r in plans for line in r["supervised"]["patch"].splitlines(keepends=True)
+        if line.startswith("+") and not line.startswith("+++ ")
+    )

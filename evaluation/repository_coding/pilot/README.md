@@ -47,6 +47,32 @@ python scripts/ocelot_code.py --root "$siblings/ozma-sdk" --revision 36e4bd0e8 \
   --plan evaluation/repository_coding/pilot/linked/mixed-layouts.json
 ```
 
+## Checkpoint cost and reuse
+
+The [retention test](retention.py) runs two trusted local builds with
+one host adapter and the same five selected source files. It requires
+the Python substrate library. Build the current editor as above and
+use the following commands from the same shell. The supplied baseline
+executable must come from the indicated checkout. The report records
+both executable hashes and the declared baseline revision.
+
+```bash
+GIT_LFS_SKIP_SMUDGE=1 git worktree add --detach "$out/before" 97a65483
+cargo build --locked --manifest-path "$out/before/runners/coding/Cargo.toml"
+PYTHONPATH="$PWD:$PWD/runners/dsl/python" OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1 \
+  python -m evaluation.repository_coding.pilot.retention --siblings "$siblings" \
+    --baseline-engine "$out/before/runners/coding/target/debug/ocelot-code" \
+    --report "$out/retention.json"
+git worktree remove "$out/before"
+```
+
+Each trial saves an empty world, runs the original plans and checks
+patch bytes. It measures growth after saving again, including all
+requests, proposals and rechecks. The current build reloads both
+checkpoints and uses the saved lessons on the renamed files. The test
+requires identical patches to the archived renamed trials and checks
+that the number of lessons has stayed the same.
+
 ## Historical versions
 
 For the archived first responses, build the frozen code at a revision

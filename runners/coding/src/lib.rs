@@ -179,7 +179,13 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
         if let [verb, name, ..] = tokens.as_slice() {
             if verb == "teach" {
                 source::identifier(name)?;
-                graph.teach(name, line)?;
+                let inputs = match tokens.as_slice() {
+                    [_, _, form, data] if form == "block" => {
+                        operations::requested_identifiers(data)?
+                    }
+                    _ => Vec::new(),
+                };
+                graph.teach(name, line, &inputs)?;
                 continue;
             }
         }

@@ -34,6 +34,23 @@ struct Lesson {
 
 type Bindings = BTreeMap<String, String>;
 
+fn parse_lesson(data: &str) -> Result<Lesson> {
+    let lesson: Lesson =
+        serde_json::from_str(data).map_err(|err| format!("invalid block example: {err}"))?;
+    for reference in lesson.inputs.values() {
+        let (producer, exported) = reference
+            .split_once('.')
+            .ok_or("expected a lesson.slot or function.parameter reference")?;
+        identifier(producer)?;
+        identifier(exported)?;
+    }
+    Ok(lesson)
+}
+
+pub(crate) fn requested_identifiers(data: &str) -> Result<Vec<String>> {
+    Ok(parse_lesson(data)?.inputs.into_values().collect())
+}
+
 fn snippet(text: &str, lang: Language) -> Result<String> {
     if text.is_empty()
         || text.trim() != text
@@ -172,13 +189,8 @@ fn validate(lesson: &mut Lesson, a: &Source<'_>, b: &Source<'_>) -> Result<()> {
             return Err(format!("use distinct slots, present on both sides: {key}"));
         }
     }
-    for (key, reference) in &lesson.inputs {
+    for key in lesson.inputs.keys() {
         identifier(key)?;
-        let (producer, exported) = reference
-            .split_once('.')
-            .ok_or("expected a lesson.slot or function.parameter reference")?;
-        identifier(producer)?;
-        identifier(exported)?;
         if !seen.insert(key) || !right.contains(key.as_str()) {
             return Err(format!(
                 "use the input {key} in the output and keep it distinct from local slots"
@@ -558,8 +570,7 @@ pub(super) fn apply(
     data: &str,
 ) -> Result<Vec<Edit>> {
     identifier(name)?;
-    let mut lesson: Lesson =
-        serde_json::from_str(data).map_err(|err| format!("invalid block example: {err}"))?;
+    let mut lesson = parse_lesson(data)?;
     let (path, lang, kind) = language(&lesson.language)?;
     if lang != src.language {
         return Err("block example language does not match the source".into());
