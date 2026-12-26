@@ -207,3 +207,66 @@ def test_cli_review_and_apply(ozagia, tmp_path, capsys):
     assert cli.main(apply) == 0
     assert json.loads(capsys.readouterr().out)["verified"]
     assert path.read_text() == EXPECTED
+
+
+def _observation(proposal, stage, passed, failed):
+    return {"suite_sha256": hashlib.sha256(b"pinned suite").hexdigest(),
+            "sources": {r["path"]: r[stage] for r in proposal["revisions"]},
+            "passed": passed, "failed": failed}
+
+
+def test_checks_are_bound_to_an_edit_and_replayed_once(world, tmp_path):
+    result = world.propose_code_change(REQUEST, {"bill.py": SOURCE})
+    parent = _observation(result, "before", ["stable"], ["amount", "units"])
+    new = _observation(result, "after", ["amount", "units", "stable"], [])
+    comparison = world.record_code_checks(result["request_id"], parent=parent, candidate=new)
+    assert comparison["status"] == "improved"
+    assert comparison["fixed"] == ["amount", "units"] and comparison["preserved"] == 1
+    assert comparison["regressed"] == comparison["still_failing"] == []
+    proposal, = world.s.nodes("CodeProposal")
+    assessment, = world.inner.neighbours(proposal, "assessed_by")
+    assert int(assessment.value) == comparison["comparison_id"]
+    assert len(list(world.inner.neighbours(assessment, "fixes"))) == 2
+    assert world.s.node(assessment)["attrs"]["source"] == "reported_observations"
+    checkpoint = tmp_path / "observed.save"
+    world.save(checkpoint)
+    restored = type(world).load(checkpoint)
+    try:
+        new["passed"].reverse()
+        again = restored.record_code_checks(result["request_id"], parent=parent, candidate=new)
+        assert again["comparison_id"] == comparison["comparison_id"]
+        assert list(restored.s.nodes("CodeBehaviorComparison")) == [assessment]
+    finally:
+        restored.close()
+
+
+@pytest.mark.parametrize("control,observed,status", [
+    ((["a"], []), (["a"], []), "preservation_only"),
+    ((["a"], ["b"]), (["b"], ["a"]), "regressed"),
+    (([], ["a", "b"]), (["a"], ["b"]), "incomplete"),
+])
+def test_non_discriminating_or_failing_checks_are_not_success(native, control, observed, status):
+    result = coding.propose(REQUEST, {"bill.py": SOURCE})
+    check = coding.compare(result, _observation(result, "before", *control),
+                          _observation(result, "after", *observed))
+    assert check["status"] == status
+    assert check["regressed"] == sorted(set(control[0]) & set(observed[1]))
+    assert check["still_failing"] == sorted(set(control[1]) & set(observed[1]))
+
+
+def test_reject_unbound_or_partial_observations_without_mutating_graph(world):
+    result = world.propose_code_change(REQUEST, {"bill.py": SOURCE})
+    parent = _observation(result, "before", [], ["amount", "units"])
+    new = _observation(result, "after", ["amount", "units"], [])
+    for invalid in [dict(new, sources={}), dict(new, sources=parent["sources"]),
+                    dict(new, suite_sha256="0" * 64), dict(new, passed=["amount"]),
+                    dict(new, failed=["units"]), dict(new, passed=[]),
+                    dict(new, passed=["amount", "amount"]), dict(new, execute=["anything"])]:
+        with pytest.raises(ValueError):
+            world.record_code_checks(result["request_id"], parent=parent, candidate=invalid)
+    pending = world.propose_code_change(APPLY, {"bill.py": SOURCE})
+    no_change = world.propose_code_change(REQUEST, {"bill.py": EXPECTED})
+    for invalid in [pending["request_id"], no_change["request_id"], True, -1, 2**32-1]:
+        with pytest.raises(ValueError):
+            world.record_code_checks(invalid, parent=parent, candidate=new)
+    assert not list(world.s.nodes("CodeBehaviorComparison"))

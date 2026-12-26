@@ -1,5 +1,6 @@
 //! Source-bound programming through Ocelot. Input is an instruction and an
 //! explicit set of text snapshots. No repository, network or execution access.
+pub mod assessment;
 mod evidence;
 mod operations;
 mod source;
@@ -257,6 +258,6 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
                 .to_string(),
         );
     }
-    graph.release(&patch)?;
+    graph.release(&patch, &revisions)?;
     Ok((patch, revisions))
 }

@@ -18,20 +18,32 @@ pub(crate) struct Evidence {
 
 impl Evidence {
     pub fn new(instructions: &str) -> Self {
+        Self::root("CodeChangeRequest", &[("instructions", instructions)])
+    }
+
+    pub fn root(kind: &str, attributes: &[(&str, &str)]) -> Self {
         let mut graph = TypedGraph::new();
         let mut symbols = Interner::new();
         let mut attrs = Attrs::new();
-        attrs.insert(
-            symbols.intern("instructions"),
-            Value::Str(symbols.intern(instructions)),
-        );
-        let request = graph.insert_node(symbols.intern("CodeChangeRequest"), attrs);
+        for (key, value) in attributes {
+            attrs.insert(symbols.intern(key), Value::Str(symbols.intern(value)));
+        }
+        let request = graph.insert_node(symbols.intern(kind), attrs);
         Self {
             graph,
             symbols,
             request,
             step: request,
         }
+    }
+
+    pub fn record(&mut self, relation: &str, kind: &str, attrs: &[(&str, &str)]) -> Result<()> {
+        let node = self.node(kind, attrs);
+        self.link(self.request, relation, node)
+    }
+
+    pub fn has(&mut self, relation: &str) -> bool {
+        !self.related(self.request, relation).is_empty()
     }
 
     fn node(&mut self, kind: &str, attrs: &[(&str, &str)]) -> NodeID {
@@ -190,7 +202,7 @@ impl Evidence {
         let node = self.node("CodeClarification", &[("reason", reason)]);
         self.link(self.request, "needs_clarification", node)
     }
-    pub fn release(&mut self, patch: &str) -> Result<()> {
+    pub fn release(&mut self, patch: &str, files: &[crate::Revision]) -> Result<()> {
         let mut demonstrated = vec![];
         for lesson in self.related(self.request, "demonstrates") {
             let uses = self.related(lesson, "applies_to");
@@ -228,6 +240,17 @@ impl Evidence {
         );
         for revision in revisions {
             self.link(proposal, "rechecked_against", revision)?;
+        }
+        for file in files {
+            let binding = self.node(
+                "CodeRevision",
+                &[
+                    ("path", &file.path),
+                    ("before", &file.before),
+                    ("after", &file.after),
+                ],
+            );
+            self.link(proposal, "covers_revision", binding)?;
         }
         if !patch.is_empty() {
             for lesson in demonstrated {

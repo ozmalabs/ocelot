@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 from collections.abc import Mapping
@@ -16,17 +17,21 @@ def propose(instructions: str, sources: Mapping[str, str]) -> dict:
     if not isinstance(instructions, str) or not isinstance(sources, Mapping) or not all(
             isinstance(path, str) and isinstance(source, str) for path, source in sources.items()):
         raise TypeError("expected an instruction string and a mapping of paths to source text")
+    return _run({
+        "instructions": instructions,
+        "sources": [{"path": key, "text": value} for key, value in sources.items()],
+    })
+
+
+def _run(request, *args):
     if not _ENGINE.is_file():
         raise FileNotFoundError(
             "Build Ocelot's coding engine with "
             "cargo build --locked --manifest-path runners/coding/Cargo.toml"
         )
-    payload = json.dumps({
-        "instructions": instructions,
-        "sources": [{"path": key, "text": value} for key, value in sources.items()],
-    }, ensure_ascii=False).encode()
+    payload = json.dumps(request, ensure_ascii=False, allow_nan=False).encode()
     try:
-        proc = subprocess.run([str(_ENGINE)], input=payload, capture_output=True, timeout=60)
+        proc = subprocess.run([str(_ENGINE), *args], input=payload, capture_output=True, timeout=60)
     except subprocess.TimeoutExpired as exc:
         raise TimeoutError("local coding engine exceeded 60 seconds") from exc
     if proc.returncode:
@@ -35,6 +40,52 @@ def propose(instructions: str, sources: Mapping[str, str]) -> dict:
     if result["engine"] != "ocelot:code/1":
         raise ValueError("unrecognized coding engine")
     return result
+
+
+def _compare(digest, revisions, parent, candidate):
+    return _run({
+        "patch_sha256": digest,
+        "revisions": [{k: row[k] for k in ("path", "before", "after")} for row in revisions],
+        "parent": parent,
+        "candidate": candidate,
+    }, "--compare")
+
+
+def compare(proposal: dict, parent: dict, candidate: dict) -> dict:
+    """Compare reported checks against a proposal. This never runs a test."""
+    return _compare(hashlib.sha256(proposal["patch"].encode()).hexdigest(),
+                    proposal["revisions"], parent, candidate)
+
+
+def record_checks(world, request_id: int, parent: dict, candidate: dict) -> dict:
+    """Read the stored proposal pins and attach a comparison once per observation."""
+    from substrate_rs import NodeID
+
+    if type(request_id) is not int or not 0 <= request_id < 2**32:
+        raise ValueError("expected a world-local request ID")
+    request = NodeID(request_id)
+    if (not world.s.has_node(request)
+            or not world.inner.has_edge(world.agent, "considered_code_change", request)):
+        raise ValueError("unknown coding request")
+    proposals = list(world.inner.neighbours(request, "proposes"))
+    if len(proposals) != 1:
+        raise ValueError("this request has no unique proposal")
+    proposal = proposals[0]
+    revisions = [world.s.node(n)["attrs"] for n in world.inner.neighbours(proposal, "covers_revision")]
+    result = _compare(world.s.node(proposal)["attrs"]["patch_sha256"],
+                      revisions, parent, candidate)
+    graph = result["native_graph"]
+    root, = (n for n in graph["nodes"] if n["type"] == "CodeBehaviorComparison")
+    key = root["attrs"]["comparison_sha256"]
+    for existing in world.inner.neighbours(proposal, "assessed_by"):
+        if world.s.node(existing)["attrs"].get("comparison_sha256") == key:
+            return {**result, "comparison_id": int(existing.value)}
+    nodes = {n["id"]: world.s.add_node(n["type"], n["attrs"]) for n in graph["nodes"]}
+    for edge in graph["edges"]:
+        world.inner.add_edge_unchecked(nodes[edge["src"]], edge["type"], nodes[edge["tgt"]])
+    assessment = nodes[root["id"]]
+    world.inner.add_edge_unchecked(proposal, "assessed_by", assessment)
+    return {**result, "comparison_id": int(assessment.value)}
 
 
 def read_lessons(world, ids):

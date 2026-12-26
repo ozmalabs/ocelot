@@ -9084,6 +9084,16 @@ class WorldAdapter:
         result.update(repository_coding.attach(self, result, instructions, selected))
         return result
 
+    def record_code_checks(self, request_id, *, parent, candidate):
+        """Record reported test observations for the exact proposed snapshots.
+
+        A comparison is evidence supplied by the caller. It grants no edit
+        permissions and cannot authorize adoption of a learned program.
+        """
+        from domains import repository_coding
+
+        return repository_coding.record_checks(self, request_id, parent, candidate)
+
     def _write_function_reply(self, mid, *, request_text=None):
         """CODE-3 (writing is reading reversed) — the "sanctioned surface"
         an NL code-write request flows through. `code_writing.
