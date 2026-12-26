@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Read-only inventory of the tracked tree and its component entry points.
+
+This does not import an inspected module or start any service. Imports
+inside optional branches are possible paths. Computed module names,
+external clients and files opened as data require separate evidence.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+from collections import Counter, defaultdict
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import sys
+import tomllib
+import warnings
+
+ROOT = Path(__file__).resolve().parents[1]
+LIBRARIES = ("domains/", "domains_rs/", "worlds/", "substrate/",
+             "runners/dsl/python/substrate_rs/")
+ENTRIES = ("substrate/world_adapter.py", "scripts/ocelot_api.py",
+           "scripts/jabberwock_daemon.py", "scripts/ocelot_independent_worker.py")
+# Both research protocols have published amendments. Keep the original
+# sources visible, separately from the analyzers intended to run today.
+SUPERSEDED = {
+    "scripts/analyze_photon_retinal_join_order_v1.py":
+        "scripts/analyze_photon_retinal_join_order_v1_1.py",
+    "scripts/analyze_substrate_live_describe_scene_operation_work_v2_7_locked_source.py":
+        "scripts/analyze_substrate_live_describe_scene_operation_work_v2_7.py",
+}
+
+
+def tracked(root: Path) -> list[str]:
+    result = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
+    return sorted(set(result.decode().rstrip("\0").split("\0")) - {""})
+
+
+def role(path: str) -> str:
+    """Each tracked path has one structural role, independent of use."""
+    top, _, rest = path.partition("/")
+    if path in SUPERSEDED:
+        return "superseded_analyzer"
+    if top in {"tests", "benchmarks"} or "/tests/" in path:
+        return "verification"
+    if path.startswith(LIBRARIES):
+        return "runtime_library"
+    if top == "runners":
+        return "runner"
+    if top == "scripts":
+        if rest.startswith(("gen_", "generate_")) and "seed" in rest:
+            return "seed_generator"
+        return "script_or_script_data"
+    if top == "evaluation":
+        if rest.startswith("reports/") or "/source_tree/" in path:
+            return "report_or_snapshot"
+        return "evaluation"
+    if top in {"seeds", "domain_data", "data"}:
+        return "manifests_and_data"
+    if top in {"deploy", "services", "web", "simulators", "tools", "viz", "demos"}:
+        return top
+    if top in {"docs", "protocols", "schemas", "semantic-review"} or path.endswith(".md"):
+        return "documentation_and_contracts"
+    if top in {"drafts", "scratch_rr", "scratchpad3", "results"}:
+        return "draft_or_experiment"
+    return "repository_root" if not rest else "other"
+
+
+def module(path: str) -> str:
+    return (path.removeprefix("runners/dsl/python/").removesuffix(".py")
+            .removesuffix("/__init__").replace("/", "."))
+
+
+def import_names(tree, path):
+    here = module(path).split(".")
+    if not path.endswith("/__init__.py"):
+        here.pop()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                yield alias.name
+        elif isinstance(node, ast.ImportFrom):
+            prefix = here[:len(here) - node.level + 1] if node.level else []
+            base = ".".join([*prefix, *([node.module] if node.module else [])])
+            if base:
+                yield base
+            for alias in node.names:
+                yield ".".join(filter(None, (base, alias.name)))
+        elif isinstance(node, ast.Call) and node.args:
+            method = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
+            name = node.args[0]
+            if (method in {"import_module", "__import__"}
+                    and isinstance(name, ast.Constant) and isinstance(name.value, str)):
+                if name.value.startswith(".") and method == "import_module":
+                    if len(node.args) < 2:
+                        continue
+                    package = node.args[1]
+                    if isinstance(package, ast.Name) and package.id == "__package__":
+                        parent = here
+                    elif isinstance(package, ast.Constant) and isinstance(package.value, str):
+                        parent = package.value.split(".")
+                    else:
+                        continue
+                    suffix = name.value.lstrip(".")
+                    level = len(name.value) - len(suffix)
+                    if level <= len(parent):
+                        yield ".".join(parent[:len(parent) - level + 1] + [suffix])
+                else:
+                    yield name.value
+
+
+def has_main(tree):
+    for node in tree.body:
+        if not isinstance(node, ast.If):
+            continue
+        test = node.test
+        if isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], ast.Eq):
+            pair = (test.left, test.comparators[0])
+            if (any(isinstance(n, ast.Name) and n.id == "__name__" for n in pair)
+                    and any(isinstance(n, ast.Constant) and n.value == "__main__" for n in pair)):
+                return True
+    return False
+
+
+def reach(edges, roots):
+    todo = list(roots)
+    seen = set()
+    while todo:
+        path = todo.pop()
+        if path not in seen:
+            seen.add(path)
+            todo.extend(edges.get(path, set()) - seen)
+    return seen
+
+
+def python_inventory(root, files, entries, details):
+    python = [p for p in files if p.endswith(".py")]
+    skipped = [p for p in python if role(p) in {
+        "draft_or_experiment", "report_or_snapshot", "documentation_and_contracts"}
+        or "/fixtures/" in p]
+    paths = sorted(set(python) - set(skipped))
+    modules = {module(p): p for p in paths}
+    edges = {}
+    errors = []
+    superseded = {}
+    runnable = set()
+    for p in paths:
+        replacement = SUPERSEDED.get(p)
+        if replacement:
+            superseded[p] = {"replacement": replacement}
+            if replacement not in paths:
+                errors.append([replacement, "MissingReplacement", None])
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", SyntaxWarning)
+                tree = ast.parse((root / p).read_bytes(), p)
+        except (SyntaxError, ValueError, OSError, RecursionError) as exc:
+            if replacement and isinstance(exc, SyntaxError):
+                superseded[p]["parse_error"] = [type(exc).__name__, exc.lineno]
+            else:
+                errors.append([p, type(exc).__name__, getattr(exc, "lineno", None)])
+            continue
+        if has_main(tree):
+            runnable.add(p)
+        deps = set()
+        # A dotted import also executes the parent packages' __init__.py.
+        for name in [module(p), *import_names(tree, p)]:
+            target = modules.get(name)
+            if not target and p.startswith(("scripts/", "tests/")):
+                target = modules.get(p.split("/", 1)[0] + "." + name)
+            if target and target != p:
+                deps.add(target)
+            parent = (module(target) if target else name).rpartition(".")[0]
+            while parent:
+                init = modules.get(parent)
+                if init and init != p and init.endswith("/__init__.py"):
+                    deps.add(init)
+                parent = parent.rpartition(".")[0]
+        edges[p] = deps
+
+    libs = {p for p in paths if p.startswith(LIBRARIES)}
+    groups = {
+        "agent_and_api": set(ENTRIES) & set(paths),
+        "service_entry": entries & set(paths),
+        "tool_or_scenario": {p for p in paths if role(p) in {
+            "script_or_script_data", "tools", "demos", "viz", "services", "simulators"}},
+        "seed_generator": {p for p in paths if role(p) == "seed_generator"},
+        "evaluation": {p for p in paths if role(p) == "evaluation"},
+        "standalone": runnable & libs,
+        "verification": {p for p in paths if role(p) == "verification"},
+    }
+    by_group = {k: reach(edges, roots) & libs for k, roots in groups.items()}
+    usage = {p: [k for k, found in by_group.items() if p in found] for p in sorted(libs)}
+    if details is not None:
+        for path, imports in edges.items():
+            details[path]["imports"] = sorted(imports)
+        for path, uses in usage.items():
+            details[path]["possible_from"] = uses
+    return {
+        "python_files": len(python), "parsed": len(edges),
+        "archive_fixture_or_draft": len(skipped), "parse_errors": errors,
+        "superseded_analyzers": superseded,
+        "local_import_links": sum(map(len, edges.values())),
+        "runtime_modules": len(libs),
+        "possible_paths_overlap": {k: len(v) for k, v in by_group.items()},
+        "first_matching_group": dict(Counter(v[0] if v else "no_path" for v in usage.values())),
+        "test_only": [p for p, uses in usage.items() if uses == ["verification"]],
+        "no_static_path": [p for p, uses in usage.items() if not uses],
+        "entry_paths": sorted(groups["agent_and_api"] | groups["service_entry"]),
+        "missing_agent_entries": sorted(set(ENTRIES) - set(paths)),
+    }
+
+
+def command_target(command):
+    """Recognise the script and -m conventions used by the shipped units."""
+    args = shlex.split(command)
+    for i, token in enumerate(args):
+        if token == "-m" and i + 1 < len(args):
+            return args[i + 1].replace(".", "/") + ".py"
+        if token.endswith((".py", ".sh")):
+            return token.split("/ocelot/")[-1].removeprefix("./")
+    return None
+
+
+def deployment_inventory(root, paths):
+    service = {}
+    timers = {}
+    unresolved = []
+    for path in sorted(paths):
+        if not path.startswith("deploy/") or not path.endswith((".service", ".timer", ".conf")):
+            continue
+        lines = (root / path).read_text().replace(chr(92) + "\n", " ").splitlines()
+        values = {}
+        for line in lines:
+            key, _, value = line.strip().partition("=")
+            if key in ("ExecStart", "Unit"):
+                values[key] = value
+        if path.endswith(".timer"):
+            target = values.get("Unit") or Path(path).with_suffix(".service").name
+            target = str(Path(path).with_name(target))
+            timers[path] = target
+        elif path.endswith(".service") or "ExecStart" in values:
+            target = command_target(values.get("ExecStart", ""))
+            service[path] = target
+        else:
+            continue
+        if target not in paths:
+            unresolved.append(path)
+    return {"commands": service, "timers": timers, "unresolved": unresolved}
+
+
+def rust_inventory(root, paths, details):
+    crates = {}
+    for path in sorted(p for p in paths if p.startswith("runners/") and p.endswith("/Cargo.toml")):
+        cfg = tomllib.loads((root / path).read_text())
+        prefix = path.removesuffix("Cargo.toml")
+        sources = sorted(p for p in paths if p.startswith(prefix) and p.endswith(".rs"))
+        # A declaration path is independent of feature flags, target and cfg(test).
+        # Count even private submodules and nested mod.rs files.
+        roots = {p for p in sources if p.removeprefix(prefix) in {"src/main.rs", "src/lib.rs", "build.rs"}
+                 or p.startswith(tuple(prefix + d for d in ("src/bin/", "tests/", "benches/", "examples/")))}
+        edges = defaultdict(set)
+        for src in sources:
+            source = (root / src).read_text()
+            base = Path(src).parent
+            if src not in roots and Path(src).name != "mod.rs":
+                base = Path(src).with_suffix("")
+            for name in re.findall(r"(?m)^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;", source):
+                for candidate in (base / (name + ".rs"), base / name / "mod.rs"):
+                    if str(candidate) in paths:
+                        edges[src].add(str(candidate))
+            for name in re.findall(r'(?m)^\s*include!\(\s*"([^"]+\.rs)"\s*\)', source):
+                candidate = str(Path(src).parent / name)
+                if candidate in paths:
+                    edges[src].add(candidate)
+            if details is not None:
+                details[src]["declared_modules"] = sorted(edges[src])
+        possible = reach(edges, roots)
+        crates[prefix.rstrip("/")] = {
+            "package": cfg["package"]["name"], "sources": len(sources),
+            "entry_files": len(roots), "declared_path": len(possible),
+            "no_declaration_path": sorted(set(sources) - possible),
+        }
+    return crates
+
+
+def inventory(root=ROOT, *, details=None):
+    files = tracked(root)
+    if details is not None:
+        details.update({p: {"role": role(p)} for p in files})
+    deploy = deployment_inventory(root, set(files))
+    return {
+        "schema": "ocelot.utilisation.inventory.v1",
+        "tracked_files": len(files),
+        "path_list_sha256": sha256("\n".join(files).encode()).hexdigest(),
+        "top_level": dict(Counter(p.split("/")[0] if "/" in p else "." for p in files)),
+        "roles": dict(Counter(map(role, files))),
+        "deployment": deploy,
+        "python": python_inventory(root, files, set(deploy["commands"].values()), details),
+        "rust": rust_inventory(root, set(files), details),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--details", type=Path, help="Also write the per-file roles and links")
+    args = parser.parse_args()
+    details = {} if args.details else None
+    result = inventory(details=details)
+    if details is not None:
+        args.details.write_text(json.dumps(details, indent=2, sort_keys=True) + "\n")
+    print(json.dumps(result, indent=2, sort_keys=True))
+    return int(bool(result["deployment"]["unresolved"] or result["python"]["parse_errors"]
+                    or result["python"]["missing_agent_entries"]))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
