@@ -46,7 +46,12 @@ evaluate the agent's Term-trees, read the decision back out. See
 """
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
+
+if TYPE_CHECKING:
+    from substrate_rs import NodeID
 
 
 # --- Term wrapper (the established pattern: a dict with ._json the wrapper reads)

@@ -26,6 +26,7 @@ from dataclasses import dataclass as _dataclass
 from functools import wraps as _wraps
 
 from substrate.boot_core import boot_core, CORE_SEEDS
+from substrate_rs import NodeID
 
 _SCALAR = (int, float, str, bool)
 _CONVERSATION_ERROR_SURFACE = "ERROR: no communicative response could be generated."
