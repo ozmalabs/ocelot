@@ -201,6 +201,38 @@ broader `direct` form asks for clarification when it encounters an
 unsupported combination. Both require a named binding and decline to
 overwrite an existing temporary or a shadowed `closing` import.
 
+### Repair a lost status argument
+
+When the expected notice already exists, supply observations at each
+callback boundary. Each Boolean records whether the flag was true at
+the sender, at a forwarding arrow if present, and at the renderer, in
+that order. For example, a 403 reaches the sender but disappears before
+the renderer. A 404 leaves the flag off throughout.
+
+```python
+import hashlib
+import json
+
+# `source` contains the unmodified bytes of the file that failed.
+report = {
+    "notice": "Access to linked values was denied.",
+    "source_sha256": hashlib.sha256(source).hexdigest(),
+    "observations": [
+        {"status": 403, "flags": [True, False], "text": ""},
+        {"status": 404, "flags": [False, False], "text": ""},
+    ],
+}
+request = f"Repair HTTP 403 in refresh from `{json.dumps(report)}`."
+result = agent.propose_code_change(request, {"suite.js": source.decode()})
+```
+
+Provide two to 32 observations including a different status as a negative
+control. The editor requires an empty notice and one consistent point of
+loss. It derives one missing argument from the source and rechecks the
+completed callback path. A conflicting control, changed source, second
+gap or reassigned binding blocks the edit. The report is supplied evidence.
+Ocelot does not instrument an arbitrary application or run it for you.
+
 ## Teach a sequence of statements
 
 A JSON plan groups worked examples under `lessons` and instructions under
@@ -537,6 +569,26 @@ it with all five sibling histories present.
 ```bash
 PYTHONPATH=.:runners/dsl/python python evaluation/repository_coding/agent_discovery.py \
   --report /tmp/ocelot-agent-search.json
+```
+
+### Can an observed failure guide a repair?
+
+In the [SDK repair trial](../evaluation/ocelot_utilisation/status_repair.json),
+we separately removed the argument at the sender and at the renderer
+in the same working SDK revision. Chromium recorded the flag and notice
+for 403, 404 and 503 using intercepted requests. Both faults broke the
+unmodified upstream browser test. Given the file, handler, expected
+notice, status and observations, Ocelot restored the exact original
+bytes in both cases. The same test then passed without instrumentation.
+After restart each plan repeated without a second edit and rejected an
+unrelated one-line change. These are injected faults in one known case.
+
+Run from the Ocelot root with the trusted sibling SDK history, Playwright
+and Chromium available. Set `OZMA_CHROMIUM` for a non-default executable.
+
+```bash
+PYTHONPATH=.:runners/dsl/python python evaluation/repository_coding/status_repair.py \
+  --report /tmp/ocelot-status-repair.json
 ```
 
 ### Can a setup edit transfer between files?
