@@ -72,7 +72,7 @@ echo "== build-record interpreter: $PY ($($PY -V 2>&1))"
 cd "$ROOT/runners/dsl" || exit 1
 
 echo "== building this tree's engine: $(pwd)"
-cargo build --release "${BUILD_ARGS[@]}"
+cargo build --locked --release "${BUILD_ARGS[@]}"
 
 # --remove-destination: unlink first, THEN copy. Never write through a
 # symlink into another tree.

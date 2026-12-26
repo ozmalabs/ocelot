@@ -446,9 +446,9 @@ def test_the_staleness_check_BITES_edited_rust(tmp_path):
     shutil.rmtree(tree)
 
 
-@pytest.mark.parametrize("asset", ["codec_field_grammar_rules.json", "gpu_me.wgsl"])
-def test_embedded_data_changes_invalidate_the_native_build(tmp_path, asset):
-    source = tmp_path / "runners/dsl/src" / asset
+@pytest.mark.parametrize("asset", ["src/codec_field_grammar_rules.json", "src/gpu_me.wgsl", "Cargo.lock"])
+def test_build_inputs_invalidate_the_native_build(tmp_path, asset):
+    source = tmp_path / "runners/dsl" / asset
     binary = tmp_path / "runners/dsl/python/substrate_rs/_native.abi3.so"
     source.parent.mkdir(parents=True)
     binary.parent.mkdir(parents=True)

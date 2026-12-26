@@ -106,6 +106,7 @@ _NATIVE_REL = os.path.join("substrate_rs", "_native.abi3.so")
 _ENGINE_REL = os.path.join("runners", "dsl", "python", _NATIVE_REL)
 _RUST_SRC_REL = os.path.join("runners", "dsl", "src")
 _CARGO_REL = os.path.join("runners", "dsl", "Cargo.toml")
+_LOCK_REL = os.path.join("runners", "dsl", "Cargo.lock")
 # include_str! embeds the codec grammar and the GPU shader in Rust builds.
 # A data-only edit must invalidate an old binary just like editing a module.
 _ENGINE_SOURCE_SUFFIXES = (".rs", ".json", ".wgsl")
@@ -338,7 +339,7 @@ def tree_of_native(native_path: str) -> str | None:
 
 def rust_source_fingerprint(tree: str = THIS_TREE) -> str | None:
     """Content hash of Rust modules and embedded data in `runners/dsl/src`
-    plus `Cargo.toml`. THE identity a binary must match to be correct for
+    plus `Cargo.toml` and `Cargo.lock`. THE identity a binary must match to be correct for
     this tree.
 
     Content, never mtime: a git checkout rewrites every mtime, so mtimes
@@ -358,16 +359,17 @@ def rust_source_fingerprint(tree: str = THIS_TREE) -> str | None:
     for path in sorted(files):
         h.update(os.path.relpath(path, tree).encode())
         h.update(sha256_of(path).encode())
-    cargo = os.path.join(tree, _CARGO_REL)
-    if os.path.isfile(cargo):
-        h.update(b"Cargo.toml")
-        h.update(sha256_of(cargo).encode())
+    for rel in (_CARGO_REL, _LOCK_REL):
+        cargo = os.path.join(tree, rel)
+        if os.path.isfile(cargo):
+            h.update(os.path.basename(cargo).encode())
+            h.update(sha256_of(cargo).encode())
     return h.hexdigest()
 
 
 def rust_source_hashes(tree: str = THIS_TREE) -> dict:
     """`{repo-relative path: sha256}` for all source inputs under
-    `runners/dsl/src` plus `runners/dsl/Cargo.toml`.
+    `runners/dsl/src` plus its Cargo manifest and dependency lock.
 
     The per-file form of `rust_source_fingerprint` — same content, kept
     itemised so a staleness verdict can NAME the files that moved instead
@@ -381,9 +383,10 @@ def rust_source_hashes(tree: str = THIS_TREE) -> dict:
                 continue
             path = os.path.join(dirpath, name)
             out[os.path.relpath(path, tree)] = sha256_of(path)
-    cargo = os.path.join(tree, _CARGO_REL)
-    if os.path.isfile(cargo):
-        out[os.path.relpath(cargo, tree)] = sha256_of(cargo)
+    for rel in (_CARGO_REL, _LOCK_REL):
+        cargo = os.path.join(tree, rel)
+        if os.path.isfile(cargo):
+            out[rel] = sha256_of(cargo)
     return out
 
 
@@ -486,7 +489,7 @@ def build_is_stale(tree: str) -> list[str]:
             moved += [rel for rel in sorted(built_from) if rel not in now]
             return moved
 
-    dirty = _git_dirty(tree, [_RUST_SRC_REL, _CARGO_REL, _ENGINE_REL])
+    dirty = _git_dirty(tree, [_RUST_SRC_REL, _CARGO_REL, _LOCK_REL, _ENGINE_REL])
     if dirty is None:
         return []                                       # unanswerable, not stale
     if os.path.relpath(native, tree) in dirty or _ENGINE_REL in dirty:
@@ -494,7 +497,7 @@ def build_is_stale(tree: str) -> list[str]:
         # Which source it came from is UNKNOWN, and unknown is not stale.
         return []
     return sorted(p for p in dirty
-                  if p.endswith(_ENGINE_SOURCE_SUFFIXES) or p.endswith("Cargo.toml"))
+                  if p.endswith(_ENGINE_SOURCE_SUFFIXES) or p in (_CARGO_REL, _LOCK_REL))
 
 
 def sha256_of(path: str) -> str:
