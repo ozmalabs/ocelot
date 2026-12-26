@@ -60,8 +60,8 @@ def test_openai_chat_response_and_bearer_auth():
         session_id = server.manager.ensure_default_session("principal-a")
         session = server.manager.get_session("principal-a", session_id)
         submitted = []
-        session.adapter.converse = lambda text, speaker: (
-            submitted.append((text, speaker)) or f"received: {text}")
+        session.adapter.converse = lambda text, speaker, speech_act: (
+            submitted.append((text, speaker, speech_act)) or f"received: {text}")
         status, result = _request(
             server, "POST", "/v1/chat/completions", token="secret-a",
             session_id=session_id,
@@ -75,7 +75,7 @@ def test_openai_chat_response_and_bearer_auth():
         assert result["choices"][0]["message"]["content"] == (
             "received: Instructions:\nBe concise.\n\nUser:\nhello")
         assert submitted == [("Instructions:\nBe concise.\n\nUser:\nhello",
-                              "principal-a")]
+                              "principal-a", "greeting")]
         assert result["usage"]["total_tokens"] == 0
     finally:
         server.shutdown()

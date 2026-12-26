@@ -37,8 +37,7 @@ def wire_upload_text_read_faculty(agent) -> None:
         return
     if "upload_text_read_advance" not in master.get("reflex_responses", {}):
         agent.register_reflex_response(
-            "upload_text_read_advance",
-            lambda ag: _advance_upload_text_read_stage(ag))
+            "upload_text_read_advance", _advance_upload_text_read_stage)
 
 
 def _doc_image_array(agent, doc_id) -> Optional[np.ndarray]:
@@ -203,20 +202,31 @@ def _advance_upload_text_read_stage(agent) -> None:
 
 
 def pump_upload_text_read(agent, *, max_ticks: int = 8) -> int:
-    """Mechanical pump: rules dispatch stages; cognitive_tick fires the reflex."""
-    wire_upload_text_read_faculty(agent)
+    """Pump only dispatched stages. Keep temporary I/O hooks out of sessions.
+
+    The daemon may already own a permanent response. A text-only session
+    runs this pump too and must remain checkpointable after each turn.
+    """
+    agent.inner.declare_attr_index("UploadTextReadStage", "status")
+
+    def pending():
+        return agent.inner.nodes_where("UploadTextReadStage", "status", "dispatched")
+
+    if max_ticks <= 0 or not pending():
+        return 0
+    name = "upload_text_read_advance"
+    responses = agent._master["reflex_responses"]
+    temporary = name not in responses
+    if temporary:
+        wire_upload_text_read_faculty(agent)
     ticks = 0
-    for _ in range(max_ticks):
-        before = sum(
-            1 for st in agent.s.nodes("UploadTextReadStage")
-            if agent.s.node(st)["attrs"].get("status") == "dispatched")
-        if before == 0:
-            break
-        agent.cognitive_tick(max_steps=10_000)
-        ticks += 1
-        after = sum(
-            1 for st in agent.s.nodes("UploadTextReadStage")
-            if agent.s.node(st)["attrs"].get("status") == "dispatched")
-        if after == 0:
-            break
+    try:
+        while ticks < max_ticks:
+            agent.cognitive_tick(max_steps=10_000)
+            ticks += 1
+            if not pending():
+                break
+    finally:
+        if temporary and responses.get(name) is _advance_upload_text_read_stage:
+            del responses[name]
     return ticks

@@ -16,6 +16,38 @@ from domains.cow_sessions import (
 from substrate.world_adapter import WorldAdapter
 
 
+def test_upload_io_registration_is_scoped_to_dispatched_work(monkeypatch):
+    from domains.upload_text_read import pump_upload_text_read
+    from substrate.seed_loader import manifest_for
+
+    adapter = WorldAdapter(seeds=())
+    adapter.inner.load_seed_manifest(manifest_for("upload_foveated_text"), adapter.agent)
+    assert pump_upload_text_read(adapter) == 0
+    cow_sessions._runtime_state(adapter)
+    stage = adapter.s.add_node("UploadTextReadStage", {"status": "dispatched"})
+    assert pump_upload_text_read(adapter) == 1
+    assert adapter.s.node(stage)["attrs"]["status"] == "done"
+    assert adapter.activity_tick == 1
+    assert not adapter._master["reflex_responses"]
+    cow_sessions._runtime_state(adapter)
+
+    def interrupted(**kwargs):
+        raise RuntimeError("interrupted")
+
+    adapter.inner.set_attr(stage, "status", "dispatched")
+    monkeypatch.setattr(adapter, "cognitive_tick", interrupted)
+    with pytest.raises(RuntimeError, match="interrupted"):
+        pump_upload_text_read(adapter)
+    assert not adapter._master["reflex_responses"]
+    adapter.register_reflex_response("upload_text_read_advance", interrupted)
+    with pytest.raises(RuntimeError, match="interrupted"):
+        pump_upload_text_read(adapter)
+    assert adapter._master["reflex_responses"]["upload_text_read_advance"] is interrupted
+    # Arbitrary process callbacks still cannot be checkpointed.
+    with pytest.raises(TypeError, match="unsupported adapter runtime"):
+        cow_sessions._runtime_state(adapter)
+
+
 def test_users_get_private_whole_adapter_branches_and_owned_sessions_only():
     manager = CowSessionManager(WorldAdapter())
     a = manager.create_session("principal-a")
@@ -195,7 +227,8 @@ def test_turn_state_rolls_back_when_checkpoint_commit_fails(monkeypatch):
     session = manager.get_session("principal-a", info["id"])
     before = session.adapter.s.node_count()
 
-    def partial_turn(_text, speaker):
+    def partial_turn(_text, speaker, speech_act):
+        assert speech_act == "greeting"
         session.adapter.s.add_node("UncommittedTurn", {"speaker": speaker})
         return "reply"
 
@@ -459,7 +492,7 @@ def test_distinct_sessions_can_process_turns_concurrently():
     for principal, session_id in (("principal-a", a["id"]),
                                   ("principal-b", b["id"])):
         session = manager.get_session(principal, session_id)
-        def fake_converse(text, speaker):
+        def fake_converse(text, speaker, speech_act):
             rendezvous.wait()
             return f"{speaker}:{text}"
         session.adapter.converse = fake_converse
@@ -480,7 +513,7 @@ def test_session_lifecycle_waits_for_an_inflight_turn(lifecycle):
     release_turn = Event()
     lifecycle_started = Event()
 
-    def blocked_turn(_text, speaker):
+    def blocked_turn(_text, speaker, speech_act):
         turn_entered.set()
         assert release_turn.wait(timeout=5)
         session.adapter.s.add_node("ConcurrentTurn", {"speaker": speaker})
@@ -524,14 +557,14 @@ def test_user_clear_blocks_new_session_creation_until_it_finishes():
     clear_started = Event()
     create_started = Event()
 
-    def blocked_turn(_text, speaker):
+    def blocked_turn(_text, speaker, speech_act):
         turn_entered.set()
         assert release_turn.wait(timeout=5)
         existing.adapter.s.add_node("PreClearTurn", {"speaker": speaker})
         return "finished"
 
     existing.adapter.converse = blocked_turn
-    other.adapter.converse = lambda _text, speaker: "other principal completed"
+    other.adapter.converse = lambda _text, speaker, speech_act: "other principal completed"
     with ThreadPoolExecutor(max_workers=4) as pool:
         turn = pool.submit(manager.chat, "principal-a", existing.id, "in flight")
         assert turn_entered.wait(timeout=5)
@@ -564,3 +597,17 @@ def test_user_clear_blocks_new_session_creation_until_it_finishes():
     assert [row["id"] for row in manager.list_sessions("principal-a")] == [
         new_session["id"]]
     assert new_session["id"] != existing.id
+
+
+def test_transcript_prefers_released_surface_and_does_not_revive_suppressed_text():
+    adapter = WorldAdapter(seeds=())
+    inbound = adapter.s.add_node("Message", {"text": "hello", "from": "interlocutor"})
+    for text in ("initial", "superseding", "withheld"):
+        reply = adapter.s.add_node("Message", {"from": "agent", "text": text,
+                                    "turn_reply_suppressed": text == "withheld"})
+        adapter.inner.add_edge_unchecked(reply, "responds_to", inbound)
+    assert [t["reply"] for t in adapter.chat_transcript()] == ["superseding"]
+    adapter.inner.set_attr(inbound, "turn_reply_surface", "good day")
+    assert [t["reply"] for t in adapter.chat_transcript()] == ["good day"]
+    adapter.inner.set_attr(inbound, "turn_reply_surface", "")
+    assert adapter.chat_transcript() == []

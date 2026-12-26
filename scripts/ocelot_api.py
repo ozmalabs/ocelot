@@ -281,7 +281,10 @@ class OcelotAPIHandler(BaseHTTPRequestHandler):
             if instructions:
                 agent_input = ("Instructions:\n" + "\n".join(instructions)
                                + "\n\nUser:\n" + agent_input)
-            reply = manager.chat(principal, session_id, agent_input)
+            # Classify the user turn before the context prefix can hide a
+            # greeting or turn an instruction into the user's speech act.
+            act = session.adapter.classify_speech_act(user_messages[-1])
+            reply = manager.chat(principal, session_id, agent_input, speech_act=act)
         except KeyError:
             return self._send(404, _error("session not found",
                                           code="session_not_found"))

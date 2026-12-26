@@ -2437,10 +2437,12 @@ class WorldAdapter:
     def chat_transcript(self):
         """Mechanical read of interlocutor/agent turn pairs for the web UI.
 
-        Walks inbound Messages in node-id order and pairs each with the first
-        outbound Message whose responds_to spine includes that inbound id.
-        Pure graph query — no decisions."""
+        A finished turn records its released surface on the inbound message.
+        This includes rendered social acts whose outbound node has no text,
+        corrections to earlier messages, and deliberate silence. Older turns
+        can still be read from their explicit responds_to links."""
         turns = []
+        linked = None
         for m in sorted(self.s.nodes("Message"), key=lambda n: n.value):
             attrs = self.s.node(m)["attrs"]
             if attrs.get("from") != "interlocutor":
@@ -2448,16 +2450,19 @@ class WorldAdapter:
             text = (attrs.get("text") or "").strip()
             if not text:
                 continue
-            reply = None
-            reply_from = "agent"
-            for r in self.outbound_messages():
-                if m not in self.responds_to(r):
-                    continue
-                rt = (self.s.node(r)["attrs"].get("text") or "").strip()
-                if rt:
-                    reply = rt
-                    reply_from = self.s.node(r)["attrs"].get("from") or "agent"
-                    break
+            if "turn_reply_surface" in attrs:
+                reply = str(attrs["turn_reply_surface"] or "").strip()
+                reply_from = attrs.get("turn_reply_source") or attrs.get("reply_from") or "agent"
+            else:
+                if linked is None:
+                    linked = {}
+                    for outbound in self.outbound_messages():
+                        data = self.s.node(outbound)["attrs"]
+                        surface = (data.get("text") or "").strip()
+                        if surface:
+                            for inbound in self.responds_to(outbound):
+                                linked[inbound] = (surface, data.get("from") or "agent")
+                reply, reply_from = linked.get(m, (None, None))
             if reply:
                 turns.append({
                     "text": text,
@@ -17225,8 +17230,10 @@ class WorldAdapter:
                 "route_concepts_preloaded": bool(getattr(
                     self, "_conversation_route_concepts_preloaded", False)),
             }
-        with open(path, "w") as f:
-            json.dump(blob, f)
+        # Use the C encoder for large graph/rule arrays. json.dump streams a
+        # Python generator one fragment at a time on every durable chat turn.
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(json.dumps(blob, separators=(",", ":")))
 
     @classmethod
     def load(cls, path, *, trusted_adequacy_provider_keys=None,

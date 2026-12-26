@@ -31,7 +31,8 @@ def test_openai_python_client_base_url_chat_completion(tmp_path):
         )
         assert response.model == "ocelot"
         assert response.choices[0].message.role == "assistant"
-        assert response.choices[0].message.content
+        assert response.choices[0].message.content.lower() in {
+            "hey!", "hello", "good day"}
         assert response.usage.total_tokens == 0
         with pytest.raises(openai.APIStatusError) as rejected:
             client.chat.completions.create(
@@ -49,4 +50,5 @@ def test_openai_python_client_base_url_chat_completion(tmp_path):
     assert sessions[0]["id"] == session_id
     assert sessions[0]["revision"] >= 2
     session = resumed.get_session("sdk-principal", session_id)
-    assert any(turn["text"] == "hello" for turn in session.adapter.chat_transcript())
+    assert [(turn["text"], turn["reply"]) for turn in session.adapter.chat_transcript()] == [
+        ("hello", response.choices[0].message.content)]
