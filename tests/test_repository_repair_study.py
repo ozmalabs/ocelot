@@ -5,7 +5,7 @@ import unittest
 
 import pytest
 
-from evaluation.repository_coding.repair import fixtures, grade, guest, seal, select_cases
+from evaluation.repository_coding.repair import development, fixtures, grade, guest, seal, select_cases
 
 
 def fake(n=1):
@@ -35,12 +35,23 @@ def test_selection_is_deterministic_and_separates_editor_visible_files(tmp_path,
     assert [row["id"] for row, _ in public] == [row["instance_id"] for row in chosen]
     assert [text for _, text in public] == [row["problem_statement"] for row in chosen]
     assert all(set(row) == {"id", "base", "issue_sha256"} for row, _ in public)
+    with pytest.raises(ValueError, match="exposed sample"):
+        development.exposed(folder)
     assert len(list(folder.iterdir())) == 11
     with pytest.raises(FileExistsError):
         select_cases.prepare(None, folder)
     next(folder.glob("*.txt")).write_text("changed")
     with pytest.raises(ValueError, match="ticket bytes"):
         list(fixtures.public(folder))
+
+
+def test_replay_cannot_silently_relax_controls():
+    sample = dict(id="sample", controls_valid=False, fail_to_pass=2, pass_to_pass=3, suite_sha256="b" * 64,
+                  parent={"fixed": 1}, reference={"fixed": 2})
+    development.verify_controls(sample, {**sample, "runs": {}})
+    for key in sample:
+        with pytest.raises(ValueError, match=key):
+            development.verify_controls(sample, {**sample, key: "changed"})
 
 
 def test_out_of_scope_entries_do_not_pass_selection():

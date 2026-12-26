@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 
+from .development import replay
 from .fixtures import fetch
 from .grade import grade, sdk_grade
 from .seal import run
@@ -18,6 +19,7 @@ def main():
         "sdk": "repo editor original output",
         "assisted": "public repo editor first parquet python deps output",
         "grade": "public repo first assisted parquet python deps output",
+        "development": "public repo editor parquet python deps output",
         "sdk-grade": "repo first output",
     }
     for action, flags in options.items():
@@ -39,6 +41,8 @@ def main():
         fetch(args.public, args.repo)
     elif args.action == "grade":
         grade(args)
+    elif args.action == "development":
+        replay(args)
     elif args.action == "sdk-grade":
         sdk_grade(args)
     else:
