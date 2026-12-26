@@ -3,7 +3,38 @@
 use super::{
     contracts, release, suggestions, Action, Change, Context, Evidence, NodeID, Result, Revision,
 };
+use crate::source::{enclosing, identifier, Source};
 use std::collections::BTreeSet;
+use tree_sitter::Node;
+
+/// A named function at the start of a title can distinguish repeated
+/// lines. Incidental calls later in the report cannot select an owner.
+pub(super) fn subject(ticket: &str) -> Option<(Option<&str>, &str)> {
+    let heading = ticket.trim_start().lines().next()?.trim_start_matches('`');
+    let (first, rest) = heading
+        .strip_prefix("In ")
+        .or_else(|| heading.strip_prefix("Fix "))
+        .unwrap_or(heading)
+        .trim_start_matches('`')
+        .split_once("()")?;
+    if rest.trim_matches(['`', ' ', '.']).is_empty() {
+        return None;
+    }
+    let (class, function) = match first.rsplit_once('.') {
+        Some((owner, name)) => (Some(identifier(owner).ok()?), name),
+        None => (None, first),
+    };
+    Some((class, identifier(function).ok()?))
+}
+
+pub(super) fn within(src: &Source<'_>, n: Node<'_>, (owner, name): (Option<&str>, &str)) -> bool {
+    enclosing(n, "function_definition").is_some_and(|f| {
+        src.is(f, "name", name)
+            && owner.is_none_or(|class| {
+                enclosing(f, "class_definition").is_some_and(|c| src.is(c, "name", class))
+            })
+    })
+}
 
 #[derive(Debug, Eq, PartialEq, Ord, PartialOrd)]
 struct Pair<'a> {
@@ -62,13 +93,17 @@ fn pairs(ticket: &str) -> Result<BTreeSet<Pair<'_>>> {
         let [old, separator, new] = window else {
             continue;
         };
+        let direction = separator.trim_end_matches(':').to_ascii_lowercase();
+        let direction = ["which ", "this ", "it "]
+            .into_iter()
+            .find_map(|prefix| direction.strip_prefix(prefix))
+            .unwrap_or(&direction);
         if matches!(
-            separator
-                .trim_end_matches(':')
-                .to_ascii_lowercase()
-                .as_str(),
+            direction,
             "should be"
                 | "should read"
+                | "should instead read"
+                | "should instead be"
                 | "should become"
                 | "should be replaced by"
                 | "should be changed to"
@@ -266,14 +301,25 @@ fn matches(ctx: &Context<'_>, pair: &Pair<'_>, paths: &[&str]) -> Result<Vec<Cha
                     };
                     if ctx.materialize(&edit).is_ok() {
                         candidates.push(edit);
-                        if candidates.len() == 2 {
-                            return Ok(candidates);
-                        }
                     }
                 }
             }
             offset += raw.len();
         }
+    }
+    if let Some(scope) = subject(ctx.ticket) {
+        let mut selected = Vec::new();
+        for edit in candidates {
+            let src = Source::snapshot(&edit.path, ctx.files[edit.path.as_str()])?;
+            if src
+                .root()
+                .descendant_for_byte_range(edit.start, edit.start + 1)
+                .is_some_and(|n| within(&src, n, scope))
+            {
+                selected.push(edit);
+            }
+        }
+        return Ok(selected);
     }
     Ok(candidates)
 }

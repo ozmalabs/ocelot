@@ -957,3 +957,47 @@ fn require_a_relevant_control_before_altering_the_interpretation_of_a_call() {
         .iter()
         .any(|n| n["attrs"]["reason"] == "call_result_needs_passing_coverage"));
 }
+
+#[test]
+fn qualify_repeated_statements_with_the_named_owner_and_refuse_a_second_application() {
+    let code = "class Log:\n    def select(self, keys):\n        if keys and self.id in keys:\n            return 1\n";
+    let twin = format!("{code}\n{}", code.replace("Log", "Table"));
+    let before = "if keys and self.id in keys:";
+    let after = "if keys is not None and self.id in keys:";
+    let lines = format!("{before}\nwhich should be\n{after}");
+    let issue = format!("Log.select() now needs to accept an empty list.\n{lines}");
+    let fixed = twin.replacen(before, after, 1);
+    assert_eq!(proposed(&preview(&issue, &twin)), fixed);
+    refused(&preview(&issue, &fixed));
+    refused(&preview(&issue.replace("Log.", ""), &twin));
+    refused(&preview(
+        &issue.replace("which should be", "which should not be"),
+        &twin,
+    ));
+    let mut r = request(&twin, 2);
+    r.ticket = issue;
+    let result = repair(r, |p| {
+        let mut seen = baseline(p, 3);
+        seen.traces.retain(|t| t.check == "limit");
+        if let Some(rev) = p.revision {
+            assert_eq!(rev.updated.as_ref().unwrap(), &fixed);
+            success(&mut seen);
+        }
+        Ok(seen)
+    })
+    .unwrap();
+    assert_eq!(result.proposal.status, "proposed");
+}
+
+#[test]
+fn a_boolean_return_expression_is_not_a_compound_condition() {
+    let code = "def fallback(opts, values):\n    return opts and values\n";
+    let out = repair(request(code, 8), |p| {
+        if let Some(file) = p.revision {
+            assert!(!file.updated.as_ref().unwrap().contains("is not None"));
+        }
+        Ok(baseline(p, 2))
+    })
+    .unwrap();
+    refused(&out);
+}

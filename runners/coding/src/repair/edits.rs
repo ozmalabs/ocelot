@@ -183,6 +183,24 @@ fn local(n: Node<'_>) -> bool {
         || p.child_by_field_name("value") == Some(n)
 }
 
+/// Only introduce a Boolean test inside a logical expression consumed
+/// as a condition. In a return statement "a and b" can return a itself.
+fn compound_condition(mut n: Node<'_>) -> bool {
+    let mut compound = false;
+    while let Some(parent) = n.parent() {
+        match parent.kind() {
+            "boolean_operator" => compound = true,
+            "parenthesized_expression" => {}
+            "if_statement" | "elif_clause" | "while_statement" => {
+                return compound && parent.child_by_field_name("condition") == Some(n)
+            }
+            _ => return false,
+        }
+        n = parent;
+    }
+    false
+}
+
 /// Require an unshadowed builtin in this module. Accept calls and simple
 /// argument reads (e.g. isinstance(value, str)). Conservatively decline
 /// dynamic imports and unfamiliar binding forms.
@@ -400,12 +418,15 @@ pub(super) fn enumerate(
             }
             return;
         }
-        if parent.is_some_and(|p| p.child_by_field_name("condition") == Some(n))
-            && matches!(n.kind(), "identifier" | "attribute" | "subscript" | "call")
+        if matches!(n.kind(), "identifier" | "attribute" | "subscript" | "call")
+            && (parent.is_some_and(|p| p.child_by_field_name("condition") == Some(n))
+                || compound_condition(n))
         {
             add(
                 if n.kind() == "call" {
                     "call_presence"
+                } else if compound_condition(n) {
+                    "compound_presence"
                 } else {
                     "explicit_presence"
                 },
