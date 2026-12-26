@@ -1038,3 +1038,70 @@ def test_file_scope_survives_world_lesson_reuse_and_refuses_a_nested_lookalike(w
         assert rules and all(r["scope"] == "top_level" for r in rules)
     finally:
         restored.close()
+
+
+def test_counter_and_optional_reader_replay_after_restart(world, tmp_path):
+    import sys
+
+    original = """class Depth:
+    def __init__(self):
+        self.balance = 0
+
+    def adjust(self, amount):
+        self.balance -= amount
+        self.balance += 1
+
+    def clear(self):
+        self.balance = 0
+
+class Window:
+    def __init__(self):
+        self.depth = None
+
+    def open(self):
+        self.depth = Depth()
+
+    def amount(self):
+        return self.depth.balance if self.depth is not None else None
+"""
+    instructions = (
+        "Track minimum of balance after -= as low in Depth.\n"
+        "Report low of optional depth as floor after amount in Window."
+    )
+    sources = {"dashboard.py": original, "other.py": "class Window:\n    pass\n"}
+    task = "Record the largest deficit and report it when a window is open."
+    conflict = world.discover_code_change(task, {**sources, "copy.py": original},
+                                         instructions=instructions)
+    assert conflict["status"] == "needs_clarification" and not conflict["patch"]
+    proposal = world.discover_code_change(task, sources, instructions=instructions)
+    assert proposal["status"] == "proposed", proposal
+    revision, = proposal["revisions"]
+    assert revision["path"] == "dashboard.py"
+    # Only the local fixture runs here. Sample between the decrement and increment.
+    checks = """
+a, b = Window(), Window()
+assert a.floor() is None
+a.open()
+b.open()
+assert a.floor() == b.floor() == 0
+a.depth.adjust(7)
+assert (a.amount(), a.floor(), b.floor()) == (-6, -7, 0)
+a.depth.clear()
+assert a.amount() == 0 and a.floor() == -7
+a.open()
+assert a.floor() == 0
+"""
+    subprocess.run([sys.executable, "-I", "-c", revision["updated"] + checks],
+                   timeout=10, check=True, cwd=tmp_path)
+    checkpoint = tmp_path / "counter.save"
+    world.save(checkpoint)
+    restored = type(world).load(checkpoint)
+    try:
+        for kind in ("CodeCounterMeasurement", "CodeOptionalAccessor"):
+            events = [restored.s.node(n)["attrs"] for n in restored.s.nodes(kind)]
+            assert sorted(ev["state"] for ev in events) == ["absent", "present"]
+        recovered = restored.replay_code_change(
+            proposal["request_id"], {"dashboard.py": original})
+        assert recovered["patch"] == proposal["patch"]
+    finally:
+        restored.close()
