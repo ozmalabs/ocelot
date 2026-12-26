@@ -98,6 +98,10 @@ def test_cli_uses_commit_only_and_evidence_can_be_reviewed(tmp_path, capsys):
     result = json.loads(captured.out)
     assert result["status"] == "proposed" and result["lesson_ids"] == []
     assert "score.py" in captured.err and "operator" in captured.err
+    assert captured.err.count("score.py:2  ") == result["trials"]
+    assert "Parent had 2 passing and 2 failing checks" in captured.err
+    assert "Regressed  checks.Scores.test_equal" in captured.err
+    assert captured.err.index("candidate improved") < captured.err.index("confirmation improved")
     assert (repo / "score.py").read_text() == SOURCE
     assert "uncommitted" in (repo / "checks.py").read_text()
     assert result["corpus_sha256"] == corpus_id(INPUTS)

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 from contextlib import closing
 import json
 import os
@@ -187,6 +187,32 @@ def _session_preview(args, instructions):
         return result
 
 
+def _explain_repair(nodes, edges, goal):
+    candidates = edges[goal, "considers"]
+    noun = "candidate" if len(candidates) == 1 else "candidates"
+    print(f"  {len(candidates)} repair {noun}", file=sys.stderr)
+    for receipt in edges[goal, "measured_by"]:
+        facts = nodes[receipt]["attrs"]
+        print(f"    Parent had {facts['passed']} passing and {facts['failed']} failing checks", file=sys.stderr)
+        for check in edges[receipt, "reproduces"]:
+            print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
+    reasons = Counter(nodes[r]["attrs"]["reason"] for c in candidates for r in edges[c, "rejected_by"]
+                      if nodes[r]["type"] == "CodeRepairRejection")
+    for reason, count in sorted(reasons.items()):
+        print(f"    Withheld {count}  {reason.replace('_', ' ')}", file=sys.stderr)
+    # Receipt nodes are inserted in execution order. A challenge can run
+    # between a successful trial and confirmation of that same candidate.
+    owners = {r: c for c in candidates for r in edges[c, "measured_by"]}
+    for receipt in sorted(owners, key=int):
+        change = nodes[owners[receipt]]["attrs"]
+        evidence = nodes[receipt]["attrs"]
+        print(f"    {change['path']}:{change['line']}  {change['operation']}  "
+              f"{evidence['phase']} {evidence['status']}  "
+              f"({evidence['passed']} passed, {evidence['failed']} failed)", file=sys.stderr)
+        for check in edges[receipt, "regresses"]:
+            print(f"      Regressed  {nodes[check]['attrs']['name']}", file=sys.stderr)
+
+
 def explain(graph):
     """Display the native schedule as recorded, including a possible retry."""
     nodes = {n["id"]: n for n in graph.get("nodes", [])}
@@ -195,16 +221,7 @@ def explain(graph):
         edges[edge["src"], edge["type"]].append(edge["tgt"])
     current = next((key for key, n in nodes.items() if n["type"] == "CodeChangeRequest"), None)
     for goal in edges[current, "diagnoses"]:
-        tested = edges[goal, "considers"]
-        trials = [(candidate, receipt) for candidate in tested
-                  for receipt in edges[candidate, "measured_by"]]
-        print(f"  {len(tested)} repair candidates, {len(trials)} checks after baseline", file=sys.stderr)
-        for candidate, receipt in trials:
-            change = nodes[candidate]["attrs"]
-            evidence = nodes[receipt]["attrs"]
-            print(f"    {change['path']}:{change['line']}  {change['operation']}  "
-                  f"{evidence['phase']} {evidence['status']}  "
-                  f"({evidence['passed']} passed, {evidence['failed']} failed)", file=sys.stderr)
+        _explain_repair(nodes, edges, goal)
     positions = {}
     while edges[current, "next_obligation"]:
         current, = edges[current, "next_obligation"]
@@ -221,12 +238,6 @@ def explain(graph):
                     print(f"     Inferred {rule['name']} in the example  {rule['expression']}  "
                           f"[checks passed {rule['checks']}]", file=sys.stderr)
     for node in nodes.values():
-        if node["type"] == "CodeRepairCandidate":
-            trials = edges[node["id"], "measured_by"]
-            if trials:
-                facts = node["attrs"]
-                readings = ", ".join(nodes[i]["attrs"]["status"] for i in trials)
-                print(f"  {facts['path']}:{facts['line']}  {facts['operation']}  {readings}", file=sys.stderr)
         if node["type"] == "CodeReschedule":
             attrs = node["attrs"]
             print(f"  Retried step {attrs['from']} at position {attrs['to']} "
