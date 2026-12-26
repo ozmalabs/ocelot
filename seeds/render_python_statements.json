@@ -2623,6 +2623,241 @@
    }
   },
   {
+   "head": "FloorDiv",
+   "binding_pattern": [
+    "a",
+    "b"
+   ],
+   "template": {
+    "type": "Cat",
+    "items": [
+     {
+      "type": "Surface",
+      "kind": "text",
+      "payload": "("
+     },
+     {
+      "type": "Let",
+      "name": "__sh",
+      "value": {
+       "type": "Slot",
+       "name": "a"
+      },
+      "body": {
+       "type": "Let",
+       "name": "parts",
+       "value": {
+        "type": "Lit",
+        "value": null
+       },
+       "body": {
+        "type": "Let",
+        "name": "items",
+        "value": {
+         "type": "Lit",
+         "value": null
+        },
+        "body": {
+         "type": "Let",
+         "name": "stmts",
+         "value": {
+          "type": "Lit",
+          "value": null
+         },
+         "body": {
+          "type": "Let",
+          "name": "args",
+          "value": {
+           "type": "Lit",
+           "value": null
+          },
+          "body": {
+           "type": "Let",
+           "name": "cond",
+           "value": {
+            "type": "Lit",
+            "value": null
+           },
+           "body": {
+            "type": "Let",
+            "name": "recv",
+            "value": {
+             "type": "Lit",
+             "value": null
+            },
+            "body": {
+             "type": "Let",
+             "name": "default",
+             "value": {
+              "type": "Lit",
+              "value": null
+             },
+             "body": {
+              "type": "Let",
+              "name": "handler",
+              "value": {
+               "type": "Lit",
+               "value": null
+              },
+              "body": {
+               "type": "Let",
+               "name": "exc",
+               "value": {
+                "type": "Lit",
+                "value": null
+               },
+               "body": {
+                "type": "Let",
+                "name": "value",
+                "value": {
+                 "type": "Lit",
+                 "value": null
+                },
+                "body": {
+                 "type": "Let",
+                 "name": "orelse",
+                 "value": {
+                  "type": "Lit",
+                  "value": null
+                 },
+                 "body": {
+                  "type": "Render",
+                  "term": {
+                   "type": "Var",
+                   "name": "__sh"
+                  },
+                  "lang": null
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "type": "Surface",
+      "kind": "text",
+      "payload": " // "
+     },
+     {
+      "type": "Let",
+      "name": "__sh",
+      "value": {
+       "type": "Slot",
+       "name": "b"
+      },
+      "body": {
+       "type": "Let",
+       "name": "parts",
+       "value": {
+        "type": "Lit",
+        "value": null
+       },
+       "body": {
+        "type": "Let",
+        "name": "items",
+        "value": {
+         "type": "Lit",
+         "value": null
+        },
+        "body": {
+         "type": "Let",
+         "name": "stmts",
+         "value": {
+          "type": "Lit",
+          "value": null
+         },
+         "body": {
+          "type": "Let",
+          "name": "args",
+          "value": {
+           "type": "Lit",
+           "value": null
+          },
+          "body": {
+           "type": "Let",
+           "name": "cond",
+           "value": {
+            "type": "Lit",
+            "value": null
+           },
+           "body": {
+            "type": "Let",
+            "name": "recv",
+            "value": {
+             "type": "Lit",
+             "value": null
+            },
+            "body": {
+             "type": "Let",
+             "name": "default",
+             "value": {
+              "type": "Lit",
+              "value": null
+             },
+             "body": {
+              "type": "Let",
+              "name": "handler",
+              "value": {
+               "type": "Lit",
+               "value": null
+              },
+              "body": {
+               "type": "Let",
+               "name": "exc",
+               "value": {
+                "type": "Lit",
+                "value": null
+               },
+               "body": {
+                "type": "Let",
+                "name": "value",
+                "value": {
+                 "type": "Lit",
+                 "value": null
+                },
+                "body": {
+                 "type": "Let",
+                 "name": "orelse",
+                 "value": {
+                  "type": "Lit",
+                  "value": null
+                 },
+                 "body": {
+                  "type": "Render",
+                  "term": {
+                   "type": "Var",
+                   "name": "__sh"
+                  },
+                  "lang": null
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "type": "Surface",
+      "kind": "text",
+      "payload": ")"
+     }
+    ]
+   }
+  },
+  {
    "head": "Plus",
    "binding_pattern": [
     "items"
@@ -7177,13 +7412,13 @@
             },
             "b": {
              "type": "Lit",
-             "value": "mod"
+             "value": "py_floordiv"
             }
            },
            "then": {
             "type": "Surface",
             "kind": "text",
-            "payload": " %= "
+            "payload": " //= "
            },
            "other": {
             "type": "IfThenElse",
@@ -7195,13 +7430,13 @@
              },
              "b": {
               "type": "Lit",
-              "value": "pow"
+              "value": "mod"
              }
             },
             "then": {
              "type": "Surface",
              "kind": "text",
-             "payload": " **= "
+             "payload": " %= "
             },
             "other": {
              "type": "IfThenElse",
@@ -7213,13 +7448,13 @@
               },
               "b": {
                "type": "Lit",
-               "value": "lshift"
+               "value": "pow"
               }
              },
              "then": {
               "type": "Surface",
               "kind": "text",
-              "payload": " <<= "
+              "payload": " **= "
              },
              "other": {
               "type": "IfThenElse",
@@ -7231,13 +7466,13 @@
                },
                "b": {
                 "type": "Lit",
-                "value": "rshift"
+                "value": "lshift"
                }
               },
               "then": {
                "type": "Surface",
                "kind": "text",
-               "payload": " >>= "
+               "payload": " <<= "
               },
               "other": {
                "type": "IfThenElse",
@@ -7249,13 +7484,13 @@
                 },
                 "b": {
                  "type": "Lit",
-                 "value": "bitand"
+                 "value": "rshift"
                 }
                },
                "then": {
                 "type": "Surface",
                 "kind": "text",
-                "payload": " &= "
+                "payload": " >>= "
                },
                "other": {
                 "type": "IfThenElse",
@@ -7267,13 +7502,13 @@
                  },
                  "b": {
                   "type": "Lit",
-                  "value": "bitor"
+                  "value": "bitand"
                  }
                 },
                 "then": {
                  "type": "Surface",
                  "kind": "text",
-                 "payload": " |= "
+                 "payload": " &= "
                 },
                 "other": {
                  "type": "IfThenElse",
@@ -7285,17 +7520,36 @@
                   },
                   "b": {
                    "type": "Lit",
-                   "value": "bitxor"
+                   "value": "bitor"
                   }
                  },
                  "then": {
                   "type": "Surface",
                   "kind": "text",
-                  "payload": " ^= "
+                  "payload": " |= "
                  },
                  "other": {
-                  "type": "Lit",
-                  "value": null
+                  "type": "IfThenElse",
+                  "cond": {
+                   "type": "Eq",
+                   "a": {
+                    "type": "Slot",
+                    "name": "op"
+                   },
+                   "b": {
+                    "type": "Lit",
+                    "value": "bitxor"
+                   }
+                  },
+                  "then": {
+                   "type": "Surface",
+                   "kind": "text",
+                   "payload": " ^= "
+                  },
+                  "other": {
+                   "type": "Lit",
+                   "value": null
+                  }
                  }
                 }
                }

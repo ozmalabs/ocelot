@@ -224,6 +224,14 @@ def test_lua_table_map_part_is_an_honest_residual():
 #     text on a token CHILD, so the old parent-text read made EVERY rust
 #     bool literal come back Lit false).
 # ---------------------------------------------------------------------------
+def test_rust_integer_division_assignment_truncates_toward_zero():
+    from domains import prog_ir_rust
+    sub = srs.Substrate()
+    r = prog_ir_rust.read_function(sub, "fn halve(mut x: i64) -> i64 { x /= 2; x }")
+    assert r["ok"], r
+    assert_runs_to(sub, r["ir"], {"x": -5}, -2)
+
+
 def test_rust_boolean_literal_reads_as_the_right_lit():
     from domains import prog_ir_rust
     sub = srs.Substrate()

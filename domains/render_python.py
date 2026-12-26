@@ -148,7 +148,7 @@ _PYTHON_HELPERS = {
 
 # ProgAugAssign op -> surface (the ProgEval native aug set, P1 §3 / P2 _AUGOP).
 AUG_OPS = (("add", "+="), ("sub", "-="), ("mult", "*="), ("div", "/="),
-           ("floordiv", "//="), ("mod", "%="), ("pow", "**="),
+           ("floordiv", "//="), ("py_floordiv", "//="), ("mod", "%="), ("pow", "**="),
            ("lshift", "<<="), ("rshift", ">>="), ("bitand", "&="),
            ("bitor", "|="), ("bitxor", "^="))
 
@@ -204,7 +204,8 @@ def build_render_rules() -> List[Dict[str, Any]]:
     rule("Var", CAT(SLOT("name")), ["name"])
     for head, op in (("Eq", " == "), ("Gt", " > "), ("Gte", " >= "),
                      ("Lt", " < "), ("Lte", " <= "), ("Mod", " % "),
-                     ("Minus", " - "), ("Pow", " ** "), ("Div", " / ")):
+                     ("Minus", " - "), ("Pow", " ** "), ("Div", " / "),
+                     ("FloorDiv", " // ")):
         template = CAT(S("("), _rch("a"), S(op), _rch("b"), S(")"))
         # A program minted by synthesis is checked under ProgEval's total
         # numeric operators. Re-emitting an imported Python program must

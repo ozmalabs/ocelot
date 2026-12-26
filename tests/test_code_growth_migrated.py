@@ -423,17 +423,26 @@ def test_no_model_sample_never_releases_the_draft(agent, monkeypatch):
     assert agent.s.node(mid)["attrs"]["code_write_outcome"] == "unhandled"
 
 
-def test_floor_division_cannot_be_taught_as_true_division(agent):
+def test_floor_division_cannot_be_taught_as_true_division(agent, tmp_path):
     from domains.ast_term_rules import CORRESPONDENCE
 
     assert not any(row["ast"] == "BinOp:FloorDiv" and row["term"] == "Div"
                    for row in CORRESPONDENCE)
     source = "def quotient(a, b): return a // b\n"
     reading = cdr.read_function(agent, source, "quotient")
-    assert reading.get("term") is None and "FloorDiv" in reading["emit_error"]
+    assert reading["term"]["type"] == "FloorDiv"
+    assert cdr.predict_output(agent, source, "quotient", {"a": -5, "b": 2}) == -3
+    request = "Write a function that floor divides two numbers."
+    rows = [{"inputs": {"a": -5, "b": 2}, "expected": -3},
+            {"inputs": {"a": 5, "b": -2}, "expected": -3}]
+    wrong = cwg.teach_write_shape_from_example(
+        agent, source.replace("//", "/"), request_text=request,
+        seeds_dir=tmp_path, contract_examples=rows)
+    assert not wrong["ok"]
     taught = cwg.teach_write_shape_from_example(
-        agent, source, request_text="Write a function that floor divides two numbers.")
-    assert not taught["ok"]
+        agent, source, request_text=request, seeds_dir=tmp_path, contract_examples=rows)
+    assert taught["ok"], taught
+    assert "//" in taught["written_source"]
     actual = cdr.predict_output(
         agent, source.replace("//", "/"), "quotient", {"a": -5, "b": 2})
     assert actual == -2.5

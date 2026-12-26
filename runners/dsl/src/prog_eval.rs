@@ -467,6 +467,48 @@ fn floor_div_f64(a: f64, b: f64) -> f64 {
     (a / b).floor()
 }
 
+/// Python's floor quotient for the scalar reader and ProgEval. Preserve
+/// integer precision past 2^53. Two i64 factors fit in an i128, including
+/// the cross products of the numerator and denominator of two rationals.
+pub(crate) fn python_floor_div(a: &Value, b: &Value) -> Result<Value, &'static str> {
+    if let (Some((an, ad)), Some((bn, bd))) = (rational_parts(a), rational_parts(b)) {
+        if bn == 0 || ad == 0 || bd == 0 {
+            return Err("arith:floor_div_zero");
+        }
+        let n = an as i128 * bd as i128;
+        let d = ad as i128 * bn as i128;
+        let q = if d < 0 {
+            (-n).div_euclid(-d)
+        } else {
+            n.div_euclid(d)
+        };
+        return i64::try_from(q).map(Value::Int).map_err(|_| "arith:overflow");
+    }
+    let number = |v: &Value| rational_parts(v).is_some() || matches!(v, Value::Float(_));
+    if !number(a) || !number(b) {
+        return Err("arith:floor_div_type");
+    }
+    let (x, y) = (a.as_f64(), b.as_f64());
+    if y == 0.0 {
+        return Err("arith:floor_div_zero");
+    }
+    // Use the remainder to find the quotient before rounding. Simply
+    // flooring x/y would give 10 for Python's 1.0 // 0.1, which is 9.
+    let r = x % y;
+    let mut q = (x - r) / y;
+    if r != 0.0 && r.is_sign_negative() != y.is_sign_negative() {
+        q -= 1.0;
+    }
+    if !q.is_finite() {
+        return Err("arith:overflow");
+    }
+    Ok(Value::Float(if q == 0.0 {
+        0.0_f64.copysign(x / y)
+    } else {
+        q.round()
+    }))
+}
+
 /// Python's `round()`: round-half-to-EVEN (banker's rounding), not
 /// Rust's `f64::round` (half-away-from-zero). Approximate at f64
 /// precision — exact for the small integers/decimals MBPP-scale specs
@@ -786,7 +828,11 @@ fn aug_combine(cur: &Value, op: &str, rhs: &Value, env: &mut Env, ctx: &mut Eval
         "sub" => TermNode::Minus { a, b },
         "mult" => TermNode::Times { items: vec![a, b] },
         "div" => TermNode::Div { a, b },
+        // Rust '/=' and older saved IR use the original truncating label.
         "floordiv" => TermNode::IDiv { a, b },
+        "py_floordiv" => {
+            return python_floor_div(cur, rhs).map_err(|reason| Flow::Trap(reason.to_owned()))
+        }
         "mod" => TermNode::Mod { a, b },
         "pow" => TermNode::Pow { a, b },
         "lshift" => TermNode::Shl { a, b },
@@ -921,6 +967,12 @@ fn eval_expr(
                 return Ok(v.clone());
             }
             Err(Flow::Trap(format!("name:{}", ctx.interner.resolve(*name))))
+        }
+
+        TermNode::FloorDiv { a, b } => {
+            let x = eval_expr(m, arena, *a, env, ctx)?;
+            let y = eval_expr(m, arena, *b, env, ctx)?;
+            python_floor_div(&x, &y).map_err(|reason| Flow::Trap(reason.to_owned()))
         }
 
         // --- native short-circuit logic (Prog-safe) ---

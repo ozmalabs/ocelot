@@ -3388,6 +3388,9 @@ pub enum TermNode {
     /// cannot do this because `AntiUnify` treats a JSON string as one opaque
     /// value (block 371000 prereg §1, D2). See `shape_decode::eval_closest_shape`.
     ClosestShape { goal: TermIdx, codebook_type: Sym },
+    /// Python // rounds towards negative infinity. Keep it separate from
+    /// true division (Div) and signed truncation towards zero (IDiv).
+    FloorDiv { a: TermIdx, b: TermIdx },
 }
 
 /// Arena for a Term tree. Childless to outside callers — construction
@@ -4985,6 +4988,10 @@ fn copy_subtree(src: &TermArena, dst: &mut TermArena, idx: TermIdx) -> TermIdx {
             b: copy_subtree(src, dst, b),
         },
         TermNode::Ashr { a, b } => TermNode::Ashr {
+            a: copy_subtree(src, dst, a),
+            b: copy_subtree(src, dst, b),
+        },
+        TermNode::FloorDiv { a, b } => TermNode::FloorDiv {
             a: copy_subtree(src, dst, a),
             b: copy_subtree(src, dst, b),
         },
@@ -11976,6 +11983,11 @@ fn evaluate_inner(arena: &TermArena, idx: TermIdx, env: &mut Env, ctx: &mut Eval
             }
         }
 
+        TermNode::FloorDiv { a, b } => {
+            let lhs = evaluate(arena, *a, env, ctx);
+            let rhs = evaluate(arena, *b, env, ctx);
+            crate::prog_eval::python_floor_div(&lhs, &rhs).unwrap_or(Value::None)
+        }
         TermNode::IDiv { a, b } => {
             let av = evaluate(arena, *a, env, ctx).as_i64();
             let bv = evaluate(arena, *b, env, ctx).as_i64();
@@ -14902,6 +14914,7 @@ pub(crate) fn children(node: &TermNode) -> SmallVec<[TermIdx; 8]> {
         | TermNode::Shl { a, b }
         | TermNode::Lshr { a, b }
         | TermNode::Ashr { a, b }
+        | TermNode::FloorDiv { a, b }
         | TermNode::IDiv { a, b }
         | TermNode::IRem { a, b } => {
             out.push(*a);
@@ -15735,6 +15748,50 @@ mod tests {
             Some("(-7 / 3)")
         );
         assert_eq!(python_repr(&Value::Rational(1, 0), &interner), None);
+    }
+
+    #[test]
+    fn floor_div_does_not_alias_signed_truncation_or_true_division() {
+        let graph = TypedGraph::new();
+        let interner = Interner::new();
+        let mut ctx = EvalCtx::new(&graph, &interner);
+        let mut arena = TermArena::new();
+        let mut env = Env::new();
+        let a = arena.add(TermNode::Lit {
+            value: Value::Int(-5),
+        });
+        let b = arena.add(TermNode::Lit {
+            value: Value::Int(2),
+        });
+        for (node, expected) in [
+            (TermNode::FloorDiv { a, b }, Value::Int(-3)),
+            (TermNode::IDiv { a, b }, Value::Int(-2)),
+            (TermNode::Div { a, b }, Value::Float(-2.5)),
+        ] {
+            let root = arena.add(node);
+            assert_eq!(evaluate(&arena, root, &mut env, &mut ctx), expected);
+        }
+        use crate::prog_eval::python_floor_div;
+        assert_eq!(
+            python_floor_div(&Value::Int(i64::MAX), &Value::Int(-3)),
+            Ok(Value::Int(-3_074_457_345_618_258_603))
+        );
+        assert_eq!(
+            python_floor_div(&Value::Int(i64::MIN), &Value::Int(-1)),
+            Err("arith:overflow")
+        );
+        assert_eq!(
+            python_floor_div(&Value::Rational(5, 3), &Value::Rational(-1, 2)),
+            Ok(Value::Int(-4))
+        );
+        assert_eq!(
+            python_floor_div(&Value::Int(3), &Value::Int(0)),
+            Err("arith:floor_div_zero")
+        );
+        assert_eq!(
+            python_floor_div(&Value::Float(1.0), &Value::Float(0.1)),
+            Ok(Value::Float(9.0))
+        );
     }
 
     #[test]

@@ -542,7 +542,8 @@ def _render_iterable(agent, term_dict: dict) -> str:
     return _render_expr(agent, term_dict)
 
 
-_OP_SYMBOL = {"Plus": "+", "Minus": "-", "Times": "*", "Div": "/", "Mod": "%", "Pow": "**"}
+_OP_SYMBOL = {"Plus": "+", "Minus": "-", "Times": "*", "Div": "/",
+              "FloorDiv": "//", "Mod": "%", "Pow": "**"}
 _VARIADIC_OPS = {"Plus", "Times"}
 
 

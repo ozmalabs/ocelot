@@ -852,6 +852,17 @@ class Ashr(Term):
 
 @_register
 @dataclass(frozen=True)
+class FloorDiv(Term):
+    """Python floor quotient. The native engine implements signed rounding."""
+    a: Term
+    b: Term
+
+    def evaluate(self, env, G):
+        raise NotImplementedError("FloorDiv executes on the Rust substrate")
+
+
+@_register
+@dataclass(frozen=True)
 class IDiv(Term):
     """Integer truncating division (signed). C-style: trunc toward zero.
     Divide by zero returns 0 (substrate's silent-zero convention)."""

@@ -2200,6 +2200,19 @@ fn describe(node: &TermNode) -> (&'static str, Vec<FieldValue<'_>>) {
                 },
             ],
         ),
+        TermNode::FloorDiv { a, b } => (
+            "FloorDiv",
+            vec![
+                Child {
+                    name: "a",
+                    child: *a,
+                },
+                Child {
+                    name: "b",
+                    child: *b,
+                },
+            ],
+        ),
         TermNode::IDiv { a, b } => (
             "IDiv",
             vec![
@@ -4961,6 +4974,10 @@ fn reconstruct(
             b: take_child!("b"),
         },
         "Ashr" => TermNode::Ashr {
+            a: take_child!("a"),
+            b: take_child!("b"),
+        },
+        "FloorDiv" => TermNode::FloorDiv {
             a: take_child!("a"),
             b: take_child!("b"),
         },

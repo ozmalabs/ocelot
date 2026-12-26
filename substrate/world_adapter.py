@@ -15523,7 +15523,8 @@ class WorldAdapter:
         # Two-arg ops — each maps to "(a OP b)"
         for head, op in (("Eq", " == "), ("Gt", " > "), ("Gte", " >= "),
                          ("Lt", " < "), ("Lte", " <= "), ("Mod", " % "),
-                         ("Minus", " - "), ("Pow", " ** "), ("Div", " / ")):
+                         ("Minus", " - "), ("Pow", " ** "), ("Div", " / "),
+                         ("FloorDiv", " // ")):
             self.install_render_rule(
                 language, head,
                 template=Cat(items=(
