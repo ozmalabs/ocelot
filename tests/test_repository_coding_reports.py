@@ -545,3 +545,28 @@ def test_historical_transfer_keeps_first_predictions_distinct_from_site_hints():
             assert "indentation" in hint["unscoped"]["reason"]
             totals["invalid_parent"] += 1
     assert totals == Counter(named=4, selected=6, reframed=1, invalid_parent=1)
+
+
+def test_clean_replay_bound_each_checked_candidate_to_its_historical_trial():
+    from evaluation.repository_coding.pilot import replay
+    from evaluation.repository_coding.run import digest
+
+    clean = report("replay")
+    assert clean["driver_sha256"] == digest(Path(replay.__file__).read_bytes())
+    assert clean["earlier"] == report("discovery")["summary"]
+    assert clean["fresh_candidate_checks"] and clean["transfer_cases"] == 8
+    totals = Counter()
+    for fresh, old in zip(clean["cases"], report("dependencies")["cases"], strict=True):
+        assert fresh["id"] == old["id"]
+        assert fresh["ticket"] == old["ticket_only"]["status"]
+        assert ("supervised" in old) == ("supervised" in fresh)
+        if "supervised" not in old:
+            continue
+        for key in ("supervised", "renamed"):
+            assert fresh[key]["patch_sha256"] == old[key]["patch_sha256"]
+            assert fresh[key]["repeated"] == "already_satisfied"
+            assert fresh[key]["suite_sha256"] == old[key]["checks"]["suite_sha256"]
+            assert fresh[key]["passed"] == len(old[key]["checks"]["passed"])
+            totals[key] += fresh[key]["passed"]
+        assert fresh["drift"] == fresh["conflict"] == "needs_clarification"
+    assert totals == Counter(supervised=37, renamed=37)
