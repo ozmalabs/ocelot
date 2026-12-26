@@ -238,3 +238,16 @@ partial proposal is an error. Measure bytes with and without the supplied
 lessons. The historical checks apply only to identical candidate bytes
 and pinned source versions. These are development cases. An instructor
 has already specified the intended effects and dependencies.
+
+At `d02e6bd0`, the [first schedule](../evaluation/reports/ocelot_coding_goals_first_20261226.json)
+reproduced eight patches. On both verifier inputs, a step carried a loop
+body before other steps changed its contents. The final operand comparison
+refused both proposals. All ten producer omissions also stopped.
+
+Try one schedule repair on the first failing body comparison. Only a
+generated step may move, only inside its goal and only as far as its
+first consumer. Keep all other operations in order. Do not retry changes
+to ordinary identifiers or any other failed check. Rebuild from the
+original source, require the same provisional output bytes in every file
+and require all normal postconditions. Check the rule on new nested
+examples as well as both failures.
