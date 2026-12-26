@@ -1,0 +1,1351 @@
+{
+  "api_image": {
+    "build": "199d92eb2a950b3b2ab8be19e1d001f5f2e85d39c7da99580fe02af485d98d19",
+    "initial": "startup_timeout",
+    "network": "none",
+    "published_command_passed": true,
+    "startup_health_deadline_s": 30,
+    "subsequent": "passed",
+    "user": 10001
+  },
+  "coding_replays": {
+    "later_changes": {
+      "changed_fields": [
+        "editor_sha256",
+        "engine",
+        "revision"
+      ],
+      "earlier_report_sha256": "e1e824aa26cd9da61ea0eb9f2229421c09cd0554dff961a4acaf728596e024e3",
+      "editor_sha256": "9b84602adcee5a6dc00cbd080fc53e2322b000a79e567dce2bcf982a8704df94",
+      "engine": {
+        "binary_sha256": "2192ef92887fe446f66f48023563130c423a18c5477c07a98dfc4bfafcf4f8b1",
+        "source_sha256": "4466b182175b2411a9477d00c0f9e6ce7c2a93afd37bc8f6fbbeacb969c54b25"
+      },
+      "original_revision": "bd43a0bc961548daafdd2c57a903b36bf9d38bb1",
+      "replayed_sha256": "23f51741b5334f7753141833b3d529fdb6166fed8bbb61f1f3a8383f635cd269",
+      "revision": "a28298a54c184e3237de57372dbad55444a7a000"
+    },
+    "repository_search": {
+      "changed_fields": [
+        "editor_sha256",
+        "engine",
+        "revision"
+      ],
+      "earlier_report_sha256": "9b07ca3875155a21e706a6f31e3d1c9e046968926219159700363b1e54ce7e54",
+      "editor_sha256": "9b84602adcee5a6dc00cbd080fc53e2322b000a79e567dce2bcf982a8704df94",
+      "engine": {
+        "binary_sha256": "2192ef92887fe446f66f48023563130c423a18c5477c07a98dfc4bfafcf4f8b1",
+        "source_sha256": "4466b182175b2411a9477d00c0f9e6ce7c2a93afd37bc8f6fbbeacb969c54b25"
+      },
+      "original_revision": "bd43a0bc961548daafdd2c57a903b36bf9d38bb1",
+      "replayed_sha256": "df9c420ceeb47bf33e7ac203a0cc3a91e76efb81839c0cdf7167f43a0fe03429",
+      "revision": "a28298a54c184e3237de57372dbad55444a7a000"
+    },
+    "status_repair": {
+      "changed_fields": [
+        "editor_sha256",
+        "engine",
+        "revision"
+      ],
+      "earlier_report_sha256": "2eed71d38ac0ce6553d28cc9997d77caebf1c403e15dca9d4673dd02e18e6022",
+      "editor_sha256": "9b84602adcee5a6dc00cbd080fc53e2322b000a79e567dce2bcf982a8704df94",
+      "engine": {
+        "binary_sha256": "2192ef92887fe446f66f48023563130c423a18c5477c07a98dfc4bfafcf4f8b1",
+        "source_sha256": "4466b182175b2411a9477d00c0f9e6ce7c2a93afd37bc8f6fbbeacb969c54b25"
+      },
+      "original_revision": "6ffbfac4c4e4b9fbbfff4932a6c1ae3d8e1605d2",
+      "replayed_sha256": "280662753dba2c0c40b0924327dd11692f0398b45daf25c9562d279a07605cb1",
+      "revision": "a28298a54c184e3237de57372dbad55444a7a000"
+    }
+  },
+  "composer_demos": {
+    "jabberwock_composer_in_graph": true,
+    "jabberwock_composers_in_graph": true,
+    "jabberwock_experiment_composer_in_graph": true
+  },
+  "historical_checks": {
+    "comparisons": {
+      "synthesis-collections": {
+        "lost_passes": [],
+        "new_failures": [],
+        "recovered": [
+          "tests/test_reject_informs_repair_migrated.py::test_disposition_a_repaired_to_pass_is_empty"
+        ]
+      },
+      "synthesis-collections-legacy": {
+        "lost_passes": [],
+        "new_failures": [],
+        "recovered": [
+          "tests/test_reject_informs_repair_migrated.py::test_disposition_a_repaired_to_pass_is_empty"
+        ]
+      }
+    },
+    "lexical-parity-retained": {
+      "commit": "a28298a54c184e3237de57372dbad55444a7a000",
+      "failed": 1,
+      "failures": [
+        "tests/test_speech_act_parity_migrated.py::test_adjudicated_live_parity_end_to_end"
+      ],
+      "passed": 5
+    },
+    "live-parity-retained": {
+      "commit": "a28298a54c184e3237de57372dbad55444a7a000",
+      "failed": 2,
+      "failures": [
+        "tests/test_speech_act_parity_migrated.py::test_adjudicated_live_parity_end_to_end",
+        "tests/test_speech_act_parity_migrated.py::test_adjudicated_signals_preserve_historical_capture"
+      ],
+      "passed": 4
+    },
+    "md5-before": {
+      "commit": "7168d93edcca641aac2e6d3079e56a596a88c92f",
+      "failed": 2,
+      "failures": [
+        "tests/test_feel_then_reason_migrated.py::test_native_so_md5_unchanged",
+        "tests/test_felt_rescue_migrated.py::test_native_so_md5_unchanged"
+      ]
+    },
+    "pins-retained": {
+      "commit": "a28298a54c184e3237de57372dbad55444a7a000",
+      "failed": 10,
+      "failures": [
+        "tests/test_feel_then_reason_migrated.py::test_native_so_md5_unchanged",
+        "tests/test_felt_rescue_migrated.py::test_native_so_md5_unchanged",
+        "tests/test_ocelot_autonomous_causal_investigator.py::test_existing_frozen_report_if_present_is_consistent_and_private",
+        "tests/test_ocelot_autonomous_curiosity.py::test_report_schema_all_checks_sources_hashes_and_privacy",
+        "tests/test_ocelot_autonomous_experiments.py::test_report_schema_sources_privacy_and_actual_results",
+        "tests/test_ocelot_autonomous_self_repair.py::test_evaluation_report_is_complete_verified_and_privacy_safe",
+        "tests/test_ocelot_daemon_feedback.py::test_versioned_report_hashes_cost_and_required_checks",
+        "tests/test_ocelot_independent_learning_cue_category.py::test_cue_category_acquisition_report_and_hashes",
+        "tests/test_ocelot_independent_learning_local_signals.py::test_report_evidence_hashes_cost_and_all_checks_pass",
+        "tests/test_ocelot_independent_learning_worker.py::test_worker_report_evidence_hashes_and_all_checks_pass"
+      ]
+    },
+    "speech-base-dict": {
+      "commit": "7168d93edcca641aac2e6d3079e56a596a88c92f",
+      "failed": 1,
+      "failures": [
+        "tests/test_speech_act_parity_migrated.py::test_adjudicated_live_parity_end_to_end"
+      ],
+      "passed": 5
+    },
+    "speech-end": {
+      "commit": "47e3ed1ea336c561654416e7dbf9693c801ba9ee",
+      "failed": 2,
+      "failures": [
+        "tests/test_speech_act_parity_migrated.py::test_adjudicated_live_parity_end_to_end",
+        "tests/test_speech_act_parity_migrated.py::test_adjudicated_signals_preserve_historical_capture"
+      ],
+      "passed": 4
+    },
+    "speech-optional": {
+      "commit": "47e3ed1ea336c561654416e7dbf9693c801ba9ee",
+      "failed": 1,
+      "failures": [
+        "tests/test_speech_act_parity_migrated.py::test_adjudicated_live_parity_end_to_end"
+      ],
+      "passed": 5
+    },
+    "story-again": {
+      "commit": "c9889c93b7b9ea54e27d887946cea470c15ef2cf",
+      "failed": 1,
+      "failures": [
+        "tests/test_goal_driven_analysis.py::test_reports_are_byte_identical_after_dissolution"
+      ],
+      "passed": 101
+    },
+    "story-retained": {
+      "commit": "a28298a54c184e3237de57372dbad55444a7a000",
+      "failed": 1,
+      "failures": [
+        "tests/test_goal_driven_analysis.py::test_reports_are_byte_identical_after_dissolution"
+      ],
+      "passed": 101
+    },
+    "synthesis-collections": {
+      "additional_collection_skips": 1,
+      "commit": "f2ebc9d8cabdae33be0d964544ed1142ff7c99bc",
+      "failed": 10,
+      "failures": [
+        "tests/test_exact_first_migrated.py::test_named_regression_sweep_only_known_pins_drift",
+        "tests/test_mbpp_baseline_migrated.py::test_three_runnable_tasks_reverify_live",
+        "tests/test_reject_informs_repair_migrated.py::test_no_wrong_accept_regression_vs_v1_7_0_baseline",
+        "tests/test_reject_informs_repair_migrated.py::test_reopened_ids_genuinely_tried_and_still_gapped_honestly",
+        "tests/test_reject_informs_repair_migrated.py::test_retrieval_sourced_ids_gap_directly_never_reopen",
+        "tests/test_search_reach_migrated.py::test_after_accepted_holdout_fail_ids_match",
+        "tests/test_search_reach_migrated.py::test_after_moved_to_other_gap_reason_ids_match",
+        "tests/test_search_reach_migrated.py::test_after_pass_ids_match",
+        "tests/test_search_reach_migrated.py::test_movement_never_touches_a_deliberately_untargeted_class",
+        "tests/test_search_reach_migrated.py::test_still_gapped_residual_is_named_not_hidden"
+      ],
+      "passed": 428
+    },
+    "synthesis-collections-legacy": {
+      "additional_collection_skips": 1,
+      "commit": "f2ebc9d8cabdae33be0d964544ed1142ff7c99bc",
+      "failed": 11,
+      "failures": [
+        "tests/test_exact_first_migrated.py::test_named_regression_sweep_only_known_pins_drift",
+        "tests/test_mbpp_baseline_migrated.py::test_three_runnable_tasks_reverify_live",
+        "tests/test_prog_synthesis_battery_migrated.py::test_p7_live_reverify_pinned_task_matches_stored_row[main_p7-br_19_pick_or_boost]",
+        "tests/test_reject_informs_repair_migrated.py::test_no_wrong_accept_regression_vs_v1_7_0_baseline",
+        "tests/test_reject_informs_repair_migrated.py::test_reopened_ids_genuinely_tried_and_still_gapped_honestly",
+        "tests/test_reject_informs_repair_migrated.py::test_retrieval_sourced_ids_gap_directly_never_reopen",
+        "tests/test_search_reach_migrated.py::test_after_accepted_holdout_fail_ids_match",
+        "tests/test_search_reach_migrated.py::test_after_moved_to_other_gap_reason_ids_match",
+        "tests/test_search_reach_migrated.py::test_after_pass_ids_match",
+        "tests/test_search_reach_migrated.py::test_movement_never_touches_a_deliberately_untargeted_class",
+        "tests/test_search_reach_migrated.py::test_still_gapped_residual_is_named_not_hidden"
+      ],
+      "passed": 427
+    },
+    "synthesis-extensions": {
+      "commit": "f2ebc9d8cabdae33be0d964544ed1142ff7c99bc",
+      "failed": 1,
+      "failures": [
+        "tests/test_prog_moves_migrated.py::test_named_regression_sweep_only_known_pins_drift"
+      ],
+      "passed": 122
+    },
+    "synthesis-original": {
+      "additional_collection_skips": 1,
+      "commit": "85d954b5e10b197e37ee624cb6e99232ed58777d",
+      "failed": 12,
+      "failures": [
+        "tests/test_exact_first_migrated.py::test_named_regression_sweep_only_known_pins_drift",
+        "tests/test_mbpp_baseline_migrated.py::test_three_runnable_tasks_reverify_live",
+        "tests/test_prog_synthesis_battery_migrated.py::test_p7_live_reverify_pinned_task_matches_stored_row[main_p7-br_19_pick_or_boost]",
+        "tests/test_reject_informs_repair_migrated.py::test_disposition_a_repaired_to_pass_is_empty",
+        "tests/test_reject_informs_repair_migrated.py::test_no_wrong_accept_regression_vs_v1_7_0_baseline",
+        "tests/test_reject_informs_repair_migrated.py::test_reopened_ids_genuinely_tried_and_still_gapped_honestly",
+        "tests/test_reject_informs_repair_migrated.py::test_retrieval_sourced_ids_gap_directly_never_reopen",
+        "tests/test_search_reach_migrated.py::test_after_accepted_holdout_fail_ids_match",
+        "tests/test_search_reach_migrated.py::test_after_moved_to_other_gap_reason_ids_match",
+        "tests/test_search_reach_migrated.py::test_after_pass_ids_match",
+        "tests/test_search_reach_migrated.py::test_movement_never_touches_a_deliberately_untargeted_class",
+        "tests/test_search_reach_migrated.py::test_still_gapped_residual_is_named_not_hidden"
+      ],
+      "passed": 426
+    },
+    "synthesis-tracked": {
+      "additional_collection_skips": 1,
+      "commit": "85d954b5e10b197e37ee624cb6e99232ed58777d",
+      "failed": 11,
+      "failures": [
+        "tests/test_exact_first_migrated.py::test_named_regression_sweep_only_known_pins_drift",
+        "tests/test_mbpp_baseline_migrated.py::test_three_runnable_tasks_reverify_live",
+        "tests/test_reject_informs_repair_migrated.py::test_disposition_a_repaired_to_pass_is_empty",
+        "tests/test_reject_informs_repair_migrated.py::test_no_wrong_accept_regression_vs_v1_7_0_baseline",
+        "tests/test_reject_informs_repair_migrated.py::test_reopened_ids_genuinely_tried_and_still_gapped_honestly",
+        "tests/test_reject_informs_repair_migrated.py::test_retrieval_sourced_ids_gap_directly_never_reopen",
+        "tests/test_search_reach_migrated.py::test_after_accepted_holdout_fail_ids_match",
+        "tests/test_search_reach_migrated.py::test_after_moved_to_other_gap_reason_ids_match",
+        "tests/test_search_reach_migrated.py::test_after_pass_ids_match",
+        "tests/test_search_reach_migrated.py::test_movement_never_touches_a_deliberately_untargeted_class",
+        "tests/test_search_reach_migrated.py::test_still_gapped_residual_is_named_not_hidden"
+      ],
+      "passed": 427
+    },
+    "worker-pin-baseline": {
+      "commit": "7168d93edcca641aac2e6d3079e56a596a88c92f",
+      "failed": 8,
+      "failures": [
+        "tests/test_ocelot_autonomous_causal_investigator.py::test_existing_frozen_report_if_present_is_consistent_and_private",
+        "tests/test_ocelot_autonomous_curiosity.py::test_report_schema_all_checks_sources_hashes_and_privacy",
+        "tests/test_ocelot_autonomous_experiments.py::test_report_schema_sources_privacy_and_actual_results",
+        "tests/test_ocelot_autonomous_self_repair.py::test_evaluation_report_is_complete_verified_and_privacy_safe",
+        "tests/test_ocelot_daemon_feedback.py::test_versioned_report_hashes_cost_and_required_checks",
+        "tests/test_ocelot_independent_learning_cue_category.py::test_cue_category_acquisition_report_and_hashes",
+        "tests/test_ocelot_independent_learning_local_signals.py::test_report_evidence_hashes_cost_and_all_checks_pass",
+        "tests/test_ocelot_independent_learning_worker.py::test_worker_report_evidence_hashes_and_all_checks_pass"
+      ]
+    }
+  },
+  "historical_sources_with_different_bytes": {
+    "docs/features/OCELOT_AUTONOMOUS_SELF_REPAIR.md": {
+      "current": "439d9d3403705e95a78564bb23d5b3e9ae00f1605545bf16aaaf16da60a62d70",
+      "found_at": "d1594e776be4e6749daecf9e48538042129c323a",
+      "pinned": "b060853d68ec3e9eb21f6f84eb5e1f092cbd79ba35abcc36e50577ae8e6d3565"
+    },
+    "domains/comprehend_text.py": {
+      "current": "d3e69e0885ef46aacac179f6a35c67cab79fbe9acf199101b760bd36930a9486",
+      "found_at": "d1594e776be4e6749daecf9e48538042129c323a",
+      "pinned": "c45063646279d2e7dcd08c6e3c2e242e6167a6491ad032d46c550b255784ceb1"
+    },
+    "domains/construction_grammar.py": {
+      "current": "1f7ec77d83e434ab365b60b964f28794b8aa4447145a41d2545f45fe6ddbb8bf",
+      "found_at": "d1594e776be4e6749daecf9e48538042129c323a",
+      "pinned": "0ced2c5162ba1c735371d74e3a5154d85ebb059548c951120d9ed2f3a008a44a"
+    },
+    "domains/conversation_action.py": {
+      "current": "cb2b21692ead819d50f0567042ba59e7a7aa92e732459905cdc76826de7473ab",
+      "found_at": null,
+      "pinned": "4d668947f3d783738b5fd7dbebc8692a4b08d340362152586de428a9b1c9e8e0"
+    },
+    "domains/qwen_teacher.py": {
+      "current": "c961179e75de680195c61546ee822fd85f654296308bdc834f3a364eade9d80c",
+      "found_at": "d1594e776be4e6749daecf9e48538042129c323a",
+      "pinned": "6d62802fedf1e7ec0330d0cb9fd996eb072660c59d9365cf8e97bff859b74ed1"
+    },
+    "domains/teacher_construction_replay.py": {
+      "current": "7990d0dce849de35884828506c8cd497bb8e314a586c7c5572bb4a48f5d02a64",
+      "found_at": null,
+      "pinned": "7f868792554b2e3dcfc88b2956f94b70e079f350485d5d299f0094fc3201c158"
+    },
+    "runners/dsl/python/substrate_rs/_native.abi3.so": {
+      "current": "2192ef92887fe446f66f48023563130c423a18c5477c07a98dfc4bfafcf4f8b1",
+      "found_at": "d1594e776be4e6749daecf9e48538042129c323a",
+      "pinned": "39e231ca4622cef957031a13995d3241d7cc97a3dd449954035642ac4d4a56f4"
+    },
+    "runners/dsl/python/substrate_rs/_native.build.json": {
+      "current": "005777a5b12a80e42764d9ffe02c906cf8123bd404ee97d9d0e3b9581492b570",
+      "found_at": "d1594e776be4e6749daecf9e48538042129c323a",
+      "pinned": "86124f053b005c9977dc99b1dbb1cb39d402b3565c26fd6d7f6113a13e533d7d"
+    },
+    "scripts/ocelot_autonomous_causal_investigator.py": {
+      "current": "97b3f552dbd7cc64f2dd8acd21befccde0b8df1aa8f6996673931204949f5902",
+      "found_at": null,
+      "pinned": "1b4464c5d2baf74cede85c14990ded641770ec21a0de081bdf830c2960d7e455"
+    },
+    "scripts/ocelot_autonomous_self_repair.py": {
+      "current": "2baccc3b0d26ea8c184fd248198d62ab17f04452c8d52b69fc15f142acd874b1",
+      "found_at": null,
+      "pinned": "d9a0429f77e6ce22f1c55af20e79b28ba4520576624793626568ebaa5dfbfd0b"
+    },
+    "scripts/ocelot_autonomous_self_repair_experiment.py": {
+      "current": "26eba32cd939a6ece8fce4b3ca3ca32330e0d4597c2dedbe6bbb0c78254a561d",
+      "found_at": "d1594e776be4e6749daecf9e48538042129c323a",
+      "pinned": "1bfc239af12e320e7397d371a01cdee7f69dff75d35f7989958e8a9dfac146a2"
+    },
+    "scripts/ocelot_independent_worker.py": {
+      "current": "a105f5d23ad8957c55f423628593618ddc2624a66e3c466e96d8fa8a81efaaed",
+      "found_at": null,
+      "pinned": "ee1b8867e9fd8816d462339f36d7995ecee9a89dd0cd368b982f7d8ede6f005e"
+    },
+    "seeds/instruction_understanding.json": {
+      "current": "d394e74e8d079727ec3f7748714fa8f5e5ff8f5396e187082fa323135d17586f",
+      "found_at": null,
+      "pinned": "9235a56e61c84b72c376e12bf7fdc711403676bfc7524c3d74eb5e271d5cd803"
+    },
+    "substrate/world_adapter.py": {
+      "current": "567a62c04f9ff3597c5ae0d0714803ac9d01c0aaa5746268310454e5865b7976",
+      "found_at": null,
+      "pinned": "e27ae6878d3474297aa02c685e715926163f9524ae02281689e0dc808aada7ea"
+    }
+  },
+  "inputs": {
+    "archived_sha256": {
+      "arc4_backward_probe.json": "b6827526105ef82d20bb47f61d2257c09420a536a451d8f4e304cb4b6314e4e4",
+      "arc4_endgame.json": "fd7ee1aab2388f3e9adcd7adfa167dd2b3d6070d642ec7153c777a4d789bb80b",
+      "arc4_failure_anatomy.json": "eac9f75a419704b2e6370d4c0ffa8d35441a3d08dc8a67cdffc2767cbf549811",
+      "arc4_structural_verdicts.json": "d8aa355900151aa0073b1c9ff2eb6d855f6bd5bac82dccbc7efdb7f64623896c",
+      "arc6_a_ceiling.json": "c65bfc0e2b68012bcc4b11bc90174e96da22c5332a14779f437498b1a32b2c84",
+      "arc6_bc_ceiling.json": "236489a64223469b12cc350d092022cb5cbe02d354c4cc26886815eda8f07ec8",
+      "arc6_d_loo.json": "bb62b1e79e06da6c11951a6b02eee8478bfcff2a67226c22460521c00dfce123",
+      "arc6_structural_ceiling.json": "5af750cd4dcc7572a2164f5f360ff75b22e2bff411f8f094fd944b023ebfa322",
+      "arc6_tier0.json": "90a6ebfdfaa398b92707707568bdc81ce97f4bd39e853ba209ae5ebddc5cfe9d",
+      "arc6_valuelayer.json": "9d74b8b8a8554aff254d3fce8c0b02ec0a55fdd6c5b2490c9b9e042002e9ce2c",
+      "arc6_verdict_pricing.json": "1815d3817d459cf40f8f850111b889ce5696a715237bc152867f9294e325db5e",
+      "g5_responsiveness.json": "a2e260deaf344a1ca2a550207feb3c22721a8effbd25ed51e4c8269de16906da",
+      "g5_responsiveness_PREFIX_inert.json": "486aeca51fc274a48a54c4a5e79f559afe6e579892ea5f628b6ad3311954d845",
+      "jabberwock_threshold_classifier.json": "17f56d5b80f685697aabc1e6a8208a0548595ef99f5ec6f677d8042e12d41dfe",
+      "mbpp_arc3_endgame.json": "94e4392f6d986e7d275f66247d1ed576c2f75b66585e8717a7b64d9f67370dc5",
+      "mbpp_blocker_histogram.json": "14d23d3356e75f46d3dc4d19cbe61343a90f4a968a4c09e68e4f8a6513330d32",
+      "mbpp_endgame.json": "2632c7496ea5f78f73a13019c8dc41a77b65c8701e5c75a0e22cfa2bc6cea10a",
+      "mbpp_train_diet.json": "8cc70a8994ac6634f0d8af069e85dc0a40955648776e28918258f95419d206a9",
+      "mbpp_zero_shot_baseline.json": "ee327950e3ad88f1d7b9d86ceee9a44dfbd1fa94aae223cea332c2f6fa63a6ee",
+      "prog_chunk_mine.json": "d98a65f391abf2def4a5b1fba506321cecf193daea0c5f69e940f5ed1ee46516",
+      "prog_synthesis_battery.json": "da85d16df244c7d17f1dae41b186db036768441cd592163754c46e4fd1325831",
+      "retrieval_oracle_ceiling.json": "cd47e08d35390a6a56a1dc6ea68f415cd9b47c13296fc7f89fa2b9a25438f487"
+    },
+    "bigville_provider": "bafc0b201b16b4d50b2fbcf3c7b903731280fa8e",
+    "english_lexical_sha256": {
+      "wikt_gloss_en.keys": "3f884cb1c7633298cc342d23f49e5d2a408cfff6229e4305ec809af1b69f751c",
+      "wikt_gloss_en.vals": "44aa0860b485c0e352441bc8a2e4e3fea2efa9648dc8b69726900ae359303dbf",
+      "wikt_pos_en.keys": "222b35fc343ed4edb48df09fab7519ef72efb34798c9dc8c78a7c750d6a535b4",
+      "wikt_pos_en.vals": "0c373a47789b703785374457a43adc520cb82609e1a01574c373becff646816b"
+    },
+    "local_index_sha256": "df90ae6e9edee50f2c2e6f8eb54426e5bccc4918621c1621ce0d49a21b1c77bb",
+    "local_sensory_files": 305,
+    "local_sensory_manifest_sha256": "4a521107d87cd19b9f7bcd09024ab8d84eba3adb5e397847c0f0b203e710f7b8",
+    "sibling_heads": {
+      "ozagia": "bf25ddf64aea08094f6cefee16b8e56e2c7d5b53",
+      "ozma": "c10d1d44d5b36ccde29fcd6f56e7b0472c78b48e",
+      "ozma-sdk": "0c60e23cb443023bc1089fe54baf5c3fd27cd7da",
+      "ozmaos": "79a23f6cc4f7800079b5ab4be22eba131f2309a5",
+      "ozmastudio": "834a5dec65bb94c05a197bf9c1f703c9d37eac40"
+    },
+    "source_commit": "9438cc7784e2a7a07fbfd5b9b698714482fe9fe0",
+    "source_directory": "research/experiments/gamma-substrate/results",
+    "source_repository": "internal",
+    "synthesis_modules": [
+      "tests/test_program_synthesis_migrated.py",
+      "tests/test_exact_first_migrated.py",
+      "tests/test_verdict_discrimination_migrated.py",
+      "tests/test_structural_verdicts_migrated.py",
+      "tests/test_budget_isolation_migrated.py",
+      "tests/test_prog_repair_migrated.py",
+      "tests/test_prog_descent_migrated.py",
+      "tests/test_descent_widening_migrated.py",
+      "tests/test_retrieval_migrated.py",
+      "tests/test_retrieval_ceiling_migrated.py",
+      "tests/test_search_reach_migrated.py",
+      "tests/test_screen_codebook_migrated.py",
+      "tests/test_reject_informs_repair_migrated.py",
+      "tests/test_prog_synthesis_battery_migrated.py",
+      "tests/test_arc4_endgame_migrated.py",
+      "tests/test_mbpp_baseline_migrated.py",
+      "tests/test_code_synthesis_baseline_migrated.py",
+      "tests/test_prog_ir_migrated.py",
+      "tests/test_value_domain_migrated.py"
+    ],
+    "tracked_chunks_sha256": "636e8f376a20bc40402606fa1f4e2fe78055eaab88c92c594ab16ceea39b9bd3"
+  },
+  "ozagia": {
+    "analogy": "hypothesis",
+    "check_commit": "b81099718702c8baa5b599d3a9f2079e7b6add68",
+    "equal_graphs_and_findings_excluding_profile_and_derived_id": 2,
+    "local_ozma_profile_sha256": "76e275ca051d4b11f932b0d9518e5dbb6986fd45dbb52751d093a529c297e310",
+    "native_tests_passed": 10,
+    "ozagia_commit": "bf25ddf64aea08094f6cefee16b8e56e2c7d5b53",
+    "packaged_ozagia_sha256": "007071e4bf7199e77f9e501750aad7bd19a040d0c3510389494eca7f0d3e6e02",
+    "seeds": {
+      "analogy_search": "8dd7bcc75806a19297a1762f5581cf903a75476cc0efcc3c681e4e38739357fd",
+      "qualia_space": "492c995822562f9d28976e2c5f1cf99a4a724f996fe23a6ddce484058a5018fd",
+      "shape_vocabulary": "936481e46e81e37c813f16b1a5926cba2f5390b8c94888ef3b1cb454e981d565"
+    },
+    "verified_finding_ids": 4
+  },
+  "planning_tick": {
+    "fast": {
+      "delta": {
+        "ablation": 1.0,
+        "act_rule_varied": "reply_held_capability",
+        "add_rules": "[]",
+        "remove_rules": "[\"reply_held_capability\"]",
+        "variant_abstained": null,
+        "variation_op": "reply_ablation"
+      },
+      "experiment": {
+        "epistemic_scope": "external",
+        "game": "conversation",
+        "status": "requested"
+      },
+      "head": "152771833f1b15d98e035ad3f46e886ea689c623",
+      "native": "32bf0cb127ad30b3bce913b41bcc3264a3c0257e7d6c3ede7db19b23b22fa9e1",
+      "setup_s": 22.463,
+      "summaries": {
+        "after": {
+          "count": 3052,
+          "indexed": 49
+        },
+        "before": {
+          "count": 3052,
+          "indexed": 0
+        }
+      },
+      "tick_s": 27.801
+    },
+    "original": {
+      "delta": {
+        "ablation": 1.0,
+        "act_rule_varied": "reply_held_capability",
+        "add_rules": "[]",
+        "remove_rules": "[\"reply_held_capability\"]",
+        "variant_abstained": null,
+        "variation_op": "reply_ablation"
+      },
+      "experiment": {
+        "epistemic_scope": "external",
+        "game": "conversation",
+        "status": "requested"
+      },
+      "head": "de5252bb5f2b2f034b05e98939e92ec488f0263a",
+      "native": "32bf0cb127ad30b3bce913b41bcc3264a3c0257e7d6c3ede7db19b23b22fa9e1",
+      "setup_s": 22.625,
+      "summaries": {
+        "after": {
+          "count": 3052,
+          "indexed": 3052
+        },
+        "before": {
+          "count": 3052,
+          "indexed": 0
+        }
+      },
+      "tick_s": 397.42
+    }
+  },
+  "python": {
+    "passed_ids_sha256": "33a438549080868e2d448c4ed85ebf324070f8a654202ae682a86938889ff499",
+    "runs": {
+      "acting-control": {
+        "first_counted": 33,
+        "passed": 33,
+        "passed_ids_sha256": "043cd6aa265f7aaeb856736bba06f05989e3488a38e020491ff19d220295e296"
+      },
+      "activated-composers": {
+        "first_counted": 50,
+        "passed": 50,
+        "passed_ids_sha256": "d04aac3ef7c9c58d1d4af0ea14cf7d36ae78c13b68f13d47be114995db38c4b1"
+      },
+      "adjacent-test_arrangement_codebook_migrated": {
+        "first_counted": 9,
+        "passed": 9,
+        "passed_ids_sha256": "076301f6538770f4915bd1443886d2afeeb9a1180456d3af7af458af34bc1b2c"
+      },
+      "adjacent-test_audio_migrated": {
+        "first_counted": 5,
+        "passed": 5,
+        "passed_ids_sha256": "091695661594f115e66edd840d918ee7354ef246671d760fed5f3110daee4459"
+      },
+      "adjacent-test_browser_reachable": {
+        "first_counted": 2,
+        "passed": 2,
+        "passed_ids_sha256": "ddcf2bf470c46db18ccb4c025d0dd65387cae4c41bc991867b0b14d15f8c6f80"
+      },
+      "adjacent-test_browser_world": {
+        "first_counted": 8,
+        "passed": 8,
+        "passed_ids_sha256": "93af622c8ccde167c85c8864cb7e125a1de40467ea20401ca6fe55a99b07b1ec"
+      },
+      "adjacent-test_concept_promotion_rules": {
+        "first_counted": 39,
+        "passed": 39,
+        "passed_ids_sha256": "3108c1361cbda93f30738431dc7a2e902516c20b1e1a937e7a9a771ff78b4ad9"
+      },
+      "adjacent-test_continuous": {
+        "first_counted": 2,
+        "passed": 2,
+        "passed_ids_sha256": "8ee809cb35c20759373237218ad5f2ca13f3fa7a2c46a9d81626425524cc9558"
+      },
+      "adjacent-test_counterfactual_experiment_migrated": {
+        "first_counted": 3,
+        "passed": 3,
+        "passed_ids_sha256": "71498e9938f0d2332d26b91d87dab1f205e7944f3c594ef0fadb89434749278f"
+      },
+      "adjacent-test_embodied_sensorimotor_core_migrated": {
+        "first_counted": 7,
+        "passed": 7,
+        "passed_ids_sha256": "ab943ca584a51c62419b666476e37f7a8e2c730216b51d881688bbc4eed5121c"
+      },
+      "adjacent-test_equation": {
+        "first_counted": 4,
+        "passed": 4,
+        "passed_ids_sha256": "0b68b0589d5b5419653cce6fa6e71597a84a74b94890e250b0368906946bd889"
+      },
+      "adjacent-test_frontend_effect_gate": {
+        "first_counted": 4,
+        "passed": 4,
+        "passed_ids_sha256": "e9a93759fa8ecb6a8572730fbdccad9da74d7aaf33811d81ab19c2fcfa2d4ed6"
+      },
+      "adjacent-test_gap_guidance": {
+        "first_counted": 3,
+        "passed": 3,
+        "passed_ids_sha256": "d1f29bb72f8c1250a94da91223d92661efaf1f035b23e264550318ed7babb3ba"
+      },
+      "adjacent-test_infer": {
+        "first_counted": 4,
+        "passed": 4,
+        "passed_ids_sha256": "5717ffe5de07081ccf95205478a05fd3fd4166a3c60490db4c38f316a557709d"
+      },
+      "adjacent-test_ink_dynamics_migrated": {
+        "first_counted": 24,
+        "passed": 24,
+        "passed_ids_sha256": "8f387ef3f4f9d8e19aa86d906d5b5f0a810f1ea1b7c7d37be46cf05ce299120c"
+      },
+      "adjacent-test_inquiry_migrated": {
+        "first_counted": 9,
+        "passed": 9,
+        "passed_ids_sha256": "3665f06f4ac9ca54d91ef3ba41e336200f342a75aa53dfabd63fd9dde8c59105"
+      },
+      "adjacent-test_lexical_access": {
+        "first_counted": 5,
+        "passed": 5,
+        "passed_ids_sha256": "4bde910aeb966f01f822ee901e7ee41a95303effe0f7fc9eac39fdf3756ba8a4"
+      },
+      "adjacent-test_live_loop_migrated": {
+        "first_counted": 4,
+        "passed": 4,
+        "passed_ids_sha256": "d27966957449ad26633c0f72197bed4453bdca868d4dcb9edcfa4484ab599aa9"
+      },
+      "adjacent-test_modality_tom_migrated": {
+        "first_counted": 4,
+        "passed": 4,
+        "passed_ids_sha256": "d92f50154fa4bbbd817dc222744f077aa6a17fc5c09a59f1d6d22ab7077d1a9e"
+      },
+      "adjacent-test_motorplan_migrated": {
+        "first_counted": 10,
+        "passed": 10,
+        "passed_ids_sha256": "9dc20ef4d040a9917ab2a5666aa552a8d502d27a35ba2dcc30dfe1a0df2ebc0b",
+        "skipped": 1
+      },
+      "adjacent-test_mouse_model_migrated": {
+        "first_counted": 55,
+        "passed": 55,
+        "passed_ids_sha256": "a45902040f7faceccac8162dd33ca345b2a8e3a66b76b9ce9e1d75f7db7154fd"
+      },
+      "adjacent-test_photon_grapheye_migrated": {
+        "first_counted": 8,
+        "passed": 8,
+        "passed_ids_sha256": "eb74a3ec0f520ce052852425986b4d5dc01f794fcb431870a97391e0c70faa32"
+      },
+      "adjacent-test_qwen_commitment_construction_learning": {
+        "first_counted": 19,
+        "passed": 19,
+        "passed_ids_sha256": "59c35672eaeae271f40ed52c70fdaa92e1f7e005841be4071d52f7470c981416"
+      },
+      "adjacent-test_somatomotor_cross_morphology": {
+        "first_counted": 7,
+        "passed": 7,
+        "passed_ids_sha256": "0a20cd75be71709fa7ef24b41eb830ef405f65bf0cae90b637438e15d9c1d3a1"
+      },
+      "adjacent-test_support_topology_channel_migrated": {
+        "first_counted": 10,
+        "passed": 10,
+        "passed_ids_sha256": "a7643ad29c4559d19d7e813617e2bba8298e791fb64581827bfaef052c99717c"
+      },
+      "adjacent-test_vision_growth_migrated": {
+        "first_counted": 2,
+        "passed": 2,
+        "passed_ids_sha256": "3d21994b698cbd9cae1117a3048c9704cadea9beaa70269ea7c5ab15d981e26f",
+        "skipped": 5
+      },
+      "adjacent-test_windowed_filter": {
+        "first_counted": 10,
+        "passed": 10,
+        "passed_ids_sha256": "ff5807df8549c99a435902608eabee6b61f1aa459532220964c63a2746a01d27"
+      },
+      "adoption-clean": {
+        "first_counted": 39,
+        "passed": 52,
+        "passed_ids_sha256": "1d0cc483d99baf27d43b0b2ce9d3bd668678fc9750bf03018ffda8da2d9319fe"
+      },
+      "analogical-schema": {
+        "first_counted": 36,
+        "passed": 36,
+        "passed_ids_sha256": "80739fdcba795d3c7b500087733b8628b3a2e61dffe45bb363eb1b37fe3781f6"
+      },
+      "archived-terms": {
+        "first_counted": 99,
+        "passed": 99,
+        "passed_ids_sha256": "be88ad2b23b2dd1bfeaea7a714da4d614dd6d808d0bdf403034430b5bac3b2da"
+      },
+      "attention-back": {
+        "first_counted": 84,
+        "passed": 84,
+        "passed_ids_sha256": "e8be4db575fc3f9bda446cf88c5873064ef00c9f4724f8bee3eab8d2c2bdf1bf"
+      },
+      "attitude-read": {
+        "first_counted": 127,
+        "passed": 127,
+        "passed_ids_sha256": "db30cacf567e813437a7c5a1b857b2731cb7668a7234e6a499cce77615098433"
+      },
+      "bigville-agree": {
+        "first_counted": 64,
+        "passed": 64,
+        "passed_ids_sha256": "bab0658e91acf378e8b55b7571b5e731abfc1d19a83744d6f8f1c597eec77017"
+      },
+      "build-audit": {
+        "first_counted": 23,
+        "passed": 23,
+        "passed_ids_sha256": "d7abdfe524fdfe11538c08d152c39e7f509f12b93c7f153334b8b1a37e440b75"
+      },
+      "cache-end": {
+        "first_counted": 60,
+        "passed": 60,
+        "passed_ids_sha256": "379e36ea484e0669729c8279f7c867755787fb490e25ce6178bb7cabc0c552d8"
+      },
+      "can-latest": {
+        "first_counted": 56,
+        "passed": 63,
+        "passed_ids_sha256": "06a2083907473eb75dcf900e83bdf67de25b9a4933b51f7720d7f4d0d5a8d84e"
+      },
+      "can-new-test_solver_can_adapter": {
+        "first_counted": 9,
+        "passed": 9,
+        "passed_ids_sha256": "3b6b9a64f2fab7ecf82fd0e6c80a4d0168a8188a70566c1cf692736973a9a649"
+      },
+      "can-new-test_solver_dispatch_migrated": {
+        "first_counted": 14,
+        "passed": 14,
+        "passed_ids_sha256": "f8a6050d18776ecfe36705162f02c535bd9a8f292fefd9bae307bd28a02238ec"
+      },
+      "can-new-test_solver_nl_adapter": {
+        "first_counted": 8,
+        "passed": 8,
+        "passed_ids_sha256": "e9bb487a2cc5ad5289f168e0ed41801c03e908250b1dedd3ded7611a71dccf1c"
+      },
+      "coding-providers": {
+        "first_counted": 216,
+        "passed": 216,
+        "passed_ids_sha256": "a48c2eeaea124df1389333a8b0349dd66e9ebfe3fd81c05806ab814aeca9aedf"
+      },
+      "connected-lesson": {
+        "first_counted": 56,
+        "passed": 56,
+        "passed_ids_sha256": "17473225cfa505d09632c48953ca0000a173440c6b4845f3fe3ccfdd606608ab"
+      },
+      "curriculum": {
+        "first_counted": 16,
+        "passed": 16,
+        "passed_ids_sha256": "0cab20f450ffe223c6632664e6cca3dbd3e91c0804ec9ac11da0c5804b0d5b8f"
+      },
+      "daemon-checked": {
+        "first_counted": 41,
+        "passed": 54,
+        "passed_ids_sha256": "2d2118690a7bf1ff8642cefd6b80167ab71c76d73d8feb3e2d37b913dd721a5d"
+      },
+      "daemon-final": {
+        "first_counted": 33,
+        "passed": 33,
+        "passed_ids_sha256": "57e0432365668f2c648a08bbfaf1d207b0a44342f4079e6916f3b3b8bb3ee988"
+      },
+      "editor-retained": {
+        "first_counted": 606,
+        "passed": 731,
+        "passed_ids_sha256": "02f6bcc2054532b8ff2e9006106beeae19b9a65d3b3947dec69c2921e908986e"
+      },
+      "experiment-restored": {
+        "first_counted": 90,
+        "passed": 95,
+        "passed_ids_sha256": "a2fbdd192f47b2310ec20fb8d80fb45b0f22beab38bfb94a5daa9aa802dde919"
+      },
+      "extra-test_composer_sense_cache": {
+        "first_counted": 12,
+        "passed": 12,
+        "passed_ids_sha256": "eb2d7e24f63f66817df0e2dc0a72af1b1f36da6434a8d3cde4bddcaf108546e8"
+      },
+      "extra-test_concurrency": {
+        "first_counted": 12,
+        "passed": 12,
+        "passed_ids_sha256": "238c97170d6a461239bcc26031d40ca39e204e52b1b90002134dac92a3f28b5d"
+      },
+      "extra-test_future_option_risk": {
+        "first_counted": 25,
+        "passed": 25,
+        "passed_ids_sha256": "da43edca88cab6c9b60bca02661c0625c9b769dba2a79b6b8d4f2c897402f8fa"
+      },
+      "extra-test_sense_humour": {
+        "first_counted": 9,
+        "passed": 9,
+        "passed_ids_sha256": "ef06afa4ecd3e9c33a5f166a48d12cc83584677ab4258521d2f96963e03a2277"
+      },
+      "family-test_agent_tools": {
+        "first_counted": 20,
+        "passed": 20,
+        "passed_ids_sha256": "f9d7da485d5e4a8d7412c1af9fbf878e1e10707bd625237411effea8146ec91c"
+      },
+      "family-test_arc_ls20_mapnav_migrated": {
+        "first_counted": 5,
+        "passed": 5,
+        "passed_ids_sha256": "a0fb5ff8095b96018a79058aef584662f0174fe0ed59a1869d889889e30b702e"
+      },
+      "family-test_auditory_cortex": {
+        "first_counted": 7,
+        "passed": 7,
+        "passed_ids_sha256": "12e7f381222c985bc4f55fa10fbbf9097b1e11a0bf207d5ad2104037726bb30d"
+      },
+      "family-test_cochlear_nucleus": {
+        "first_counted": 7,
+        "passed": 7,
+        "passed_ids_sha256": "412800a68affcc0a77c10309945109010bbc02945c5b3c30b0d151b4c944e1af"
+      },
+      "family-test_code_growth_migrated": {
+        "first_counted": 30,
+        "passed": 33,
+        "passed_ids_sha256": "b9448d9652b62cbed76ab182de635016a31adcdf38950cb5185816559eb43f49"
+      },
+      "family-test_codec_graph_resident": {
+        "first_counted": 37,
+        "passed": 37,
+        "passed_ids_sha256": "4c47b62024eec0cbd4438db61dcf7de85647c450622fa5e502f7a02db9d67482"
+      },
+      "family-test_cognitive_cycle_migrated": {
+        "first_counted": 9,
+        "passed": 9,
+        "passed_ids_sha256": "66e2e371a5edfccc837762ca7b7613886ead160ade0c222c47583212867dad79"
+      },
+      "family-test_cognitive_tasks_migrated": {
+        "first_counted": 11,
+        "passed": 11,
+        "passed_ids_sha256": "56b466fab08e7a05d9dcba50612e75bc298b116f486e9e24bd6cb887019834b2"
+      },
+      "family-test_conceptualizer": {
+        "first_counted": 12,
+        "passed": 12,
+        "passed_ids_sha256": "59919e272414b8cb5e0701a54f12ad5ebf162e633a63d97583e2addbc83d8e6c"
+      },
+      "family-test_construction_migrated": {
+        "first_counted": 7,
+        "passed": 7,
+        "passed_ids_sha256": "98ea568e772fb047ad75a7ba8d374c0b0ac17fcbfe304cab0a7028f59c667860",
+        "skipped": 3
+      },
+      "family-test_context_model": {
+        "first_counted": 5,
+        "passed": 5,
+        "passed_ids_sha256": "666496a3dfd572b4c15443644d0dd8e727413460db3aa9d8a5d225d57b353c51"
+      },
+      "family-test_curious_agent_vision_graph_migrated": {
+        "first_counted": 8,
+        "passed": 8,
+        "passed_ids_sha256": "6362e2295a5bacb10ecf6924c5ec8b4ea543c85152605a6538ae449895942e8a"
+      },
+      "family-test_dimension_inference_migrated": {
+        "first_counted": 16,
+        "passed": 16,
+        "passed_ids_sha256": "c17918992abc563079f1c1b8798980a2b32f001f06f1f0ce76e5cdf028d44314"
+      },
+      "family-test_discourse_state_phase3a": {
+        "first_counted": 4,
+        "passed": 4,
+        "passed_ids_sha256": "273c33fda6b3f6e41fc2d1e601fd2cd85713509ad5b54c1b84db6e8ec185c6e9"
+      },
+      "family-test_fb_pipe": {
+        "first_counted": 10,
+        "passed": 10,
+        "passed_ids_sha256": "84df40b41a870230d63d473ef4ba75b912ce0c5f80ba79d55c5e65f94a3bacdc"
+      },
+      "family-test_fetch_dispatch": {
+        "first_counted": 10,
+        "passed": 10,
+        "passed_ids_sha256": "3ca1c2176c21881ce6ff86c7b96bc66a532316e68262337abadd93594ec9532d"
+      },
+      "family-test_frame": {
+        "first_counted": 8,
+        "passed": 8,
+        "passed_ids_sha256": "8a75f593195e84243f23d006593f4ed6b2203055238b43968d532463bdde221f"
+      },
+      "family-test_graph_rewrite": {
+        "first_counted": 7,
+        "passed": 7,
+        "passed_ids_sha256": "e7a254d690f15064f9c9d837a8bb543aa542e2ad1ca9b01a545172a8c981ed4f"
+      },
+      "family-test_graph_virtual_memory": {
+        "first_counted": 5,
+        "passed": 5,
+        "passed_ids_sha256": "e9c11f06e0040498ba6ae792f164653c085a91ce2df4a8c6ef181c3097c3331c"
+      },
+      "family-test_h264_slice_header_walk": {
+        "first_counted": 0,
+        "passed_ids_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "skipped": 3
+      },
+      "family-test_h264_vs_ffmpeg_trace": {
+        "first_counted": 0,
+        "passed_ids_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "skipped": 4
+      },
+      "family-test_imagination": {
+        "first_counted": 12,
+        "passed": 12,
+        "passed_ids_sha256": "90caa69ca6f05736ef22ab51946d4568aa1a1b7685e2db071226dadc6d06db78"
+      },
+      "family-test_inferior_colliculus": {
+        "first_counted": 6,
+        "passed": 6,
+        "passed_ids_sha256": "cd729dff9193b70f293a4c4e5d562a575a5fc012c0cb4d4cbc35b488d7492bff"
+      },
+      "family-test_language": {
+        "first_counted": 13,
+        "passed": 13,
+        "passed_ids_sha256": "c3b904ecae8fed45f3d79ba25a3d35aac6b6261bc128ebfe37dd77ec614d8410"
+      },
+      "family-test_learner": {
+        "first_counted": 4,
+        "passed": 4,
+        "passed_ids_sha256": "0ce1a7013d17f256a6cc305dac4a682e04970788597e3dc55fbf012fe62b5356"
+      },
+      "family-test_meta_shape_arity_migrated": {
+        "first_counted": 9,
+        "passed": 9,
+        "passed_ids_sha256": "29b3c924c903ab69e2cc608d33054e3517a1321c079af6e6cecd2395b0ba62e1"
+      },
+      "family-test_native_cycle_measurement": {
+        "first_counted": 39,
+        "passed": 39,
+        "passed_ids_sha256": "5c48bc108294eba3720933ce2362a5f7658755f05ac536e7e90d2c43aeebcab1"
+      },
+      "family-test_node_admissibility_graphs": {
+        "first_counted": 5,
+        "passed": 5,
+        "passed_ids_sha256": "1e756bc36338c1ba7b81ae667b113b1e25ee69ae572718094d92d2828f33918f"
+      },
+      "family-test_operational_planning": {
+        "first_counted": 14,
+        "passed": 14,
+        "passed_ids_sha256": "54d44e14a6c9164c06f25cbb54871bf67c3b2b43312e0edeb2802a81af66f9d1"
+      },
+      "family-test_per_area_settlement_migrated": {
+        "first_counted": 17,
+        "passed": 17,
+        "passed_ids_sha256": "867420194132b79db1b6c12054e129ff862bfc37c670da9b035392f76dab126f"
+      },
+      "family-test_prog_synthesis_battery_migrated": {
+        "first_counted": 21,
+        "passed": 21,
+        "passed_ids_sha256": "689df2d28a330f92b8be6a7c975aaf321fef7385c01e325f4e09ddc46d872eb4"
+      },
+      "family-test_proposal_install": {
+        "first_counted": 8,
+        "passed": 8,
+        "passed_ids_sha256": "ad4b34e4d5e0a533c73758f5d6ec92bf8b4a65288d13182903b531008fdf050a"
+      },
+      "family-test_recursive_rule_closure_migrated": {
+        "first_counted": 1,
+        "passed": 1,
+        "passed_ids_sha256": "b925e8c4d90d1876392ef1571fcbf3ff18679e5cdb8e3849aa9fc755a475606a"
+      },
+      "family-test_rule_driven_look": {
+        "first_counted": 2,
+        "passed": 2,
+        "passed_ids_sha256": "db1ad606541110c50b41187b3b9279734d5b40774360214cf9e2ce4cf292e367"
+      },
+      "family-test_rule_effect_mutation_audit_migrated": {
+        "first_counted": 1,
+        "passed": 1,
+        "passed_ids_sha256": "d032378bcea281b2fc10e6f7a14c5994b2f8468ab039eeba29bf890770d12025"
+      },
+      "family-test_scale_split_provenance_migrated": {
+        "first_counted": 0,
+        "passed_ids_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "skipped": 7
+      },
+      "family-test_self_correct_cognition": {
+        "first_counted": 14,
+        "passed": 14,
+        "passed_ids_sha256": "0f7f5b9ac47291938b6c902d68a5eb72a3a0d2fc2081ece8a969ffd9016a87cb"
+      },
+      "family-test_solver_decompose_adapter": {
+        "first_counted": 9,
+        "passed": 9,
+        "passed_ids_sha256": "60de71407a803d8618c0ed38345c07e928b7447aae10ab415c46a6af1055557e"
+      },
+      "family-test_stage_a_refusal_migrated": {
+        "first_counted": 9,
+        "passed": 9,
+        "passed_ids_sha256": "35a38d3c7726c13ab0bd3afbe2b0cc0c61ee212f452166d44b49c84230a5087e"
+      },
+      "family-test_term_jit": {
+        "first_counted": 16,
+        "passed": 16,
+        "passed_ids_sha256": "31e3cf23ddf348b7f1b840399246c23518e86c3d856be953b656079e1e94f960"
+      },
+      "family-test_transcoding_pipeline": {
+        "first_counted": 12,
+        "passed": 12,
+        "passed_ids_sha256": "12d61a1e85790333fae7d9a1499f343cba7b1fef0d98197f020092f1c1e9f6e9"
+      },
+      "family-test_two_novel_orbits_gate_migrated": {
+        "first_counted": 4,
+        "passed": 4,
+        "passed_ids_sha256": "49e6e905a96606eef138557822d0f9901da84f21b113ee4c81d87b2781465abd"
+      },
+      "family-test_vision_change_migrated": {
+        "first_counted": 5,
+        "passed": 5,
+        "passed_ids_sha256": "15848b5edc5a492102716e909ee13b7fcecee3379e61ea38b4824153dea5f145"
+      },
+      "family-test_vision_kernels": {
+        "first_counted": 19,
+        "passed": 19,
+        "passed_ids_sha256": "7d230257502b51d1505855540b3215b6e2d60b03ddf407471680c3cab31ade13"
+      },
+      "family-test_vision_waves_migrated": {
+        "first_counted": 8,
+        "passed": 8,
+        "passed_ids_sha256": "64f0773433a5047fd269223395440abdd0a563380a4578fc54e4e5f0e1176d0c"
+      },
+      "goal-verification": {
+        "first_counted": 26,
+        "passed": 26,
+        "passed_ids_sha256": "47828adca6ce19aac49607351522a7fe94c5cba3223d063782abad6bc6971204"
+      },
+      "grammar-bound": {
+        "first_counted": 18,
+        "passed": 18,
+        "passed_ids_sha256": "4f29669ef8115bf3223bc3e4458eb8bb8d04ebcd27ba46500e58eb090e991bba"
+      },
+      "grounded-review": {
+        "first_counted": 27,
+        "passed": 27,
+        "passed_ids_sha256": "1abc4c4c0acad5820d9f90fe43b370255c12c179729a11d2cc201158bdbc5dd9"
+      },
+      "harvested-proof": {
+        "first_counted": 8,
+        "passed": 8,
+        "passed_ids_sha256": "9b06ae7fe74da74ef29a06c50afadc0c89ff217ec24461c30dc871cfbb42164e"
+      },
+      "ingress-clean": {
+        "first_counted": 23,
+        "passed": 23,
+        "passed_ids_sha256": "1f8ca2c2b59e30caa39947483795d9bc164414ae0d28c9381936a644703fb79b"
+      },
+      "lesson-commit": {
+        "first_counted": 73,
+        "passed": 73,
+        "passed_ids_sha256": "d57c26a029a28e01d1c7f1c843c0688a9fd779ddd8da54b79122491a418fd466"
+      },
+      "libraries-trace": {
+        "first_counted": 377,
+        "passed": 390,
+        "passed_ids_sha256": "49552916f75c978b0e3a840eda49639a150da8e618170a38616cf844b5f70174"
+      },
+      "map-closed": {
+        "first_counted": 5,
+        "passed": 111,
+        "passed_ids_sha256": "c118655b6086ff454d902c29d2d905e782f1e373445979ff4a38a4125f38b8fd"
+      },
+      "mirror-confirmed": {
+        "first_counted": 31,
+        "passed": 49,
+        "passed_ids_sha256": "4d347369cb4067bef756d652a6dff7712e8949ae38b3a3644e4f77508b6c44f7"
+      },
+      "mock-and-board": {
+        "first_counted": 114,
+        "passed": 125,
+        "passed_ids_sha256": "9cda4a9a143292e136078be43b751096063609f988694adb16df19ac1c4ea23d"
+      },
+      "paired-end": {
+        "first_counted": 6,
+        "passed": 40,
+        "passed_ids_sha256": "c31f7f607f03d09b7d941b77684250eaae0c42c495e5662d1456f0c4f790c1b6"
+      },
+      "phase-grounded": {
+        "first_counted": 48,
+        "passed": 48,
+        "passed_ids_sha256": "ba3c0fa9aa6c0c431391f21a6e14f12a57f36d770ba8eea9583f83c0827ffa89"
+      },
+      "process-again": {
+        "first_counted": 181,
+        "passed": 181,
+        "passed_ids_sha256": "71ee6415ead7a7928ffc9c8d22e86f5a4856ae27c9ee01c258dd1de0f88d96c3"
+      },
+      "protected-selection": {
+        "first_counted": 13,
+        "passed": 13,
+        "passed_ids_sha256": "1e8abc6c5e1eef97f0e1e97a85abdd32d021c1b9f86152bd6b59f5b5f2e8c1b6"
+      },
+      "psm-offline": {
+        "first_counted": 42,
+        "passed": 56,
+        "passed_ids_sha256": "3857cf8093e976b49b47fa5b46fb7355a5477f9066ac651c934adcdebbc28a7c"
+      },
+      "read-requests": {
+        "first_counted": 95,
+        "passed": 101,
+        "passed_ids_sha256": "3ab901338413bd2e5b78381e21eb87a4df5c118b1d012511cba30872498bd8d2"
+      },
+      "reader-checked": {
+        "first_counted": 158,
+        "passed": 158,
+        "passed_ids_sha256": "b64076a82a4713c52cee03675d950d6acfcf0127975dd4e2a80b30d9c2cec86d",
+        "skipped": 2
+      },
+      "recogniser-available": {
+        "first_counted": 7,
+        "passed": 7,
+        "passed_ids_sha256": "38abc0bee67cff55d5a777f105b67028617f3e7926bb0fa4cbd74f1523181112"
+      },
+      "register-republished": {
+        "first_counted": 77,
+        "passed": 152,
+        "passed_ids_sha256": "babd292b8c695507724bd4d5297ee98b9a2a45a481cc8bf576dfba895742ea58"
+      },
+      "repeat-live": {
+        "first_counted": 58,
+        "passed": 58,
+        "passed_ids_sha256": "1c5231c59a206ea39bd8cd59ac9d2ec95b17a18dd5ed2fdf5df59eec8ebe99f4"
+      },
+      "roles-end": {
+        "first_counted": 214,
+        "passed": 294,
+        "passed_ids_sha256": "96743524a8d77423fa6c90d9fd5eb7213e2c6c299d420d3f40167d93037db5ff",
+        "skipped": 4
+      },
+      "scoped-recovery": {
+        "first_counted": 2,
+        "passed": 2,
+        "passed_ids_sha256": "b9edc4a24e27da920b261d0b860486f21b3306114d3c8bda88b37ea506e63e20"
+      },
+      "sense-default": {
+        "first_counted": 0,
+        "passed": 70,
+        "passed_ids_sha256": "46ed0eb34adae12ebf76e326e33e79aca92f6ee81acb0e93be0ce01b3460c709"
+      },
+      "service-proof": {
+        "first_counted": 93,
+        "passed": 100,
+        "passed_ids_sha256": "d5616bf69fa165c48b6db357f9d210baac60d538453fee896e007a8207c52c2e"
+      },
+      "story-bounded": {
+        "first_counted": 101,
+        "passed": 101,
+        "passed_ids_sha256": "dc38e2c68ce588bcd2ffa530a3d0e3e6c18615b08a855f1fc80d51c8258c6ece"
+      },
+      "symbolic-vision": {
+        "first_counted": 113,
+        "passed": 113,
+        "passed_ids_sha256": "608f1dd38e2c67a7d9c2c518a4703885c1fcecbf07246ae7c1a53e87eda81eb5"
+      },
+      "synthesis-individual": {
+        "first_counted": 90,
+        "passed": 122,
+        "passed_ids_sha256": "c32d0c1739e91f1d6c8564ea9e39380326bbd4d8eea41d8ae5f7c336c2291f6b"
+      },
+      "trained-vision": {
+        "first_counted": 5,
+        "passed": 5,
+        "passed_ids_sha256": "1429f4810a272c3ab2288cd5df9f83a9e5d0aa5bdab71b8dd82a4f6ee4f4675f"
+      },
+      "trained-voice": {
+        "first_counted": 10,
+        "passed": 10,
+        "passed_ids_sha256": "88c692b7a01c7aa5531066a2fcd6e3973d24c79d120fe50031b66df00d8be63e"
+      },
+      "traits-end": {
+        "first_counted": 56,
+        "passed": 56,
+        "passed_ids_sha256": "637bf06259531ff0fb72a1d2c2eed4b1f3c062e7b55bbbb8e01f26ca9996e153"
+      },
+      "untyped-requests": {
+        "first_counted": 10,
+        "passed": 27,
+        "passed_ids_sha256": "84fc29c0f6a24d2318f63a86e65b52830db3e297cf722380546472b93fbff24a"
+      },
+      "voice-check": {
+        "first_counted": 39,
+        "passed": 39,
+        "passed_ids_sha256": "4a16284aab45ebe6f7555e5bcbe9a78084f266c7acd1f8018e87b787f2a568f8",
+        "skipped": 1
+      },
+      "worker-check-test_ocelot_autonomous_causal_investigator_v2": {
+        "first_counted": 5,
+        "passed": 5,
+        "passed_ids_sha256": "9cccd6617ff1eb9b07d0a2d4b4869c9449bc7e15850abd9a1fb44cbe66e78e9f",
+        "skipped": 2
+      },
+      "worker-check-test_ocelot_autonomous_causal_investigator_v3": {
+        "first_counted": 4,
+        "passed": 4,
+        "passed_ids_sha256": "6fa09e57459358bd45d07a9a4c870080bf473a3f4219e221df1c1aee6a436ad2",
+        "skipped": 1
+      },
+      "worker-check-test_ocelot_autonomous_experiment_refinement": {
+        "first_counted": 5,
+        "passed": 5,
+        "passed_ids_sha256": "ae6138a8984ac96e176e2aeae0113761e8b50f3d06515284e00006920f8fe114"
+      },
+      "worker-check-test_ocelot_causal_worker": {
+        "first_counted": 27,
+        "passed": 27,
+        "passed_ids_sha256": "7332b43bb9ade231f0f77b995089ca3a982b1306ef1ce37f8c29565171a7d8b5"
+      },
+      "worker-check-test_ocelot_independent_learning": {
+        "first_counted": 4,
+        "passed": 4,
+        "passed_ids_sha256": "47e6d4fa5f5da0ac6b256fd7d4c4c4aa12024a0f385eb4a77494300fdedff1a9"
+      },
+      "worker-check-test_ocelot_independent_learning_phase4": {
+        "first_counted": 5,
+        "passed": 5,
+        "passed_ids_sha256": "c6015703b4ee611be2684356f33a787dc74090ae71d53b72121a8440fb8b25d9"
+      },
+      "worker-check-test_ocelot_independent_learning_role_diagnostic": {
+        "first_counted": 2,
+        "passed": 2,
+        "passed_ids_sha256": "980e2d2c6bf3cd2907188daddcbd1d66da96baab66ea238bf611e4420919d5c9"
+      },
+      "worker-check-test_ocelot_independent_learning_role_scope": {
+        "first_counted": 6,
+        "passed": 6,
+        "passed_ids_sha256": "e72bd1bbb7ef01e0cbaa0d464d746624c8c9758e1961ca93be0ef6c8635ac9c5"
+      },
+      "worker-check-test_ocelot_independent_learning_v2": {
+        "first_counted": 6,
+        "passed": 6,
+        "passed_ids_sha256": "5a3999f5bf2c6d2b8f5fcd48022fd87c38f146d417e3f0eb2b224e3c1b68829e"
+      },
+      "worker-check-test_ocelot_independent_trace": {
+        "first_counted": 4,
+        "passed": 4,
+        "passed_ids_sha256": "29cb76445c9641e92641a86cd1e89dd6ae4319c6d091cf76e16c17375c62ccdb"
+      },
+      "worker-check-test_ocelot_independent_worker_recovery": {
+        "first_counted": 8,
+        "passed": 8,
+        "passed_ids_sha256": "a300d113c5c0f87e1593927ea25483961597b0725d7abb694cadee1e2229475d"
+      },
+      "worker-check-test_ocelot_self_repair_worker_receipts": {
+        "first_counted": 20,
+        "passed": 20,
+        "passed_ids_sha256": "446937975ac31964b2dbbbc6d425c489ba91671db1289adf15e0fd833a8115cf"
+      },
+      "worker-remainder": {
+        "first_counted": 40,
+        "passed": 40,
+        "passed_ids_sha256": "9696558fdc8f92e52610fac219cd47d47d68e19444b1fa855d1894133685eafc"
+      },
+      "world-continuity": {
+        "first_counted": 100,
+        "passed": 136,
+        "passed_ids_sha256": "262b9ffad5f92d79053ec4843747f46392d494db46835b44bce108172b2c47ab"
+      }
+    },
+    "skipped_without_pass": {
+      "tests/test_cognitive_disambiguation.py::test_curie_role_flags_carry_a_verdict": [
+        "reader-checked",
+        "roles-end"
+      ],
+      "tests/test_cognitive_disambiguation.py::test_nobel_leak_gone_and_incoherence_caught": [
+        "reader-checked",
+        "roles-end"
+      ],
+      "tests/test_construction_migrated.py::test_construction_features_compute": [
+        "family-test_construction_migrated"
+      ],
+      "tests/test_construction_migrated.py::test_loader_exposes_facts": [
+        "family-test_construction_migrated"
+      ],
+      "tests/test_construction_migrated.py::test_multistroke_penlift_count": [
+        "family-test_construction_migrated"
+      ],
+      "tests/test_h264_slice_header_walk.py::test_walk_parrot_first_p_slice": [
+        "family-test_h264_slice_header_walk"
+      ],
+      "tests/test_h264_slice_header_walk.py::test_walk_parrot_initialise_cabac_at_slice_start": [
+        "family-test_h264_slice_header_walk"
+      ],
+      "tests/test_h264_slice_header_walk.py::test_walk_parrot_sps_pps": [
+        "family-test_h264_slice_header_walk"
+      ],
+      "tests/test_h264_vs_ffmpeg_trace.py::test_our_walker_matches_ffmpeg_all_slices": [
+        "family-test_h264_vs_ffmpeg_trace"
+      ],
+      "tests/test_h264_vs_ffmpeg_trace.py::test_our_walker_matches_ffmpeg_idr_slice": [
+        "family-test_h264_vs_ffmpeg_trace"
+      ],
+      "tests/test_h264_vs_ffmpeg_trace.py::test_our_walker_matches_ffmpeg_p_slice": [
+        "family-test_h264_vs_ffmpeg_trace"
+      ],
+      "tests/test_h264_vs_ffmpeg_trace.py::test_trace_headers_parses_sanely": [
+        "family-test_h264_vs_ffmpeg_trace"
+      ],
+      "tests/test_motorplan_migrated.py::test_select_characters_excludes_learn_alphabets": [
+        "adjacent-test_motorplan_migrated"
+      ],
+      "tests/test_ocelot_autonomous_causal_investigator_v2.py::test_control_gate_guard_live_compatibility": [
+        "worker-check-test_ocelot_autonomous_causal_investigator_v2"
+      ],
+      "tests/test_ocelot_autonomous_causal_investigator_v2.py::test_graph_native_candidate_through_ordinary_apply_turn_subprocess[live]": [
+        "worker-check-test_ocelot_autonomous_causal_investigator_v2"
+      ],
+      "tests/test_ocelot_autonomous_causal_investigator_v3.py::test_v3_graph_native_session_partition_through_ordinary_worker_subprocess[live]": [
+        "worker-check-test_ocelot_autonomous_causal_investigator_v3"
+      ],
+      "tests/test_order_n_reading.py::test_basalt_reader_alone_reproduces_enum_members": [
+        "roles-end"
+      ],
+      "tests/test_reading_parity_migrated.py::test_reading_corpus_byte_parity": [
+        "roles-end"
+      ],
+      "tests/test_scale_split_provenance_migrated.py::test_commits_after_the_rung_tip_add_ONLY_this_test": [
+        "family-test_scale_split_provenance_migrated"
+      ],
+      "tests/test_scale_split_provenance_migrated.py::test_the_audit_is_DEFAULT_OFF_in_the_shipped_engine": [
+        "family-test_scale_split_provenance_migrated"
+      ],
+      "tests/test_scale_split_provenance_migrated.py::test_the_disabled_instrument_counts_NOTHING": [
+        "family-test_scale_split_provenance_migrated"
+      ],
+      "tests/test_scale_split_provenance_migrated.py::test_the_protocol_edit_is_the_ledger_entry_ONLY": [
+        "family-test_scale_split_provenance_migrated"
+      ],
+      "tests/test_scale_split_provenance_migrated.py::test_the_rust_it_adds_is_exactly_the_declared_set": [
+        "family-test_scale_split_provenance_migrated"
+      ],
+      "tests/test_scale_split_provenance_migrated.py::test_this_rung_adds_and_edits_NO_seed": [
+        "family-test_scale_split_provenance_migrated"
+      ],
+      "tests/test_scale_split_provenance_migrated.py::test_this_rung_touches_only_its_own_files": [
+        "family-test_scale_split_provenance_migrated"
+      ],
+      "tests/test_vision_growth_migrated.py::test_growth_is_bounded_by_its_graph_data_cap": [
+        "adjacent-test_vision_growth_migrated"
+      ],
+      "tests/test_vision_growth_migrated.py::test_kernels_grow_from_zero_on_real_images": [
+        "adjacent-test_vision_growth_migrated"
+      ],
+      "tests/test_vision_growth_migrated.py::test_learning_actually_changes_the_minted_weights": [
+        "adjacent-test_vision_growth_migrated"
+      ],
+      "tests/test_vision_growth_migrated.py::test_oja_is_stable_and_self_normalising": [
+        "adjacent-test_vision_growth_migrated"
+      ],
+      "tests/test_vision_growth_migrated.py::test_run_rules_reaches_a_fixpoint": [
+        "adjacent-test_vision_growth_migrated"
+      ],
+      "tests/test_voice_world.py::test_synth_speech_produces_audio": [
+        "voice-check"
+      ]
+    },
+    "successful_runs": 141,
+    "unique_modules_with_pass": 337,
+    "unique_passed": 4897
+  },
+  "rust": {
+    "editor_debug": {
+      "filtered_out": 0,
+      "ignored": 0,
+      "passed": 117
+    },
+    "editor_release": {
+      "filtered_out": 0,
+      "ignored": 0,
+      "passed": 117
+    },
+    "engine": {
+      "filtered_out": 2,
+      "ignored": 4,
+      "passed": 945
+    },
+    "integration": {
+      "filtered_out": 0,
+      "ignored": 0,
+      "passed": 23
+    },
+    "ozma": {
+      "filtered_out": 0,
+      "ignored": 0,
+      "passed": 2
+    },
+    "recognizer": {
+      "filtered_out": 0,
+      "ignored": 0,
+      "passed": 9
+    },
+    "wasm": {
+      "filtered_out": 0,
+      "ignored": 0,
+      "passed": 0
+    }
+  },
+  "schema": "ocelot.utilisation.verification.v1",
+  "source_commit": "a28298a54c184e3237de57372dbad55444a7a000",
+  "wasm": {
+    "browser_failed_on_control": true,
+    "browser_runs": [
+      "Chromium 159.0.8154.6 passed main and worker graph checks",
+      "Chromium 159.0.8154.6 passed main and worker graph checks",
+      "Chromium 159.0.8154.6 passed main and worker graph checks"
+    ],
+    "browser_wasm_sha256": "dbead8a1363fccd1df63ff1427318bb21793b4a508fa95c62b7013758790ce5d",
+    "control_commit": "a28298a54c184e3237de57372dbad55444a7a000",
+    "experiment_presets": 12,
+    "experiments": 4,
+    "mock_3d": true,
+    "studio_commit": "e7567e1f36d056687d5482c80837510d4076d448",
+    "worker_protocol": true
+  }
+}

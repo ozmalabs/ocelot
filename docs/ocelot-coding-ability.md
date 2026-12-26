@@ -13,8 +13,11 @@ in Ocelot’s first ten leads nine times. **No ticket alone produced a
 patch.** With 55 worked lessons across two development groups, the editor
 later passed all 68 selected checks on the ten tasks. The instructor knew
 the solutions. The [comparison of plans and editors](ocelot-coding-pilot.md#how-much-did-the-editor-contribute-on-the-other-five-tickets)
-shows where both needed changes. Developer time savings and independent
-agent performance remain unmeasured.
+shows where both needed changes. There is no measured time saving yet.
+In the [latest review](ocelot-utilisation-review.md), 13 short commit
+subjects all needed clarification. The reviewed editor reproduced the
+known guided proposals after a restart. A fresh, independently scored
+set of tickets remains open.
 
 For a practical comparison, start with a programmable refactoring tool
 such as [ast-grep](https://ast-grep.github.io/guide/rewrite-code.html).
@@ -862,6 +865,21 @@ The [sequence tests](../tests/test_program_synthesis_grounding_migrated.py)
 also compare native and Python behavior on 484 cases covering permutations,
 ties and empty inputs. First encounters win ties. Empty inputs return `None`.
 
+The [subsequent run](../evaluation/ocelot_utilisation/synthesis.json) compared
+`7168d93e` with `f2ebc9d8`. Both synthetic measures remained at 91/125.
+The test split gained one correct minimum-product answer and kept all
+89 previous passes. Five wrong test answers and two wrong synthetic
+answers became explicit gaps. The broader mixed split reached 140/420.
+
+Two older passing cases failed additional probes. Positive examples did
+not show whether to take the magnitude of a signed product. Lists of
+different values did not show whether to count duplicates. The revised
+search can require a complete composition of operations named by the
+request. In [three inspected cases](../evaluation/ocelot_utilisation/collection_witnesses.json)
+the native programs went from 707/2,031 to 2,031/2,031 on extra inputs.
+The new Python functions passed the same checks. The additional inputs
+are development diagnostics outside the fixed counts.
+
 ### Wider regression checks
 
 The [19-module comparison](../evaluation/reports/ocelot_coding_regressions_20261226.json)
@@ -884,6 +902,23 @@ report. They were not copied into the project. Eleven checks still failed,
 including five search-result comparisons, four rejection and repair checks,
 one construction choice and one nested sweep. Some accepted programs still
 fail unseen examples. Preserve these failures when comparing a new version.
+
+The [component review](../evaluation/ocelot_utilisation/verification.json)
+repeated the 19-module sweep with two sets of inputs. Each run skipped
+one module with unavailable historical revisions.
+
+| Input condition | `85d954b5` passed / failed | `f2ebc9d8` passed / failed |
+| --- | ---: | ---: |
+| Ten archived files and the tracked chunk data | 427 / 11 | 428 / 10 |
+| All eleven archived files | 426 / 12 | 427 / 11 |
+
+Each comparison recovered the same rejection check, with no lost passes.
+The tracked condition still has five historical search differences,
+three rejection and repair differences, one construction mismatch and
+one nested historical comparison. The older chunk data adds a difference
+in the selected construction for `br_19_pick_or_boost`. Three additional
+modules covering programs, properties and the operator grammar passed
+122 checks and failed one nested comparison.
 
 The tracked corpus inputs support a different set of live checks. The
 coverage, baseline and construction artifacts were generated against

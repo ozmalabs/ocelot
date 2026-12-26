@@ -1,0 +1,710 @@
+{
+  "coding_installations_agree": true,
+  "commit": "a28298a54c184e3237de57372dbad55444a7a000",
+  "conversation_installations_agree": true,
+  "engine": {
+    "binary_sha256": "2192ef92887fe446f66f48023563130c423a18c5477c07a98dfc4bfafcf4f8b1",
+    "source_sha256": "4466b182175b2411a9477d00c0f9e6ce7c2a93afd37bc8f6fbbeacb969c54b25"
+  },
+  "profiles": {
+    "after_coding_readers": {
+      "activity": {
+        "area_round_trip": true,
+        "construction": "sum_of_two",
+        "examples": 3,
+        "held_out": 3,
+        "passed": true,
+        "probe": "coding",
+        "processed_non_hard_areas": [
+          "program_synthesis"
+        ],
+        "processed_providers": 6,
+        "processed_slots": 113,
+        "progress_without_receipt": [],
+        "progressing_non_hard_areas": [],
+        "progressing_providers": [
+          "program_synthesis"
+        ],
+        "progressing_slots": 12,
+        "synthesis": "accepted",
+        "verified": 3
+      },
+      "boot": {
+        "edges": 2861,
+        "installed": 18,
+        "manifest_set_sha256": "c29153009cb264772a3afae2ddad18d78b1ea13865211b9eb5926a3505b9e743",
+        "missing": [],
+        "modes": {
+          "full": 18
+        },
+        "nodes": 3274,
+        "receipt_edges": 18,
+        "rule_names_sha256": "9be0112b5bab83770fb6baf96c90a4c98aecd99c949d47d0815bbb174aba4727",
+        "rule_slots": 113,
+        "selected": 18,
+        "shared_names": {},
+        "unattributed_slots": [],
+        "unexpected": []
+      },
+      "failures": [],
+      "loader": {
+        "failed": [],
+        "frozen_closure_error": null,
+        "on_demand_dependencies": [],
+        "provider_errors": {},
+        "reused": 18,
+        "rules_skipped": [],
+        "selection_complete": true,
+        "unresolved": {},
+        "unresolved_content_references": [],
+        "unresolved_dependencies": [],
+        "unresolved_relations": 0
+      },
+      "passed": true,
+      "repeat": {
+        "completed": 1,
+        "failures": [],
+        "observations": 1,
+        "passed": true,
+        "reused": 18,
+        "unexpected_changes": []
+      }
+    },
+    "after_readers": {
+      "activity": {
+        "passed": true,
+        "probe": "greeting",
+        "processed_non_hard_areas": [
+          "adaptive_cleanup",
+          "adaptive_learning",
+          "default_mode_prospection",
+          "default_mode_replay",
+          "deliberation",
+          "executive",
+          "learning",
+          "memory_cleanup",
+          "memory_consolidation",
+          "memory_replay",
+          "situation_conversation",
+          "skill_learning",
+          "supervisory",
+          "world_model",
+          "world_model_simulation"
+        ],
+        "processed_providers": 75,
+        "processed_slots": 711,
+        "progress_without_receipt": [],
+        "progressing_non_hard_areas": [],
+        "progressing_providers": [
+          "communication_intent_arbitration",
+          "conversation_reply",
+          "episodic_working_memory_core",
+          "instruction_understanding",
+          "intent",
+          "memory_core"
+        ],
+        "progressing_slots": 13,
+        "released": 1,
+        "reply": "good day"
+      },
+      "boot": {
+        "edges": 22990,
+        "installed": 111,
+        "manifest_set_sha256": "758b9321c0efc2131c9a2600aaf0159eca843aa2ea8359b1246dc9b4d8920523",
+        "missing": [],
+        "modes": {
+          "full": 109,
+          "slice": 2
+        },
+        "nodes": 31029,
+        "receipt_edges": 111,
+        "rule_names_sha256": "c6c57606f848595f58c377569ba05eba87d824927ede7a40e5756d396b3921bf",
+        "rule_slots": 711,
+        "selected": 111,
+        "shared_names": {},
+        "unattributed_slots": [],
+        "unexpected": []
+      },
+      "failures": [],
+      "loader": {
+        "failed": [],
+        "frozen_closure_error": null,
+        "on_demand_dependencies": [],
+        "provider_errors": {},
+        "reused": 49,
+        "rules_skipped": [],
+        "selection_complete": true,
+        "unresolved": {},
+        "unresolved_content_references": [],
+        "unresolved_dependencies": [],
+        "unresolved_relations": 0
+      },
+      "local_resources": {
+        "situation": {
+          "enabled": true,
+          "parser": true,
+          "wordnet": true
+        },
+        "wordnet_index": true
+      },
+      "passed": true,
+      "reader_boots": [
+        {
+          "attributed": 252,
+          "passed": true,
+          "rule_slots": 252,
+          "stage": "comprehension"
+        },
+        {
+          "attributed": 286,
+          "passed": true,
+          "rule_slots": 286,
+          "stage": "shape_decode"
+        }
+      ],
+      "repeat": {
+        "completed": 1,
+        "failures": [],
+        "observations": 1,
+        "passed": true,
+        "reused": 109,
+        "unexpected_changes": []
+      }
+    },
+    "bulk": {
+      "boot": {
+        "edges": 62567,
+        "installed": 774,
+        "manifest_set_sha256": "b043189aa086f31b31c4fc90b5fd4182392279a13bd88a0a102b245f686e4066",
+        "missing": [],
+        "modes": {
+          "full": 774
+        },
+        "nodes": 54193,
+        "receipt_edges": 774,
+        "rule_names_sha256": "3a83a1e40a71d009da2e0f36614f5d18a473d1ad623fed6d105a704b3b1b2c4a",
+        "rule_slots": 3011,
+        "selected": 774,
+        "shared_names": {
+          "choose_safe_action": 2,
+          "ha_expose_motor_decision_option": 2,
+          "mark_self": 2,
+          "satisfy_goal": 2,
+          "vit_backtrace": 2,
+          "vit_step": 2
+        },
+        "unattributed_slots": [],
+        "unexpected": []
+      },
+      "failures": [],
+      "loader": {
+        "failed": [],
+        "frozen_closure_error": null,
+        "on_demand_dependencies": [
+          [
+            "aerial_adaptation",
+            "motor_decision_collapse"
+          ],
+          [
+            "arousal_horizon",
+            "arousal_window_coreg"
+          ],
+          [
+            "doom_active_exploration",
+            "learning_progress_curiosity"
+          ],
+          [
+            "embodied_adaptation",
+            "motor_decision_collapse"
+          ],
+          [
+            "embodied_motor_priors",
+            "motor_decision_collapse"
+          ],
+          [
+            "embodied_motor_program",
+            "motor_decision_collapse"
+          ],
+          [
+            "embodied_physics_proposal",
+            "embodied_capability_bootstrap"
+          ],
+          [
+            "helicopter_autorotation",
+            "motor_decision_collapse"
+          ],
+          [
+            "humanoid_adaptation",
+            "cmu_motion_topology_bootstrap"
+          ],
+          [
+            "humanoid_adaptation",
+            "embodied_capability_bootstrap"
+          ],
+          [
+            "humanoid_adaptation",
+            "motor_decision_collapse"
+          ],
+          [
+            "precision_driving",
+            "motor_decision_collapse"
+          ],
+          [
+            "racing_cognition",
+            "motor_decision_collapse"
+          ]
+        ],
+        "provider_errors": {},
+        "reused": 0,
+        "rules_skipped": [],
+        "selection_complete": true,
+        "unresolved": {},
+        "unresolved_content_references": [],
+        "unresolved_dependencies": [],
+        "unresolved_relations": 0
+      },
+      "passed": true,
+      "repeat": {
+        "completed": 1,
+        "failures": [],
+        "observations": 1,
+        "passed": true,
+        "reused": 774,
+        "unexpected_changes": []
+      }
+    },
+    "chat": {
+      "activity": {
+        "passed": true,
+        "probe": "greeting",
+        "processed_non_hard_areas": [
+          "adaptive_cleanup",
+          "adaptive_learning",
+          "default_mode_prospection",
+          "default_mode_replay",
+          "executive",
+          "memory_cleanup",
+          "memory_consolidation",
+          "memory_replay",
+          "scheduler",
+          "skill_learning",
+          "world_model",
+          "world_model_simulation"
+        ],
+        "processed_providers": 20,
+        "processed_slots": 260,
+        "progress_without_receipt": [],
+        "progressing_non_hard_areas": [],
+        "progressing_providers": [
+          "communication_intent_arbitration",
+          "conversation_reply",
+          "episodic_working_memory_core",
+          "intent",
+          "memory_core"
+        ],
+        "progressing_slots": 12,
+        "released": 1,
+        "reply": "good day"
+      },
+      "boot": {
+        "edges": 1185,
+        "installed": 33,
+        "manifest_set_sha256": "34296fc73396738e4dbc0f74028ad3cf9394c913aac23741c73b3126962c6d26",
+        "missing": [],
+        "modes": {
+          "native": 33
+        },
+        "nodes": 1531,
+        "receipt_edges": 33,
+        "rule_names_sha256": "4443bafdab786e9a255f94fb883e386c05ce8932dfd978fd40d433a89486df37",
+        "rule_slots": 260,
+        "selected": 33,
+        "shared_names": {},
+        "unattributed_slots": [],
+        "unexpected": []
+      },
+      "failures": [],
+      "passed": true,
+      "restored_and_reused": true
+    },
+    "coding": {
+      "activity": {
+        "area_round_trip": true,
+        "construction": "sum_of_two",
+        "examples": 3,
+        "held_out": 3,
+        "passed": true,
+        "probe": "coding",
+        "processed_non_hard_areas": [
+          "program_synthesis"
+        ],
+        "processed_providers": 6,
+        "processed_slots": 113,
+        "progress_without_receipt": [],
+        "progressing_non_hard_areas": [],
+        "progressing_providers": [
+          "program_synthesis"
+        ],
+        "progressing_slots": 12,
+        "synthesis": "accepted",
+        "verified": 3
+      },
+      "boot": {
+        "edges": 2861,
+        "installed": 18,
+        "manifest_set_sha256": "c29153009cb264772a3afae2ddad18d78b1ea13865211b9eb5926a3505b9e743",
+        "missing": [],
+        "modes": {
+          "full": 18
+        },
+        "nodes": 3274,
+        "receipt_edges": 18,
+        "rule_names_sha256": "9be0112b5bab83770fb6baf96c90a4c98aecd99c949d47d0815bbb174aba4727",
+        "rule_slots": 113,
+        "selected": 18,
+        "shared_names": {},
+        "unattributed_slots": [],
+        "unexpected": []
+      },
+      "failures": [],
+      "loader": {
+        "failed": [],
+        "frozen_closure_error": null,
+        "on_demand_dependencies": [],
+        "provider_errors": {},
+        "reused": 0,
+        "rules_skipped": [],
+        "selection_complete": true,
+        "unresolved": {},
+        "unresolved_content_references": [],
+        "unresolved_dependencies": [],
+        "unresolved_relations": 0
+      },
+      "passed": true,
+      "repeat": {
+        "completed": 1,
+        "failures": [],
+        "observations": 1,
+        "passed": true,
+        "reused": 18,
+        "unexpected_changes": []
+      }
+    },
+    "cognition": {
+      "activity": {
+        "goal_created_and_request_consumed": true,
+        "passed": true,
+        "probe": "one_goal_request",
+        "processed_non_hard_areas": [
+          "adaptive_cleanup",
+          "adaptive_learning",
+          "additive_transfer",
+          "cognition_planner",
+          "cognitive_pareto",
+          "cognitive_supervision",
+          "common_target_evidence",
+          "curriculum_learning_bridge",
+          "default_mode_prospection",
+          "default_mode_replay",
+          "executive",
+          "experiential_significance",
+          "experiment_design",
+          "general_cognition_authority",
+          "general_cognition_learning",
+          "imitation",
+          "latent_process",
+          "learning",
+          "learning_memory_budget",
+          "memory_cleanup",
+          "memory_consolidation",
+          "memory_replay",
+          "observed_sequence_learning",
+          "persistent_consolidation",
+          "process_curriculum",
+          "process_explanation",
+          "process_induction",
+          "process_solving",
+          "qualia_acquisition",
+          "qualia_revision",
+          "retina",
+          "skill_learning",
+          "social_process",
+          "supervisory",
+          "target_learning",
+          "useful_evidence_selection",
+          "world_model",
+          "world_model_simulation"
+        ],
+        "processed_providers": 92,
+        "processed_slots": 940,
+        "progress_without_receipt": [],
+        "progressing_non_hard_areas": [],
+        "progressing_providers": [
+          "consolidation_scheduler",
+          "decision_core",
+          "goal_construction",
+          "sleep_regime"
+        ],
+        "progressing_slots": 4,
+        "step_limit": 1000,
+        "steps": 4
+      },
+      "boot": {
+        "edges": 1518,
+        "installed": 109,
+        "manifest_set_sha256": "677ba895d1aaacd4d03323b7556610a0655968b415f5d53e7eb6155b9fc0008e",
+        "missing": [],
+        "modes": {
+          "native": 109
+        },
+        "nodes": 1636,
+        "receipt_edges": 109,
+        "rule_names_sha256": "b98e843b427d1107e3cb22fd97ed6a547e039f9f6ad8fbc3a9b7a7559b0e3404",
+        "rule_slots": 940,
+        "selected": 109,
+        "shared_names": {},
+        "unattributed_slots": [],
+        "unexpected": []
+      },
+      "failures": [],
+      "passed": true,
+      "repeat_identical": true
+    },
+    "conversation": {
+      "activity": {
+        "passed": true,
+        "probe": "greeting",
+        "processed_non_hard_areas": [
+          "adaptive_cleanup",
+          "adaptive_learning",
+          "default_mode_prospection",
+          "default_mode_replay",
+          "deliberation",
+          "executive",
+          "learning",
+          "memory_cleanup",
+          "memory_consolidation",
+          "memory_replay",
+          "situation_conversation",
+          "skill_learning",
+          "supervisory",
+          "world_model",
+          "world_model_simulation"
+        ],
+        "processed_providers": 75,
+        "processed_slots": 711,
+        "progress_without_receipt": [],
+        "progressing_non_hard_areas": [],
+        "progressing_providers": [
+          "communication_intent_arbitration",
+          "conversation_reply",
+          "episodic_working_memory_core",
+          "instruction_understanding",
+          "intent",
+          "memory_core"
+        ],
+        "progressing_slots": 13,
+        "released": 1,
+        "reply": "good day"
+      },
+      "boot": {
+        "edges": 22990,
+        "installed": 111,
+        "manifest_set_sha256": "758b9321c0efc2131c9a2600aaf0159eca843aa2ea8359b1246dc9b4d8920523",
+        "missing": [],
+        "modes": {
+          "full": 109,
+          "slice": 2
+        },
+        "nodes": 31029,
+        "receipt_edges": 111,
+        "rule_names_sha256": "c6c57606f848595f58c377569ba05eba87d824927ede7a40e5756d396b3921bf",
+        "rule_slots": 711,
+        "selected": 111,
+        "shared_names": {},
+        "unattributed_slots": [],
+        "unexpected": []
+      },
+      "failures": [],
+      "loader": {
+        "failed": [],
+        "frozen_closure_error": null,
+        "on_demand_dependencies": [],
+        "provider_errors": {},
+        "reused": 0,
+        "rules_skipped": [],
+        "selection_complete": true,
+        "unresolved": {},
+        "unresolved_content_references": [],
+        "unresolved_dependencies": [],
+        "unresolved_relations": 0
+      },
+      "local_resources": {
+        "situation": {
+          "enabled": true,
+          "parser": true,
+          "wordnet": true
+        },
+        "wordnet_index": true
+      },
+      "passed": true,
+      "repeat": {
+        "completed": 1,
+        "failures": [],
+        "observations": 1,
+        "passed": true,
+        "reused": 109,
+        "unexpected_changes": []
+      }
+    },
+    "core": {
+      "activity": {
+        "goal_created_and_request_consumed": true,
+        "passed": true,
+        "probe": "one_goal_request",
+        "processed_non_hard_areas": [
+          "adaptive_cleanup",
+          "adaptive_learning",
+          "default_mode_prospection",
+          "default_mode_replay",
+          "memory_cleanup",
+          "memory_consolidation",
+          "memory_replay",
+          "skill_learning",
+          "world_model",
+          "world_model_simulation"
+        ],
+        "processed_providers": 12,
+        "processed_slots": 115,
+        "progress_without_receipt": [],
+        "progressing_non_hard_areas": [],
+        "progressing_providers": [
+          "decision_core",
+          "goal_construction"
+        ],
+        "progressing_slots": 2,
+        "step_limit": 1000,
+        "steps": 2
+      },
+      "boot": {
+        "edges": 765,
+        "installed": 16,
+        "manifest_set_sha256": "dfc82392feacba05d2fbf24257c0f60e0161e4339472109a4541fa792bc1e6f1",
+        "missing": [],
+        "modes": {
+          "native": 16
+        },
+        "nodes": 760,
+        "receipt_edges": 16,
+        "rule_names_sha256": "85fbd4c11d8c411728ec090bd5ce57ee4c4fccca0d33a60e2d1651a214928ef4",
+        "rule_slots": 115,
+        "selected": 16,
+        "shared_names": {},
+        "unattributed_slots": [],
+        "unexpected": []
+      },
+      "failures": [],
+      "passed": true,
+      "repeat_identical": true,
+      "restored_and_reused": true
+    },
+    "extended_conversation": {
+      "activity": {
+        "passed": true,
+        "probe": "greeting",
+        "processed_non_hard_areas": [
+          "adaptive_cleanup",
+          "adaptive_learning",
+          "default_mode_prospection",
+          "default_mode_replay",
+          "deliberation",
+          "executive",
+          "learning",
+          "memory_cleanup",
+          "memory_consolidation",
+          "memory_replay",
+          "situation_conversation",
+          "skill_learning",
+          "supervisory",
+          "world_model",
+          "world_model_simulation"
+        ],
+        "processed_providers": 75,
+        "processed_slots": 711,
+        "progress_without_receipt": [],
+        "progressing_non_hard_areas": [],
+        "progressing_providers": [
+          "communication_intent_arbitration",
+          "conversation_reply",
+          "episodic_working_memory_core",
+          "instruction_understanding",
+          "intent",
+          "memory_core"
+        ],
+        "progressing_slots": 13,
+        "released": 1,
+        "reply": "good day"
+      },
+      "boot": {
+        "edges": 22990,
+        "installed": 111,
+        "manifest_set_sha256": "758b9321c0efc2131c9a2600aaf0159eca843aa2ea8359b1246dc9b4d8920523",
+        "missing": [],
+        "modes": {
+          "full": 109,
+          "slice": 2
+        },
+        "nodes": 31029,
+        "receipt_edges": 111,
+        "rule_names_sha256": "c6c57606f848595f58c377569ba05eba87d824927ede7a40e5756d396b3921bf",
+        "rule_slots": 711,
+        "selected": 111,
+        "shared_names": {},
+        "unattributed_slots": [],
+        "unexpected": []
+      },
+      "failures": [],
+      "loader": {
+        "failed": [],
+        "frozen_closure_error": null,
+        "on_demand_dependencies": [],
+        "provider_errors": {},
+        "reused": 16,
+        "rules_skipped": [],
+        "selection_complete": true,
+        "unresolved": {},
+        "unresolved_content_references": [],
+        "unresolved_dependencies": [],
+        "unresolved_relations": 0
+      },
+      "local_resources": {
+        "situation": {
+          "enabled": true,
+          "parser": true,
+          "wordnet": true
+        },
+        "wordnet_index": true
+      },
+      "passed": true,
+      "repeat": {
+        "completed": 1,
+        "failures": [],
+        "observations": 1,
+        "passed": true,
+        "reused": 109,
+        "unexpected_changes": []
+      }
+    }
+  },
+  "python": "3.14.10",
+  "related_tests": [
+    "tests/test_boot_utilisation.py",
+    "tests/test_seed_installation.py",
+    "tests/test_profile_readers.py",
+    "tests/test_engine_provenance_migrated.py",
+    "tests/test_repository_coding.py",
+    "tests/test_ocelot_api_process.py"
+  ],
+  "schema": "ocelot.utilisation.measurement.v1",
+  "tracked_changes": false
+}
