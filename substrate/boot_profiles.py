@@ -11,6 +11,39 @@ import os
 from substrate.boot_core import CORE_SEEDS
 
 
+# The daemon and the interactive demo use the same small chat closure.
+CHAT_SEEDS = (
+    "relations", "intent", "conversation", "discourse", "conversation_reply",
+    "reference_resolution", "language_foundation", "lang_production",
+    "communication_concepts", "grounding",
+    "communication_social_reply", "communication_standalone_assertion_reply",
+    "communication_correction_reply",
+)
+EMBODIED_SEEDS = (
+    "embodied_motor_bootstrap", "embodied_instruction_goal", "comprehend_instruction",
+    "learned_lexicon", "energy_ledger", "surprise_promotion", "imagination_trace_retention",
+)
+
+
+def boot_chat(seeds=CHAT_SEEDS):
+    """Build the small chat profile and fail visibly on an incomplete install."""
+    from substrate.boot_all import install_seed_capkeys
+    from substrate.boot_core import _manifest
+    from substrate.seed_installation import agent_installs
+    from substrate.world_adapter import WorldAdapter
+
+    adapter = WorldAdapter(seeds=(*CORE_SEEDS, *seeds))
+    try:
+        adapter.install_register_lexicon()
+        install_seed_capkeys(adapter, (
+            (sid, data) for sid in agent_installs(adapter.s, adapter.agent)
+            if (data := _manifest(sid)).get("capability_keys")))
+    except Exception:
+        adapter.close()
+        raise
+    return adapter
+
+
 # Anchors used by the current eight-event conversational production profile.
 # `CORE_SEEDS` is included by the helper; these IDs name the communication,
 # comprehension, grounding, repair, and self-model faculties exercised by that

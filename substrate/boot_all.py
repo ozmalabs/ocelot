@@ -1524,6 +1524,23 @@ def _backfill_seed_capkeys(agent, summary, d: dict) -> int:
     return added
 
 
+def install_seed_capkeys(adapter, manifests) -> int:
+    """Bind the named catalogues to their local providers in a single pass."""
+    frozen, _ = _frozen_seed_policy()
+    installed = agent_installs(adapter.s, adapter.agent)
+    summaries = available_summaries(adapter.s, installed)
+    added = 0
+    for sid, d in manifests:
+        try:
+            summary = _mint_seed_summary(adapter, sid, d, frozen=frozen,
+                                         summaries=summaries, prior=installed.get(sid))
+            summaries[sid] = summary
+            added += _backfill_seed_capkeys(adapter, summary, d)
+        except Exception:  # noqa: BLE001 -- one bad seed shouldn't block the rest
+            continue
+    return added
+
+
 def _enforce_skip_not_frozen(skip: set, frozen, error) -> tuple:
     """CONSUMER-SIDE enforcement (closes known_gaps['seed_skip_unvalidated_at_
     consumption']): refuse to skip any seed in ``domains.frozen_core.
