@@ -55,8 +55,8 @@ fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         ["close", "handles", "from", acquire, "after", "use"] => {
             lifetime::acquisitions(s, acquire).next().is_some()
         }
-        ["close", "direct", "handles", "from", acquire, "after", "use"] => {
-            lifetime::direct_calls(s, acquire).next().is_some()
+        ["close", kind @ ("direct" | "standalone"), "handles", "from", acquire, "after", "use"] => {
+            lifetime::direct_calls(s, acquire, *kind == "standalone").next().is_some()
         }
         ["limit", package, "to", _] => requirements::find(s, package)?.next().is_some(),
         ["keep" | "share", .., "in", class] => {

@@ -92,6 +92,11 @@ fn import(
         if existing.is_some() && binding == existing {
             continue;
         }
+        // Repeating the same import in another local scope is harmless.
+        // Aliases, assignments and parameters still veto the operation.
+        if symbol == "closing" && binding.is_some_and(|node| s.get(node) == declaration) {
+            continue;
+        }
         let allowed = if symbol == "closing" {
             n.parent()
                 .is_some_and(|p| p.kind() == "call" && s.is(p, "function", symbol))
@@ -100,7 +105,16 @@ fn import(
             owner.byte_range().contains(&n.start_byte())
                 && (enclosing(n, "decorator").is_some() || enclosing(n, "type").is_some())
         };
-        if managed && allowed {
+        let local_import = || {
+            enclosing(n, "function_definition")
+                .and_then(|f| f.child_by_field_name("body"))
+                .is_some_and(|body| {
+                    children(body)
+                        .iter()
+                        .any(|stmt| stmt.end_byte() < n.start_byte() && s.get(*stmt) == declaration)
+                })
+        };
+        if allowed && (managed || (symbol == "closing" && (existing.is_some() || local_import()))) {
             continue;
         }
         return Err(format!("cannot establish a unique binding for {symbol}"));
@@ -304,14 +318,53 @@ pub(super) fn close(s: &Source<'_>, graph: &mut Evidence, acquire: &str) -> Resu
 pub(super) fn direct_calls<'a>(
     s: &'a Source<'_>,
     acquire: &'a str,
+    standalone: bool,
 ) -> impl Iterator<Item = Node<'a>> {
-    nodes(s.root(), "call")
-        .filter(move |n| s.is(*n, "function", acquire) && enclosing(*n, "with_item").is_some())
+    nodes(s.root(), "call").filter(move |n| {
+        s.is(*n, "function", acquire)
+            && enclosing(*n, "with_item").is_some()
+            && (!standalone || single_context(s, *n))
+    })
+}
+
+// Standalone scope deliberately excludes compound statements and calls
+// inside other managers. Include our own expanded pair for rechecking.
+fn single_context(s: &Source<'_>, call: Node<'_>) -> bool {
+    let Some(clause) = enclosing(call, "with_clause") else {
+        return false;
+    };
+    let Some(first) = clause.named_child(0) else {
+        return false;
+    };
+    let Some(pattern) = first.child_by_field_name("value") else {
+        return false;
+    };
+    if pattern.kind() != "as_pattern" {
+        return false;
+    }
+    match clause.named_child_count() {
+        1 => pattern.named_child(0) == Some(call),
+        2 => {
+            first.byte_range().contains(&call.start_byte())
+                && pattern
+                    .named_child(0)
+                    .is_some_and(|n| n.kind() == "call" && s.is(n, "function", "closing"))
+                && pattern
+                    .child_by_field_name("alias")
+                    .is_some_and(|n| s.get(n).starts_with("_managed_"))
+        }
+        _ => false,
+    }
 }
 
 // Enter the original object inside closing(). Its __enter__ is free to
 // return another object. The body must still receive that exact value.
-pub(super) fn direct(s: &Source<'_>, graph: &mut Evidence, acquire: &str) -> Result<Vec<Edit>> {
+pub(super) fn direct(
+    s: &Source<'_>,
+    graph: &mut Evidence,
+    acquire: &str,
+    standalone: bool,
+) -> Result<Vec<Edit>> {
     for part in acquire.split('.') {
         identifier(part)?;
     }
@@ -319,7 +372,7 @@ pub(super) fn direct(s: &Source<'_>, graph: &mut Evidence, acquire: &str) -> Res
     let mut temporaries = BTreeMap::new();
     let mut first = None;
     let mut guarded = false;
-    for (i, call) in direct_calls(s, acquire).enumerate() {
+    for (i, call) in direct_calls(s, acquire, standalone).enumerate() {
         if i >= 64 {
             return Err("expected at most 64 direct contexts".into());
         }
@@ -352,6 +405,7 @@ pub(super) fn direct(s: &Source<'_>, graph: &mut Evidence, acquire: &str) -> Res
             &[
                 ("acquire", acquire),
                 ("binding", name),
+                ("scope", if standalone { "standalone" } else { "direct" }),
                 ("line", &(call.start_position().row + 1).to_string()),
                 ("phase", if already { "guarded" } else { "unprotected" }),
             ],
