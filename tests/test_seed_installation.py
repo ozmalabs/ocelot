@@ -257,3 +257,32 @@ def test_repeated_language_install_probes_do_not_export_the_store(empty, monkeyp
     names = Counter(empty.inner.rule_names())
     assert names["mint_actor_goal"] == names["infer_sense_mint"] == 1
     assert names["mint_agent_deletion"] == 1
+
+
+def test_retry_keeps_successful_dependency_when_parent_is_invalid(empty, tmp_path, monkeypatch):
+    monkeypatch.setattr(seed_loader, "SEED_DIR", tmp_path)
+    write_seed(tmp_path, "base", nodes=[{"type": "Item", "local_id": 1}])
+    write_seed(tmp_path, "child", depends_on=["base"],
+               rules=[{"name": "invalid", "match": "bad"}])
+    with pytest.raises(ValueError, match="rules accepted 0/1"):
+        load_seeds_into(empty.s, empty.agent, ["child"])
+    first = agent_installs(empty.s, empty.agent)
+    assert set(first) == {"base"}
+    item, = empty.s.nodes("Item")
+    write_seed(tmp_path, "child", depends_on=["base"])
+    after = load_seeds_into(empty.s, empty.agent, ["child"])
+    assert empty.s.nodes("Item") == [item]
+    assert after["base"] == first["base"]
+    assert empty.inner.has_edge(after["child"], "depends_on", first["base"])
+
+
+def test_existing_conflict_precedes_installing_an_independent_provider(empty, tmp_path, monkeypatch):
+    monkeypatch.setattr(seed_loader, "SEED_DIR", tmp_path)
+    write_seed(tmp_path, "old", version="1")
+    write_seed(tmp_path, "new", nodes=[{"type": "Item", "local_id": 1}])
+    load_seeds_into(empty.s, empty.agent, ["old"])
+    before = (empty.s.node_count(), empty.s.edge_count(), empty.inner.rule_count())
+    write_seed(tmp_path, "old", version="2")
+    with pytest.raises(ValueError, match="seed conflict"):
+        load_seeds_into(empty.s, empty.agent, ["new", "old"])
+    assert (empty.s.node_count(), empty.s.edge_count(), empty.inner.rule_count()) == before

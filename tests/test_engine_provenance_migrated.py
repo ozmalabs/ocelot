@@ -450,7 +450,7 @@ def test_the_staleness_check_BITES_edited_rust(tmp_path):
 def test_build_inputs_invalidate_the_native_build(tmp_path, asset):
     source = tmp_path / "runners/dsl" / asset
     binary = tmp_path / "runners/dsl/python/substrate_rs/_native.abi3.so"
-    source.parent.mkdir(parents=True)
+    (tmp_path / "runners/dsl/src").mkdir(parents=True)
     binary.parent.mkdir(parents=True)
     binary.write_bytes(b"test build")
     source.write_text("original")

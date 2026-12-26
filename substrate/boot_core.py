@@ -137,35 +137,44 @@ def _install(s, agent, requested):
 
     present = agent_installs(s, agent)
     rules = None
-    loaded = []
+    pending = []
     for sid, data in order:
         digest = fingerprint(data)
         native = normalize_declarative(data)
         if sid in present:
             node = present[sid]
-            if s.node(node)["attrs"]["install_mode"] == "slice":
+            mode = s.node(node)["attrs"]["install_mode"]
+            if mode == "slice":
                 raise ValueError(f"partial content for {sid!r} requires profile loading")
             if rules is None:
                 rules = s._inner.rule_names()
             # Encyclopedic loads materialize concepts outside the native loader.
-            if s.node(node)["attrs"]["install_mode"] == "full":
+            if mode == "full":
                 native = dict(native, nodes=data.get("nodes", []))
             verify_install(s, node, sid, digest, native, rules)
             continue
-        result = s._inner.load_seed_manifest(native, agent)
-        check_native_install(native, result)
-        result["first_rule"] = s._inner.rule_count() - result["rules"]
-        loaded.append((sid, data, result, digest))
+        pending.append((sid, data, native, digest))
 
-    # Keep the original content node allocation order on a cold boot.
-    for sid, data, result, digest in loaded:
-        node = s.add_node("Seed", {"id": sid})
-        record_install(s, agent, node, version=data.get("version"),
-                       digest=digest, result=result, mode="native")
-        present[sid] = node
-        for dep in data.get("depends_on", ()):
-            if dep in present:
-                _add_edge(s._inner, node, "depends_on", present[dep])
+    # Check every existing provider before mutating the graph. Defer the
+    # receipts to preserve allocation order, even on the first cold boot.
+    # If a later manifest fails, successfully installed dependencies still
+    # need receipts so the next attempt can reuse them.
+    loaded = []
+    try:
+        for sid, data, native, digest in pending:
+            result = s._inner.load_seed_manifest(native, agent)
+            check_native_install(native, result)
+            result["first_rule"] = s._inner.rule_count() - result["rules"]
+            loaded.append((sid, data, result, digest))
+    finally:
+        for sid, data, result, digest in loaded:
+            node = s.add_node("Seed", {"id": sid})
+            record_install(s, agent, node, version=data.get("version"),
+                           digest=digest, result=result, mode="native")
+            present[sid] = node
+            for dep in data.get("depends_on", ()):
+                if dep in present:
+                    _add_edge(s._inner, node, "depends_on", present[dep])
     return present
 
 

@@ -113,7 +113,7 @@ def record_install(s, agent, node, *, version, digest, result, mode):
         inner.set_attr(node, "installed_rules", result["rules"])
     inner.set_attr(node, "installed_nodes", json.dumps(
         result.get("local_node_ids", {}), separators=(",", ":")))
-    if node not in inner.neighbours(agent, "has_seed_install"):
+    if not inner.has_edge(agent, "has_seed_install", node):
         inner.add_edge_unchecked(agent, "has_seed_install", node)
 
 
