@@ -52,6 +52,7 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         named(kind, owner)
     };
     Ok(match args {
+        ["in", "workflow", "named", title] => lists::workflow_named(s, title)?,
         ["in", "file", "declaring", names @ ..] => {
             let names = conjunction(names)?;
             for name in &names {

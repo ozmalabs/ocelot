@@ -231,6 +231,64 @@ fn grouped_declarations_select_one_source_without_relying_on_editability() {
 }
 
 #[test]
+fn workflow_scope_binds_only_a_literal_document_name_and_survives_replay() {
+    let watch = "Watch \"specs/check.py\" on push and pull_request.";
+    let command = format!("In workflow named \"Check formats\".\n{watch}");
+    let triggers = "on:\n  push:\n    paths:\n      - 'src/**'\n  pull_request:\n    paths:\n      - 'src/**'\n";
+    let decoy =
+        format!("name: Other # Check formats\n{triggers}jobs:\n  job:\n    name: Check formats\n");
+    for title in ["Check formats", "'Check formats'", "\"Check formats\""] {
+        let wanted = format!("'name': {title}\n{triggers}");
+        let files = [("first.yml", decoy.as_str()), ("other.yaml", &wanted)];
+        blocked(trial(watch, None, &files), "ambiguous source");
+        let result = trial(&command, None, &files);
+        assert_eq!(
+            result.proposal.status, "proposed",
+            "{:?}",
+            result.proposal.reason
+        );
+        let rev = &result.proposal.revisions[0];
+        assert_eq!(rev.path, "other.yaml");
+        let updated = rev.updated.as_deref().unwrap();
+        assert_eq!(updated.matches("specs/check.py").count(), 2);
+        assert_eq!(
+            trial(
+                "Which checks?",
+                Some(&command),
+                &[("first.yml", &decoy), ("moved.yml", updated)]
+            )
+            .proposal
+            .status,
+            "already_satisfied"
+        );
+    }
+    blocked(trial(&command, None, &[("first.yml", &decoy)]), "no source");
+}
+
+#[test]
+fn conflicting_workflow_names_withhold_the_whole_change() {
+    let cmd = "In workflow named Audit.\nWatch \"checks/run.js\" on push.";
+    let valid = "name: Audit\non:\n  push:\n    paths:\n      - 'src/**'\n";
+    for other in ["name: Audit\n", "{name: Audit}\n"] {
+        blocked(
+            trial(cmd, None, &[("a.yml", valid), ("b.yml", other)]),
+            "ambiguous source",
+        );
+    }
+    for (other, reason) in [
+        ("name: Audit\nname: Other\n", "duplicate top-level"),
+        ("name: Other\n---\nname: Audit\n", "single-document"),
+        ("name: &title Audit\n", "literal workflow name"),
+        ("name: |\n  Audit\n", "literal workflow name"),
+    ] {
+        blocked(
+            trial(cmd, None, &[("a.yml", valid), ("b.yml", other)]),
+            reason,
+        );
+    }
+}
+
+#[test]
 fn final_recheck_detects_new_contexts_emerging_across_scopes() {
     let text = format!("{DATA}\ndef persist():\n    pass\n");
     let command = concat!(

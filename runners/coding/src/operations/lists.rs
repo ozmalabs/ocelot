@@ -172,6 +172,42 @@ fn key<'a>(src: &Source<'a>, pair: Node<'_>) -> Option<&'a str> {
     Some(literal(raw).unwrap_or(raw))
 }
 
+/// Match only the document's own name. An unrelated job or step can have
+/// the same name, and a second declaration must count even when its
+/// triggers would prevent a successful edit.
+pub(super) fn workflow_named(src: &Source<'_>, title: &str) -> Result<bool> {
+    let mut documents = nodes(src.root(), "document");
+    let Some(document) = documents.next() else {
+        return Ok(false);
+    };
+    if documents.next().is_some() {
+        return Err("narrow the search to single-document workflow files".into());
+    }
+    let mut names = children(document)
+        .into_iter()
+        .filter(|n| matches!(n.kind(), "block_node" | "flow_node"))
+        .flat_map(children)
+        .filter(|n| matches!(n.kind(), "block_mapping" | "flow_mapping"))
+        .flat_map(children)
+        .filter(|&pair| key(src, pair) == Some("name"));
+    let Some(pair) = names.next() else {
+        return Ok(false);
+    };
+    if names.next().is_some() {
+        return Err("duplicate top-level workflow name".into());
+    }
+    let value = field(pair, "value")?;
+    let raw = src.get(value);
+    if value.kind() != "flow_node"
+        || raw.contains(['\n', '\r', '\\'])
+        || raw.starts_with(['*', '&', '!', '[', '{'])
+        || raw.contains("''")
+    {
+        return Err("expected a literal workflow name".into());
+    }
+    Ok(literal(raw).unwrap_or(raw) == title)
+}
+
 fn step_script<'a>(src: &Source<'_>, pair: Node<'a>) -> Option<Node<'a>> {
     if key(src, pair) != Some("run") {
         return None;

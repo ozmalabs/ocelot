@@ -612,6 +612,30 @@ def test_invalid_search_cannot_leave_a_partial_request(world):
     assert coding.activity(world) == before and not world.s.nodes("CodeRepositorySearch")
 
 
+def test_named_workflow_replay_checks_new_competitors_after_restart(world, tmp_path):
+    source = "name: Review changes\non:\n  push:\n    paths:\n      - 'lib/**'\n"
+    ticket = 'Watch "checks/format.py" on push.'
+    other = "name: Compile\njobs:\n  build:\n    name: Review changes\n"
+    inputs = {"a.yml": source, "b.yml": other}
+    first = world.discover_code_change(ticket, inputs)
+    assert first["status"] == "needs_clarification"
+    scoped = world.discover_code_change(
+        ticket, inputs, instructions='In workflow named "Review changes".\n' + ticket)
+    assert scoped["status"] == "proposed"
+    checkpoint = tmp_path / "named-workflow.save"
+    world.save(checkpoint)
+    restored = type(world).load(checkpoint)
+    try:
+        replay = restored.replay_code_change(scoped["request_id"], {"moved.yml": source})
+        assert replay["revisions"][0]["updated"] == scoped["revisions"][0]["updated"]
+        duplicate = restored.replay_code_change(
+            scoped["request_id"], {"a.yml": source, "b.yml": "name: Review changes\n"})
+        assert duplicate["status"] == "needs_clarification" and not duplicate["patch"]
+        assert not duplicate["revisions"]
+    finally:
+        restored.close()
+
+
 def test_block_lessons_transfer_by_reference_and_retain_no_unseen_source(world, tmp_path):
     lesson = {
         "language": "python",

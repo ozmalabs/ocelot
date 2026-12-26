@@ -1,6 +1,6 @@
 # Coding with Ocelot
 
-26 December 2026
+27 December 2026
 
 Ocelot can search a committed repository and propose a supervised edit.
 It can follow named declarations, adapt worked examples, derive prerequisite
@@ -92,6 +92,46 @@ That guidance supplies the edit plan. The original ticket provides search
 terms and remains in the evidence. Check the proposed change against the
 entire ticket. Ticket mode is preview only. Use the explicit file interface
 for a reviewed write against current bytes.
+
+### Search from a running agent
+
+After building the editor, run this from the repository root with
+`PYTHONPATH=.:runners/dsl/python`. The caller controls which committed
+snapshots enter the search. The agent retains the ticket, corpus digest,
+search leads and outcome in its graph. It can ask for clarification
+without producing a partial change.
+
+```python
+from contextlib import closing
+from pathlib import Path
+
+from domains.repository_snapshot import read_commit
+from substrate.world_adapter import WorldAdapter
+
+parent, sources, _ = read_commit(Path("../ozma-sdk"), "336f697f6ed4da615a789aac1112a0226d85ab91")
+ticket = "Run Live projections when the Office browser check itself changes"
+steps = 'Watch "tools/check_office_browser.py" on push and pull_request.'
+with closing(WorldAdapter(seeds=())) as agent:
+    first = agent.discover_code_change(ticket, sources, instructions=steps)
+    print(parent, first["status"], first["reason"])
+    scoped = agent.discover_code_change(
+        ticket, sources,
+        instructions='In workflow named "Live projections".\n' + steps,
+    )
+    print(scoped["patch"])
+```
+
+The first request matches several workflows. The second names the
+workflow as part of the instructions. Only a literal top-level YAML
+`name` can select it. A job name or a comment cannot, and two workflows
+with that name require clarification. The editor will also decline a
+multi-document input or unsupported name syntax during this lookup.
+
+Use `lessons=...` with explicit instructions to reuse demonstrations.
+Use `replay_code_change` on selected snapshots to repeat the resolved
+plan after restart. Run discovery again to search a larger corpus.
+The agent rechecks declarations on every proposal. Search results,
+demonstrations and reported tests grant no write permission.
 
 ## What counts as sufficient instruction
 
@@ -474,6 +514,30 @@ Removing each primary instruction separately brought back a failure in
 instruction unresolved. Its independent behavior went unmeasured. Check
 counts include both broad browser scripts and individual assertions. They
 are not independent measures of the chance of solving a ticket.
+
+### Does the running agent find the same edits?
+
+The [agent search trial](../evaluation/ocelot_utilisation/repository_search.json)
+gave Ocelot every eligible file from the eleven pinned parents above.
+With just the subjects it found a target among its leads nine times
+and requested clarification eleven times. The recorded operations
+with file selection removed reproduced ten prior edits byte for byte.
+The SDK workflow request was ambiguous. After seeing that failure we
+supplied the workflow name as shown above. That extra instruction
+reproduced the eleventh edit.
+
+After restart, all eleven searches retained their source digests and
+ranked leads. Replaying the ten guided plans and the additional scoped
+plan on the files they selected reproduced each patch. Repeating each
+plan on its own output made no further change. This trial measures
+search, persistence and repeatability on known examples. It did not
+rerun the 88 checks or measure independent task completion. Reproduce
+it with all five sibling histories present.
+
+```bash
+PYTHONPATH=.:runners/dsl/python python evaluation/repository_coding/agent_discovery.py \
+  --report /tmp/ocelot-agent-search.json
+```
 
 ### Can a setup edit transfer between files?
 

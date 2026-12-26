@@ -26,6 +26,7 @@ pub(crate) fn language(args: &[&str]) -> Option<Language> {
     match args {
         ["add", "keyword", ..] => return Some(Language::Python),
         ["add", "parameter", ..] => return Some(Language::JavaScript),
+        ["in", "workflow", "named", _] => return Some(Language::Yaml),
         _ => {}
     }
     Some(match args.first().copied() {

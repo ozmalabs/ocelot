@@ -198,7 +198,7 @@ fn bind(search: &Search) -> Result<Request> {
                 explicit = None;
                 scoped = true;
             }
-            ["in", "file", "declaring", ..] => {
+            ["in", "file", "declaring", ..] | ["in", "workflow", "named", _] => {
                 explicit = Some(locate(&search.sources, &args, &mut budget)?);
                 scoped = true;
             }

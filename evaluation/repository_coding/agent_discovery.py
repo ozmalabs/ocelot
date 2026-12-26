@@ -24,6 +24,9 @@ from evaluation.repository_coding.run import digest, git, require
 from scripts.measure_ocelot_utilisation import native_identity
 
 BASELINE = REPORTS / "ocelot_coding_discovery_20261226.json"
+# Extra instruction supplied after inspecting the SDK refusal. Retain
+# the original attempt independently even if the editor changes later.
+EXTRA_SCOPE = {"sdk-workflow": 'In workflow named "Live projections".'}
 
 
 def search(world, case, sources, instructions):
@@ -37,6 +40,23 @@ def search(world, case, sources, instructions):
     return result, outcome
 
 
+def verify_history(agent, results):
+    """Check each restored request's corpus, leads and ranking scores."""
+    from substrate_rs import NodeID
+
+    for result in results:
+        request = NodeID(result["request_id"])
+        require(agent.inner.has_edge(agent.agent, "considered_code_change", request),
+                "lost the search owner")
+        search_node, = agent.inner.neighbours(request, "investigates")
+        attrs = agent.s.node(search_node)["attrs"]
+        require(attrs["corpus_sha256"] == result["corpus_sha256"], "changed the search corpus")
+        leads = [agent.s.node(n)["attrs"] for n in agent.inner.neighbours(request, "suggests")]
+        actual = sorted((lead["path"], int(lead["score"])) for lead in leads)
+        expected = sorted((lead["path"], lead["score"]) for lead in result["leads"])
+        require(actual == expected, "changed a search lead or score")
+
+
 def trial(siblings, case, checkpoint):
     from substrate.world_adapter import WorldAdapter
 
@@ -44,14 +64,23 @@ def trial(siblings, case, checkpoint):
     require(parent == case["parent"] and omitted == case["omitted"], "different snapshot")
     row = {k: case[k] for k in ("case", "repo", "parent", "files", "corpus_sha256")}
     with closing(WorldAdapter(seeds=())) as agent:
-        _, row["subject"] = search(agent, case, sources, None)
-        result, row["guided"] = search(agent, case, sources, "\n".join(case["guidance"]))
+        first, row["subject"] = search(agent, case, sources, None)
+        guidance = "\n".join(case["guidance"])
+        result, row["guided"] = search(agent, case, sources, guidance)
         before = coding.activity(agent)
         require(before["searches"] == before["requests"] == 2, "missing search evidence")
         agent.save(checkpoint)
     with closing(WorldAdapter.load(checkpoint)) as restored:
         require(coding.activity(restored) == before, "search history changed after restart")
+        verify_history(restored, [first, result])
         row["history_restored"] = True
+        if scope := EXTRA_SCOPE.get(case["case"]):
+            row["extra_instruction"] = scope
+            result, row["scoped"] = search(restored, case, sources, scope + "\n" + guidance)
+            require(coding.activity(restored)["searches"] == 3, "missing scope clarification")
+            restored.save(checkpoint)
+    with closing(WorldAdapter.load(checkpoint)) as restored:
+        verify_history(restored, [result])
         if result["status"] == "proposed":
             # A saved plan operates on explicit inputs. Use only the files
             # the original search selected, without consulting the answer.
@@ -79,15 +108,16 @@ def run(siblings):
                 for index, case in enumerate(cases)]
     summary = {
         key: dict(Counter("exact" if row[key]["reproduced"] else row[key]["status"]
-                          for row in rows))
-        for key in ("subject", "guided")
+                          for row in rows if key in row))
+        for key in ("subject", "guided", "scoped")
     }
     summary.update({key: sum(row[key] for row in rows)
                     for key in ("history_restored", "replayed_and_idempotent")})
     return {
         "schema": "ocelot.agent_discovery.v1",
         "scope": "Known development cases. Exact matches use the prior instructed output hashes. "
-                 "Replay uses the selected files only. No behavior checks were run.",
+                 "One additional scope was supplied after seeing the refusal. Replay uses the "
+                 "selected files only. No behavior checks were run.",
         "revision": git(ROOT, "rev-parse", "HEAD").decode().strip(),
         "tracked_changes": bool(git(ROOT, "status", "--porcelain", "--untracked-files=no")),
         "engine": engine, "editor_sha256": digest(coding._ENGINE.read_bytes()),

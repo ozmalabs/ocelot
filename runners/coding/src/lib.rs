@@ -196,8 +196,8 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
     // Declaration order is irrelevant. A goal can name a lesson before
     // the examples that supply its inputs, but never a future edit.
     for (line, tokens) in commands {
-        let declarations =
-            matches!(tokens.as_slice(), [k,f,d,..] if k=="in" && f=="file" && d=="declaring");
+        let declarations = matches!(tokens.as_slice(), [k,f,d,..] if k=="in" && f=="file" && d=="declaring")
+            || matches!(tokens.as_slice(), [k,w,n,_] if k=="in" && w=="workflow" && n=="named");
         if declarations
             || matches!(tokens.as_slice(), [k,m,f] if k=="in" && m=="matching" && f=="file")
         {
