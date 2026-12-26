@@ -84,3 +84,59 @@ git worktree remove "$work/before"
   It does not establish passing tests on SDK changes.
 * Time savings require a separate prospective human comparison. The
   machine durations in these records cannot answer that question.
+
+## Measuring developer time
+
+Use [the paired timing script](timing.py) with two consenting developers
+of comparable familiarity and ten **new** tasks neither has seen. Use
+each task once per developer. Keep both arms on the same parent and issue
+with the same allowed tools, reproducible checks, time limit, review
+requirements and acceptance criteria. In `assisted` mode make the public
+reproducer available to both developers. The treatment arm additionally
+gets the frozen editor. Separate ticket-only and assisted studies require
+separate tasks. Set the rules, stopping time, editor, manifest and seed
+before revealing any tickets.
+
+1. Keep a private manifest with one entry per task. Include its ticket,
+   parent, public inputs, grading criteria, time allowance and available
+   tools. Put its ten individual SHA-256 fingerprints in a JSON array.
+   Pick a random seed once and record it. Generate the assignment and
+   a working sheet. Keep the original plan and give each developer only
+   their own assigned tasks in order.
+
+```bash
+python -m evaluation.repository_coding.repair.timing allocate \
+  --tasks "$work/tasks.json" --seed "$seed" --mode ticket \
+  --editor "$work/editor" --plan "$work/plan.json" --sheet "$work/sheet.json"
+```
+
+2. Within each two-task block each developer works once with the editor
+   and once manually. Do not exchange answers, work on another ticket
+   during waits or choose a condition after seeing a task. Start the
+   clock at first reading. Include the work to obtain the first proposal
+   and finish independently if the tool declines. Stop after verification,
+   review, any corrections and cleanup or at the common limit. Have a
+   reviewer unaware of assignment grade the frozen first proposal and the
+   final outcome separately. Keep identity and source private.
+3. In `sheet.json` record `start` and `finish` as integer seconds on a
+   continuous clock for each developer. Assign each elapsed second to
+   one of `reading`, `clarifying`, `editing`, `waiting`, `checking`,
+   `reviewing`, `correcting` or `cleanup`. Use `0` for unused phases.
+   Leave the manual `first` field intact. For the tool use `accepted`,
+   `wrong`, `regression`, `withheld` or `unavailable`. Set `final` to
+   `accepted`, `unresolved` or `regression` in both arms. Include time
+   spent on every refusal, setup failure and abandoned solution.
+
+```bash
+python -m evaluation.repository_coding.repair.timing score \
+  --plan "$work/plan.json" --sheet "$work/sheet.json" --output "$work/times.json"
+```
+
+4. Report all outcomes and totals. The script computes a paired time
+   difference only when both arms finish all ten tasks to the same
+   standard. A positive difference means fewer elapsed seconds with
+   Ocelot on these tasks. Treat this as a small descriptive pilot. The
+   assignment balances order and developer effects within blocks but
+   cannot remove differences in experience or learning between tasks.
+   No participant data ships here. Synthetic tests of the accounting
+   are separate from any estimate of developer effort.

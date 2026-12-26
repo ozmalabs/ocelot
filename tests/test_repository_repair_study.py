@@ -167,3 +167,63 @@ def test_empty_module_pseudo_line_is_not_evidence():
 
     original = [trace("a.py", [1]), trace("b.py", [1]), trace("a.py", [2]), trace("unknown.py", [1])]
     assert observed_lines({"a.py": "", "b.py": "\n"}, original) == original[1:]
+
+
+def paired_sessions():
+    from evaluation.repository_coding.repair import timing
+
+    tasks = [f"{n:064x}" for n in range(10)]
+    plan = timing.allocate(tasks, 157, "ticket", "a" * 64)
+    assert timing.allocate(tasks[::-1], 157, "ticket", "a" * 64) == plan
+    digest = seal.hashed(plan)
+    sheet = timing.blank_sheet(plan, digest)
+    for row in sheet["sessions"]:
+        start = (row["position"] - 1) * 100
+        tool = row["condition"] == "ticket"
+        durations = dict.fromkeys(timing.PHASES, 2 if tool else 3)
+        row.update(start=start, finish=start + sum(durations.values()), seconds=durations,
+                   first="withheld" if tool else "manual", final="accepted")
+    return plan, digest, sheet
+
+
+def test_timing_counts_refusals_and_requires_matching_completion():
+    from evaluation.repository_coding.repair import timing
+
+    plan, digest, sheet = paired_sessions()
+    for i in range(0, 20, 4):
+        block = sheet["sessions"][i:i + 4]
+        assert {(r["person"], r["condition"]) for r in block} == {
+            (p, arm) for p in "AB" for arm in ("manual", "ticket")}
+        assert block[0]["task"] == block[1]["task"] != block[2]["task"] == block[3]["task"]
+    data = timing.score(plan, digest, sheet)
+    assert data["totals"]["ticket"]["first"]["withheld"] == 10
+    assert data["manual_minus_tool_seconds"] == 10 * len(timing.PHASES)
+    for outcome in ("regression", "unresolved"):
+        sheet["sessions"][3]["final"] = outcome
+        report = timing.score(plan, digest, sheet)
+        assert not report["comparable_completion"] and report["manual_minus_tool_seconds"] is None
+        assert report["paired_seconds"] == data["paired_seconds"]
+
+
+def test_timing_rejects_lost_reordered_parallel_and_unaccounted_work():
+    from evaluation.repository_coding.repair import timing
+
+    for invalid in ("missing", "renamed", "overlap", "omitted time", "unreviewed", "other plan", "reassigned"):
+        plan, digest, sheet = paired_sessions()
+        first = sheet["sessions"][0]
+        if invalid == "missing":
+            sheet["sessions"].pop()
+        elif invalid == "renamed":
+            first["task"] = "different"
+        elif invalid == "overlap":
+            sheet["sessions"][2].update(start=first["start"], finish=first["finish"], seconds=first["seconds"])
+        elif invalid == "omitted time":
+            first["seconds"]["waiting"] = 0
+        elif invalid == "unreviewed":
+            first["final"] = None
+        elif invalid == "other plan":
+            digest = "0" * 64
+        elif invalid == "reassigned":
+            plan["assignments"][0]["condition"] = "unknown"
+        with pytest.raises(ValueError):
+            timing.score(plan, digest, sheet)
