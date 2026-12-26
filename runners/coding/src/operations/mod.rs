@@ -3,6 +3,8 @@ mod fields;
 mod fit;
 mod javascript;
 mod lists;
+mod location;
+pub(crate) use location::Catalog;
 mod methods;
 mod optional;
 mod python;
@@ -14,8 +16,8 @@ use crate::{
     source::{Edit, Language, Result, Source},
 };
 
-pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> Result<Vec<Edit>> {
-    let language = match args.first().copied() {
+fn language(args: &[&str]) -> Option<Language> {
+    Some(match args.first().copied() {
         Some("on" | "include" | "announce" | "forward") => Language::JavaScript,
         Some(
             "defer" | "expand" | "fit" | "expose" | "require" | "let" | "extend" | "share" | "show"
@@ -23,9 +25,12 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         ) => Language::Python,
         Some("watch") => Language::Yaml,
         Some("derive") => Language::Rust,
-        _ => src.language,
-    };
-    if language != src.language {
+        _ => return None,
+    })
+}
+
+pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> Result<Vec<Edit>> {
+    if language(args).is_some_and(|lang| lang != src.language) {
         return Err("instruction incompatible with the source language".into());
     }
     match args {

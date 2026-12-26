@@ -86,6 +86,46 @@ impl Evidence {
         self.link(self.request, "has_source", id)?;
         Ok(id)
     }
+    /// Search only within the supplied snapshots. Ambiguity is determined
+    /// before testing whether a particular edit happens to be easy to make.
+    pub fn locate(
+        &mut self,
+        line: &str,
+        candidates: &[(&str, NodeID)],
+        verifying: bool,
+    ) -> Result<(NodeID, NodeID)> {
+        let selector = self.node(
+            "CodeSourceSelection",
+            &[
+                ("instruction", line),
+                ("phase", if verifying { "recheck" } else { "initial" }),
+            ],
+        );
+        self.link(self.request, "searches", selector)?;
+        for &(_, id) in candidates {
+            self.link(selector, "candidate_source", id)?;
+        }
+        let matches = self.related(selector, "candidate_source");
+        let [chosen] = matches[..] else {
+            return Err(if matches.is_empty() {
+                format!("no source declares the requested context for {line:?}. Specify In <path>")
+            } else {
+                let paths = candidates.iter().map(|&(path, _)| path).collect::<Vec<_>>();
+                format!(
+                    "ambiguous source for {line:?}: {}. Specify In <path>",
+                    paths.join(", ")
+                )
+            });
+        };
+        self.link(selector, "selects", chosen)?;
+        Ok((chosen, selector))
+    }
+    pub fn bind_selection(&mut self, step: NodeID, selector: NodeID) -> Result<()> {
+        if self.related(step, "targets") != self.related(selector, "selects") {
+            return Err("the source of an instruction changed after editing".into());
+        }
+        self.link(step, "located_by", selector)
+    }
     pub fn teach(&mut self, name: &str, instruction: &str) -> Result<()> {
         let lesson = self.node(
             "CodeDemonstration",

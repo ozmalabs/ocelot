@@ -161,6 +161,9 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
         None
     };
     let mut awaiting = false;
+    let mut automatic = false;
+    let mut located = Vec::new();
+    let mut catalog = None;
     for line in request
         .instructions
         .lines()
@@ -175,11 +178,21 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
                 continue;
             }
         }
+        if matches!(tokens.as_slice(), [k,m,f] if k=="in" && m=="matching" && f=="file") {
+            if awaiting {
+                return Err("file scope has no instruction".into());
+            }
+            automatic = true;
+            selected = None;
+            awaiting = true;
+            continue;
+        }
         if let [keyword, path] = tokens.as_slice() {
             if keyword == "in" {
                 if awaiting {
                     return Err("file scope has no instruction".into());
                 }
+                automatic = false;
                 selected = Some(
                     *paths
                         .get(path.as_str())
@@ -189,17 +202,38 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
                 continue;
             }
         }
-        let source = selected.ok_or("specify the file with In <path>")?;
-        graph.obligation(source, line)?;
+        if automatic {
+            if catalog.is_none() {
+                catalog = Some(operations::Catalog::parse(&files)?);
+            }
+            let (source, selector) = catalog
+                .as_ref()
+                .ok_or("missing catalog")?
+                .locate(graph, line, false)?;
+            let step = graph.obligation(source, line)?;
+            graph.bind_selection(step, selector)?;
+            located.push((step, line));
+        } else {
+            let source = selected.ok_or("specify the file with In <path> or In matching file")?;
+            graph.obligation(source, line)?;
+        }
         awaiting = false;
     }
     if awaiting {
         return Err("file scope has no instruction".into());
     }
 
+    drop(catalog);
     // Compose changes in memory, then re-run every constraint on the final
     // snapshot. A later edit cannot silently invalidate an earlier request.
     for verifying in [false, true] {
+        if verifying && !located.is_empty() {
+            let catalog = operations::Catalog::parse(&files)?;
+            for &(step, line) in &located {
+                let (_, selector) = catalog.locate(graph, line, true)?;
+                graph.bind_selection(step, selector)?;
+            }
+        }
         for (step, id, instruction) in graph.program()? {
             let (file, text, crlf) = files.get_mut(&id.0).ok_or("missing source")?;
             let digest = if *crlf {

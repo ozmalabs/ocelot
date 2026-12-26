@@ -11,7 +11,7 @@ fn literal(s: &str) -> Option<&str> {
 
 // An event handler may live on a named object or on the element returned by
 // a lookup. Text elsewhere on the page never identifies the subject.
-fn handler(src: &Source<'_>, n: Node<'_>, name: &str) -> bool {
+pub(super) fn handler(src: &Source<'_>, n: Node<'_>, name: &str) -> bool {
     let Ok(left) = field(n, "left") else {
         return false;
     };

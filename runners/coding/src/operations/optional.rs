@@ -5,7 +5,7 @@ use crate::{evidence::Evidence, source::*};
 use std::collections::BTreeMap;
 use tree_sitter::Node;
 
-fn quoted(s: &Source<'_>, node: Node<'_>, value: &str) -> bool {
+pub(super) fn quoted(s: &Source<'_>, node: Node<'_>, value: &str) -> bool {
     node.kind() == "string"
         && ["'", "\""]
             .iter()

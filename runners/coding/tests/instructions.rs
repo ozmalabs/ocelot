@@ -904,3 +904,62 @@ def verify(panel):
         &[("verify.py", source)],
     );
 }
+
+#[test]
+fn locate_by_declaration_rechecks_each_source_after_editing() {
+    let distractor = "# def detect(packet):\nprint(detect(item))\n";
+    let files = [("call.py", distractor), ("b.py", GUARD), ("a.mjs", LIST)];
+    let task = format!("In matching file\n{REQUIRE}\n{INCLUDE}");
+    let result = run(&task, &files);
+    assert_eq!(result.status, "proposed", "{:?}", result.reason);
+    assert_eq!(links(&result, "located_by"), 4);
+    assert_eq!(links(&result, "candidate_source"), 4);
+    assert_eq!(links(&result, "selects"), 4);
+    assert!(result.revisions[2].updated.is_none());
+    let named = run(&format!("In b.py\n{REQUIRE}\nIn a.mjs\n{INCLUDE}"), &files);
+    assert_eq!(named.patch, result.patch);
+    let final_files = result
+        .revisions
+        .iter()
+        .map(|r| (r.path.as_str(), r.updated.as_deref().unwrap_or(distractor)))
+        .collect::<Vec<_>>();
+    assert_eq!(run(&task, &final_files).status, "already_satisfied");
+    assert_eq!(
+        run(&task, &[files[1], files[2], files[0]]).patch,
+        result.patch
+    );
+}
+
+#[test]
+fn localization_refuses_ties_even_if_only_one_definition_can_be_edited() {
+    let files = [
+        ("other.py", "def detect(x): return x\n"),
+        ("packet.py", GUARD),
+    ];
+    let task = format!("In matching file\n{REQUIRE}");
+    let why = refuse(&task, &files);
+    assert!(why.contains("ambiguous") && why.contains("other.py") && why.contains("packet.py"));
+    assert_eq!(
+        run(&format!("In packet.py\n{REQUIRE}"), &files).status,
+        "proposed"
+    );
+    refuse(
+        &task,
+        &[
+            ("other.py", "# def detect(x): return x\n"),
+            ("bad.py", "broken ="),
+        ],
+    );
+    refuse(&task, &[("other.py", "detect(packet)\n")]);
+    refuse("In matching file", &files);
+    refuse(&format!("In packet.py\n{task}"), &files);
+}
+
+#[test]
+fn localization_reopens_when_an_edit_introduces_a_competing_definition() {
+    let first = "def label(value):\n    return value + 1\n";
+    let other = "class Viewer:\n    def render(self, edition):\n        short = edition[:5]\n        return short\n";
+    let task = "In matching file\nFit return of label from `[[1,2],[2,4],[3,6]]` check `[[7,14]]`.\nIn view.py\nExtract short as static label of edition in render.";
+    let files = [("a.py", first), ("view.py", other)];
+    assert!(refuse(task, &files).contains("ambiguous source"));
+}
