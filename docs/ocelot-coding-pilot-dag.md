@@ -115,3 +115,45 @@ additional examples or checks to challenge the improvement. Keep the
 frozen results, including misses. Run the bounded coding suite and a
 clean replay, update the guide and handoff, commit, merge and verify
 the remote. The autonomous worker rollout is a separate decision.
+
+## Development and transfer protocol
+
+The ten initial responses are sealed at `09c563c6`. Their controls and
+the guidance ladder are at `b4596632`. All ten initial Ocelot requests
+needed clarification. Five partial instructions produced edits, none of
+which fixed a failing check. A recurring gap was the inability to express
+a sequence of statements while preserving existing code inside it.
+
+The [first five plans](../evaluation/repository_coding/pilot/plans)
+were written after seeing the solutions. They exercise that gap on two
+SDK changes, two Ozagia changes and one Studio change. I chose these
+cases for their fit to the new operations. All five passed the selected
+checks during development. The other five cases remain open. The plans
+supply implementation logic, so their results cannot count towards the
+five first proposals in the decision above. Initial trials included
+explicit file scopes for Studio and Ozagia. A duplicate `exercise`
+required disambiguation. The runner activity change first matched two
+list appends and needed the receiver narrowed to `rows`.
+
+Before collecting further evidence, freeze the editor and the plans
+together. Keep the following measures separate.
+
+1. Replay the same ten ticket-only requests. For the five with plans,
+   also run the exact instructions on the whole eligible parent. Check
+   application to the expected path, a second run, the original tests
+   and unchanged file hashes for the other inputs. Count instructor
+   bytes, lessons and steps alongside the results.
+2. Withdraw one editing step at a time, including a lesson definition
+   only when its last use is removed. Keep the source selector. Record
+   refusal, test failure, setup failure and unchanged tests separately.
+   Add separate follow-up checks for unobserved effects.
+3. Challenge all five unchanged plans on variants of their actual parents
+   with operand names changed and the original checks intact. Also try
+   a conflicting declaration and a missing required statement. Count a
+   partial proposal as a failure on those negative cases. This measures
+   transfer across source variations within five known tasks.
+4. Separately look for real changes in additional revisions where two
+   demonstration pairs can teach a third edit. Keep pilot and earlier
+   scored changes out. Record the selection and every outcome, including
+   the case where no suitable historical example exists. Do not use the
+   third edit to choose the demonstration or tune a first proposal.

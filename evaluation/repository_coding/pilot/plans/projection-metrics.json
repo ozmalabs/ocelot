@@ -1,0 +1,41 @@
+{
+  "lessons": {
+    "clock": {
+      "language": "python",
+      "before": "collect()\nrow = report(size)",
+      "after": "tick = time.perf_counter()\ncollect()\nevent_seconds = time.perf_counter() - tick\nrow = report(size)",
+      "also": {
+        "before": "scan()\nsample = measure(width)",
+        "after": "tick = time.perf_counter()\nscan()\nevent_seconds = time.perf_counter() - tick\nsample = measure(width)"
+      },
+      "exclude": ["collect()\nreturn results"]
+    },
+    "sample": {
+      "language": "python",
+      "before": "series.append(point)",
+      "after": "series.append({**point,\n               'running': projection['running'],\n               'event_projection_seconds': event_seconds})",
+      "vary": ["series"],
+      "carry": {"point": "dictionary"},
+      "exclude": ["rows.append(last)"]
+    },
+    "totals": {
+      "language": "python",
+      "before": "return report",
+      "after": "import sys\nreturn {**report,\n        'synthetic': True, 'projects': len(owners),\n        'elapsed_seconds': time.monotonic() - started,\n        'rss_unit': 'bytes' if sys.platform == 'darwin' else 'KiB'}",
+      "carry": {"report": "dictionary"}
+    },
+    "continuity": {
+      "language": "python",
+      "before": "seen[owner] = payload['revision']",
+      "after": "offset = payload['aperture']['omittedNodes']\nif any(entry['seq'] != seq for seq, entry in enumerate(payload['graph']['nodes'], offset + 1)):\n    raise RuntimeError('event projection sequence gap')\nseen[owner] = payload['revision']",
+      "vary": ["seen", "owner", "payload"]
+    }
+  },
+  "steps": [
+    "In file declaring exercise and check_events.",
+    "Apply clock in exercise.",
+    "Apply sample in exercise.",
+    "Apply totals in exercise.",
+    "Apply continuity in check_events."
+  ]
+}

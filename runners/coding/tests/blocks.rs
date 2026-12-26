@@ -241,3 +241,72 @@ fn rejects_dropping_duplicating_or_widening_captures() {
     }));
     reject("io.py", "def flush():\n    send(value)\n", &lesson, "carry");
 }
+
+#[test]
+fn a_loop_can_change_its_input_while_keeping_the_entire_body() {
+    let lesson = in_flush(json!({
+        "language":"python",
+        "before":"for entry in data[:cap]:\n    work",
+        "after":"subset = sample(data, cap)\nfor entry in subset:\n    work",
+        "vary":["entry", "data", "cap"],
+        "carry":{"work":"block"}
+    }));
+    let source = "def flush():\n    for row in queue[:limit]:\n        print(row)\n        # Preserve this exactly.\n        if row.live:\n            write(row)\n";
+    change(
+        "io.py",
+        source,
+        &lesson,
+        &source.replace(
+            "for row in queue[:limit]:",
+            "subset = sample(queue, limit)\n    for row in subset:",
+        ),
+    );
+    reject(
+        "io.py",
+        &source.replace("for row", "subset = []\n    for row"),
+        &lesson,
+        "conflicts",
+    );
+    reject(
+        "io.py",
+        &source.replace("        ", "      "),
+        &lesson,
+        "no matching",
+    );
+    let mismatch = in_flush(json!({
+        "language":"python", "before":"if ready():\n    work",
+        "after":"if ready():\n    if ok():\n        work", "carry":{"work":"block"}
+    }));
+    reject("io.py", source, &mismatch, "indentation");
+}
+
+#[test]
+fn braced_body_is_transferred_verbatim_in_javascript_and_rust() {
+    for (ext, language, kind, source, old, new) in [
+        (
+            "mjs",
+            "javascript",
+            "statement_block",
+            "function flush() {\n  if (active) { write(); /* gap */ end(); }\n}\n",
+            "if (active) { work; }",
+            "if (active && ready) { work; }",
+        ),
+        (
+            "rs",
+            "rust",
+            "block",
+            "fn flush() {\n    if active { write(); /* gap */ end(); }\n}\n",
+            "if active { work; }",
+            "if active && ready { work; }",
+        ),
+    ] {
+        let lesson =
+            in_flush(json!({"language":language,"before":old,"after":new,"carry":{"work":kind}}));
+        change(
+            &format!("example.{ext}"),
+            source,
+            &lesson,
+            &source.replace("active", "active && ready"),
+        );
+    }
+}

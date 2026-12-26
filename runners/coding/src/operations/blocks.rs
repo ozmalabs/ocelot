@@ -186,8 +186,13 @@ fn validate(lesson: &mut Lesson, a: &Source<'_>, b: &Source<'_>) -> Result<()> {
                 | "tuple"
                 | "attribute"
                 | "member_expression"
+                | "block"
+                | "statement_block"
         ) {
-            return Err("carry a named dictionary, list, tuple, call or field access".into());
+            return Err(
+                "carry a named dictionary, list, tuple, call, field access or statement block"
+                    .into(),
+            );
         }
         for (s, items) in [(a, &input), (b, &output)] {
             if items
@@ -208,14 +213,39 @@ struct Pattern<'a> {
     source: &'a Source<'a>,
     items: Vec<Node<'a>>,
     lesson: &'a Lesson,
+    // Keyed by source position for deterministic rendering. A marker for a
+    // suite stands for the whole block, including braces in JS and Rust.
+    markers: BTreeMap<usize, (Node<'a>, &'a str)>,
 }
 
 impl<'a> Pattern<'a> {
     fn new(source: &'a Source<'a>, lesson: &'a Lesson) -> Result<Self> {
+        let items = statements(source)?;
+        let mut markers = BTreeMap::new();
+        for n in items
+            .iter()
+            .flat_map(|n| nodes(*n, "identifier"))
+            .filter(|n| slot(*n))
+        {
+            let key = source.get(n);
+            let marker = match lesson.carry.get(key).map(String::as_str) {
+                Some(kind @ ("block" | "statement_block")) => n
+                    .parent()
+                    .filter(|p| p.kind() == "expression_statement" && p.named_child_count() == 1)
+                    .and_then(|p| p.parent())
+                    .filter(|p| p.kind() == kind && p.named_child_count() == 1)
+                    .ok_or("a carried block needs a single identifier statement as its body")?,
+                Some(_) => n,
+                None if lesson.vary.iter().any(|v| v == key) => n,
+                None => continue,
+            };
+            markers.insert(marker.start_byte(), (marker, key));
+        }
         Ok(Self {
             source,
-            items: statements(source)?,
+            items,
             lesson,
+            markers,
         })
     }
 
@@ -236,18 +266,30 @@ impl<'a> Pattern<'a> {
             .zip(candidates.iter().copied())
             .collect();
         while let Some((a, b)) = pending.pop() {
-            if slot(a) {
-                let key = self.source.get(a);
+            if let Some(&(_, key)) = self.markers.get(&a.start_byte()).filter(|(n, _)| *n == a) {
                 if let Some(kind) = self.lesson.carry.get(key) {
-                    if (example && !(slot(b) && src.get(b) == key))
-                        || (!example && b.kind() != kind)
-                    {
-                        return None;
+                    if example {
+                        if a.kind_id() != b.kind_id() || self.source.get(a) != src.get(b) {
+                            return None;
+                        }
+                    } else {
+                        if b.kind() != kind {
+                            return None;
+                        }
+                        if src.language == Language::Python && kind == "block" {
+                            let expected = format!(
+                                "{}{}",
+                                src.indent(candidates[0]).ok()?,
+                                self.source.indent(a).ok()?
+                            );
+                            if src.indent(b).ok()? != expected {
+                                return None;
+                            }
+                        }
                     }
                     bindings.insert(key.into(), src.get(b).into());
                     continue;
-                }
-                if self.lesson.vary.iter().any(|v| v == key) {
+                } else {
                     if !slot(b) {
                         return None;
                     }
@@ -283,15 +325,8 @@ impl<'a> Pattern<'a> {
         let mut output = String::new();
         let mut pos = start;
         let newline = format!("\n{indent}");
-        for n in self
-            .items
-            .iter()
-            .flat_map(|n| nodes(*n, "identifier"))
-            .filter(|n| slot(*n))
-        {
-            let Some(value) = values.get(self.source.get(n)) else {
-                continue;
-            };
+        for &(n, key) in self.markers.values() {
+            let value = &values[key];
             output.push_str(&self.source.text[pos..n.start_byte()].replace('\n', &newline));
             output.push_str(value);
             pos = n.end_byte();
@@ -473,6 +508,18 @@ pub(super) fn apply(
     validate(&mut lesson, &a, &b)?;
     let input = Pattern::new(&a, &lesson)?;
     let output = Pattern::new(&b, &lesson)?;
+    if lang == Language::Python {
+        for &(n, key) in input.markers.values().filter(|(n, _)| n.kind() == "block") {
+            let (other, _) = output
+                .markers
+                .values()
+                .find(|(_, k)| *k == key)
+                .ok_or("missing output block")?;
+            if a.indent(n)? != b.indent(*other)? {
+                return Err("carried Python blocks must keep their indentation".into());
+            }
+        }
+    }
     if input.captures(&b, &output.items, true).is_some()
         || output.captures(&a, &input.items, true).is_some()
     {
