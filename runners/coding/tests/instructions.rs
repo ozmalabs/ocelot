@@ -1014,3 +1014,89 @@ fn ambiguous_workflow_needs_an_explicit_scope() {
         "proposed"
     );
 }
+
+const TEST_CI: &str = r#"on:
+  push:
+    paths:
+      - 'checks/test_grid.py'
+  pull_request:
+    paths:
+      - checks/test_grid.py
+jobs:
+  browser:
+    steps:
+      - name: suite
+        run: |
+          echo hello
+          python -m pytest -q checks/test_grid.py
+"#;
+
+#[test]
+fn follow_the_same_test_across_triggers_and_a_job() {
+    let cmd = "Run checks/test_row.py and checks/test_col.py alongside checks/test_grid.py in CI.";
+    let out = change("run.yml", TEST_CI, cmd);
+    for path in ["checks/test_col.py", "checks/test_row.py"] {
+        assert_eq!(out.matches(path).count(), 3);
+    }
+    assert!(out.ends_with("checks/test_grid.py checks/test_row.py checks/test_col.py\n"));
+    let task = "In matching file\nRun supplied tests alongside checks/test_grid.py in CI.";
+    let res = run(
+        task,
+        &[
+            ("run.yml", TEST_CI),
+            ("checks/test_row.py", "def test_row(): pass\n"),
+            ("checks/test_col.py", "def test_col(): pass\n"),
+            ("docs.yml", "name: Docs\n"),
+        ],
+    );
+    assert_eq!(res.status, "proposed", "{:?}", res.reason);
+    assert_eq!(links(&res, "includes_test"), 4);
+    assert_eq!(
+        res.revisions.iter().filter(|r| r.updated.is_some()).count(),
+        1
+    );
+    let revised = res.revisions.last().unwrap().updated.as_ref().unwrap();
+    assert!(revised.ends_with("checks/test_grid.py checks/test_col.py checks/test_row.py\n"));
+    assert_eq!(
+        change(
+            "run.yml",
+            TEST_CI,
+            "Run checks/test_col.py and checks/test_row.py alongside checks/test_grid.py in CI."
+        ),
+        *revised
+    );
+    refuse(task, &[("run.yml", TEST_CI)]);
+    refuse(task, &[("run.yml", TEST_CI), ("docs.py", "")]);
+}
+
+#[test]
+fn no_inferred_script_or_argument_for_ambiguous_ci() {
+    let instruction = "Run checks/test_row.py alongside checks/test_grid.py in CI.";
+    for text in [
+        TEST_CI.replace("run: |", "run: >"),
+        TEST_CI.replace("run: |", "description: |"),
+        TEST_CI.replace("pytest -q", "pytest -q --exitfirst"),
+        TEST_CI.replace("python -m", "echo python -m"),
+        TEST_CI.replace("python -m", "false && python -m"),
+        TEST_CI.replace("python -m", "# python -m"),
+        TEST_CI.replace("- checks/test_grid.py", "- other.py"),
+        TEST_CI.replace("- 'checks/test_grid.py'", "- 'elsewhere.py'"),
+        format!("{TEST_CI}          python -m pytest -q checks/test_grid.py\n"),
+        format!("{TEST_CI}          python -m pytest -q checks/test_row.py\n"),
+    ] {
+        refuse(instruction, &[("ci.yml", &text)]);
+    }
+    for name in [
+        "-p/test_plugin.py",
+        "notes.txt",
+        "test_$HOME.py",
+        "../test_x.py",
+        "test_x.py;exit",
+        "checks/test_grid.py",
+    ] {
+        refuse(
+            &instruction.replace("checks/test_row.py", name),
+            &[("ci.yml", TEST_CI)],
+        );
+    }
+}

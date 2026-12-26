@@ -86,6 +86,27 @@ impl Evidence {
         self.link(self.request, "has_source", id)?;
         Ok(id)
     }
+
+    pub fn supplied_tests(&mut self) -> Result<Vec<String>> {
+        let key = self.symbols.intern("path");
+        let mut tests = Vec::new();
+        for file in self.related(self.request, "has_source") {
+            let Some(Value::Str(value)) = self.graph.node(file).attrs.get(&key) else {
+                return Err("missing source path".into());
+            };
+            let path = self.symbols.resolve(*value);
+            if path.ends_with(".yml") || path.ends_with(".yaml") {
+                continue;
+            }
+            tests.push(path.to_owned());
+            self.link(self.step, "includes_test", file)?;
+        }
+        if tests.is_empty() {
+            return Err("supply at least one Python test file".into());
+        }
+        tests.sort();
+        Ok(tests)
+    }
     /// Search only within the supplied snapshots. Ambiguity is determined
     /// before testing whether a particular edit happens to be easy to make.
     pub fn locate(

@@ -152,3 +152,123 @@ pub(super) fn watch(
     }
     Ok(edits)
 }
+
+/// A test argument must remain a single literal word when appended to a
+/// command. Restrict it to ordinary, repository-relative pytest modules.
+fn test_path(path: &str) -> Result<()> {
+    crate::check_path(path)?;
+    let name = path.rsplit('/').next().unwrap_or_default();
+    if path.starts_with('-')
+        || !name.ends_with(".py")
+        || !(name.starts_with("test_") || name.ends_with("_test.py"))
+    {
+        return Err(format!("expected a pytest module path, got {path}"));
+    }
+    Ok(())
+}
+
+fn key<'a>(src: &Source<'a>, pair: Node<'_>) -> Option<&'a str> {
+    let raw = src.get(pair.child_by_field_name("key")?);
+    Some(literal(raw).unwrap_or(raw))
+}
+
+fn step_script<'a>(src: &Source<'_>, pair: Node<'a>) -> Option<Node<'a>> {
+    if key(src, pair) != Some("run") {
+        return None;
+    }
+    let steps = enclosing(pair, "block_mapping_pair")?;
+    let job = enclosing(steps, "block_mapping_pair")?;
+    let jobs = enclosing(job, "block_mapping_pair")?;
+    if key(src, steps) != Some("steps")
+        || key(src, jobs) != Some("jobs")
+        || enclosing(jobs, "block_mapping_pair").is_some()
+        || enclosing(pair, "block_sequence_item").is_none()
+    {
+        return None;
+    }
+    pair.child_by_field_name("value")
+}
+
+pub(super) fn test_steps<'a>(src: &'a Source<'_>, peer: &'a str) -> impl Iterator<Item = Node<'a>> {
+    nodes(src.root(), "block_mapping_pair")
+        .filter_map(|n| step_script(src, n))
+        .filter(move |script| src.get(*script).split_whitespace().any(|word| word == peer))
+}
+
+/// Follow a sibling test from the workflow's literal path lists to its
+/// existing invocation. Never accept a command, flag or script as input.
+pub(super) fn alongside(
+    src: &Source<'_>,
+    graph: &mut Evidence,
+    paths: &[&str],
+    peer: &str,
+) -> Result<Vec<Edit>> {
+    test_path(peer)?;
+    let events = ["push", "pull_request"];
+    if !watch(src, graph, peer, &events)?.is_empty() {
+        return Err("the example test must already trigger push and pull_request".into());
+    }
+    let step = graph.one("step running the example test", test_steps(src, peer))?;
+    let block = graph.one(
+        "literal run block",
+        children(step)
+            .into_iter()
+            .filter(|v| v.kind() == "block_scalar"),
+    )?;
+    let script = src.get(block);
+    let (header, body) = script.split_once('\n').ok_or("need a literal script")?;
+    if !matches!(header.trim(), "|" | "|-" | "|+") {
+        return Err("folded scripts may join commands".into());
+    }
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_bash::LANGUAGE.into())
+        .map_err(|e| e.to_string())?;
+    let tree = parser
+        .parse(body, None)
+        .ok_or("cannot parse the run step")?;
+    if tree.root_node().has_error() {
+        return Err("cannot read the shell syntax of this step".into());
+    }
+    let command = graph.one(
+        "standalone pytest command",
+        nodes(tree.root_node(), "command").filter(|c| {
+            c.parent() == Some(tree.root_node())
+                && body[c.byte_range()]
+                    .split_whitespace()
+                    .any(|word| word == peer)
+        }),
+    )?;
+    let text = &body[command.byte_range()];
+    let tokens = text.split_whitespace().collect::<Vec<_>>();
+    let ["python" | "python3", "-m", "pytest", "-q", existing @ ..] = tokens.as_slice() else {
+        return Err("expected python -m pytest -q followed by test paths".into());
+    };
+    for path in existing {
+        test_path(path)?;
+    }
+    if existing.iter().filter(|s| **s == peer).count() != 1 || paths.contains(&peer) {
+        return Err("need one existing test and distinct additions".into());
+    }
+    let mut edits = vec![];
+    let mut added = Vec::new();
+    for path in paths {
+        test_path(path)?;
+        edits.extend(watch(src, graph, path, &events)?);
+        let count = nodes(src.root(), "block_mapping_pair")
+            .filter_map(|n| step_script(src, n))
+            .flat_map(|node| src.get(node).split_whitespace())
+            .filter(|word| word == path)
+            .count();
+        match (count, existing.contains(path)) {
+            (0, false) => added.push(*path),
+            (1, true) => {}
+            _ => return Err(format!("check existing test invocations for {path}")),
+        }
+    }
+    if !added.is_empty() {
+        let at = block.start_byte() + header.len() + 1 + command.end_byte();
+        edits.push(Edit::insert(at, format!(" {}", added.join(" "))));
+    }
+    Ok(edits)
+}

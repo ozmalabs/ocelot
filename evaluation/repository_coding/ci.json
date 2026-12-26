@@ -1,0 +1,23 @@
+{
+  "repo": "ozma-sdk",
+  "parent": "49d29bdc768df5f5789d1edf508617edaa5e4758",
+  "target": "36e4bd0e80e4b9245e958d45482196eac08a3f0d",
+  "workflow": ".github/workflows/live-projections.yml",
+  "tests": [
+    "conformance/suites/python/test_layout_preference.py",
+    "conformance/suites/python/test_linked_reading_denial.py",
+    "conformance/suites/python/test_writer_interrupted.py"
+  ],
+  "peer": "conformance/suites/python/test_temporal.py",
+  "instructions": [
+    "In matching file",
+    "Run supplied tests alongside conformance/suites/python/test_temporal.py in CI."
+  ],
+  "proposal_sha256": "b80a9d7092bc2e0c2fb1e97def70125184ef72db17fdfdf2d6893bc8e5374a47",
+  "inputs": {
+    ".github/workflows/live-projections.yml": "d2207fae8673dd4556c514258542bdc006b28aea04fdc9270d7c3b8f71d1dc90",
+    "conformance/suites/python/test_layout_preference.py": "ba13c5653e56022fa63cc21567e187042838ef3bcf2f3ce8ce6ecab7de499337",
+    "conformance/suites/python/test_linked_reading_denial.py": "02d5780a86810c46f3c34452c753350a657195772584eea8ff9e5820f96ab3f0",
+    "conformance/suites/python/test_writer_interrupted.py": "477ec6215de0c88651eeb0368e15626aa31722f26ec0b639a7b2f84190d96040"
+  }
+}

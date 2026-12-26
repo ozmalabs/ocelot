@@ -23,7 +23,7 @@ fn language(args: &[&str]) -> Option<Language> {
             "defer" | "expand" | "fit" | "expose" | "require" | "let" | "extend" | "share" | "show"
             | "keep" | "extract",
         ) => Language::Python,
-        Some("watch") => Language::Yaml,
+        Some("watch" | "run") => Language::Yaml,
         Some("derive") => Language::Rust,
         _ => return None,
     })
@@ -69,6 +69,14 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
             lists::mention(src, graph, owner, call, previous, item)
         }
         ["watch", path, "on", events @ ..] => lists::watch(src, graph, path, &conjunction(events)?),
+        ["run", "supplied", "tests", "alongside", peer, "in", "CI"] => {
+            let tests = graph.supplied_tests()?;
+            let paths = tests.iter().map(String::as_str).collect::<Vec<_>>();
+            lists::alongside(src, graph, &paths, peer)
+        }
+        ["run", paths @ .., "alongside", peer, "in", "CI"] => {
+            lists::alongside(src, graph, &conjunction(paths)?, peer)
+        }
         ["require", "one", key, "per", expected, "in", function, "for", collections @ ..] => {
             python::cardinality(
                 src,
