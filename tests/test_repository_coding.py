@@ -631,6 +631,66 @@ def test_world_search_can_reuse_lessons_but_never_bind_a_lead_by_rank(world, tmp
         restored.close()
 
 
+def test_answer_saved_search_reuses_its_guidance_and_lesson_only_on_the_same_corpus(world, tmp_path):
+    from contextlib import closing
+    from substrate_rs import NodeID
+
+    lesson, = world.propose_code_change(REQUEST, {"base.py": SOURCE})["lesson_ids"]
+    sources = {"bill.py": SOURCE, "archive.py": SOURCE}
+    first = world.discover_code_change("Use net pricing", sources, instructions=APPLY, lessons=[lesson])
+    assert first["status"] == "needs_clarification"
+    request = first["request_id"]
+    session = tmp_path / "which-bill.save"
+    world.save(session)
+    with closing(type(world).load(session)) as restored:
+        before = coding.activity(restored)
+        for changed in ({"bill.py": SOURCE}, {**sources, "archive.py": SOURCE + "\n"}):
+            with pytest.raises(ValueError, match="corpus changed"):
+                restored.clarify_code_change(request, changed, instructions="In bill.py", prepend=True)
+        with pytest.raises(ValueError, match="previous lesson"):
+            restored.clarify_code_change(request, sources, instructions=APPLY, lessons=[lesson], prepend=True)
+        assert coding.activity(restored) == before
+        clarified = restored.clarify_code_change(
+            request, dict(reversed(list(sources.items()))), instructions="In bill.py", prepend=True)
+        assert clarified["clarifies"] == request
+        assert clarified["lesson_ids"] == [lesson]
+        revision, = clarified["revisions"]
+        assert (revision["path"], revision["updated"]) == ("bill.py", EXPECTED)
+        assert len(restored.s.nodes("CodeDemonstration")) == 1
+        assert len(restored.s.nodes("CodeClarification")) == 1
+        restored.save(session)
+    with closing(type(world).load(session)) as restored:
+        plan = clarified["request_id"]
+        assert restored.inner.has_edge(NodeID(plan), "clarifies", NodeID(request))
+        assert restored.replay_code_change(plan, sources)["patch"] == clarified["patch"]
+        with pytest.raises(ValueError, match="needs clarification"):
+            restored.clarify_code_change(plan, sources, instructions="In bill.py")
+
+
+def test_clarification_requires_an_owned_search_and_explicit_steps(world):
+    from substrate_rs import NodeID
+
+    sources = {"bill.py": SOURCE}
+    direct = world.propose_code_change(APPLY, sources)
+    with pytest.raises(ValueError, match="repository search"):
+        world.clarify_code_change(direct["request_id"], sources, instructions=REQUEST)
+    question = world.discover_code_change("Update billing", sources)["request_id"]
+    with pytest.raises(ValueError, match="prior explicit instructions"):
+        world.clarify_code_change(question, sources, instructions="In bill.py", prepend=True)
+    with pytest.raises(ValueError, match="explicit instructions"):
+        world.clarify_code_change(question, sources, instructions=" ")
+    answer = world.clarify_code_change(question, sources, instructions=REQUEST)
+    assert answer["revisions"][0]["updated"] == EXPECTED
+    assert answer["clarifies"] == question
+    with pytest.raises(ValueError, match="unknown coding request"):
+        world.clarify_code_change(answer["lesson_ids"][0], sources, instructions=REQUEST)
+    other = world.discover_code_change("Other task", sources)["request_id"]
+    search, = world.inner.neighbours(NodeID(other), "investigates")
+    world.inner.add_edge_unchecked(NodeID(question), "investigates", search)
+    with pytest.raises(ValueError, match="needs clarification"):
+        world.clarify_code_change(other, sources, instructions=REQUEST)
+
+
 def test_invalid_search_cannot_leave_a_partial_request(world):
     lesson, = world.propose_code_change(REQUEST, {"base.py": SOURCE})["lesson_ids"]
     before = coding.activity(world)

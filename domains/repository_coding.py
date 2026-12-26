@@ -90,7 +90,7 @@ def compare(proposal: dict, parent: dict, candidate: dict) -> dict:
                     proposal["revisions"], parent, candidate)
 
 
-def _request_proposal(world, request_id: int):
+def _request(world, request_id: int):
     from substrate_rs import NodeID
 
     if type(request_id) is not int or not 0 <= request_id < 2**32:
@@ -100,10 +100,51 @@ def _request_proposal(world, request_id: int):
             or world.s.node(request)["type"] != "CodeChangeRequest"
             or not world.inner.has_edge(world.agent, "considered_code_change", request)):
         raise ValueError("unknown coding request")
+    return request
+
+
+def _request_proposal(world, request_id: int):
+    request = _request(world, request_id)
     proposals = list(world.inner.neighbours(request, "proposes"))
     if len(proposals) != 1 or world.s.node(proposals[0])["type"] != "CodeProposal":
         raise ValueError("this request has no unique proposal")
     return request, proposals[0]
+
+
+def read_clarification(world, request_id: int):
+    """Recover one unresolved repository search. A lead never selects a file."""
+    request = _request(world, request_id)
+    graph = world.inner
+    searches = list(graph.neighbours(request, "investigates"))
+    questions = list(graph.neighbours(request, "needs_clarification"))
+    if (list(graph.neighbours(request, "proposes"))
+            or len(searches) != 1 or len(questions) != 1
+            or world.s.node(searches[0])["type"] != "CodeRepositorySearch"
+            or world.s.node(questions[0])["type"] != "CodeClarification"
+            or list(graph.in_neighbours(searches[0], "investigates")) != [request]
+            or list(graph.in_neighbours(questions[0], "needs_clarification")) != [request]):
+        raise ValueError("expected a repository search that needs clarification")
+    attrs = world.s.node(searches[0])["attrs"]
+    if not all(isinstance(attrs.get(key), str)
+               for key in ("ticket", "guidance", "corpus_sha256")):
+        raise ValueError("missing search evidence")
+    return request, attrs
+
+
+def prior_guidance(world, request, attrs):
+    """Recover explicit instructions, keeping saved lessons in declaration order."""
+    try:
+        ids = json.loads(world.s.node(request)["attrs"].get("lesson_order", "[]"))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("invalid prior lesson order") from exc
+    if not isinstance(ids, list):
+        raise ValueError("invalid prior lesson order")
+    selected = read_lessons(world, ids)
+    prefix = "".join(text + "\n" for _, text in selected)
+    guidance = attrs["guidance"]
+    if not guidance.startswith(prefix) or not guidance[len(prefix):].strip():
+        raise ValueError("need prior explicit instructions to prepend to")
+    return selected, guidance[len(prefix):]
 
 
 def record_checks(world, request_id: int, parent: dict, candidate: dict) -> dict:

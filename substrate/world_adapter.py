@@ -9131,18 +9131,52 @@ class WorldAdapter:
         from domains import repository_coding
 
         selected = repository_coding.read_lessons(self, lessons)
+        return self._search_code(ticket, sources, instructions, selected)
+
+    def clarify_code_change(self, request_id, sources, *, instructions, lessons=(), prepend=False):
+        """Answer a repository clarification against the same committed text.
+
+        By default supply a replacement plan. With prepend=True supply a
+        prefix such as a workflow selector for the previous explicit plan.
+        A new request records the answer and retains the original refusal.
+        """
+        from domains import repository_coding
+
+        request, attrs = repository_coding.read_clarification(self, request_id)
+        if not isinstance(instructions, str) or not instructions.strip():
+            raise ValueError("supply explicit instructions to clarify a search")
+        if prepend:
+            if lessons:
+                raise ValueError("a prefix keeps the previous lesson selection")
+            selected, prior = repository_coding.prior_guidance(self, request, attrs)
+            instructions = instructions + "\n" + prior
+        else:
+            selected = repository_coding.read_lessons(self, lessons)
+        return self._search_code(attrs["ticket"], sources, instructions, selected,
+                                 previous=(request, attrs["corpus_sha256"]))
+
+    def _search_code(self, ticket, sources, instructions, selected, *, previous=None):
+        from domains import repository_coding
+
         prefix = "".join(line + "\n" for _, line in selected)
         if selected:
             if not isinstance(instructions, str) or not instructions.strip():
                 raise ValueError("supply edit instructions with saved lessons")
             instructions = prefix + instructions
         result = repository_coding.discover(ticket, sources, instructions=instructions)
+        if previous is not None and result["corpus_sha256"] != previous[1]:
+            raise ValueError("search corpus changed. Start a new ticket for this snapshot")
         # Discovery can lower a ticket into several operations and insert a
         # matching-file scope. Preserve those exact bytes for the plan hash.
         plan = result["instructions"] or ""
         if plan and not plan.startswith(prefix):
             raise ValueError("discovery changed the supplied lesson declarations")
         result.update(repository_coding.attach(self, result, plan.removeprefix(prefix), selected))
+        if previous is not None:
+            from substrate_rs import NodeID
+
+            self.inner.add_edge_unchecked(NodeID(result["request_id"]), "clarifies", previous[0])
+            result["clarifies"] = int(previous[0].value)
         return result
 
     def replay_code_change(self, request_id, sources):
