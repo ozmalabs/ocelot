@@ -1,0 +1,147 @@
+# From a failure to a proposed repair
+
+Plan recorded 27 December 2026 before opening the independent tickets or
+implementing the search. Starting revision `77eb426b`. The [previous
+pilot](ocelot-coding-pilot.md#recheck-on-the-merged-editor) gave the same
+answer to ten unaided tickets. It needed more detail every time. Supplying
+55 demonstrations let the editor fix 31 failures and preserve 37 passes.
+
+**Decision.** Can a developer give Ocelot a ticket and a repository and
+receive a useful first proposal? The target is at least five accepted first
+patches on ten new, separately authored requests, no new failures on the
+selected checks and less developer time overall. Keep the original target
+open if a dimension lacks evidence. Report a second, test-assisted condition
+separately. In particular, a test written with a historical fix contains
+information a developer reading the issue may never have had.
+
+## Research and engineering choices
+
+* [SWE-RPG](https://arxiv.org/abs/2608.09072) evaluates requirement recovery,
+  planning and submission separately. Preserve the ticket, source binding,
+  proposed operation, public observations and eventual decision. File rank
+  alone says little about whether the desired effect is understood.
+* A [study of fault localization](https://arxiv.org/abs/2610.25826)
+  distinguishes reaching the relevant code sooner from actually correcting
+  it. Use failing and passing executions to focus a bounded search. Measure
+  the number of checked alternatives and keep unresolved cases.
+* [TBar](https://arxiv.org/abs/1903.08409) studies recurring syntax repairs
+  and the effect of localization and donor code. Use a small shared set
+  of syntax transformations, with bindings and alternatives drawn from
+  the supplied program. Keep search and release decisions in Ocelot's Rust
+  graph. Preserve the earlier instructed editor.
+* [SWEPatchTest](https://arxiv.org/abs/2610.18004) tests whether a suite can
+  distinguish candidate patches. [SWE-Gate](https://arxiv.org/abs/2609.04167)
+  separates functional success from review requirements. Preserve each
+  first answer before grading it. Include unseen checks, scope, independent
+  reference behavior, unchanged inputs, wrong-but-plausible edits and
+  controls where the evidence is insufficient.
+* [SWE-Bench Pro Verified](https://arxiv.org/abs/2609.08149) describes leakage
+  and task quality failures. Split the public inputs and grading data.
+  The native process receives typed observations and snapshots. Tickets
+  confer no permission to run commands. Use disposable offline environments
+  for the explicitly selected checks. Keep test code and the reference
+  implementation outside the editable set.
+* [METR's study design update](https://metr.org/blog/2026-02-24-uplift-update/)
+  identifies task selection and parallel work as sources of timing bias.
+  Record machine time as machine time. A time-saving conclusion needs
+  humans, with time for clarification, waiting, testing, review and
+  correcting wrong answers included on unresolved tickets as well.
+
+## Execution order
+
+```mermaid
+flowchart TD
+ A[Pin inputs and grading rules] --> B[Build the read-only evaluation boundary]
+ A --> C[Derive candidate edits and bind them to source]
+ B --> D[Use public failures and passing controls to test alternatives]
+ C --> D
+ D --> E[Exercise commands, evidence and refusals on development cases]
+ E --> F[Freeze software, budget and selection]
+ F --> G[Seal unaided answers before exposing any new test]
+ G --> H[Seal first answers with a public reproducer]
+ H --> I[Run held-out checks and review every proposed edit]
+ F --> J[Try recent SDK subjects on their parent revisions]
+ I --> K[Classify misses and improve a shared operation]
+ J --> K
+ K --> L[Recheck the pilot, publish results and verify the merge]
+```
+
+### A and B. Sources and separation
+
+At planning time the five sibling repositories had zero open issues. The
+SDK alone advanced, by 13 first-parent commits between `0c60e23c` and
+`b30eb2807bd5484d65eda2cd92de95c7fc5ed5dd`. Reserve all 13 subjects,
+including unsupported work, for a separate read-only transfer screen. The
+working tree of Ozma has local changes. Read pinned Git objects only.
+
+Use the [Verified dataset](https://huggingface.co/datasets/SWE-bench/SWE-bench_Verified)
+at `78f471bf655a3137b2e8a75af1501690ec009ec3`, test parquet SHA-256
+`030cfd7f2a704c4c0226e7f104c725a3b41230b1d3517f9c915ad7ea5be3fa25`.
+Aggregate counts, without opening any issue, showed 33 Django entries
+with a single removed and added line in one Python hunk. Select this
+narrow group for a common offline runner and a tractable first repair
+scope. Exclude tests, documentation, comments, whitespace-only edits,
+non-local or sensitive work and tasks with no runnable regression
+contract. Pin the exact filter in code before sampling. Sort by ascending
+SHA-256 of `ocelot-repair-1/` followed by instance ID. Use the first ten
+eligible entries. Preserve the selection record. Never exchange a case
+because the editor failed. Report setup problems separately.
+
+This is a local study on a preselected subset. It does not use the
+[official evaluation environment](https://www.swebench.com/SWE-bench/guides/evaluation/).
+The selector can count diff lines and screen scope. The agent and operator
+author must have no access to reference changes, hidden tests, evaluator
+commands or solution hints before answers are sealed. Public issue text
+can include suggested code. Report that exposure. Keep third-party
+snapshots, issue texts, patches and test files out of the repository.
+
+### C through E. Capability
+
+1. Bind a possible edit to syntax in the original snapshot. Use evidence
+   from a ticket or a failing execution. A high lexical rank alone cannot
+   authorize a replacement. Keep generation language-independent where
+   grammar allows. Start with Python. Test ambiguity, name changes,
+   Unicode, line endings, syntax errors, duplicates and budget limits.
+2. For a caller with a trusted reproducer, let the graph request a
+   bounded experiment. Each observation must belong to the requested
+   revision, suite and trial. Keep a passing control when available.
+   Reject partial, stale, empty and inconsistent results. Track attempted
+   sites, rejections and the check that permits a proposal. Never write
+   the original working tree or start an unattended worker.
+3. Integrate the capability into the coding interface. Check it on
+   invented tasks and previously inspected examples only. Compare against
+   the current editor. Record decision evidence and recheck the final
+   source with a separate test where possible.
+
+### F through J. Freeze and score
+
+* Freeze code, inputs and resource limits at a Git revision before
+  reading the selected requests. Give each case a clean state, one
+  externally submitted answer per condition, at most ten minutes per
+  condition and at most 256 internal candidate checks. Report attempts
+  separately. Time for preparing checkout and dependencies is separate.
+* Condition one receives the original issue and the base repository.
+  No new regression test or hints. Record the original editor under the
+  same inputs. Seal all ten answers. The SDK screen uses only commit
+  subjects and eligible parent files, under a separate denominator.
+* Condition two starts from the same parent and additionally receives
+  an executable public reproduction of the first failing check. It may
+  inspect public failures and run local checks. The evaluator retains
+  the other failing checks and regression tests. Do not feed a private
+  result back to the agent. Publish the first answer even if it fails.
+* Check parent and upstream repair on the same tests as each proposal.
+  A valid fix must recover the failures, retain the existing passes,
+  preserve unrelated code and survive review. Record separately exact
+  reference agreement, equivalent behavior with distinct source, partial
+  repairs, false positives, refusals and invalid controls. An unrun test,
+  a changed test suite or an evaluator error cannot count as a pass.
+  A passing public reproduction alone earns no acceptance credit.
+
+### K and L. Learn and recheck
+
+After scoring, mark all exposed cases as development data. Keep the
+first reports unchanged. Verify an improvement on distinct inputs and
+replay the earlier supervised cases. Publish failures and the reproduction
+procedure beside the successful cases. Repeat focused tests on the merged
+editor and verify the remote revision. Deployment and live worker policy
+are outside this work.
