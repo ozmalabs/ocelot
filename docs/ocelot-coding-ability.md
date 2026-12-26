@@ -3,10 +3,9 @@
 26 December 2026
 
 Ocelot can search a committed repository and propose a supervised edit.
-It can follow named declarations, adapt worked examples, thread a captured
-identifier through a plan, fit small arithmetic functions and modify test
-workflows. A person supplies the missing logic, runs the checks and reviews
-the patch.
+It can follow named declarations, adapt worked examples, derive prerequisite
+edits, fit small arithmetic functions and modify test workflows. A person
+supplies the missing logic, runs the checks and reviews the patch.
 
 In the [ten-ticket pilot](ocelot-coding-pilot.md), a relevant file appeared
 in Ocelot’s first ten leads nine times. **No ticket alone produced a
@@ -162,8 +161,9 @@ overwrite an existing temporary or a shadowed `closing` import.
 
 ## Teach a sequence of statements
 
-A JSON plan groups worked examples under `lessons` and ordered instructions
-under `steps`. The same `--plan` file works with `--file` or `--ticket`.
+A JSON plan groups worked examples under `lessons` and instructions under
+`steps`. You can give the operations in order or ask for a named result.
+The same `--plan` file works with `--file` or `--ticket`.
 In this example, the first lesson learns which names change across two
 examples. The second uses the name the first lesson found. Run this
 after building the editor.
@@ -191,13 +191,20 @@ cat > "$work/plan.json" <<'JSON'
       "inputs": {"value": "measure.row", "length": "measure.size"}
     }
   },
-  "steps": ["Apply measure in send.", "Apply publish in send."]
+  "steps": ["Achieve publish in send."]
 }
 JSON
-python scripts/ocelot_code.py --root "$work" --file send.py --plan "$work/plan.json"
+python scripts/ocelot_code.py --root "$work" --file send.py --plan "$work/plan.json" --explain
 ```
 
 The diff should contain `size = len(entry)` and `report(entry, size)`.
+The schedule on standard error shows how Ocelot got there.
+
+```text
+  1. send.py  Apply measure in send.
+  2. send.py  Apply publish in send.  [requires 1]
+```
+
 The second lesson can only get `measure.row` and `measure.size` from a
 single preceding site in this file. Ocelot repeats the lookup on the
 final source. This checks the identifier spelling at both sites. The
@@ -207,6 +214,8 @@ the second and that both refer to the same value at runtime.
 | To do this | Supply |
 | --- | --- |
 | Select a file by its declarations | `In file declaring exercise and check_events.` |
+| Derive the prerequisites for one result in a function | `Achieve publish in send.` |
+| Derive a shared plan anywhere in the selected file | `Achieve forward and write.` |
 | Restrict evaluation to one named function and exclude nested functions | `Apply measure in send.` |
 | Match once anywhere in the file, including an anonymous callback | `Adapt measure.` |
 | Pick one binding from the choices after an ambiguous match | `Adapt measure where row is entry.` |
@@ -240,6 +249,26 @@ the captured name, including after a line moves.
   the emitted diff for name conflicts and unintended behavior. The
   parser checks source structure and simple reachability. It cannot
   prove runtime correctness or check every language rule.
+
+### How goal planning works
+
+The [planner](../runners/coding/src/evidence/goals.rs) follows the declared
+`inputs` backwards and schedules each required block lesson once per
+`Achieve` instruction. Use `and` for results that share a prerequisite.
+All derived steps inherit the same function or selected file. Without
+a function, select a single file first. Parameter additions still need
+an earlier explicit instruction. A missing, cyclic or ambiguous dependency
+blocks the proposal. Only supply lessons the request will use. The limit
+is 64 editing operations after expansion.
+
+When another edit changes the body a lesson tried to preserve, Ocelot
+can move that lesson later within the same goal. It stops before the
+first consumer of the lesson. It tries once from the original files,
+requires identical output bytes and repeats every structural check.
+This does not retry a failed behavioral test. Use ordered `Apply` or
+`Adapt` steps for a fixed sequence, different function scopes, explicit
+match counts or binding choices. The [goal trial](ocelot-coding-pilot.md#can-ocelot-plan-the-steps)
+includes both the first failed schedules and the repair.
 
 An example can contain `return`, `break` or `continue` without the
 enclosing code. For Python and JavaScript the editor checks the actual

@@ -124,6 +124,37 @@ to a saved empty world, down from 127,721 bytes. This is a single-file
 measurement per request. Whole-repository search and conversation history
 have different costs.
 
+### Can Ocelot plan the steps?
+
+In a follow-up, we kept the same 18 worked examples and identified the
+required results using [seven goal instructions][goals]. They named
+11 of the 18 lessons. Ocelot followed the inputs back to the other seven
+and scheduled all 21 edits, including three explicit parameter additions.
+Changing the order of the examples made no difference.
+
+The [first schedule][first-goals] reproduced four of the five changes on
+both source versions. For the remaining Ozagia change the planner first
+preserved a loop body, then edited statements inside it. The final check
+detected the changed body and withheld the patch in both cases.
+
+The [second planner][scheduled] moved that operation after the edits
+inside the loop. It retried from the original inputs and required the
+complete output bytes to match the provisional version. All ten patches
+now matched the previously tested versions and needed no second edit.
+Ten producer omissions, five conflicting files and five missing statements
+all stopped without a patch.
+
+| Text the instructor provided across five tasks | Ordered steps | Named goals |
+| --- | ---: | ---: |
+| Instructions with saved lessons, excluding the IDs | 797 bytes | 569 bytes |
+| Instructions including the worked examples | 8,318 bytes | 8,090 bytes |
+
+Goal planning reduced the repeat instructions by 29%. Including the
+worked examples, the reduction was 2.7%. The instructor still supplies
+the algorithm, the names of required results and the links between
+lessons. The repair resolves a structural ordering conflict. It has no
+access to runtime test feedback.
+
 ### Did every edit matter?
 
 [Removing a hunk][withdrawals] from a direct control triggered a check
@@ -190,6 +221,9 @@ the lesson.
 [linked]: ../evaluation/repository_coding/pilot/linked
 [dependencies]: ../evaluation/reports/ocelot_coding_dependencies_20261226.json
 [retention]: ../evaluation/reports/ocelot_coding_retention_20261226.json
+[goals]: ../evaluation/repository_coding/pilot/goals.json
+[first-goals]: ../evaluation/reports/ocelot_coding_goals_first_20261226.json
+[scheduled]: ../evaluation/reports/ocelot_coding_goals_20261226.json
 [continuity]: ../evaluation/reports/ocelot_coding_continuity_20261226.json
 [transfer]: ../evaluation/reports/ocelot_coding_transfer_20261226.json
 [scores]: ../evaluation/reports/ocelot_coding_transfer_scores_20261226.json

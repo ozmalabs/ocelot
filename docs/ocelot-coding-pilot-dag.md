@@ -251,3 +251,20 @@ to ordinary identifiers or any other failed check. Rebuild from the
 original source, require the same provisional output bytes in every file
 and require all normal postconditions. Check the rule on new nested
 examples as well as both failures.
+
+**Result at `af5dd81d`.** The [repaired schedule](../evaluation/reports/ocelot_coding_goals_20261226.json)
+reproduced all ten patches and the checked source hashes. Reversing
+declarations changed no result. All 20 negative requests withheld the
+patch. The [comparison](ocelot-coding-pilot.md#can-ocelot-plan-the-steps)
+separates initial teaching cost from the cost of reuse.
+
+For the verifier, the instructor asked for `prior` and `retain`.
+Ocelot derived the other three operations. The dashed edge shows the
+additional ordering found by replaying the failed check.
+
+```mermaid
+flowchart LR
+  index --> associate --> classify --> prior
+  index --> retain
+  prior -. edit the body before preserving it .-> retain
+```
