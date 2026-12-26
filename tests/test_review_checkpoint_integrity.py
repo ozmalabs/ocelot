@@ -200,3 +200,59 @@ def test_boot_selects_complete_older_grammar_and_preserves_admissible_moves(
         assert resumed.s.is_edge_admissible(src, 'allows', 'ReviewTarget')
         assert not resumed.s.is_edge_admissible(src, 'allows', 'ReviewSource')
     assert [p.read_bytes() for p in (old, latest)] == originals
+
+
+def test_stop_while_publishing_writer_lease_is_graceful(tmp_path):
+    """Deliver a real SIGTERM only to a disposable child at the race boundary."""
+    import subprocess
+    import sys
+
+    probe = """
+from pathlib import Path
+import signal
+import sys
+from scripts import ocelot_independent_worker as worker
+
+paths = worker.Paths(Path(sys.argv[1]))
+original = worker._atomic_write_json
+previous = signal.getsignal(signal.SIGTERM)
+
+def interrupt_on_publication(path, obj):
+    original(path, obj)
+    if path == paths.lease and obj['active']:
+        signal.raise_signal(signal.SIGTERM)
+
+worker._atomic_write_json = interrupt_on_publication
+result = worker.run_worker(worker.Config(state=paths.root, once=True))
+assert signal.getsignal(signal.SIGTERM) == previous
+sys.exit(result)
+"""
+    state = tmp_path / 'stopping'
+    proc = subprocess.run([sys.executable, '-c', probe, str(state)],
+                          text=True, capture_output=True, timeout=30)
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(proc.stdout)['status'] == 'interrupted'
+    assert not json.loads((state / 'lease.json').read_text())['active']
+    assert json.loads((state / 'health.json').read_text())['status'] == 'interrupted'
+    assert not (state / 'commit.json').exists()
+
+
+def test_lease_publication_failure_releases_the_lock(tmp_path, monkeypatch):
+    from scripts import ocelot_independent_worker as worker
+
+    paths = worker.Paths(tmp_path / 'lease')
+    lease = worker.WriterLease(paths)
+
+    def no_space(path, payload):
+        raise OSError("no room for lease")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(worker, '_atomic_write_json', no_space)
+        with pytest.raises(OSError, match='no room'):
+            lease.acquire()
+    try:
+        assert not worker.status_state(paths)['lease_active']
+        with worker.WriterLease(paths):
+            assert worker.status_state(paths)['lease_active']
+    finally:
+        lease.release()

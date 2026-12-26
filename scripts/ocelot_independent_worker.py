@@ -429,16 +429,24 @@ class WriterLease:
             os.close(fd)
             raise LeaseHeld(
                 f"another worker holds {self.paths.lock}") from exc
-        os.chmod(self.paths.lock, 0o600)
+        except BaseException:
+            os.close(fd)
+            raise
+        try:
+            os.fchmod(fd, 0o600)
+            _atomic_write_json(self.paths.lease, {
+                "schema": LEASE_SCHEMA,
+                "active": True,
+                "pid": os.getpid(),
+                "host": socket.gethostname(),
+                "acquired_at": _now_iso(),
+                "state_dir": str(self.paths.root),
+            })
+        except BaseException:
+            # __exit__ does not run if acquisition itself fails.
+            os.close(fd)
+            raise
         self.fd = fd
-        _atomic_write_json(self.paths.lease, {
-            "schema": LEASE_SCHEMA,
-            "active": True,
-            "pid": os.getpid(),
-            "host": socket.gethostname(),
-            "acquired_at": _now_iso(),
-            "state_dir": str(self.paths.root),
-        })
 
     def release(self) -> None:
         if self.fd is None:
@@ -2079,6 +2087,16 @@ def _health_payload(manifest: dict, agent: Any, *, status: str,
 def run_worker(config: Config) -> int:
     global _SIGNAL_STOP
     _SIGNAL_STOP = False
+    # Status can observe the flock as soon as it is acquired, even before
+    # lease.json has reached disk. Every observable writer must be stoppable.
+    with contextlib.ExitStack() as handlers:
+        for signum in (signal.SIGTERM, signal.SIGINT):
+            previous = signal.signal(signum, _handle_signal)
+            handlers.callback(signal.signal, signum, previous)
+        return _run_worker(config)
+
+
+def _run_worker(config: Config) -> int:
     paths = Paths(config.state)
     paths.ensure()
 
@@ -2120,8 +2138,6 @@ def run_worker(config: Config) -> int:
                           "state_dir": str(paths.root)}, sort_keys=True))
         return EXIT_LEASE_HELD
 
-    signal.signal(signal.SIGTERM, _handle_signal)
-    signal.signal(signal.SIGINT, _handle_signal)
     started_at = _now_iso()
     agent = None
     exit_code = EXIT_OK
@@ -2131,9 +2147,12 @@ def run_worker(config: Config) -> int:
     try:
         if paths.stop.exists():
             raise StopFlagged("STOP flag appeared before load")
-        manifest, agent = _load_or_init(paths, config)
-        status = "idle"
-        while True:
+        if _SIGNAL_STOP:
+            status = "interrupted"
+        else:
+            manifest, agent = _load_or_init(paths, config)
+            status = "idle"
+        while agent is not None:
             if _SIGNAL_STOP:
                 status = "interrupted"
                 break
