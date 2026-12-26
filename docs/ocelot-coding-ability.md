@@ -277,6 +277,11 @@ other supported formats. Graph-owned files require their native editor.
 For interactive reuse, pass explicit lesson IDs in the same world or a
 checkpoint restored from that world. A successful edit can retain a
 demonstration. A failed or already satisfied request cannot teach one.
+The runner reads the demonstration again from its original instruction
+when a lesson is reused. It keeps values for identifiers requested by
+other steps and checks a digest of all captured operands. The
+[checkpoint trial](ocelot-coding-pilot.md#what-did-the-plans-cost)
+reused the same lessons on sources with different local names.
 
 ```python
 from substrate.world_adapter import WorldAdapter

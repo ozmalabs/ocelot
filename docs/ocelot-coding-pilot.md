@@ -107,6 +107,23 @@ revision. All five original patches stayed byte-identical. The same two
 failed variants were used to develop the repair. This is evidence of a
 specific fix, with no independent estimate of generalisation.
 
+### What did the plans cost?
+
+The five patches added 4,933 bytes of source, counting indentation and
+line endings. The 8,318 instruction bytes include the examples, JSON
+and steps. After saving the 18 lessons, repeating the steps took 797
+bytes plus the lesson IDs and source selection. This compares amounts
+of text. We did not time an instructor writing or reviewing these plans.
+
+The [checkpoint comparison][retention] restored each version of the
+saved world and reused its lessons on the five renamed files.
+Every patch matched its recorded result. Keeping only
+identifier references requested by other steps reduced the number of
+identifier records from 136 to 26. The five requests added 109,560 bytes
+to a saved empty world, down from 127,721 bytes. This is a single-file
+measurement per request. Whole-repository search and conversation history
+have different costs.
+
 ### Did every edit matter?
 
 [Removing a hunk][withdrawals] from a direct control triggered a check
@@ -172,6 +189,7 @@ the lesson.
 [development]: ../evaluation/reports/ocelot_coding_development_20261226.json
 [linked]: ../evaluation/repository_coding/pilot/linked
 [dependencies]: ../evaluation/reports/ocelot_coding_dependencies_20261226.json
+[retention]: ../evaluation/reports/ocelot_coding_retention_20261226.json
 [continuity]: ../evaluation/reports/ocelot_coding_continuity_20261226.json
 [transfer]: ../evaluation/reports/ocelot_coding_transfer_20261226.json
 [scores]: ../evaluation/reports/ocelot_coding_transfer_scores_20261226.json

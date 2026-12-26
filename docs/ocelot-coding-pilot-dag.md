@@ -206,6 +206,7 @@ statements**, a deliberately narrower question than ticket completion.
 | L | `1e3e8d73`, `f852f638` | Scored eight real third sites, all exact in isolation and zero exact in the whole file |
 | L | `cf41eed6`, `cae8b245` | Added explicit binding choices and an indentation check. Seven assisted file edits were exact. The other parent was invalid Python |
 | L | [Clean replay](../evaluation/reports/ocelot_coding_replay_20261226.json) | Repeated the original file cases, tickets, assisted transfers, five plans and five renamed variants. All selected candidate checks passed |
+| L | `97a65483`, `ded77e80` | Checked the destination control flow and [removed 110 unused identifier records](../evaluation/reports/ocelot_coding_retention_20261226.json). Both checkpoint versions reproduced all five renamed patches |
 
 The [handoff](ocelot-review-continuation-prompt.md) records integration
 checks and the remaining questions. Keep the first response, the assisted
