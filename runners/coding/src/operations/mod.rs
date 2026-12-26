@@ -39,6 +39,14 @@ pub(crate) fn language(args: &[&str]) -> Option<Language> {
     })
 }
 
+fn match_count(value: &str) -> Result<usize> {
+    value
+        .parse()
+        .ok()
+        .filter(|n| (1..=64).contains(n))
+        .ok_or_else(|| "expected a match count from 1 to 64".into())
+}
+
 pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> Result<Vec<Edit>> {
     if language(args).is_some_and(|lang| lang != src.language) {
         return Err("instruction incompatible with the source language".into());
@@ -78,23 +86,24 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         ["fit", "return", "of", owner, "from", examples, "check", checks] => {
             fit::plan(src, graph, owner, examples, checks)
         }
-        ["adapt", name] => {
+        ["adapt", name, options @ ..] => {
+            let (selection, count) = match options {
+                [] => (blocks::Selection::File, 1),
+                ["to", n, "matches"] => (blocks::Selection::File, match_count(n)?),
+                ["where", key, "is", value] => (blocks::Selection::Where(key, value), 1),
+                _ => return Err("use Adapt with a match count or a varying identifier".into()),
+            };
             let line = graph.example(name)?;
             let words = crate::words(&line)?;
             let items = words.iter().map(String::as_str).collect::<Vec<_>>();
             let ["teach", _, "block", data] = items.as_slice() else {
                 return Err("Adapt requires a block demonstration".into());
             };
-            blocks::apply(src, graph, name, None, 1, data)
+            blocks::apply(src, graph, name, selection, count, data)
         }
         ["apply", lesson, "in", owner] => examples::apply(src, graph, lesson, owner, 1),
         ["apply", lesson, "in", owner, "to", count, "matches"] => {
-            let times = count
-                .parse()
-                .ok()
-                .filter(|n| (1..=64).contains(n))
-                .ok_or("expected a match count from 1 to 64")?;
-            examples::apply(src, graph, lesson, owner, times)
+            examples::apply(src, graph, lesson, owner, match_count(count)?)
         }
         ["include", item, "after", previous, "in", call, "for", owner] => {
             lists::mention(src, graph, owner, call, previous, item)

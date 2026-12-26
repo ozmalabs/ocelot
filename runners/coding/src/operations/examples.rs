@@ -165,7 +165,14 @@ pub(super) fn apply(
     let tokens = crate::words(&example)?;
     let refs = tokens.iter().map(String::as_str).collect::<Vec<_>>();
     if let ["teach", _, "block", data] = refs.as_slice() {
-        return super::blocks::apply(s, g, name, Some(scope), count, data);
+        return super::blocks::apply(
+            s,
+            g,
+            name,
+            super::blocks::Selection::Function(scope),
+            count,
+            data,
+        );
     }
     let ["teach", _, "from", before, "to", after, "varying", variables @ ..] = refs.as_slice()
     else {

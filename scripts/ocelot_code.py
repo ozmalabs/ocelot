@@ -174,6 +174,10 @@ def main(argv=None):
         print(json.dumps(result, ensure_ascii=False))
     elif result["status"] == "needs_clarification":
         print(result["reason"], file=sys.stderr)
+        for node in result.get("native_graph", {}).get("nodes", []):
+            if node["type"] == "BlockChoice":
+                choice = node["attrs"]
+                print(f"  Line {choice['line']}  {choice['instruction']}", file=sys.stderr)
     else:
         print(result.get("patch") or result.get("diff_view") or "Already satisfied.", end="\n")
         if args.prepare:

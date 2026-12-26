@@ -509,11 +509,51 @@ fn find<'s>(
         .collect())
 }
 
+#[derive(Clone, Copy)]
+pub(super) enum Selection<'a> {
+    File,
+    Function(&'a str),
+    Where(&'a str, &'a str),
+}
+
+// Give the instructor concrete operands which would isolate a site. A
+// candidate is advisory. Selecting it needs a separate explicit request.
+fn choices(
+    graph: &mut Evidence,
+    name: &str,
+    sites: &[Site<'_>],
+    slots: &[String],
+) -> Result<Vec<String>> {
+    let mut suggestions = vec![];
+    for site in sites {
+        for key in slots {
+            let value = &site.values[key];
+            if sites.iter().filter(|s| s.values[key] == *value).count() != 1 {
+                continue;
+            }
+            let request = format!("Adapt {name} where {key} is {value}.");
+            graph.observe(
+                "BlockChoice",
+                &[
+                    ("line", &(site.first.start_position().row + 1).to_string()),
+                    ("instruction", &request),
+                ],
+            )?;
+            suggestions.push(request);
+            break;
+        }
+        if suggestions.len() == 8 {
+            break;
+        }
+    }
+    Ok(suggestions)
+}
+
 pub(super) fn apply(
     src: &Source<'_>,
     graph: &mut Evidence,
     name: &str,
-    scope: Option<&str>,
+    selection: Selection<'_>,
     count: usize,
     data: &str,
 ) -> Result<Vec<Edit>> {
@@ -582,20 +622,35 @@ pub(super) fn apply(
             ("exclusions", &lesson.exclude.len().to_string()),
         ],
     )?;
-    let owner = scope
-        .map(|function| {
-            graph.one(
-                &format!("function {function}"),
-                nodes(src.root(), kind).filter(|n| src.is(*n, "name", function)),
-            )
-        })
-        .transpose()?;
-    let sites = find(src, owner, &input, &output)?;
-    graph.exact(
+    let owner = match selection {
+        Selection::Function(function) => Some(graph.one(
+            &format!("function {function}"),
+            nodes(src.root(), kind).filter(|n| src.is(*n, "name", function)),
+        )?),
+        _ => None,
+    };
+    let mut sites = find(src, owner, &input, &output)?;
+    if let Selection::Where(key, value) = selection {
+        identifier(value)?;
+        if !lesson.vary.iter().any(|v| v == key) {
+            return Err(format!("select a varying identifier, not {key}"));
+        }
+        sites.retain(|s| s.values[key] == value);
+    }
+    let result = graph.exact(
         &format!("statement sequence for {name}"),
         sites.iter().map(|site| site.first),
         count,
-    )?;
+    );
+    if let Err(reason) = result {
+        if sites.len() > 1 && count == 1 && matches!(selection, Selection::File) {
+            let choices = choices(graph, name, &sites, &lesson.vary)?;
+            if !choices.is_empty() {
+                return Err(format!("{reason}. Choose a binding such as {}", choices[0]));
+            }
+        }
+        return Err(reason);
+    }
     let operands = sites.iter().map(|site| &site.values).collect::<Vec<_>>();
     let serialized = serde_json::to_string(&operands).map_err(|e| e.to_string())?;
     graph.operands(&crate::sha(&serialized))?;

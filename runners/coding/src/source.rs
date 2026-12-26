@@ -99,6 +99,50 @@ pub(crate) fn children(node: Node<'_>) -> Vec<Node<'_>> {
     node.named_children(&mut node.walk()).collect()
 }
 
+// The Python grammar can recover an extra indent without an ERROR node.
+// Statements in one suite must agree on indentation. Skip inline suites
+// and separators on the same physical line. This is a local syntax check,
+// not an attempt to interpret or execute the file.
+fn check_suites(text: &str, root: Node<'_>) -> Result<()> {
+    for suite in std::iter::once(root).chain(nodes(root, "block")) {
+        let mut expected = (suite == root).then_some((0, 0));
+        let mut end = None;
+        for item in suite
+            .named_children(&mut suite.walk())
+            .filter(|n| !n.is_extra())
+        {
+            let point = item.start_position();
+            let inline = end == Some(point.row);
+            end = Some(item.end_position().row);
+            if inline {
+                continue;
+            }
+            let start = item.start_byte();
+            let prefix = &text[start - point.column..start];
+            let prefix = if point.row == 0 {
+                prefix.trim_start_matches('\u{feff}')
+            } else {
+                prefix
+            };
+            if !prefix.bytes().all(|b| matches!(b, b' ' | b'\t' | 12)) {
+                continue;
+            }
+            let spaces = prefix.rsplit('\x0c').next().unwrap_or("");
+            let width = spaces
+                .bytes()
+                .fold(0, |n, b| if b == b'\t' { n + 8 - n % 8 } else { n + 1 });
+            let indent = (width, spaces.len());
+            if *expected.get_or_insert(indent) != indent {
+                return Err(format!(
+                    "inconsistent indentation on line {}",
+                    point.row + 1
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn field<'a>(n: Node<'a>, key: &str) -> Result<Node<'a>> {
     n.child_by_field_name(key)
         .ok_or_else(|| format!("expected {} to have {key}", n.kind()))
@@ -172,6 +216,9 @@ impl<'s> Source<'s> {
         };
         if tree.root_node().has_error() {
             return Err(format!("syntax error in {path}"));
+        }
+        if language == Language::Python {
+            check_suites(text, tree.root_node()).map_err(|message| format!("{path}: {message}"))?;
         }
         Ok(Self {
             text,

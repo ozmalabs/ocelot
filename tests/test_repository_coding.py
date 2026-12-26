@@ -608,3 +608,26 @@ def test_json_plan_is_unambiguous_and_can_quote_template_literals(native, tmp_pa
         path.write_text(text)
         with pytest.raises(SystemExit):
             cli.main(["--plan", str(path), "--ticket", "something"])
+
+
+def test_cli_offers_stable_identifier_choices_before_an_edit(native, tmp_path, capsys):
+    source = tmp_path / "queue.py"
+    source.write_text("send(opened)\nsend(closed)\n")
+    file = tmp_path / "plan.json"
+    plan = {"lessons": {"record": {"language": "python", "before": "send(row)",
+                                   "after": "log(row)\nsend(row)", "vary": ["row"]}},
+            "steps": ["Adapt record."]}
+    file.write_text(json.dumps(plan))
+    options = ["--root", str(tmp_path), "--file", source.name, "--plan", str(file)]
+    assert cli.main(options) == 2
+    response = capsys.readouterr()
+    assert not response.out
+    assert "Line 1  Adapt record where row is opened." in response.err
+    assert "Line 2  Adapt record where row is closed." in response.err
+    source.write_text("# another line\n" + source.read_text())
+    plan["steps"] = ["Adapt record where row is closed."]
+    file.write_text(json.dumps(plan))
+    assert cli.main(options) == 0
+    diff = capsys.readouterr().out
+    assert "+log(closed)" in diff and "log(opened)" not in diff
+    assert "log" not in source.read_text()

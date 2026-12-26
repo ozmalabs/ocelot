@@ -414,3 +414,74 @@ fn a_parameter_can_be_a_required_input_but_an_unrelated_signature_cannot() {
         "function render(theme) {\n  draw(theme);\n}\n",
     );
 }
+
+#[test]
+fn rejects_indented_siblings_even_if_tree_sitter_recovers_without_error() {
+    let cmd = in_flush(guard());
+    for source in [
+        "def flush():\n    log.send(a,a)\n        after()\n",
+        "def unrelated():\n    assert ok\n\n\n        unrelated()\n\ndef flush():\n    log.send(a,a)\n",
+        "def flush():\n    log.send(a,a)\n\tlog(a)\n"
+    ] {
+        reject("a.py",source,&cmd,"indentation");
+    }
+    let good = "\u{feff}def ignore(x): return x\n\ndef flush():\n    x = (1 +\n               2)\n # comment\n    before(); other()\n    log.send(a,a)\n";
+    change(
+        "a.py",
+        good,
+        &cmd,
+        &good.replace("log.send(a,a)", "if ready(a):\n        log.send(a, a)"),
+    );
+}
+
+#[test]
+fn offers_only_unique_identifier_choices_and_respects_an_explicit_count() {
+    let source = "def a():\n    log.send(x,x)\n\ndef b():\n    log.send(y,y)\n";
+    let original = format!("{}\nAdapt guard.", teach("guard", guard()));
+    let ambiguous = run("io.py", source, &original);
+    assert!(ambiguous
+        .reason
+        .unwrap()
+        .contains("Adapt guard where packet is x."));
+    let choices = ambiguous.native_graph["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|n| n["type"] == "BlockChoice")
+        .map(|n| n["attrs"]["instruction"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        choices,
+        [
+            "Adapt guard where packet is x.",
+            "Adapt guard where packet is y."
+        ]
+    );
+    let only_y = source.replace("log.send(y,y)", "if ready(y):\n        log.send(y, y)");
+    change(
+        "io.py",
+        source,
+        &original.replace("guard.", "guard where packet is y."),
+        &only_y,
+    );
+    change(
+        "io.py",
+        source,
+        &original.replace("guard.", "guard to 2 matches."),
+        &only_y.replace("log.send(x,x)", "if ready(x):\n        log.send(x, x)"),
+    );
+    for (suffix, why) in [
+        (" where packet is z.", "no matching"),
+        (" where panel is log.", "ambiguous"),
+        (" where send is x.", "varying"),
+        (" to 3 matches.", "expected 3"),
+        (" to 0 matches.", "match count"),
+    ] {
+        reject(
+            "io.py",
+            source,
+            &format!("{}{suffix}", original.trim_end_matches('.')),
+            why,
+        );
+    }
+}
