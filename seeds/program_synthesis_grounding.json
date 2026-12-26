@@ -1,6 +1,6 @@
 {
   "id": "program_synthesis_grounding",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "depends_on": [
     "program_synthesis"
   ],
@@ -181,6 +181,175 @@
         "value": 12,
         "source": "held_number_lexicon"
       }
+    },
+    {
+      "local_id": 16,
+      "type": "SynthesisQuantityLexeme",
+      "attrs": {
+        "token": "SUCCESSOR",
+        "value": 1,
+        "source": "arithmetic_quantity"
+      }
+    },
+    {
+      "local_id": 17,
+      "type": "SynthesisQuantityLexeme",
+      "attrs": {
+        "token": "PREDECESSOR",
+        "value": 1,
+        "source": "arithmetic_quantity"
+      }
+    },
+    {
+      "local_id": 18,
+      "type": "SynthesisQuantityLexeme",
+      "attrs": {
+        "token": "TWICE",
+        "value": 2,
+        "source": "arithmetic_quantity"
+      }
+    },
+    {
+      "local_id": 19,
+      "type": "SynthesisQuantityLexeme",
+      "attrs": {
+        "token": "DOUBLE",
+        "value": 2,
+        "source": "arithmetic_quantity"
+      }
+    },
+    {
+      "local_id": 20,
+      "type": "SynthesisQuantityLexeme",
+      "attrs": {
+        "token": "DOUBLES",
+        "value": 2,
+        "source": "arithmetic_quantity"
+      }
+    },
+    {
+      "local_id": 21,
+      "type": "SynthesisQuantityLexeme",
+      "attrs": {
+        "token": "HALF",
+        "value": 2,
+        "source": "arithmetic_quantity"
+      }
+    },
+    {
+      "local_id": 22,
+      "type": "SynthesisQuantityLexeme",
+      "attrs": {
+        "token": "TRIPLE",
+        "value": 3,
+        "source": "arithmetic_quantity"
+      }
+    },
+    {
+      "local_id": 23,
+      "type": "SynthesisQuantityLexeme",
+      "attrs": {
+        "token": "TRIPLES",
+        "value": 3,
+        "source": "arithmetic_quantity"
+      }
+    },
+    {
+      "local_id": 24,
+      "type": "SynthesisQuantityLexeme",
+      "attrs": {
+        "token": "THRICE",
+        "value": 3,
+        "source": "arithmetic_quantity"
+      }
+    },
+    {
+      "local_id": 25,
+      "type": "SynthesisOperatorLexeme",
+      "attrs": {
+        "name": "Plus",
+        "trigger_tokens": [
+          "ADD",
+          "ADDS",
+          "ADDED",
+          "ADDING",
+          "PLUS",
+          "SUM",
+          "SUCCESSOR"
+        ],
+        "ordered": 0
+      }
+    },
+    {
+      "local_id": 26,
+      "type": "SynthesisOperatorLexeme",
+      "attrs": {
+        "name": "Minus",
+        "trigger_tokens": [
+          "SUBTRACT",
+          "SUBTRACTS",
+          "SUBTRACTED",
+          "SUBTRACTING",
+          "MINUS",
+          "DIFFERENCE",
+          "PREDECESSOR"
+        ],
+        "ordered": 1
+      }
+    },
+    {
+      "local_id": 27,
+      "type": "SynthesisOperatorLexeme",
+      "attrs": {
+        "name": "Times",
+        "trigger_tokens": [
+          "MULTIPLY",
+          "MULTIPLIES",
+          "MULTIPLIED",
+          "PRODUCT",
+          "TIMES",
+          "TWICE",
+          "DOUBLE",
+          "DOUBLES",
+          "TRIPLE",
+          "TRIPLES",
+          "THRICE",
+          "SQUARE",
+          "SQUARES",
+          "SQUARED",
+          "SQUARING",
+          "CUBE",
+          "CUBED"
+        ],
+        "ordered": 0
+      }
+    },
+    {
+      "local_id": 28,
+      "type": "SynthesisOperatorLexeme",
+      "attrs": {
+        "name": "Div",
+        "trigger_tokens": [
+          "DIVIDE",
+          "DIVIDES",
+          "DIVIDED",
+          "QUOTIENT",
+          "HALF"
+        ],
+        "ordered": 1
+      }
+    },
+    {
+      "local_id": 29,
+      "type": "SynthesisOperatorLexeme",
+      "attrs": {
+        "name": "Abs",
+        "trigger_tokens": [
+          "ABSOLUTE",
+          "MAGNITUDE"
+        ],
+        "ordered": 0
+      }
     }
   ],
   "edges": [
@@ -333,6 +502,146 @@
         "local": 15
       },
       "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_quantity_lexeme",
+      "tgt": {
+        "local": 16
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_quantity_lexeme",
+      "tgt": {
+        "local": 17
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_quantity_lexeme",
+      "tgt": {
+        "local": 18
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_quantity_lexeme",
+      "tgt": {
+        "local": 19
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_quantity_lexeme",
+      "tgt": {
+        "local": 20
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_quantity_lexeme",
+      "tgt": {
+        "local": 21
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_quantity_lexeme",
+      "tgt": {
+        "local": 22
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_quantity_lexeme",
+      "tgt": {
+        "local": 23
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_quantity_lexeme",
+      "tgt": {
+        "local": 24
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_operator_lexeme",
+      "tgt": {
+        "local": 25
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_operator_lexeme",
+      "tgt": {
+        "local": 26
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_operator_lexeme",
+      "tgt": {
+        "local": 27
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_operator_lexeme",
+      "tgt": {
+        "local": 28
+      },
+      "attrs": {}
+    },
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_synthesis_operator_lexeme",
+      "tgt": {
+        "local": 29
+      },
+      "attrs": {}
     }
   ],
   "productions": [
@@ -347,6 +656,18 @@
         "var": "t"
       },
       "provenance": "seed:program_synthesis_grounding:operator-shape"
+    },
+    {
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_synthesis_operator_lexeme",
+      "tgt": {
+        "type": "SynthesisOperatorLexeme",
+        "var": "t"
+      },
+      "provenance": "seed:program_synthesis_grounding:operator-lexeme"
     },
     {
       "src": {
@@ -797,6 +1118,441 @@
                 "default": null
               },
               "key": "name"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "message",
+          "ps_operator_shape_selected",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "ps_compose_arithmetic_operators",
+      "area": "program_synthesis",
+      "latency_class": "background",
+      "comment": "Use a composite scalar request to constrain enumeration. Whole-request shapes and explicitly supplied operators take precedence.",
+      "match": [
+        [
+          "agent",
+          "received",
+          "message"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_write_request"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_numeric_rows"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "message"
+                },
+                "key": "ps_operator_shape_selected"
+              },
+              "b": {
+                "type": "Lit",
+                "value": 1
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "message"
+              },
+              "key": "ps_enum_ops"
+            },
+            "b": {
+              "type": "Lit",
+              "value": null
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "message"
+                },
+                "key": "ps_surface_tokens"
+              },
+              "var_name": "word",
+              "predicate": {
+                "type": "In",
+                "member": {
+                  "type": "Var",
+                  "name": "word"
+                },
+                "container": {
+                  "type": "Lit",
+                  "value": [
+                    "IF",
+                    "WHEN",
+                    "UNLESS",
+                    "OTHERWISE",
+                    "ELSE",
+                    "ROOT",
+                    "ROOTS",
+                    "ROUND",
+                    "ROUNDED",
+                    "FLOOR",
+                    "CEILING",
+                    "REMAINDER",
+                    "MODULO",
+                    "MINIMUM",
+                    "MAXIMUM",
+                    "SMALLER",
+                    "LARGER",
+                    "LEAST",
+                    "MOST"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "type": "Gte",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_synthesis_operator_lexeme",
+                  "any_type": false
+                },
+                "var_name": "op",
+                "predicate": {
+                  "type": "Exists",
+                  "source": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "op"
+                    },
+                    "key": "trigger_tokens"
+                  },
+                  "var_name": "cue",
+                  "predicate": {
+                    "type": "In",
+                    "member": {
+                      "type": "Var",
+                      "name": "cue"
+                    },
+                    "container": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "message"
+                      },
+                      "key": "ps_tokens"
+                    }
+                  }
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 2
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_synthesis_operator_shape",
+                  "any_type": false
+                },
+                "var_name": "shape",
+                "predicate": {
+                  "type": "Gte",
+                  "a": {
+                    "type": "Count",
+                    "source": {
+                      "type": "Filter",
+                      "source": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "shape"
+                        },
+                        "key": "trigger_tokens"
+                      },
+                      "var_name": "shape_token",
+                      "predicate": {
+                        "type": "In",
+                        "member": {
+                          "type": "Var",
+                          "name": "shape_token"
+                        },
+                        "container": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "message"
+                          },
+                          "key": "ps_tokens"
+                        }
+                      }
+                    }
+                  },
+                  "b": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "shape"
+                    },
+                    "key": "minimum_trigger_matches"
+                  }
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "message",
+          "ps_enum_ops",
+          {
+            "__term__": {
+              "type": "MapList",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "agent"
+                  },
+                  "edge_type": "has_synthesis_operator_lexeme",
+                  "any_type": false
+                },
+                "var_name": "op",
+                "predicate": {
+                  "type": "Exists",
+                  "source": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "op"
+                    },
+                    "key": "trigger_tokens"
+                  },
+                  "var_name": "cue",
+                  "predicate": {
+                    "type": "In",
+                    "member": {
+                      "type": "Var",
+                      "name": "cue"
+                    },
+                    "container": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "message"
+                      },
+                      "key": "ps_tokens"
+                    }
+                  }
+                }
+              },
+              "var_name": "operator",
+              "value": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "operator"
+                },
+                "key": "name"
+              }
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "message",
+          "ps_enum_operator_shape",
+          "scalar_arithmetic"
+        ],
+        [
+          "set_attr",
+          "message",
+          "ps_enum_base_constants",
+          {
+            "__term__": {
+              "type": "Lit",
+              "value": []
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "message",
+          "ps_orbit_policy",
+          {
+            "__term__": {
+              "type": "IfThenElse",
+              "cond": {
+                "type": "Or",
+                "items": [
+                  {
+                    "type": "Exists",
+                    "source": {
+                      "type": "Filter",
+                      "source": {
+                        "type": "Neighbours",
+                        "node": {
+                          "type": "Var",
+                          "name": "agent"
+                        },
+                        "edge_type": "has_synthesis_operator_lexeme",
+                        "any_type": false
+                      },
+                      "var_name": "op",
+                      "predicate": {
+                        "type": "Exists",
+                        "source": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "op"
+                          },
+                          "key": "trigger_tokens"
+                        },
+                        "var_name": "cue",
+                        "predicate": {
+                          "type": "In",
+                          "member": {
+                            "type": "Var",
+                            "name": "cue"
+                          },
+                          "container": {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "message"
+                            },
+                            "key": "ps_tokens"
+                          }
+                        }
+                      }
+                    },
+                    "var_name": "bound_op",
+                    "predicate": {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "bound_op"
+                        },
+                        "key": "ordered"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "Exists",
+                    "source": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "message"
+                      },
+                      "key": "ps_surface_tokens"
+                    },
+                    "var_name": "ordinal",
+                    "predicate": {
+                      "type": "In",
+                      "member": {
+                        "type": "Var",
+                        "name": "ordinal"
+                      },
+                      "container": {
+                        "type": "Lit",
+                        "value": [
+                          "FIRST",
+                          "SECOND",
+                          "THIRD",
+                          "FOURTH"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "then": {
+                "type": "Lit",
+                "value": "preserve_argument_order"
+              },
+              "other": {
+                "type": "Lit",
+                "value": "probe"
+              }
             }
           }
         ],

@@ -234,15 +234,15 @@ def ensure_program_synthesis(sub, native, ag_node, *, load_bigrams=True) -> None
                 "exact_families did not install cleanly: %r" % (summary,))
         sub.add_node("Seed", {"id": "exact_families", "version": "1.0.0"})
     if not _has_seed(sub, _GROUNDING_SEED_ID):
-        summary = native.load_seed_manifest(
-            manifest_for(_GROUNDING_SEED_ID), ag_node)
+        grounding = manifest_for(_GROUNDING_SEED_ID)
+        summary = native.load_seed_manifest(grounding, ag_node)
         if summary.get("rules_skipped") or summary.get("reflexes_skipped"):
             raise RuntimeError(
                 "program_synthesis_grounding did not install cleanly: %r"
                 % (summary,))
         sub.add_node("Seed", {
             "id": _GROUNDING_SEED_ID,
-            "version": "1.0.0",
+            "version": grounding["version"],
         })
     ensure_program_synthesis_opgrammar(sub, native, ag_node)
     _normalise_triggers(sub)
@@ -448,6 +448,19 @@ def _numeric_scalar(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
+def _numeric_rows(examples) -> bool:
+    """Record only the input and output types at the ingestion boundary."""
+    for example in examples:
+        if isinstance(example, dict):
+            inputs, output = example["inputs"], example["expected"]
+        else:
+            inputs, output = example
+        if not inputs or not _numeric_scalar(output) or not all(
+                _numeric_scalar(v) for v in inputs.values()):
+            return False
+    return bool(examples)
+
+
 def _examples_numeric_eligible(examples) -> bool:
     """Arc5 exact-first rung eligibility: EVERY example's expected value is
     a FLOAT (not merely numeric — see below) and every input is a numeric
@@ -509,6 +522,7 @@ def ingest_spec(sub, ag_node, text: str, examples=(), *,
     (`{"inputs", "expected", ["tol"], ["unordered"]}` — `domains/
     mbpp_spec.py`'s own row schema) — a MECHANICAL shape dispatch on the
     Python type of the item, never a decision over graph state."""
+    examples = tuple(examples)
     tokens = cw._content_tokens(text, sub)
     m = sub.add_node("Message", {
         "text": text,
@@ -516,6 +530,7 @@ def ingest_spec(sub, ag_node, text: str, examples=(), *,
         "ps_spec_name": name if name else _spec_name_from_text(text),
         "ps_tokens": tokens,
         "ps_surface_tokens": _surface_tokens(text),
+        "ps_numeric_rows": int(_numeric_rows(examples)),
         "ps_skeleton": [[t] for t in tokens],
         # P7-A: a top-level request is depth 0 (in-frame integer); descent
         # sub-specs carry their Hole's depth (spawn_subgoal).
@@ -1510,9 +1525,12 @@ def run_enumerate(sub, ag_node, g) -> bool:
     # operator shape; otherwise incidental numbers in ordinary prose would
     # silently widen an unrelated program search.
     active_grounded_quantities = grounded_quantities if graph_ops else []
-    if drops or active_grounded_quantities:
+    base = _plain(sub.node(msg)["attrs"].get("ps_enum_base_constants")) \
+        if msg is not None else None
+    if base is not None or drops or active_grounded_quantities:
         constants: List[int] = []
-        for value in (*((0, 1, 2, -1)), *active_grounded_quantities):
+        defaults = (0, 1, 2, -1) if base is None else base
+        for value in (*defaults, *active_grounded_quantities):
             if value not in constants and not any(
                     value == dropped for dropped in (drops or [])):
                 constants.append(value)
