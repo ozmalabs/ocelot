@@ -1,6 +1,6 @@
 {
   "id": "world_curiosity",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "depends_on": ["autonomy"],
   "description": "RECOGNISE-AND-MINT: when the agent is placed in a world (a Game WorldInstance) it holds no understanding-capability for, it RECOGNISES that a new capability is required and MINTS a CapabilityAxis about that world -- graph-native, no Python decision. This is the missing coupling between the agent's standing curiosity (the `understand` Drive's frontier pick) and the world in front of it: its 22 boot axes are all speech/reading/general, so dropped into an ARC game (or snake/tetris/doom -- any Game world) nothing said 'understand THIS'. The minted axis carries a high shortfall, so the autonomy frontier pick reorients onto it; the existing investigate -> (no operator) -> escalation -> self_extend machinery then works it, minting further sub-capability axes as it discovers what understanding this world requires. Generic: the trigger is 'a world I cannot yet predict/understand', not anything maze- or score-specific. Understanding is the goal; the score is irrelevant.",
   "microtheory": {
@@ -67,7 +67,7 @@
         "type": "And",
         "items": [
           {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "game"}, "key": "world_type"}, "b": {"type": "Lit", "value": "Game"}},
-          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "game"}, "key": "babble_stamp"}, "b": {"type": "Attr", "node": {"type": "Var", "name": "game"}, "key": "frame"}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "game"}, "key": "babble_stamp"}, "b": {"type": "Plus", "items": [{"type": "Attr", "node": {"type": "Var", "name": "game"}, "key": "frame"}, {"type": "Lit", "value": 0}]}},
           {"type": "Not", "arg": {"type": "Eq", "a": {"type": "Plus", "items": [{"type": "Attr", "node": {"type": "Var", "name": "game"}, "key": "control_known"}, {"type": "Lit", "value": 0}]}, "b": {"type": "Lit", "value": 1.0}}}
         ]
       },
