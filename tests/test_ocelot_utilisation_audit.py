@@ -158,6 +158,40 @@ def test_only_explicitly_separate_installers_excuse_an_unresolved_dependency(tmp
                            "probe", "progress_without_receipt"}
 
 
+def test_seed_tasks_need_a_link_enablement_and_non_hard_consumer(tmp_path):
+    import json
+
+    def recruit(area, enabled=True, linked=True):
+        actions = [["add_node", "task", "SystemTwoTaskSet",
+                    {"area": area, "enabled": enabled}]]
+        if linked:
+            actions.append(["add_edge", "request", "recruits_task_set", "task"])
+        return {"name": f"request_{area}", "effects": actions, "latency_class": "hard_realtime"}
+
+    seed = {
+        "area": "plan", "latency_class": "soft_realtime",
+        "rules": [
+            {"name": "make_plan"},
+            {"name": "handle_probe", "area": "probe", "latency_class": "hard_realtime"},
+            {"name": "inactive", "area": "probe", "active": False},
+            {"name": "free", "area": "independent", "latency_class": "background"},
+            recruit("plan"), recruit("probe"), recruit("unused", enabled="yes"),
+            recruit("unlinked", linked=False),
+        ],
+    }
+    _track(tmp_path, {"seeds/plan.json": json.dumps(seed)})
+    details = {}
+    report = audit.inventory(tmp_path, details=details)["seed_scheduling"]
+    assert report["linked_areas_without_matching_rules"] == ["probe"]
+    assert report["areas_without_literal_seed_task"] == ["independent"]
+    assert report["tasks_without_literal_enablement"] == ["seeds/plan.json#request_unused"]
+    assert report["tasks_without_local_recruitment"] == ["seeds/plan.json#request_unlinked"]
+    assert report["non_hard_rules_by_area"] == {"plan": 1, "independent": 1}
+    assert details["seeds/plan.json"]["rule_latency_classes"] == {
+        "hard_realtime": 5, "soft_realtime": 1, "background": 1,
+    }
+
+
 def test_execution_inventory_distinguishes_an_import_from_a_call_and_rejects_bad_runs(tmp_path):
     import json
     import pytest

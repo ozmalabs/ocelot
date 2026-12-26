@@ -334,6 +334,71 @@ def rust_inventory(root, paths, details):
     return crates
 
 
+def scheduling_inventory(root, files, details):
+    """Compare top-level seed rules with literal, linked System 2 task sets.
+
+    This is the part of the request graph visible in the manifests. The
+    unrestricted fixpoint runner, host-created tasks, dynamically authored
+    rules and deployment-specific subsets need separate runtime checks.
+    """
+    classes = Counter()
+    consumers = Counter()
+    tasks = defaultdict(list)
+    unlinked, dynamic, missing_area, inactive = [], [], [], []
+    for path in files:
+        if not re.fullmatch(r"seeds/[^/]+\.json", path):
+            continue
+        manifest = json.loads((root / path).read_bytes())
+        if not isinstance(manifest, dict):
+            continue
+        summary = Counter()
+        for rule in manifest.get("rules", []):
+            if not rule.get("active", True):
+                continue
+            origin = f"{path}#{rule.get('name', '')}"
+            # As in the native loader, a rule's own fields take precedence.
+            area = rule.get("area", manifest.get("area"))
+            latency = rule.get("latency_class", manifest.get("latency_class"))
+            label = latency or ("area_only" if area else "unlabelled")
+            classes[label] += 1
+            summary[label] += 1
+            if latency != "hard_realtime" and area:
+                consumers[area] += 1
+            elif latency and latency != "hard_realtime":
+                missing_area.append(origin)
+            effects = rule.get("effects", [])
+            linked = {e[3] for e in effects if isinstance(e, list) and len(e) >= 4
+                      and e[0] == "add_edge" and e[2] == "recruits_task_set"
+                      and isinstance(e[3], str)}
+            for effect in effects:
+                if not (isinstance(effect, list) and len(effect) >= 4
+                        and effect[0] == "add_node" and effect[2] == "SystemTwoTaskSet"):
+                    continue
+                attrs = effect[3]
+                if effect[1] not in linked:
+                    unlinked.append(origin)
+                elif (not isinstance(attrs, dict) or not isinstance(attrs.get("area"), str)
+                      or not attrs.get("area")):
+                    dynamic.append(origin)
+                elif isinstance(attrs.get("enabled"), (int, float)) and attrs["enabled"]:
+                    tasks[attrs["area"]].append(origin)
+                else:
+                    inactive.append(origin)
+        if details is not None and summary:
+            details[path]["rule_latency_classes"] = dict(summary)
+    return {
+        "rule_latency_classes": dict(classes),
+        "non_hard_rules_by_area": dict(consumers),
+        "linked_task_origins": dict(tasks),
+        "linked_areas_without_matching_rules": sorted(tasks.keys() - consumers.keys()),
+        "areas_without_literal_seed_task": sorted(consumers.keys() - tasks.keys()),
+        "non_hard_rules_without_area": missing_area,
+        "tasks_without_local_recruitment": unlinked,
+        "tasks_without_literal_area": dynamic,
+        "tasks_without_literal_enablement": inactive,
+    }
+
+
 def execution_inventory(reports, files, details):
     libraries = {p for p in files if p.startswith(LIBRARIES) and p.endswith(".py")}
     calls = defaultdict(set)
@@ -374,6 +439,7 @@ def inventory(root=ROOT, *, details=None, calls=()):
         "top_level": dict(Counter(p.split("/")[0] if "/" in p else "." for p in files)),
         "roles": dict(Counter(map(role, files))),
         "deployment": deploy,
+        "seed_scheduling": scheduling_inventory(root, files, details),
         "python": python_inventory(root, files, set(deploy["commands"].values()), details,
                                    execution=execution),
         "rust": rust_inventory(root, set(files), details),
