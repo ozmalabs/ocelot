@@ -87,7 +87,8 @@ def test_patch_must_apply_to_the_returned_bytes(tmp_path):
 
 def test_hidden_controls_and_a_complete_inventory_are_required():
     case = fake()
-    data = dict(passed=["inside", "outside", "edge"], failed=[], skipped=[])
+    data = dict(passed=["inside", "outside", "edge"], failed=[], skipped=[],
+                methods={key: key for key in ("inside", "outside", "edge")})
     tests = SimpleNamespace(measure=lambda _: data)
     good, _ = grade.measure(tests, case)
     assert grade.valid(good, case, False) and not grade.valid(good, case, True)
@@ -118,3 +119,36 @@ def test_sealed_first_answer_cannot_be_replaced_or_reused_on_other_inputs(tmp_pa
     path.write_text(json.dumps({**saved, "runs": {}}))
     with pytest.raises(ValueError, match="changed"):
         seal.sealed(tmp_path, "ticket", [row])
+
+
+def test_a_subtest_error_belongs_to_its_method_and_ambiguous_passes_require_every_method():
+    class Group(unittest.TestCase):
+        def test_one(self):
+            """A repeated description."""
+            with self.subTest(column=1):
+                self.fail("inside")
+
+        def test_two(self):
+            """A repeated description."""
+
+    one, two = Group("test_one"), Group("test_two")
+    outcome = unittest.TestResult()
+    one.run(outcome)
+    assert outcome.testsRun == 1 and not outcome.wasSuccessful()
+    assert guest.method_id(outcome.failures[0][0]) == one.id()
+    suite = unittest.TestSuite([one, two])
+    with pytest.raises(ValueError, match="matched 2"):
+        guest.requested(suite, ["A repeated description."])
+    chosen, mapping = guest.requested(suite, ["A repeated description."], all_descriptions=True)
+    assert list(chosen) == [one, two]
+    assert set(mapping) == {one.id(), two.id()}
+
+
+def test_empty_module_pseudo_line_is_not_evidence():
+    from domains.repository_checks import observed_lines
+
+    def trace(path, lines):
+        return dict(path=path, lines=lines, frames=[])
+
+    original = [trace("a.py", [1]), trace("b.py", [1]), trace("a.py", [2]), trace("unknown.py", [1])]
+    assert observed_lines({"a.py": "", "b.py": "\n"}, original) == original[1:]

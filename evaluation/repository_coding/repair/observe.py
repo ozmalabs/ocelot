@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import time
 
-from domains.repository_checks import Observer, RUNNER, isolated
+from domains.repository_checks import Observer, RUNNER, isolated, observed_lines
 from .select_cases import sha
 
 
@@ -17,14 +17,14 @@ class GuestError(ValueError):
 
 
 class DjangoChecks(Observer):
-    def __init__(self, sources, tree, python, deps, names, apps, test_sha256, *, timeout=600):
+    def __init__(self, sources, tree, python, deps, names, apps, test_sha256, *, timeout=600, grading=False):
         self.tree = tree
         self.python = python.resolve()
         self.deps = deps.resolve()
         self.names = names
         self.deadline = time.monotonic() + timeout
         self.spec = tree.parent / "checks.json"
-        payload = json.dumps(dict(apps=apps, names=names), sort_keys=True).encode()
+        payload = json.dumps(dict(apps=apps, names=names, all_descriptions=grading), sort_keys=True).encode()
         self.spec.write_bytes(payload)
         proof = payload + GUEST.read_bytes() + RUNNER.read_bytes() + test_sha256.encode()
         super().__init__(sources, proof, [])
@@ -47,6 +47,7 @@ class DjangoChecks(Observer):
             overlay = file, path
         cmd = [*isolated(self.tree, overlay),
                "--ro-bind", self.python, "/python", "--ro-bind", self.deps, "/deps",
+               "--ro-bind", self.deps, "/python/lib/python3.10/site-packages",
                "--ro-bind", self.spec, "/checks.json", "--ro-bind", GUEST, "/guest.py",
                "--ro-bind", RUNNER, "/observe.py", "--setenv", "TZ", "UTC",
                "/python/bin/python3.10", "-IBS", "/guest.py", "trace" if trace else "run"]
@@ -79,7 +80,9 @@ class DjangoChecks(Observer):
             data = self.measure(revision, trace=revision is None)
             if data.pop("skipped"):
                 raise GuestError("selected method skipped")
-            data["traces"] = [row for row in data["traces"] if row["path"] in self._sources]
+            data.pop("methods")
+            data["traces"] = observed_lines(self._sources, [row for row in data["traces"]
+                                                            if row["path"] in self._sources])
             return data
         except GuestError:
             if revision is None:

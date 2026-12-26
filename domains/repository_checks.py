@@ -25,6 +25,13 @@ def corpus_id(sources):
     return digest.hexdigest()
 
 
+def observed_lines(sources, traces):
+    # CPython 3.10 can emit a virtual line 1 on importing an empty
+    # module. It is not a statement. Leave all other validation to Rust.
+    return [t for t in traces if not (sources.get(t["path"]) == ""
+            and t["lines"] == [1] and not t.get("frames"))]
+
+
 def isolated(root, overlay=None):
     """A disposable filesystem with a read-only source tree and no network."""
     if not shutil.which("bwrap"):
@@ -117,7 +124,9 @@ class UnittestChecks(Observer):
                     raise ValueError("parent check failed to run: " + err.read(512).decode(errors="replace"))
                 return {"passed": [], "failed": [], "invalid": "incomplete test run"}
             out.seek(0)
-            return json.load(out)
+            data = json.load(out)
+            data["traces"] = observed_lines(self._sources, data["traces"])
+            return data
 
 
 @contextmanager

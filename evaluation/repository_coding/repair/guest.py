@@ -23,7 +23,15 @@ def names(test):
     return {identity, str(test), test.shortDescription(), f"{method} ({owner})", f"{method} ({identity})"}
 
 
-def requested(suite, labels):
+def method_id(test):
+    # unittest reports subtest failures against a _SubTest instead of
+    # the method that owns the parameterized cases.
+    if isinstance(test, unittest.case._SubTest):
+        return test.test_case.id()
+    return test.id()
+
+
+def requested(suite, labels, *, all_descriptions=False):
     """Account for old and new unittest names, including docstring descriptions."""
     entries = {}
     for test in flatten(suite):
@@ -34,13 +42,14 @@ def requested(suite, labels):
     tests = []
     for i, key in enumerate(labels):
         matches = entries.get(key, [])
-        if len(matches) != 1:
+        if len(matches) != 1 and not (all_descriptions and matches and
+                                      all(t.shortDescription() == key for t in matches)):
             raise ValueError(f"check {i} matched {len(matches)} methods")
-        test, = matches
-        if test.id() in chosen:
-            raise ValueError("two requested names resolve to the same check")
-        chosen[test.id()] = key
-        tests.append(test)
+        for test in matches:
+            if test.id() in chosen:
+                raise ValueError("two requested names resolve to the same check")
+            chosen[test.id()] = key
+            tests.append(test)
     return unittest.TestSuite(tests), chosen
 
 
@@ -54,7 +63,8 @@ def run(spec, trace):
     original = DiscoverRunner.build_suite
 
     def build(runner, *args, **kwargs):
-        subset, aliases = requested(original(runner, *args, **kwargs), spec["names"])
+        subset, aliases = requested(original(runner, *args, **kwargs), spec["names"],
+                                    all_descriptions=spec.get("all_descriptions", False))
         selection.update(aliases)
         return subset
 
@@ -73,9 +83,9 @@ def run(spec, trace):
                 data["traces"].extend(t for t in self.coverage.records(key) if t["path"].startswith("django/"))
 
         def _exc_info_to_string(self, err, test):
-            if trace and test.id() in selection:
+            if trace and method_id(test) in selection:
                 self.coverage.traceback(err)
-                data["diagnostics"][selection[test.id()]] = (err[0].__name__ + ": " + str(err[1]))[:768]
+                data["diagnostics"][selection[method_id(test)]] = (err[0].__name__ + ": " + str(err[1]))[:768]
             return err[0].__name__
 
     def execute(runner, suite, **kwargs):
@@ -84,13 +94,17 @@ def run(spec, trace):
         if (result.testsRun != len(selection) or result.unexpectedSuccesses
                 or result.expectedFailures):
             raise ValueError("incomplete or unexpected test outcomes")
-        errors = {test.id() for test, _ in result.errors + result.failures}
-        skipped = {test.id() for test, _ in result.skipped}
+        errors = {method_id(test) for test, _ in result.errors + result.failures}
+        skipped = {method_id(test) for test, _ in result.skipped}
         if not (errors | skipped) <= selection.keys():
             raise ValueError("test class, fixture or subtest did not produce a method result")
-        for identity, key in selection.items():
-            group = "failed" if identity in errors else "skipped" if identity in skipped else "passed"
+        # A docstring appears in several test classes on some releases.
+        # A grouped control succeeds only when every method passed.
+        for key in spec["names"]:
+            members = {i for i, name in selection.items() if name == key}
+            group = "skipped" if members & skipped else "failed" if members & errors else "passed"
             data[group].append(key)
+        data["methods"] = selection.copy()
         return result
 
     DiscoverRunner.build_suite = build

@@ -55,7 +55,8 @@ def measure(checks, case, revision=None):
     issues, controls = set(case["FAIL_TO_PASS"]), set(case["PASS_TO_PASS"])
     result = dict(status="measured", reproduced=len(issues & failed), fixed=len(issues & passed),
                   preserved=len(controls & passed), regressed=len(controls & failed),
-                  skipped=len(data["skipped"]), outcome_sha256=hashed(data))
+                  skipped=len(data["skipped"]), outcome_sha256=hashed(data),
+                  methods=len(data["methods"]), methods_sha256=hashed(data["methods"]))
     return result, data
 
 
@@ -93,7 +94,7 @@ def grade_case(args, row, case, ticket, assisted, scratch):
     with checkout(args.repo, row["base"], scratch) as tree:
         apply(tree, case["test_patch"], "tests")
         checks = DjangoChecks(files, tree, args.python, args.deps, labels,
-                              apps(case["test_patch"]), sha(case["test_patch"].encode()))
+                              apps(case["test_patch"]), sha(case["test_patch"].encode()), grading=True)
         summary["suite_sha256"] = checks.suite_sha256
         summary["parent"], diagnostics["parent"] = measure(checks, case)
         released = {}
@@ -114,11 +115,15 @@ def grade_case(args, row, case, ticket, assisted, scratch):
             if path != target and (tree / path).read_bytes() != original.encode():
                 raise ValueError("unexpected upstream change")
         summary["reference"], diagnostics["reference"] = measure(checks, case)
-        summary["controls_valid"] = valid(summary["parent"], case, True) and valid(summary["reference"], case, False)
+        methods = summary["parent"].get("methods_sha256")
+        summary["controls_valid"] = (valid(summary["parent"], case, True)
+                                     and valid(summary["reference"], case, False)
+                                     and methods == summary["reference"]["methods_sha256"])
         for method, revision in released.items():
             result = summary["runs"][method]
             result["agreement"] = compare(revision, target, reference)
-            result["all_checks"] = summary["controls_valid"] and valid(result["outcome"], case, False)
+            result["all_checks"] = (summary["controls_valid"] and valid(result["outcome"], case, False)
+                                    and methods == result["outcome"]["methods_sha256"])
             # A manual review of scope and effect is still required.
     write(scratch / (row["id"] + ".json"), diagnostics)
     return summary
