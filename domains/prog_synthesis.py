@@ -894,7 +894,9 @@ def eval_and_record(sub, ag_node, g) -> bool:
         # comparison. The RULE is byte-unchanged; only this mechanical
         # record stopped discarding what the rule needs to decide on.
         sub.set_attr(r, "got", got)
-        sub.set_attr(r, "got_json", json.dumps(_plain(got)))
+        # Use the same wire format in both directions. Flattening a tuple
+        # key to a list here used to crash after a successful evaluation.
+        sub.set_attr(r, "got_json", json.dumps(_wire(got)))
         sub.set_attr(r, "trap", _text(out.get("trap")) or "")
         sub.set_attr(r, "eval_attempt", attempts)
         # Arc2-Q4 row-verdict widening: a fixed-formula comparison fact
@@ -1775,8 +1777,13 @@ def _st_hashable(v: Any) -> Any:
         return ("numeric", float(v))
     if isinstance(v, (list, tuple)):
         return ("seq", tuple(_st_hashable(x) for x in v))
+    if isinstance(v, (set, frozenset)):
+        return (type(v).__name__, frozenset(_st_hashable(x) for x in v))
     if isinstance(v, dict):
-        return ("dict", tuple(sorted((k, _st_hashable(x)) for k, x in v.items())))
+        # Mixed key types cannot be sorted in Python. Map equality is
+        # independent of insertion order.
+        return ("dict", frozenset((_st_hashable(k), _st_hashable(x))
+                                  for k, x in v.items()))
     return (type(v).__name__, v)
 
 
@@ -2392,7 +2399,7 @@ def derive_hole_rows(sub, ag_node, g) -> bool:
         rows, note = [], "unsupported_hole_kind:%s" % kind
     else:
         rows, note = deriver(sub, g, h)
-    sub.set_attr(h, "derived_rows_json", json.dumps(rows))
+    sub.set_attr(h, "derived_rows_json", json.dumps(_wire_rows(rows)))
     sub.set_attr(h, "n_derived", float(len(rows)))
     sub.set_attr(h, "derive_note", note)
     sub.set_attr(h, "derive_done", 1.0)
@@ -2424,9 +2431,9 @@ def spawn_subgoal(sub, ag_node, g) -> bool:
     })
     sub.add_edge_unchecked(ag_node, "received", m2)
     for row in json.loads(_text(hat.get("derived_rows_json")) or "[]"):
-        sub.add_edge_unchecked(m2, "has_example",
-                               _add_example_row(sub, row["inputs"],
-                                                row["expected"]))
+        inputs = {key: _unwire(value) for key, value in row["inputs"].items()}
+        sub.add_edge_unchecked(m2, "has_example", _add_example_row(
+            sub, inputs, _unwire(row["expected"])))
     # P7-B: transcribe the rule-minted hole-scope exclusions (ExcludedSub —
     # ps_localize_hole's decision) onto the sub-spec so the enumerate rung's
     # INPUT changes (SynthEnumerate is deterministic; exclusion without an
@@ -3143,7 +3150,11 @@ def _plain(v):
         except TypeError:
             return [_plain(x) for x in v]
     if isinstance(v, dict):
-        return {_plain(k): _plain(x) for k, x in v.items()}
+        # JSON object keys must be strings. Keep the tagged representation
+        # of tuple and numeric keys in counterexamples and repair traces.
+        if any(not isinstance(k, str) for k in v):
+            return _wire(v)
+        return {k: _plain(x) for k, x in v.items()}
     if isinstance(v, bytes):
         return v.decode("utf-8", "replace")
     # CEILING_REASSESSMENT_2 rung: the SAME class of gap the SetLit/DictItems
