@@ -221,6 +221,7 @@ def test_execution_inventory_distinguishes_an_import_from_a_call_and_rejects_bad
     details = {}
     result = audit.inventory(tmp_path, details=details, calls=[path])
     assert result["execution"]["entered"] == 1
+    assert result["execution"]["called_in"] == {"domains/caller.py": ["probe"]}
     assert result["execution"]["without_observed_python_call"] == ["domains/other.py"]
     overlap = result["execution"]["overlap_with_possible_paths"]
     assert overlap["coding_cli"] == {"reachable": 2, "entered_during_tests": 1}

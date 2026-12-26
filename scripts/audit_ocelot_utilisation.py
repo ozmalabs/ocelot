@@ -424,6 +424,7 @@ def execution_inventory(reports, files, details):
             details[path]["called_in"] = sorted(labels)
     return {
         "successful_runs": runs, "entered": len(calls),
+        "called_in": {path: sorted(labels) for path, labels in calls.items()},
         "without_observed_python_call": sorted(libraries - calls.keys()),
     }
 
