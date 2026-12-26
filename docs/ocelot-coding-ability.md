@@ -368,16 +368,23 @@ paired synthesis experiment have different prompts, examples and scoring.
 
 ## Reproduce the measurements
 
-Use a disposable checkout. Build the editor first. Use `bash scripts/engine_build.sh`
-if the native preflight finds stale Rust inputs. Set `PYTHONPATH` to include
-the sibling Ozagia source for reviewed-write tests.
+From a disposable Ocelot checkout, run the [coding checks](../evaluation/repository_coding/check.sh).
+The script builds and tests the editor, then runs the selected Python
+tests in a temporary home. It keeps the installed Rust toolchain visible
+and adds `../ozagia/src` for the reviewed-write tests. The renderer checks
+also need Lua 5.4, LuaJIT and the Python syntax parsers. Check for skipped
+tests when dependencies are absent. If the native preflight finds stale
+Rust inputs, rebuild with `bash scripts/engine_build.sh` first.
 
 ```bash
-export PYTHONPATH="$PWD:$PWD/runners/dsl/python:$PWD/../ozagia/src"
-export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1 OCELOT_TEST_LIVE_STATE=0
-cargo test --locked --manifest-path runners/coding/Cargo.toml
-python -m pytest --require-current-engine -q tests/test_repository_coding{,_reports}.py \
-  tests/test_program_synthesis_grounding_migrated.py tests/test_code_writing_migrated.py
+bash evaluation/repository_coding/check.sh
+```
+
+For a shorter pass, filter the Python checks. The Rust editor tests run
+in both commands.
+
+```bash
+bash evaluation/repository_coding/check.sh -k 'render_rust_lua or repository_coding or ozagia_adapter or ir_edit_migrated'
 ```
 
 The scripts below default to five sibling Git repositories in `..`.

@@ -50,9 +50,7 @@ a change did useful work.
 ```bash
 git status --short --branch
 git log -5 --oneline
-cargo build --locked --manifest-path runners/coding/Cargo.toml
-PYTHONPATH=.:runners/dsl/python OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1 OCELOT_TEST_LIVE_STATE=0 \
-  python -m pytest --require-current-engine -q tests/test_code_writing_migrated.py tests/test_repository_coding.py
+bash evaluation/repository_coding/check.sh
 ```
 
 If the preflight fails, check the import path and the
