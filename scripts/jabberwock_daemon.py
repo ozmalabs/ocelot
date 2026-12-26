@@ -4128,7 +4128,8 @@ def _start_voice_capture(adapter: WorldAdapter, device, speak: bool, voice_varia
     import queue as _queue
     import threading as _threading
     import domains.voice_world as voice_world
-    vw = voice_world.VoiceWorld(adapter, lexicon_name="default")
+    from domains.speech_enrollment import open_enrolled_voice
+    vw = open_enrolled_voice(adapter)
     q: _queue.Queue = _queue.Queue()
     stop = _threading.Event()
     started = _threading.Event()
@@ -5943,9 +5944,10 @@ class Handler(BaseHTTPRequestHandler):
                 os.unlink(tmp_path)
             except OSError:
                 pass
-        state.publish_event({"type": "enrolled", "word": label,
-                             "n_exemplars": result["n_exemplars"]})
-        return self._json({"ok": True, "word": label, "n_exemplars": result["n_exemplars"]})
+        receipt = {"word": label, "n_exemplars": result["n_exemplars"],
+                   "persisted": result["persisted"]}
+        state.publish_event({"type": "enrolled", **receipt})
+        return self._json({"ok": True, **receipt})
 
     def _ingest(self, state: DaemonState) -> None:
         """File upload ingest: {"filename", "data_b64", "mime"?, "caption"?} ->

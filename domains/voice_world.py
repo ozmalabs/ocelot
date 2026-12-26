@@ -507,10 +507,8 @@ def recognition_rules(threshold: float = DENOTE_THRESHOLD) -> list[dict]:
 
 
 def _installed_rule_names(wa) -> set:
-    try:
-        return {r.get("name") for r in wa.inner.export_rules() if isinstance(r, dict)}
-    except Exception:
-        return set()
+    from substrate.seed_installation import rule_names
+    return set(rule_names(wa.inner))
 
 
 def install_recognition_rules(wa, threshold: float = DENOTE_THRESHOLD) -> int:
@@ -571,7 +569,14 @@ class VoiceWorld:
         self.match_threshold = match_threshold
         self.wa.enable_replies()          # loads conversation_reply once; idempotent
         self.wa.install_register_lexicon()  # idempotent; feeds surface_for's idiomatic surfaces
-        install_recognition_rules(self.wa)  # idempotent; the per-turn DTW grounding Rules
+        exemplars = wa.s.nodes("AcousticExemplar")
+        if exemplars:
+            from domains.speech_enrollment import DEFAULT_LEXICON, materialize_enrollments
+            if any(wa.s.node(n)["attrs"].get("lexicon", DEFAULT_LEXICON) == lexicon_name
+                   for n in exemplars):
+                materialize_enrollments(wa, lexicon_name, match_threshold)
+                return
+        install_recognition_rules(wa)
 
     def hear(self, samples: np.ndarray, fs: Optional[int] = None) -> list[dict]:
         """Ingest one VAD-closed utterance: write it to a wav, run it through

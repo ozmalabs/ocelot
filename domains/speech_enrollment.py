@@ -63,7 +63,7 @@ from typing import Optional, Union
 
 import numpy as np
 
-from domains.teach import teach, SEEDS as _SEEDS_DIR
+from domains.teach import _persist_blocked, teach, SEEDS as _SEEDS_DIR
 from domains.voice_world import (
     FS, N_BANDS, N_TIME_WINDOWS, VoiceWorld, load_audio_any,
     DENOTE_THRESHOLD, recognition_rules, install_recognition_rules,
@@ -109,45 +109,32 @@ def _lexicon_node(agent, name: str):
 # --------------------------------------------------------------------------- #
 #  PERSIST — the half of teach()'s job teach() itself doesn't do (rules).
 # --------------------------------------------------------------------------- #
-def _persist_rules(rules: list[dict], *, seed_id: str = SEED_CATEGORY,
-                   seeds_dir: Path = _SEEDS_DIR, depends_on: Optional[list] = None) -> str:
-    """Idempotently append `rules` (each a `{name, match, where, effects}` dict
-    — the exact `add_rule` dialect) to `seeds/<seed_id>.json`'s `rules` array,
-    creating the manifest if absent. Same idempotent-JSON-write shape as
-    `domains.teach.teach`, applied to the one manifest key `teach()` doesn't
-    touch. Returns the seed file path."""
-    path = Path(seeds_dir) / f"{seed_id}.json"
-    if path.exists():
-        m = json.loads(path.read_text())
-    else:
-        m = {
-            "id": seed_id, "version": "1.0.0", "depends_on": depends_on or ["speech"],
-            "description": "Speech enrollment: caregiver-taught words (Concept + LexEntry, "
-                           "via domains.teach.teach) plus the graph-native per-turn "
-                           "recognition Rules (sg_denote_best_dist / sg_denote_ground — DtwTo "
-                           "argmin-then-threshold over enrolled AcousticSign exemplars, run by "
-                           "run_rules) that mint a held-out AcousticSign's `denotes` edge. No "
-                           "Python matcher; see domains/speech_enrollment.py + "
-                           "domains/voice_world.py.",
-            "microtheory": {"name": seed_id,
-                            "description": "taught words + the per-turn recognition rules"},
-            "nodes": [], "edges": [], "productions": [], "rules": [],
-        }
-    m.setdefault("rules", [])
-    existing = {r.get("name") for r in m["rules"] if isinstance(r, dict)}
-    changed = False
-    for r in rules:
-        if r.get("name") not in existing:
-            m["rules"].append(r)
-            existing.add(r.get("name"))
-            changed = True
-    if changed:
-        path.write_text(json.dumps(m, indent=1))
+def _persist_rules(seeds_dir: Path) -> str | None:
+    """Extend only the manifest already written by authorised teaching."""
+    if _persist_blocked(seeds_dir):
+        return None
+    path = Path(seeds_dir) / f"{SEED_CATEGORY}.json"
+    manifest = json.loads(path.read_text())
+    rules = manifest.setdefault("rules", [])
+    names = {r.get("name") for r in rules}
+    added = [r for r in recognition_rules() if r["name"] not in names]
+    if added:
+        rules.extend(added)
+        path.write_text(json.dumps(manifest, indent=1))
     return str(path)
 
 
-def _ensure_rules_persisted(threshold: float = DENOTE_THRESHOLD) -> str:
-    return _persist_rules(recognition_rules(threshold))
+def open_enrolled_voice(agent):
+    """Attach the daemon's optional voice interface to the caregiver's lexicon."""
+    from substrate.boot_core import load_seeds_into, native_seed_record
+    from substrate.seed_loader import SEED_DIR
+
+    if ((SEED_DIR / f"{SEED_CATEGORY}.json").is_file()
+            and not agent.s.nodes("AcousticExemplar")
+            and native_seed_record(agent.s, agent.agent, SEED_CATEGORY) is None):
+        load_seeds_into(agent.s, agent.agent, [SEED_CATEGORY])
+    return VoiceWorld(agent, lexicon_name=DEFAULT_LEXICON,
+                      match_threshold=DEFAULT_MATCH_THRESHOLD)
 
 
 # --------------------------------------------------------------------------- #
@@ -156,7 +143,8 @@ def _ensure_rules_persisted(threshold: float = DENOTE_THRESHOLD) -> str:
 def enroll(agent, wav_or_samples: Union[str, "np.ndarray"], label: str, *,
           fs: int = FS, lexicon_name: str = DEFAULT_LEXICON,
           match_threshold: float = DEFAULT_MATCH_THRESHOLD,
-          n_bands: int = N_BANDS, n_time_windows: int = N_TIME_WINDOWS) -> dict:
+          n_bands: int = N_BANDS, n_time_windows: int = N_TIME_WINDOWS,
+          seeds_dir: Path = _SEEDS_DIR) -> dict:
     """The interlocutor says `label` (a word) once; ingest it through the SAME
     chain `VoiceWorld.hear()` uses, ground the resulting AcousticSign(s) to a
     Concept named `label` (the caregiver's word IS the ground truth —
@@ -169,10 +157,16 @@ def enroll(agent, wav_or_samples: Union[str, "np.ndarray"], label: str, *,
     `load_audio_any`, so a browser's webm/opus MediaRecorder blob works too)
     OR an already-decoded float32 sample array (paired with `fs`).
 
-    Returns {"concept", "label", "signs": [...], "n_exemplars", "seed_path"}.
+    Pass an explicit seeds_dir for an isolated teaching session. The result
+    identifies live signs separately from a complete durable enrollment.
+    A disabled or declined write returns persisted=False and seed_path=None.
     """
-    install_recognition_rules(agent)          # live (idempotent)
-    seed_path = _ensure_rules_persisted()      # + persisted (idempotent)
+    stored = []
+
+    def teach_entry(kind, attrs):
+        result = teach(agent, kind, attrs, category=SEED_CATEGORY, depends_on=["speech"],
+                       seeds_dir=seeds_dir)
+        stored.append(result["persisted"])
 
     vw = VoiceWorld(agent, lexicon_name=lexicon_name, fs=fs, n_bands=n_bands,
                     n_time_windows=n_time_windows, match_threshold=match_threshold)
@@ -196,20 +190,22 @@ def enroll(agent, wav_or_samples: Union[str, "np.ndarray"], label: str, *,
             agent.inner.add_edge_unchecked(sign, "denotes", concept)
         frames = agent.s.node(sign)["attrs"].get("frames")
         if frames is not None:
-            teach(agent, "AcousticExemplar",
-                 {"word": label, "lexicon": lexicon_name, "frames": frames,
-                  "n_bands": n_bands, "n_time_windows": n_time_windows},
-                 category=SEED_CATEGORY)
+            teach_entry("AcousticExemplar", {
+                "word": label, "lexicon": lexicon_name, "frames": frames,
+                "n_bands": n_bands, "n_time_windows": n_time_windows,
+            })
+        else:
+            stored.append(False)
         signs.append(sign)
 
-    teach(agent, "LexEntry",
-         {"surface": label, "concept": label, "language": "en", "status": "confirmed"},
-         category=SEED_CATEGORY)
-    teach(agent, "Concept", {"name": label}, category=SEED_CATEGORY)
+    teach_entry("LexEntry", {"surface": label, "concept": label,
+                             "language": "en", "status": "confirmed"})
+    teach_entry("Concept", {"name": label})
+    seed_path = _persist_rules(seeds_dir) if signs and all(stored) else None
 
     agent.tick()   # let sg_denote_* + the speech-bridge settle on the fresh exemplar(s)
     return {"concept": concept, "label": label, "signs": signs,
-            "n_exemplars": len(signs), "seed_path": seed_path}
+            "n_exemplars": len(signs), "seed_path": seed_path, "persisted": seed_path is not None}
 
 
 # --------------------------------------------------------------------------- #
@@ -223,10 +219,9 @@ def materialize_enrollments(agent, lexicon_name: str = DEFAULT_LEXICON,
     `frames` recorded at enrollment time, wire `lexicon -has_entry-> sign`, and
     `sign -denotes-> Concept(word)`. Mechanical reconstruction of exactly the
     shape `enroll()` builds live, from the same taught data — no decision, no
-    recognition (that's still the Rules). Idempotent per boot: a word already
-    present as an entry's `label` in the target lexicon is skipped, so calling
-    this more than once in the same running session is a no-op after the
-    first. Returns how many exemplars were (re)materialised."""
+    recognition (that's still the Rules). Reuse the same recording for a word
+    in one lexicon, preserving distinct recordings of the same word. Returns
+    how many exemplars were materialised."""
     install_recognition_rules(agent)
     lex = _lexicon_node(agent, lexicon_name)
     if lex is None:
@@ -234,25 +229,29 @@ def materialize_enrollments(agent, lexicon_name: str = DEFAULT_LEXICON,
             "AcousticLexicon",
             {"name": lexicon_name, "match_threshold": float(match_threshold), "n_signs": 0})
 
-    existing_words = set()
+    existing = set()
     for sid in agent.inner.neighbours(lex, "has_entry"):
-        lbl = agent.s.node(sid)["attrs"].get("label")
-        if lbl:
-            existing_words.add(lbl)
+        features = agent.s.node(sid)["attrs"].get("features")
+        if features is not None:
+            for cid in agent.inner.neighbours(sid, "denotes"):
+                existing.add((agent.s.node(cid)["attrs"].get("name"), features))
 
     n = 0
     for ex in agent.s.nodes("AcousticExemplar"):
         a = agent.s.node(ex)["attrs"]
         word, frames = a.get("word"), a.get("frames")
-        if not word or not frames or word in existing_words:
+        if not word or not frames or a.get("lexicon", DEFAULT_LEXICON) != lexicon_name:
             continue
         n_bands = int(a.get("n_bands", N_BANDS))
         n_time_windows = int(a.get("n_time_windows", N_TIME_WINDOWS))
-        arr = np.asarray(frames, dtype=np.float32)              # (n_time_windows, n_bands)
-        flat = arr.T.reshape(-1).astype(np.float32)              # -> band-major, matches
-                                                                   # extract_features's own layout
+        arr = np.asarray(frames, dtype=np.float32)
+        if arr.shape != (n_time_windows, n_bands) or not np.isfinite(arr).all():
+            raise ValueError("invalid acoustic exemplar frames")
+        features = arr.T.tobytes()   # band-major, as in extract_features
+        if (word, features) in existing:
+            continue
         sign = agent.s.add_node("AcousticSign", {
-            "label": word, "features": flat.tobytes(), "feature_length": int(flat.size),
+            "label": word, "features": features, "feature_length": int(arr.size),
             "hearings": 1, "origin": "enrolled"})
         agent.s.set_attr(sign, "frames", frames)
         agent.inner.add_edge_unchecked(lex, "has_entry", sign)
@@ -260,12 +259,12 @@ def materialize_enrollments(agent, lexicon_name: str = DEFAULT_LEXICON,
         agent.s.set_attr(lex, "n_signs", cur + 1)
         concept = _get_or_create_concept(agent, word)
         agent.inner.add_edge_unchecked(sign, "denotes", concept)
-        existing_words.add(word)
+        existing.add((word, features))
         n += 1
     return n
 
 
 __all__ = [
     "SEED_CATEGORY", "DEFAULT_LEXICON", "DEFAULT_MATCH_THRESHOLD",
-    "enroll", "materialize_enrollments",
+    "enroll", "open_enrolled_voice", "materialize_enrollments",
 ]
