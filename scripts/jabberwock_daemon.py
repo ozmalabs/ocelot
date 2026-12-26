@@ -845,15 +845,12 @@ def _seed_sources(seed_ids, *, generated=False):
 
 def _reconcile_checkpoint_seeds(adapter, seed_ids):
     """Take one view of the files, retaining only fields used during resume."""
-    from substrate.seed_installation import agent_installs
-
-    installed = agent_installs(adapter.s, adapter.agent)
     rules, capabilities = [], []
     nodes = {kind: [] for kind in _RESUMED_NODE_KEYS}
     for sid, manifest, top_level in _seed_sources(seed_ids, generated=True):
-        # A full boot skips opt-in seeds. Restart must respect that boundary
-        # while still admitting explicitly installed providers.
-        if manifest.get("self_load_only") and sid not in installed:
+        # Opt-in providers own their upgrades, including any deliberately
+        # disabled slots. A bulk scan must not resurrect their rules.
+        if manifest.get("self_load_only"):
             continue
         if isinstance(manifest.get("rules"), list) and manifest["rules"]:
             rules.append({"id": sid, "rules": manifest["rules"]})
@@ -1055,16 +1052,26 @@ def _ensure_supervisory_scheduler(adapter: WorldAdapter) -> int:
     missing rule names makes it safe for a restored checkpoint and avoids
     loading the scheduler's optional native-worker fixtures into a chat graph.
     """
-    manifest = manifest_for("cognitive_scheduler")
-    installed = adapter.inner.export_rules()
-    live = {str(r.get("name")) for r in installed if r.get("name")}
+    from substrate.boot_core import ensure_native_seeds
+    from substrate.seed_installation import active_rule_slots, check_native_install, rule_names
+
+    sid = "cognitive_scheduler"
+    manifest = manifest_for(sid)
+    live = set(rule_names(adapter.inner))
+    # A fresh scheduler has no worker fixtures. Install its declared
+    # productions together with the rules and retain a native receipt.
+    # Older or deliberately edited graphs still use the selective path.
+    if (not any(manifest.get(k) for k in ("nodes", "edges", "reflexes"))
+            and live.isdisjoint(r["name"] for r in manifest["rules"])):
+        loaded = ensure_native_seeds(adapter.s, adapter.agent, (sid,), include_dependencies=False)
+        return len(manifest["rules"]) if sid in loaded else 0
     # Migrate only the known pre-index body from 13adbb53. Never overwrite a
     # learner revision or resurrect an ablated rule. Install before retiring.
     import hashlib
     target = 'supervise_release_after_host_receipt_v2'
     old_digest = 'e530627ea08c39ab637ce6810eb8370bb8c3ca954ba8150945085b5030ff62e2'
     replacement = next((r for r in manifest['rules'] if r.get('name') == target), None)
-    for idx, rule in enumerate(installed):
+    for idx, rule in active_rule_slots(adapter.inner, {target}):
         if (replacement and replacement.get('index_hints') and rule.get('active')
                 and rule.get('name') == target
                 and hashlib.sha256(_canon_rule_body(rule).encode()).hexdigest() == old_digest):
@@ -1074,11 +1081,12 @@ def _ensure_supervisory_scheduler(adapter: WorldAdapter) -> int:
     missing = [r for r in manifest.get("rules", []) if r.get("name") not in live]
     if not missing:
         return 0
-    adapter.inner.load_seed_manifest({
-        "id": "cognitive_scheduler",
+    patch = {
+        "id": sid,
         "depends_on": manifest.get("depends_on", []),
         "rules": missing,
-    }, adapter.agent)
+    }
+    check_native_install(patch, adapter.inner.load_seed_manifest(patch, adapter.agent))
     return len(missing)
 
 

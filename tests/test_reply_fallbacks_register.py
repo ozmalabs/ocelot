@@ -109,7 +109,16 @@ def test_unperformable_instruction_is_honest(agent, capsys):
     reply = agent.converse("move north", "statement")
     print(f"  unperformable instruction -> {reply!r}")
     assert isinstance(reply, str)
-    assert "no attached world" in reply.lower() or "no scene" in reply.lower()
+    assert "move north" in reply.lower() and "no world or faculty" in reply.lower()
+    inbound = agent._last_turn_inbound
+    receipts = agent.production_turn_evidence(inbound)["production_gate_receipts"]
+    assert any(r["status"] == "released" and r["attrs"].get("surface") == reply
+               and r["attrs"].get("parse_back_mode") == "conversation_instruction_graph"
+               for r in receipts)
+    goal, = [agent.s.node(node)["attrs"] for node in agent.s.nodes("Goal")
+             if inbound in agent.inner.neighbours(node, "comprehends")
+             and agent.s.node(node)["attrs"].get("kind") == "instruction"]
+    assert goal["status"] == "active" and not goal.get("outcome")
     assert reply.strip().lower() != "acknowledgment"
     assert not _is_leak(reply)
 

@@ -88,6 +88,29 @@ def test_small_chat_profile_retains_its_providers_and_replies_after_restart(tmp_
         assert not world.inner.neighbours(world._last_turn_inbound, "asserted_as_fact")
 
 
+def test_supervisor_tracks_only_its_own_rules_and_grammar_and_preserves_ablation():
+    from scripts import jabberwock_daemon as daemon
+    from substrate.seed_installation import rule_slot_owners
+    from substrate.seed_loader import manifest_for
+    from substrate.world_adapter import WorldAdapter
+
+    sid = "cognitive_scheduler"
+    manifest = manifest_for(sid)
+    with closing(WorldAdapter(seeds=())) as world:
+        assert daemon._ensure_supervisory_scheduler(world) == len(manifest["rules"])
+        assert set(agent_installs(world.s, world.agent)) == {sid}
+        rules = world.inner.rule_names()
+        assert rule_slot_owners(world.s, rules) == dict.fromkeys(range(len(rules)), sid)
+        grammar = world.inner.grammar_to_json()
+        assert len(grammar["productions"]) == len(manifest["productions"])
+        assert world.inner.remove_rule(0)
+        daemon._reconcile_checkpoint_seeds(world, {sid})
+        assert daemon._ensure_supervisory_scheduler(world) == 0
+        assert world.inner.rule_names() == rules
+        assert not world.inner.export_rules_named([rules[0]])
+        assert world.inner.grammar_to_json() == grammar
+
+
 @pytest.mark.parametrize("partial", [False, True])
 def test_missing_chat_layer_recovered_without_duplicate_restoration(partial):
     from scripts import jabberwock_daemon as daemon
