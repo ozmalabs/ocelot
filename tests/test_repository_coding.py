@@ -830,3 +830,45 @@ def test_complete_plan_without_lessons_is_rechecked_and_never_reuses_an_unfinish
     assert partial["status"] == "proposed" and len(partial["lesson_ids"]) == 1
     with pytest.raises(ValueError, match="no reusable whole plan"):
         world.replay_code_change(partial["request_id"], {"bill.py": SOURCE})
+
+
+def test_code_self_account_reads_only_bound_reported_comparisons(world, tmp_path, monkeypatch):
+    from domains import reflective_faculty as rf
+    # This is also the path for a conversation-only boot or a fresh restart.
+    monkeypatch.delitem(rf._DISPATCH, "code_capabilities", raising=False)
+    edit = world.propose_code_change(REQUEST, {"bill.py": SOURCE})
+    world.propose_code_change("Unclear change", {"unknown.py": SOURCE})
+    parent = _observation(edit, "before", ["passing"], ["private-test-name"])
+    candidate = _observation(edit, "after", ["passing", "private-test-name"], [])
+    comparison = world.record_code_checks(edit["request_id"], parent=parent, candidate=candidate)
+    assert comparison["status"] == "improved"
+    world.replay_code_change(edit["request_id"], {"other.py": SOURCE})
+    world.replay_code_change(edit["request_id"], {"other.py": EXPECTED})
+    world.s.add_node("CodeProposal", {"structural_checks": "satisfied"})
+    world.s.add_node("CodeCheckOutcome", {"status": "improved"})
+
+    def check(agent):
+        reply = rf.reflect("code_capabilities", None, agent)
+        stats = reply["report"]["repository_coding"]
+        assert stats == {
+            "requests": 4, "replays": 2, "clarifications": 1, "proposals": 2,
+            "already_satisfied": 1, "without_reported_checks": 1,
+            "reported_comparisons": {"improved": 1, "regressed": 0,
+                                     "incomplete": 0, "preservation_only": 0},
+        }
+        assert "caller-reported" in reply["note"]
+        assert "private-test-name" not in str(reply) and "bill.py" not in str(reply)
+        assert "only the starter" not in reply["note"]
+    check(world)
+    checkpoint = tmp_path / "reported.save"
+    world.save(checkpoint)
+    restored = type(world).load(checkpoint)
+    try:
+        check(restored.s)
+        node, = restored.s.nodes("CodeBehaviorComparison")
+        restored.inner.set_attr(node, "patch_sha256", "mismatch")
+        report = rf.reflect("code_capabilities", None, restored)["report"]["repository_coding"]
+        assert report["without_reported_checks"] == 2
+        assert not any(report["reported_comparisons"].values())
+    finally:
+        restored.close()

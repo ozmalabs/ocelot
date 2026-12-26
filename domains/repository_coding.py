@@ -226,3 +226,67 @@ def attach(world, result: dict, instructions: str, lessons=(), *, origin=None) -
     if origin is not None:
         world.inner.add_edge_unchecked(request, "replays", origin)
     return {"request_id": int(request.value), "lesson_ids": demonstrated}
+
+
+def activity(world) -> dict:
+    """Read native editing and observation records without exposing source text.
+
+    Count outcomes per comparison, since one proposal can have observations
+    from several suites. Only a comparison linked to its own proposal can
+    contribute. Detached results and records belonging to other agents cannot.
+    """
+    sub = getattr(world, "s", world)
+    owner = getattr(world, "agent", None)
+    outcomes = dict.fromkeys(("improved", "preservation_only", "regressed", "incomplete"), 0)
+    report = {"requests": 0, "clarifications": 0, "replays": 0, "proposals": 0,
+              "already_satisfied": 0, "without_reported_checks": 0,
+              "reported_comparisons": outcomes}
+    if owner is None:
+        owners = [n for n in sub.nodes("Agent") if sub.neighbours(n, "considered_code_change")]
+        if len(owners) != 1:
+            return report
+        owner, = owners
+
+    def linked(node, relation, kind):
+        return [n for n in sub.neighbours(node, relation) if sub.node(n)["type"] == kind]
+
+    empty_patch = hashlib.sha256(b"").hexdigest()
+    requests = set(linked(owner, "considered_code_change", "CodeChangeRequest"))
+    report["requests"] = len(requests)
+    for request in requests:
+        origins = linked(request, "replays", "CodeChangeRequest")
+        report["replays"] += int(len(origins) == 1 and origins[0] in requests)
+        proposals = linked(request, "proposes", "CodeProposal")
+        if not proposals and linked(request, "needs_clarification", "CodeClarification"):
+            report["clarifications"] += 1
+        if len(proposals) != 1:
+            continue
+        proposal, = proposals
+        attrs = sub.node(proposal)["attrs"]
+        patch = attrs.get("patch_sha256")
+        if not patch or attrs.get("structural_checks") != "satisfied":
+            continue
+        if patch == empty_patch:
+            report["already_satisfied"] += 1
+            continue
+        report["proposals"] += 1
+        seen = set()
+        for comparison in linked(proposal, "assessed_by", "CodeBehaviorComparison"):
+            evidence = sub.node(comparison)["attrs"]
+            key = evidence.get("comparison_sha256")
+            if (not key or key in seen or evidence.get("source") != "reported_observations"
+                    or evidence.get("patch_sha256") != patch
+                    or not evidence.get("suite_sha256")
+                    or list(sub.in_neighbours(comparison, "assessed_by")) != [proposal]
+                    or len(linked(comparison, "before_change", "CodeCheckRun")) != 1
+                    or len(linked(comparison, "after_change", "CodeCheckRun")) != 1):
+                continue
+            conclusions = linked(comparison, "concludes", "CodeCheckOutcome")
+            if len(conclusions) == 1:
+                status = sub.node(conclusions[0])["attrs"].get("status")
+                if status in outcomes:
+                    outcomes[status] += 1
+                    seen.add(key)
+        if not seen:
+            report["without_reported_checks"] += 1
+    return report
