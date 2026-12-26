@@ -1998,7 +1998,7 @@ for _id, _version, _deps in (
     ("program_synthesis", "1.14.1", ()),
     ("self_repair", "2.0.0", ()),
     ("self_change_reasoning", "1.1.0", ("self_repair",)),
-    ("program_self_modification", "1.0.0", ("program_synthesis", "metacognitive_learning", "self_change_reasoning", "cognitive_pareto", "dual_process_core")),
+    ("program_self_modification", "1.1.1", ("program_synthesis", "metacognitive_learning", "self_change_reasoning", "cognitive_pareto", "dual_process_core")),
     ("faculty_autogenesis", "1.0.0", ("program_synthesis", "program_self_modification")),
     ("metacognitive_program_discrimination", "2.0.0", ("metacognitive_learning", "faculty_autogenesis")),
     ("cognitive_supervision", "3.0.0", ("dual_process_core", "cognitive_pareto")),
