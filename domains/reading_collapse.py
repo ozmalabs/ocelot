@@ -65,11 +65,13 @@ from __future__ import annotations
 
 import json
 import os
+from functools import lru_cache
 from typing import Any, Optional
 
 from domains import comprehend_text as ct
 from domains import instruction_reading as ir
 from domains import preposition_roles as pr
+from domains import reference_slab
 from domains import reflective_faculty as rf
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1181,6 +1183,13 @@ def _skeleton_from_words(agent, words: list[str], *, speech_turn: bool = False) 
                 ci = i
                 break
         vi = _find_main_verb(flat) if len(flat) > 1 else None
+        # A fronted prepositional phrase can occupy the entire pre-verb
+        # span. In that case there is no subject here for the SVO grammar.
+        # Leave it open for the event graph to bind a post-verbal subject.
+        if vi is not None and flat[0].lower() in _PP_PREPS:
+            end, head = _leading_adjunct([w.lower() for w in flat], flat)
+            if head and end == vi:
+                ci = vi = None
         if (vi is not None and flat[:vi] and flat[vi + 1:]
                 and _primary_pos(flat[vi]) == "verb"
                 and (ci is None or _crude_pick_is_weak(
@@ -1833,8 +1842,9 @@ def _clean_head(surface: str, language: str = "en") -> str:
         # The event reader already holds this closed class in the graph.
         # Retain the same phrase boundary when the POS slab is absent.
         function = cq._function_of(t, language)
-        if i and seen_noun and (function == "preposition" or (
-                language == "en" and not function and t.lower() in _PP_PREPS)):
+        if seen_noun and (function == "preposition" or (
+                i and language == "en" and not function and t.lower() in _PP_PREPS
+                and reference_slab.open_slab("wikt_pos_en") is None)):
             core = core[:i]
             break
     if not core:
@@ -2306,14 +2316,37 @@ def _skip_leading_pp(low: list) -> int:
     return min(j, n)
 
 
-def _primary_pos(word: str) -> str:
-    """The token's PRIMARY POS tag ('' if OOV) via the held POS faculty."""
-    try:
-        from domains import consumption_quality as cq
-        p = cq._pos(word, "en")
-        return p[0] if p else ""
-    except Exception:
+@lru_cache(maxsize=4096)
+def _wordnet_readings(word: str) -> tuple[str, ...]:
+    """English readings by lemma frequency for an absent POS slab."""
+    from domains.dict_teacher import _wordnet
+
+    wn = _wordnet()
+    if wn is None:
+        return ()
+    readings = {}
+    for pos, tag in ((wn.NOUN, "noun"), (wn.VERB, "verb"),
+                     (wn.ADJ, "adj"), (wn.ADV, "adv")):
+        lemma = wn.morphy(word, pos)
+        if lemma:
+            readings[tag] = sum(sense.count() for sense in wn.lemmas(lemma, pos=pos))
+    return tuple(sorted(readings, key=readings.get, reverse=True))
+
+
+def _primary_pos(word: str, language: str = "en") -> str:
+    """Use the installed POS table, including its intentional misses."""
+    from domains import consumption_quality as cq
+    p = cq._pos(word, language)
+    if p:
+        return p[0]
+    if language != "en" or reference_slab.open_slab("wikt_pos_en") is not None:
         return ""
+    return next(iter(_wordnet_readings(word.lower())), "")
+
+
+def _fallback_reading(word: str, pos: str) -> bool:
+    return (reference_slab.open_slab("wikt_pos_en") is None
+            and pos in _wordnet_readings(word.lower()))
 
 
 def _find_main_verb(flat: list) -> Optional[int]:
@@ -2333,6 +2366,19 @@ def _find_main_verb(flat: list) -> Optional[int]:
     def _skippable(w):
         return w in _AUX or w in _PP_PREPS or w in _DETERMINERS
 
+    # WordNet's lemma frequency cannot distinguish a plural noun
+    # from an inflected verb in context. Prefer the predicate slot
+    # following a subject pronoun or auxiliary, then the one preceding a
+    # determiner-headed object. Both require an attested verb reading.
+    if reference_slab.open_slab("wikt_pos_en") is None:
+        for i in range(start + 1, n):
+            if ((low[i - 1] in _AUX or _pron_case(low[i - 1]) == "subject")
+                    and not _skippable(low[i]) and ir.is_verb_headed(low[i])):
+                return i
+        for i in range(start + 1, n - 1):
+            if (low[i + 1] in _DETERMINERS and not _skippable(low[i])
+                    and not _skippable(low[i - 1]) and ir.is_verb_headed(low[i])):
+                return i
     # (A) inflected verb whose PRIMARY POS is verb -- the FINITE main verb wins over
     # an earlier inflected form that is a NOUN/adjective in situ ('as in uffish
     # thought he STOOD': 'thought' morphy-maps to 'think' but reads noun-primary here
@@ -2426,7 +2472,6 @@ def _prenominal_states(span: str, head: str, language: str = "en") -> list:
 
     Empty when the head is a pronoun (a bound pronoun has no surface modifiers) or
     the span carries no adjective-primary modifier before the head."""
-    from domains import consumption_quality as cq
     surface = str(span).replace("_", " ").strip()
     if not surface or not head or head in _PRONOUN_FORMS:
         return []
@@ -2445,8 +2490,13 @@ def _prenominal_states(span: str, head: str, language: str = "en") -> list:
             break                               # reached the head noun — stop
         if tl in _DETERMINERS or tl in _PRONOUN_FORMS or tl in _PP_PREPS:
             continue
-        pos = cq._pos(tl, language)
-        if pos[:1] == ["adj"] and tl not in seen:
+        primary = _primary_pos(tl, language)
+        # A participle such as "frightened" can modify a following noun
+        # even if its verb lemma is more frequent in WordNet.
+        adjective = primary == "adj" or (
+            language == "en" and primary == "verb" and _inflected_verb(tl)
+            and _fallback_reading(tl, "adj"))
+        if adjective and tl not in seen:
             seen.add(tl)
             states.append(["is_a", head_lead, tl])
     return states
@@ -2561,7 +2611,13 @@ def _fronted_object(agent, flat: list, low: list, subj_i: int, lo: int) -> tuple
     abutting 'he' (not a nominal) -> no fronted object. Returns (span, head) or
     ('', '')."""
     j = subj_i - 1
-    if j < lo or not _heads_np(low[j]):
+    if j < lo:
+        return "", ""
+    # An inflected verb can also be the noun ending a fronted object.
+    # Keep the noun reading here when a preposition governs that phrase.
+    if not _heads_np(low[j]) and not (
+            _inflected_verb(low[j]) and _fallback_reading(low[j], "noun")
+            and any(t in _PP_PREPS for t in low[:j])):
         return "", ""
     start = j
     k = j - 1
@@ -2801,7 +2857,13 @@ def _precompute_role_candidates(agent, sub, clause, flat, low, vi, lo) -> None:
     obj_toks = flat[vi + 1:]
     subj_span = " ".join(subj_toks)
     obj_span = " ".join(obj_toks)
-    def_subj = _arg_head(agent, subj_span) if subj_toks else ""
+    # Keep the original span for inspection but exclude trailing auxiliaries
+    # and negation from its head ("the crow could not reach ...").
+    subject_end = vi
+    while (subject_end > lo and low[subject_end - 1] in _AUX
+           and reference_slab.open_slab("wikt_pos_en") is None):
+        subject_end -= 1
+    def_subj = _arg_head(agent, " ".join(flat[lo:subject_end])) if subject_end > lo else ""
     def_obj = (_arg_head(agent, obj_span)
                if (obj_toks and low[vi + 1] not in _PP_PREPS) else "")
     nom_i = _core_case_pronoun(low, vi, "subject")
@@ -3389,7 +3451,10 @@ def _segment_into_clauses(agent, regions: list, lex: dict) -> tuple:
                 continue
             if cls in ("AND", "OR") or (cls == "THEN" and not if_open):
                 rest = region[wi + 1:]
-                if cur and _run_has_verb(cur) and _run_has_verb(rest):
+                # A copular predicate is complete even if its complement
+                # has no verb sense in the available dictionary.
+                has_copula = any(lex.get(str(t).lower()) == "COP" for t in cur[1:-1])
+                if cur and (has_copula or _run_has_verb(cur)) and _run_has_verb(rest):
                     clauses.append(cur)
                     openers.append(cur_opener)
                     cur = []

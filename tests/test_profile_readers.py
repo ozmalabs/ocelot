@@ -28,6 +28,28 @@ def test_fallback_is_local_and_respects_an_installed_dictionary_miss(monkeypatch
         assert wikt.wiktionary_pos("observe", "en") == []
 
 
+def test_event_readings_rank_local_lemmas_only_if_the_english_table_is_absent(monkeypatch):
+    from domains import reading_collapse as reader
+
+    counts = {"v": [1, 4], "n": [3]}
+    wordnet = SimpleNamespace(
+        NOUN="n", VERB="v", ADJ="a", ADV="r",
+        morphy=lambda word, pos: word if pos in counts else None,
+        lemmas=lambda word, pos: [SimpleNamespace(count=lambda n=n: n) for n in counts[pos]])
+    monkeypatch.setattr(dict_teacher, "_wordnet", lambda: wordnet)
+    monkeypatch.setattr(wikt.slab, "open_slab", lambda name: None)
+    try:
+        assert reader._primary_pos("sampletoken") == "verb"
+        assert reader._fallback_reading("sampletoken", "noun")
+        assert reader._primary_pos("sampletoken", "es") == ""
+        monkeypatch.setattr(wikt.slab, "open_slab",
+                            lambda name: SimpleNamespace(lookup_list=lambda word: []))
+        assert reader._primary_pos("sampletoken") == ""
+        assert not reader._fallback_reading("sampletoken", "noun")
+    finally:
+        reader._wordnet_readings.cache_clear()
+
+
 def test_graph_controls_prewarm_and_an_unavailable_parser_is_visible(monkeypatch):
     world = WorldAdapter(seeds=())
     called = []
