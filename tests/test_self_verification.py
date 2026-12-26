@@ -333,3 +333,44 @@ def test_source_holds_no_python_acceptance_decision():
     # the gate conjunction lives in the graph term-tree (an "And" term dict).
     assert sv._VERDICT_COND["type"] == "And"
     assert len(sv._VERDICT_COND["items"]) == 3
+
+
+def test_claim_is_not_adjudicated_during_its_own_control():
+    sub = srs.Substrate()
+    for actual in (real_mech, real_mech, fake_tuned, real_mech):
+        def measure(case):
+            sub._inner.run_rules()
+            current = sub.nodes("VClaim")[-1]
+            assert "verdict" not in sub.node(current)["attrs"]
+            return actual(case)
+
+        result = verify_claim(sub, Claim(
+            "measured", measure, HELD, fake_tuned, PRIOR, _ground_sensor))
+        assert result["accepted"] is (actual is real_mech)
+        assert result["no_regression"] and result["grounded"]
+
+
+def test_preexisting_gate_is_upgraded_without_adjudicating_game_controls(tmp_path):
+    from contextlib import closing
+    from substrate.world_adapter import WorldAdapter
+
+    path = tmp_path / "legacy"
+    with closing(WorldAdapter(seeds=())) as world:
+        template = srs.Substrate()
+        gate = sv._ensure_gate_rule(template, template._inner)
+        attrs = dict(template.node(gate)["attrs"], where=None)
+        graph_rule = world.s.add_node("Rule", attrs)
+        world.inner.add_rule({"name": attrs["id"], "match": attrs["match"],
+                              "where": None, "effects": attrs["effect"]})
+        game = world.s.add_node("Game", {})
+        control = world.s.add_node("Control", {})
+        world.inner.add_edge_unchecked(game, "has_control", control)
+        world.save(path)
+    with closing(WorldAdapter.load(path)) as restored:
+        for _ in range(2):
+            result = verify_claim(restored, Claim(
+                "measured", real_mech, HELD, fake_tuned, PRIOR, _ground_sensor))
+            assert result["accepted"]
+            assert restored.s.node(graph_rule)["attrs"]["where"]["type"] == "And"
+            assert len(restored.inner.export_rules_named([sv._GATE_RULE_ID])) == 1
+            assert "verdict" not in restored.s.node(game)["attrs"]

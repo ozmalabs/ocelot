@@ -136,46 +136,58 @@ _VERDICT_COND = {"type": "And", "items": [
 
 
 def _ensure_gate_rule(sub, native):
-    """Install the verdict gate as a graph-resident Rule ONCE (idempotent by
-    id). The Rule matches every `Claim -has_control-> ControlProbe` join and
-    writes the Rust-computed gate booleans + `verdict` onto the Claim. The
-    DECISION lives in this term-tree, fired by tick() — not in Python."""
-    rule_node = None
-    for r in sub.nodes("Rule"):
-        if sub.node(r)["attrs"].get("id") == _GATE_RULE_ID:
-            rule_node = r
-            break
-    if rule_node is None:
-        rule_node = sub.add_node("Rule", {
-            "id": _GATE_RULE_ID,
-            "match": [["claim", "has_control", "probe"]],
-            "where": None,
-            "effect": [
-                ["set_attr", "claim", "g_discriminates", {"__term__": _ite(_DISCRIMINATES, 1.0, 0.0)}],
-                ["set_attr", "claim", "g_no_regression", {"__term__": _ite(_bool("claim", "no_regression"), 1.0, 0.0)}],
-                ["set_attr", "claim", "g_grounded", {"__term__": _ite(_bool("claim", "grounded"), 1.0, 0.0)}],
-                ["set_attr", "claim", "verdict", {"__term__": _ite(_VERDICT_COND, 1.0, 0.0)}],
-            ],
-        })
+    """Install one typed verification gate and upgrade its untyped predecessor."""
+    from substrate.rule_ir import rules_semantically_equal
 
-    # A graph-resident Rule is not automatically part of the native rewrite
-    # vector. Register the verdict rule explicitly, translating the graph
-    # schema's singular `effect` field to add_rule's `effects` argument. Without
-    # this bridge, WorldAdapter.tick() has no gate to execute and the missing
-    # g_* attrs read back as false even when the measured controls all pass.
-    registered = any(
-        row.get("name") == _GATE_RULE_ID
-        for row in native.export_rules()
-        if isinstance(row, dict)
-    )
-    if not registered:
+    # Other domains also use has_control, for example a game controller.
+    # Only verification claims and their measured probes own these fields.
+    where = {"type": "And", "items": [
+        {"type": "Eq",
+         "a": {"type": "TypeOf", "node": {"type": "Var", "name": var}},
+         "b": {"type": "Lit", "value": kind}}
+        for var, kind in (("claim", "VClaim"), ("probe", "ControlProbe"))
+    ]}
+    rule = {
+        "name": _GATE_RULE_ID,
+        "match": [["claim", "has_control", "probe"]],
+        "where": where,
+        "effects": [
+            ["set_attr", "claim", "g_discriminates", {"__term__": _ite(_DISCRIMINATES, 1.0, 0.0)}],
+            ["set_attr", "claim", "g_no_regression", {"__term__": _ite(_bool("claim", "no_regression"), 1.0, 0.0)}],
+            ["set_attr", "claim", "g_grounded", {"__term__": _ite(_bool("claim", "grounded"), 1.0, 0.0)}],
+            ["set_attr", "claim", "verdict", {"__term__": _ite(_VERDICT_COND, 1.0, 0.0)}],
+        ],
+    }
+    previous = dict(rule, where=None)
+
+    def check_version(candidate):
+        if rules_semantically_equal(rule, candidate):
+            return True
+        if rules_semantically_equal(previous, candidate):
+            return False
+        raise ValueError("conflicting self-verification gate")
+
+    rules = [n for n in sub.nodes("Rule")
+             if sub.node(n)["attrs"].get("id") == _GATE_RULE_ID]
+    active = native.export_rules_named([_GATE_RULE_ID])
+    if len(rules) > 1 or len(active) > 1:
+        raise ValueError("ambiguous self-verification gate")
+    current = bool(active) and check_version(active[0][1])
+    if rules:
+        rule_node = rules[0]
         attrs = sub.node(rule_node)["attrs"]
-        native.add_rule({
-            "name": _GATE_RULE_ID,
-            "match": attrs.get("match", []),
-            "where": attrs.get("where"),
-            "effects": attrs.get("effect", []),
+        if not check_version({"name": _GATE_RULE_ID, "match": attrs.get("match"),
+                              "where": attrs.get("where"), "effects": attrs.get("effect")}):
+            sub.set_attr(rule_node, "where", where)
+    else:
+        rule_node = sub.add_node("Rule", {
+            "id": _GATE_RULE_ID, "match": rule["match"], "where": where,
+            "effect": rule["effects"],
         })
+    if not current:
+        if active and not native.remove_rule(active[0][0]):
+            raise ValueError("could not retire the previous self-verification gate")
+        native.add_rule(rule)
     return rule_node
 
 
@@ -186,6 +198,7 @@ def _ensure_gate_rule(sub, native):
 # ---------------------------------------------------------------------------
 def verify_claim(agent, claim: Claim) -> dict[str, Any]:
     sub, native = _resolve(agent)
+    _ensure_gate_rule(sub, native)
 
     # 1. MINT the Claim + its discriminative ControlProbe as graph nodes.
     claim_node = sub.add_node("VClaim", {"text": claim.text})
@@ -194,7 +207,6 @@ def verify_claim(agent, claim: Claim) -> dict[str, Any]:
         "n_control_cases": float(n_ctrl),
         "n_prior_cases": float(len(list(claim.prior_cases))),
     })
-    _add_edge_unchecked(native, claim_node, "has_control", probe)
 
     # 2. RUN the probe — the measurement INSTRUMENT (admissible host role).
     #    real_pass : the claimed mechanism SURVIVES every control case.
@@ -224,7 +236,9 @@ def verify_claim(agent, claim: Claim) -> dict[str, Any]:
     sub.set_attr(claim_node, "grounded", grounded)
 
     # 3. GATE — the Rust rule ANDs the three gates and writes `verdict`.
-    _ensure_gate_rule(sub, native)
+    # A control can itself run the native engine. Publish the join only
+    # after every measurement, so a prior gate cannot consume partial data.
+    _add_edge_unchecked(native, claim_node, "has_control", probe)
     sub.tick()
 
     at = sub.node(claim_node)["attrs"]
