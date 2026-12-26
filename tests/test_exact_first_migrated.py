@@ -558,8 +558,8 @@ _REGRESSION_SWEEP_FILES = (
 # ec41d3001c — this rung's own starting commit — with domains/prog_
 # synthesis.py, seeds/program_synthesis.json and the affected test files
 # ALL at that commit) to already fail there, predating exact-first itself.
+# Bound templates now let the scalar range-sum regression run unconditionally.
 _KNOWN_OUT_OF_SCOPE_FAILURES = frozenset({
-    "test_descent_widening_migrated.py::test_sum_to_n_class_scalar_loop_descends_and_holds_out_correct",
     "test_mbpp_baseline_migrated.py::test_three_runnable_tasks_reverify_live",
 })
 # 2026-08-01 (arc6 seam D, reconciled): this allowlist is UNCHANGED, and

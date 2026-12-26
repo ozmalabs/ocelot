@@ -785,8 +785,8 @@ _REGRESSION_SWEEP_FILES = (
 # (which gained an `_ARC6_PROPERTY_CAUGHT_IDS` attribution set read live
 # from each goal's own property facts). All reconciled IN PLACE in their
 # own files, none allowlisted here; this sweep went green again on its own.
+# Bound templates now let the scalar range-sum regression run unconditionally.
 _KNOWN_OUT_OF_SCOPE_FAILURES = frozenset({
-    "test_descent_widening_migrated.py::test_sum_to_n_class_scalar_loop_descends_and_holds_out_correct",
     "test_mbpp_baseline_migrated.py::test_three_runnable_tasks_reverify_live",
 })
 

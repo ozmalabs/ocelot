@@ -2135,6 +2135,12 @@ def build_descent(sub, ag_node, g) -> bool:
     sub.set_attr(g, "ps_cover_parts", parts)
     sub.set_attr(g, "ps_cover_first", parts[0] if parts else "")
     sub.set_attr(g, "ps_cover_count", float(len(parts)))
+    # ShapeDecode recognizes words independently of parameter binding.
+    # Retain its entire explanation. Only templates whose formal parameters
+    # exist on every input can provide live values to a final expression.
+    bound = [name for name, _ in _expression_covers(sub, g)]
+    sub.set_attr(g, "ps_expression_parts", bound)
+    sub.set_attr(g, "ps_expression_first", bound[0] if bound else "")
     sub.set_attr(g, "ps_residual_tokens", res_tokens)
     sub.set_attr(g, "ps_cover_json", json.dumps(
         {"covered": _plain(out.get("covered")) or [], "residual": residual}))
@@ -2256,6 +2262,32 @@ def _eval_covered_term(sub, term, env):
     return sub._inner.evaluate(term, env)
 
 
+def _expression_covers(sub, g):
+    """Resolve the same ordered slots for derivation, emission and repair.
+
+    An unbound Var can silently look like zero in scalar arithmetic but
+    traps in a function. Fix the bindings at descent time so a later
+    counterexample cannot renumber an accepted program's intermediate
+    values. Reconstruct them for checkpoints predating this record.
+    """
+    at = sub.node(g)["attrs"]
+    names = at.get("ps_expression_parts")
+    if names is None:
+        names = at.get("ps_cover_parts")
+        inputs = [set(_unwire(json.loads(_text(sub.node(r)["attrs"]["inputs_json"]))))
+                  for r in _outer_rows(sub, g)]
+        available = set.intersection(*inputs) if inputs else set()
+    else:
+        available = None
+    for name in _plain(names) or []:
+        tmpl = _template_by_name(sub, _text(name))
+        if tmpl.get("mode") != "code_write" or not isinstance(tmpl.get("term"), dict):
+            continue
+        if available is not None and not set(tmpl.get("args") or ()).issubset(available):
+            continue
+        yield _text(name), tmpl["term"]
+
+
 def _derive_final_expr(sub, g, h):
     """Derivability scope (b) of prereg H7a: live vars — each covered
     construction's expression template evaluated on the row's OWN inputs
@@ -2263,13 +2295,7 @@ def _derive_final_expr(sub, g, h):
     this to correctly execute a scalar-accumulation Fold's computed source).
     A trapping or non-scalar part makes that row non-determinable (counted);
     stmts-mode covers are skipped (named blocker)."""
-    at = sub.node(g)["attrs"]
-    terms = []
-    for name in _plain(at.get("ps_cover_parts")) or []:
-        tmpl = _template_by_name(sub, _text(name))
-        term = tmpl.get("term")
-        if tmpl.get("mode") == "code_write" and isinstance(term, dict):
-            terms.append(term)
+    terms = [term for _, term in _expression_covers(sub, g)]
     if not terms:
         return [], "no_expression_grain_covers"
     rows, skipped = [], 0
@@ -2500,7 +2526,6 @@ def _splice_fold_step(sub, g, h, expr):
 
 
 def _splice_final_expr(sub, g, h, expr):
-    at = sub.node(g)["attrs"]
     args: List[str] = []
     for r in _outer_rows(sub, g):
         env = _unwire(json.loads(_text(sub.node(r)["attrs"].get("inputs_json")) or "{}"))
@@ -2510,17 +2535,13 @@ def _splice_final_expr(sub, g, h, expr):
     stmts = [{"type": "ProgDefFnParam", "name": a, "default": None}
              for a in sorted(args)]
     i = 0
-    for name in _plain(at.get("ps_cover_parts")) or []:
-        tmpl = _template_by_name(sub, _text(name))
-        term = tmpl.get("term")
-        if tmpl.get("mode") == "code_write" and isinstance(term, dict):
-            i += 1
-            if _is_scalar_fold(term):
-                stmts.extend(_lower_scalar_fold_stmts(
-                    term, final={"kind": "assign", "name": "v%d" % i}))
-            else:
-                stmts.append({"type": "ProgAssignVar", "name": "v%d" % i,
-                              "value": term})
+    for i, (_, term) in enumerate(_expression_covers(sub, g), 1):
+        if _is_scalar_fold(term):
+            stmts.extend(_lower_scalar_fold_stmts(
+                term, final={"kind": "assign", "name": "v%d" % i}))
+        else:
+            stmts.append({"type": "ProgAssignVar", "name": "v%d" % i,
+                          "value": term})
     if i == 0:
         return None
     stmts.append({"type": "ProgReturn", "value": expr})
@@ -2667,14 +2688,17 @@ def ingest_counterexample(sub, ag_node, g, inputs, expected):
     return r
 
 
-def _eval_ir_on(sub, ir, env):
-    """ProgEval of an IR dict on one env (pure, fueled) — the eval_and_record
-    evaluation, locally scoped for the trace. Returns (got, ok)."""
+def _execute_ir(sub, ir, env):
+    """Keep the intermediate values produced by the actual program."""
     root = sub._inner.add_term_subgraph(ir)
     try:
-        out = sub._inner.evaluate(_prog_eval_term("e", "p"), {"e": env, "p": root})
+        return sub._inner.evaluate(_prog_eval_term("e", "p"), {"e": env, "p": root})
     finally:
         sub._inner.remove_term_subgraph(root)
+
+
+def _eval_ir_on(sub, ir, env):
+    out = _execute_ir(sub, ir, env)
     got = out.get("result")
     ok = out.get("halted") is True and out.get("trap") is None
     return got, ok
@@ -2685,17 +2709,9 @@ def _trace_final_expr(sub, g, ir, rows):
     construction's template re-evaluated on the row's own inputs IS the
     derivable expectation for its live var (descent's _derive_final_expr
     machinery, reused as prereg'd); the observed boundary is the accepted
-    IR's own assign term under prefix evaluation. The final boundary is the
+    IR's own named value after execution. The final boundary is the
     return: got vs the row's expected. Fixed formulas; facts only."""
-    at = sub.node(g)["attrs"]
-    terms = []
-    for name in _plain(at.get("ps_cover_parts")) or []:
-        tmpl = _template_by_name(sub, _text(name))
-        term = tmpl.get("term")
-        if tmpl.get("mode") == "code_write" and isinstance(term, dict):
-            terms.append((str(_text(name)), term))
-    assigns = [st for st in (ir.get("stmts") or [])
-               if isinstance(st, dict) and st.get("type") == "ProgAssignVar"]
+    terms = list(_expression_covers(sub, g))
     bounds: List[Dict[str, Any]] = []
     derivable = 0
     skel_agree = 1.0
@@ -2704,6 +2720,8 @@ def _trace_final_expr(sub, g, ir, rows):
         env = _unwire(json.loads(_text(sub.node(r)["attrs"].get("inputs_json")) or "{}"))
         vals: Dict[str, Any] = {}
         row_derivable = True
+        out = _execute_ir(sub, ir, env)
+        observed = out.get("env_out") or {}
         for i, (name, term) in enumerate(terms):
             entry: Dict[str, Any] = {"row": r, "stmt": "v%d" % (i + 1),
                                      "construction": name}
@@ -2719,13 +2737,7 @@ def _trace_final_expr(sub, g, ir, rows):
                 bounds.append(entry)
                 row_derivable = False
                 break
-            obs = None
-            if i < len(assigns):
-                try:
-                    obs = _eval_covered_term(sub, assigns[i].get("value"),
-                                             dict(env, **vals))
-                except Exception:
-                    obs = None
+            obs = observed.get(entry["stmt"])
             vals["v%d" % (i + 1)] = expect
             agree = 1.0 if _plain(obs) == _plain(expect) else 0.0
             derivable += 1
@@ -2736,7 +2748,8 @@ def _trace_final_expr(sub, g, ir, rows):
             bounds.append(entry)
         if not row_derivable:
             continue
-        got, ok = _eval_ir_on(sub, ir, env)
+        got = out.get("result")
+        ok = out.get("halted") is True and out.get("trap") is None
         exp = sub.node(r)["attrs"].get("expected")
         div = 0.0 if (ok and _plain(got) == _plain(exp)) else 1.0
         bounds.append({"row": r, "stmt": "return", "expect": _plain(exp),
