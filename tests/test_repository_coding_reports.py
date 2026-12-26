@@ -88,3 +88,32 @@ def test_synthesis_compares_identical_inputs_and_separates_test_split():
         assert not summary["lost"]
     assert all((after["python"][key] == "passed") == (status == "passed")
                for key, status in after["program"].items())
+
+
+def test_localization_compares_the_same_frozen_changes_without_target_paths():
+    from evaluation.repository_coding import locate
+
+    comparison = report("localization")
+    rows = comparison["cases"]
+    assert locate.summary(rows) == comparison["summary"] == {
+        "subject_with_files": {"needs_clarification": 11},
+        "named": {"reproduced": 11},
+        "lexical": {"reproduced": 7, "tie_or_no_overlap": 3, "needs_clarification": 1},
+        "declarations": {"reproduced": 10, "needs_clarification": 1},
+    }
+    previous = {row["commit"]: {row["path"]: row["output_sha256"]} for row in report("ability")["cases"]}
+    office = report("office")
+    previous[office["commit"]] = office["first_proposal"]
+    assert sorted(previous) == sorted(row["commit"] for row in rows)
+    for row in rows:
+        assert 8 <= len(row["pool"]) <= 16
+        assert row["expected"] == previous[row["commit"]]
+        assert set(row["expected"]) < row["pool"].keys()
+        for method in ("subject_with_files", "named", "lexical", "declarations"):
+            sample = row[method]
+            assert sample["reproduced"] == (sample.get("changed") == row["expected"])
+            if sample["reproduced"]:
+                assert sample["targets"] == row["named"]["targets"]
+        if not row["declarations"]["reproduced"]:
+            assert row["case"] == "sdk-workflow"
+            assert "ambiguous source" in row["declarations"]["reason"]

@@ -1,6 +1,6 @@
 //! Resolve the named enclosing declaration independently of editability.
 //! A file with a conflicting definition must still participate in a tie.
-use super::{conjunction, language, lists, optional};
+use super::{conjunction, fields, language, lists, optional};
 use crate::{evidence::Evidence, source::*, Snapshot};
 use std::collections::BTreeMap;
 use substrate_rs::graph::NodeID;
@@ -40,6 +40,8 @@ impl<'a> Catalog<'a> {
 }
 
 fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
+    let named =
+        |kind: &'static str, name: &str| nodes(s.root(), kind).any(|n| s.is(n, "name", name));
     let function = |owner: &str| {
         let kind = match s.language {
             Language::Python => "function_definition",
@@ -47,11 +49,11 @@ fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
             Language::Rust => "function_item",
             Language::Yaml => return false,
         };
-        nodes(s.root(), kind).any(|n| s.is(n, "name", owner))
+        named(kind, owner)
     };
     Ok(match args {
         ["keep" | "share", .., "in", class] => {
-            nodes(s.root(), "class_definition").any(|n| s.is(n,"name",class))
+            named("class_definition", class)
         }
         ["include", .., "for", owner] => {
             function(owner) || nodes(s.root(), "assignment_expression").any(|n| lists::handler(s,n,owner))
@@ -70,14 +72,36 @@ fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         | ["let", _, "handle", _, "after", _, "in", names @ ..] => {
             conjunction(names)?.into_iter().all(function)
         }
-        ["require", "one", _, "per", _, "in", owner, ..]
-        | ["show", _, "on", _, "in", owner, ..]
+        // All the existing operands matter. Do not select a different
+        // "validate" or "refresh" just because the name occurs there.
+        ["require", "one", _, "per", expected, "in", owner, "for", names @ ..] => {
+            let collections = conjunction(names)?;
+            nodes(s.root(), "function_definition").any(|n| {
+                s.is(n, "name", owner) && collections.iter().copied().chain([*expected]).all(|name|
+                    nodes(n, "identifier").any(|v| s.get(v) == name && enclosing(v, "function_definition") == Some(n)))
+            })
+        }
+        ["expose", _, "as", _, "after", previous, "in", owner] => {
+            nodes(s.root(), "function_definition").any(|n|
+                s.is(n, "name", owner) && nodes(n, "pair").any(|pair|
+                    enclosing(pair, "function_definition")==Some(n) &&
+                    fields::key(s, pair).is_ok_and(|key| key == *previous)))
+        }
+        ["forward", "flag", _, "from", sender, "to", _, "on", "HTTP", _, "in", caller] => {
+            function(sender) && function(caller)
+        }
+        ["announce", _, "with", "class", _, "as", _, "beside", element, "when", _, "in", callback] => {
+            named("variable_declarator", element) && named("variable_declarator", callback)
+        }
+        ["on", "HTTP", _, "in", owner, .., "beside", element, "using", _] => {
+            function(owner) && named("variable_declarator", element)
+        }
+        ["show", _, "on", _, "in", owner, ..]
         | ["expand", _, "before", "first", "click", "on", _, "in", owner, ..]
-        | ["on", "HTTP", _, "in", owner, ..]
         | ["fit", "return", "of", owner, ..]
         | ["extend", owner, ..]
         | ["apply", _, "in", owner, ..]
-        | ["announce" | "expose" | "extract" | "derive" | "forward", .., "in", owner] => function(owner),
+        | ["extract" | "derive", .., "in", owner] => function(owner),
         // A trigger alone doesn't identify one workflow among several.
         ["watch", ..] => true,
         _ => return Err("no named source context. Specify an operation or In <path>".into()),

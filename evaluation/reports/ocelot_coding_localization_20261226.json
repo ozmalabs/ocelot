@@ -1,0 +1,812 @@
+{
+  "schema": "ocelot.repository_localization.v1",
+  "scope": "Retrospective selection from a supplied pool containing the targets. Reproduction means the exact changed paths and output hashes of previously tested edits. No additional behavior checks, independent tickets or model.",
+  "inputs": {
+    "evaluation/repository_coding/locate.py": "a7063f986e4d24421e0a203762c4780a38aa43a96522cbf251fb52b4250f3e0c",
+    "evaluation/repository_coding/cases.json": "4de76e2e4d6aa65d2ecc8c23a8d8d6ba261f9aa5858d20d4efc74ae0023fdb42",
+    "evaluation/repository_coding/office.json": "8dce55afefc3da2ad358cb55037ba3369c11f32c3f1175a425628dc4b38e6cfd",
+    "evaluation/reports/ocelot_coding_ability_20261226.json": "bed51d13b0bf42d44c801d2096b40878ce940f596353cb3172809cb1ab6ae224",
+    "domains/repository_coding.py": "0e637d2f5b91d62115d59df076b47d9df0edde36a591870aa6fecd471400d8a3",
+    "runners/coding/Cargo.lock": "d29dbb1eea573124fea9438e719082d0fea9e09d433a7f1db09467d27922b86e",
+    "runners/coding/Cargo.toml": "228766e9e863c385e9e08aebccb0dd72bc6a4cec0ae214610cf1a57223d78ddb",
+    "runners/coding/src/assessment.rs": "2217ebf541fa2b9c3abf9e7b2273d95ab7fcf0f499ef86302f7b9fb1a2b9af27",
+    "runners/coding/src/evidence.rs": "5cf8ba67ed4dbc5d515799f5ad442f9c635b809156a2d13ff0915277b1c7ce93",
+    "runners/coding/src/lib.rs": "b2108eca77513c4d5ec9924eaa56d755577377f0ac368372e6c37f56ce4b7eed",
+    "runners/coding/src/main.rs": "4d84f9eaba04bf4f5a4453d9eb3b124c9dc593cab1a85b9f32f84f75d0fb3fd9",
+    "runners/coding/src/operations/examples.rs": "ede7fe1bda03ee20b2546ed59dbf30a12ecc50f00c21c0b30f094d56bfb95e62",
+    "runners/coding/src/operations/fields.rs": "8dbdf7504f8d0d9c06c7b0c1e2a1aac13b8b3c82e1a92f75bcebfcbe64b49aad",
+    "runners/coding/src/operations/fit.rs": "60776a64cd14b0f84d54c77a08c6bb12e8698959bfdd32e07056eb9374a1c4ec",
+    "runners/coding/src/operations/javascript.rs": "319ed8f5d045bbb756aca332df9ded7a1d025a90555b9f6679d12266b4865ad2",
+    "runners/coding/src/operations/lists.rs": "e497fdc1ac0ca2c27c4549bb076e3a2a0dff63f75d1088c3a44014e4757936dc",
+    "runners/coding/src/operations/location.rs": "522f376bd726556ef3b317cd3c26edd6613819f1b8176f9125a8a0e765c5707a",
+    "runners/coding/src/operations/methods.rs": "7f2e2fb67566a566a7d5d4f425bd92a07f279205ff99c10cf16e4d1f2fd90a7f",
+    "runners/coding/src/operations/mod.rs": "d3eed1309bc78a34e380cab720ba9db87b8ba567af5e2128327156cf29e7bb02",
+    "runners/coding/src/operations/optional.rs": "ea173387760da4de0f26e6a957443920cda209bfff49cbb65ddedbe579874d4b",
+    "runners/coding/src/operations/python.rs": "fb7c838f426707ee92695cc10f5ddfa4189f6a07d0b957571b3969b92f0e21c5",
+    "runners/coding/src/operations/report.rs": "b1387428127df4cbb5e8f1e17a845e87ad5df44f04535eb97c47a53b204eb233",
+    "runners/coding/src/operations/rust.rs": "95f15e3d9705c8dc08c113db951497ec7da9fa8d11632bf23d2ece40ca9911d2",
+    "runners/coding/src/operations/view.rs": "94cdc5d7844a98c72d7d9f5d1f84cdcc7ee8e8804312257790d4233a3e0e70df",
+    "runners/coding/src/source.rs": "e922d73bf1d9e574187fc17efe1f59978d7dcb3182570431a6200f7ad44d505c"
+  },
+  "summary": {
+    "subject_with_files": {
+      "needs_clarification": 11
+    },
+    "named": {
+      "reproduced": 11
+    },
+    "lexical": {
+      "reproduced": 7,
+      "tie_or_no_overlap": 3,
+      "needs_clarification": 1
+    },
+    "declarations": {
+      "reproduced": 10,
+      "needs_clarification": 1
+    }
+  },
+  "cases": [
+    {
+      "case": "ozagia-status",
+      "repo": "ozagia",
+      "parent": "cea510cbebf00137e25a674945a090dcd32ec318",
+      "commit": "565ac792d64429b9d354397b40c74664a2edf68d",
+      "subject": "Require explicit daemon success and report failed follow-up reads as degraded",
+      "instructions": [
+        "Require explicit true for ok in _daemon_status and _jobs_status and _providers_status.",
+        "Let DaemonError handle DaemonUnavailable after DaemonTimeout in _jobs_status and _providers_status."
+      ],
+      "pool": {
+        "src/ozagia/core/access.py": "d28915603b8e1ef1548b19778089a0007a774e456d15e6bfaf636645291f5ee8",
+        "src/ozagia/core/action_readiness.py": "f4897a8aaee64464409786632be81b9a35aa938d38dc934704b938aa24a58f82",
+        "src/ozagia/core/actions.py": "6571a323e188ff6981e34468309c7c0e8bcc1bb8cce1f1d333776cafce89907f",
+        "src/ozagia/core/adapter_state.py": "f3eaae944e5200d38ca709d010cde6e4e5aa9fa81ab33dafa6f14bfbaa8204ca",
+        "src/ozagia/core/agent_bridge.py": "1a012acbf48265e7f68f101a81fd6874be0dda3f6d47ccef7148c1dda926be9f",
+        "src/ozagia/core/apertures.py": "57e504eabe38fb3153e4fec4ab33699697a3704aa3629f9fd2cc8e2d725a0c71",
+        "src/ozagia/core/api_mappings.py": "c0d66a14a4f2e9e2ecc47138d3f14ec4174d22f8f52dab41b982268bff59bc6b",
+        "src/ozagia/core/api_relationships.py": "fb8fedbccdee8a4ae681484b644ca255ff393c1cec166acf840b2218300ab75f",
+        "src/ozagia/core/architecture.py": "96399c8610d06e090c785bb977c41a1f78968fe3e84a3b0f04a2ae8342f544e4",
+        "src/ozagia/core/arm_graph.py": "fb239aa41148845f786885e436ddb3741b039f9c312d0b315ae1490311437947",
+        "src/ozagia/core/assets.py": "c4f5dd3c6d6bb240bfdec9c215531fa22e2b3bb1268dc9e2f8f3d2ac8cea3f21",
+        "src/ozagia/core/attention.py": "496c6aceda100afc2f7d587bb63a2e0198f2b6d065c539ec5eaf752f2c80722e",
+        "src/ozagia/core/auto_gates.py": "410ba6262ed99eb57975f787092ee3199c455ebf8441c4c73a5c5bf1bd92b776",
+        "src/ozagia/core/bounded_read.py": "1552efb4502939093fee86220b52309e611496c28dbfb23ca199a4fca38c1c1b",
+        "src/ozagia/core/capabilities.py": "22d4d694a12b9bb19da7406d0e29c403f43758ad479106296cb7d4dd7fbf42fd",
+        "src/ozagia/core/status.py": "ceb7da167a568d64c24b0e6c15064ac6eebd9fe7c8a7b3f89bee61d09254abb7"
+      },
+      "expected": {
+        "src/ozagia/core/status.py": "75ac60886e2514cb053fbce7dd8b6799ab02f20e2a9b37a321cc81d7bd609e64"
+      },
+      "subject_with_files": {
+        "status": "needs_clarification",
+        "reason": "src/ozagia/core/status.py: unsupported instruction. Specify an operation, named context and operands",
+        "reproduced": false
+      },
+      "named": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "src/ozagia/core/status.py",
+          "src/ozagia/core/status.py"
+        ],
+        "changed": {
+          "src/ozagia/core/status.py": "75ac60886e2514cb053fbce7dd8b6799ab02f20e2a9b37a321cc81d7bd609e64"
+        }
+      },
+      "lexical": {
+        "guesses": [
+          "src/ozagia/core/status.py",
+          "src/ozagia/core/status.py"
+        ],
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "src/ozagia/core/status.py",
+          "src/ozagia/core/status.py"
+        ],
+        "changed": {
+          "src/ozagia/core/status.py": "75ac60886e2514cb053fbce7dd8b6799ab02f20e2a9b37a321cc81d7bd609e64"
+        }
+      },
+      "declarations": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "src/ozagia/core/status.py",
+          "src/ozagia/core/status.py"
+        ],
+        "changed": {
+          "src/ozagia/core/status.py": "75ac60886e2514cb053fbce7dd8b6799ab02f20e2a9b37a321cc81d7bd609e64"
+        }
+      }
+    },
+    {
+      "case": "studio-export",
+      "repo": "ozmastudio",
+      "parent": "21a47bdf76cb3ebdb532eb8ab66a94165c550090",
+      "commit": "1339f1ea9933f5c8008a1cb6a7825788f81ac38c",
+      "subject": "Disclose region names in the Studio workspace export prompt",
+      "instructions": [
+        "Include \"region names\" after \"landmark names\" in confirm for exportWorkspace."
+      ],
+      "pool": {
+        "graph/bench.mjs": "872b7d5521d11050039e73f14a9d7208b6ccd59b7ace4d20f2b619285062c893",
+        "graph/live.mjs": "ecbab8e717f5a96940cd61b6a74e64fe44ac6f2835dfb44a5520cc958cb70dad",
+        "graph/multi-live.mjs": "08b274a0070e6a4d37dcbbedd8c4f9c3deda9642dfff60d0cc067fd021f12381",
+        "graph/relay.mjs": "2363f34ea080638274700c3818400761df70e29773edaf5668702606f09bf5c5",
+        "graph/render.mjs": "bf5d80951269c7176ed9851d8a7ea8a65dc696e211fddc8250e91f8475708a7b",
+        "graph/replay.mjs": "73acefed554e39994b41dc35eb25739e83126717e82b27d5560c9ceb063d1e6e",
+        "graph/serve.mjs": "2769dbc96627c61fce90011efcfc2d7e69c66d4c9670916d312dcf9b9190dea9",
+        "graph/soak.mjs": "4d52821845e6ed99b37d50d16bc6b6d1c3cc9452699499bd09a378d99c33433c",
+        "graph/studio/display.mjs": "3541d79b6e2505b58ad17eb6796025fff44ec0437dbce612cf7646e4388ef9f5",
+        "graph/studio/receiver.mjs": "a80fb085101b206c61940b012f53be75ba8c7e7eced4d432315bdcacfc81ac5a",
+        "graph/studio/share.mjs": "2c5124e1bbd0160b49b5c9c26b81f3d334238c2d76edc9ca994d5f10f2cb59a2",
+        "graph/studio/studio.mjs": "7519d11845b9fdf4431fd966da700c17964252923de389eb3d694683b9729230",
+        "graph/tests/adaptive.test.mjs": "7bcfadc5d6d6d4a84fc46b254db6bf495b2b64a7a6de9202cf48718834dfb149",
+        "graph/tests/aggregate.test.mjs": "c01d6209a52c44d2c39a49558f61f03f759e7f1cb8952973790f8b5f57b204a1",
+        "graph/tests/aperture.test.mjs": "e4271208eae005b7c31e00b28b04be171ac3e53956493331538e54bf7ead7a55",
+        "graph/tests/audio.test.mjs": "6fbca546a88f8549a9b99ad2750c25b1e7570111ef4c45d5f9571449261c8826"
+      },
+      "expected": {
+        "graph/studio/studio.mjs": "df4fb98981955ec1ef1333e9a6a783d1144291cce4b3bd8a39f4d7e0683b7d2f"
+      },
+      "subject_with_files": {
+        "status": "needs_clarification",
+        "reason": "graph/studio/studio.mjs: unsupported instruction. Specify an operation, named context and operands",
+        "reproduced": false
+      },
+      "named": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "graph/studio/studio.mjs"
+        ],
+        "changed": {
+          "graph/studio/studio.mjs": "df4fb98981955ec1ef1333e9a6a783d1144291cce4b3bd8a39f4d7e0683b7d2f"
+        }
+      },
+      "lexical": {
+        "guesses": [
+          "graph/studio/studio.mjs"
+        ],
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "graph/studio/studio.mjs"
+        ],
+        "changed": {
+          "graph/studio/studio.mjs": "df4fb98981955ec1ef1333e9a6a783d1144291cce4b3bd8a39f4d7e0683b7d2f"
+        }
+      },
+      "declarations": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "graph/studio/studio.mjs"
+        ],
+        "changed": {
+          "graph/studio/studio.mjs": "df4fb98981955ec1ef1333e9a6a783d1144291cce4b3bd8a39f4d7e0683b7d2f"
+        }
+      }
+    },
+    {
+      "case": "sdk-denial",
+      "repo": "ozma-sdk",
+      "parent": "0a150e45bfaa6e22143c3b9c777c8b6b2311fba2",
+      "commit": "ce9eed1aea5e63f32aa0b11e97949c0d1aed7953",
+      "subject": "Explain explicit denial of linked workspace values without revealing omitted sources",
+      "instructions": [
+        "Forward flag denied from clearReadings to draw on HTTP 403 in refresh.",
+        "Announce \"Access to linked values was denied.\" with class \"oz-notice error\" as access beside strip when denied in draw."
+      ],
+      "pool": {
+        "python/ozma_sdk/delivery_assets/admin.js": "1e2e93fd455e52247f74b0391fe400e727a32575c9bf5c559c64b406f840e89f",
+        "python/ozma_sdk/delivery_assets/boards.js": "16b91377c1ce1dfc796fecc68dc7e3fe666f491865a818615a9b0882edfe63a5",
+        "python/ozma_sdk/delivery_assets/command_bar.js": "d5c91d9771e3ff3406c6bfa76639f8a2d9588993e263c1c2fb120e5905f65f96",
+        "python/ozma_sdk/delivery_assets/design.js": "f3695299ecf1316c38b8ec36519081a4484e9686bdb51597f6f957f0d327548e",
+        "python/ozma_sdk/delivery_assets/draw.js": "0ad4367429e9e085f32223416ea26048b5ced6969564b37b632ce01cf09ce452",
+        "python/ozma_sdk/delivery_assets/drawio.js": "5263a8f57f4d2d694d94c708eab1452617cc8977d1a34421a4214d5148afa156",
+        "python/ozma_sdk/delivery_assets/forms.js": "0ee55238473866754b844a4d290128d126e94803afd927d4628cc603d599ce33",
+        "python/ozma_sdk/delivery_assets/graphio.js": "d2366ed37a3b833ed2d5c31c226e962aa404fff14b2fe9d337851e47e1823a8e",
+        "python/ozma_sdk/delivery_assets/grid_ops.js": "16c67c9fd419abfcf6039de19366f46d4f634463772ba83ddc3983229addf603",
+        "python/ozma_sdk/delivery_assets/lenses.js": "117a888522584344ebaf2a19466d8f469427ed200f1ceab2d650f762b3e203d0",
+        "python/ozma_sdk/delivery_assets/live.js": "cbe520bb67b6225632d8507724176f97ef9ca2bf26c985f798936b511fc794da",
+        "python/ozma_sdk/delivery_assets/office.js": "aa1ce74cc54dea79b89151c963cd5ebf63d4fba7dcb4e0fc723590e299d71cb6",
+        "python/ozma_sdk/delivery_assets/office_exchange.js": "67bf1e22738a4b6490972bd19b08e536c9d747e4658fe7770f9bc448b518b256",
+        "python/ozma_sdk/delivery_assets/office_parts.js": "b24389d01879a69245c55fc0f605b80d5f1d7ba5cafa6d16c47f58845044deae",
+        "python/ozma_sdk/delivery_assets/offline.js": "385158d1d83e69ab1447149682efc082bb66e7dd65e48cd2e39c05a53d278675",
+        "python/ozma_sdk/delivery_assets/suite.js": "a651da3f383ad2163976482223aca18fa971e4224ba24b780fbc4edda5abdd1f"
+      },
+      "expected": {
+        "python/ozma_sdk/delivery_assets/suite.js": "c3798598a042e3616bacc6ccdf6243f11f5981a19b7fcf197d47d709fe6a50a5"
+      },
+      "subject_with_files": {
+        "status": "needs_clarification",
+        "reason": "python/ozma_sdk/delivery_assets/suite.js: unsupported instruction. Specify an operation, named context and operands",
+        "reproduced": false
+      },
+      "named": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "python/ozma_sdk/delivery_assets/suite.js",
+          "python/ozma_sdk/delivery_assets/suite.js"
+        ],
+        "changed": {
+          "python/ozma_sdk/delivery_assets/suite.js": "c3798598a042e3616bacc6ccdf6243f11f5981a19b7fcf197d47d709fe6a50a5"
+        }
+      },
+      "lexical": {
+        "guesses": [
+          "python/ozma_sdk/delivery_assets/suite.js",
+          null
+        ],
+        "status": "tie_or_no_overlap",
+        "reproduced": false
+      },
+      "declarations": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "python/ozma_sdk/delivery_assets/suite.js",
+          "python/ozma_sdk/delivery_assets/suite.js"
+        ],
+        "changed": {
+          "python/ozma_sdk/delivery_assets/suite.js": "c3798598a042e3616bacc6ccdf6243f11f5981a19b7fcf197d47d709fe6a50a5"
+        }
+      }
+    },
+    {
+      "case": "sdk-workflow",
+      "repo": "ozma-sdk",
+      "parent": "336f697f6ed4da615a789aac1112a0226d85ab91",
+      "commit": "bc39478df5ab88ac99458073ecf6f9a29428a6db",
+      "subject": "Run Live projections when the Office browser check itself changes",
+      "instructions": [
+        "Watch \"tools/check_office_browser.py\" on push and pull_request."
+      ],
+      "pool": {
+        ".github/workflows/authoring.yml": "79b7b2c01d1d1ecd2450ca21aaf8f367bfd442d989a6995f38d06b03093019e4",
+        ".github/workflows/controller-openapi.yml": "57f2fa6af3fc76a6b38eeab29094ef0a513213c4ac356458897681dbf010cd8f",
+        ".github/workflows/core-conformance.yml": "a268eedece968aa1ae9c30331d1e59c3b1be600f533e026ffa253d6aa5c812b3",
+        ".github/workflows/live-projections.yml": "5c948b2d0235caafe547ffc01126eb83829a24c9351f26af434754c7667c58f5",
+        ".github/workflows/media-conformance.yml": "662d9e9b08e277bc26dd256993401510198e56fa1c92887cad9c079b8004e700",
+        ".github/workflows/portable-app-contract.yml": "c915e21523c05c510dfff218467ae3961bbca079564f36dc85ca6d915c7111e5",
+        ".github/workflows/proto.yml": "90e66ab6149e3db2bd8f150977543516f6e56f7774485929d5309b55c9856093",
+        ".github/workflows/typescript.yml": "e2d33028919e9f7ed2a4240b93c6b8aace442890f490f819c2fe2a5337e90ec4"
+      },
+      "expected": {
+        ".github/workflows/live-projections.yml": "d2207fae8673dd4556c514258542bdc006b28aea04fdc9270d7c3b8f71d1dc90"
+      },
+      "subject_with_files": {
+        "status": "needs_clarification",
+        "reason": ".github/workflows/live-projections.yml: unsupported instruction. Specify an operation, named context and operands",
+        "reproduced": false
+      },
+      "named": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          ".github/workflows/live-projections.yml"
+        ],
+        "changed": {
+          ".github/workflows/live-projections.yml": "d2207fae8673dd4556c514258542bdc006b28aea04fdc9270d7c3b8f71d1dc90"
+        }
+      },
+      "lexical": {
+        "guesses": [
+          ".github/workflows/live-projections.yml"
+        ],
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          ".github/workflows/live-projections.yml"
+        ],
+        "changed": {
+          ".github/workflows/live-projections.yml": "d2207fae8673dd4556c514258542bdc006b28aea04fdc9270d7c3b8f71d1dc90"
+        }
+      },
+      "declarations": {
+        "status": "needs_clarification",
+        "reason": "ambiguous source for \"Watch \\\"tools/check_office_browser.py\\\" on push and pull_request.\": .github/workflows/authoring.yml, .github/workflows/controller-openapi.yml, .github/workflows/core-conformance.yml, .github/workflows/live-projections.yml, .github/workflows/media-conformance.yml, .github/workflows/portable-app-contract.yml, .github/workflows/proto.yml, .github/workflows/typescript.yml. Specify In <path>",
+        "reproduced": false
+      }
+    },
+    {
+      "case": "os-details",
+      "repo": "ozmaos",
+      "parent": "a27845ecc7f8c1c4bd8b2f990a21b221636ccd72",
+      "commit": "8d95c10e57d820b09014aa811e99421cb0cb479f",
+      "subject": "Report held guest reservations and pending private saves with executions --details",
+      "instructions": [
+        "Extend executions with --details for \"include held reservation and private document save state\" reporting reservation as held and viewer_visibility as unknown and private_documents.guest_path as \"$HOME/Documents\" and private_documents.selected_revision via document_revision by id and private_documents.pending_save if pending_save.token matches running.token."
+      ],
+      "pool": {
+        "scripts/appimage_audio.py": "574afc471a7dfda360ecb46f032732080905230a93a5d79582da6d857faaadfc",
+        "scripts/appimage_catalog.py": "c3c71e754950f5065290cb09f8c3ead56df5ab8916ed39d1a6b9402c3490733e",
+        "scripts/appimage_cgroup.py": "99302a544c1fb99c604df3f5edf30a61c9729d51087d461ceb421bc6cd9d8cf2",
+        "scripts/appimage_cgroup_stats.py": "653176ac8e88e6dec6584b644e9bbd84766d85075d6e22baff6711580aa9685c",
+        "scripts/appimage_clipboard.py": "360fbe61b4bd500d01c5f899fbd77802b6d304c1af09c7b5ee1d8c419dc43adb",
+        "scripts/appimage_data_migration.py": "db00a2575c8fbd3a2d552f84df5c6dde96c837be6f1914b37ee8f8458bd2c76e",
+        "scripts/appimage_display.py": "5744d0f74d7b54f6dbb7dac52bbe7e07fc2d0dd31367557559192b0a2ac7c414",
+        "scripts/appimage_graphics.py": "d2092e0dce668359cc7116b1c3b9dc7f5e6eead4731557cbdec8f65f210f767f",
+        "scripts/appimage_manager.py": "5141718e98cab428308d590f0f02da784177c186019841c750579f8ae623ec4a",
+        "scripts/appimage_metadata.py": "b77a8c61a72a87827a85b3e47f787475808144624b46bbd6ac8eda2414b25e7d",
+        "scripts/appimage_portal.py": "5895022155034bb7282ca477dff84c8a0f34e61b85b4cff80e2002553aaf1721",
+        "scripts/appimage_portal_bus.py": "6b14e070bbb148891e322123a52395ec15ab1649cc018765e1e1db5af05c028a",
+        "scripts/appimage_pressure.py": "52fa2eb541daa728a7d13ebcc60a82abeb11132febfe467a55b0525b9cd65f4a",
+        "scripts/appimage_update_gate.py": "282200565fa07172190339f07efa18a0173403e797949221d6e5cf9e95d65120",
+        "scripts/build-sqlite-migrate.py": "4ef8d7bfb41889f629ed2c53b60040f22f673b6a6bcae4f30b06bdbbb81c10ec",
+        "scripts/build-wayland-guest.py": "db7f38cf8720024a3843c1f7d63bc3677520dd7fe5cb142856f6ee5efb099580"
+      },
+      "expected": {
+        "scripts/appimage_catalog.py": "d859633729eab2110c921554fd2eec5bb86d109cd759d3969cf8ef7b68694c79"
+      },
+      "subject_with_files": {
+        "status": "needs_clarification",
+        "reason": "scripts/appimage_catalog.py: unsupported instruction. Specify an operation, named context and operands",
+        "reproduced": false
+      },
+      "named": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "scripts/appimage_catalog.py"
+        ],
+        "changed": {
+          "scripts/appimage_catalog.py": "d859633729eab2110c921554fd2eec5bb86d109cd759d3969cf8ef7b68694c79"
+        }
+      },
+      "lexical": {
+        "guesses": [
+          "scripts/appimage_catalog.py"
+        ],
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "scripts/appimage_catalog.py"
+        ],
+        "changed": {
+          "scripts/appimage_catalog.py": "d859633729eab2110c921554fd2eec5bb86d109cd759d3969cf8ef7b68694c79"
+        }
+      },
+      "declarations": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "scripts/appimage_catalog.py"
+        ],
+        "changed": {
+          "scripts/appimage_catalog.py": "d859633729eab2110c921554fd2eec5bb86d109cd759d3969cf8ef7b68694c79"
+        }
+      }
+    },
+    {
+      "case": "os-report",
+      "repo": "ozmaos",
+      "parent": "949a014e4a755ac770f40c1fd91d06c3ce0cc91c",
+      "commit": "3acc4a34236658fdf6356315e3bcd5d35a26cd29",
+      "subject": "Require one Windows capability contract and artifact digest per target",
+      "instructions": [
+        "Require one platform_id per expected_targets in validate for contracts and target_hashes."
+      ],
+      "pool": {
+        "scripts/appimage_audio.py": "574afc471a7dfda360ecb46f032732080905230a93a5d79582da6d857faaadfc",
+        "scripts/appimage_catalog.py": "c3c71e754950f5065290cb09f8c3ead56df5ab8916ed39d1a6b9402c3490733e",
+        "scripts/appimage_cgroup.py": "99302a544c1fb99c604df3f5edf30a61c9729d51087d461ceb421bc6cd9d8cf2",
+        "scripts/appimage_cgroup_stats.py": "653176ac8e88e6dec6584b644e9bbd84766d85075d6e22baff6711580aa9685c",
+        "scripts/appimage_clipboard.py": "360fbe61b4bd500d01c5f899fbd77802b6d304c1af09c7b5ee1d8c419dc43adb",
+        "scripts/appimage_data_migration.py": "db00a2575c8fbd3a2d552f84df5c6dde96c837be6f1914b37ee8f8458bd2c76e",
+        "scripts/appimage_display.py": "5744d0f74d7b54f6dbb7dac52bbe7e07fc2d0dd31367557559192b0a2ac7c414",
+        "scripts/appimage_graphics.py": "d2092e0dce668359cc7116b1c3b9dc7f5e6eead4731557cbdec8f65f210f767f",
+        "scripts/appimage_manager.py": "5141718e98cab428308d590f0f02da784177c186019841c750579f8ae623ec4a",
+        "scripts/appimage_metadata.py": "b77a8c61a72a87827a85b3e47f787475808144624b46bbd6ac8eda2414b25e7d",
+        "scripts/appimage_portal.py": "5895022155034bb7282ca477dff84c8a0f34e61b85b4cff80e2002553aaf1721",
+        "scripts/appimage_portal_bus.py": "6b14e070bbb148891e322123a52395ec15ab1649cc018765e1e1db5af05c028a",
+        "scripts/appimage_pressure.py": "52fa2eb541daa728a7d13ebcc60a82abeb11132febfe467a55b0525b9cd65f4a",
+        "scripts/appimage_update_gate.py": "282200565fa07172190339f07efa18a0173403e797949221d6e5cf9e95d65120",
+        "scripts/build-sqlite-migrate.py": "4ef8d7bfb41889f629ed2c53b60040f22f673b6a6bcae4f30b06bdbbb81c10ec",
+        "scripts/validate-windows-native-report.py": "767dbac6973f2dcd8d83dfd3f5b114745d73f4dceecb447846fc370ce2a6a2de"
+      },
+      "expected": {
+        "scripts/validate-windows-native-report.py": "8fad49098cfa12d4803fa9138462ac072d17f784cedf95cd10ce5b54b3f37f61"
+      },
+      "subject_with_files": {
+        "status": "needs_clarification",
+        "reason": "scripts/validate-windows-native-report.py: unsupported instruction. Specify an operation, named context and operands",
+        "reproduced": false
+      },
+      "named": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "scripts/validate-windows-native-report.py"
+        ],
+        "changed": {
+          "scripts/validate-windows-native-report.py": "8fad49098cfa12d4803fa9138462ac072d17f784cedf95cd10ce5b54b3f37f61"
+        }
+      },
+      "lexical": {
+        "guesses": [
+          "scripts/validate-windows-native-report.py"
+        ],
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "scripts/validate-windows-native-report.py"
+        ],
+        "changed": {
+          "scripts/validate-windows-native-report.py": "8fad49098cfa12d4803fa9138462ac072d17f784cedf95cd10ce5b54b3f37f61"
+        }
+      },
+      "declarations": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "scripts/validate-windows-native-report.py"
+        ],
+        "changed": {
+          "scripts/validate-windows-native-report.py": "8fad49098cfa12d4803fa9138462ac072d17f784cedf95cd10ce5b54b3f37f61"
+        }
+      }
+    },
+    {
+      "case": "ozma-picker",
+      "repo": "ozma",
+      "parent": "3569955ffaa3ee5d348d2d54bdcf102b55ed0ae7",
+      "commit": "1a1d5e8b3b079071ab357f191fdfa26a7fd72b11",
+      "subject": "Keep the desktop Media selection visible when feedback wraps or the window shrinks",
+      "instructions": [
+        "Keep self.results_list selection visible on resize using _reveal_selected_result in MediaDesktopApp.",
+        "Share grid row of self.playback_state_label with self.position_var using status_row in MediaDesktopApp.",
+        "Extract short_id as static _edition_summary of edition_id in _item_label.",
+        "Show \"Exact edition selected. Loading tracks. Press Play when ready.\" on self.activity_var in _on_catalog_result replacing \"Exact edition selected via \" dropping control.",
+        "Show \"Result {index+1}: {title} · edition {edition?}\" on self.offer_var in _apply_result_index using edition via self._edition_summary by edition_id and title from item.title within 32 default \"(untitled)\"."
+      ],
+      "pool": {
+        "ozma-media-desktop/ozma_media_desktop/__init__.py": "0138e0dfe4e7484cdeb59ab66f484b36764a45fe1ddac63873e6231778ce2e8d",
+        "ozma-media-desktop/ozma_media_desktop/__main__.py": "4658d80aeac748c2e988e6ca51788e1aabc715b381feb57dbcb3c40ca4460953",
+        "ozma-media-desktop/ozma_media_desktop/app.py": "88013a82e9382cc6e024f0eaf048ed4061270d746ad0bb6f4d2bf8c6fc01bacb",
+        "ozma-media-desktop/ozma_media_desktop/cli.py": "e202d9beb5e02490e00d45a0c4b33c345884ca3b8eddddfb8164333d9639d1e3",
+        "ozma-media-desktop/ozma_media_desktop/declarations.py": "3b513dc4844a5a7e0558ca575d46cd463941c911c7293843abc1a0e210d00381",
+        "ozma-media-desktop/ozma_media_desktop/login.py": "5d32f5f131a115eeb7b43c0ff9cba6caf83189f21d618c2bb3db329830db86ac",
+        "ozma-media-desktop/ozma_media_desktop/native_process.py": "79eef602616c652c8b7d93105748a69688e29f16c26d479f94e7fb9f2df4918d",
+        "ozma-media-desktop/ozma_media_desktop/widget_ir.py": "e4a91df0b6a2e720a08d53994683e7d0779edaaa165419228897dbb4bff5fb8b",
+        "ozma-media-desktop/tests/__init__.py": "0b364735a7320f15b5957c6030ea4560e1407a2bd1b0e4189149464000dab67c",
+        "ozma-media-desktop/tests/fake_controller.py": "3796b461805bba2ea393732ab309d5bdd210eddf22d6a02ba785605d8c34f6f2",
+        "ozma-media-desktop/tests/fake_native.py": "a7c4d074e68169ae78272eda177edae7e5a9815de28b1315468c1122108374a5",
+        "ozma-media-desktop/tests/support.py": "cde8399cde453f8e028efb723af2238411da10c734dd134b4e4c776d10acb9d9",
+        "ozma-media-desktop/tests/test_actual_cli.py": "68fd6cd8a4bfdf3082b4f4146136ec1990df7e46f76ce308bc337f63751b35a8",
+        "ozma-media-desktop/tests/test_declarations.py": "910fcb5243780032690420e7c3c76bcb7db5cd13a7fd001b8597a54a4ba3bd5f",
+        "ozma-media-desktop/tests/test_gui_xvfb.py": "8029e8cedc2df4467b4c008c2fd7ac7c5b3b2964688c8515d19102c71da246b9",
+        "ozma-media-desktop/tests/test_login.py": "4283a44d223810087e1aa858c323392f1f3ced61fb98479da05bb70370a96deb"
+      },
+      "expected": {
+        "ozma-media-desktop/ozma_media_desktop/app.py": "8c55b621678e2690f6c2eced31860b0dbeafd5b503d741b84fc989ff2b6370a6"
+      },
+      "subject_with_files": {
+        "status": "needs_clarification",
+        "reason": "ozma-media-desktop/ozma_media_desktop/app.py: unsupported instruction. Specify an operation, named context and operands",
+        "reproduced": false
+      },
+      "named": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py"
+        ],
+        "changed": {
+          "ozma-media-desktop/ozma_media_desktop/app.py": "8c55b621678e2690f6c2eced31860b0dbeafd5b503d741b84fc989ff2b6370a6"
+        }
+      },
+      "lexical": {
+        "guesses": [
+          "ozma-media-desktop/tests/test_gui_xvfb.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          null,
+          "ozma-media-desktop/ozma_media_desktop/app.py"
+        ],
+        "status": "tie_or_no_overlap",
+        "reproduced": false
+      },
+      "declarations": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py"
+        ],
+        "changed": {
+          "ozma-media-desktop/ozma_media_desktop/app.py": "8c55b621678e2690f6c2eced31860b0dbeafd5b503d741b84fc989ff2b6370a6"
+        }
+      }
+    },
+    {
+      "case": "ozma-reading",
+      "repo": "ozma",
+      "parent": "f5a9061446ba36b180fcc7b20d1515e2f902d9d3",
+      "commit": "a191a4a97384210081f8bcc2ea6650bb6425fd44",
+      "subject": "Distinguish measured zero from missing Windows SMART temperatures",
+      "instructions": [
+        "Derive smart.temperature_c from crate::SmartTemperatureReading::from_smartctl of data as temperature via value_c and retain temperature_reading in parse_smart_json."
+      ],
+      "pool": {
+        "agent/display_geometry.rs": "a41856f2658e2e01c31e6b44cbe341e18a3e417cf6554b86f98a76df3402d437",
+        "agent/hardware_info.rs": "693d11a4661ccb6b0a312896931a97662ff9763bbffe9725928d7de1434d1cfa",
+        "agent/hid_injector.rs": "7f76a1f56891436b2f960366f77a043519bc8c5c1276a40ce7838104e857dc8d",
+        "agent/pipewire_audio.rs": "e426b4f8fd93947807d6ae1d0bc56688968bd7f5c45f970999f6e67ca26a5f37",
+        "build.rs": "e0d0748cb2653bca83d4ab5f79d5d1ad6571c1709d98d65122d54d10b5ee4d1b",
+        "node/usb_hid_rs/src/gadget.rs": "50f92daf7d6e05734c31f501dc1b150143565b4f8158378d067305e905641622",
+        "node/usb_hid_rs/src/lib.rs": "0b8b51bf56f74a8a704fd9cd056e1a184e4afef191442694c805685328780f8d",
+        "node/usb_hid_rs/src/main.rs": "cd3eebf5095e8e681cf6b688bd21306e8fc3ef272c6b8a93034a1d3305813bcb",
+        "node/usb_hid_rs/src/report.rs": "19c14c4407808c922caaf7795018749a5d0247da54cabefaface94147e23194b",
+        "node/usb_hid_rs/tests/byte_compat.rs": "1349accd617a739be1679f33cd251ebac329433283d95e5fd9e29f8b129307d6",
+        "node/usb_hid_udp/src/gadget.rs": "55e2134a107939c75cd86955ecf0bad9cd3a3de1ea85fa64b7e71f2884e834bf",
+        "node/usb_hid_udp/src/main.rs": "cd04c71c9a83bb4eaa2ef3d2a769a31fcbc9fc743dbdf4a9dab877cc4f99e6b1",
+        "ozma-hardware/src/lib.rs": "e985c9428a55764958d749142da2900dd8b7166c8695be2680f7318025833745",
+        "ozma-hardware/src/macos.rs": "4b3f6f5ee0cef354826c3f7103616f3ae60d74abb898869a9bbe1f96e4f27fdd",
+        "ozma-hardware/src/windows.rs": "3fbee4ce20fcc438522634590a4c72c2010453e4ad83da979a35fb7061065ad1",
+        "ozma-hardware/tests/smoke.rs": "c487e5eef326a49cba46775b0051092a9e1745acde443215a332ec9118b5d7c9"
+      },
+      "expected": {
+        "ozma-hardware/src/windows.rs": "d606b9f533f614bc2899124606e877c78169b36d389e7c97d627c494e102dc1d"
+      },
+      "subject_with_files": {
+        "status": "needs_clarification",
+        "reason": "ozma-hardware/src/windows.rs: unsupported instruction. Specify an operation, named context and operands",
+        "reproduced": false
+      },
+      "named": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "ozma-hardware/src/windows.rs"
+        ],
+        "changed": {
+          "ozma-hardware/src/windows.rs": "d606b9f533f614bc2899124606e877c78169b36d389e7c97d627c494e102dc1d"
+        }
+      },
+      "lexical": {
+        "guesses": [
+          "ozma-hardware/src/lib.rs"
+        ],
+        "status": "needs_clarification",
+        "reason": "ozma-hardware/src/lib.rs: no matching Rust function parse_smart_json",
+        "reproduced": false
+      },
+      "declarations": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "ozma-hardware/src/windows.rs"
+        ],
+        "changed": {
+          "ozma-hardware/src/windows.rs": "d606b9f533f614bc2899124606e877c78169b36d389e7c97d627c494e102dc1d"
+        }
+      }
+    },
+    {
+      "case": "ozagia-budget",
+      "repo": "ozagia",
+      "parent": "3dfd3e67cfac87267bf586b79e14ade29b1c6824",
+      "commit": "d941ea7da7d74578ca351666ba6ecf122fd65dbe",
+      "subject": "Expose Ocelot context token costs and verify the complete budget breakdown",
+      "instructions": [
+        "Expose reasoning_cost as reasoning_tokens after estimated_tokens in context."
+      ],
+      "pool": {
+        "src/ozagia/core/access.py": "d28915603b8e1ef1548b19778089a0007a774e456d15e6bfaf636645291f5ee8",
+        "src/ozagia/core/action_readiness.py": "f4897a8aaee64464409786632be81b9a35aa938d38dc934704b938aa24a58f82",
+        "src/ozagia/core/actions.py": "6571a323e188ff6981e34468309c7c0e8bcc1bb8cce1f1d333776cafce89907f",
+        "src/ozagia/core/adapter_state.py": "f3eaae944e5200d38ca709d010cde6e4e5aa9fa81ab33dafa6f14bfbaa8204ca",
+        "src/ozagia/core/agent_bridge.py": "7c663b265d3c0d92c6c89d83cc0c1cb79f54377e8cc2f05461794315ab66465a",
+        "src/ozagia/core/apertures.py": "57e504eabe38fb3153e4fec4ab33699697a3704aa3629f9fd2cc8e2d725a0c71",
+        "src/ozagia/core/api_mappings.py": "c0d66a14a4f2e9e2ecc47138d3f14ec4174d22f8f52dab41b982268bff59bc6b",
+        "src/ozagia/core/api_relationships.py": "fb8fedbccdee8a4ae681484b644ca255ff393c1cec166acf840b2218300ab75f",
+        "src/ozagia/core/architecture.py": "96399c8610d06e090c785bb977c41a1f78968fe3e84a3b0f04a2ae8342f544e4",
+        "src/ozagia/core/arm_graph.py": "fb239aa41148845f786885e436ddb3741b039f9c312d0b315ae1490311437947",
+        "src/ozagia/core/assets.py": "c4f5dd3c6d6bb240bfdec9c215531fa22e2b3bb1268dc9e2f8f3d2ac8cea3f21",
+        "src/ozagia/core/attention.py": "496c6aceda100afc2f7d587bb63a2e0198f2b6d065c539ec5eaf752f2c80722e",
+        "src/ozagia/core/auto_gates.py": "410ba6262ed99eb57975f787092ee3199c455ebf8441c4c73a5c5bf1bd92b776",
+        "src/ozagia/core/bounded_read.py": "1552efb4502939093fee86220b52309e611496c28dbfb23ca199a4fca38c1c1b",
+        "src/ozagia/core/capabilities.py": "192b18984b4e7db0e64c8a30f37501f605ccb1f66d65b5c103bec945ee7d63fc",
+        "src/ozagia/core/memory.py": "2b7115c523a6a6a0c55731f6302c58d45838e15afeb75dea9f404887d6afa346"
+      },
+      "expected": {
+        "src/ozagia/core/memory.py": "b2acffbaedd41dd66cc31696f402a28d6161d76f27451412dcb1ddf0dc8dd8d1"
+      },
+      "subject_with_files": {
+        "status": "needs_clarification",
+        "reason": "src/ozagia/core/memory.py: unsupported instruction. Specify an operation, named context and operands",
+        "reproduced": false
+      },
+      "named": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "src/ozagia/core/memory.py"
+        ],
+        "changed": {
+          "src/ozagia/core/memory.py": "b2acffbaedd41dd66cc31696f402a28d6161d76f27451412dcb1ddf0dc8dd8d1"
+        }
+      },
+      "lexical": {
+        "guesses": [
+          "src/ozagia/core/memory.py"
+        ],
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "src/ozagia/core/memory.py"
+        ],
+        "changed": {
+          "src/ozagia/core/memory.py": "b2acffbaedd41dd66cc31696f402a28d6161d76f27451412dcb1ddf0dc8dd8d1"
+        }
+      },
+      "declarations": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "src/ozagia/core/memory.py"
+        ],
+        "changed": {
+          "src/ozagia/core/memory.py": "b2acffbaedd41dd66cc31696f402a28d6161d76f27451412dcb1ddf0dc8dd8d1"
+        }
+      }
+    },
+    {
+      "case": "ozagia-turns",
+      "repo": "ozagia",
+      "parent": "5164c3cc9fefd245e2cebe5eabde6ece645e5da0",
+      "commit": "8f699118a724c128086296ef23b08e5316121d2f",
+      "subject": "Persist coordinator model turn counts",
+      "instructions": [
+        "Expose steps as model_turns after failed_calls in persist."
+      ],
+      "pool": {
+        "src/ozagia/harness/__init__.py": "976aed2375f195ba73bce97482bb00774326e8a982e6933e4dfb7ca2ce1b35fb",
+        "src/ozagia/harness/agent_service.py": "c7e5d9e04cd92dd37947657146fb2a67c38e88fab10afc9cfa519751673e6c73",
+        "src/ozagia/harness/agent_service_client.py": "2c2c81821cdc141e3d9da49cd0dcf1cda4510819113a23b37039179cf4b8efdd",
+        "src/ozagia/harness/agent_workflow.py": "eb725d5a5e63f2d91b710a9662c1bbd29109369dd7c007c2a7ef0183cd5f0488",
+        "src/ozagia/harness/context_cost.py": "29c2bc59a1938a89b51603f2fa461d0919b2f76f751a1d91f968c9dd6eea1347",
+        "src/ozagia/harness/context_handover.py": "b8c522c9b43056a326fbed88033808840eef9aae95b19954ca391e527ac2edd7",
+        "src/ozagia/harness/coordinator.py": "8e62302a5c1ee83918e965ec259247e3e9c046080613d3a8bdbec2bc2ea6de83",
+        "src/ozagia/harness/coordinator_admission.py": "701d711288d7460c0d8d76c497e8b7fb61bcf1c318c325c2520020a25745a26b",
+        "src/ozagia/harness/launch_status.py": "850becd9bc8d497ec0b449c108a70793e4a4da8a544347cbc5cfac4eb42055e7",
+        "src/ozagia/harness/native.py": "9edc0252b6c2d9f4ffaa57b0153d93535722aef1dc0651808a2ec4955716410c",
+        "src/ozagia/harness/opencode.py": "4f1b439c66ea4f6e45f4120c82647b9e6160cecdb338a9975eeeabaf39684aa2",
+        "src/ozagia/harness/paper_review.py": "39e4c685d4dde16d95f8c4fb3f2c0394b838197ec3d12c25500140d305d7faef",
+        "src/ozagia/harness/parked_verifier.py": "44b9ce9e9c709823ba82c0625d1fdcb02cfddb6d01afb992838523cdc3a6b885",
+        "src/ozagia/harness/progress.py": "63c0962d92d5cad80b44e33e8dce77135820193098f0a6e33cf65fb3085c9f9a",
+        "src/ozagia/harness/project_runner.py": "c4cbb995720d08098590f4dae57d221fc47b1e97663fd85073f641612532c188",
+        "src/ozagia/harness/repair_contract.py": "72eeba79df012f90bcdcc428975208136fa7624750df5e1565236b30cd229bd6"
+      },
+      "expected": {
+        "src/ozagia/harness/coordinator.py": "07b6bb2cdc6e2c3e5668cbd6d88108452d12a434c7ae158f926d2685d7254d16"
+      },
+      "subject_with_files": {
+        "status": "needs_clarification",
+        "reason": "src/ozagia/harness/coordinator.py: unsupported instruction. Specify an operation, named context and operands",
+        "reproduced": false
+      },
+      "named": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "src/ozagia/harness/coordinator.py"
+        ],
+        "changed": {
+          "src/ozagia/harness/coordinator.py": "07b6bb2cdc6e2c3e5668cbd6d88108452d12a434c7ae158f926d2685d7254d16"
+        }
+      },
+      "lexical": {
+        "guesses": [
+          "src/ozagia/harness/coordinator.py"
+        ],
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "src/ozagia/harness/coordinator.py"
+        ],
+        "changed": {
+          "src/ozagia/harness/coordinator.py": "07b6bb2cdc6e2c3e5668cbd6d88108452d12a434c7ae158f926d2685d7254d16"
+        }
+      },
+      "declarations": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "src/ozagia/harness/coordinator.py"
+        ],
+        "changed": {
+          "src/ozagia/harness/coordinator.py": "07b6bb2cdc6e2c3e5668cbd6d88108452d12a434c7ae158f926d2685d7254d16"
+        }
+      }
+    },
+    {
+      "case": "sdk-office",
+      "repo": "ozma-sdk",
+      "parent": "210494ee7742e04ac63bda78a17d28f214851d70",
+      "commit": "336f697f6ed4da615a789aac1112a0226d85ab91",
+      "subject": "Defer optional Playwright imports and expand mobile Writer tools before Undo",
+      "instructions": [
+        "Defer optional playwright.sync_api as pw.",
+        "Defer optional playwright.sync_api as playwright with expect.",
+        "Expand \"Editing tools\" before first click on `[data-command=\"undo\"]` in check."
+      ],
+      "pool": {
+        "conformance/suites/python/test_appimage_import.py": "f12c0731f2a89c64beea16e32b69ab28f1a4143afde57d9366ea0fddd2f2ab21",
+        "conformance/suites/python/test_assurance_actions.py": "3b10deadea1ae0af20838d424fed55496a010444cf34994be4e33abc36360929",
+        "conformance/suites/python/test_assurance_review.py": "03d082b6540936c2be458e78a1ac19019cc7bb714e89dafea8dcf74c51c30838",
+        "conformance/suites/python/test_authored_world.py": "e02b884266aff2aa0fe8c30625b7975d351753dd41733c81133c2130077c2c6d",
+        "conformance/suites/python/test_boards.py": "839112526f6571c2d8e32df5844f9f6cb84e1f8b2cd4fd635a8724383957190f",
+        "conformance/suites/python/test_capability_catalog.py": "8c0bde5ce0c54690fe697ecae09a54b3bb670aaf9a27fd8f488ae6bddfadfd94",
+        "conformance/suites/python/test_change_ir.py": "fca82bf28a716a86c5701dc762e62ab3cb2f3cfefa6ca19b7ef863dd41c44790",
+        "conformance/suites/python/test_coauthor.py": "4f6b1f046d0ee1ca3da2c4030511e35a2f31b29d46cf10bcfbda9eb867796008",
+        "conformance/suites/python/test_coauthor_changes.py": "5603807e7a129cdd373d70cd5a01ec474a2b8995ae568ab655bae2324cddbd58",
+        "conformance/suites/python/test_code_graph_mount.py": "6266fa520e9b8f27858b5818a7716c3386e5a13a7d745251b33d862426170976",
+        "conformance/suites/python/test_code_languages.py": "777bb6dd52a1bf30798261282e96ccc890720bf561e45d1e2e89c0d51f4d000e",
+        "conformance/suites/python/test_cooked_view.py": "b13f5c01bf81b07a9676ff3cec9bc38baaad3fe5f4592ffa90178f39ddf1c517",
+        "conformance/suites/python/test_delivery.py": "3d253539936e6dc88b9a1e6df2bbc244c89323ae553ea596eff6e3b027c7a43d",
+        "conformance/suites/python/test_office_readback.py": "716236ce63e6021572bb2b3090f66f564d09069d79de3c9e8b6152f7e354cb12",
+        "conformance/suites/python/test_office_toolbar.py": "da33be129845d25030b8889badc1417052b854589c25317f7bd2db03c4ca12ce",
+        "tools/check_office_browser.py": "6c0ab2f8442fbc2fc9b629c604feeb0442ce10049ae9539029fb95bddcce7383"
+      },
+      "expected": {
+        "conformance/suites/python/test_office_readback.py": "cd7afaf7bf28ccb745ff23d00aad2a98e1a236e2e1e356bdd5dc0486ec95e54d",
+        "conformance/suites/python/test_office_toolbar.py": "08b357cdd40094a35473fe2a6666d29daa1b753c7aa34dab642f7fa64fea48f8",
+        "tools/check_office_browser.py": "2a16ba5f3ef642aeb8fac472c075a8202604f95f81f6a24ba40a12cdc5edfe12"
+      },
+      "subject_with_files": {
+        "status": "needs_clarification",
+        "reason": "specify the file with In <path> or In matching file",
+        "reproduced": false
+      },
+      "named": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "conformance/suites/python/test_office_readback.py",
+          "conformance/suites/python/test_office_toolbar.py",
+          "tools/check_office_browser.py"
+        ],
+        "changed": {
+          "conformance/suites/python/test_office_readback.py": "cd7afaf7bf28ccb745ff23d00aad2a98e1a236e2e1e356bdd5dc0486ec95e54d",
+          "conformance/suites/python/test_office_toolbar.py": "08b357cdd40094a35473fe2a6666d29daa1b753c7aa34dab642f7fa64fea48f8",
+          "tools/check_office_browser.py": "2a16ba5f3ef642aeb8fac472c075a8202604f95f81f6a24ba40a12cdc5edfe12"
+        }
+      },
+      "lexical": {
+        "guesses": [
+          null,
+          null,
+          "tools/check_office_browser.py"
+        ],
+        "status": "tie_or_no_overlap",
+        "reproduced": false
+      },
+      "declarations": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "conformance/suites/python/test_office_readback.py",
+          "conformance/suites/python/test_office_toolbar.py",
+          "tools/check_office_browser.py"
+        ],
+        "changed": {
+          "conformance/suites/python/test_office_readback.py": "cd7afaf7bf28ccb745ff23d00aad2a98e1a236e2e1e356bdd5dc0486ec95e54d",
+          "conformance/suites/python/test_office_toolbar.py": "08b357cdd40094a35473fe2a6666d29daa1b753c7aa34dab642f7fa64fea48f8",
+          "tools/check_office_browser.py": "2a16ba5f3ef642aeb8fac472c075a8202604f95f81f6a24ba40a12cdc5edfe12"
+        }
+      }
+    }
+  ]
+}

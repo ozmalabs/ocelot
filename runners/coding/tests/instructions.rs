@@ -963,3 +963,54 @@ fn localization_reopens_when_an_edit_introduces_a_competing_definition() {
     let files = [("a.py", first), ("view.py", other)];
     assert!(refuse(task, &files).contains("ambiguous source"));
 }
+
+#[test]
+fn locate_intersects_the_anchors_named_by_the_user() {
+    let js_decoy = "function load() { /* hide render cards */ }";
+    let files = [("ajax.js", JS), ("loader.js", js_decoy)];
+    let lines = format!("In matching file\n{FLAG}\n{NOTICE}");
+    let result = run(&lines, &files);
+    assert_eq!(result.status, "proposed", "{:?}", result.reason);
+    assert!(result.revisions[1].updated.is_none());
+    assert_eq!(
+        result.patch,
+        run(&format!("{FLAG}\n{NOTICE}"), &files[0..1]).patch
+    );
+    let effects = r#"In matching file
+On HTTP 429 in load announce "Try again." with class "retry note" as hint beside cards using busy."#;
+    assert_eq!(run(effects, &files).patch, result.patch);
+    let metric = "In matching file\nExpose used as total after limit in snapshot.";
+    let active = "def snapshot(used):\n    return {'limit': 12}\n";
+    let unrelated =
+        "def snapshot():\n    def other(): return {'limit': 15}\n    return {'key': 'limit'}\n";
+    let result = run(metric, &[("old.py", unrelated), ("stats.py", active)]);
+    assert_eq!(result.status, "proposed", "{:?}", result.reason);
+    assert!(result.revisions[0].updated.is_none());
+    // A matching key in both owners is a tie, even when only one body binds used.
+    refuse(
+        metric,
+        &[
+            ("other.py", "def snapshot(): return {'limit': 0}\n"),
+            ("stats.py", active),
+        ],
+    );
+    let guard = "In matching file\nRequire one name per wanted in verify for rows.";
+    let valid="def verify(rows, wanted):\n    check(isinstance(rows, list) and {r.get('name') for r in rows} == wanted, 'bad')\n";
+    let fake = "def verify(wanted):\n    def rows_fn(rows): return rows\n    return 'rows'\n";
+    assert_eq!(
+        run(guard, &[("one.py", fake), ("two.py", valid)]).status,
+        "proposed"
+    );
+}
+
+#[test]
+fn ambiguous_workflow_needs_an_explicit_scope() {
+    let triggers = "on:\n  push:\n    paths:\n      - main.py\n";
+    let files = [("ci.yml", triggers), ("smoke.yml", triggers)];
+    let instruction = "Watch helper.py on push.";
+    assert!(refuse(&format!("In matching file\n{instruction}"), &files).contains("ambiguous"));
+    assert_eq!(
+        run(&format!("In ci.yml\n{instruction}"), &files).status,
+        "proposed"
+    );
+}

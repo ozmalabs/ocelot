@@ -3,7 +3,7 @@
 use crate::{evidence::Evidence, source::*};
 use tree_sitter::Node;
 
-fn key<'s>(s: &Source<'s>, pair: Node<'_>) -> Result<&'s str> {
+pub(super) fn key<'s>(s: &Source<'s>, pair: Node<'_>) -> Result<&'s str> {
     let n = field(pair, "key")?;
     let raw = s.get(n);
     let plain = raw
