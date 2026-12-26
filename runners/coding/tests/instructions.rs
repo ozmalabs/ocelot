@@ -824,3 +824,83 @@ fn a_later_edit_cannot_revoke_an_example_contract() {
     let reason = refuse(instructions, &[("f.py", "def f(x): return x\n")]);
     assert!(reason.contains("did not hold"), "{reason}");
 }
+
+#[test]
+fn optional_modules_and_their_members_follow_consumers_preserving_docstrings() {
+    let source = r#"import pytest
+image = pytest.importorskip('image.draw')
+paint = image.paint
+def size():
+    """Public contract."""
+    return image.width()
+def demo():
+    def nested():
+        paint()
+    nested()
+def unrelated():
+    return "image"
+"#;
+    let out = change(
+        "test_render.py",
+        source,
+        "Defer optional image.draw as image with paint.",
+    );
+    assert_eq!(out.matches("pytest.importorskip").count(), 2);
+    assert_eq!(out.matches("paint = image.paint").count(), 1);
+    assert!(out
+        .starts_with("import pytest\ndef size():\n    \"\"\"Public contract.\"\"\"\n    image = "));
+    assert!(out.contains("    paint = image.paint\n    def nested():"));
+    assert!(out.ends_with("def unrelated():\n    return \"image\"\n"));
+}
+
+#[test]
+fn avoid_ambiguous_optional_bindings() {
+    let intro = "import pytest\nwidget = pytest.importorskip('draw')\n";
+    for tail in [
+        "current = widget.new()\n",
+        "def f(widget):\n    return widget.new()\n",
+        "def f(pytest):\n    return widget.new()\n",
+        "def f(x=widget.new()):\n    return x\n",
+        "widget = other\ndef f():\n    return widget.new()\n",
+        "def f():\n    return unused\n",
+    ] {
+        refuse(
+            "Defer optional draw as widget.",
+            &[("test_draw.py", &format!("{intro}{tail}"))],
+        );
+    }
+}
+
+#[test]
+fn disclosure_targets_first_direct_click_and_can_require_state_observations() {
+    let source = r#"from playwright.sync_api import expect
+def verify(panel):
+    def elsewhere():
+        panel.locator('x').click()
+    panel.locator('x').click()
+    panel.locator('x').click()
+"#;
+    let request = "Expand Actions before first click on x in verify";
+    let initial = change("verify.py", source, request);
+    assert_eq!(
+        initial
+            .matches("if not panel.locator('x').is_visible():")
+            .count(),
+        1
+    );
+    assert_eq!(initial.matches("panel.locator('x').click()").count(), 3);
+    let observed = format!("{request} verifying data-state from closed to open.");
+    let out = change("verify.py", source, &observed);
+    assert_eq!(out, change("verify.py", &initial, &observed));
+    assert_eq!(out.matches("to_have_attribute").count(), 2);
+    assert!(out.contains("to_have_attribute(\"data-state\", \"closed\")"));
+    assert!(
+        out.contains("to_have_attribute(\"data-state\", \"open\")\n    panel.locator('x').click()")
+    );
+    let no_import = source.split_once('\n').unwrap().1;
+    refuse(&observed, &[("verify.py", no_import)]);
+    refuse(
+        &observed.replace("to open", "to closed"),
+        &[("verify.py", source)],
+    );
+}

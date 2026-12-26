@@ -36,7 +36,17 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
             optional::defer(src, graph, module, name, Some(member))
         }
         ["expand", button, "before", "first", "click", "on", selector, "in", owner] => {
-            optional::expand(src, graph, button, selector, owner)
+            optional::expand(src, graph, button, selector, owner, None)
+        }
+        ["expand", button, "before", "first", "click", "on", selector, "in", owner, "verifying", attribute, "from", before, "to", after] => {
+            optional::expand(
+                src,
+                graph,
+                button,
+                selector,
+                owner,
+                Some([attribute, before, after]),
+            )
         }
         ["fit", "return", "of", owner, "from", examples, "check", checks] => {
             fit::plan(src, graph, owner, examples, checks)

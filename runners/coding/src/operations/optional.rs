@@ -78,6 +78,7 @@ pub(super) fn defer(
     // Every use must be attributable to a top-level function body. Refuse
     // shadowing, default arguments, unrelated module reads and class bodies.
     let mut users = BTreeMap::new();
+    let mut member_users = std::collections::BTreeSet::new();
     for id in nodes(s.root(), "identifier").filter(|id| selected(*id)) {
         if imports.iter().chain(&aliases).any(|stmt| inside(id, *stmt)) {
             continue;
@@ -108,6 +109,13 @@ pub(super) fn defer(
         if !plain || !inside(id, body) || enclosing(id, "class_definition").is_some() {
             return Err("expected a top-level function body to consume the dependency".into());
         }
+        if member == Some(s.get(id)) {
+            member_users.insert(body.start_byte());
+        }
+        users.insert(user.start_byte(), body);
+    }
+    for body in users.values() {
+        let user = body.parent().ok_or("missing consuming function")?;
         if nodes(user, "identifier").any(|node| {
             s.get(node) == "pytest"
                 && !node
@@ -116,7 +124,6 @@ pub(super) fn defer(
         }) {
             return Err("pytest could be shadowed in a consumer".into());
         }
-        users.insert(user.start_byte(), body);
     }
     if users.is_empty() {
         return Err("optional dependency has no consuming function".into());
@@ -130,14 +137,18 @@ pub(super) fn defer(
     let count = if global { 1 } else { users.len() };
     g.exact("optional import", imports.iter().copied(), count)?;
     if member.is_some() {
-        g.exact("optional member", aliases.iter().copied(), count)?;
+        if member_users.is_empty() {
+            return Err("the optional member is unused".into());
+        }
+        let copies = if global { 1 } else { member_users.len() };
+        g.exact("optional member", aliases.iter().copied(), copies)?;
     }
     let mut edits = vec![];
     if !global {
         for body in users.values() {
             let first = entry(*body)?;
             if !imports.contains(&first)
-                || member.is_some()
+                || member_users.contains(&body.start_byte())
                     && !first
                         .next_named_sibling()
                         .is_some_and(|n| aliases.contains(&n))
@@ -163,7 +174,10 @@ pub(super) fn defer(
         let first = entry(*body)?;
         let indent = s.indent(first)?;
         let mut text = String::new();
-        for stmt in imports.iter().chain(&aliases) {
+        let needed = aliases
+            .iter()
+            .filter(|_| member_users.contains(&body.start_byte()));
+        for stmt in imports.iter().chain(needed) {
             text.push_str(s.get(*stmt));
             text.push('\n');
             text.push_str(indent);
@@ -181,11 +195,18 @@ pub(super) fn expand(
     button: &str,
     selector: &str,
     owner: &str,
+    verify: Option<[&str; 3]>,
 ) -> Result<Vec<Edit>> {
     let function = python::function(s, g, owner)?;
     let calls = nodes(field(function, "body")?, "call").filter(|call| {
         enclosing(*call, "function_definition") == Some(function)
-            && s.is(*call, "function", "page.locator")
+            && call.child_by_field_name("function").is_some_and(|access| {
+                access.kind() == "attribute"
+                    && s.is(access, "attribute", "locator")
+                    && access
+                        .child_by_field_name("object")
+                        .is_some_and(|o| o.kind() == "identifier")
+            })
             && call.child_by_field_name("arguments").is_some_and(
                 |args| matches!(children(args).as_slice(), [one] if quoted(s,*one,selector)),
             )
@@ -207,11 +228,54 @@ pub(super) fn expand(
     s.check_reachable(stmt)?;
     let indent = s.indent(stmt)?;
     let label = serde_json::to_string(button).map_err(|_| "invalid button label")?;
-    let guard=format!("if not {}.is_visible():\n{indent}    page.get_by_role(\"button\", name={label}, exact=True).click()",s.get(locator));
-    if stmt
+    let receiver = s.get(field(field(locator, "function")?, "object")?);
+    let toggle = format!("{receiver}.get_by_role(\"button\", name={label}, exact=True)");
+    let guard = format!(
+        "if not {}.is_visible():\n{indent}    {toggle}.click()",
+        s.get(locator)
+    );
+    let prior_guard = stmt
         .prev_named_sibling()
-        .is_some_and(|prev| s.get(prev) == guard)
-    {
+        .filter(|prev| s.get(*prev) == guard);
+    if let Some([attribute, before, after]) = verify {
+        if before == after || attribute.is_empty() {
+            return Err("expected two distinct attribute states".into());
+        }
+        g.one(
+            "synchronous Playwright expect import",
+            nodes(s.root(), "import_from_statement").filter(|n| {
+                n.parent() == Some(s.root())
+                    && s.is(*n, "module_name", "playwright.sync_api")
+                    && children(*n).iter().any(|part| s.get(*part) == "expect")
+            }),
+        )?;
+        let assertion = |value: &str| {
+            format!(
+                "expect({toggle}).to_have_attribute({}, {})",
+                serde_json::json!(attribute),
+                serde_json::json!(value)
+            )
+        };
+        let sequence = [
+            assertion(before),
+            format!("{toggle}.click()"),
+            assertion(after),
+        ];
+        let previous = std::iter::successors(stmt.prev_named_sibling(), |p| p.prev_named_sibling());
+        if previous
+            .take(3)
+            .map(|n| s.get(n))
+            .eq(sequence.iter().rev().map(String::as_str))
+        {
+            return Ok(vec![]);
+        }
+        let text = sequence.join(&format!("\n{indent}"));
+        return Ok(vec![match prior_guard {
+            Some(previous) => Edit::replace(previous, text),
+            None => Edit::insert(stmt.start_byte(), format!("{text}\n{indent}")),
+        }]);
+    }
+    if prior_guard.is_some() {
         return Ok(vec![]);
     }
     Ok(vec![Edit::insert(
