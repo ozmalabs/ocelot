@@ -254,7 +254,7 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
                 sha(text)
             };
             graph.focus(step, &digest, verifying)?;
-            let source = Source::parse(&file.path, text)?;
+            let source = Source::snapshot(&file.path, text)?;
             let tokens = words(&instruction)?;
             let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
             let edits = operations::resolve(&source, graph, &words)
