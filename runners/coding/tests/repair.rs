@@ -261,3 +261,128 @@ fn partial_changes_to_literals_comments_tests_and_unreachable_sites_are_refused(
         refused(&ticket(request, json!([{"path":path,"text":code}])));
     }
 }
+
+fn preview(issue: &str, text: &str) -> Outcome {
+    ticket(issue, json!([{"path":"pkg/limits.py","text":text}]))
+}
+
+fn proposed(outcome: &Outcome) -> &str {
+    let proposal = &outcome.proposal;
+    assert_eq!(proposal.status, "proposed", "{:?}", proposal.reason);
+    assert_eq!(outcome.public_checks, "unmeasured");
+    assert_eq!(outcome.trials, 0);
+    proposal.revisions[0].updated.as_ref().unwrap()
+}
+
+#[test]
+fn a_ticket_can_name_an_effect_without_supplying_replacement_code() {
+    for (text, issue, from, to) in [
+        (
+            CODE,
+            "Make the upper boundary inclusive in accepts().",
+            "<",
+            "<=",
+        ),
+        (
+            "def valid(year, start):\n    return year >= start\n",
+            "In valid, make the start exclusive.",
+            ">=",
+            ">",
+        ),
+        (
+            "def resolve(value):\n    if not value:\n        return 9\n    return value\n",
+            "In resolve, treat only None as missing. Preserve zero.",
+            "not value",
+            "value is None",
+        ),
+        (
+            "def largest(items):\n    return min(items)\n",
+            "largest should return the maximum value.",
+            "min(",
+            "max(",
+        ),
+        (
+            CODE,
+            "In limits.py, please change ``age < upper`` to ``age <= upper``.",
+            "<",
+            "<=",
+        ),
+    ] {
+        assert_eq!(proposed(&preview(issue, text)), text.replace(from, to));
+    }
+}
+
+#[test]
+fn proposed_line_needs_an_unambiguous_structural_anchor() {
+    let text =
+        "# label général\r\ndef final(cart, fee):\r\n    return cart.total - fee  # units\r\n";
+    for issue in [
+        "Suggested fix:\n```python\nreturn cart.total + fee\n```",
+        "The line should read: `return cart.total + fee`",
+        "A possible fix:\n{{{#!python\ndef final(cart, fee):\n    return cart.total + fee\n}}}",
+    ] {
+        assert_eq!(
+            proposed(&preview(issue, text)),
+            text.replace("total -", "total +")
+        );
+    }
+    for bad in [
+        "Example:\nreturn cart.total + fee",
+        "Wrong solution:\nreturn cart.total + fee",
+        "Suggested fix:\nreturn other.value + shipping",
+        "Suggested fix:\nreturn cart.total + fee; do_other_work()",
+        "Suggested fix:\nnew_name = cart.total\nreturn cart.total + fee",
+        "Suggested fix:\nreturn cart.total + fee\nreturn cart.total * fee",
+    ] {
+        refused(&preview(bad, text));
+    }
+    refused(&preview(
+        "Suggested fix:\nreturn cart.total + fee",
+        &format!("{}{}", text, text.replace("final(", "initial(")),
+    ));
+}
+
+#[test]
+fn do_not_complete_a_fragment_of_a_diff_or_guess_the_scope() {
+    for issue in [
+        "Make the upper boundary inclusive.",
+        "Don't make accepts() inclusive.",
+        "Make accepts inclusive and exclusive.",
+        "In missing.py, make accepts inclusive.",
+        "In tests.py, replace `age < upper` with `age <= upper`.",
+        "`age < upper` should be `age > upper`.\n`age < upper` should be `age <= upper`.",
+        "-    return age < upper\n+    return age <= upper\n-    x = age",
+        "-    return age < upper\n+   return age <= upper",
+        "Replace `age < upper` with `age <= upper` and then edit the tests.",
+        "Do not replace `age < upper` with `age <= upper`.",
+    ] {
+        refused(&preview(issue, CODE));
+    }
+    refused(&preview(
+        "Make accepts inclusive",
+        "def accepts(age, upper):\n    return 0 < age and age < upper\n",
+    ));
+    refused(&preview(
+        "Please return the maximum in choose()",
+        "max = local\ndef choose(seq):\n    return min(seq)\n",
+    ));
+}
+
+#[test]
+fn assertion_examples_are_data_and_the_last_one_can_veto_a_fit() {
+    let text="def billed(boxes: int, price: int, damaged: int) -> int:\n    return boxes * price + damaged\n";
+    let examples="Fix the adjustment\nassert billed(2,5,1) == 9\nassert billed(3,4,2) == 10\nassert billed(1,7,0) == 7\nassert billed(6,8,4) == 44\n";
+    let check = "assert billed(0,8,2) == -2";
+    let result = preview(&format!("{examples}{check}"), text);
+    assert!(proposed(&result).contains(" - damaged"));
+    assert_eq!(count(&result, "CodeExpressionCandidate"), 1);
+    for check in [
+        "assert billed(0,8,2) == -1",
+        "assert billed(0,8,2) == read()",
+        "assert billed(0,8,2) == -2; other()",
+        "assert billed(3,4,2) == 10",
+        "assert other(2,5,9) == 1",
+    ] {
+        refused(&preview(&format!("{examples}{check}"), text));
+    }
+}

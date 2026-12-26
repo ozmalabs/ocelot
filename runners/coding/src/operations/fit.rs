@@ -178,7 +178,7 @@ fn returned<'a>(function: Node<'a>) -> Result<Node<'a>> {
         .ok_or_else(|| "missing expression".into())
 }
 
-pub(super) fn plan(
+pub(crate) fn plan(
     s: &Source<'_>,
     graph: &mut Evidence,
     owner: &str,

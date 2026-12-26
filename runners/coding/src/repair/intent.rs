@@ -1,0 +1,192 @@
+//! Small, directional requests whose effect is determined by a named
+//! declaration and a grammar operator. A mention of a bug alone cannot fire.
+use super::{Change, Context, Result};
+use crate::source::{enclosing, field, nodes, Source};
+use std::collections::BTreeSet;
+use tree_sitter::Node;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Effect {
+    Boundary(bool),
+    Builtin(&'static str, &'static str),
+    Absent,
+}
+
+fn requested(ticket: &str) -> Result<Option<Effect>> {
+    let prose = ticket.replace('`', "").to_lowercase();
+    let words: BTreeSet<_> = prose
+        .split(|c: char| !c.is_alphanumeric() && c != '\'')
+        .collect();
+    if words.iter().any(|w| {
+        matches!(
+            *w,
+            "not"
+                | "don't"
+                | "never"
+                | "avoid"
+                | "instead"
+                | "previously"
+                | "shouldn't"
+                | "currently"
+                | "without"
+                | "isn't"
+        )
+    }) {
+        return Ok(None);
+    }
+    let mut effects = vec![];
+    let has = |phrase: &str| prose.contains(phrase);
+    let directive = [
+        "make", "use", "should", "must", "allow", "keep", "change", "return", "select", "treat",
+        "test", "check", "choose",
+    ]
+    .iter()
+    .any(|w| words.contains(w));
+    if !directive {
+        return Ok(None);
+    }
+    if words.contains("inclusive") || has("include the endpoint") || has("include the boundary") {
+        effects.push(Effect::Boundary(true));
+    }
+    if words.contains("exclusive") || has("exclude the endpoint") || has("exclude the boundary") {
+        effects.push(Effect::Boundary(false));
+    }
+    for (from, to, adjective) in [
+        ("min", "max", "maximum"),
+        ("max", "min", "minimum"),
+        ("any", "all", "all values"),
+        ("all", "any", "any value"),
+    ] {
+        if [
+            format!("use {to}("),
+            format!("use {to} "),
+            format!("return the {adjective}"),
+            format!("choose the {adjective}"),
+            format!("select the {adjective}"),
+        ]
+        .iter()
+        .any(|p| has(p))
+        {
+            effects.push(Effect::Builtin(from, to));
+        }
+    }
+    if has("only none") || has("only for none") || has("none as missing") && has("preserve") {
+        effects.push(Effect::Absent);
+    }
+    match effects.as_slice() {
+        [] => Ok(None),
+        [effect] => Ok(Some(*effect)),
+        _ => Err("multiple requested effects. Narrow the ticket to one operation".into()),
+    }
+}
+
+fn targets<'a>(
+    src: &'a Source<'_>,
+    function: Node<'a>,
+    effect: Effect,
+) -> Result<Vec<(Node<'a>, String)>> {
+    let mut changes = vec![];
+    let kind = match effect {
+        Effect::Boundary(_) => "comparison_operator",
+        Effect::Builtin(_, _) => "call",
+        Effect::Absent => "if_statement",
+    };
+    for n in nodes(function, kind) {
+        if enclosing(n, "function_definition") != Some(function) {
+            continue;
+        }
+        match effect {
+            Effect::Boundary(include) if n.child_count() == 3 => {
+                let op = n.child(1).ok_or("missing boundary operator")?;
+                let new = match (src.get(op), include) {
+                    ("<", true) => "<=",
+                    (">", true) => ">=",
+                    ("<=", false) => "<",
+                    (">=", false) => ">",
+                    _ => continue,
+                };
+                changes.push((op, new.to_owned()));
+            }
+            Effect::Builtin(from, to) if src.is(n, "function", from) => {
+                // A local binding would change the meaning of the replacement.
+                if nodes(src.root(), "identifier").any(|id| {
+                    (src.get(id) == to || src.get(id) == from)
+                        && !id.parent().is_some_and(|p| {
+                            p.kind() == "call" && p.child_by_field_name("function") == Some(id)
+                        })
+                }) {
+                    return Err("builtin name may be shadowed".into());
+                }
+                changes.push((field(n, "function")?, to.to_owned()));
+            }
+            Effect::Absent => {
+                let cond = field(n, "condition")?;
+                let (value, test) = if cond.kind() == "not_operator" {
+                    (field(cond, "argument")?, "is None")
+                } else {
+                    (cond, "is not None")
+                };
+                if matches!(value.kind(), "identifier" | "attribute") {
+                    changes.push((cond, format!("{} {test}", src.get(value))));
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(changes)
+}
+
+pub(super) fn bind(ctx: &Context<'_>, paths: &[&str]) -> Result<Vec<Change>> {
+    let Some(effect) = requested(ctx.ticket)? else {
+        return Ok(vec![]);
+    };
+    let words: BTreeSet<_> = ctx
+        .ticket
+        .split(|c: char| !c.is_alphanumeric() && c != '_')
+        .collect();
+    let mut out = Vec::new();
+    let mut files = 0;
+    for &path in paths {
+        let text = ctx.files[path];
+        if !text.lines().any(|line| {
+            line.trim_start()
+                .strip_prefix("def ")
+                .and_then(|s| s.split('(').next())
+                .is_some_and(|name| words.contains(name.trim()))
+        }) {
+            continue;
+        }
+        files += 1;
+        if files > 64 {
+            return Err("name the file containing the target definition".into());
+        }
+        let src = Source::snapshot(path, text)?;
+        for f in nodes(src.root(), "function_definition") {
+            let name = src.get(field(f, "name")?);
+            if !words.contains(name)
+                || name.len() < 4
+                    && !ctx.ticket.contains(&format!("{name}("))
+                    && !ctx.ticket.contains(&format!("`{name}`"))
+            {
+                continue;
+            }
+            for (n, replacement) in targets(&src, f, effect)? {
+                let edit = Change {
+                    path: path.to_owned(),
+                    line: n.start_position().row + 1,
+                    start: n.start_byte(),
+                    end: n.end_byte(),
+                    replacement,
+                    operation: "requested_effect",
+                    priority: 0,
+                };
+                ctx.materialize(&edit)?;
+                out.push(edit);
+                if out.len() == 2 {
+                    return Ok(out);
+                }
+            }
+        }
+    }
+    Ok(out)
+}

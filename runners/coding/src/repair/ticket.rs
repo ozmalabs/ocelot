@@ -1,6 +1,8 @@
-//! Ticket text can describe a proposed change. Only an unambiguous, complete
-//! before/after pair can stand on its own. No ticket text is sent for execution.
-use super::{release, Action, Change, Context, Evidence, NodeID, Result, Revision};
+//! Ticket-only changes are previews. They need a concrete requested effect
+//! and one live binding in the supplied corpus. Never execute ticket text.
+use super::{
+    contracts, release, suggestions, Action, Change, Context, Evidence, NodeID, Result, Revision,
+};
 use std::collections::BTreeSet;
 
 #[derive(Debug, Eq, PartialEq, Ord, PartialOrd)]
@@ -11,20 +13,31 @@ struct Pair<'a> {
 }
 
 fn wording(line: &str) -> Option<Pair<'_>> {
-    let pieces = line.split('`').collect::<Vec<_>>();
+    let delimiter = if line.contains("``") { "``" } else { "`" };
+    let pieces = line.split(delimiter).collect::<Vec<_>>();
     let [intro, a, between, b, rest] = pieces.as_slice() else {
         return None;
     };
     let intro = intro.trim().to_ascii_lowercase();
     let between = between.trim().to_ascii_lowercase();
-    if !rest.trim_matches([' ', '.', ':', '!']).is_empty() {
+    if !rest.trim_matches([' ', '.', ':', '!']).is_empty()
+        || intro.split_whitespace().any(|w| {
+            matches!(
+                w,
+                "not" | "never" | "don't" | "avoid" | "shouldn't" | "without"
+            )
+        })
+    {
         return None;
     }
-    let (old, new) = match (intro.as_str(), between.as_str()) {
-        ("replace", "with") | ("change", "to") | ("", "should be") | ("", "should become") => {
+    let verb = intro.split_whitespace().next_back().unwrap_or_default();
+    let (old, new) = match (verb, between.as_str()) {
+        ("replace" | "replacing", "with" | "by")
+        | ("change" | "changing" | "from", "to")
+        | (_, "should be" | "should become" | "needs to be" | "should read" | "->" | "→") => {
             (*a, *b)
         }
-        ("use", "instead of") => (*b, *a),
+        ("use" | "using" | "return", "instead of" | "rather than") => (*b, *a),
         _ => return None,
     };
     Some(Pair {
@@ -34,71 +47,114 @@ fn wording(line: &str) -> Option<Pair<'_>> {
     })
 }
 
-fn pairs(ticket: &str) -> Vec<Pair<'_>> {
+fn pairs(ticket: &str) -> Result<BTreeSet<Pair<'_>>> {
     let mut found = BTreeSet::new();
-    let mut minus = None;
+    let mut minus: Option<&str> = None;
+    let mut unmatched = false;
+    let mut hunks = 0;
     for raw in ticket.lines() {
         let line = raw.trim();
         if line.starts_with("--- ") || line.starts_with("+++ ") {
             continue;
         }
+        if line.starts_with("@@ ") {
+            hunks += 1;
+        }
         if let Some(old) = line.strip_prefix('-') {
-            if minus.is_some() {
-                return vec![];
-            }
-            minus = Some(old.trim());
+            unmatched |= minus.replace(old).is_some();
         } else if let Some(new) = line.strip_prefix('+') {
             let Some(old) = minus.take() else {
-                return vec![];
+                return Err("unpaired addition in requested diff".into());
             };
+            if old.len() - old.trim_start().len() != new.len() - new.trim_start().len() {
+                return Err("a one-line repair must preserve indentation".into());
+            }
             found.insert(Pair {
-                old,
+                old: old.trim(),
                 new: new.trim(),
                 whole_line: true,
             });
         } else {
-            minus = None;
+            unmatched |= minus.take().is_some();
             if let Some(pair) = wording(line) {
                 found.insert(pair);
             }
         }
     }
-    found.into_iter().collect()
+    if hunks > 1
+        || found.len() > 1
+        || (hunks != 0 || found.iter().any(|p| p.whole_line))
+            && (unmatched || minus.is_some() || !found.iter().any(|p| p.whole_line))
+    {
+        return Err("a repair needs one complete, consistent change".into());
+    }
+    Ok(found)
 }
 
 fn paths<'a>(ctx: &'a Context<'_>) -> Result<Vec<&'a str>> {
     let mut named = BTreeSet::new();
+    let mut headers = BTreeSet::new();
     for line in ctx.ticket.lines().map(str::trim) {
         if let Some(file) = line
             .strip_prefix("--- a/")
             .or_else(|| line.strip_prefix("+++ b/"))
         {
-            named.insert(file);
+            headers.insert(file);
         } else if !line.starts_with("diff --git ") {
             for word in line.split(|c: char| !c.is_ascii_alphanumeric() && !"_./-".contains(c)) {
                 let name = word.trim_end_matches('.');
-                if name.ends_with(".py") {
+                if name.ends_with(".py") && !name.starts_with('/') {
                     named.insert(name.strip_prefix("./").unwrap_or(name));
                 }
             }
         }
     }
-    if named.len() > 1
-        || named
-            .iter()
-            .any(|&p| !ctx.files.contains_key(p) || !ctx.editable(p))
-    {
+    // For unified diffs the header names the file exactly. A basename in
+    // prose may be used only when unique. Tracebacks may name outside code.
+    if !headers.is_empty() {
+        if headers.len() != 1
+            || headers
+                .iter()
+                .any(|p| !ctx.files.contains_key(p) || !ctx.editable(p))
+        {
+            return Err("the diff must identify one available source".into());
+        }
+        return Ok(headers.into_iter().collect());
+    }
+    let mut matches = BTreeSet::new();
+    for name in named {
+        if let Some((&path, _)) = ctx.files.get_key_value(name) {
+            if !ctx.editable(path) {
+                return Err("named source is outside the editable set".into());
+            }
+            matches.insert(path);
+        } else {
+            let suffix = format!("/{name}");
+            let mut choices = ctx.files.keys().copied().filter(|p| p.ends_with(&suffix));
+            let choice = choices
+                .next()
+                .ok_or("the ticket names an unavailable source")?;
+            if choices.next().is_some() || !ctx.editable(choice) {
+                return Err("provide one complete path to an editable source".into());
+            }
+            matches.insert(choice);
+        }
+    }
+    if matches.len() > 1 {
         return Err("the ticket does not identify a single available source".into());
     }
-    Ok(ctx
-        .files
-        .keys()
-        .copied()
-        .filter(|p| ctx.editable(p) && (named.is_empty() || named.contains(*p)))
-        .collect())
+    if matches.is_empty() {
+        return Ok(ctx
+            .files
+            .keys()
+            .copied()
+            .filter(|p| ctx.editable(p))
+            .collect());
+    }
+    Ok(matches.into_iter().collect())
 }
 
-fn matches(ctx: &Context<'_>, pair: &Pair<'_>) -> Result<Vec<Change>> {
+fn matches(ctx: &Context<'_>, pair: &Pair<'_>, paths: &[&str]) -> Result<Vec<Change>> {
     if pair.new.is_empty()
         || pair.old.is_empty()
         || pair.old == pair.new
@@ -111,7 +167,7 @@ fn matches(ctx: &Context<'_>, pair: &Pair<'_>) -> Result<Vec<Change>> {
     }
     let mut candidates = Vec::new();
     let mut remaining = 64usize;
-    for path in paths(ctx)? {
+    for &path in paths {
         let text = ctx.files[path];
         if !text.contains(pair.old) {
             continue;
@@ -157,16 +213,18 @@ pub(super) fn preview(
     graph: &mut Evidence,
     goal: NodeID,
 ) -> Result<(String, Revision)> {
-    let pairs = pairs(ctx.ticket);
-    let [pair] = pairs.as_slice() else {
-        return Err(
-            "provide one unambiguous before/after expression or a trusted failing test".into(),
-        );
+    let pairs = pairs(ctx.ticket)?;
+    let paths = paths(ctx)?;
+    let changes = if let Some(pair) = pairs.first() {
+        matches(ctx, pair, &paths)?
+    } else if let Some(change) = contracts::from_examples(ctx, graph, &paths)? {
+        vec![change]
+    } else {
+        suggestions::bind(ctx, &paths)?
     };
-    let changes = matches(ctx, pair)?;
     if changes.is_empty() {
         return Err(
-            "cannot bind the requested replacement to a live, valid Python statement".into(),
+            "provide a single live Python edit, distinguishing integer examples, or a trusted failing test".into(),
         );
     }
     graph.repair_candidates(goal, &changes, None)?;

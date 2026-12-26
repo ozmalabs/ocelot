@@ -3,6 +3,7 @@ mod counters;
 mod examples;
 mod fields;
 mod fit;
+pub(crate) use fit::plan as fit_from_examples;
 mod guards;
 mod javascript;
 mod lifetime;

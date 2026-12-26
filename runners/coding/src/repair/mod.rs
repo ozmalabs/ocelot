@@ -1,6 +1,9 @@
 //! A bounded repair experiment. Rust owns the hypotheses and all decisions.
 //! The caller may observe a specified snapshot but cannot choose a replacement.
+mod contracts;
 mod edits;
+mod intent;
+mod suggestions;
 mod ticket;
 mod trace;
 
