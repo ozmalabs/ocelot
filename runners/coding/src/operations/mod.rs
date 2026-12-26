@@ -82,8 +82,16 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
             }
             .plan(src, graph)
         }
-        ["forward", "flag", flag, "from", sender, "to", callback, "on", "HTTP", code, "in", owner] => {
-            javascript::forward(src, graph, flag, sender, callback, code, owner)
+        ["forward", "flag", flag, "from", sender, "to", callback, "on", "HTTP", code, "in", owner] =>
+        {
+            let (actual, edits) =
+                javascript::forward(src, graph, flag, sender, callback, code, owner)?;
+            if actual != *callback {
+                return Err(format!(
+                    "the receiving callback is {actual}, expected {callback}"
+                ));
+            }
+            Ok(edits)
         }
         ["announce", message, "with", "class", class, "as", name, "beside", element, "when", flag, "in", callback] => {
             javascript::Notice {

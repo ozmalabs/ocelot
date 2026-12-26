@@ -637,7 +637,11 @@ fn requested_notice_derives_and_checks_the_whole_callback_path() {
     assert_eq!(change("app.js", JS, task), change("app.js", JS, &both));
     for call in [
         "poll(other);",
-        "poll(items => render(items));",
+        "poll(items => render(items.filter(valid)));",
+        "poll((items, b) => render(items, false));",
+        "poll((r, b) => render(b,r));",
+        "poll(busy => render(busy));",
+        "poll(render => render(render));",
         "poll(render); poll(other);",
         "",
     ] {
@@ -701,4 +705,33 @@ fn report_values_are_in_scope_and_unshadowed() {
     ] {
         refuse(cmd, &[("record.py", &src)]);
     }
+}
+
+#[test]
+fn preserves_a_relay_and_repairs_a_dropped_flag_in_a_transparent_arrow() {
+    let task = r#"On HTTP 429 in load announce "Try again." with class "retry note" as hint beside cards using busy."#;
+    for (before, after) in [
+        (
+            "items => render(items)",
+            "(items, busy) => render(items, busy)",
+        ),
+        (
+            "(rows) => render(rows)",
+            "(rows, busy) => render(rows, busy)",
+        ),
+        (
+            "(rows, message) => render(rows, message)",
+            "(rows, message) => render(rows, message)",
+        ),
+    ] {
+        let input = JS.replace("poll(render);", &format!("poll({before});"));
+        let out = change("app.js", &input, task);
+        assert!(out.contains(&format!("poll({after});")));
+    }
+    let renamed = JS
+        .replace("poll(render) {", "poll(send) {")
+        .replace("render([])", "send([])");
+    let out = change("app.js", &renamed, task);
+    assert!(out.contains("send([], busy)"));
+    assert!(out.contains("const render = (items, busy = false)"));
 }

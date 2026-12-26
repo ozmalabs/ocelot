@@ -270,3 +270,55 @@ def test_reject_unbound_or_partial_observations_without_mutating_graph(world):
         with pytest.raises(ValueError):
             world.record_code_checks(invalid, parent=parent, candidate=new)
     assert not list(world.s.nodes("CodeBehaviorComparison"))
+
+
+def test_status_flag_changes_observable_output_across_a_wrapper(native):
+    """Run only this local fixture. A lost argument parses and loses the notice."""
+    from shutil import which
+
+    if not which("node"):
+        pytest.skip("Node is needed to observe the local JavaScript fixture")
+    source = """function watch(send) {
+  function clearPanel() { send([]); }
+  function refresh(status) {
+    try { request(status); } catch (err) { clearPanel(); }
+  }
+  return refresh;
+}
+function layout() {
+  const panel = make("ul");
+  const draw = (rows) => {
+    panel.hidden = rows.length === 0;
+  };
+  frame.append(panel);
+  return { refresh: watch(rows => draw(rows)), draw };
+}
+"""
+    command = ('On HTTP 429 in refresh announce "Slow down." with class "alert" '
+               'as warning beside panel using limited.')
+    proposal = coding.propose(command, {"example.js": source})
+    assert proposal["status"] == "proposed"
+    revised = proposal["revisions"][0]["updated"]
+    assert "watch((rows, limited) => draw(rows, limited))" in revised
+
+    def observe(fixture):
+        stub = """
+function request(status) { throw { status }; }
+function make() { return { setAttribute() {} }; }
+const frame = { append(...nodes) { this.nodes = nodes; } };
+const ui = layout();
+function read() { return frame.nodes[1]?.textContent ?? ""; }
+const results = [];
+ui.refresh(429); results.push(read());
+ui.refresh(404); results.push(read());
+ui.refresh(429); results.push(read());
+ui.draw(["ok"]); results.push(read());
+console.log(JSON.stringify(results));
+"""
+        out = subprocess.check_output(["node", "-e", fixture + stub], timeout=10)
+        return json.loads(out)
+
+    assert observe(source) == [""] * 4
+    assert observe(revised) == ["Slow down.", "", "Slow down.", ""]
+    missing_argument = revised.replace("draw(rows, limited)", "draw(rows)")
+    assert observe(missing_argument) == [""] * 4

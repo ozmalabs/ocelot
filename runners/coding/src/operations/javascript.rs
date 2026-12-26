@@ -42,9 +42,70 @@ fn extend(s: &Source<'_>, list: Node<'_>, arity: usize, last: &str) -> Result<Op
     Ok(Some(Edit::insert(pos, format!("{separator}{last}"))))
 }
 
+/// An expression-bodied wrapper may relay a single argument unchanged.
+/// Extend that path only when both the formal and actual can be traced.
+fn receiver<'a>(s: &Source<'_>, input: Node<'a>, flag: &str) -> Result<(Node<'a>, Vec<Edit>)> {
+    if input.kind() == "identifier" {
+        return Ok((input, vec![]));
+    }
+    if input.kind() != "arrow_function" {
+        return Err("expected a direct callback or a transparent arrow".into());
+    }
+    let body = ungroup(field(input, "body")?);
+    if body.kind() != "call_expression" {
+        return Err("wrapper must forward one call".into());
+    }
+    let target = field(body, "function")?;
+    let arguments = field(body, "arguments")?;
+    let args = children(arguments);
+    let short = input.child_by_field_name("parameter");
+    let params = match short {
+        Some(param) => vec![param],
+        None => children(field(input, "parameters")?),
+    };
+    if !(1..=2).contains(&params.len())
+        || params.len() != args.len()
+        || target.kind() != "identifier"
+        || params.iter().zip(&args).any(|(&p, &a)| {
+            p.kind() != "identifier"
+                || a.kind() != "identifier"
+                || s.get(p) != s.get(a)
+                || s.get(p) == s.get(target)
+        })
+        || s.get(params[0]) == flag
+        || s.get(target) == flag
+    {
+        return Err("callback wrapper changes or shadows an argument".into());
+    }
+    if params.len() == 2 {
+        if s.get(params[0]) == s.get(params[1]) {
+            return Err("duplicate callback parameter".into());
+        }
+        return Ok((target, vec![]));
+    }
+    let parameter = if let Some(single) = short {
+        Edit::replace(single, format!("({}, {flag})", s.get(single)))
+    } else {
+        Edit::insert(params[0].end_byte(), format!(", {flag}"))
+    };
+    Ok((
+        target,
+        vec![
+            parameter,
+            Edit::insert(args[0].end_byte(), format!(", {flag}")),
+        ],
+    ))
+}
+
 /// Link a callback parameter to the caller's actual argument. Matching
 /// names at the ends cannot prove that a wrapper forwards a new flag.
-fn binding(s: &Source<'_>, g: &mut Evidence, parent: Node<'_>, callback: &str) -> Result<()> {
+fn binding<'s>(
+    s: &Source<'s>,
+    g: &mut Evidence,
+    parent: Node<'_>,
+    callback: &str,
+    flag: &str,
+) -> Result<(&'s str, Vec<Edit>)> {
     let name = s.get(field(parent, "name")?);
     let params = children(field(parent, "parameters")?);
     let formal = g.one(
@@ -65,14 +126,21 @@ fn binding(s: &Source<'_>, g: &mut Evidence, parent: Node<'_>, callback: &str) -
         .iter()
         .chain(params.iter())
         .any(|n| matches!(n.kind(), "spread_element" | "comment" | "rest_pattern"))
-        || args
-            .get(index)
-            .is_none_or(|n| n.kind() != "identifier" || s.get(*n) != callback)
     {
-        return Err(format!(
-            "need a direct {callback} argument at position {} of {name}",
-            index + 1
-        ));
+        return Err("cannot index a dynamic argument list".into());
+    }
+    let input = g.one(
+        &format!("argument {} of {name}", index + 1),
+        args.get(index).copied(),
+    )?;
+    let (target, edits) = receiver(s, input, flag)?;
+    let callback = identifier(s.get(target))?;
+    if callback == flag {
+        return Err("callback name conflicts with the flag".into());
+    }
+    let uses = nodes(scope, "identifier").filter(|n| s.get(*n) == name);
+    if uses.count() != 2 {
+        return Err(format!("unresolved alias or shadowing of {name}"));
     }
     let render = g.one(
         &format!("binding of argument {callback} in the caller of {name}"),
@@ -95,7 +163,7 @@ fn binding(s: &Source<'_>, g: &mut Evidence, parent: Node<'_>, callback: &str) -
     for site in [call, render] {
         s.check_reachable(site)?;
     }
-    Ok(())
+    Ok((callback, edits))
 }
 
 pub(super) struct Reaction<'a> {
@@ -136,7 +204,8 @@ impl Reaction<'_> {
         let relay = owner(call).ok_or("missing callback sender")?;
         let sender = s.get(field(relay, "name")?);
         let callback = s.get(field(call, "function")?);
-        let mut edits = forward(s, g, self.flag, sender, callback, self.code, self.caller)?;
+        let (callback, mut edits) =
+            forward(s, g, self.flag, sender, callback, self.code, self.caller)?;
         let notice = Notice {
             message: self.message,
             class: self.class,
@@ -150,15 +219,15 @@ impl Reaction<'_> {
     }
 }
 
-pub(super) fn forward(
-    s: &Source<'_>,
+pub(super) fn forward<'s>(
+    s: &Source<'s>,
     g: &mut Evidence,
     flag: &str,
     sender: &str,
     callback: &str,
     code: &str,
     caller: &str,
-) -> Result<Vec<Edit>> {
+) -> Result<(&'s str, Vec<Edit>)> {
     for name in [flag, sender, callback, caller] {
         identifier(name)?;
     }
@@ -171,7 +240,7 @@ pub(super) fn forward(
     if relay.parent() != handler.parent() || owner(handler) != Some(parent) {
         return Err("the sender and caller must share a scope".into());
     }
-    binding(s, g, parent, callback)?;
+    let (renderer, mut path) = binding(s, g, parent, callback, flag)?;
     let call = g.one(
         &format!("call to {callback} in {sender}"),
         nodes(relay, "call_expression")
@@ -215,7 +284,8 @@ pub(super) fn forward(
             return Err("another caller already passes arguments to the sender".into());
         }
     }
-    Ok(edits.into_iter().flatten().collect())
+    path.extend(edits.into_iter().flatten());
+    Ok((renderer, path))
 }
 
 pub(super) struct Notice<'a> {
