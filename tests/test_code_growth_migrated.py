@@ -421,3 +421,19 @@ def test_no_model_sample_never_releases_the_draft(agent, monkeypatch):
     reply = agent._write_function_reply(mid)
     assert "could not validate" in reply and "def generated_function" not in reply
     assert agent.s.node(mid)["attrs"]["code_write_outcome"] == "unhandled"
+
+
+def test_floor_division_cannot_be_taught_as_true_division(agent):
+    from domains.ast_term_rules import CORRESPONDENCE
+
+    assert not any(row["ast"] == "BinOp:FloorDiv" and row["term"] == "Div"
+                   for row in CORRESPONDENCE)
+    source = "def quotient(a, b): return a // b\n"
+    reading = cdr.read_function(agent, source, "quotient")
+    assert reading.get("term") is None and "FloorDiv" in reading["emit_error"]
+    taught = cwg.teach_write_shape_from_example(
+        agent, source, request_text="Write a function that floor divides two numbers.")
+    assert not taught["ok"]
+    actual = cdr.predict_output(
+        agent, source.replace("//", "/"), "quotient", {"a": -5, "b": 2})
+    assert actual == -2.5
