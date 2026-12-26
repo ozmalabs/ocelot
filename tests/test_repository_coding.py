@@ -738,3 +738,95 @@ def test_cli_explains_fitted_condition_and_world_rebinds_it_after_a_refusal(worl
     assert again["lesson_ids"] == taught["lesson_ids"]
     assert {int(n.value) for n in world.s.nodes("CodeDemonstration")} == {
         int(refused.value), *taught["lesson_ids"]}
+
+
+def test_whole_plan_reuse_after_restart_resolves_new_operands_and_keeps_assessments_separate(world, tmp_path):
+    change = world.propose_code_change(REQUEST, {"bill.py": SOURCE})
+    key = change["request_id"]
+    before = _observation(change, "before", ["kept"], ["repaired"])
+    after = _observation(change, "after", ["kept", "repaired"], [])
+    world.record_code_checks(key, parent=before, candidate=after)
+    checkpoint = tmp_path / "repeat.save"
+    world.save(checkpoint)
+    restored = type(world).load(checkpoint)
+    try:
+        renamed = SOURCE.replace("order", "package")
+        files = {"shipping.py": renamed}
+        again = restored.replay_code_change(key, files)
+        assert again["request_id"] != key == again["replayed_from"]
+        assert files["shipping.py"] == renamed
+        assert again["revisions"][0]["updated"] == renamed.replace("price", "cost")
+        assert change["lesson_ids"] == again["lesson_ids"]
+        request, proposal = coding._request_proposal(restored, again["request_id"])
+        assert not list(restored.inner.neighbours(proposal, "assessed_by"))
+        assert restored.s.node(proposal)["attrs"]["behavioral_checks"] == "unmeasured"
+        assert restored.s.node(request)["attrs"]["instructions"] == ""
+        assert [int(n.value) for n in restored.inner.neighbours(request, "replays")] == [key]
+        with pytest.raises(ValueError):
+            restored.record_code_checks(again["request_id"], parent=before, candidate=after)
+        assert len(list(restored.s.nodes("CodeBehaviorComparison"))) == 1
+        third = restored.replay_code_change(again["request_id"], {"another.py": SOURCE})
+        assert third["replayed_from"] == key
+        assert third["revisions"][0]["updated"] == EXPECTED
+        assert len(list(restored.s.nodes("CodeDemonstration"))) == 1
+        for text, status in [(EXPECTED, "already_satisfied"), (SOURCE + SOURCE, "needs_clarification")]:
+            result = restored.replay_code_change(key, {"other.py": text})
+            assert result["status"] == status and not result["patch"] and not result["lesson_ids"]
+            with pytest.raises(ValueError):
+                restored.replay_code_change(result["request_id"], files)
+    finally:
+        restored.close()
+
+
+def test_whole_plan_can_combine_local_and_ordered_reused_demonstrations(world):
+    steps = "Apply charge in invoice.\nApply vat in invoice."
+    first = TEACH + "\nTeach vat from `tax(x)` to `duty(x)` varying x.\n" + steps
+    source = SOURCE.replace("price(order)", "tax(order) + price(order)")
+    result = world.propose_code_change(first, {"bill.py": source})
+    assert len(result["lesson_ids"]) == 2
+    extra = "Teach shipping from `ship(j)` to `deliver(j)` varying j."
+    more = source.replace("tax(order)", "ship(order) + tax(order)")
+    supplied = list(reversed(result["lesson_ids"]))
+    next_request = world.propose_code_change(extra + "\n" + steps + "\nApply shipping in invoice.",
+                                             {"new.py": more}, lessons=supplied)
+    assert len(next_request["lesson_ids"]) == 3
+    again = world.replay_code_change(next_request["request_id"], {"other.py": more.replace("order", "item")})
+    assert "deliver(item) + duty(item) + cost(item)" in again["patch"]
+    assert sorted(again["lesson_ids"]) == sorted(next_request["lesson_ids"])
+    assert len(list(world.s.nodes("CodeDemonstration"))) == 3
+    request, _ = coding._request_proposal(world, next_request["request_id"])
+    world.inner.set_attr(request, "lesson_order", json.dumps(result["lesson_ids"]))
+    with pytest.raises(ValueError, match="changed plan instructions"):
+        world.replay_code_change(next_request["request_id"], {"other.py": more})
+
+
+def test_whole_plan_rejects_unverified_or_modified_instructions_without_side_effects(world):
+    source = {"bill.py": SOURCE}
+    before = world.propose_code_change(REQUEST, source)
+    request, proposal = coding._request_proposal(world, before["request_id"])
+    for key in (True, -1, 2**32, "1", int(proposal.value), before["lesson_ids"][0]):
+        with pytest.raises(ValueError):
+            world.replay_code_change(key, source)
+    world.inner.set_attr(request, "instructions", REQUEST.replace("invoice", "borrow"))
+    with pytest.raises(ValueError, match="changed plan instructions"):
+        world.replay_code_change(before["request_id"], source)
+    world.inner.set_attr(request, "instructions", REQUEST)
+    world.inner.set_attr(proposal, "plan_sha256", "")
+    with pytest.raises(ValueError, match="no reusable whole plan"):
+        world.replay_code_change(before["request_id"], source)
+    assert len(list(world.s.nodes("CodeChangeRequest"))) == 1
+    assert coding.read_lessons(world, before["lesson_ids"])[0][1] == TEACH
+
+
+def test_complete_plan_without_lessons_is_rechecked_and_never_reuses_an_unfinished_lesson(world):
+    single = "Require explicit true for ok in review."
+    plain = {"check.py": "def review(row):\n    if row.get('ok') is False: return False\n    return True\n"}
+    proposed = world.propose_code_change(single, plain)
+    assert proposed["status"] == "proposed" and not proposed["lesson_ids"]
+    replay = world.replay_code_change(proposed["request_id"], {"prior.py": plain["check.py"].replace("row", "record")})
+    assert replay["status"] == "proposed" and "record.get('ok') is not True" in replay["patch"]
+    pair = REQUEST + "\nTeach vat from `tax(x)` to `duty(x)` varying x.\nApply vat in invoice."
+    partial = world.propose_code_change(pair, {"bill.py": SOURCE.replace("price(order)", "price(order) + duty(order)")})
+    assert partial["status"] == "proposed" and len(partial["lesson_ids"]) == 1
+    with pytest.raises(ValueError, match="no reusable whole plan"):
+        world.replay_code_change(partial["request_id"], {"bill.py": SOURCE})

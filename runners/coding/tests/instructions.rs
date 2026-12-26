@@ -1392,3 +1392,36 @@ fn refuses_conflicting_signatures_or_non_constant_defaults() {
         &[("a.py", "def render():\n    return flag\n")],
     );
 }
+
+#[test]
+fn pin_whole_instructions_only_after_every_demonstration_contributed_an_edit() {
+    use sha2::{Digest, Sha256};
+    let instructions = "Teach first from `read(v)` to `decode(v)` varying v.\n\
+                         Teach second from `encode(v)` to `write(v)` varying v.\n\
+                         Apply first in f.\nApply second in f.";
+    for (a, b, count) in [
+        ("read", "encode", 2),
+        ("read", "write", 1),
+        ("decode", "write", 0),
+    ] {
+        let source = format!("def f(x):\n    {a}(x)\n    {b}(x)\n");
+        let result = run(instructions, &[("a.py", &source)]);
+        assert_eq!(links(&result, "demonstrated_in"), count);
+        let attrs = &result.native_graph["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["type"] == "CodeProposal")
+            .unwrap()["attrs"];
+        if count == 2 {
+            assert_eq!(
+                attrs["plan_sha256"],
+                format!("{:x}", Sha256::digest(instructions.as_bytes()))
+            );
+            assert_eq!(attrs["plan_lessons"], "2");
+        } else {
+            assert!(attrs.get("plan_sha256").is_none());
+            assert!(attrs.get("plan_lessons").is_none());
+        }
+    }
+}
