@@ -2776,6 +2776,12 @@ def comprehend_text(agent: Any, text: str, *, kind: Optional[str] = None,
                 # composed?") still falls through to self_organisation below (`_asks_
                 # self_structure`), as do questions a keyword/table hit already scored.
                 verb, self_process = _self_process_verb(frame)
+                if not verb:
+                    # Resolve only the missing surface for this already
+                    # selected reply. Keep the original speech act and intent.
+                    from domains.wiktionary_reference import english_pos_fallback_scope
+                    with english_pos_fallback_scope(missing_slab_only=True):
+                        verb, self_process = _self_process_verb(_cg.parse_with_gaps(text, agent))
                 comp.dispatch = {"path": "honest_self", "verb": verb,
                                   "self_process": self_process,
                                   "strategy": "honest_self_process"}

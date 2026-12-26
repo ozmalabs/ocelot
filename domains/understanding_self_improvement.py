@@ -73,6 +73,7 @@ from domains import consumption_quality as cq
 from domains import reflective_faculty as rf
 from domains import self_capability_collapse as scc
 from domains import self_verification as sv
+from domains.wiktionary_reference import english_pos_fallback_scope
 
 
 # ---------------------------------------------------------------------------
@@ -226,6 +227,7 @@ def _measure_error_features(agent, faculty: str) -> dict:
     return {"head_is_nominal": 1.0, "sense_fits_context": 1.0}
 
 
+@english_pos_fallback_scope(missing_slab_only=True)
 def perceive_understanding_gaps(agent, mint: bool = True) -> dict:
     """PERCEIVE the understanding gaps: run the two defects through #1's collapse
     (instrument), mint each residual as a CapabilityGap, and enrich each (mechanical
@@ -394,6 +396,7 @@ def verify_fix_cleans(agent, fix: str, shape: str) -> dict:
 # the name to the COMPOSER-AUTHORED enactment, which authors+installs its Program and
 # cleans the defect.
 # ===========================================================================
+@english_pos_fallback_scope(missing_slab_only=True)
 def _apply_nominal_filter(agent) -> dict:
     """Enact nominal_filter: the composer AUTHORS+installs the nominal-filter Program
     (consumption_quality.ensure_nominal_filter_program), then runs it to clean the

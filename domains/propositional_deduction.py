@@ -107,6 +107,7 @@ import json
 from typing import Any, Optional
 
 from domains import reading_collapse as rc
+from domains.wiktionary_reference import english_pos_fallback_scope
 
 
 # --------------------------------------------------------------------------- #
@@ -181,6 +182,7 @@ def _relation_and_attr(pred: list) -> Optional[tuple]:
     return None
 
 
+@english_pos_fallback_scope(missing_slab_only=True)
 def parse_conditional(agent, statement: str) -> Optional[dict]:
     """PARSE an ordinary propositional CONDITIONAL statement into a graph-
     mintable implication: {antecedent_attr, consequent_relation,

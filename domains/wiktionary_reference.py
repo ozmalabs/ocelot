@@ -69,13 +69,19 @@ _ENGLISH_POS_FALLBACK_ACTIVE = ContextVar("english_pos_fallback_active", default
 
 
 @contextmanager
-def english_pos_fallback_scope():
+def english_pos_fallback_scope(*, missing_slab_only: bool = False):
     """Temporarily enable the installed WordNet fallback for English POS misses.
 
     Some readers need a local lexical fallback when the optional shared
     Wiktionary POS slab is absent. The default remains a strict slab miss so
     unrelated parsing paths retain their established behavior.
     """
+    # Some consumers use an unknown word as evidence, even when WordNet
+    # knows another sense of that surface. Preserve such misses when a
+    # Wiktionary resource was actually provided.
+    if missing_slab_only and slab.open_slab("wikt_pos_en") is not None:
+        yield
+        return
     token = _ENGLISH_POS_FALLBACK_ACTIVE.set(True)
     try:
         yield
