@@ -1,0 +1,406 @@
+{
+  "schema": "ocelot.coding_transfer.v1",
+  "editor": "36b05faf9aa4ec9b58cf1146a999d1e5564ea208",
+  "engine_sha256": "f2fdfdfec3ba6044cc029ce9bd24b79c20a2f0373ab39bb70025849420c490d2",
+  "driver_sha256": "882091b88d0352bd42f56b9acf260977c064182fd2cc291f924b9e24d2651c84",
+  "scope": "Two distinct demonstration pairs in one real change, then one distinct old snippet from that change. Predictions sealed before scoring.",
+  "repositories": {
+    "ozmaos": {
+      "tip": "79a23f6cc4f7800079b5ab4be22eba131f2309a5",
+      "counts": {
+        "history": 1028,
+        "earlier": 7,
+        "no_eligible_deletions": 466,
+        "merge_or_root": 12,
+        "screened_commits": 543,
+        "hunks": 4470,
+        "groups": 18,
+        "incomplete_syntax": 12,
+        "training_mismatch": 1,
+        "different_structure": 2,
+        "no_two_aligned_replacements": 1,
+        "admitted": 2
+      },
+      "trials": [
+        {
+          "commit": "05d83dcc089694908f9a4e431c7954599a67ff61",
+          "parent": "8ad9ca846f941445b92401dead900722d2c0af21",
+          "language": "rust",
+          "examples": [
+            {
+              "path": "platform/windows-host/src/workload_process.rs",
+              "line": 379,
+              "length": 1,
+              "before_sha256": "64fbcc450f303725c745f490001f9cd494c852240ab51d7a1e0ad5fb950e0a96"
+            },
+            {
+              "path": "platform/windows-host/src/workload_process.rs",
+              "line": 417,
+              "length": 1,
+              "before_sha256": "12123775659084614bff2861ae38932c8ea5bcd1d59d45455cc4d61bdca50453"
+            }
+          ],
+          "target": {
+            "path": "platform/windows-host/src/workload_process.rs",
+            "line": 425,
+            "length": 1,
+            "before_sha256": "5e704aaaefb49bfb9a3547ed351f4372ea87dc2d7f62085a7a8936429ed2feb1"
+          },
+          "instructions_sha256": "6af7a3d3789a9255062487c44f63156d72bedf84ef69223977977fa57430975b",
+          "instruction_bytes": 360,
+          "excerpt": {
+            "status": "proposed",
+            "reason": null,
+            "input_sha256": "ee783b324e2b781835edf0cb14ecb1a21aa1fb167bc1711638dd8180f3e9b6f8",
+            "prediction_sha256": "06096439fae3d39c4e0ed8b3fe33715b8fcc0cc348f99e0e12967aefcb4ab2b1"
+          },
+          "whole_file": {
+            "status": "needs_clarification",
+            "reason": "platform/windows-host/src/workload_process.rs: ambiguous statement sequence for edit at lines 363 and 379",
+            "input_sha256": "53bfbe909d0dc1f45f1a581243c547dacb899197a8fed0f2dea9574425162fbb",
+            "prediction_sha256": null
+          }
+        },
+        {
+          "commit": "34e79b0610be0c573ff6b3ad942c81da221a7537",
+          "parent": "bcdff93acc99d8750c441e0f68c930590893ebe2",
+          "language": "rust",
+          "examples": [
+            {
+              "path": "platform/windows-host/src/workload_process.rs",
+              "line": 320,
+              "length": 1,
+              "before_sha256": "5d8bc427afa9133b79c735856f962576e0b2de4b72f04e3ecbe605f3d4ff7ad2"
+            },
+            {
+              "path": "platform/windows-host/src/workload_process.rs",
+              "line": 356,
+              "length": 1,
+              "before_sha256": "06185ada466f7ae8029d545d15089a94fbd11dbd314972e61389b69bacdb3b6d"
+            }
+          ],
+          "target": {
+            "path": "platform/windows-host/src/workload_process.rs",
+            "line": 362,
+            "length": 1,
+            "before_sha256": "a35070dde40111e586e51571640c6d35f0e4d0ef3a7f036446106a5ff0efcc4f"
+          },
+          "instructions_sha256": "49c98238c4ef415151878931e86a9b52e6bfac45c9cf6dfd220697f7877d3a74",
+          "instruction_bytes": 350,
+          "excerpt": {
+            "status": "proposed",
+            "reason": null,
+            "input_sha256": "9c5f1e7b6b442ddb707e955d7de2a0e574213d281ec7910138aba03854fcd2dd",
+            "prediction_sha256": "ee783b324e2b781835edf0cb14ecb1a21aa1fb167bc1711638dd8180f3e9b6f8"
+          },
+          "whole_file": {
+            "status": "needs_clarification",
+            "reason": "platform/windows-host/src/workload_process.rs: ambiguous statement sequence for edit at lines 306 and 320",
+            "input_sha256": "885710fa0ba46a05cba59fbfae859c5725545b3fc425a93933d4d6efa85caefa",
+            "prediction_sha256": null
+          }
+        }
+      ]
+    },
+    "ozma-sdk": {
+      "tip": "cf589cb940175af46301443716ea4b60df357d7c",
+      "counts": {
+        "history": 409,
+        "earlier": 10,
+        "no_eligible_deletions": 174,
+        "screened_commits": 169,
+        "hunks": 1692,
+        "merge_or_root": 56,
+        "groups": 3,
+        "different_structure": 3
+      },
+      "trials": []
+    },
+    "ozma": {
+      "tip": "d224dc25b242834d825f75dab96e9471c170145e",
+      "counts": {
+        "history": 1764,
+        "no_eligible_deletions": 686,
+        "screened_commits": 965,
+        "hunks": 11092,
+        "earlier": 16,
+        "merge_or_root": 93,
+        "groups": 109,
+        "incomplete_syntax": 21,
+        "different_structure": 68,
+        "admitted": 8,
+        "large_commit": 4,
+        "no_two_aligned_replacements": 9,
+        "other_refusal": 3
+      },
+      "trials": [
+        {
+          "commit": "380ff7d2c01617bb49f0382be4667317a3e20b38",
+          "parent": "cf503c1bb78fb1ff554f86dc08167c71d2383753",
+          "language": "rust",
+          "examples": [
+            {
+              "path": "ozma-media-parity/tests/receiver.rs",
+              "line": 277,
+              "length": 1,
+              "before_sha256": "a360342607224afa747b15dad99882ef405a5d79fe9c7adcbfd4d2dbfaa2c691"
+            },
+            {
+              "path": "ozma-media-parity/tests/receiver.rs",
+              "line": 594,
+              "length": 1,
+              "before_sha256": "00b3d5f0502b0f9ae2f70f76c4c874af0b1fe8c5ffed2808bba03ab64dcb28ae"
+            }
+          ],
+          "target": {
+            "path": "ozma-media-parity/tests/receiver.rs",
+            "line": 610,
+            "length": 1,
+            "before_sha256": "6f963d3a408c5bc61cf068877802d65d30bdd16ef04445c7b40a094b7a750dbc"
+          },
+          "instructions_sha256": "c6eb33305d2db6eb16503afbbef1d6c87b11c9a88c6cf60ac224f937507023c8",
+          "instruction_bytes": 370,
+          "excerpt": {
+            "status": "proposed",
+            "reason": null,
+            "input_sha256": "47265d37a23ab6894e28411ec5e68d28a169e0fa7a1c9ce307bbe46f2be9c1df",
+            "prediction_sha256": "8081679d977aa3ced2690c0894aa08eed6b5ee01c3ec34b5f5a70a0deb720ba2"
+          },
+          "whole_file": {
+            "status": "needs_clarification",
+            "reason": "ozma-media-parity/tests/receiver.rs: ambiguous statement sequence for edit at lines 277 and 594",
+            "input_sha256": "fcef989b49590d1961303c511082119d01ab3c184f2932146ce7bf02b73b8732",
+            "prediction_sha256": null
+          }
+        },
+        {
+          "commit": "cf96ff30f375e26bd1277aa12b3908c0bc551c98",
+          "parent": "e59c9c7fc8c8e55528b3e3274fcbeaadade5283d",
+          "language": "python",
+          "examples": [
+            {
+              "path": "tests/unit/controller/test_jellyfin_catalog.py",
+              "line": 776,
+              "length": 1,
+              "before_sha256": "68d222ef6db262c0a0ec9383f807d08003129a0c1eb44e9d5b6fcd9a5d2d0429"
+            },
+            {
+              "path": "tests/unit/controller/test_jellyfin_catalog.py",
+              "line": 848,
+              "length": 1,
+              "before_sha256": "bd32bfce7fb88c99d3811364004ee5623c7408a14e4ac81b10e812d0c033e58f"
+            }
+          ],
+          "target": {
+            "path": "tests/unit/controller/test_jellyfin_catalog.py",
+            "line": 871,
+            "length": 1,
+            "before_sha256": "190abf40eb3f03c64b9c0db853f7cc763d8b6fa553d75a27e423ace03bebc682"
+          },
+          "instructions_sha256": "486e69de600ac14ffe0b7142806a1add157bd180150e025721f85b751194f696",
+          "instruction_bytes": 320,
+          "excerpt": {
+            "status": "proposed",
+            "reason": null,
+            "input_sha256": "66fdf378a343027039ad7df4dd89078e2e689191af2b9047ff249a681ae11646",
+            "prediction_sha256": "3737efcf54e1d819f99ad7b4b6c0282407aef80ff4a4a03c28412ab5a4344127"
+          },
+          "whole_file": {
+            "status": "needs_clarification",
+            "reason": "tests/unit/controller/test_jellyfin_catalog.py: no matching statement sequence for edit",
+            "input_sha256": "3ddc6d9951fdda945e4c53415ac6cd98a749d27aba82ce597023441aed387dba",
+            "prediction_sha256": null
+          }
+        },
+        {
+          "commit": "9b26b362ae29165c6153c22545ff0541391c1c0f",
+          "parent": "315d690e23a368856ffcb36b938dab6d6e280922",
+          "language": "rust",
+          "examples": [
+            {
+              "path": "ozma-audio/src/gain.rs",
+              "line": 86,
+              "length": 1,
+              "before_sha256": "ea184b0fa48e6bb4730bb0a8c70d4640e525f6fd198e669ba57133500b0fcff2"
+            },
+            {
+              "path": "ozma-audio/src/gain.rs",
+              "line": 165,
+              "length": 1,
+              "before_sha256": "2d9c06d51d5462749de11bb7cfc28a098bcd0fa8618e1a34e2ce597deaa03606"
+            }
+          ],
+          "target": {
+            "path": "ozma-audio/src/mix_bus.rs",
+            "line": 253,
+            "length": 1,
+            "before_sha256": "6ad53eaf415e72a476e215be12e6ca784e0265f4ed88445fcf9e04a47369cf02"
+          },
+          "instructions_sha256": "66de9267c27797a51b49910e34e1b5d3dd87139fedcd2c1ea8e84c3057011816",
+          "instruction_bytes": 262,
+          "excerpt": {
+            "status": "proposed",
+            "reason": null,
+            "input_sha256": "e2edef7d4463bff93f2d82c64ecc3f071df4fc3fc535b6f0b92e154b9df96ae0",
+            "prediction_sha256": "dd276b2d226d465820cf84b73beab39bea47f337ce4393fa157bd889501386b1"
+          },
+          "whole_file": {
+            "status": "needs_clarification",
+            "reason": "ozma-audio/src/mix_bus.rs: no matching statement sequence for edit",
+            "input_sha256": "fea7c31e4ff8bdeb96c45adae2bd495f39abc8f70498e4a2afd43c43d48ff66d",
+            "prediction_sha256": null
+          }
+        },
+        {
+          "commit": "1cf455043e35608bb447b89e4837e55f5783c577",
+          "parent": "7449331d1b3e0b624e479725c07fafc51013021d",
+          "language": "python",
+          "examples": [
+            {
+              "path": "tests/unit/controller/test_graphql.py",
+              "line": 17,
+              "length": 1,
+              "before_sha256": "286396002865628beedb0bd1b82b59f37394da810fdaea48c65e3f8282ed479c"
+            },
+            {
+              "path": "tests/unit/controller/test_graphql.py",
+              "line": 24,
+              "length": 1,
+              "before_sha256": "032f41da2f4dc3de845a615d5cb76c4348af102df82120c6404caee28a11bc92"
+            }
+          ],
+          "target": {
+            "path": "tests/unit/controller/test_graphql.py",
+            "line": 43,
+            "length": 1,
+            "before_sha256": "33db7cbf51e2950665bf9b5302878cfb84c56cc1e3c2627968855109e78f391b"
+          },
+          "instructions_sha256": "b3bed1f746faf2acfac2e2e04d1c884e10e5f7df988229e5ddc41c43ec41de98",
+          "instruction_bytes": 244,
+          "excerpt": {
+            "status": "proposed",
+            "reason": null,
+            "input_sha256": "bf9ea5a0acc0bb582243ac1c4598c19c5daca88373dba43a5d167e8f216f621a",
+            "prediction_sha256": "8a4a5660b1d9011a1a29d612d47686337e2398c2941ce115db37e1aa832e6575"
+          },
+          "whole_file": {
+            "status": "needs_clarification",
+            "reason": "tests/unit/controller/test_graphql.py: ambiguous statement sequence for edit at lines 17 and 24",
+            "input_sha256": "995a8a47d4f574b968ce93efc74e6ce898f52b8c88a61fe14bd8bfdf231f0cea",
+            "prediction_sha256": null
+          }
+        },
+        {
+          "commit": "faf172125399b0299a011644b0c5de048da22d36",
+          "parent": "f25720882642a1869748a555ec5d7e76aeee9671",
+          "language": "rust",
+          "examples": [
+            {
+              "path": "ozma-thermal/src/hwmon.rs",
+              "line": 296,
+              "length": 5,
+              "before_sha256": "eb3a8b080ca3d2f2c3df02f7c691e11e6ea75b5f3826c5a187aadf3c5b8137b0"
+            },
+            {
+              "path": "ozma-thermal/src/hwmon.rs",
+              "line": 310,
+              "length": 5,
+              "before_sha256": "e46112011077f92a136ea311543d15f809bccf8c4c05f99aa02c19614b2d519a"
+            }
+          ],
+          "target": {
+            "path": "ozma-thermal/src/hwmon.rs",
+            "line": 323,
+            "length": 5,
+            "before_sha256": "091ff30d525400df0e41633fdea723631f5f5a72907ba47686ea2f1c29bf23f4"
+          },
+          "instructions_sha256": "0627c8a316cbf40099534f99cbf9faa87d4276c58447900e115e92c9f804c96a",
+          "instruction_bytes": 430,
+          "excerpt": {
+            "status": "proposed",
+            "reason": null,
+            "input_sha256": "9bc4646118fa41422f0da17ec95bf4154401ba55bbdb2fae528532415fc3c92b",
+            "prediction_sha256": "95990dd8fd000568677356fe942c34d05ce1e56e7cdcc83270b72724092e60f2"
+          },
+          "whole_file": {
+            "status": "needs_clarification",
+            "reason": "ozma-thermal/src/hwmon.rs: ambiguous statement sequence for edit at lines 296 and 310",
+            "input_sha256": "ecb891c68dc3fb2477f62bee18502a52f573ee2d035709eb73721d2185d9e9bc",
+            "prediction_sha256": null
+          }
+        }
+      ]
+    },
+    "ozmastudio": {
+      "tip": "834a5dec65bb94c05a197bf9c1f703c9d37eac40",
+      "counts": {
+        "history": 54,
+        "earlier": 6,
+        "screened_commits": 26,
+        "hunks": 353,
+        "merge_or_root": 2,
+        "no_eligible_deletions": 20
+      },
+      "trials": []
+    },
+    "ozagia": {
+      "tip": "bf25ddf64aea08094f6cefee16b8e56e2c7d5b53",
+      "counts": {
+        "history": 688,
+        "earlier": 6,
+        "screened_commits": 387,
+        "hunks": 5472,
+        "no_eligible_deletions": 183,
+        "merge_or_root": 111,
+        "groups": 18,
+        "no_two_aligned_replacements": 4,
+        "incomplete_syntax": 6,
+        "large_commit": 1,
+        "admitted": 1,
+        "different_structure": 4,
+        "other_refusal": 3
+      },
+      "trials": [
+        {
+          "commit": "e7cdf6ae9d2b21344a7cb647ad447e5fc24a0db8",
+          "parent": "912507e97581774316fb160c5a1d46c14ecdbbde",
+          "language": "python",
+          "examples": [
+            {
+              "path": "src/ozagia/core/repo_shape.py",
+              "line": 397,
+              "length": 1,
+              "before_sha256": "5e45df25b100e3cd2eafce1f01344c517983839c2ffe78caf8f41da0601fd3b4"
+            },
+            {
+              "path": "src/ozagia/core/repo_shape.py",
+              "line": 837,
+              "length": 1,
+              "before_sha256": "69d9f8bac079a3a5e5057e8298c3f02d210f5442a57e1584541254e5228e7517"
+            }
+          ],
+          "target": {
+            "path": "src/ozagia/core/repo_shape.py",
+            "line": 1045,
+            "length": 1,
+            "before_sha256": "521c699dd868bdafd4217b59b91ea1c16e1562f1c4d9004bd371ff045e48e93a"
+          },
+          "instructions_sha256": "3c1f30a1c5a12250404c84befe30e86e96f7afd2481fec749ed0483dd1e003fd",
+          "instruction_bytes": 278,
+          "excerpt": {
+            "status": "proposed",
+            "reason": null,
+            "input_sha256": "6bc0c55b21a4098ca6c387d496171c5f886cd0d37f2d1de116d94382ec580bc2",
+            "prediction_sha256": "31096478dfa307e97e5a0d78863d224a8fdef1d8c3f3f0a4f1cb12eb2a2b2ecb"
+          },
+          "whole_file": {
+            "status": "needs_clarification",
+            "reason": "src/ozagia/core/repo_shape.py: ambiguous statement sequence for edit at lines 397 and 539",
+            "input_sha256": "74bddd730973b24694718c6b505bd7eb55da4a45effaa93ee53ad448a41c55c6",
+            "prediction_sha256": null
+          }
+        }
+      ]
+    }
+  }
+}
