@@ -92,6 +92,22 @@ def test_read_instruction_keeps_leading_head_across_content_commas():
     assert comp.dispatch["predicate"].lower() == "read"
 
 
+def test_supplied_content_starts_a_new_noun_phrase_but_references_still_need_binding():
+    from domains.comprehend_text import comprehend_text
+
+    world = WorldAdapter(seeds=())
+
+    def topic(text):
+        return world._topic_facts(comprehend_text(world, text, kind="instruction"))
+
+    supplied = topic("Read this: The sky is blue.")
+    assert supplied["topic"] == "sky" and not supplied["anaphor"]
+    assert topic("Read this: A robot.")["topic"] == "robot"
+    assert topic("Read this book.")["anaphor"]
+    assert topic("Read that file.")["anaphor"]
+    assert topic("Read this.")["anaphor"]
+
+
 # --- Phase 2: the honest world-action floor, now a graph rule -------------
 
 def test_world_action_instruction_floors_via_graph_rule(agent):

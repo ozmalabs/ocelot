@@ -7255,10 +7255,18 @@ class WorldAdapter:
         if i is None:
             s = str(head.get("surface", "")).lower().strip(",.;:?! ")
             return [s] if s else []
+        # A colon introduces a new span even when it is attached to a
+        # determiner. In "read this: the sky ..." the first "this" points
+        # forward to the supplied content and does not modify "sky".
+        def boundary(element):
+            return str(element.get("surface", "")).endswith((":", ";"))
+
         lo = hi = i
-        while lo - 1 >= 0 and self._np_member(els[lo - 1]):
+        while (lo > 0 and not boundary(els[lo - 1])
+               and self._np_member(els[lo - 1])):
             lo -= 1
-        while hi + 1 < len(els) and self._np_member(els[hi + 1]):
+        while (hi + 1 < len(els) and not boundary(els[hi])
+               and self._np_member(els[hi + 1])):
             hi += 1
         out = []
         for e in els[lo:hi + 1]:
